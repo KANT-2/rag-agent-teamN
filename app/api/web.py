@@ -11,13 +11,14 @@ from typing import Annotated, Any, Literal
 from urllib.parse import quote
 
 import pymupdf
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 
 from app.api import workspace
 from pydantic import ValidationError
 
 from app import operators
+from app.api.auth import google_settings, google_user, require_same_origin
 from app.config import (ROOT, ChunkConfig, ChunkingSpec, EmbedConfig, ParseConfig, PipelineConfig, Step,
                         index_version_id, v1_to_v2)
 from app.core.chunking.chunkers import chunk_stats
@@ -45,7 +46,8 @@ def _team_secrets() -> set[str]:
 
 
 def browser_access(x_lab_password: str | None = Header(None), x_lab_token: str | None = Header(None),
-                   x_lab_credential: Annotated[str | None, Header(max_length=8192)] = None) -> None:
+                   x_lab_credential: Annotated[str | None, Header(max_length=8192)] = None,
+                   request: Request = None) -> None:
     secrets = _team_secrets()
     credentials = [value.encode() for value in (x_lab_password, x_lab_token) if value]
     if x_lab_credential:
@@ -56,6 +58,13 @@ def browser_access(x_lab_password: str | None = Header(None), x_lab_token: str |
     for supplied in credentials:
         if any(hmac.compare_digest(supplied, secret.encode()) for secret in secrets):
             return
+    google = google_settings(request)
+    if google is not None:
+        if not google_user(request):
+            raise HTTPException(401, "Google 로그인이 필요합니다.")
+        if request.method not in {"GET", "HEAD", "OPTIONS"}:
+            require_same_origin(request, google)
+        return
     if secrets:
         raise HTTPException(401, "팀 비밀번호 또는 API 토큰을 입력하세요.")
 
@@ -80,8 +89,16 @@ OpenAIKey = Annotated[str | None, Depends(openai_key)]
 
 
 @public.get("/session")
-def session() -> dict[str, bool]:
-    return {"authentication_required": bool(_team_secrets()), "editor_enabled": _editor_enabled()}
+def session(request: Request = None, response: Response = None) -> dict:
+    if response is not None:
+        response.headers["Cache-Control"] = "no-store"
+    team_auth = bool(_team_secrets())
+    google = google_settings(request)
+    info = {"authentication_required": team_auth or google is not None, "editor_enabled": _editor_enabled()}
+    if google is not None:
+        user = google_user(request)
+        info.update(google_enabled=True, google_user=user["email"] if user else None, team_auth_enabled=team_auth)
+    return info
 
 
 @web.get("/overview")

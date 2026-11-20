@@ -16,6 +16,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ValidationError
 
+from app.api.auth import GoogleAuth, configure_google
 from app.api.web import OpenAIKey, browser_access, public, web
 from app.config import ROOT, PipelineConfig
 from app.experiments import runner
@@ -28,6 +29,7 @@ from app.workers.worker import enqueue, list_jobs
 
 
 app = FastAPI(title="Brother RAG Research Lab API")
+configure_google(app, GoogleAuth.from_env())
 router = APIRouter()
 
 

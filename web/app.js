@@ -127,6 +127,7 @@ async function apiRequest(path, { method = "GET", body, binary = false, sendOpen
       : (typeof detail === "string" ? detail : "");
     if (response.status === 401) {
       state.authOk = false;
+      sessionState.google_user = null;
       syncAuthUI();
       showAccessPanel();
     }
@@ -690,11 +691,19 @@ for (const dialog of document.querySelectorAll("dialog.modal")) {
 }
 
 function showAccessPanel() {
-  openModal("access", "credential");
+  const focus = sessionState.google_enabled ? (sessionState.google_user ? "google-logout" : "google-login") : "credential";
+  openModal("access", focus);
 }
 
 /** 사이드바: 팀 인증이 필요한 서버인지, 연결됐는지 */
 function syncAuthUI() {
+  const google = sessionState.google_enabled;
+  const googleUser = sessionState.google_user;
+  el("google-auth-card").hidden = !google;
+  el("google-login").hidden = Boolean(googleUser);
+  el("google-logout").hidden = !googleUser;
+  el("team-auth-card").hidden = google && (Boolean(googleUser) || !sessionState.team_auth_enabled);
+  if (googleUser) setStatus("google-auth-status", googleUser);
   const pill = el("auth-pill");
   if (!sessionState.authentication_required) {
     pill.hidden = true;
@@ -703,8 +712,9 @@ function syncAuthUI() {
   pill.hidden = false;
   const dot = el("auth-dot");
   dot.classList.remove("ready", "warn", "bad");
-  let text = "팀 인증 필요";
-  if (teamCredential && state.authOk) { text = "팀 인증 연결됨"; dot.classList.add("ready"); }
+  let text = google ? "Google 로그인 필요" : "팀 인증 필요";
+  if (googleUser) { text = "Google 로그인 연결됨"; dot.classList.add("ready"); }
+  else if (teamCredential && state.authOk) { text = "팀 인증 연결됨"; dot.classList.add("ready"); }
   else if (teamCredential && state.authOk === false) { text = "팀 인증 실패"; dot.classList.add("bad"); }
   else if (teamCredential) { text = "팀 인증 확인 중"; }
   else dot.classList.add("warn");
@@ -745,6 +755,10 @@ function navigate(view, params = null) {
 }
 
 function renderRoute(event) {
+  if (sessionState.google_enabled && !sessionState.google_user && !teamCredential) {
+    showAccessPanel();
+    return;
+  }
   const { view, params } = parseHash();
   for (const id of VIEWS) {
     viewEl(id).hidden = id !== view;
@@ -3787,8 +3801,14 @@ function bindEvents() {
   });
 
   // Auth & Keys
-  el("access-button").addEventListener("click", () => {
-    openModal("access", "credential");
+  el("access-button").addEventListener("click", showAccessPanel);
+  el("google-logout").addEventListener("click", async () => {
+    try {
+      await apiRequest("/auth/logout", { method: "POST", binary: true });
+      location.reload();
+    } catch (err) {
+      setStatus("google-auth-status", err.message, "error");
+    }
   });
   el("close-access").addEventListener("click", () => closeModal("access"));
   el("access-form").addEventListener("submit", async (e) => {
@@ -4046,11 +4066,22 @@ bindEvents();
 restorePrefs(["exp-owner", "pg-b-user"]);
 apiRequest("/session").then((sess) => {
   sessionState = sess;
+  if (sess.google_enabled && !sess.team_auth_enabled) teamCredential = "";
   syncAuthUI();
-  if (sess.authentication_required && !teamCredential) {
+  const url = new URL(location.href);
+  const failure = url.searchParams.get("auth");
+  if (sess.google_enabled && failure) {
+    const errors = { failed: "Google 로그인 응답을 확인하지 못했습니다. 다시 시도하세요.",
+      denied: "이 Google 계정에는 접근 권한이 없습니다.", unavailable: "Google 로그인에 연결하지 못했습니다." };
+    setStatus("google-auth-status", errors[failure] || errors.failed, "error");
+    url.searchParams.delete("auth");
+    history.replaceState(null, "", url);
+    showAccessPanel();
+  } else if (sess.authentication_required && !sess.google_user && !teamCredential) {
     showAccessPanel();
   }
 }).catch(() => {}).finally(() => {
+  if (sessionState.google_enabled && !sessionState.google_user && !teamCredential) return;
   renderRoute();
   pollJobs();
 });

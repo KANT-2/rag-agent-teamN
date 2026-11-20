@@ -6,7 +6,7 @@
   <title>Brother RAG Lab</title>
   <link rel="stylesheet" href="/assets/styles.css?v=4a541d20">
   <script src="/assets/pipeline.js?v=f6ad936e" defer></script>
-  <script src="/assets/app.js?v=37b0c44f" defer></script>
+  <script src="/assets/app.js?v=eec3423b" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">본문으로 건너뛰기</a>
@@ -798,6 +798,14 @@
       <button id="close-access" type="button" class="btn btn-quiet btn-sm" aria-label="닫기">×</button>
     </header>
     <div class="modal-body">
+      <section id="google-auth-card" class="modal-section" hidden>
+        <h3>Google 로그인</h3>
+        <div class="query-bar">
+          <a id="google-login" class="btn btn-primary" href="/api/auth/google/login">Google로 로그인</a>
+          <button id="google-logout" type="button" class="btn btn-quiet" hidden>로그아웃</button>
+        </div>
+        <p id="google-auth-status" class="status-text" role="status"></p>
+      </section>
       <section id="team-auth-card" class="modal-section">
         <h3>팀 인증</h3>
         <p class="note">팀 비밀번호나 API 토큰. 이 탭을 닫으면 지워집니다.</p>

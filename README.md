@@ -69,6 +69,12 @@ docker compose exec worker python -m scripts.build_index --user admin   # 최초
 
 `/api/workspace`는 기존 `scripts/*.py`, `configs/*.yml`, `configs/*.yaml` 파일의 열기와 저장을 지원합니다. 편집은 팀 비밀번호 또는 API 토큰이 설정된 경우에 활성화됩니다. 외부 접근을 인증하는 비공개 루프백 프록시 환경에서는 `RAG_PRIVATE_WEB_EDITOR=1`로 활성화할 수 있습니다. 저장 전에 구문을 검증하고 파일 버전이 바뀌었으면 409를 반환합니다.
 
+### Google 로그인
+
+`GOOGLE_OAUTH_ENABLED=1`로 켭니다. `.env.example`의 Google OAuth 항목에 승인된 웹 클라이언트, 앱 전용 세션 서명 키, 접근을 허용할 계정 목록을 설정합니다. Google Cloud의 웹 클라이언트에 배포마다 실제 HTTPS 주소의 `/api/auth/google/callback`을 등록하고 그 주소를 `GOOGLE_OAUTH_REDIRECT_URI`와 일치시킵니다.
+
+웹에서 Google로 로그인하면 해당 호스트의 세션으로 웹 API와 루트 API를 사용할 수 있습니다. 웹과 API 호스트를 따로 운영한다면 호스트별로 로그인합니다. 세션 쿠키를 사용하는 쓰기 요청의 `Origin`은 해당 배포 주소와 같아야 합니다. 스크립트 호출은 기존 `X-Lab-Token`을 사용할 수 있습니다. [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
+
 ## 파이프라인 설정: 고정 골격 + 연산자
 
 단계 순서는 고정이고, 칸마다 등록된 연산자(기법)를 골라 쌓습니다. 설정 예시: [`configs/baseline.yaml`](configs/baseline.yaml), [`configs/examples/`](configs/examples/).
