@@ -1,0 +1,123 @@
+# 하이브리드 + 재정렬: 벡터·BM25 결과를 RRF 로 합친 뒤 Cross-encoder 로 다시 정렬.
+# 웹의 '구조 프리셋'과 같은 구성입니다. python -m scripts.run_experiment --config 로 실행할 수 있습니다.
+version: 2
+name: hybrid_rerank
+mode: rag
+parse:
+  op: pymupdf
+  params:
+    extract_tables: false
+    strip_breadcrumb: true
+chunking:
+  skip_front_matter: true
+  levels:
+  - name: chunk
+    within: null
+    steps:
+    - op: split_sections
+      params:
+        level: 0
+    - op: split_model_blocks
+      params: {}
+    - op: recursive
+      params:
+        size: 600
+        overlap: 100
+        unit: chars
+        separators:
+        - '
+
+
+          '
+        - '
+
+          '
+        - '. '
+        - ' '
+        - ''
+        regex: false
+indexes:
+- name: chunk
+  level: chunk
+  represent:
+    op: text
+    params:
+      section_path: true
+      title_depth: 0
+      models: false
+      max_chars: 0
+  embedder:
+    op: sentence_transformers
+    params:
+      batch_size: 32
+      normalize: true
+      model: intfloat/multilingual-e5-small
+      query_prefix: 'query: '
+      passage_prefix: 'passage: '
+query:
+- op: normalize
+  params:
+    lowercase: false
+- op: detect_models
+  params: {}
+retrieval:
+- name: search
+  retrievers:
+  - op: dense
+    params:
+      index: chunk
+      top_k: 30
+      weight: 1.0
+      exact: false
+  - op: bm25
+    params:
+      index: chunk
+      top_k: 30
+      weight: 1.0
+      k1: 1.5
+      b: 0.75
+      tokenizer: kiwi
+      idf: lucene
+  fuse:
+    op: rrf
+    params:
+      k: 60
+  top_k: 20
+  scope: null
+  use_model_filter: true
+post:
+- op: rerank
+  params:
+    model: cross-encoder/mmarco-mMiniLMv2-L12-H384-v1
+    top_k: 10
+    text: index
+context:
+  op: budget
+  params:
+    top_k: 5
+    max_tokens: 3000
+    order: relevance
+    dedupe: true
+prompt:
+  op: manual_qa
+  params:
+    version: v1
+generation:
+  op: openai
+  params:
+    model: ''
+    temperature: 0.0
+    max_output_tokens: 800
+validation:
+- op: citations
+  params: {}
+cache:
+  enabled: true
+  pdf_parsing: read_write
+  embedding: read_write
+  index: read_write
+  query_embedding: read_write
+  retrieval: read_write
+  reranking: read_write
+  llm_generation: read_write
+  summary: read_write

@@ -1,0 +1,52 @@
+"""Prompt Template (버전 관리).
+
+- 새 프롬프트는 기존 버전을 수정하지 말고 새 키(v2, v3 ...)로 추가한다 → 실험 재현성 유지.
+- 근거 표기는 [C1], [C2] 같은 짧은 라벨만 쓰게 한다. 라벨 ↔ chunk_id ↔ 파일/페이지 매핑은
+  시스템이 관리하고, 최종 답변의 출처 페이지도 시스템이 메타데이터로 붙인다 (LLM 이 페이지를 지어내지 않게).
+"""
+from __future__ import annotations
+
+from app.schemas.models import ContextRecord
+
+INSUFFICIENT_MARKER = "[근거 부족]"
+
+SYSTEM_PROMPTS: dict[str, str] = {
+    "v1": (
+        "당신은 Brother 프린터·복합기 기술지원 상담원입니다. 반드시 제공된 [근거] 안의 공식 매뉴얼 내용만 사용해 "
+        "한국어로 답하십시오.\n"
+        "규칙:\n"
+        "1. 답변의 각 문장이나 절차 끝에 사용한 근거 라벨을 [C1] 형식으로 표시하십시오. 근거에 없는 라벨을 만들지 마십시오.\n"
+        "2. 페이지 번호나 문서명을 직접 쓰지 마십시오. 시스템이 라벨을 이용해 출처를 붙입니다.\n"
+        "3. 질문한 모델에 적용되지 않는 근거(적용 모델 목록에 없는 경우)는 사용하지 마십시오.\n"
+        f"4. 근거만으로 답할 수 없으면 추측하지 말고 첫 줄에 {INSUFFICIENT_MARKER} 라고 쓰고 확인할 수 없는 이유를 설명하십시오.\n"
+        "5. 절차는 번호 목록으로 간결하게 정리하십시오."
+    ),
+}
+
+LLM_ONLY_SYSTEM = (
+    "당신은 Brother 프린터·복합기 기술지원 상담원입니다. 한국어로 답하십시오. "
+    f"확실하지 않으면 추측하지 말고 첫 줄에 {INSUFFICIENT_MARKER} 라고 쓰십시오."
+)
+
+
+def format_context(ctx: list[ContextRecord]) -> tuple[str, dict[str, str]]:
+    """반환: (프롬프트에 들어갈 근거 문자열, {라벨: chunk_id})"""
+    blocks, labels = [], {}
+    for i, c in enumerate(ctx, start=1):
+        label = f"C{i}"
+        labels[label] = c.chunk_id
+        models = ", ".join(c.applicable_models) if c.applicable_models else "불명확"
+        blocks.append(f"[{label}] 섹션: {c.section_title}\n적용 모델: {models}\n내용:\n{c.text}")
+    return "\n\n---\n\n".join(blocks), labels
+
+
+def build_messages(question: str, ctx: list[ContextRecord] | None, prompt_version: str, mode: str,
+                   target_models: list[str] | None = None) -> tuple[list[dict[str, str]], dict[str, str]]:
+    if mode == "llm_only":
+        return [{"role": "system", "content": LLM_ONLY_SYSTEM}, {"role": "user", "content": question}], {}
+    if prompt_version not in SYSTEM_PROMPTS:
+        raise ValueError(f"unknown prompt version {prompt_version}; available: {list(SYSTEM_PROMPTS)}")
+    ctx_text, labels = format_context(ctx or [])
+    model_line = f"질문 대상 모델: {', '.join(target_models)}\n" if target_models else ""
+    user = f"[근거]\n{ctx_text or '(검색된 근거 없음)'}\n\n{model_line}[질문]\n{question}"
+    return [{"role": "system", "content": SYSTEM_PROMPTS[prompt_version]}, {"role": "user", "content": user}], labels

@@ -1,0 +1,966 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Brother RAG Lab</title>
+  <link rel="stylesheet" href="/assets/styles.css?v=4a541d20">
+  <script src="/assets/pipeline.js?v=f6ad936e" defer></script>
+  <script src="/assets/app.js?v=37b0c44f" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">본문으로 건너뛰기</a>
+
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="#home">
+        <strong>Brother RAG Lab</strong>
+        <span>프린터 매뉴얼 검색 실험</span>
+      </a>
+      <nav class="main-nav" aria-label="작업 공간">
+        <span class="nav-group">실행</span>
+        <a href="#home" data-view="home">개요</a>
+        <a href="#playground" data-view="playground">질의 실행</a>
+        <a href="#traces" data-view="traces">Trace</a>
+        <a href="#experiments" data-view="experiments">실험</a>
+        <span class="nav-group">데이터</span>
+        <a href="#lab" data-view="lab">문서 분석</a>
+        <a href="#artifacts" data-view="artifacts">산출물</a>
+        <a href="#workspace" data-view="workspace">작업 파일</a>
+      </nav>
+      <div class="sidebar-foot">
+        <a id="job-badge" class="job-badge" href="#home" hidden>
+          <span class="job-spinner" aria-hidden="true"></span>
+          <span id="job-badge-text"></span>
+        </a>
+        <span class="key-state" id="auth-pill" hidden>
+          <span class="status-dot" id="auth-dot" aria-hidden="true"></span>
+          <span id="auth-pill-text"></span>
+        </span>
+        <span class="key-state" id="openai-pill">
+          <span class="status-dot" id="openai-dot" aria-hidden="true"></span>
+          <span id="openai-pill-text">OpenAI 키 없음</span>
+        </span>
+        <button id="access-button" type="button" class="btn btn-quiet btn-sm">접속 설정</button>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <main id="main-content" class="workspace-shell">
+        <!-- ==================== 개요 ==================== -->
+        <section id="view-home" class="view-section is-loading">
+          <header class="page-head">
+            <h1 tabindex="-1">개요</h1>
+            <div class="actions">
+              <button id="home-refresh" type="button" class="btn">새로고침</button>
+              <a href="#playground" class="btn btn-primary">질의 실행</a>
+            </div>
+          </header>
+
+          <p id="home-status" class="status-text" role="status"></p>
+
+          <dl class="stat-row" aria-label="저장소 현황">
+            <div><dt>PDF 문서</dt><dd id="kpi-documents">–</dd></div>
+            <div><dt>인덱스 버전</dt><dd id="kpi-indexes">–</dd></div>
+            <div><dt>실험</dt><dd id="kpi-experiments">–</dd></div>
+            <div><dt>질문 실행</dt><dd id="kpi-runs">–</dd></div>
+          </dl>
+
+          <section class="block" aria-label="파이프라인 상태">
+            <div class="block-head">
+              <h2>파이프라인</h2>
+              <span id="home-latest-run-label" class="mono small faint"></span>
+            </div>
+            <div class="pipeline" id="home-pipeline-grid">
+              <span class="pipe-group pipe-group-offline">오프라인</span>
+              <span class="pipe-group pipe-group-online">온라인 · 최근 실행</span>
+              <a href="#lab" class="pipe-node" id="home-node-pdf">
+                <span class="pipe-step">1</span>
+                <strong>PDF 처리</strong>
+                <span class="pipe-meta" id="home-node-pdf-meta">–</span>
+              </a>
+              <a href="#experiments" class="pipe-node" id="home-node-index">
+                <span class="pipe-step">2</span>
+                <strong>인덱스</strong>
+                <span class="pipe-meta" id="home-node-index-meta">–</span>
+              </a>
+              <a href="#playground" class="pipe-node" id="home-node-retrieval">
+                <span class="pipe-step">3</span>
+                <strong>검색</strong>
+                <span class="pipe-meta" id="home-node-retrieval-meta">–</span>
+              </a>
+              <a href="#playground" class="pipe-node" id="home-node-generation">
+                <span class="pipe-step">4</span>
+                <strong>답변 생성</strong>
+                <span class="pipe-meta" id="home-node-generation-meta">–</span>
+              </a>
+              <a href="#traces" class="pipe-node" id="home-node-validation">
+                <span class="pipe-step">5</span>
+                <strong>인용 검증</strong>
+                <span class="pipe-meta" id="home-node-validation-meta">–</span>
+              </a>
+            </div>
+          </section>
+
+          <div class="overview-grid">
+            <section class="block" aria-label="최근 질문 실행">
+              <div class="block-head">
+                <h2>직접 실행한 질의 · 소요 시간</h2>
+                <a href="#traces" class="small">Trace 전체</a>
+              </div>
+              <div id="home-runs-chart" class="chart"></div>
+              <div id="home-runs-caption" class="chart-caption" aria-hidden="true"><span>← 이전 실행</span><span>막대를 누르면 Trace가 열립니다</span><span>최근 →</span></div>
+              <p id="home-runs-empty" class="empty" hidden>아직 실행 기록이 없습니다. 질의 실행 화면에서 질문을 보내 보세요.</p>
+              <ul id="home-runs-list" class="rows compact"></ul>
+            </section>
+
+            <div class="form-stack">
+              <section class="block" aria-label="실험 성능">
+                <div class="block-head">
+                  <h2>실험별 검색 성능</h2>
+                  <label class="inline-label small">데이터셋
+                    <select id="home-exp-dataset"></select>
+                  </label>
+                </div>
+                <div id="home-exp-legend" class="legend">
+                  <span><i></i>Hit@5</span><span><i class="b"></i>MRR@10</span>
+                  <span class="faint">Hit@5 높은 순 상위 8개 · 같은 데이터셋끼리만 비교</span>
+                </div>
+                <div id="home-exp-chart" class="hbars"></div>
+              </section>
+
+              <section class="block" aria-label="작업 큐">
+                <div class="block-head">
+                  <h2>작업 큐</h2>
+                  <span id="home-jobs-count" class="mono small faint"></span>
+                </div>
+                <div id="home-jobs-summary" class="form-stack"></div>
+                <p id="home-jobs-empty" class="empty" hidden>대기 중인 작업이 없습니다.</p>
+                <ul id="home-jobs-list" class="rows compact"></ul>
+              </section>
+
+              <section class="block" aria-label="캐시">
+                <div class="block-head">
+                  <h2>캐시</h2>
+                  <button id="cache-clear-all" type="button" class="btn btn-quiet btn-sm">모두 비우기</button>
+                </div>
+                <p id="cache-total" class="small faint"></p>
+                <ul id="cache-list" class="rows compact"></ul>
+              </section>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 질의 실행 ==================== -->
+        <section id="view-playground" class="view-section is-loading" hidden>
+          <header class="page-head">
+            <h1 tabindex="-1">질의 실행</h1>
+            <div class="actions">
+              <button id="pg-refresh-meta" type="button" class="btn btn-quiet">설정 다시 불러오기</button>
+              <button id="pg-open-build" type="button" class="btn">인덱스 빌드…</button>
+            </div>
+          </header>
+
+          <p id="pg-status" class="status-text" role="status"></p>
+          <p id="pg-noindex" class="notice" hidden>
+            <span id="pg-noindex-text">준비된 인덱스가 없습니다. 질의를 실행하려면 먼저 인덱스를 빌드하세요.</span>
+            <button type="button" class="link-btn" data-open-build>인덱스 빌드…</button>
+          </p>
+
+          <div class="pg-layout">
+            <!-- 왼쪽: 실행 설정 -->
+            <form id="pg-form" class="pg-settings" aria-label="실행 설정" novalidate>
+              <label>인덱스
+                <select id="pg-index" required></select>
+              </label>
+              <p id="pg-index-note" class="field-note"></p>
+              <label>검색 방식
+                <select id="pg-method">
+                  <option value="dense">벡터 (Dense)</option>
+                  <option value="bm25">BM25</option>
+                  <option value="hybrid">하이브리드 (RRF)</option>
+                </select>
+              </label>
+              <div class="pair">
+                <label>Top-K
+                  <input id="pg-topk" type="number" min="1" max="50" value="10">
+                </label>
+                <label>문맥 Top-K
+                  <input id="pg-ctx-topk" type="number" min="1" max="20" value="5">
+                </label>
+              </div>
+              <label class="checkbox-label"><input id="pg-model-filter" type="checkbox" checked> 모델명 필터</label>
+              <label class="checkbox-label"><input id="pg-rerank" type="checkbox"> Rerank</label>
+              <label class="checkbox-label"><input id="pg-cache" type="checkbox" checked> 캐시 사용</label>
+
+              <hr class="rule">
+
+              <label class="checkbox-label"><input id="pg-generate" type="checkbox" checked> 답변 생성</label>
+              <label>생성 모드
+                <select id="pg-mode">
+                  <option value="rag">검색한 문맥으로 답변 (rag)</option>
+                  <option value="llm_only">검색 없이 답변 (llm_only)</option>
+                  <option value="gold_context">지정한 쪽으로 답변 (gold_context)</option>
+                </select>
+              </label>
+              <div id="pg-gold-wrap" class="gold-picker" hidden>
+                <span class="field-label">답변에 쓸 쪽</span>
+                <div class="gold-add">
+                  <label for="pg-gold-doc" class="sr-only">문서</label>
+                  <select id="pg-gold-doc"></select>
+                  <label for="pg-gold-page" class="sr-only">PDF 쪽</label>
+                  <input id="pg-gold-page" type="number" min="1" placeholder="쪽">
+                  <button id="pg-gold-add" type="button" class="btn btn-sm">추가</button>
+                </div>
+                <ul id="pg-gold-list" class="gold-list" aria-label="추가한 쪽"></ul>
+              </div>
+              <label>LLM
+                <select id="pg-provider">
+                  <option value="mock">Mock</option>
+                  <option value="openai">OpenAI</option>
+                </select>
+              </label>
+              <p id="pg-openai-note" class="field-note warn" hidden>이 탭에 OpenAI 키가 없습니다. 서버에 키가 없으면 실행이 실패합니다. <button type="button" class="link-btn" data-open-access>키 입력</button></p>
+              <label>모델명
+                <input id="pg-model" type="text" placeholder="서버 기본값" list="pg-model-options" autocomplete="off">
+                <datalist id="pg-model-options"></datalist>
+              </label>
+              <p id="pg-model-note" class="field-note" hidden></p>
+              <label>실행자
+                <input id="pg-user" type="text" value="web">
+              </label>
+              <div class="adv-pipeline">
+                <button id="pg-pipeline-open" type="button" class="btn btn-sm">검색·생성 단계 편집…</button>
+                <p id="pg-adv-summary" class="field-note"></p>
+              </div>
+            </form>
+
+            <!-- 오른쪽: 질문과 결과 -->
+            <div class="pg-main">
+              <div class="query-bar big keep">
+                <label for="pg-question" class="sr-only">질문</label>
+                <input id="pg-question" form="pg-form" type="text" placeholder="MFC-L2800DW 토너 카트리지 교체 방법" required>
+                <button id="pg-submit" form="pg-form" type="submit" class="btn btn-primary">실행</button>
+              </div>
+              <div id="pg-pending" class="pending keep" role="status" hidden>
+                <span>실행 중 · <span id="pg-elapsed">0</span>초 지남</span>
+                <span class="faint">첫 실행은 모델을 불러오느라 10~20초 걸릴 수 있습니다.</span>
+                <button id="pg-cancel" type="button" class="btn btn-quiet btn-sm">취소</button>
+              </div>
+
+              <p id="pg-empty" class="empty">질문을 입력하고 실행하면 답변, 인용, 검색 결과, 단계별 시간이 여기에 나옵니다.</p>
+
+              <div id="pg-result" class="result-stack" hidden>
+                <section class="answer-section">
+                  <div class="block-head">
+                    <div id="pg-result-tags" class="meta-line"></div>
+                    <button id="pg-open-trace-btn" type="button" class="btn btn-sm">Trace 열기</button>
+                  </div>
+                  <pre id="pg-answer" class="answer-box"></pre>
+                  <div id="pg-validation-box" class="validation-strip"></div>
+                  <div id="pg-citations-list" class="citation-list"></div>
+                </section>
+
+                <div class="two-col wide-left">
+                  <section class="block">
+                    <div class="block-head">
+                      <h2>검색 결과</h2>
+                      <span class="mono small faint"><span id="pg-ret-count">0</span>건</span>
+                    </div>
+                    <ol id="pg-ret-list" class="rows"></ol>
+                  </section>
+                  <section class="block">
+                    <div class="block-head"><h2>단계별 시간</h2></div>
+                    <div id="pg-timings" class="waterfall"></div>
+                    <details class="details-block">
+                      <summary>문맥 청크 <span class="faint">(<span id="pg-ctx-count">0</span>)</span></summary>
+                      <pre id="pg-context-json" class="code-box"></pre>
+                    </details>
+                    <details class="details-block">
+                      <summary>프롬프트</summary>
+                      <pre id="pg-messages-json" class="code-box"></pre>
+                    </details>
+                  </section>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 문서 분석 ==================== -->
+        <section id="view-lab" class="view-section is-loading" hidden>
+          <header class="page-head">
+            <h1 tabindex="-1">문서 분석</h1>
+          </header>
+
+          <div class="tabs" role="tablist" aria-label="분석 도구">
+            <button type="button" class="tab-btn" data-lab-tab="pdf" role="tab" aria-selected="true">PDF</button>
+            <button type="button" class="tab-btn" data-lab-tab="chunking" role="tab" aria-selected="false">청킹</button>
+            <button type="button" class="tab-btn" data-lab-tab="embedding" role="tab" aria-selected="false">임베딩</button>
+            <button type="button" class="tab-btn" data-lab-tab="retrieval" role="tab" aria-selected="false">검색</button>
+          </div>
+
+          <!-- PDF: 연속 스크롤 + 목차 연동 -->
+          <section id="lab-pdf" class="lab-pane">
+            <form id="pdf-form" class="inline-form toolbar keep">
+              <label>문서
+                <select id="pdf-doc-select"></select>
+              </label>
+              <label class="narrow">쪽
+                <input id="pdf-page-num" type="number" min="1" value="1">
+              </label>
+              <span id="pdf-page-total" class="small faint pdf-total"></span>
+              <button type="submit" class="btn">이동</button>
+              <span class="toolbar-gap" aria-hidden="true"></span>
+              <label class="checkbox-label"><input id="pdf-show-text" type="checkbox" checked> 추출 텍스트</label>
+              <label class="checkbox-label"><input id="pdf-strip-bc" type="checkbox" checked> 머리말 경로 제거</label>
+              <label class="checkbox-label"><input id="pdf-extract-tables" type="checkbox"> 표 추출</label>
+              <label class="inline-label small">파서
+                <select id="pdf-parser">
+                  <option value="pymupdf">PyMuPDF 블록</option>
+                  <option value="pdfplumber">pdfplumber 줄</option>
+                  <option value="pymupdf4llm">Markdown (pymupdf4llm)</option>
+                </select>
+              </label>
+            </form>
+            <p id="pdf-status" class="status-text" role="status"></p>
+            <div id="pdf-result" class="pdf-viewer" hidden>
+              <aside class="toc-panel" aria-label="목차">
+                <div class="toc-head">
+                  <h2>목차</h2>
+                  <span id="pdf-toc-count" class="small faint"></span>
+                </div>
+                <p id="pdf-doc-meta" class="small faint toc-doc"></p>
+                <nav id="pdf-toc-list" class="toc-tree"></nav>
+              </aside>
+              <div id="pdf-scroll" class="pdf-scroll" tabindex="0" aria-label="PDF 페이지 (스크롤)"></div>
+            </div>
+          </section>
+
+          <!-- 청킹 -->
+          <section id="lab-chunking" class="lab-pane" hidden>
+            <form id="chunk-form" class="inline-form toolbar keep">
+              <label>문서
+                <select id="chunk-doc-select"></select>
+              </label>
+              <label class="narrow">PDF 쪽
+                <input id="chunk-page" type="number" min="1" value="1">
+              </label>
+              <label>파서
+                <select id="chunk-parser">
+                  <option value="pymupdf">PyMuPDF 블록</option>
+                  <option value="pdfplumber">pdfplumber 줄</option>
+                  <option value="pymupdf4llm">Markdown (pymupdf4llm)</option>
+                </select>
+              </label>
+              <label>구조 프리셋
+                <select id="chunk-preset"></select>
+              </label>
+              <button type="submit" class="btn btn-primary">나누기</button>
+            </form>
+            <details id="chunk-cfg-details" class="options chunk-cfg" open>
+              <summary id="chunk-cfg-summary">청킹 계층 설정</summary>
+              <div id="chunk-pipeline"></div>
+            </details>
+            <p id="chunk-status" class="status-text" role="status"></p>
+            <div id="chunk-result" class="two-col" hidden>
+              <section class="block">
+                <div class="block-head"><h2>페이지 원문</h2></div>
+                <div id="chunk-stats" class="kv-box"></div>
+                <pre id="chunk-page-text" class="code-box tall" tabindex="0" aria-label="페이지 원문"></pre>
+              </section>
+              <section class="block">
+                <div class="block-head">
+                  <h2>이 페이지를 포함한 청크</h2>
+                  <span class="mono small faint"><span id="chunk-count">0</span>개</span>
+                </div>
+                <div id="chunk-lanes" class="chunk-lanes" aria-label="쪽 안의 청크 위치 (계층별)"></div>
+                <div id="chunk-list" class="chunk-levels"></div>
+              </section>
+            </div>
+          </section>
+
+          <!-- 임베딩 -->
+          <section id="lab-embedding" class="lab-pane" hidden>
+            <form id="embed-form" class="form-stack keep">
+              <div class="inline-form toolbar">
+                <label>공급자
+                  <select id="embed-provider">
+                    <option value="sentence_transformers">로컬 모델 (sentence_transformers)</option>
+                    <option value="hash">해시 · 테스트용, 의미 없음 (hash)</option>
+                    <option value="openai">OpenAI API (openai)</option>
+                  </select>
+                </label>
+                <label class="grow">모델
+                  <input id="embed-model" type="text" value="intfloat/multilingual-e5-small">
+                </label>
+                <button type="submit" class="btn btn-primary">유사도 계산</button>
+              </div>
+              <p id="embed-openai-note" class="field-note warn" hidden>이 탭에 OpenAI 키가 없습니다. 서버에 키가 없으면 계산이 실패합니다. <button type="button" class="link-btn" data-open-access>키 입력</button></p>
+              <label class="field"><span>문장 <span class="faint">· 한 줄에 하나, 최대 32줄</span></span>
+                <textarea id="embed-texts" rows="6" placeholder="토너 카트리지를 교체하는 방법&#10;드럼 유닛 교체 시기&#10;용지가 걸렸을 때"></textarea>
+              </label>
+            </form>
+            <p id="embed-status" class="status-text" role="status"></p>
+            <section id="embed-result" class="block" hidden>
+              <div class="block-head">
+                <h2>코사인 유사도</h2>
+                <span id="embed-meta" class="mono small faint"></span>
+              </div>
+              <div class="table-wrap">
+                <table id="embed-matrix" class="data-table matrix"></table>
+              </div>
+              <details class="details-block">
+                <summary>벡터 앞 8차원</summary>
+                <pre id="embed-vectors" class="code-box"></pre>
+              </details>
+            </section>
+          </section>
+
+          <!-- 검색 -->
+          <section id="lab-retrieval" class="lab-pane" hidden>
+            <form id="ret-form" class="form-stack keep">
+              <div class="query-bar">
+                <label for="ret-question" class="sr-only">질문</label>
+                <input id="ret-question" type="text" placeholder="검색만 실행합니다 (답변 생성 없음)" required>
+                <button type="submit" class="btn btn-primary">검색</button>
+              </div>
+              <div class="inline-form">
+                <label>인덱스
+                  <select id="ret-index" required></select>
+                </label>
+                <label>방식
+                  <select id="ret-method">
+                    <option value="dense">벡터 (Dense)</option>
+                    <option value="bm25">BM25</option>
+                    <option value="hybrid">하이브리드 (RRF)</option>
+                  </select>
+                </label>
+                <label class="narrow">Top-K
+                  <input id="ret-topk" type="number" min="1" max="50" value="10">
+                </label>
+                <label class="checkbox-label"><input id="ret-model-filter" type="checkbox" checked> 모델명 필터</label>
+                <label class="checkbox-label"><input id="ret-rerank" type="checkbox"> Rerank</label>
+              </div>
+            </form>
+            <p id="ret-status" class="status-text" role="status"></p>
+            <section id="ret-result" class="block" hidden>
+              <div class="block-head">
+                <h2>검색 결과</h2>
+                <span id="ret-meta" class="mono small faint"></span>
+              </div>
+              <ol id="ret-list" class="rows"></ol>
+            </section>
+          </section>
+        </section>
+
+        <!-- ==================== Trace ==================== -->
+        <section id="view-traces" class="view-section is-loading" hidden>
+          <header class="page-head">
+            <h1 tabindex="-1">Trace</h1>
+            <div class="actions">
+              <button id="traces-refresh" type="button" class="btn">새로고침</button>
+            </div>
+          </header>
+
+          <div class="tabs" role="tablist" aria-label="Trace 보기">
+            <button type="button" class="tab-btn" data-trace-tab="stages" role="tab" aria-selected="true">단계</button>
+            <button type="button" class="tab-btn" data-trace-tab="compare" role="tab" aria-selected="false">실행 비교</button>
+          </div>
+
+          <div id="trace-tab-stages" class="split">
+            <section class="list-pane" aria-label="Trace 목록">
+              <form id="trace-filter" class="filter keep" role="search">
+                <div class="query-bar small-bar">
+                  <label for="trace-search" class="sr-only">질문으로 찾기</label>
+                  <input id="trace-search" type="search" placeholder="질문으로 찾기">
+                  <button type="submit" class="btn">찾기</button>
+                </div>
+                <div class="filter-row">
+                  <label for="trace-source" class="sr-only">종류</label>
+                  <select id="trace-source">
+                    <option value="manual">직접 실행한 질의</option>
+                    <option value="experiment">실험 실행</option>
+                    <option value="index">인덱스 빌드</option>
+                    <option value="all">전체</option>
+                  </select>
+                  <label class="checkbox-label"><input id="trace-errors" type="checkbox"> 오류만</label>
+                </div>
+              </form>
+              <p id="trace-list-status" class="status-text" role="status"></p>
+              <p id="trace-list-count" class="small faint list-count"></p>
+              <ul id="trace-list" class="file-list"></ul>
+              <button id="trace-more" type="button" class="btn btn-quiet btn-sm more-btn" hidden>더 보기</button>
+            </section>
+
+            <section class="detail-pane">
+              <p id="trace-detail-status" class="status-text" role="status">왼쪽 목록에서 Trace를 고르세요.</p>
+              <div id="trace-detail" hidden>
+                <div class="detail-head">
+                  <h2 id="trace-detail-title"></h2>
+                  <p id="trace-detail-meta" class="small faint"></p>
+                </div>
+                <section class="trace-section" aria-label="파이프라인 흐름">
+                  <div class="block-head">
+                    <h3 class="sub-label">흐름</h3>
+                    <div class="legend small">
+                      <span><i class="lg-node"></i>실행됨</span>
+                      <span><i class="lg-ghost"></i>이번 실행에서 안 씀</span>
+                      <span><i class="lg-slow"></i>가장 오래 걸림</span>
+                    </div>
+                  </div>
+                  <div id="trace-graph" class="chart trace-graph"></div>
+                </section>
+                <section class="trace-section" aria-label="단계별 시간">
+                  <h3 class="sub-label">시간</h3>
+                  <div id="trace-stage-list" class="waterfall"></div>
+                </section>
+                <div id="trace-stage-detail" class="stage-detail" hidden>
+                  <div class="block-head">
+                    <h3 id="stage-name-title" class="mono"></h3>
+                    <div class="meta-line">
+                      <span id="stage-status-tag" class="tag"></span>
+                      <span id="stage-dur-tag" class="tag"></span>
+                      <span id="stage-cache-tag" class="tag" hidden></span>
+                    </div>
+                  </div>
+                  <div id="stage-artifact-links" class="actions"></div>
+                  <div id="stage-error-wrap" class="error-box" hidden>
+                    <h4>오류</h4>
+                    <pre id="stage-error-text"></pre>
+                  </div>
+                  <div id="stage-view" class="stage-view" aria-live="polite"></div>
+                  <details class="details-block" id="stage-raw">
+                    <summary>원시 데이터 (입력·출력·설정 JSON)</summary>
+                    <div class="io-grid">
+                      <div>
+                        <h4 class="sub-label">입력</h4>
+                        <pre id="stage-input-json" class="code-box"></pre>
+                      </div>
+                      <div>
+                        <h4 class="sub-label">출력</h4>
+                        <pre id="stage-output-json" class="code-box"></pre>
+                      </div>
+                    </div>
+                    <h4 class="sub-label">설정 스냅샷</h4>
+                    <pre id="stage-config-json" class="code-box"></pre>
+                  </details>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <div id="trace-tab-compare" hidden>
+            <div class="inline-form toolbar keep cmp-pickers">
+              <label class="cmp-source-label">종류
+                <select id="cmp-source">
+                  <option value="manual">직접 실행한 질의</option>
+                  <option value="experiment">실험 실행</option>
+                  <option value="all">전체</option>
+                </select>
+              </label>
+              <div class="combo" id="cmp-combo-a">
+                <label for="cmp-a-input" class="combo-label"><span class="slot">A</span>실행</label>
+                <div class="combo-box">
+                  <input id="cmp-a-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false"
+                         aria-controls="cmp-a-list" autocomplete="off" spellcheck="false" placeholder="질문으로 찾기">
+                  <ul id="cmp-a-list" class="combo-list" role="listbox" aria-label="실행 A 후보" hidden></ul>
+                </div>
+                <input id="cmp-run-a" type="hidden">
+              </div>
+              <button id="cmp-swap-btn" type="button" class="btn btn-quiet" aria-label="A와 B 바꾸기">⇄</button>
+              <div class="combo" id="cmp-combo-b">
+                <label for="cmp-b-input" class="combo-label"><span class="slot b">B</span>실행</label>
+                <div class="combo-box">
+                  <input id="cmp-b-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false"
+                         aria-controls="cmp-b-list" autocomplete="off" spellcheck="false" placeholder="질문으로 찾기">
+                  <ul id="cmp-b-list" class="combo-list" role="listbox" aria-label="실행 B 후보" hidden></ul>
+                </div>
+                <input id="cmp-run-b" type="hidden">
+              </div>
+              <button id="cmp-run-btn" type="button" class="btn btn-primary">비교</button>
+            </div>
+            <p id="cmp-status" class="status-text" role="status"></p>
+            <div id="cmp-grid" class="cmp-wrap" hidden>
+              <div class="table-wrap">
+                <table id="cmp-table" class="data-table compare-table"></table>
+              </div>
+              <div id="cmp-sections" class="cmp-rows"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 실험 ==================== -->
+        <section id="view-experiments" class="view-section is-loading" hidden>
+          <header class="page-head">
+            <h1 tabindex="-1">실험</h1>
+            <div class="actions">
+              <button id="exp-refresh" type="button" class="btn btn-quiet">새로고침</button>
+              <button id="exp-toggle-create" type="button" class="btn btn-primary">새 실험</button>
+            </div>
+          </header>
+
+          <p id="exp-status" class="status-text" role="status"></p>
+
+          <div class="split">
+            <section class="list-pane" aria-label="실험 목록">
+              <form id="exp-filter" class="filter keep" role="search">
+                <label for="exp-search" class="sr-only">실험 찾기</label>
+                <input id="exp-search" type="search" placeholder="이름·담당자·데이터셋으로 찾기">
+                <div class="filter-row">
+                  <label for="exp-sort" class="sr-only">정렬</label>
+                  <select id="exp-sort">
+                    <option value="recent">최신순</option>
+                    <option value="hit5">Hit@5 높은 순</option>
+                    <option value="name">이름순</option>
+                  </select>
+                  <label for="exp-dataset-filter" class="sr-only">데이터셋</label>
+                  <select id="exp-dataset-filter"><option value="">모든 데이터셋</option></select>
+                </div>
+              </form>
+              <p id="exp-list-count" class="small faint list-count"></p>
+              <ul id="exp-list" class="file-list"></ul>
+              <button id="exp-more" type="button" class="btn btn-quiet btn-sm more-btn" hidden>더 보기</button>
+              <h2 class="sub-label list-sub">작업 큐</h2>
+              <ul id="exp-jobs-list" class="rows compact"></ul>
+            </section>
+
+            <section class="detail-pane">
+              <div class="detail-head with-aside">
+                <div>
+                  <h2 id="exp-detail-title">실험을 고르세요</h2>
+                  <p id="exp-detail-meta" class="small faint"></p>
+                </div>
+                <label class="inline-label">비교
+                  <select id="exp-compare-select"><option value="">없음</option></select>
+                </label>
+              </div>
+              <p id="exp-detail-status" class="status-text" role="status"></p>
+              <div id="exp-summary-grid" class="form-stack" hidden>
+                <dl id="exp-facts" class="facts"></dl>
+                <div class="two-col">
+                  <div class="form-stack">
+                    <div class="block-head">
+                      <h3>검색·답변 지표</h3>
+                      <div id="exp-legend" class="legend"></div>
+                    </div>
+                    <div id="exp-metrics" class="hbars"></div>
+                  </div>
+                  <div class="form-stack">
+                    <div class="block-head"><h3>지연 시간</h3></div>
+                    <div id="exp-latency" class="hbars"></div>
+                  </div>
+                </div>
+                <div id="exp-cache-summary" class="form-stack" hidden></div>
+              </div>
+              <div id="exp-results-wrap" hidden>
+                <div class="block-head">
+                  <h3 class="sub-label">문항별 결과</h3>
+                  <div class="result-tools">
+                    <label class="inline-label small">보기
+                      <select id="exp-result-filter">
+                        <option value="">전체</option>
+                        <option value="miss">정답 못 찾음 (10위 밖)</option>
+                        <option value="citation">인용 문제</option>
+                        <option value="unjudged">미판정</option>
+                        <option value="wrong">오답</option>
+                        <option value="right">정답</option>
+                      </select>
+                    </label>
+                    <span id="exp-result-count" class="small faint"></span>
+                  </div>
+                </div>
+                <div class="table-wrap results-scroll" tabindex="0" aria-label="문항별 결과 표">
+                  <table class="data-table results-table">
+                    <thead>
+                      <tr>
+                        <th class="num" aria-sort="ascending"><button type="button" class="sort-btn" data-sort="idx">#</button></th>
+                        <th>질문</th>
+                        <th class="num"><button type="button" class="sort-btn" data-sort="rank">정답 순위</button></th>
+                        <th><button type="button" class="sort-btn" data-sort="validation">인용</button></th>
+                        <th class="num"><button type="button" class="sort-btn" data-sort="latency">지연</button></th>
+                        <th><button type="button" class="sort-btn" data-sort="judge">판정</button></th>
+                      </tr>
+                    </thead>
+                    <tbody id="exp-results-tbody"></tbody>
+                  </table>
+                </div>
+                <button id="exp-results-more" type="button" class="btn btn-quiet btn-sm more-btn" hidden>더 보기</button>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- ==================== 산출물 ==================== -->
+        <section id="view-artifacts" class="view-section is-loading" hidden>
+          <header class="page-head">
+            <h1 tabindex="-1">산출물</h1>
+            <div class="actions">
+              <button id="import-artifacts" class="btn btn-quiet" type="button">이전 파일 가져오기</button>
+            </div>
+          </header>
+          <div class="split">
+            <section class="list-pane" aria-label="산출물 목록">
+              <form id="artifact-filter" class="filter keep">
+                <label for="category" class="sr-only">유형</label>
+                <select id="category">
+                  <option value="runs">질문 실행</option>
+                  <option value="experiments">실험 결과</option>
+                  <option value="traces">Trace 입출력</option>
+                  <option value="indexes">인덱스 · 청크 · 벡터</option>
+                  <option value="parsed">PDF 파싱</option>
+                </select>
+                <div class="query-bar small-bar">
+                  <label for="artifact-search" class="sr-only">이름 또는 ID</label>
+                  <input id="artifact-search" type="search" placeholder="이름 또는 ID">
+                  <button type="submit" class="btn">찾기</button>
+                </div>
+              </form>
+              <p id="artifact-status" class="status-text" role="status"></p>
+              <ul id="artifact-list" class="file-list"></ul>
+              <div id="artifact-pagination" class="pagination" hidden>
+                <button id="previous-page" class="btn btn-quiet btn-sm" type="button">이전</button>
+                <span id="page-number" class="small faint"></span>
+                <button id="next-page" class="btn btn-quiet btn-sm" type="button">다음</button>
+              </div>
+            </section>
+
+            <section class="detail-pane" aria-label="산출물 내용">
+              <p id="artifact-detail-status" class="status-text" role="status">왼쪽 목록에서 산출물을 고르세요.</p>
+              <div id="artifact-detail" hidden>
+                <div class="detail-head with-aside">
+                  <div>
+                    <h2 id="artifact-title" class="mono"></h2>
+                    <p id="artifact-meta" class="mono small faint"></p>
+                  </div>
+                  <button id="download-artifact" class="btn btn-sm" type="button">다운로드</button>
+                </div>
+                <form id="artifact-row-form" class="inline-form row-form" hidden>
+                  <label for="artifact-row">행</label>
+                  <input id="artifact-row" type="number" min="1" step="1" required>
+                  <span id="artifact-row-count" class="small faint"></span>
+                  <button type="submit" class="btn btn-sm">이동</button>
+                </form>
+                <section id="artifact-provenance" class="prov-card" aria-label="출처" hidden></section>
+                <div id="artifact-synopsis" hidden></div>
+                <details id="artifact-json" class="details-block">
+                  <summary>원본 데이터</summary>
+                  <pre id="artifact-data" class="code-box tall"></pre>
+                </details>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- ==================== 작업 파일 ==================== -->
+        <section id="view-workspace" class="view-section is-loading" hidden>
+          <header class="page-head">
+            <h1 tabindex="-1">작업 파일</h1>
+            <p class="small faint"><code>scripts/*.py</code> · <code>configs/*.yaml</code></p>
+          </header>
+          <p id="workspace-disabled-banner" class="notice" hidden></p>
+          <div class="split">
+            <section class="list-pane" aria-label="편집 가능한 파일">
+              <p id="workspace-list-status" class="status-text" role="status"></p>
+              <ul id="workspace-list" class="file-list"></ul>
+            </section>
+            <section class="detail-pane" aria-label="파일 편집기">
+              <p id="workspace-status" class="status-text" role="status">파일을 고르세요.</p>
+              <form id="editor-form" hidden>
+                <div class="detail-head with-aside">
+                  <div>
+                    <h2 id="workspace-title" class="mono"></h2>
+                    <p id="editor-state" class="small faint"></p>
+                  </div>
+                  <div class="actions">
+                    <button id="reload-file" type="button" class="btn btn-quiet btn-sm">다시 열기</button>
+                    <button id="save-file" type="submit" class="btn btn-primary btn-sm" disabled>저장 <kbd>Ctrl S</kbd></button>
+                  </div>
+                </div>
+                <label for="source" class="sr-only">파일 내용</label>
+                <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" rows="24"></textarea>
+              </form>
+            </section>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toast-text"></span>
+    <button id="toast-close" type="button" class="btn btn-quiet btn-sm" aria-label="알림 닫기">×</button>
+  </div>
+
+  <!-- ==================== 모달 ==================== -->
+  <dialog id="access" class="modal modal-sm" aria-labelledby="access-title">
+    <header class="modal-head">
+      <h2 id="access-title">접속 설정</h2>
+      <button id="close-access" type="button" class="btn btn-quiet btn-sm" aria-label="닫기">×</button>
+    </header>
+    <div class="modal-body">
+      <section id="team-auth-card" class="modal-section">
+        <h3>팀 인증</h3>
+        <p class="note">팀 비밀번호나 API 토큰. 이 탭을 닫으면 지워집니다.</p>
+        <form id="access-form" class="query-bar">
+          <label for="credential" class="sr-only">팀 비밀번호 또는 API 토큰</label>
+          <input id="credential" type="password" placeholder="비밀번호 또는 토큰" autocomplete="off" required>
+          <button type="submit" class="btn btn-primary">연결</button>
+          <button id="forget-access" type="button" class="btn btn-quiet">지우기</button>
+        </form>
+        <p id="access-status" class="status-text" role="status"></p>
+      </section>
+      <section class="modal-section">
+        <h3>OpenAI API 키</h3>
+        <p class="note">질의·임베딩·검색 요청에만 씁니다. 이 탭에만 저장됩니다.</p>
+        <form id="openai-form" class="query-bar">
+          <label for="openai-key" class="sr-only">OpenAI API 키</label>
+          <input id="openai-key" type="password" placeholder="sk-…" autocomplete="off">
+          <button type="submit" class="btn btn-primary">저장</button>
+          <button id="forget-openai" type="button" class="btn btn-quiet">지우기</button>
+        </form>
+        <p id="openai-status" class="status-text" role="status"></p>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog id="pg-build-panel" class="modal modal-lg" aria-labelledby="pg-build-title">
+    <header class="modal-head">
+      <h2 id="pg-build-title">새 인덱스 빌드</h2>
+      <button id="pg-close-build" type="button" class="btn btn-quiet btn-sm" aria-label="닫기">×</button>
+    </header>
+    <form id="pg-build-form" class="modal-body" novalidate>
+      <div class="pe-toolbar">
+        <label>구조 프리셋 <select id="build-preset"></select></label>
+        <span class="field-note">파싱 → 청킹 계층 → 인덱스(색인 텍스트·임베딩). 칸을 열어 기법을 고르고 순서·값을 바꿉니다.</span>
+      </div>
+      <div id="build-pipeline"></div>
+      <details class="options">
+        <summary>캐시 정책</summary>
+        <div id="build-config" class="cfg-form"></div>
+      </details>
+      <p id="build-match" class="field-note"></p>
+      <label class="field">요청자
+        <input id="pg-b-user" type="text" value="web">
+      </label>
+      <p class="note">빌드는 작업 큐에서 실행됩니다. 진행 상황은 개요의 작업 큐에서 볼 수 있습니다.</p>
+      <p id="pg-build-status" class="status-text" role="status"></p>
+      <footer class="modal-foot">
+        <button type="button" class="btn btn-quiet" data-close>취소</button>
+        <button type="submit" class="btn btn-primary">대기열에 추가</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="exp-create-panel" class="modal modal-lg" aria-labelledby="exp-create-title">
+    <header class="modal-head">
+      <h2 id="exp-create-title">새 실험</h2>
+      <button id="exp-close-create" type="button" class="btn btn-quiet btn-sm" aria-label="닫기">×</button>
+    </header>
+    <form id="exp-create-form" class="modal-body" novalidate>
+      <div class="field-grid">
+        <label>이름
+          <input id="exp-name" type="text" placeholder="hybrid_rrf_v1" required>
+        </label>
+        <label>담당자
+          <input id="exp-owner" type="text" required>
+        </label>
+        <label>데이터셋
+          <select id="exp-dataset" required></select>
+        </label>
+        <label>기준 실험
+          <select id="exp-parent"><option value="">없음</option></select>
+        </label>
+        <fieldset class="span-2 index-choice">
+          <legend>인덱스 (파싱·청킹·인덱스 표현·임베딩)</legend>
+          <div class="index-mode">
+            <label class="checkbox-label"><input type="radio" name="exp-index-mode" value="reuse" checked> 기존 인덱스 재사용</label>
+            <label class="checkbox-label"><input type="radio" name="exp-index-mode" value="custom"> 직접 설정 (없으면 실험 시작 때 빌드)</label>
+          </div>
+          <label for="exp-index" class="sr-only">재사용할 인덱스</label>
+          <select id="exp-index"></select>
+        </fieldset>
+        <label>구조 프리셋
+          <select id="exp-preset"></select>
+        </label>
+        <label>LLM
+          <select id="exp-provider">
+            <option value="mock">Mock</option>
+            <option value="openai">OpenAI</option>
+          </select>
+          <span id="exp-openai-note" class="field-note" hidden>실험은 작업 큐에서 서버의 OpenAI 키로 실행됩니다.</span>
+        </label>
+        <label>반복
+          <input id="exp-repeats" type="number" min="1" max="5" value="1">
+        </label>
+        <div class="check-stack">
+          <label class="checkbox-label"><input id="exp-generate" type="checkbox" checked> 답변 생성</label>
+          <label class="checkbox-label"><input id="exp-enqueue" type="checkbox" checked> 바로 대기열에</label>
+          <label class="checkbox-label"><input id="exp-cache" type="checkbox" checked> 캐시 사용</label>
+        </div>
+      </div>
+      <section class="pe-wrap" aria-labelledby="exp-pipeline-title">
+        <h3 id="exp-pipeline-title" class="sub-label">파이프라인 단계 <span id="exp-adv-summary" class="faint small"></span></h3>
+        <div id="exp-pipeline"></div>
+      </section>
+      <p id="exp-config-note" class="field-note config-note"></p>
+      <label class="field">목적
+        <input id="exp-purpose" type="text" placeholder="무엇을 확인하려는 실험인가요?">
+      </label>
+      <label class="field">가설
+        <input id="exp-hypothesis" type="text" placeholder="BM25를 섞으면 모델명이 들어간 질문의 Hit@5가 오른다">
+      </label>
+      <p id="exp-create-status" class="status-text" role="status"></p>
+      <footer class="modal-foot">
+        <button type="button" class="btn btn-quiet" data-close>취소</button>
+        <button type="submit" class="btn btn-primary">만들기</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="pg-pipeline-panel" class="modal modal-lg" aria-labelledby="pg-pipeline-title">
+    <header class="modal-head">
+      <div>
+        <h2 id="pg-pipeline-title">검색·생성 단계</h2>
+        <p class="small faint">인덱스 부분(파싱·청킹·인덱스)은 고른 인덱스를 따릅니다. 바꾸려면 새 인덱스를 빌드하세요.</p>
+      </div>
+      <button type="button" class="btn btn-quiet btn-sm" data-close aria-label="닫기">×</button>
+    </header>
+    <div class="modal-body">
+      <div id="pg-pipeline"></div>
+      <p id="pg-pipeline-status" class="status-text" role="status"></p>
+    </div>
+    <footer class="modal-foot">
+      <button id="pg-adv-reset" type="button" class="btn btn-quiet">기본값으로</button>
+      <button type="button" class="btn btn-quiet" data-close>취소</button>
+      <button id="pg-pipeline-apply" type="button" class="btn btn-primary">적용</button>
+    </footer>
+  </dialog>
+
+  <dialog id="pg-citation-preview" class="modal modal-lg" aria-labelledby="pg-cite-title">
+    <header class="modal-head">
+      <div>
+        <h2 id="pg-cite-title">인용 근거</h2>
+        <p id="pg-cite-meta" class="small faint"></p>
+      </div>
+      <div class="actions">
+        <button id="pg-cite-open-pdf" type="button" class="btn btn-sm">PDF에서 이어 보기</button>
+        <button id="pg-close-cite" type="button" class="btn btn-quiet btn-sm" aria-label="닫기">×</button>
+      </div>
+    </header>
+    <div class="modal-body">
+      <blockquote id="pg-cite-passage" class="citation-passage"></blockquote>
+      <p id="pg-cite-status" class="status-text" role="status"></p>
+      <div class="pdf-split-view">
+        <figure class="pdf-pane">
+          <figcaption class="pane-label">PDF 페이지</figcaption>
+          <img id="pg-cite-img" class="pdf-img" alt="인용된 PDF 페이지">
+        </figure>
+        <figure class="pdf-pane">
+          <figcaption class="pane-label">추출 텍스트</figcaption>
+          <pre id="pg-cite-text" class="code-box tall"></pre>
+        </figure>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>

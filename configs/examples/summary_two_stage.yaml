@@ -1,0 +1,165 @@
+# 2단계 + LLM 요약 인덱스: 섹션을 LLM 요약으로 색인한다. 빌드 때 섹션 수만큼 LLM 을 부른다 (요약은 캐시됨).
+# 웹의 '구조 프리셋'과 같은 구성입니다. python -m scripts.run_experiment --config 로 실행할 수 있습니다.
+version: 2
+name: summary_two_stage
+mode: rag
+parse:
+  op: pymupdf
+  params:
+    extract_tables: false
+    strip_breadcrumb: true
+chunking:
+  skip_front_matter: true
+  levels:
+  - name: section
+    within: null
+    steps:
+    - op: split_sections
+      params:
+        level: 0
+  - name: chunk
+    within: section
+    steps:
+    - op: split_model_blocks
+      params: {}
+    - op: recursive
+      params:
+        size: 500
+        overlap: 80
+        unit: chars
+        separators:
+        - '
+
+
+          '
+        - '
+
+          '
+        - '. '
+        - ' '
+        - ''
+        regex: false
+indexes:
+- name: toc
+  level: section
+  represent:
+    op: llm_summary
+    params:
+      provider: openai
+      model: gpt-4.1-mini
+      prompt: 다음은 프린터 매뉴얼의 한 부분입니다. 검색에 쓸 수 있게 3문장 이내로 요약하세요. 다루는 기능·절차·오류 코드와 적용
+        모델명을 빠뜨리지 마세요.
+      max_input_chars: 6000
+      max_output_tokens: 200
+      section_path: true
+  embedder:
+    op: sentence_transformers
+    params:
+      batch_size: 32
+      normalize: true
+      model: intfloat/multilingual-e5-small
+      query_prefix: 'query: '
+      passage_prefix: 'passage: '
+- name: chunk
+  level: chunk
+  represent:
+    op: text
+    params:
+      section_path: true
+      title_depth: 0
+      models: false
+      max_chars: 0
+  embedder:
+    op: sentence_transformers
+    params:
+      batch_size: 32
+      normalize: true
+      model: intfloat/multilingual-e5-small
+      query_prefix: 'query: '
+      passage_prefix: 'passage: '
+query:
+- op: normalize
+  params:
+    lowercase: false
+- op: detect_models
+  params: {}
+retrieval:
+- name: coarse
+  retrievers:
+  - op: dense
+    params:
+      index: toc
+      top_k: 10
+      weight: 1.0
+      exact: false
+  - op: bm25
+    params:
+      index: toc
+      top_k: 10
+      weight: 1.0
+      k1: 1.5
+      b: 0.75
+      tokenizer: kiwi
+      idf: lucene
+  fuse:
+    op: rrf
+    params:
+      k: 60
+  top_k: 3
+  scope: null
+  use_model_filter: true
+- name: fine
+  retrievers:
+  - op: dense
+    params:
+      index: chunk
+      top_k: 30
+      weight: 1.0
+      exact: false
+  - op: bm25
+    params:
+      index: chunk
+      top_k: 30
+      weight: 1.0
+      k1: 1.5
+      b: 0.75
+      tokenizer: kiwi
+      idf: lucene
+  fuse:
+    op: rrf
+    params:
+      k: 60
+  top_k: 10
+  scope: coarse
+  use_model_filter: true
+post: []
+context:
+  op: budget
+  params:
+    top_k: 5
+    max_tokens: 3000
+    order: relevance
+    dedupe: true
+prompt:
+  op: manual_qa
+  params:
+    version: v1
+generation:
+  op: openai
+  params:
+    model: ''
+    temperature: 0.0
+    max_output_tokens: 800
+validation:
+- op: citations
+  params: {}
+cache:
+  enabled: true
+  pdf_parsing: read_write
+  embedding: read_write
+  index: read_write
+  query_embedding: read_write
+  retrieval: read_write
+  reranking: read_write
+  llm_generation: read_write
+  summary: read_write

@@ -1,0 +1,161 @@
+# 2단계 (toc_routed): 섹션의 제목·앞부분으로 섹션 3개를 먼저 고르고(coarse), 그 섹션 안의 작은 청크에서 찾는다(fine).
+# 웹의 '구조 프리셋'과 같은 구성입니다. python -m scripts.run_experiment --config 로 실행할 수 있습니다.
+version: 2
+name: two_stage
+mode: rag
+parse:
+  op: pymupdf
+  params:
+    extract_tables: false
+    strip_breadcrumb: true
+chunking:
+  skip_front_matter: true
+  levels:
+  - name: section
+    within: null
+    steps:
+    - op: split_sections
+      params:
+        level: 0
+  - name: chunk
+    within: section
+    steps:
+    - op: split_model_blocks
+      params: {}
+    - op: recursive
+      params:
+        size: 500
+        overlap: 80
+        unit: chars
+        separators:
+        - '
+
+
+          '
+        - '
+
+          '
+        - '. '
+        - ' '
+        - ''
+        regex: false
+indexes:
+- name: toc
+  level: section
+  represent:
+    op: lead
+    params:
+      chars: 300
+      section_path: true
+      models: false
+  embedder:
+    op: sentence_transformers
+    params:
+      batch_size: 32
+      normalize: true
+      model: intfloat/multilingual-e5-small
+      query_prefix: 'query: '
+      passage_prefix: 'passage: '
+- name: chunk
+  level: chunk
+  represent:
+    op: text
+    params:
+      section_path: true
+      title_depth: 0
+      models: false
+      max_chars: 0
+  embedder:
+    op: sentence_transformers
+    params:
+      batch_size: 32
+      normalize: true
+      model: intfloat/multilingual-e5-small
+      query_prefix: 'query: '
+      passage_prefix: 'passage: '
+query:
+- op: normalize
+  params:
+    lowercase: false
+- op: detect_models
+  params: {}
+retrieval:
+- name: coarse
+  retrievers:
+  - op: dense
+    params:
+      index: toc
+      top_k: 10
+      weight: 1.0
+      exact: false
+  - op: bm25
+    params:
+      index: toc
+      top_k: 10
+      weight: 1.0
+      k1: 1.5
+      b: 0.75
+      tokenizer: kiwi
+      idf: lucene
+  fuse:
+    op: rrf
+    params:
+      k: 60
+  top_k: 3
+  scope: null
+  use_model_filter: true
+- name: fine
+  retrievers:
+  - op: dense
+    params:
+      index: chunk
+      top_k: 30
+      weight: 1.0
+      exact: false
+  - op: bm25
+    params:
+      index: chunk
+      top_k: 30
+      weight: 1.0
+      k1: 1.5
+      b: 0.75
+      tokenizer: kiwi
+      idf: lucene
+  fuse:
+    op: rrf
+    params:
+      k: 60
+  top_k: 10
+  scope: coarse
+  use_model_filter: true
+post: []
+context:
+  op: budget
+  params:
+    top_k: 5
+    max_tokens: 3000
+    order: relevance
+    dedupe: true
+prompt:
+  op: manual_qa
+  params:
+    version: v1
+generation:
+  op: openai
+  params:
+    model: ''
+    temperature: 0.0
+    max_output_tokens: 800
+validation:
+- op: citations
+  params: {}
+cache:
+  enabled: true
+  pdf_parsing: read_write
+  embedding: read_write
+  index: read_write
+  query_embedding: read_write
+  retrieval: read_write
+  reranking: read_write
+  llm_generation: read_write
+  summary: read_write

@@ -1,0 +1,126 @@
+"""문맥 구성 (context) · 프롬프트 (prompt) · 답변 생성 (generate) · 검증 (validate) 연산자."""
+from __future__ import annotations
+
+import os
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field, field_validator
+
+from app.config import ContextConfig
+from app.core.generation.context import assemble_context
+from app.core.generation.prompts import SYSTEM_PROMPTS, build_messages, format_context, LLM_ONLY_SYSTEM
+from app.core.generation.providers import estimate_cost, get_provider
+from app.core.validation.citations import validate
+from app.operators import operator
+
+
+# ---------------------------------------------------------------------------
+# 문맥 구성
+# ---------------------------------------------------------------------------
+class BudgetParams(ContextConfig):
+    top_k: int = Field(5, ge=1, le=50, title="문맥 청크 수")
+    max_tokens: int = Field(3000, ge=1, le=100000, title="문맥 최대 토큰")
+    order: Literal["relevance", "document"] = Field("relevance", title="문맥 순서",
+                                                    description="relevance = 검색 순위, document = 원문 순서")
+    dedupe: bool = Field(True, title="중복 제거", description="같은 청크, 또는 다른 청크에 통째로 들어 있는 청크를 뺍니다.")
+
+
+@operator("context", "budget", "개수·토큰 예산으로 고르기", BudgetParams,
+          "중복을 빼고, 개수와 토큰 예산 안에서 앞 순위부터 넣습니다.")
+def budget(hits, p: BudgetParams, ctx) -> tuple[list, list]:
+    return assemble_context(hits, ctx.idx.by_id, ContextConfig(**p.model_dump()))
+
+
+# ---------------------------------------------------------------------------
+# 프롬프트
+# ---------------------------------------------------------------------------
+class ManualParams(BaseModel):
+    version: str = Field("v1", title="프롬프트 버전", json_schema_extra={"enum": sorted(SYSTEM_PROMPTS)})
+
+    @field_validator("version")
+    @classmethod
+    def _known(cls, v: str) -> str:
+        if v not in SYSTEM_PROMPTS:
+            raise ValueError(f"없는 프롬프트 버전 (가능: {', '.join(sorted(SYSTEM_PROMPTS))})")
+        return v
+
+
+@operator("prompt", "manual_qa", "매뉴얼 Q&A (등록된 버전)", ManualParams,
+          "코드에 등록된 지시문(app/core/generation/prompts.py)을 씁니다. 근거마다 [C1] 같은 인용 라벨을 붙입니다.")
+def manual_qa(question: str, records: list, p: ManualParams, ctx) -> tuple[list[dict], dict]:
+    return build_messages(question, records, p.version, ctx.mode, ctx.query.detected_models)
+
+
+class CustomPromptParams(BaseModel):
+    system: str = Field(SYSTEM_PROMPTS["v1"], title="시스템 지시문", json_schema_extra={"x-widget": "textarea"})
+    user_template: str = Field("[근거]\n{context}\n\n{models}[질문]\n{question}", title="사용자 메시지 틀",
+                               description="{context} {question} {models} 자리에 값이 들어갑니다.",
+                               json_schema_extra={"x-widget": "textarea"})
+
+    @field_validator("user_template")
+    @classmethod
+    def _has_question(cls, v: str) -> str:
+        if "{question}" not in v:
+            raise ValueError("{question} 자리가 있어야 합니다")
+        try:
+            v.format(context="", question="", models="")
+        except (KeyError, IndexError, ValueError) as exc:
+            raise ValueError(f"틀 오류: {exc} (중괄호를 글자로 쓰려면 {{ }} 로 두 번)") from None
+        return v
+
+
+@operator("prompt", "custom", "직접 쓴 지시문", CustomPromptParams, "지시문과 메시지 틀을 화면에서 직접 씁니다.")
+def custom(question: str, records: list, p: CustomPromptParams, ctx) -> tuple[list[dict], dict]:
+    if ctx.mode == "llm_only":
+        return [{"role": "system", "content": LLM_ONLY_SYSTEM}, {"role": "user", "content": question}], {}
+    ctx_text, labels = format_context(records or [])
+    models = ctx.query.detected_models
+    user = p.user_template.format(context=ctx_text or "(검색된 근거 없음)", question=question,
+                                  models=f"질문 대상 모델: {', '.join(models)}\n" if models else "")
+    return [{"role": "system", "content": p.system}, {"role": "user", "content": user}], labels
+
+
+# ---------------------------------------------------------------------------
+# 답변 생성
+# ---------------------------------------------------------------------------
+class GenParams(BaseModel):
+    model: str = Field(default_factory=lambda: os.getenv("OPENAI_MODEL", ""), title="LLM 모델")
+    temperature: float | None = Field(0.0, ge=0, le=2, title="temperature", description="비우면 요청에 넣지 않습니다(모델 기본값).")
+    max_output_tokens: int = Field(800, ge=1, le=32000, title="최대 출력 토큰")
+
+    @field_validator("model", mode="before")
+    @classmethod
+    def _model_from_env(cls, v: str | None) -> str:
+        # 빈 값이면 환경변수에서 채운다 → 실제 사용한 모델명이 설정/해시에 기록됨
+        return v or os.getenv("OPENAI_MODEL", "")
+
+
+def _gen_key(name: str):
+    def key(messages: list[dict], p: GenParams) -> tuple:
+        return (messages, name, p.model, p.temperature, p.max_output_tokens)
+    return key
+
+
+def _generate(name: str):
+    def fn(messages: list[dict], p: GenParams, ctx) -> dict[str, Any]:
+        provider = get_provider(name, openai_api_key=getattr(ctx, "openai_api_key", None))
+        r = provider.generate(messages, p.model, p.temperature, p.max_output_tokens)
+        return {"text": r.text, "input_tokens": r.input_tokens, "output_tokens": r.output_tokens,
+                "latency_ms": r.latency_ms, "request": r.request, "notes": r.notes, "raw": r.raw,
+                "cost_usd": estimate_cost(p.model, r.input_tokens, r.output_tokens)}
+    return fn
+
+
+operator("generate", "openai", "OpenAI 호환 API", GenParams, "Chat Completions API 로 답변을 만듭니다.",
+         cache="llm_generation", trace_name="llm_generation", cache_key=_gen_key("openai"))(_generate("openai"))
+operator("generate", "mock", "Mock (테스트용)", GenParams, "첫 근거를 인용하는 결정적 가짜 답변. 비용 0.",
+         cache="llm_generation", trace_name="llm_generation", cache_key=_gen_key("mock"))(_generate("mock"))
+
+
+# ---------------------------------------------------------------------------
+# 검증
+# ---------------------------------------------------------------------------
+@operator("validate", "citations", "인용 검증", None,
+          "답변의 [C1] 같은 인용이 실제 문맥에 있는지, 질문 모델에 맞는지 확인합니다.")
+def citations(answer: str, labels: dict, records: list, p: BaseModel, ctx):
+    return validate(answer, labels, records, ctx.query.detected_models)

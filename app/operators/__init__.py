@@ -1,0 +1,153 @@
+"""기법(연산자) 등록부.
+
+파이프라인 골격은 고정이고(파싱 → 청킹 계층 → 인덱스 → 검색 단계 → 후처리 → 문맥 → 생성),
+각 칸(slot)에는 여기 등록된 연산자를 골라 순서대로 쌓는다. 설정에는 {"op": 이름, "params": {...}} 로 적는다.
+
+새 기법 추가 = 이 패키지에 파이썬 파일을 하나 만들고 @operator 로 등록한다.
+등록만 하면 다음이 자동으로 따라온다.
+- 웹 화면: /api/operators 가 목록과 Params JSON Schema 를 내려주고, 화면이 폼을 그린다
+  (Field 의 title → 라벨, description → 도움말, ge/le → 입력 범위).
+- 검증: 설정을 읽을 때 Params 로 값을 검사하고 기본값을 채운다 (해시도 채운 값으로 계산).
+- Trace·캐시: 실행기가 연산자 호출마다 단계를 기록하고, (연산자, 파라미터, 입력)으로 캐시 키를 만든다.
+
+칸별 함수 형태 (같은 칸의 연산자는 같은 형태라서 바꿔 끼우거나 순서대로 쌓을 수 있다)
+    parse     : fn(pdf_path, p, ctx) -> (Document, list[DocumentPage])
+    chunk     : fn(spans: list[Span], p, ctx: ChunkContext) -> list[Span]           (목록)
+    represent : fn(units: list[Chunk], p, ctx: BuildContext) -> list[str]
+    embed     : fn(p, ctx) -> Embedder (embed_passages / embed_query)
+    query     : fn(q: SearchQuery, p, ctx: QueryContext) -> SearchQuery            (목록)
+    retrieve  : fn(q, p, ctx: QueryContext) -> list[SearchResult]
+    fuse      : fn(lists: dict[str, list[SearchResult]], p, ctx) -> list[SearchResult]
+    post      : fn(hits, p, ctx: QueryContext) -> list[SearchResult]                (목록)
+    context   : fn(hits, p, ctx) -> (list[ContextRecord], list[ExcludedChunk])
+    prompt    : fn(question, records, p, ctx) -> (messages, labels)
+    generate  : fn(messages, p, ctx) -> {"text", "input_tokens", "output_tokens", ...}
+    validate  : fn(answer, labels, records, p, ctx) -> ValidationReport              (목록)
+
+예)
+    class Params(BaseModel):
+        window: int = Field(1, ge=0, le=5, title="앞뒤 청크 수")
+
+    @operator(slot="post", name="expand_neighbors", label="이웃 청크로 확장", params=Params)
+    def expand_neighbors(hits, p, ctx):
+        ...
+"""
+from __future__ import annotations
+
+import importlib
+import pkgutil
+from dataclasses import dataclass
+from typing import Any, Callable
+
+from pydantic import BaseModel, ValidationError
+
+SLOTS: dict[str, dict[str, str]] = {
+    "parse": {"label": "파싱", "help": "PDF 에서 쪽마다 텍스트를 뽑습니다."},
+    "chunk": {"label": "청킹 단계", "help": "구간 목록을 받아 더 잘게 나누거나 합칩니다. 위에서부터 차례로 적용합니다."},
+    "represent": {"label": "인덱스 표현", "help": "청크를 어떤 텍스트로 색인할지 정합니다 (임베딩·BM25 입력)."},
+    "embed": {"label": "임베딩", "help": "텍스트를 벡터로 바꿉니다. 같은 인덱스의 질문도 같은 방법으로 바꿉니다."},
+    "query": {"label": "질문 처리", "help": "질문을 다듬고 모델명 같은 정보를 뽑습니다. 위에서부터 차례로 적용합니다."},
+    "retrieve": {"label": "검색기", "help": "질문으로 청크를 찾아 점수를 매깁니다."},
+    "fuse": {"label": "융합", "help": "한 검색 단계 안의 여러 검색기 결과를 하나로 합칩니다."},
+    "post": {"label": "후처리", "help": "검색 결과를 다시 정렬·확장·정리합니다. 위에서부터 차례로 적용합니다."},
+    "context": {"label": "문맥 구성", "help": "검색 결과 중 LLM 에 넣을 근거를 고릅니다."},
+    "prompt": {"label": "프롬프트", "help": "질문과 근거로 LLM 메시지를 만듭니다."},
+    "generate": {"label": "답변 생성", "help": "LLM 을 불러 답변을 만듭니다."},
+    "validate": {"label": "검증", "help": "답변의 인용·근거를 확인합니다."},
+}
+
+
+class NoParams(BaseModel):
+    pass
+
+
+@dataclass
+class Operator:
+    slot: str
+    name: str
+    label: str
+    params: type[BaseModel]
+    fn: Callable[..., Any]
+    description: str = ""
+    cache: str | None = None        # 캐시 정책 이름 (CacheConfig 필드). None 이면 캐시하지 않음
+    trace_name: str | None = None   # Trace 단계 이름 (없으면 연산자 이름)
+    cache_key: Callable[..., Any] | None = None  # (입력, params) → 키 재료. 없으면 실행기가 만든다
+
+    def parse(self, params: dict[str, Any] | None) -> BaseModel:
+        return self.params.model_validate(params or {})
+
+
+_REGISTRY: dict[tuple[str, str], Operator] = {}
+_loaded = False
+
+
+def operator(slot: str, name: str, label: str, params: type[BaseModel] | None = None, description: str = "",
+             cache: str | None = None, trace_name: str | None = None,
+             cache_key: Callable[..., Any] | None = None) -> Callable:
+    if slot not in SLOTS:
+        raise ValueError(f"알 수 없는 칸 {slot} (가능: {', '.join(SLOTS)})")
+
+    def deco(fn: Callable) -> Callable:
+        key = (slot, name)
+        if key in _REGISTRY and _REGISTRY[key].fn is not fn:
+            raise ValueError(f"연산자 {slot}.{name} 가 이미 등록되어 있습니다")
+        _REGISTRY[key] = Operator(slot, name, label, params or NoParams, fn,
+                                  description or (fn.__doc__ or "").strip().split("\n")[0], cache, trace_name,
+                                  cache_key)
+        return fn
+
+    return deco
+
+
+def _load_all() -> None:
+    """이 패키지의 모든 모듈을 불러와 @operator 등록을 실행한다 (새 파일을 두기만 하면 등록된다)."""
+    global _loaded
+    if _loaded:
+        return
+    _loaded = True
+    for mod in pkgutil.iter_modules(__path__):
+        if not mod.name.startswith("_"):
+            importlib.import_module(f"{__name__}.{mod.name}")
+
+
+def get(slot: str, name: str) -> Operator:
+    _load_all()
+    try:
+        return _REGISTRY[(slot, name)]
+    except KeyError:
+        names = ", ".join(sorted(n for s, n in _REGISTRY if s == slot))
+        raise KeyError(f"{SLOTS[slot]['label']}에 '{name}' 연산자가 없습니다 (가능: {names})") from None
+
+
+def names(slot: str) -> list[str]:
+    _load_all()
+    return sorted(n for s, n in _REGISTRY if s == slot)
+
+
+def normalize_params(slot: str, name: str, params: dict[str, Any] | None) -> dict[str, Any]:
+    """파라미터 검사 + 기본값 채우기. 잘못되면 읽기 쉬운 ValueError."""
+    op = get(slot, name)
+    try:
+        return op.parse(params).model_dump(mode="json")
+    except ValidationError as exc:
+        msgs = []
+        for e in exc.errors(include_url=False):
+            field = ".".join(str(x) for x in e["loc"])
+            title = op.params.model_fields.get(str(e["loc"][0])).title if e["loc"] and str(e["loc"][0]) in op.params.model_fields else None
+            msg = str(e["msg"]).removeprefix("Value error, ")
+            msgs.append(f"{title or field}: {msg}" if (title or field) else msg)
+        raise ValueError(f"{op.label}({name}) 설정 오류 — " + "; ".join(msgs)) from None
+
+
+def slots() -> list[dict[str, Any]]:
+    return [{"slot": k, **v} for k, v in SLOTS.items()]
+
+
+def catalog() -> list[dict[str, Any]]:
+    """화면용: 칸별 연산자 목록과 파라미터 스키마."""
+    _load_all()
+    out = []
+    for (slot, name), op in sorted(_REGISTRY.items()):
+        out.append({"slot": slot, "name": name, "label": op.label, "description": op.description,
+                    "cache": op.cache, "schema": op.params.model_json_schema()})
+    return out

@@ -1,0 +1,130 @@
+"""단계별 캐시 저장소 (SQLite cache_entries).
+
+키는 단계마다 '결과를 결정하는 입력'만으로 만든다(make_key). 값과 함께 처음 계산에 걸린 시간과
+비용을 저장해 두어, 적중했을 때 '아낀 시간·비용'을 Trace 와 실험 요약에 남길 수 있다.
+  - JSON 으로 바꿀 수 있는 값: kind="json"
+  - 벡터(numpy 1차원 배열): kind="vec:<dtype>" — 원래 dtype 그대로 저장해, 캐시를 써도 결과가 같다.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass
+from typing import Any
+
+import numpy as np
+
+from app.schemas.models import utcnow
+from app.storage import db
+
+STAGES = ("pdf_parsing", "embedding", "index", "query_embedding", "retrieval", "reranking", "llm_generation", "summary")
+_BATCH = 400
+
+
+def make_key(*parts: Any) -> str:
+    blob = json.dumps(parts, sort_keys=True, ensure_ascii=False, default=str)
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:32]
+
+
+def readable(mode: str) -> bool:
+    return mode in ("read_write", "read")
+
+
+def writable(mode: str) -> bool:
+    return mode in ("read_write", "write")
+
+
+@dataclass
+class CacheEntry:
+    value: Any
+    compute_ms: float | None
+    cost_usd: float | None
+
+
+def _plain(obj: Any) -> Any:
+    """numpy 수·배열과 pydantic 모델을 JSON 기본형으로 (문자열로 바뀌지 않게)."""
+    if isinstance(obj, np.generic):
+        return obj.item()
+    if isinstance(obj, np.ndarray):
+        return obj.tolist()
+    if hasattr(obj, "model_dump"):
+        return obj.model_dump(mode="json")
+    return str(obj)
+
+
+def _encode(value: Any) -> tuple[str, bytes]:
+    if isinstance(value, np.ndarray):
+        return f"vec:{value.dtype.str}", np.ascontiguousarray(value).tobytes()
+    return "json", json.dumps(value, ensure_ascii=False, default=_plain).encode("utf-8")
+
+
+def _decode(kind: str, blob: bytes) -> Any:
+    if kind.startswith("vec:"):
+        return np.frombuffer(blob, dtype=np.dtype(kind[4:])).copy()
+    return json.loads(blob)
+
+
+def get(stage: str, key: str) -> CacheEntry | None:
+    conn = db.get_conn()
+    row = conn.execute("SELECT kind, value, compute_ms, cost_usd FROM cache_entries WHERE stage=? AND key=?",
+                       (stage, key)).fetchone()
+    if row is None:
+        return None
+    conn.execute("UPDATE cache_entries SET hits=hits+1, last_hit_at=? WHERE stage=? AND key=?",
+                 (utcnow().isoformat(), stage, key))
+    return CacheEntry(_decode(row["kind"], row["value"]), row["compute_ms"], row["cost_usd"])
+
+
+def put(stage: str, key: str, value: Any, *, compute_ms: float | None = None, cost_usd: float | None = None) -> None:
+    kind, blob = _encode(value)
+    db.get_conn().execute(
+        "INSERT OR REPLACE INTO cache_entries (stage, key, kind, value, bytes, compute_ms, cost_usd, created_at, hits)"
+        " VALUES (?,?,?,?,?,?,?,?,0)",
+        (stage, key, kind, blob, len(blob), compute_ms, cost_usd, utcnow().isoformat()))
+
+
+def get_many(stage: str, keys: list[str]) -> dict[str, CacheEntry]:
+    """여러 키를 한 번에 (임베딩처럼 텍스트마다 캐시하는 단계)."""
+    out: dict[str, CacheEntry] = {}
+    conn = db.get_conn()
+    unique = list(dict.fromkeys(keys))
+    for i in range(0, len(unique), _BATCH):
+        part = unique[i:i + _BATCH]
+        marks = ",".join("?" * len(part))
+        for row in conn.execute(f"SELECT key, kind, value, compute_ms, cost_usd FROM cache_entries"
+                                f" WHERE stage=? AND key IN ({marks})", (stage, *part)):
+            out[row["key"]] = CacheEntry(_decode(row["kind"], row["value"]), row["compute_ms"], row["cost_usd"])
+    if out:
+        now = utcnow().isoformat()
+        with db.transaction() as tx:
+            tx.executemany("UPDATE cache_entries SET hits=hits+1, last_hit_at=? WHERE stage=? AND key=?",
+                           [(now, stage, k) for k in out])
+    return out
+
+
+def put_many(stage: str, items: dict[str, Any], *, compute_ms_each: float | None = None) -> None:
+    now = utcnow().isoformat()
+    rows = []
+    for key, value in items.items():
+        kind, blob = _encode(value)
+        rows.append((stage, key, kind, blob, len(blob), compute_ms_each, None, now))
+    with db.transaction() as tx:
+        tx.executemany("INSERT OR REPLACE INTO cache_entries (stage, key, kind, value, bytes, compute_ms, cost_usd,"
+                       " created_at, hits) VALUES (?,?,?,?,?,?,?,?,0)", rows)
+
+
+def stats() -> list[dict[str, Any]]:
+    rows = db.query(
+        "SELECT stage, COUNT(*) AS entries, SUM(bytes) AS bytes, SUM(hits) AS hits,"
+        " SUM(hits * COALESCE(compute_ms, 0)) AS saved_ms, SUM(hits * COALESCE(cost_usd, 0)) AS saved_cost,"
+        " MAX(last_hit_at) AS last_hit_at, MAX(created_at) AS last_write_at FROM cache_entries GROUP BY stage")
+    by_stage = {r["stage"]: r for r in rows}
+    return [by_stage.get(s, {"stage": s, "entries": 0, "bytes": 0, "hits": 0, "saved_ms": 0, "saved_cost": 0,
+                             "last_hit_at": None, "last_write_at": None}) for s in STAGES]
+
+
+def clear(stage: str | None = None) -> int:
+    conn = db.get_conn()
+    if stage:
+        return conn.execute("DELETE FROM cache_entries WHERE stage=?", (stage,)).rowcount
+    return conn.execute("DELETE FROM cache_entries").rowcount

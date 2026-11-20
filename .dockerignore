@@ -1,0 +1,16 @@
+.git
+.agents
+.aws
+.codex
+.env
+.env.*
+.venv
+.pytest_cache
+**/__pycache__
+**/*.pyc
+.bin
+.uitest
+core
+core.[0-9]*
+artifacts
+data

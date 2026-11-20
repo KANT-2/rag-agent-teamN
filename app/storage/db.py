@@ -1,0 +1,235 @@
+"""SQLite 저장소 (메타데이터, 실험, Trace, 작업 큐).
+
+- WAL 모드: 여러 프로세스(UI, API, Worker)가 동시에 읽고, 한 번에 하나가 쓴다.
+- 실험/런/트레이스는 append-only. 기존 설정은 UPDATE 하지 않는다 (상태/결과 컬럼만 갱신).
+- 산출물 본문은 artifacts 테이블에 저장하고 실행 기록에서 저장 키로 참조한다.
+"""
+from __future__ import annotations
+
+import json
+import sqlite3
+import threading
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any, Iterator
+
+import portalocker
+
+from app.config import get_settings
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS index_versions (
+    index_version TEXT PRIMARY KEY,
+    created_at TEXT NOT NULL,
+    created_by TEXT,
+    dataset_version TEXT NOT NULL,
+    parse_config TEXT NOT NULL,
+    chunk_config TEXT NOT NULL,
+    embed_config TEXT NOT NULL,
+    chunk_count INTEGER DEFAULT 0,
+    embedding_dim INTEGER DEFAULT 0,
+    status TEXT NOT NULL,
+    trace_id TEXT,
+    git_commit_sha TEXT,
+    error TEXT
+);
+
+CREATE TABLE IF NOT EXISTS experiments (
+    experiment_id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    owner TEXT,
+    created_at TEXT NOT NULL,
+    purpose TEXT,
+    hypothesis TEXT,
+    parent_experiment_id TEXT,      -- 복제 원본
+    changed_fields TEXT,            -- 원본 대비 변경된 설정 (JSON)
+    config_yaml TEXT NOT NULL,      -- 실행 후 변경 금지
+    pipeline_config_hash TEXT NOT NULL,
+    dataset_name TEXT,
+    dataset_version TEXT,
+    index_version TEXT,
+    git_commit_sha TEXT,
+    status TEXT NOT NULL DEFAULT 'created',  -- created|queued|running|done|failed
+    summary TEXT,                   -- 집계 지표 (JSON)
+    adopted INTEGER,                -- 채택 여부
+    notes TEXT,
+    error TEXT
+);
+
+CREATE TABLE IF NOT EXISTS runs (
+    run_id TEXT PRIMARY KEY,
+    experiment_id TEXT,             -- 단일 질문 실행(Playground)은 NULL 가능
+    trace_id TEXT NOT NULL,
+    question_id TEXT,
+    question TEXT,
+    created_at TEXT NOT NULL,
+    created_by TEXT,
+    pipeline_config_hash TEXT,
+    index_version TEXT,
+    status TEXT NOT NULL,
+    total_ms REAL,
+    result_path TEXT,
+    summary TEXT,                   -- JSON
+    error TEXT
+);
+
+CREATE TABLE IF NOT EXISTS stage_traces (
+    stage_id TEXT PRIMARY KEY,
+    trace_id TEXT NOT NULL,
+    run_id TEXT,
+    parent_stage_id TEXT,
+    stage_name TEXT NOT NULL,
+    stage_type TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    input_reference TEXT,
+    output_reference TEXT,
+    config_snapshot TEXT,
+    start_time TEXT NOT NULL,
+    end_time TEXT,
+    duration_ms REAL,
+    status TEXT NOT NULL,
+    error_message TEXT,
+    artifacts TEXT,
+    cache_hit INTEGER,          -- NULL: 캐시 안 씀, 0: 미적중, 1: 적중
+    cache_key TEXT,
+    cache_saved_ms REAL,        -- 적중으로 아낀 계산 시간(원래 계산 시간)
+    cache_saved_cost REAL       -- 적중으로 아낀 비용(LLM)
+);
+CREATE INDEX IF NOT EXISTS ix_stage_trace ON stage_traces(trace_id, seq);
+
+CREATE TABLE IF NOT EXISTS cache_entries (
+    stage TEXT NOT NULL,
+    key TEXT NOT NULL,
+    kind TEXT NOT NULL,         -- json | vec:<dtype>
+    value BLOB NOT NULL,
+    bytes INTEGER NOT NULL,
+    compute_ms REAL,            -- 처음 계산에 걸린 시간
+    cost_usd REAL,
+    created_at TEXT NOT NULL,
+    last_hit_at TEXT,
+    hits INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (stage, key)
+);
+
+CREATE TABLE IF NOT EXISTS jobs (
+    job_id TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,             -- build_index | run_experiment
+    payload TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    created_by TEXT,
+    status TEXT NOT NULL,           -- queued|running|done|failed
+    started_at TEXT,
+    finished_at TEXT,
+    progress TEXT,
+    result TEXT,
+    error TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_jobs_status ON jobs(status, created_at);
+
+CREATE TABLE IF NOT EXISTS eval_results (
+    run_id TEXT PRIMARY KEY,
+    experiment_id TEXT NOT NULL,
+    question_id TEXT NOT NULL,
+    result TEXT NOT NULL            -- EvaluationResult JSON
+);
+CREATE INDEX IF NOT EXISTS ix_eval_exp ON eval_results(experiment_id);
+
+CREATE TABLE IF NOT EXISTS artifacts (
+    path TEXT PRIMARY KEY,
+    category TEXT NOT NULL,
+    format TEXT NOT NULL,
+    byte_count INTEGER NOT NULL,
+    updated_at TEXT NOT NULL,
+    payload BLOB NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_artifacts_category_updated ON artifacts(category, updated_at DESC, path);
+"""
+
+_local = threading.local()
+
+
+def connect(db_path: Path | None = None) -> sqlite3.Connection:
+    path = Path(db_path or get_settings().db_path)
+    conn = sqlite3.connect(path, timeout=30, isolation_level=None)  # autocommit; 명시적 트랜잭션 사용
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=NORMAL")
+    conn.execute("PRAGMA busy_timeout=30000")
+    conn.executescript(SCHEMA)
+    _add_missing_columns(conn, "stage_traces", {"cache_hit": "INTEGER", "cache_key": "TEXT",
+                                                "cache_saved_ms": "REAL", "cache_saved_cost": "REAL",
+                                                "depends_on": "TEXT", "operator": "TEXT"})
+    return conn
+
+
+def _add_missing_columns(conn: sqlite3.Connection, table: str, columns: dict[str, str]) -> None:
+    """예전 DB에 새 열을 더한다. 다른 프로세스가 먼저 더했으면 그대로 둔다."""
+    existing = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
+    for name, kind in columns.items():
+        if name not in existing:
+            try:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
+            except sqlite3.OperationalError as exc:
+                if "duplicate column" not in str(exc):
+                    raise
+
+
+def get_conn() -> sqlite3.Connection:
+    """스레드별 커넥션 캐시 (db 경로가 바뀌면 새로 연결 — 테스트용)."""
+    path = str(get_settings().db_path)
+    conn = getattr(_local, "conn", None)
+    if conn is None or getattr(_local, "path", None) != path:
+        conn = connect(Path(path))
+        _local.conn, _local.path = conn, path
+    return conn
+
+
+@contextmanager
+def transaction() -> Iterator[sqlite3.Connection]:
+    conn = get_conn()
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        yield conn
+        conn.execute("COMMIT")
+    except BaseException:
+        conn.execute("ROLLBACK")
+        raise
+
+
+@contextmanager
+def operation_lock(table: str, row_id: str, *, timeout: float = 0) -> Iterator[bool]:
+    """SQLite를 공유하는 프로세스에 실행 중인 작업을 알린다. 종료 시 OS가 잠금을 해제한다."""
+    db_path = get_settings().db_path.resolve()
+    directory = db_path.parent / f".{db_path.name}.locks" / table
+    directory.mkdir(parents=True, exist_ok=True)
+    lock = portalocker.Lock(directory / f"{row_id}.lock", timeout=timeout)
+    try:
+        lock.acquire()
+    except portalocker.exceptions.AlreadyLocked:
+        yield False
+        return
+    try:
+        yield True
+    finally:
+        lock.release()
+
+
+def dumps(obj: Any) -> str:
+    return json.dumps(obj, ensure_ascii=False, default=str)
+
+
+def row_to_dict(row: sqlite3.Row | None, json_cols: tuple[str, ...] = ()) -> dict[str, Any] | None:
+    if row is None:
+        return None
+    d = dict(row)
+    for c in json_cols:
+        if d.get(c):
+            try:
+                d[c] = json.loads(d[c])
+            except (TypeError, json.JSONDecodeError):
+                pass
+    return d
+
+
+def query(sql: str, params: tuple = (), json_cols: tuple[str, ...] = ()) -> list[dict[str, Any]]:
+    return [row_to_dict(r, json_cols) for r in get_conn().execute(sql, params).fetchall()]  # type: ignore[misc]

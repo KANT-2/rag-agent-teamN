@@ -1,0 +1,28 @@
+# CPU 전용 torch (GPU 서버라면 이 줄을 지우고 CUDA 빌드를 설치)
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+# Core
+pydantic==2.14.4
+PyYAML==6.0.3
+numpy==2.5.5
+httpx==0.28.1
+
+# Parsing / Search
+pymupdf==2.1
+pymupdf4llm==2.1        # Markdown 파서 (ParseConfig.parser=pymupdf4llm)
+pdfplumber==0.11.10     # 글자 배치 기반 파서 (ParseConfig.parser=pdfplumber)
+kiwipiepy==0.24.1
+qdrant-client==1.20.0
+portalocker==4.4.2
+
+# Models (embedding / reranker)
+torch==2.15.0
+sentence-transformers==6.3.0
+
+# Serving
+fastapi==0.165.0
+uvicorn==0.54.0
+
+# Test
+pytest==9.2.0
+rank-bm25==0.2.2        # BM25 구현 검증용 기준 라이브러리 (런타임에는 사용하지 않음)

@@ -1,0 +1,67 @@
+# Baseline 설정 (v2): 섹션 청킹 + e5-small Dense 검색 + OpenAI 생성
+#
+# 단계 순서는 고정이고, 칸마다 연산자(app/operators/*.py 에 등록된 기법)를 골라 쌓는다.
+#   parse → chunking.levels[] → indexes[] → query[] → retrieval[] → post[] → context → prompt → generation → validation
+# 각 연산자는 {op: 이름, params: {...}}. 쓸 수 있는 연산자와 파라미터: GET /api/operators (웹 화면의 '단계 추가' 목록과 같다)
+#
+# 실험 시 이 파일을 복사해 '한 가지 변수만' 바꾸세요. 값이 하나라도 다르면 config_hash 가 달라집니다.
+# 이 파일은 예전(v1) baseline 과 같은 파이프라인이라 config_hash·index_version 도 예전 그대로입니다.
+# 예전 v1 형식(chunk / retrieval.method / rerank …)의 YAML 도 그대로 읽힙니다 (자동 변환).
+version: 2
+name: baseline
+mode: rag                       # rag | llm_only | gold_context
+
+parse:
+  op: pymupdf                   # pymupdf | pdfplumber | pymupdf4llm
+  params: {extract_tables: false, strip_breadcrumb: true}
+
+chunking:
+  skip_front_matter: true       # 표지·목차 쪽 빼기
+  levels:                       # 계층이 둘 이상이면 아래 계층은 within 으로 고른 부모 청크 안에서만 잘린다
+    - name: chunk
+      steps:                    # 위에서부터 차례로: 경계로 자르기 → 크기로 나누기 → (합치기)
+        - {op: split_sections, params: {level: 0}}       # 목차 섹션 경계
+        - {op: split_model_blocks}                       # 모델 블록 경계
+        - op: recursive                                  # 구분자로 재귀 분할
+          params: {size: 600, overlap: 100, unit: chars, separators: ["\n\n", "\n", ". ", " ", ""], regex: false}
+
+indexes:                        # 어느 계층을 어떤 텍스트·임베딩으로 색인할지 (여러 개 가능)
+  - name: chunk
+    level: chunk
+    represent: {op: text, params: {section_path: true}}  # 본문 앞에 섹션 경로
+    embedder:
+      op: sentence_transformers                          # sentence_transformers | openai | hash | (없으면 BM25 전용)
+      params: {model: intfloat/multilingual-e5-small, query_prefix: "query: ", passage_prefix: "passage: ",
+               batch_size: 32, normalize: true}
+
+query:                          # 질문 처리 (차례로)
+  - {op: normalize}
+  - {op: detect_models}
+
+retrieval:                      # 검색 단계 (둘 이상이면 뒤 단계는 scope 로 앞 단계 결과 안에서만 찾는다)
+  - name: search
+    retrievers:
+      - {op: dense, params: {index: chunk, exact: false}}
+    fuse: null                  # 검색기가 둘 이상이면 {op: rrf, params: {k: 60}} 또는 {op: weighted}
+    top_k: 10
+    use_model_filter: true
+
+post: []                        # 후처리 (차례로): rerank, expand_parent, expand_section, expand_neighbors, mmr, limit …
+
+context:
+  op: budget
+  params: {top_k: 5, max_tokens: 3000, order: relevance, dedupe: true}
+
+prompt:
+  op: manual_qa
+  params: {version: v1}
+
+generation:
+  op: openai                    # openai | mock
+  params:
+    model: ""                   # 비워두면 실행 시 환경변수 OPENAI_MODEL 사용
+    temperature: 0.0
+    max_output_tokens: 800
+
+validation:
+  - {op: citations}
