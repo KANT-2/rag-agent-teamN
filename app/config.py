@@ -97,17 +97,46 @@ class ChunkConfig(BaseModel):
         return self
 
 
+OPENAI_EMBEDDING_DIMENSIONS = {
+    "text-embedding-3-small": 1536,
+    "text-embedding-3-large": 3072,
+    "text-embedding-ada-002": 1536,
+}
+OPENAI_FIXED_EMBEDDING_MODEL = "text-embedding-ada-002"
+OPENAI_EMBEDDING_BATCH_MAX = 2048
+OPENAI_EMBEDDING_REQUEST_TOKENS = 300_000
+HASH_EMBEDDING_DIM_MAX = 8192
+
+
+def validate_openai_embedding(model: str, dim: int | None, batch_size: int) -> None:
+    if batch_size > OPENAI_EMBEDDING_BATCH_MAX:
+        raise ValueError(f"OpenAI 배치 크기는 1~{OPENAI_EMBEDDING_BATCH_MAX} 사이여야 합니다.")
+    maximum = OPENAI_EMBEDDING_DIMENSIONS.get(model)
+    if dim is not None and model == OPENAI_FIXED_EMBEDDING_MODEL and dim != maximum:
+        raise ValueError(f"{model}의 출력 차원은 {maximum}으로 고정입니다.")
+    if dim is not None and maximum is not None and dim > maximum:
+        raise ValueError(f"{model}의 차원은 1~{maximum} 사이여야 합니다.")
+
+
 class EmbedConfig(BaseModel):
     # hash: 의존성 없는 교육/테스트용 (의미 이해 X)
     # sentence_transformers: 로컬 CPU/GPU 모델
     # openai: OpenAI Embeddings API
     provider: Literal["hash", "sentence_transformers", "openai"] = "sentence_transformers"
     model: str = "intfloat/multilingual-e5-small"
-    dim: int | None = Field(None, ge=1, le=8192)  # hash 전용 / openai dimensions 파라미터
+    dim: int | None = Field(None, ge=1)  # hash 전용 / openai dimensions 파라미터
     query_prefix: str = "query: "    # e5 계열은 query:/passage: 접두어가 필요
     passage_prefix: str = "passage: "
-    batch_size: int = Field(32, ge=1, le=1024)
+    batch_size: int = Field(32, ge=1)
     normalize: bool = True
+
+    @model_validator(mode="after")
+    def _embedding_limits(self) -> "EmbedConfig":
+        if self.provider == "openai":
+            validate_openai_embedding(self.model, self.dim, self.batch_size)
+        if self.provider == "hash" and self.dim is not None and self.dim > HASH_EMBEDDING_DIM_MAX:
+            raise ValueError(f"해시 차원은 1~{HASH_EMBEDDING_DIM_MAX} 사이여야 합니다.")
+        return self
 
 
 class RetrievalConfig(BaseModel):

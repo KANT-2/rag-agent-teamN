@@ -84,14 +84,29 @@ CREATE TABLE IF NOT EXISTS rag_work_outputs (
     config TEXT NOT NULL,
     summary TEXT NOT NULL,
     payload TEXT NOT NULL,
-    trace_id TEXT
+    trace_id TEXT,
+    inputs TEXT
 );
+
+CREATE TABLE IF NOT EXISTS lab_runs (
+    record_id TEXT PRIMARY KEY,
+    stage TEXT NOT NULL,
+    owner TEXT NOT NULL,
+    label TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    inputs TEXT NOT NULL,
+    payload TEXT,
+    result_path TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_lab_runs_history ON lab_runs(owner, stage, created_at DESC);
+CREATE INDEX IF NOT EXISTS ix_lab_runs_result_path ON lab_runs(result_path);
 
 CREATE TABLE IF NOT EXISTS rag_work_jobs (
     job_id TEXT PRIMARY KEY,
     work_id TEXT NOT NULL,
     stage TEXT NOT NULL,
     status TEXT NOT NULL,
+    cancel_requested INTEGER NOT NULL DEFAULT 0,
     progress TEXT NOT NULL,
     error TEXT,
     invalidated TEXT,
@@ -142,6 +157,12 @@ CREATE TABLE IF NOT EXISTS stage_traces (
     cache_saved_cost REAL       -- 적중으로 아낀 비용(LLM)
 );
 CREATE INDEX IF NOT EXISTS ix_stage_trace ON stage_traces(trace_id, seq);
+
+CREATE TABLE IF NOT EXISTS openai_model_catalogs (
+    cache_key TEXT PRIMARY KEY,
+    fetched_at REAL NOT NULL,
+    models TEXT NOT NULL
+);
 
 CREATE TABLE IF NOT EXISTS cache_entries (
     stage TEXT NOT NULL,
@@ -205,6 +226,8 @@ def connect(db_path: Path | None = None) -> sqlite3.Connection:
     _add_missing_columns(conn, "stage_traces", {"cache_hit": "INTEGER", "cache_key": "TEXT",
                                                 "cache_saved_ms": "REAL", "cache_saved_cost": "REAL",
                                                 "depends_on": "TEXT", "operator": "TEXT"})
+    _add_missing_columns(conn, "rag_work_jobs", {"cancel_requested": "INTEGER NOT NULL DEFAULT 0"})
+    _add_missing_columns(conn, "rag_work_outputs", {"inputs": "TEXT"})
     return conn
 
 

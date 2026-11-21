@@ -3,17 +3,22 @@ from __future__ import annotations
 
 import sqlite3
 from datetime import datetime
+from pathlib import Path
 from typing import Annotated, Callable
 
 from pydantic import BaseModel, Field, StringConstraints, TypeAdapter
 
+from app.cancellation import JobCancelled, cancellation_scope, checkpoint
 from app.config import ChunkingSpec, PipelineConfig
+from app.core.chunking.stream import build_stream
 from app.experiments import setup, stages
 from app.observability.tracer import Tracer, new_id
+from app.pipeline.index_store import vector_preview
 from app.pipeline.offline import dataset_version, list_pdfs
-from app.pipeline.work_steps import DEPENDENCIES, StepExecution, pipeline_config
-from app.schemas.models import utcnow
+from app.pipeline.work_steps import DEPENDENCIES, StepExecution, pipeline_config, source_pdf
+from app.schemas.models import Document, DocumentPage, utcnow
 from app.storage import db
+from app.storage.artifacts import read_jsonl_row
 
 DictPayload = TypeAdapter(dict)
 QuestionText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
@@ -66,7 +71,7 @@ def _work(work_id: str, owner: str) -> dict:
 def _output(attempt_id: str, *, payload: bool = False) -> dict:
     columns = "*" if payload else "attempt_id, config, summary, trace_id"
     row = db.get_conn().execute(f"SELECT {columns} FROM rag_work_outputs WHERE attempt_id=?", (attempt_id,)).fetchone()
-    return db.row_to_dict(row, ("config", "summary", "payload"))
+    return db.row_to_dict(row, ("config", "summary", "payload", "inputs"))
 
 
 def _overview(work: dict) -> dict:
@@ -88,6 +93,10 @@ def list_work(owner: str) -> list[dict]:
 
 def get_work(work_id: str, owner: str) -> dict:
     return _overview(_work(work_id, owner))
+
+
+def get_work_pdf(work_id: str, owner: str) -> Path:
+    return source_pdf(_work(work_id, owner))
 
 
 def _insert(owner: str, name: str, source_file: str, source_version: str, question: str,
@@ -127,29 +136,85 @@ def compare(work_id: str, owner: str, req: ComparisonRequest) -> dict:
                    work["source_version"], work["question"], work["state"], baseline)
 
 
-def _page(attempt_id: str | None, offset: int, limit: int) -> dict | None:
-    if attempt_id is None:
+def _pdf_result(stage: str, record: dict, payload: dict, outputs: dict, page: int) -> tuple[dict, list]:
+    parsed = payload if stage == "parse" else _output(outputs["parse"], payload=True)["payload"]
+    page_count = parsed["document"]["page_count"]
+    page = min(page, max(1, page_count))
+    position, source = next(((i, row) for i, row in enumerate(parsed["rows"]) if row["pdf_page"] == page), (None, {}))
+    pdf = {"page": page, "page_count": page_count, "printed_page": source.get("printed_page"),
+           "section_title": source.get("section_title"), "text": source.get("text")}
+    if stage == "parse":
+        artifact = record["summary"].get("artifact")
+        if artifact and position is not None:
+            pdf["artifact_row"] = position + 1
+            try:
+                saved = read_jsonl_row(artifact, position)
+            except FileNotFoundError:
+                saved = None
+            if saved is not None and saved.get("pdf_page") == page:
+                source = {**source, **saved}
+        return pdf, [source] if source else []
+
+    starts = payload.get("page_starts")
+    if starts is None:  # Early workspace runs saved the text and chunks but not the offsets.
+        doc = Document.model_validate(parsed["document"])
+        pages = [DocumentPage.model_validate(row) for row in parsed["rows"]]
+        starts = build_stream(doc, pages, skip_front_matter=record["config"]["skip_front_matter"]).page_starts
+    by_page = {int(number): start for number, start in starts.items()}
+    start = by_page.get(page)
+    text = payload["document"]["text"]
+    end = min((offset for number, offset in by_page.items() if number > page), default=len(text))
+    if start is not None:
+        pdf.update(text=text[start:end], page_start=start, page_end=end)
+    return pdf, [row for row in payload["rows"] if page in row["pdf_pages"]]
+
+
+def _result_page(record: dict | None, stage: str, outputs: dict, offset: int, limit: int,
+                 preview: bool, pdf_page: int | None) -> dict | None:
+    if record is None:
         return None
-    record = _output(attempt_id, payload=True)
-    rows = record.pop("payload").get("rows", [])
-    record.update(rows=rows[offset:offset + limit], total=len(rows))
-    return record
+    payload = record.pop("payload")
+    record.pop("inputs", None)
+    rows = payload.get("rows", [])
+    if preview and stage in ("parse", "chunking"):
+        record["pdf"], rows = _pdf_result(stage, record, payload, outputs, pdf_page or 1)
+    elif preview and stage == "embed":
+        return {**record, **vector_preview(payload["index_version"], offset, limit)}
+    elif preview and stage == "query":
+        record["query"] = payload["query"]
+    elif preview and stage == "context":
+        record["excluded"] = payload.get("excluded", [])
+    elif preview and stage == "validation" and rows:
+        context = _output(outputs["context"], payload=True)["payload"]["rows"]
+        by_chunk = {item["chunk_id"]: item for item in context}
+        rows = [{**by_chunk.get(row["chunk_id"], {}), **row} for row in rows]
+    if preview and stage in ("dense", "bm25", "fusion", "rerank", "context"):
+        record["index_version"] = _output(outputs["embed"])["summary"]["index_version"]
+    return {**record, "rows": rows[offset:offset + limit], "total": len(rows)}
 
 
-def detail(work_id: str, owner: str, stage: str, offset: int, limit: int) -> dict:
+def detail(work_id: str, owner: str, stage: str, offset: int, limit: int,
+           preview: bool = False, pdf_page: int | None = None) -> dict:
     if stage not in stages.BY_KEY:
         raise KeyError("단계를 찾을 수 없습니다.")
     work = _work(work_id, owner)
     state = work["state"]
     outputs = state["outputs"]
     baseline = work["comparison"]["outputs"] if work["comparison"] else {}
+    current_id, baseline_id = outputs.get(stage), baseline.get(stage)
+    current = _output(current_id, payload=True) if current_id else None
+    frozen = _output(baseline_id, payload=True) if baseline_id and baseline_id != current_id else None
+    if preview and stage == "chunking" and pdf_page is None:
+        primary = current or frozen
+        if primary is not None:
+            pdf_page = min((page for row in primary["payload"]["rows"] for page in row["pdf_pages"]), default=1)
     return {
         "stage": stage, "revision": work["revision"], "config": state["configs"][stage],
         "inputs": [{"stage": parent, "summary": _output(outputs[parent])["summary"] if parent in outputs else None}
                    for parent in DEPENDENCIES[stage]],
-        "result": _page(outputs.get(stage), offset, limit),
-        "baseline": _page(baseline.get(stage), offset, limit) if baseline.get(stage) != outputs.get(stage) else None,
-        "matches_baseline": stage in baseline and baseline.get(stage) == outputs.get(stage),
+        "result": _result_page(current, stage, outputs, offset, limit, preview, pdf_page),
+        "baseline": _result_page(frozen, stage, baseline, offset, limit, preview, pdf_page),
+        "matches_baseline": baseline_id is not None and baseline_id == current_id,
     }
 
 
@@ -178,7 +243,8 @@ Progress = Callable[[str, int | None, int | None], None]
 
 
 def run(work_id: str, owner: str, stage: str, req: StepRequest, key: str | None,
-        progress: Progress = lambda *_: None) -> dict:
+        progress: Progress = lambda *_: None, *, job_id: str | None = None) -> dict:
+    checkpoint()
     _work(work_id, owner)
     with db.operation_lock("rag_work", work_id) as acquired:
         if not acquired:
@@ -201,16 +267,25 @@ def run(work_id: str, owner: str, stage: str, req: StepRequest, key: str | None,
         execution = StepExecution(cfg, configs, work, read, tracer, key, attempt_id, progress)
         with tracer.stage("workbench_step", input={"work_id": work_id, "stage": stage}, config=configs[stage]) as trace:
             summary, payload = execution.run(stage)
+            checkpoint()
             trace.summary = {"stage": stage}
+        source_attempts = db.dumps({key: value for key, value in outputs.items() if key != stage})
         outputs[stage] = attempt_id
         invalidated = _invalidate(outputs, stage)
         work["updated_at"] = _now()
+        result = db.dumps(DictPayload.dump_python(payload, mode="json"))
         with db.transaction() as conn:
-            conn.execute("INSERT INTO rag_work_outputs VALUES (?, ?, ?, ?, ?)",
-                         (attempt_id, db.dumps(configs[stage]), db.dumps(summary),
-                          db.dumps(DictPayload.dump_python(payload, mode="json")), tracer.trace_id))
+            checkpoint()
+            conn.execute("INSERT INTO rag_work_outputs (attempt_id, config, summary, payload, trace_id, inputs) "
+                         "VALUES (?, ?, ?, ?, ?, ?)",
+                         (attempt_id, db.dumps(configs[stage]), db.dumps(summary), result, tracer.trace_id, source_attempts))
             conn.execute("UPDATE rag_work SET revision=revision+1, state=?, updated_at=? WHERE work_id=?",
                          (db.dumps(state), work["updated_at"], work_id))
+            if job_id is not None:
+                conn.execute(
+                    "UPDATE rag_work_jobs SET status='done', progress=?, invalidated=?, updated_at=? WHERE job_id=?",
+                    (db.dumps({"message": "실행 완료", "completed": 1, "total": 1}),
+                     db.dumps(invalidated), work["updated_at"], job_id))
         return {"work": _overview({**work, "revision": work["revision"] + 1}), "invalidated": invalidated}
 
 
@@ -226,11 +301,12 @@ def latest_job(work_id: str) -> dict | None:
         with db.operation_lock("rag_work_jobs", job["job_id"]) as acquired:
             if acquired:
                 error = "서버에서 실행이 중단되었습니다. 이 단계를 다시 실행하세요."
-                changed = db.get_conn().execute(
-                    "UPDATE rag_work_jobs SET status='failed', error=?, updated_at=? WHERE job_id=? AND status=?",
-                    (error, _now(), job["job_id"], status)).rowcount
-                if changed:
-                    job.update(status="failed", error=error)
+                row = db.get_conn().execute(
+                    "UPDATE rag_work_jobs SET status=CASE WHEN cancel_requested THEN 'cancelled' ELSE 'failed' END, "
+                    "error=CASE WHEN cancel_requested THEN NULL ELSE ? END, updated_at=? "
+                    "WHERE job_id=? AND status=? RETURNING *", (error, _now(), job["job_id"], status)).fetchone()
+                if row is not None:
+                    return db.row_to_dict(row, ("progress", "invalidated"))
     return job
 
 
@@ -250,8 +326,27 @@ def start_job(work_id: str, owner: str, stage: str, req: StepRequest) -> dict:
     return {"job_id": job_id, "stage": stage, "status": "queued", "progress": progress}
 
 
+def cancel_job(work_id: str, owner: str, job_id: str) -> dict:
+    _work(work_id, owner)
+    with db.transaction() as conn:
+        conn.execute(
+            "UPDATE rag_work_jobs SET cancel_requested=1, "
+            "status=CASE WHEN status='queued' THEN 'cancelled' ELSE status END, updated_at=? "
+            "WHERE work_id=? AND job_id=? AND status IN ('queued','running')",
+            (_now(), work_id, job_id))
+        row = conn.execute("SELECT * FROM rag_work_jobs WHERE work_id=? AND job_id=?", (work_id, job_id)).fetchone()
+    if row is None:
+        raise KeyError("실행 기록을 찾을 수 없습니다.")
+    return db.row_to_dict(row, ("progress", "invalidated"))
+
+
 def run_job(job_id: str, work_id: str, owner: str, stage: str, req: StepRequest, key: str | None) -> None:
+    def check() -> None:
+        if conn.execute("SELECT cancel_requested FROM rag_work_jobs WHERE job_id=?", (job_id,)).fetchone()[0]:
+            raise JobCancelled("단계 실행이 취소되었습니다.")
+
     def update(message: str, completed: int | None, total: int | None) -> None:
+        checkpoint()
         progress = {"message": message, "completed": completed, "total": total}
         db.get_conn().execute("UPDATE rag_work_jobs SET progress=?, updated_at=? WHERE job_id=?",
                               (db.dumps(progress), _now(), job_id))
@@ -266,14 +361,12 @@ def run_job(job_id: str, work_id: str, owner: str, stage: str, req: StepRequest,
         if not claimed:
             return
         try:
-            update(f"{stages.BY_KEY[stage].label} 실행 중", None, None)
-            result = run(work_id, owner, stage, req, key, update)
+            with cancellation_scope(check):
+                update(f"{stages.BY_KEY[stage].label} 실행 중", None, None)
+                run(work_id, owner, stage, req, key, update, job_id=job_id)
         except Exception as exc:
             message = str(exc).replace(key, "***") if key else str(exc)
-            conn.execute("UPDATE rag_work_jobs SET status='failed', error=?, updated_at=? WHERE job_id=?",
-                         (message or "실행에 실패했습니다.", _now(), job_id))
-        else:
             conn.execute(
-                "UPDATE rag_work_jobs SET status='done', progress=?, invalidated=?, updated_at=? WHERE job_id=?",
-                (db.dumps({"message": "실행 완료", "completed": 1, "total": 1}),
-                 db.dumps(result["invalidated"]), _now(), job_id))
+                "UPDATE rag_work_jobs SET status=CASE WHEN cancel_requested THEN 'cancelled' ELSE 'failed' END, "
+                "error=CASE WHEN cancel_requested THEN NULL ELSE ? END, updated_at=? "
+                "WHERE job_id=? AND status='running'", (message or "실행에 실패했습니다.", _now(), job_id))

@@ -75,6 +75,10 @@ def google_user(request: Request | None) -> dict | None:
     return user if settings and user and settings.admits(user) else None
 
 
+def current_owner(request: Request) -> str:
+    return (google_user(request) or {}).get("email", "local")
+
+
 def require_same_origin(request: Request, settings: GoogleAuth) -> None:
     if request.headers.get("origin") != settings.origin:
         raise HTTPException(403, "로그인 세션을 사용하는 변경 요청은 앱과 같은 출처에서 보내야 합니다.")

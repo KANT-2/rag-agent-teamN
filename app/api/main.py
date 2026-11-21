@@ -15,11 +15,11 @@ from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ValidationError
 
-from app.api.auth import GoogleAuth, configure_google, google_user
+from app.api.auth import GoogleAuth, configure_google, current_owner, google_user
 from app.api.web import OpenAIKey, browser_access, public, web
 from app.api.workbench import router as workbench_router
 from app.config import ROOT, PipelineConfig, get_settings
-from app.experiments import runner, setup
+from app.experiments import lab_history, runner, setup
 from app.observability.tracer import load_trace
 from app.pipeline.index_store import list_indexes
 from app.pipeline.online import run_query
@@ -121,9 +121,13 @@ def query(req: QueryRequest, key: OpenAIKey) -> dict:
 
 
 @web.post("/labs/retrieval")
-def preview_retrieval(req: QueryRequest, key: OpenAIKey) -> dict:
+def preview_retrieval(req: QueryRequest, key: OpenAIKey, request: Request) -> dict:
     cfg, notes = _bound_config(req)
     out = run_query(req.question, cfg, req.index_version, req.user, generate=False, openai_api_key=key)
+    if not out.get("error"):
+        out["history_id"] = lab_history.save("retrieval", current_owner(request), req.question,
+                                             {"question": req.question, "index_version": req.index_version, "quick": req.quick},
+                                             result_path=f"runs/{out['run_id']}.json")
     return {**out, "config_notes": notes}
 
 
@@ -275,13 +279,20 @@ app.include_router(workbench_router, prefix="/api", dependencies=[Depends(browse
 app.include_router(router, prefix="/api", dependencies=[Depends(browser_access)])
 app.include_router(router, dependencies=[Depends(browser_access)])  # 스크립트용 루트 경로도 같은 인증
 
+class FrontendAssets(StaticFiles):
+    async def get_response(self, path: str, scope):
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 web_root: Path = ROOT / "web"
 if web_root.is_dir():
-    app.mount("/assets", StaticFiles(directory=web_root), name="web-assets")
+    app.mount("/assets", FrontendAssets(directory=web_root), name="web-assets")
 
 
 @app.get("/", include_in_schema=False)
 @app.get("/Artifacts", include_in_schema=False)
 def home():
     index = web_root / "index.html"
-    return FileResponse(index) if index.is_file() else RedirectResponse("/docs")
+    return FileResponse(index, headers={"Cache-Control": "no-cache"}) if index.is_file() else RedirectResponse("/docs")

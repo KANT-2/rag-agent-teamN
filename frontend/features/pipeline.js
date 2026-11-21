@@ -1,3 +1,7 @@
+import { apiRequest, h, setStatus, shortModel } from "./browser.js";
+import { loadOpenAIModels, modelCatalog, modelCatalogMessage } from "./playground.js";
+import { parseStringLines } from "./overview.js";
+
 /* 파이프라인 단계 편집기
  *
  * 설정은 고정 골격(파싱 → 청킹 계층 → 인덱스 → 질문 처리 → 검색 단계 → 후처리 → 문맥 → 프롬프트 → 생성 → 검증)이고,
@@ -93,10 +97,31 @@ function paramKind(prop) {
   return { kind: "text", nullable };
 }
 
+function syncEmbeddingDimension(form, schema, model) {
+  const limits = schema["x-embedding-dimensions"];
+  if (!limits) return;
+  const spec = Object.hasOwn(limits, model) ? limits[model] : {};
+  const input = form.querySelector("[data-embedding-dim]");
+  const note = form.querySelector("[data-embedding-dimension-note]");
+  if (input) {
+    input.min = spec.fixed ?? spec.min ?? 1;
+    input.max = spec.fixed ?? spec.max ?? "";
+    input.disabled = spec.fixed != null;
+    input.placeholder = spec.fixed != null ? String(spec.fixed)
+      : spec.default ? `기본 ${spec.default}차원` : "비우면 모델 기본값";
+    input.toggleAttribute("aria-invalid", !input.validity.valid);
+  }
+  note.textContent = spec.fixed != null
+    ? [`출력 ${spec.fixed}차원 고정`, input ? "" : schema["x-embedding-dimension-note"]].filter(Boolean).join(" · ")
+    : spec.max ? `출력 ${spec.min}~${spec.max}차원 · 기본 ${spec.default}차원`
+      : schema["x-embedding-dimension-note"];
+}
+
 /** params 를 직접 고치는 폼. refs = {index: [...], level: [...]} */
-function paramForm(schema, params, refs, onChange, modelKind = null) {
+function paramForm(schema, params, refs, onChange, modelKind = null, embeddingModel = null) {
   const props = Object.entries(schema?.properties || {});
   if (!props.length) return null;
+  const dimensions = schema["x-embedding-dimensions"];
   const rows = props.map(([key, prop]) => {
     const k = paramKind(prop);
     const id = peId(key);
@@ -124,15 +149,15 @@ function paramForm(schema, params, refs, onChange, modelKind = null) {
       input.value = v ?? "";
       input.addEventListener("change", () => commit(input.value === "" ? (k.nullable ? null : undefined) : input.value));
     } else if (k.kind === "number") {
-      input = h("input", { id, type: "number", min: k.min, max: k.max, step: k.integer ? 1 : "any", placeholder: k.nullable ? "비우면 기본" : null });
+      input = h("input", { id, type: "number", min: k.min, max: k.max, step: k.integer ? 1 : "any",
+        placeholder: k.nullable ? "비우면 기본" : null, "data-embedding-dim": dimensions && key === "dim" ? "" : null });
       input.value = v ?? "";
       input.addEventListener("change", () => {
         const raw = input.value.trim();
+        input.toggleAttribute("aria-invalid", !input.validity.valid);
         if (raw === "") return commit(k.nullable ? null : undefined);
         const n = Number(raw);
-        const bad = !Number.isFinite(n) || (k.integer && !Number.isInteger(n)) || (k.min != null && n < k.min) || (k.max != null && n > k.max);
-        input.toggleAttribute("aria-invalid", bad);
-        commit(bad ? raw : n);  // 잘못된 값도 보내서 서버가 이유를 알려 주게 한다
+        commit(input.validity.valid ? n : raw);  // 서버가 잘못된 값의 이유를 알려 준다
       });
     } else if (k.kind === "lines") {
       input = h("textarea", { id, rows: 4, class: "mono", spellcheck: "false" });
@@ -155,20 +180,34 @@ function paramForm(schema, params, refs, onChange, modelKind = null) {
       input = h("input", { id, type: "text", autocomplete: "off", spellcheck: "false",
         list: modelList ? `openai-${modelKind}-models` : null });
       input.value = v ?? "";
-      input.addEventListener("change", () => commit(input.value === "" && k.nullable ? null : input.value));
+      input.addEventListener("change", () => {
+        if (key === "model" && dimensions) {
+          const form = input.closest(".pe-params");
+          if (Object.hasOwn(dimensions, input.value) && dimensions[input.value].fixed != null && "dim" in params) {
+            params.dim = null;
+            form.querySelector("[data-embedding-dim]").value = "";
+          }
+          syncEmbeddingDimension(form, schema, input.value);
+        }
+        commit(input.value === "" && k.nullable ? null : input.value);
+      });
       if (modelList) {
-        input.addEventListener("focus", loadOpenAIModels);
+        input.addEventListener("focus", () => loadOpenAIModels());
         loadOpenAIModels();
       }
     }
-    const range = k.kind === "number" && (k.min != null || k.max != null) ? ` (${k.min ?? ""}~${k.max ?? ""})` : "";
+    const range = k.kind === "number" && !(dimensions && key === "dim")
+      ? k.max != null ? ` (${k.min ?? ""}~${k.max})` : k.min != null ? ` (${k.min} 이상)` : "" : "";
     return h("div", { class: `cfg-field ${["lines", "textarea"].includes(k.kind) ? "cfg-wide" : ""}` },
       h("label", { for: id, class: "cfg-label" }, `${label}${range}`), input,
       key === "model" && modelKind ? h("span", { class: "field-note", "data-model-catalog-note": modelKind,
         text: modelCatalogMessage(modelCatalog.data, modelKind), hidden: !modelCatalogMessage(modelCatalog.data, modelKind) }) : null,
       prop.description ? h("span", { class: "field-note", text: prop.description }) : null);
   });
-  return h("div", { class: "cfg-grid pe-params" }, ...rows);
+  const form = h("div", { class: "cfg-grid pe-params" }, ...rows,
+    dimensions ? h("p", { class: "field-note cfg-wide", "data-embedding-dimension-note": "" }) : null);
+  if (dimensions) syncEmbeddingDimension(form, schema, embeddingModel ?? params.model ?? schema.properties.model?.default);
+  return form;
 }
 
 function openaiModelKind(slot, op) {
@@ -524,3 +563,5 @@ function presetSelect(selectEl, presets, onPick) {
     if (p) onPick(p);
   };
 }
+
+export { OFFLINE_PARTS, ONLINE_PARTS, buildPipelineEditor, ensureOperators, loadPresets, opInfo, opLabel, openaiModelKind, opsFor, paramForm, partSummary, presetSelect, schemaDefaults, stepShort };

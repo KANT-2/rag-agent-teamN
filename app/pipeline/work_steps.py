@@ -42,6 +42,13 @@ def pipeline_config(base: PipelineConfig, configs: dict) -> PipelineConfig:
     return PipelineConfig.model_validate(stages.apply(data, online_settings))
 
 
+def source_pdf(work: dict) -> Path:
+    pdf = get_settings().pdf_dir / work["source_file"]
+    if not pdf.is_file() or dataset_version([pdf]) != work["source_version"]:
+        raise ValueError("원본 PDF가 바뀌었습니다. 새 작업에서 다시 시작하세요.")
+    return pdf
+
+
 class StepExecution:
     def __init__(self, cfg: PipelineConfig, configs: dict, work: dict, read: Callable[[str], dict],
                  tracer: Tracer, key: str | None, attempt_id: str,
@@ -55,14 +62,8 @@ class StepExecution:
         self.attempt_id = attempt_id
         self.progress = progress
 
-    def pdf(self) -> Path:
-        pdf = get_settings().pdf_dir / self.work["source_file"]
-        if not pdf.is_file() or dataset_version([pdf]) != self.work["source_version"]:
-            raise ValueError("원본 PDF가 바뀌었습니다. 새 작업에서 다시 시작하세요.")
-        return pdf
-
     def parse(self) -> tuple[dict, dict]:
-        pdf = self.pdf()
+        pdf = source_pdf(self.work)
         self.progress("PDF에서 본문과 표를 추출하는 중", 0, 2)
         with self.tracer.stage("pdf_parsing", input={"file": pdf.name}, config=self.cfg.parse) as trace:
             document, pages = parse_cached(pdf, self.cfg, trace)
@@ -83,11 +84,12 @@ class StepExecution:
         legacy = self.cfg.legacy_index()
         units = build_levels(stream, self.cfg.chunking, legacy.chunk if legacy else None)
         return ({"chunks": len(units), "levels": level_stats(units)},
-                {"rows": units, "document": {"document_id": document.document_id,
+                {"rows": units, "page_starts": stream.page_starts,
+                 "document": {"document_id": document.document_id,
                                            "source_file": document.source_file, "text": stream.text}})
 
     def embed(self) -> tuple[dict, dict]:
-        pdf = self.pdf()
+        pdf = source_pdf(self.work)
         data = self.read("chunking")
         output_id = self.work["state"]["outputs"]["chunking"]
         prepared = PreparedChunks(output_id, self.work["source_version"],

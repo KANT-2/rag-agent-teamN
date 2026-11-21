@@ -1,17 +1,14 @@
 """HTTP access to a team member's hands-on RAG work."""
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
+import pymupdf
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response
 
-from app.api.auth import google_user
-from app.api.web import OpenAIKey
+from app.api.auth import current_owner
+from app.api.web import OpenAIKey, pdf_page_png
 from app.experiments import workbench
 
 router = APIRouter(prefix="/rag-work")
-
-
-def current_owner(request: Request) -> str:
-    return (google_user(request) or {}).get("email", "local")
 
 
 Owner = Annotated[str, Depends(current_owner)]
@@ -50,8 +47,17 @@ def get_work(work_id: str, owner: Owner) -> dict:
 
 @router.get("/{work_id}/steps/{stage}")
 def detail(work_id: str, stage: str, owner: Owner,
-           offset: Annotated[int, Query(ge=0)] = 0, limit: Annotated[int, Query(ge=1, le=50)] = 8) -> dict:
-    return perform(workbench.detail, work_id, owner, stage, offset, limit)
+           offset: Annotated[int, Query(ge=0)] = 0, limit: Annotated[int, Query(ge=1, le=50)] = 8,
+           preview: bool = False, pdf_page: Annotated[int | None, Query(ge=1)] = None) -> dict:
+    return perform(workbench.detail, work_id, owner, stage, offset, limit, preview, pdf_page)
+
+
+@router.get("/{work_id}/pages/{page}/image", response_class=Response)
+def source_page(work_id: str, page: int, owner: Owner) -> Response:
+    path = perform(workbench.get_work_pdf, work_id, owner)
+    with pymupdf.open(path) as pdf:
+        image = pdf_page_png(pdf, page)
+    return Response(image, media_type="image/png", headers={"Cache-Control": "private, no-cache"})
 
 
 @router.post("/{work_id}/steps/{stage}")
@@ -66,6 +72,10 @@ def start(work_id: str, stage: str, req: workbench.StepRequest, owner: Owner, ke
     tasks.add_task(workbench.run_job, job["job_id"], work_id, owner, stage, req, key)
     return job
 
+
+@router.post("/{work_id}/jobs/{job_id}/cancel")
+def cancel(work_id: str, job_id: str, owner: Owner) -> dict:
+    return perform(workbench.cancel_job, work_id, owner, job_id)
 
 @router.post("/{work_id}/comparison")
 def compare(work_id: str, req: workbench.ComparisonRequest, owner: Owner) -> dict:

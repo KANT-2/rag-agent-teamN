@@ -15,9 +15,8 @@ def test_server_file_editor_is_removed():
     client = TestClient(app)
     home = client.get("/")
     assert home.status_code == 200
+    assert 'id="app-root"' in home.text and '/assets/react-app.js' in home.text
     assert 'data-view="workspace"' not in home.text
-    assert 'id="build-pipeline"' in home.text and 'id="exp-comparison-panel"' in home.text
-    assert 'id="exp-create-panel"' not in home.text and 'data-save-stage="answer"' in home.text
     assert client.get("/api/workspace/files").status_code == 404
     assert client.get("/api/workspace/file", params={"path": "configs/baseline.yaml"}).status_code == 404
     assert client.put("/api/workspace/file", params={"path": "configs/baseline.yaml"},
@@ -207,17 +206,20 @@ def test_llm_models_use_the_execution_key_and_list_endpoint(lab_env, monkeypatch
     import httpx
     from app.api.main import app
     from app.config import get_settings
+    from app.core.generation.providers import MODEL_LIST_TTL
+    from app.storage import db
 
     monkeypatch.setenv("OPENAI_BASE_URL", "https://compat.example.test/v1")
     monkeypatch.setenv("OPENAI_API_KEY", "server-key-for-test")
     monkeypatch.setenv("OPENAI_MODEL", "configured-default")
     get_settings.cache_clear()
     calls = []
+    available_model = "gpt-account-test"
 
     def models(url, *, headers, timeout):
         calls.append((url, headers["Authorization"]))
-        response = {"data": [{"id": name} for name in ("gpt-account-test", "text-embedding-account-test",
-                    "gpt-image-test", "gpt-account-test")]}
+        response = {"data": [{"id": name} for name in (available_model, "text-embedding-account-test",
+                    "gpt-image-test", available_model)]}
         if headers["Authorization"] == "Bearer denied-key-for-test":
             return httpx.Response(403, request=httpx.Request("GET", url))
         return httpx.Response(200, json=response, request=httpx.Request("GET", url))
@@ -225,10 +227,14 @@ def test_llm_models_use_the_execution_key_and_list_endpoint(lab_env, monkeypatch
     monkeypatch.setattr(httpx, "get", models)
     client = TestClient(app)
     url = "/api/llm/models"
-    result = client.get(url, headers={"X-OpenAI-Api-Key": "browser-key-for-test"})
+    browser_key = {"X-OpenAI-Api-Key": "browser-key-for-test"}
+    result = client.get(url, headers=browser_key)
     assert result.headers["Cache-Control"] == "no-store"
-    assert result.json() == {"default": "configured-default", "options": ["gpt-account-test"],
-                             "embedding_options": ["text-embedding-account-test"], "status": "ok"}
+    saved = result.json()
+    assert saved["default"] == "configured-default" and saved["status"] == "ok"
+    assert saved["options"] == ["gpt-account-test"] and saved["embedding_options"] == ["text-embedding-account-test"]
+    assert saved["fetched_at"] < saved["expires_at"] and saved["stale"] is False
+    assert client.get(url, headers=browser_key).json() == saved
     assert client.get(url).json()["status"] == "ok"
     denied = client.get(url, headers={"X-OpenAI-Api-Key": "denied-key-for-test"})
     assert denied.json()["status"] == "denied" and denied.json()["options"] == []
@@ -239,3 +245,19 @@ def test_llm_models_use_the_execution_key_and_list_endpoint(lab_env, monkeypatch
     get_settings.cache_clear()
     assert client.get(url).json()["status"] == "key_required"
     assert len(calls) == 3
+
+    available_model = "gpt-new-test"
+    assert client.post(f"{url}/refresh", headers=browser_key).json()["options"] == ["gpt-new-test"]
+    assert client.get(url, headers=browser_key).json()["options"] == ["gpt-new-test"]
+    assert len(calls) == 4
+    db.get_conn().execute("UPDATE openai_model_catalogs SET fetched_at=fetched_at-?", (MODEL_LIST_TTL + 1,))
+    available_model = "gpt-after-expiry"
+    assert TestClient(app).get(url, headers=browser_key).json()["options"] == ["gpt-after-expiry"]
+    assert len(calls) == 5
+
+    def unavailable(*args, **kwargs):
+        raise httpx.ConnectError("test connection failure")
+
+    monkeypatch.setattr(httpx, "get", unavailable)
+    stale = client.post(f"{url}/refresh", headers=browser_key).json()
+    assert stale["stale"] and stale["options"] == ["gpt-after-expiry"]

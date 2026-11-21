@@ -19,6 +19,7 @@ from typing import Any, Callable
 import numpy as np
 
 from app import operators
+from app.cancellation import checkpoint
 from app.config import PipelineConfig, Step, git_commit_sha, get_settings, index_version_id, stable_hash
 from app.core.chunking.chunkers import chunk_stats
 from app.core.chunking.levels import build_levels, level_stats
@@ -136,6 +137,7 @@ def parse_cached(pdf: Path, cfg: PipelineConfig, st) -> tuple[Document, list[Doc
                     [DocumentPage.model_validate(p) for p in entry.value["pages"]])
     t0 = time.perf_counter()
     document, pages = run()
+    checkpoint()
     if cache.writable(mode):
         cache.put("pdf_parsing", key, {"document": document.model_dump(mode="json"),
                                        "pages": [p.model_dump(mode="json") for p in pages]},
@@ -160,6 +162,7 @@ def _embed_cached(texts: list[str], step: Step, ctx: BuildContext, st) -> tuple[
         name = embedder.name
         t0 = time.perf_counter()
         computed = embedder.embed_passages([texts[i] for i in missing])
+        checkpoint()
         each_ms = (time.perf_counter() - t0) * 1000 / len(missing)
         fresh = {i: computed[n] for n, i in enumerate(missing)}
         if cache.writable(mode):
@@ -341,6 +344,7 @@ def _build_index(cfg: PipelineConfig, created_by: str, pdfs: list[Path],
                                                                                       for n in level_names},
                             "vectors": len(row_units), "index_cache": index_mode, "rebuilt": rebuild}
         with db.transaction() as conn:
+            checkpoint()
             write_json(f"indexes/{iv}/manifest.json", manifest)
             conn.execute("UPDATE index_versions SET status='ready', chunk_count=?, embedding_dim=? WHERE index_version=?",
                          (meta.chunk_count, meta.embedding_dim, iv))

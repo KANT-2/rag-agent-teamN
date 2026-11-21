@@ -11,6 +11,7 @@ from typing import Any
 import pymupdf
 from pdfminer.pdfexceptions import PDFException
 
+from app.cancellation import checkpoint
 from app.core.parsing.pdf_figures import PdfFigurePlacements
 from app.core.parsing.pymupdf_parser import table_extraction_lock
 from app.schemas.models import DocumentPage
@@ -143,6 +144,7 @@ def parsed_pdf_rows(path: Path, pages: Sequence[DocumentPage], *,
     placements = None
     with pymupdf.open(path) as doc, (path.open("rb") if extract_images else nullcontext()) as source:
         for parsed in pages:
+            checkpoint()
             page = doc[parsed.pdf_page - 1]
             record = parsed.model_dump(mode="json")
             record["links"] = list(_internal_links(page, doc, labels)) if extract_links else []
@@ -174,3 +176,4 @@ def parsed_pdf_rows(path: Path, pages: Sequence[DocumentPage], *,
                     except (PDFException, RuntimeError, ValueError) as exc:
                         record["errors"].append(f"figure_extraction: {exc}")
             yield record
+        checkpoint()

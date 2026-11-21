@@ -31,6 +31,7 @@ from typing import Any, Callable
 
 import pymupdf
 
+from app.cancellation import checkpoint
 from app.config import ParseConfig
 from app.core.parsing.models_detect import find_models
 from app.schemas.models import Document, DocumentPage, TableData
@@ -161,6 +162,7 @@ class _PyMuPDF4LLMExtractor:
                 import pymupdf4llm
             except ImportError as exc:
                 raise RuntimeError("pymupdf4llm 파서를 쓰려면 `pip install pymupdf4llm` 가 필요합니다") from exc
+            checkpoint()
             chunks = pymupdf4llm.to_markdown(doc, pages=pages, page_chunks=True, show_progress=False)
         self.markdown = {pages[i]: c.get("text", "") for i, c in enumerate(chunks)}
 
@@ -217,21 +219,25 @@ def parse_page(doc: pymupdf.Document, pno: int, cfg: ParseConfig, document_id: s
 
 
 def parse_pdf(path: Path, cfg: ParseConfig, pages: range | None = None) -> tuple[Document, list[DocumentPage]]:
-    doc = pymupdf.open(path)
-    document_id = document_id_for(path)
-    toc = doc.get_toc()
-    title = toc[0][1] if toc else (doc.metadata or {}).get("title") or path.stem
-    cover_models = find_models(doc[0].get_text()) if doc.page_count else []
-    section_map = toc_section_map(doc)
-    document = Document(
-        document_id=document_id, source_file=path.name, title=title, page_count=doc.page_count,
-        sha256=file_sha256(path), document_models=cover_models,
-    )
-    rng = [p for p in (pages if pages is not None else range(doc.page_count)) if 0 <= p < doc.page_count]
-    extractor = EXTRACTORS[cfg.parser](path, doc, rng)
-    try:
-        out = [parse_page(doc, p, cfg, document_id, path.name, section_map, extractor.page(p)) for p in rng]
-    finally:
-        extractor.close()
-        doc.close()
+    checkpoint()
+    with pymupdf.open(path) as doc:
+        document_id = document_id_for(path)
+        toc = doc.get_toc()
+        title = toc[0][1] if toc else (doc.metadata or {}).get("title") or path.stem
+        cover_models = find_models(doc[0].get_text()) if doc.page_count else []
+        section_map = toc_section_map(doc)
+        document = Document(
+            document_id=document_id, source_file=path.name, title=title, page_count=doc.page_count,
+            sha256=file_sha256(path), document_models=cover_models,
+        )
+        rng = [p for p in (pages if pages is not None else range(doc.page_count)) if 0 <= p < doc.page_count]
+        extractor = EXTRACTORS[cfg.parser](path, doc, rng)
+        try:
+            out = []
+            for p in rng:
+                checkpoint()
+                out.append(parse_page(doc, p, cfg, document_id, path.name, section_map, extractor.page(p)))
+            checkpoint()
+        finally:
+            extractor.close()
     return document, out

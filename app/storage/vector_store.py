@@ -15,6 +15,7 @@ import numpy as np
 from qdrant_client import QdrantClient, models
 from qdrant_client.http.exceptions import UnexpectedResponse
 
+from app.cancellation import checkpoint
 from app.config import get_settings
 from app.schemas.models import Chunk
 
@@ -78,6 +79,7 @@ def _write_collection(c: QdrantClient, name: str, chunks: list[Chunk], vectors: 
         for field in ("applicable_models", "index", "chunk_id"):
             c.create_payload_index(name, field, models.PayloadSchemaType.KEYWORD)
     for i in range(0, len(chunks), batch):
+        checkpoint()
         pts = [models.PointStruct(id=i + j, vector=vectors[i + j].tolist(),
                                   payload={"chunk_id": ch.chunk_id, "document_id": ch.document_id,
                                            "applicable_models": ch.applicable_models, "vector_row": i + j,

@@ -22,7 +22,10 @@ from typing import Protocol
 import httpx
 import numpy as np
 
-from app.config import OPENAI_API_BASE_URL, EmbedConfig, get_settings
+from app.cancellation import checkpoint
+from app.config import (
+    OPENAI_API_BASE_URL, OPENAI_EMBEDDING_REQUEST_TOKENS, OPENAI_FIXED_EMBEDDING_MODEL, EmbedConfig, get_settings,
+)
 
 
 class Embedder(Protocol):
@@ -48,6 +51,7 @@ class HashEmbedder:
         self.name = f"hash-{self.dim}"
 
     def _vec(self, text: str) -> np.ndarray:
+        checkpoint()
         v = np.zeros(self.dim, dtype=np.float32)
         t = " ".join(text.lower().split())
         for n in (2, 3):
@@ -114,10 +118,12 @@ class OpenAIEmbedder:
 
     def _call(self, texts: list[str]) -> np.ndarray:
         body: dict = {"model": self.cfg.model, "input": texts}
-        if self.cfg.dim:
+        if self.cfg.dim and self.cfg.model != OPENAI_FIXED_EMBEDDING_MODEL:
             body["dimensions"] = self.cfg.dim
         for attempt in range(5):
+            checkpoint()
             r = httpx.post(self._url, json=body, headers=self._headers, timeout=60)
+            checkpoint()
             if r.status_code in (429, 500, 502, 503) and attempt < 4:
                 time.sleep(2 ** attempt)
                 continue
@@ -130,8 +136,19 @@ class OpenAIEmbedder:
         return l2_normalize(m) if self.cfg.normalize else m
 
     def embed_passages(self, texts: list[str]) -> np.ndarray:
-        bs = max(1, self.cfg.batch_size)
-        parts = [self._call(texts[i:i + bs]) for i in range(0, len(texts), bs)]
+        parts = []
+        batch = []
+        size = 0
+        for text in texts:
+            # UTF-8 length bounds the token count without downloading a tokenizer.
+            length = len(text.encode("utf-8"))
+            if batch and (len(batch) >= self.cfg.batch_size or size + length > OPENAI_EMBEDDING_REQUEST_TOKENS):
+                parts.append(self._call(batch))
+                batch, size = [], 0
+            batch.append(text)
+            size += length
+        if batch:
+            parts.append(self._call(batch))
         return np.concatenate(parts) if parts else np.zeros((0, self.dim), np.float32)
 
     def embed_query(self, text: str) -> np.ndarray:

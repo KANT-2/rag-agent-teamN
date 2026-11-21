@@ -114,8 +114,9 @@ figure { margin: 0; }
 .brand strong { font-size: 14px; }
 .brand span { font-size: 11.5px; color: var(--ink-3); }
 .main-nav { display: flex; flex-direction: column; gap: 1px; }
+.nav-block { display: grid; gap: 1px; }
 .nav-group { padding: 14px 8px 4px; font-size: 11px; color: var(--ink-3); }
-.nav-group:first-child { padding-top: 0; }
+.nav-block:first-child .nav-group { padding-top: 0; }
 .main-nav a {
   padding: 5px 8px; border-radius: var(--r); color: var(--ink-2); text-decoration: none;
 }
@@ -243,13 +244,50 @@ textarea { min-height: 8rem; resize: vertical; font-family: var(--mono); font-si
 .work-steps small { color: var(--ink-3); font-size: 11px; }
 .work-columns { display: grid; grid-template-columns: minmax(17rem, 2fr) minmax(0, 3fr); align-items: start; gap: 16px; }
 .work-input-links { gap: 8px; color: var(--ink-2); }
-.work-job { display: grid; gap: 5px; align-items: center; }
-.work-job progress { width: min(100%, 18rem); }
+.work-job, .work-result-loading { display: grid; justify-items: center; gap: 8px; text-align: center; }
+.work-job .job-spinner, .work-result-loading .job-spinner { width: 28px; height: 28px; border-width: 2.5px; }
+.work-result-loading { padding: 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: 5px; }
+#work-pagination .work-result-loading { display: inline-flex; align-items: center; padding: 4px 8px; }
+#work-pagination .job-spinner { width: 16px; height: 16px; border-width: 2px; }
+#work-result[aria-busy="true"] { opacity: 0.65; }
+.work-job-dots { display: inline-block; width: 3ch; text-align: left; }
+.work-job-dots::before {
+  content: "..."; display: inline-block; clip-path: inset(0 66.666% 0 0);
+  animation: work-job-dots 1.2s steps(1, end) infinite;
+}
+@keyframes work-job-dots {
+  0% { clip-path: inset(0 66.666% 0 0); }
+  33.333% { clip-path: inset(0 33.333% 0 0); }
+  66.666%, 100% { clip-path: inset(0); }
+}
 #work-editor { display: grid; gap: 8px; }
 .work-results-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .work-arm { min-width: 0; padding: 10px; border: 1px solid var(--rule); border-radius: 5px; }
 .work-arm > h3 { margin-bottom: 6px; }
 .work-result-rows > li { display: grid; gap: 4px; min-width: 0; }
+.work-columns.work-visual-results { grid-template-columns: minmax(0, 1fr); }
+.work-pdf-navigation label { display: flex; align-items: center; gap: 6px; }
+.work-pdf-navigation input { width: 4.5rem; }
+.work-preview-columns, .work-evidence-source {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 12px; align-items: start;
+}
+.work-preview-columns > *, .work-evidence-source > * { min-width: 0; }
+.work-pdf-figure { display: grid; gap: 6px; min-width: 0; }
+.work-pdf-figure img {
+  display: block; width: 100%; max-height: 68dvh; object-fit: contain;
+  background: #fff; border: 1px solid var(--rule);
+}
+.work-preview-text { min-height: 8rem; max-height: 56dvh; white-space: pre-wrap; overflow-wrap: anywhere; }
+.work-preview-scroll { overflow-x: auto; }
+.work-preview-scroll caption { text-align: left; padding: 5px 0; font-weight: 600; }
+.modal-body.lab-history-body { grid-template-columns: minmax(13rem, 1fr) minmax(0, 3fr); align-items: start; }
+.lab-history-body > section { min-width: 0; }
+#lab-history-list .work-list-link { width: 100%; justify-items: start; text-align: left; }
+#lab-history-list [aria-current="true"] { background: var(--select); }
+@media (max-width: 720px) {
+  .modal-body.lab-history-body { grid-template-columns: minmax(0, 1fr); }
+  #lab-history-list { max-height: 30dvh; overflow-y: auto; }
+}
 .work-row .code-box { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 13rem; }
 .work-row .btn { justify-self: start; }
 @media (max-width: 900px) {
@@ -562,14 +600,16 @@ button.wf-row:hover { background: var(--hover); }
 @media (max-width: 900px) {
   .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .sidebar {
-    position: sticky; top: 0; z-index: 20; height: auto; flex-direction: row; align-items: center; gap: 12px;
-    padding: 8px 16px; border-right: 0; border-bottom: 1px solid var(--rule); overflow-x: auto;
+    position: sticky; top: 0; z-index: 20; height: auto; align-items: center;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px;
+    padding: 4px 12px; border-right: 0; border-bottom: 1px solid var(--rule);
   }
   .brand span, .nav-group { display: none; }
-  .brand { padding: 0; white-space: nowrap; }
-  .main-nav { flex-direction: row; }
-  .main-nav a { white-space: nowrap; }
-  .sidebar-foot { margin: 0; display: flex; padding: 0; }
+  .brand { grid-row: 1; padding: 0; line-height: 1.25; }
+  .main-nav { grid-column: 1 / -1; }
+  .nav-block { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .main-nav a { display: grid; place-items: center; min-height: 44px; padding: 4px; font-size: 12.5px; text-align: center; }
+  .sidebar-foot { grid-row: 1; grid-column: 2; margin: 0; display: flex; align-items: center; gap: 5px; padding: 0; }
   .key-state span:last-child { display: none; }
   .workspace-shell { padding: 18px 16px 48px; }
   .split, .pg-layout, .pdf-lab-layout, .pdf-split-view, .io-grid, .compare-columns { grid-template-columns: minmax(0, 1fr); }
@@ -993,18 +1033,7 @@ details.cfg-section[open] > summary { margin-bottom: 8px; }
 .pe-solo > .pe-part-body { padding: 0; }
 
 @media (max-width: 600px) {
-  .sidebar {
-    display: grid; grid-template-columns: minmax(0, 1fr) auto;
-    gap: 2px 8px; padding: 4px 12px; overflow: visible;
-  }
-  .brand { grid-row: 1; white-space: normal; line-height: 1.25; }
-  .sidebar-foot { grid-row: 1; grid-column: 2; align-items: center; gap: 5px; }
   .sidebar-foot .btn { margin-left: 0; padding-inline: 6px; }
-  .main-nav { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .main-nav a {
-    display: grid; place-items: center; min-height: 44px; padding: 4px;
-    font-size: 12.5px; text-align: center; white-space: normal;
-  }
   .workspace-shell { padding-inline: 12px; }
   .page-head { gap: 8px; }
   .split .detail-pane, .stage-detail { scroll-margin-top: 7rem; }

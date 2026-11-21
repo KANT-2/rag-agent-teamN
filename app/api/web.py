@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from pydantic import ValidationError
 
 from app import operators
-from app.api.auth import google_settings, google_user, require_same_origin
+from app.api.auth import current_owner, google_settings, google_user, require_same_origin
 from app.config import (ROOT, ChunkConfig, ChunkingSpec, EmbedConfig, ParseConfig, PipelineConfig, Step,
                         index_version_id, v1_to_v2)
 from app.core.chunking.chunkers import chunk_stats
@@ -25,6 +25,7 @@ from app.core.generation.providers import openai_model_catalog
 from app.core.parsing.pdf_assets import parsed_pdf_rows
 from app.core.parsing.pymupdf_parser import parse_pdf
 from app.evaluation.dataset import list_datasets
+from app.experiments import lab_history
 from app.experiments.runner import set_answer_judgement
 from app.pipeline.index_store import rows_for_chunks, vector_provenance
 from app.storage import cache
@@ -241,6 +242,12 @@ def llm_models(response: Response, key: OpenAIKey = None) -> dict:
     return openai_model_catalog(openai_api_key=key)
 
 
+@web.post("/llm/models/refresh")
+def refresh_llm_models(response: Response, key: OpenAIKey = None) -> dict:
+    response.headers["Cache-Control"] = "no-store"
+    return openai_model_catalog(openai_api_key=key, refresh=True)
+
+
 @web.get("/datasets")
 def datasets() -> list[str]:
     return list_datasets()
@@ -347,15 +354,25 @@ def _pdf(filename: str) -> Path:
     raise HTTPException(404, "PDF를 찾을 수 없습니다.")
 
 
+def pdf_page_png(pdf: pymupdf.Document, page: int) -> bytes:
+    if not 1 <= page <= len(pdf):
+        raise HTTPException(404, "PDF 페이지 범위를 벗어났습니다.")
+    return pdf[page - 1].get_pixmap(dpi=90).tobytes("png")
+
+
+@web.get("/documents/{filename}/pages/{page}/image", response_class=Response)
+def document_page_image(filename: str, page: int) -> Response:
+    with pymupdf.open(_pdf(filename)) as pdf:
+        return Response(pdf_page_png(pdf, page), media_type="image/png", headers={"Cache-Control": "private, no-cache"})
+
+
 @web.get("/documents/{filename}/pages/{page}")
 def document_page(filename: str, page: int, strip_breadcrumb: bool = True, extract_tables: bool = False,
                   parser: Literal["pymupdf", "pdfplumber", "pymupdf4llm"] = "pymupdf",
                   extract_images: bool = False) -> dict:
     path = _pdf(filename)
     with pymupdf.open(path) as pdf:
-        if not 1 <= page <= len(pdf):
-            raise HTTPException(404, "PDF 페이지 범위를 벗어났습니다.")
-        image = pdf[page - 1].get_pixmap(dpi=90).tobytes("png")
+        image = pdf_page_png(pdf, page)
         toc = pdf.get_toc()
     cfg = ParseConfig(parser=parser, strip_breadcrumb=strip_breadcrumb, extract_tables=extract_tables)
     try:
@@ -369,6 +386,47 @@ def document_page(filename: str, page: int, strip_breadcrumb: bool = True, extra
         result["images"] = extracted["images"]
         if "markdown" in extracted:
             result["markdown"] = extracted["markdown"]
+    return result
+
+
+class PDFPreview(BaseModel):
+    filename: str
+    page: int = Field(1, ge=1)
+    strip_breadcrumb: bool = True
+    extract_tables: bool = False
+    parser: Literal["pymupdf", "pdfplumber", "pymupdf4llm"] = "pymupdf"
+    extract_images: bool = False
+
+
+@web.post("/labs/pdf")
+def preview_pdf(req: PDFPreview, request: Request) -> dict:
+    inputs = req.model_dump()
+    result = document_page(**inputs)
+    saved, = parsed_pdf_rows(_pdf(req.filename), [result["page"]], extract_images=False)
+    result["links"] = saved["links"]
+    result["history_id"] = lab_history.save("pdf", current_owner(request), f"{req.filename} · PDF {req.page}쪽", inputs, result)
+    return result
+
+
+@web.get("/labs/history/{stage}")
+def lab_runs(stage: lab_history.LabStage, request: Request, offset: int = Query(0, ge=0),
+             limit: int = Query(12, ge=1, le=50)) -> dict:
+    return lab_history.list_runs(stage, current_owner(request), offset, limit)
+
+
+@web.get("/labs/history/{stage}/result")
+def lab_run(stage: lab_history.LabStage, kind: lab_history.HistoryKind, record_id: str, request: Request,
+            pdf_page: int | None = Query(None, ge=1), offset: int = Query(0, ge=0), limit: int = Query(8, ge=1, le=50)) -> dict:
+    try:
+        result = lab_history.read_run(stage, current_owner(request), kind, record_id, pdf_page, offset, limit)
+    except (KeyError, FileNotFoundError) as exc:
+        raise HTTPException(404, "실행 기록을 찾을 수 없습니다.") from exc
+    if stage == "pdf" and kind == "archive":
+        try:
+            with pymupdf.open(_pdf(result["source_file"])) as pdf:
+                result["page_count"] = len(pdf)
+        except HTTPException:
+            pass
     return result
 
 
@@ -389,7 +447,7 @@ class ChunkPreview(BaseModel):
 
 
 @web.post("/labs/chunking")
-def preview_chunks(req: ChunkPreview) -> dict:
+def preview_chunks(req: ChunkPreview, request: Request = None) -> dict:
     """한 문서를 설정대로 잘라, 고른 쪽에 걸친 청크를 계층별로 보여 준다 (부모·자식 계보 포함)."""
     path = _pdf(req.filename)
     with pymupdf.open(path) as pdf:
@@ -425,13 +483,22 @@ def preview_chunks(req: ChunkPreview) -> dict:
     stats = level_stats(units)
     start = stream.page_starts.get(req.page)
     if start is None:
-        return {"stats": chunk_stats(leaf), "levels": levels, "level_stats": stats, "chunks": [], "by_level": {},
-                "page_text": "", "page_start": None}
-    end = next((offset for page, offset in sorted(stream.page_starts.items()) if page > req.page), len(stream.text))
-    visible = [u for u in units if u.char_start < end and u.char_end > start]
-    by_level = {name: [u for u in visible if u.level == name] for name in levels}
-    return {"stats": chunk_stats(leaf), "levels": levels, "level_stats": stats, "chunks": by_level[levels[-1]],
-            "by_level": by_level, "page_text": stream.text[start:end], "page_start": start, "page_end": end}
+        result = {"stats": chunk_stats(leaf), "levels": levels, "level_stats": stats, "chunks": [], "by_level": {},
+                  "page_text": "", "page_start": None}
+    else:
+        end = next((offset for page, offset in sorted(stream.page_starts.items()) if page > req.page), len(stream.text))
+        visible = [u for u in units if u.char_start < end and u.char_end > start]
+        by_level = {name: [u for u in visible if u.level == name] for name in levels}
+        result = {"stats": chunk_stats(leaf), "levels": levels, "level_stats": stats, "chunks": by_level[levels[-1]],
+                  "by_level": by_level, "page_text": stream.text[start:end], "page_start": start, "page_end": end}
+    if request is not None:
+        with pymupdf.open(path) as pdf:
+            image = "data:image/png;base64," + base64.b64encode(pdf_page_png(pdf, req.page)).decode("ascii")
+        inputs = {"filename": req.filename, "page": req.page, "parse": cfg.parse.model_dump(),
+                  "chunking": cfg.chunking.model_dump()}
+        result["history_id"] = lab_history.save("chunking", current_owner(request), f"{req.filename} · PDF {req.page}쪽",
+                                               inputs, {**result, "image": image})
+    return result
 
 
 class EmbeddingPreview(BaseModel):
@@ -441,11 +508,14 @@ class EmbeddingPreview(BaseModel):
 
 
 @web.post("/labs/embedding")
-def preview_embeddings(req: EmbeddingPreview, key: OpenAIKey) -> dict:
+def preview_embeddings(req: EmbeddingPreview, key: OpenAIKey, request: Request = None) -> dict:
     embed = get_embedder(req.embed, openai_api_key=key)
     vectors = embed.embed_passages(req.texts)
     result = {"model": embed.name, "dim": embed.dim, "vectors": vectors.tolist(),
               "similarity": cosine_similarity_matrix(vectors, vectors).tolist()}
     if req.query:
         result["query_similarity"] = cosine_similarity_matrix(embed.embed_query(req.query)[None, :], vectors)[0].tolist()
+    if request is not None:
+        label = req.query or f"{embed.name} · 텍스트 {len(req.texts)}개"
+        result["history_id"] = lab_history.save("embedding", current_owner(request), label, req.model_dump(), result)
     return result

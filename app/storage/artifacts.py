@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import io
 import json
+from sqlite3 import Blob
 from datetime import datetime, timezone
+from itertools import islice
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -133,6 +135,34 @@ def read_jsonl(path: str | Path) -> list[dict[str, Any]]:
     except FileNotFoundError:
         return []
     return [json.loads(line) for line in data.splitlines() if line.strip()]
+
+
+class _BlobReader(io.RawIOBase):
+    def __init__(self, blob: Blob):
+        super().__init__()
+        self.blob = blob
+
+    def readable(self) -> bool:
+        return True
+
+    def readinto(self, buffer) -> int:
+        data = self.blob.read(len(buffer))
+        buffer[:len(data)] = data
+        return len(data)
+
+
+def read_jsonl_row(path: str | Path, row: int) -> dict[str, Any] | None:
+    key = _key(path)
+    conn = db.get_conn()
+    entry = conn.execute("SELECT rowid FROM artifacts WHERE path=?", (key,)).fetchone()
+    if entry is None:
+        with io.BytesIO(read_bytes(key)) as buffer:
+            line = next(islice((line for line in buffer if line.strip()), row, None), None)
+    else:
+        with conn.blobopen("artifacts", "payload", entry["rowid"], readonly=True) as blob:
+            with io.BufferedReader(_BlobReader(blob)) as buffer:
+                line = next(islice((line for line in buffer if line.strip()), row, None), None)
+    return json.loads(line) if line is not None else None
 
 
 def read_array(path: str | Path) -> np.ndarray:

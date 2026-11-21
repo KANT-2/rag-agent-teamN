@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+from app.cancellation import checkpoint
 from app.config import ChunkConfig, ChunkingSpec, stable_hash
 from app.core.chunking.chunkers import legacy_tag, spans_to_units
 from app.core.chunking.stream import DocStream
@@ -40,6 +41,7 @@ def build_levels(stream: DocStream, chunking: ChunkingSpec, legacy: ChunkConfig 
         else:
             spans = [Span(0, len(stream.text))]
         for st in lv.steps:
+            checkpoint()
             op = operators.get("chunk", st.op)
             spans = op.fn(spans, op.parse(st.params), ctx)
         if legacy is not None and len(chunking.levels) == 1:

@@ -1,0 +1,15 @@
+{
+  "name": "brother-rag-lab",
+  "private": true,
+  "scripts": {
+    "build": "node frontend/build.mjs",
+    "dev": "node frontend/build.mjs --watch"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

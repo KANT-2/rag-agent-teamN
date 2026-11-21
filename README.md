@@ -14,6 +14,7 @@ PDF → Parsing → Chunking → Embedding → Qdrant        (offline, 인덱스
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
+npm ci && npm run build                       # React 프런트엔드 (Node.js 24)
 bash scripts/download_pdfs.sh                 # data/pdfs/ 에 PDF 2종
 cp .env.example .env                          # OPENAI_API_KEY, OPENAI_MODEL, OPENAI_MODEL_B 입력
 
@@ -27,6 +28,8 @@ python -m app.workers.worker                  # 인덱스 빌드/배치 실험 �
 ```
 
 Qdrant: `QDRANT_URL` 이 없으면 `artifacts/qdrant_local/<index_version>/` 임베디드 모드로 동작합니다 (설치 불필요).
+
+React 화면을 수정할 때는 `npm run dev`로 번들을 자동으로 다시 빌드한 뒤 브라우저를 새로고침하세요. 브라우저와 API는 FastAPI의 같은 주소에서 접속합니다.
 
 ## 공용 서버 배포 (Docker Compose)
 

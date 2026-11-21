@@ -14,3 +14,5 @@ core
 core.[0-9]*
 artifacts
 data
+node_modules
+web/react-app.js

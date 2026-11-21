@@ -10,6 +10,7 @@
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from functools import cached_property, lru_cache
 from typing import Any
@@ -18,6 +19,7 @@ import numpy as np
 
 from app.config import ChunkConfig, Step, v1_to_v2
 from app.core.chunking.chunkers import search_text
+from app.core.embedding.embedders import cosine_similarity_matrix
 from app.core.retrieval.bm25 import BM25Index
 from app.core.retrieval.tokenizer import tokenize_many
 from app.schemas.models import Chunk
@@ -162,7 +164,19 @@ def index_pipeline(row: dict) -> dict[str, Any]:
 def vector_provenance(index_version: str, rows: list[int]) -> list[dict]:
     """벡터 행 → 청크·원문 위치·임베딩 입력 텍스트. 행 번호는 0부터(vectors.npy 행 = Qdrant point id)."""
     idx = load_index(index_version)
+    return _vector_provenance(idx, idx.vectors(), rows)
+
+
+def vector_preview(index_version: str, offset: int, limit: int) -> dict:
+    idx = load_index(index_version)
     vectors = idx.vectors()
+    visible = vectors[offset:offset + limit]
+    rows = _vector_provenance(idx, vectors, range(offset, offset + len(visible)))
+    return {"rows": rows, "total": len(vectors),
+            "similarity": cosine_similarity_matrix(visible, visible).tolist() if len(visible) else []}
+
+
+def _vector_provenance(idx: LoadedIndex, vectors: np.ndarray, rows: Iterable[int]) -> list[dict]:
     by_row = _row_map(idx)
     out = []
     for row in rows:
@@ -173,7 +187,7 @@ def vector_provenance(index_version: str, rows: list[int]) -> list[dict]:
         vec = vectors[row]
         emb = idx.indexes[name].embedder
         out.append({
-            "index_version": index_version, "vector_row": row, "index": name, "dim": int(vec.shape[0]),
+            "index_version": idx.index_version, "vector_row": row, "index": name, "dim": int(vec.shape[0]),
             "norm": round(float(np.linalg.norm(vec)), 6), "head": [round(float(x), 5) for x in vec[:8]],
             "embed": {"provider": emb.op if emb else None, "model": (emb.params.get("model") if emb else None)},
             "chunk": chunk.model_dump(), "search_text": idx.index_text(name, cid),

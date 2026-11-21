@@ -12,17 +12,22 @@ API 키는 헤더에만 들어가며, Trace 에는 요청 body 와 응답만 기
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import re
 import time
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Protocol
 
 import httpx
 import yaml
 
+from app.cancellation import checkpoint
 from app.config import OPENAI_API_BASE_URL, ROOT, get_settings
+from app.storage import db
 
 
 @dataclass
@@ -43,8 +48,38 @@ class LLMProvider(Protocol):
                  max_output_tokens: int) -> LLMResponse: ...
 
 
-def openai_model_catalog(*, openai_api_key: str | None = None) -> dict[str, Any]:
-    """Read models with the same credential and endpoint used for execution."""
+MODEL_LIST_TTL = 24 * 60 * 60
+
+
+def _fetch_model_names(url: str, key: str) -> tuple[str, list[str]]:
+    try:
+        response = httpx.get(url, headers={"Authorization": f"Bearer {key}"}, timeout=8)
+        if response.status_code in (401, 403):
+            return "denied", []
+        response.raise_for_status()
+        rows = response.json()["data"]
+        if not isinstance(rows, list):
+            raise ValueError("Expected a list of models")
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        return "unavailable", []
+    return "ok", sorted({row["id"] for row in rows if isinstance(row, dict)
+                         and isinstance(row.get("id"), str) and row["id"]})
+
+
+def _model_options(names: list[str]) -> dict:
+    # The list endpoint has no per-endpoint capabilities. Recognize embedding IDs
+    # and omit dedicated speech, image and moderation families from chat suggestions.
+    embeddings = [name for name in names if name.startswith("text-embedding-")]
+    non_chat_prefixes = ("text-embedding-", "dall-e-", "gpt-image-", "chatgpt-image-", "whisper-", "tts-",
+                         "omni-moderation-", "text-moderation-", "gpt-realtime", "gpt-audio", "sora-")
+    non_chat_parts = ("-realtime", "-audio-preview", "-transcribe", "-tts", "-deep-research")
+    chat = [name for name in names if not name.startswith(non_chat_prefixes)
+            and not any(part in name for part in non_chat_parts)]
+    return {"options": chat, "embedding_options": embeddings}
+
+
+def openai_model_catalog(*, openai_api_key: str | None = None, refresh: bool = False) -> dict[str, Any]:
+    """Read or refresh the shared catalog for the execution credential and endpoint."""
     settings = get_settings()
     default = os.getenv("OPENAI_MODEL", "").strip()
     configured = [default, os.getenv("OPENAI_MODEL_B", "").strip()]
@@ -55,28 +90,43 @@ def openai_model_catalog(*, openai_api_key: str | None = None) -> dict[str, Any]
     if not key:
         return {**fallback, "status": "key_required"}
     base_url = OPENAI_API_BASE_URL if openai_api_key else settings.openai_base_url
-    try:
-        response = httpx.get(f"{base_url.rstrip('/')}/models", headers={"Authorization": f"Bearer {key}"}, timeout=8)
-        if response.status_code in (401, 403):
-            return {**fallback, "status": "denied"}
-        response.raise_for_status()
-        rows = response.json()["data"]
-        if not isinstance(rows, list):
-            raise ValueError("Expected a list of models")
-    except (httpx.HTTPError, ValueError, KeyError, TypeError):
-        return {**fallback, "status": "unavailable"}
+    url = f"{base_url.rstrip('/')}/models"
+    cache_key = hashlib.sha256(f"{url}\0{key}".encode()).hexdigest()
+    requested_at = time.time()
+    conn = db.get_conn()
+    select = "SELECT fetched_at, models FROM openai_model_catalogs WHERE cache_key=?"
 
-    names = sorted({row["id"] for row in rows if isinstance(row, dict)
-                    and isinstance(row.get("id"), str) and row["id"]})
-    # The list endpoint has no per-endpoint capabilities. Recognize embedding IDs
-    # and omit dedicated speech, image and moderation families from chat suggestions.
-    embeddings = [name for name in names if name.startswith("text-embedding-")]
-    non_chat_prefixes = ("text-embedding-", "dall-e-", "gpt-image-", "chatgpt-image-", "whisper-", "tts-",
-                         "omni-moderation-", "text-moderation-", "gpt-realtime", "gpt-audio", "sora-")
-    non_chat_parts = ("-realtime", "-audio-preview", "-transcribe", "-tts", "-deep-research")
-    chat = [name for name in names if not name.startswith(non_chat_prefixes)
-            and not any(part in name for part in non_chat_parts)]
-    return {"default": default, "options": chat, "embedding_options": embeddings, "status": "ok"}
+    def usable(row) -> bool:
+        return row is not None and (row["fetched_at"] >= requested_at if refresh
+                                    else time.time() < row["fetched_at"] + MODEL_LIST_TTL)
+
+    def response(row, *, stale: bool = False) -> dict:
+        fetched_at = row["fetched_at"]
+        return {"default": default, **_model_options(json.loads(row["models"])), "status": "ok", "stale": stale,
+                "fetched_at": datetime.fromtimestamp(fetched_at, timezone.utc).isoformat(),
+                "expires_at": datetime.fromtimestamp(fetched_at + MODEL_LIST_TTL, timezone.utc).isoformat()}
+
+    row = conn.execute(select, (cache_key,)).fetchone()
+    if usable(row):
+        return response(row)
+    with db.operation_lock("openai_model_catalogs", cache_key, timeout=10) as acquired:
+        row = conn.execute(select, (cache_key,)).fetchone()
+        if usable(row):
+            return response(row)
+        if not acquired:
+            return response(row, stale=True) if row else {**fallback, "status": "unavailable"}
+        status, names = _fetch_model_names(url, key)
+        if status == "unavailable" and row:
+            return response(row, stale=True)
+        if status == "denied":
+            conn.execute("DELETE FROM openai_model_catalogs WHERE cache_key=?", (cache_key,))
+        if status != "ok":
+            return {**fallback, "status": status}
+        fetched = {"fetched_at": time.time(), "models": db.dumps(names)}
+        conn.execute("INSERT INTO openai_model_catalogs VALUES (?, ?, ?) ON CONFLICT(cache_key) DO UPDATE "
+                     "SET fetched_at=excluded.fetched_at, models=excluded.models",
+                     (cache_key, fetched["fetched_at"], fetched["models"]))
+    return response(fetched)
 
 
 class OpenAIProvider:
@@ -93,7 +143,9 @@ class OpenAIProvider:
     def _post(self, body: dict) -> httpx.Response:
         headers = {"Authorization": f"Bearer {self.api_key}"}
         for attempt in range(4):
+            checkpoint()
             r = httpx.post(self.url, json=body, headers=headers, timeout=self.timeout)
+            checkpoint()
             if r.status_code in (429, 500, 502, 503) and attempt < 3:
                 time.sleep(2 ** attempt)
                 continue

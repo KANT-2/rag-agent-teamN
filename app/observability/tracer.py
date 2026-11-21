@@ -29,6 +29,7 @@ from typing import Any, Iterator
 
 from pydantic import BaseModel
 
+from app.cancellation import JobCancelled
 from app.storage import db
 from app.storage.artifacts import write_json
 
@@ -122,6 +123,9 @@ class Tracer:
         status, err = "ok", None
         try:
             yield handle
+        except JobCancelled:
+            status = "cancelled"
+            raise
         except BaseException as e:  # noqa: BLE001 - 기록 후 다시 던짐
             status = "error"
             err = f"{type(e).__name__}: {e}\n{traceback.format_exc(limit=5)}"

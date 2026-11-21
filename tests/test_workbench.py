@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 def test_hands_on_work_uses_saved_outputs_and_freezes_comparison_baseline(lab_env):
     from app.api.main import app
     from app.api.workbench import current_owner
+    from app.storage import db
 
     client = TestClient(app)
     root = "/api/rag-work"
@@ -26,6 +27,25 @@ def test_hands_on_work_uses_saved_outputs_and_freezes_comparison_baseline(lab_en
     for stage in settings:
         work = execute(work, stage)["work"]
     assert work["next_stage"] is None
+    pdf = client.get(f"{path}/steps/parse?preview=true&pdf_page=3").json()["result"]
+    assert pdf["pdf"]["page"] == 3 and pdf["pdf"]["artifact_row"] == 3
+    assert pdf["rows"][0]["pdf_page"] == 3 and "TS-05" in pdf["rows"][0]["text"]
+    image = client.get(f"{path}/pages/3/image")
+    assert image.headers["content-type"] == "image/png" and image.content.startswith(b"\x89PNG")
+    assert client.get(f"{path}/pages/99/image").status_code == 404
+
+    chunking_url = f"{path}/steps/chunking?preview=true&pdf_page=3"
+    chunking = client.get(chunking_url).json()["result"]
+    assert chunking["pdf"]["page_end"] > chunking["pdf"]["page_start"]
+    assert "TS-05" in chunking["pdf"]["text"] and all(3 in row["pdf_pages"] for row in chunking["rows"])
+    db.get_conn().execute("UPDATE rag_work_outputs SET payload=json_remove(payload, '$.page_starts') WHERE attempt_id=?",
+                          (chunking["attempt_id"],))
+    assert client.get(chunking_url).json()["result"] == chunking
+
+    vectors = client.get(f"{path}/steps/embed?preview=true&limit=2").json()["result"]
+    assert vectors["total"] >= 2 and len(vectors["rows"]) == len(vectors["similarity"]) == 2
+    assert vectors["rows"][0]["chunk"]["pdf_pages"] and vectors["rows"][0]["search_text"]
+    assert abs(vectors["similarity"][0][0] - 1) < 1e-5
     for stage in ("dense", "bm25", "fusion", "rerank", "context", "prompt"):
         data = client.get(f"{path}/steps/{stage}").json()["result"]
         assert data["total"] > 0, data
@@ -64,6 +84,7 @@ def test_hands_on_work_uses_saved_outputs_and_freezes_comparison_baseline(lab_en
         assert client.get(root).json() == []
         assert client.get(path).status_code == 404
         assert client.get(f"{other_path}/steps/validation").status_code == 404
+        assert client.get(f"{path}/pages/3/image").status_code == 404
     finally:
         app.dependency_overrides.pop(current_owner)
 
@@ -87,3 +108,62 @@ def test_stage_job_persists_completion_and_failure(lab_env):
     work = client.get(path).json()
     assert work["job"]["status"] == "failed" and work["job"]["error"]
     assert work["completed"] == ["parse"] and work["revision"] == 1
+
+
+def test_cancel_queued_and_running_jobs_without_replacing_results(lab_env, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    from app.api.main import app
+    from app.core.parsing import pymupdf_parser
+    from app.experiments import workbench
+
+    client = TestClient(app)
+    root = "/api/rag-work"
+    config = next(item["config"] for item in workbench.catalog()["workflow"] if item["key"] == "parse")
+    work = client.post(root, json={"source_file": "sample_manual.pdf", "question": "용지 걸림"}).json()
+    work_id = work["work_id"]
+    path = f"{root}/{work_id}"
+    first = client.post(f"{path}/steps/parse/start", json={"revision": 0, "config": config}).json()
+    assert client.get(path).json()["job"]["status"] == "done"
+    assert client.post(f"{path}/jobs/{first['job_id']}/cancel").json()["status"] == "done"
+    saved = client.get(f"{path}/steps/parse").json()["result"]["attempt_id"]
+
+    changed = {**config, "params": {**config["params"], "strip_breadcrumb": False}}
+    request = workbench.StepRequest(revision=1, config=changed)
+    queued = workbench.start_job(work_id, "local", "parse", request)
+    response = client.post(f"{path}/jobs/{queued['job_id']}/cancel")
+    assert response.status_code == 200 and response.json()["status"] == "cancelled"
+    workbench.run_job(queued["job_id"], work_id, "local", "parse", request, None)
+
+    entered, resume = Event(), Event()
+    visited = []
+    parse_page = pymupdf_parser.parse_page
+
+    def hold_page(*args, **kwargs):
+        visited.append(args[1])
+        entered.set()
+        assert resume.wait(5)
+        return parse_page(*args, **kwargs)
+
+    monkeypatch.setattr(pymupdf_parser, "parse_page", hold_page)
+    job = workbench.start_job(work_id, "local", "parse", request)
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        future = executor.submit(workbench.run_job, job["job_id"], work_id, "local", "parse", request, None)
+        try:
+            assert entered.wait(5)
+            response = client.post(f"{path}/jobs/{job['job_id']}/cancel")
+            assert response.status_code == 200
+            assert response.json()["status"] == "running" and response.json()["cancel_requested"] == 1
+            assert client.post(f"{path}/steps/parse/start", json=request.model_dump()).status_code == 409
+        finally:
+            resume.set()
+        future.result(timeout=5)
+
+    work = client.get(path).json()
+    assert work["job"]["status"] == "cancelled" and not work["job"]["error"]
+    assert work["revision"] == 1 and work["completed"] == ["parse"]
+    assert client.get(f"{path}/steps/parse").json()["result"]["attempt_id"] == saved
+    assert visited == [0]
+    assert client.post(f"{path}/steps/parse/start", json=request.model_dump()).status_code == 202
+    assert client.get(path).json()["job"]["status"] == "done"

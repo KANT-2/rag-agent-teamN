@@ -98,3 +98,39 @@ def test_openai_embeddings_use_the_current_credential(monkeypatch, lab_env):
         f"{OPENAI_API_BASE_URL}/embeddings", f"{OPENAI_API_BASE_URL}/embeddings",
         "https://proxy.example/v1/embeddings",
     ]
+def test_embedding_constraints_follow_the_model(monkeypatch):
+    import numpy as np
+    from pydantic import ValidationError
+
+    from app.config import EmbedConfig
+    from app.core.embedding.embedders import OpenAIEmbedder
+    from app.operators.embed_ops import OpenAIParams
+
+    for settings in (OpenAIParams, lambda **params: EmbedConfig(provider="openai", **params)):
+        assert settings(model="text-embedding-3-large", dim=3072, batch_size=2048).dim == 3072
+        assert settings(model="text-embedding-3-small", dim=1, batch_size=1).dim == 1
+        for params in ({"model": "text-embedding-3-small", "dim": 1537},
+                       {"model": "text-embedding-3-large", "dim": 0},
+                       {"model": "text-embedding-ada-002", "dim": 512},
+                       {"model": "text-embedding-3-small", "batch_size": 2049}):
+            with pytest.raises(ValidationError):
+                settings(**params)
+
+    calls = []
+    embedder = OpenAIEmbedder(EmbedConfig(provider="openai", model="text-embedding-ada-002", dim=1536, batch_size=2),
+                              openai_api_key="test-key")
+
+    def post(url, *, json, **kwargs):
+        assert "dimensions" not in json
+        calls.append(json["input"])
+        return httpx.Response(200, request=httpx.Request("POST", url), json={
+            "data": [{"index": i, "embedding": [1.0] * 1536} for i in range(len(json["input"]))],
+        })
+
+    monkeypatch.setattr(httpx, "post", post)
+    assert embedder.embed_passages(["a", "b", "c"]).shape == (3, 1536)
+    assert calls == [["a", "b"], ["c"]]
+    calls.clear()
+    monkeypatch.setattr("app.core.embedding.embedders.OPENAI_EMBEDDING_REQUEST_TOKENS", 10)
+    assert np.isfinite(embedder.embed_passages(["123456", "123456", "7"])).all()
+    assert calls == [["123456"], ["123456", "7"]]
