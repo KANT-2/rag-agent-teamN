@@ -44,7 +44,11 @@ if not stages:
 df = pd.DataFrame([{"seq": s["seq"], "stage": s["stage_name"], "status": s["status"],
                     "duration_ms": round(s["duration_ms"] or 0, 1), "start": s["start_time"][11:23],
                     "parent": s["parent_stage_id"]} for s in stages])
-leaf = df[~df["stage"].isin(["rag_pipeline", "build_index"])]
+parents = {stage["parent_stage_id"] for stage in stages if stage["parent_stage_id"]}
+is_total = [stage["stage_name"] in {"rag_pipeline", "build_index", "workbench_step"}
+            or (stage["stage_id"] in parents and not stage["parent_stage_id"] and not stage.get("operator"))
+            for stage in stages]
+leaf = df.loc[[not total for total in is_total]]
 c1, c2 = st.columns([1, 1])
 c1.dataframe(df, hide_index=True, use_container_width=True)
 if not leaf.empty:

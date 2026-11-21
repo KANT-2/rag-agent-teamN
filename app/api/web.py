@@ -2,9 +2,6 @@
 from __future__ import annotations
 
 import base64
-import hmac
-import os
-from binascii import Error as InvalidBase64
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -24,6 +21,8 @@ from app.core.chunking.chunkers import chunk_stats
 from app.core.chunking.levels import build_levels, level_stats
 from app.core.chunking.stream import DocStream, build_stream
 from app.core.embedding.embedders import cosine_similarity_matrix, get_embedder
+from app.core.generation.providers import openai_model_catalog
+from app.core.parsing.pdf_assets import parsed_pdf_rows
 from app.core.parsing.pymupdf_parser import parse_pdf
 from app.evaluation.dataset import list_datasets
 from app.experiments.runner import set_answer_judgement
@@ -40,32 +39,13 @@ Category = Literal["runs", "experiments", "traces", "indexes", "parsed"]
 MIME_TYPES = {".json": "application/json", ".jsonl": "application/x-ndjson", ".npy": "application/octet-stream"}
 
 
-def _team_secrets() -> set[str]:
-    return {value for name in ("LAB_PASSWORD", "LAB_TOKEN") if (value := os.getenv(name))}
-
-
-def browser_access(x_lab_password: str | None = Header(None), x_lab_token: str | None = Header(None),
-                   x_lab_credential: Annotated[str | None, Header(max_length=8192)] = None,
-                   request: Request = None) -> None:
-    secrets = _team_secrets()
-    credentials = [value.encode() for value in (x_lab_password, x_lab_token) if value]
-    if x_lab_credential:
-        try:
-            credentials.append(base64.b64decode(x_lab_credential, validate=True))
-        except (InvalidBase64, ValueError):
-            pass
-    for supplied in credentials:
-        if any(hmac.compare_digest(supplied, secret.encode()) for secret in secrets):
-            return
+def browser_access(request: Request) -> None:
     google = google_settings(request)
     if google is not None:
         if not google_user(request):
             raise HTTPException(401, "Google 로그인이 필요합니다.")
         if request.method not in {"GET", "HEAD", "OPTIONS"}:
             require_same_origin(request, google)
-        return
-    if secrets:
-        raise HTTPException(401, "팀 비밀번호 또는 API 토큰을 입력하세요.")
 
 
 def openai_key(x_openai_api_key: str | None = Header(None)) -> str | None:
@@ -79,15 +59,13 @@ OpenAIKey = Annotated[str | None, Depends(openai_key)]
 
 
 @public.get("/session")
-def session(request: Request = None, response: Response = None) -> dict:
-    if response is not None:
-        response.headers["Cache-Control"] = "no-store"
-    team_auth = bool(_team_secrets())
+def session(request: Request, response: Response) -> dict:
+    response.headers["Cache-Control"] = "no-store"
     google = google_settings(request)
-    info = {"authentication_required": team_auth or google is not None}
+    info = {"authentication_required": google is not None}
     if google is not None:
         user = google_user(request)
-        info.update(google_enabled=True, google_user=user["email"] if user else None, team_auth_enabled=team_auth)
+        info.update(google_enabled=True, google_user=user["email"] if user else None)
     return info
 
 
@@ -257,10 +235,10 @@ def _dataset_version_cached(files: tuple) -> str:
 
 
 @web.get("/llm/models")
-def llm_models() -> dict:
-    """서버 환경변수에 설정된 OpenAI 모델 이름. 질의 실행의 모델명 입력 힌트로 쓴다."""
-    names = [os.getenv("OPENAI_MODEL", "").strip(), os.getenv("OPENAI_MODEL_B", "").strip()]
-    return {"default": names[0], "options": list(dict.fromkeys(name for name in names if name))}
+def llm_models(response: Response, key: OpenAIKey = None) -> dict:
+    """실행에 사용할 API 키의 모델 목록."""
+    response.headers["Cache-Control"] = "no-store"
+    return openai_model_catalog(openai_api_key=key)
 
 
 @web.get("/datasets")
@@ -371,7 +349,8 @@ def _pdf(filename: str) -> Path:
 
 @web.get("/documents/{filename}/pages/{page}")
 def document_page(filename: str, page: int, strip_breadcrumb: bool = True, extract_tables: bool = False,
-                  parser: Literal["pymupdf", "pdfplumber", "pymupdf4llm"] = "pymupdf") -> dict:
+                  parser: Literal["pymupdf", "pdfplumber", "pymupdf4llm"] = "pymupdf",
+                  extract_images: bool = False) -> dict:
     path = _pdf(filename)
     with pymupdf.open(path) as pdf:
         if not 1 <= page <= len(pdf):
@@ -383,8 +362,14 @@ def document_page(filename: str, page: int, strip_breadcrumb: bool = True, extra
         document, pages = parse_pdf(path, cfg, pages=range(page - 1, page))
     except RuntimeError as exc:  # 선택한 파서 라이브러리가 없을 때
         raise HTTPException(422, str(exc)) from exc
-    return {"document": document, "page": pages[0], "toc": toc,
-            "image": "data:image/png;base64," + base64.b64encode(image).decode("ascii")}
+    result = {"document": document, "page": pages[0], "toc": toc,
+              "image": "data:image/png;base64," + base64.b64encode(image).decode("ascii")}
+    if extract_images:
+        extracted, = parsed_pdf_rows(path, pages, extract_links=False)
+        result["images"] = extracted["images"]
+        if "markdown" in extracted:
+            result["markdown"] = extracted["markdown"]
+    return result
 
 
 @lru_cache(maxsize=6)
@@ -452,11 +437,15 @@ def preview_chunks(req: ChunkPreview) -> dict:
 class EmbeddingPreview(BaseModel):
     texts: list[Annotated[str, Field(min_length=1, max_length=4000)]] = Field(min_length=1, max_length=32)
     embed: EmbedConfig
+    query: str | None = Field(default=None, min_length=1, max_length=4000)
 
 
 @web.post("/labs/embedding")
 def preview_embeddings(req: EmbeddingPreview, key: OpenAIKey) -> dict:
     embed = get_embedder(req.embed, openai_api_key=key)
     vectors = embed.embed_passages(req.texts)
-    return {"model": embed.name, "dim": embed.dim, "vectors": vectors.tolist(),
-            "similarity": cosine_similarity_matrix(vectors, vectors).tolist()}
+    result = {"model": embed.name, "dim": embed.dim, "vectors": vectors.tolist(),
+              "similarity": cosine_similarity_matrix(vectors, vectors).tolist()}
+    if req.query:
+        result["query_similarity"] = cosine_similarity_matrix(embed.embed_query(req.query)[None, :], vectors)[0].tolist()
+    return result

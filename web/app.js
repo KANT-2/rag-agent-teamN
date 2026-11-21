@@ -3,18 +3,17 @@
 /* ============================================================================
  * Brother RAG Research Lab — Web Frontend (FastAPI /api 연동)
  * - 모든 사용자 입력 및 API 응답은 textContent / DOM API로만 렌더링
- * - X-Lab-Credential: UTF-8 Base64, sessionStorage 탭 단위 저장
- * - X-OpenAI-Api-Key: sessionStorage 탭 단위 저장, 질의·임베딩·검색 요청에만 전송
+ * - X-OpenAI-Api-Key: sessionStorage 탭 단위 저장, 모델 조회·질의·임베딩·검색에 사용
  * ========================================================================== */
 
 const el = (id) => document.getElementById(id);
 /** 화면 영역. id를 주소의 #화면이름과 다르게 두어, 브라우저가 Tab 시작점을 본문으로 옮기지 않게 한다 */
 const viewEl = (name) => document.getElementById(`view-${name}`);
 const PAGE_SIZE = 50;
-const VIEWS = ["home", "playground", "lab", "traces", "experiments", "artifacts"];
+const VIEWS = ["home", "rag-work", "playground", "lab", "traces", "experiments", "artifacts"];
 const compactLayout = matchMedia("(max-width: 900px)");
 
-let teamCredential = sessionStorage.getItem("rag-team-credential") || "";
+sessionStorage.removeItem("rag-team-credential");
 let openaiApiKey = sessionStorage.getItem("rag-openai-api-key") || "";
 let sessionState = { authentication_required: false };
 
@@ -96,28 +95,23 @@ function qs(params) {
   return new URLSearchParams(clean).toString();
 }
 
-function encodeBase64Utf8(text) {
-  const bytes = new TextEncoder().encode(text);
-  return btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
-}
-
-async function apiRequest(path, { method = "GET", body, binary = false, sendOpenAI = false, withTotal = false, signal } = {}) {
+async function apiRequest(path, { method = "GET", body, binary = false, sendOpenAI = false, withTotal = false, signal,
+  keepalive = false } = {}) {
   const headers = new Headers();
-  if (teamCredential) {
-    headers.set("X-Lab-Credential", encodeBase64Utf8(teamCredential));
-  }
   if (sendOpenAI && openaiApiKey) {
     headers.set("X-OpenAI-Api-Key", openaiApiKey);
   }
   if (body !== undefined) {
     headers.set("Content-Type", "application/json");
   }
+  const requestBody = body === undefined ? undefined : JSON.stringify(body);
   const response = await fetch(`/api${path}`, {
     method,
     headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: requestBody,
     cache: "no-store",
     signal,
+    keepalive: keepalive && (!requestBody || new Blob([requestBody]).size <= 64_000),
   });
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));
@@ -125,8 +119,7 @@ async function apiRequest(path, { method = "GET", body, binary = false, sendOpen
     const msg = Array.isArray(detail)
       ? detail.map((f) => (f.loc ? `${f.loc.join(".")}: ${f.msg}` : f.msg)).join(" · ")
       : (typeof detail === "string" ? detail : "");
-    if (response.status === 401) {
-      state.authOk = false;
+    if (response.status === 401 && sessionState.google_enabled) {
       sessionState.google_user = null;
       syncAuthUI();
       showAccessPanel();
@@ -134,10 +127,6 @@ async function apiRequest(path, { method = "GET", body, binary = false, sendOpen
     const err = new Error(msg || `요청에 실패했습니다 (HTTP ${response.status}).`);
     err.status = response.status;
     throw err;
-  }
-  if (teamCredential && !state.authOk && sessionState.authentication_required) {
-    state.authOk = true;
-    syncAuthUI();
   }
   if (binary) return response.blob();
   if (withTotal) {
@@ -184,6 +173,8 @@ const STAGE_LABELS = {
   dense_retrieval: "벡터 검색",
   bm25_retrieval: "BM25 검색",
   rrf_fusion: "결과 합치기",
+  result_fusion: "결과 합치기",
+  workbench_step: "단계별 작업 실행",
   reranking: "재정렬",
   context_assembly: "문맥 구성",
   prompt_construction: "프롬프트 작성",
@@ -691,34 +682,21 @@ for (const dialog of document.querySelectorAll("dialog.modal")) {
 }
 
 function showAccessPanel() {
-  const focus = sessionState.google_enabled ? (sessionState.google_user ? "google-logout" : "google-login") : "credential";
+  const focus = sessionState.google_enabled ? (sessionState.google_user ? "google-logout" : "google-login") : "openai-key";
   openModal("access", focus);
 }
 
-/** 사이드바: 팀 인증이 필요한 서버인지, 연결됐는지 */
 function syncAuthUI() {
-  const google = sessionState.google_enabled;
   const googleUser = sessionState.google_user;
-  el("google-auth-card").hidden = !google;
+  el("google-auth-card").hidden = !sessionState.google_enabled;
   el("google-login").hidden = Boolean(googleUser);
   el("google-logout").hidden = !googleUser;
-  el("team-auth-card").hidden = google && (Boolean(googleUser) || !sessionState.team_auth_enabled);
   if (googleUser) setStatus("google-auth-status", googleUser);
-  const pill = el("auth-pill");
-  if (!sessionState.authentication_required) {
-    pill.hidden = true;
-    return;
-  }
-  pill.hidden = false;
+  el("auth-pill").hidden = !sessionState.authentication_required;
   const dot = el("auth-dot");
-  dot.classList.remove("ready", "warn", "bad");
-  let text = google ? "Google 로그인 필요" : "팀 인증 필요";
-  if (googleUser) { text = "Google 로그인 연결됨"; dot.classList.add("ready"); }
-  else if (teamCredential && state.authOk) { text = "팀 인증 연결됨"; dot.classList.add("ready"); }
-  else if (teamCredential && state.authOk === false) { text = "팀 인증 실패"; dot.classList.add("bad"); }
-  else if (teamCredential) { text = "팀 인증 확인 중"; }
-  else dot.classList.add("warn");
-  el("auth-pill-text").textContent = text;
+  dot.classList.toggle("ready", Boolean(googleUser));
+  dot.classList.toggle("warn", !googleUser);
+  el("auth-pill-text").textContent = googleUser ? "Google 로그인 연결됨" : "Google 로그인 필요";
 }
 
 function syncOpenAIUI() {
@@ -764,7 +742,7 @@ function revealCompactDetail(headingId) {
 }
 
 function renderRoute(event) {
-  if (sessionState.google_enabled && !sessionState.google_user && !teamCredential) {
+  if (sessionState.google_enabled && !sessionState.google_user) {
     showAccessPanel();
     return;
   }
@@ -784,6 +762,7 @@ function renderRoute(event) {
 
   const load = (task) => whileLoading(viewEl(view), task);
   if (view === "home") load(refreshHome);
+  else if (view === "rag-work") renderWorkRoute(params);
   else if (view === "playground") load(() => initPlayground());
   else if (view === "lab") load(() => initLab(params));
   else if (view === "traces") load(() => refreshTraces(params.get("trace")));
@@ -1084,12 +1063,28 @@ function cacheSummaryText(cacheMap) {
 /* ---------------- 출처 표시 ---------------- */
 const BASIS_LABELS = { explicit: "본문에 모델 명시", document_default: "문서 기본 모델", unknown: "근거 없음" };
 
-function pdfLink(file, page) {
-  return h("a", { href: `#lab?${qs({ doc: file, page })}`, class: "prov-link", text: `PDF ${page}쪽 보기` });
+function previewLink(href, label, open) {
+  return h("a", { href, class: "prov-link", text: label, "aria-haspopup": "dialog", onclick: (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    open();
+  } });
+}
+
+function pdfLink(file, page, text = "") {
+  return previewLink(`#lab?${qs({ doc: file, page })}`, `PDF ${page}쪽 보기`,
+    () => openPlaygroundCitation({ source_file: file, pdf_page: page }, { text }));
 }
 
 function vectorLink(indexVersion, row) {
-  return h("a", { href: `#artifacts?${qs({ path: `indexes/${indexVersion}/vectors.npy`, row: row + 1 })}`, class: "prov-link", text: `벡터 ${row}행 보기` });
+  const path = `indexes/${indexVersion}/vectors.npy`;
+  return previewLink(`#artifacts?${qs({ path, row: row + 1 })}`, `벡터 ${row}행 보기`,
+    () => openVectorPreview(indexVersion, row, path));
+}
+
+function artifactLink(path, label, row = 1, options = {}) {
+  return previewLink(`#artifacts?${qs({ path, row: row > 1 ? row : null })}`, label,
+    () => openArtifactPreview(path, row, options));
 }
 
 /** 검색 결과 한 건의 출처 줄: 벡터 행 · 문자 위치 · 적용 모델(근거) · PDF/벡터 바로가기 */
@@ -1105,7 +1100,7 @@ function provenanceLine(hit, indexVersion) {
   return h("div", { class: "prov-line" },
     h("span", { class: "prov-bits", text: bits.join(" · "), "data-tip": hit.section_path?.length ? hit.section_path.join(" > ") : null }),
     h("span", { class: "prov-links" },
-      hit.source_file && page ? pdfLink(hit.source_file, page) : null,
+      hit.source_file && page ? pdfLink(hit.source_file, page, hit.text) : null,
       indexVersion && hit.vector_row != null ? vectorLink(indexVersion, hit.vector_row) : null));
 }
 
@@ -1183,7 +1178,7 @@ function showToast(text, isError = false) {
 /* ---------------- 입력값 기억(이 브라우저에서만) ---------------- */
 const PREF_KEY = "rag-lab-prefs";
 const PREF_FIELDS = ["pg-index", "pg-method", "pg-topk", "pg-ctx-topk", "pg-model-filter", "pg-rerank", "pg-cache", "pg-generate",
-  "pg-mode", "pg-provider", "pg-model", "pg-user", "ret-method", "ret-topk", "ret-model-filter", "ret-rerank", "exp-owner", "pg-b-user"];
+  "pg-mode", "pg-provider", "pg-model", "pg-user", "ret-method", "ret-topk", "ret-model-filter", "ret-rerank", "pg-b-user"];
 
 function readPrefs() {
   try { return JSON.parse(localStorage.getItem(PREF_KEY) || "{}"); } catch { return {}; }
@@ -1211,25 +1206,20 @@ function restorePrefs(ids) {
  * 2. RAG PLAYGROUND (GET /api/indexes, /api/config/default, POST /api/query)
  * ========================================================================== */
 async function initPlayground(force = false) {
-  if (!force && state.defaultConfig && state.indexes.length) return;
+  const { params } = parseHash();
+  const requestedIndex = params.get("index");
+  if (!force && state.pgEditor && state.defaultConfig && state.indexes.length && !requestedIndex) return;
   setStatus("pg-status", "인덱스와 기본 설정을 불러오는 중입니다.", "loading");
   try {
-    const [indexes, defaultCfg, docs, models] = await Promise.all([
+    const [indexes, defaultCfg, docs] = await Promise.all([
       apiRequest("/indexes"),
       apiRequest("/config/default"),
       apiRequest("/documents").catch(() => []),
-      apiRequest("/llm/models").catch(() => ({ default: "", options: [] })),
     ]);
     state.indexes = indexes;
     state.defaultConfig = defaultCfg;
     state.documents = docs;
     populateDocSelect("pg-gold-doc", docs);
-    el("pg-model-options").replaceChildren(...models.options.map((m) => h("option", { value: m })));
-    el("pg-model").placeholder = models.default ? `서버 기본값 (${models.default})` : "서버 기본값 없음";
-    el("pg-model-note").hidden = !models.options.length;
-    el("pg-model-note").textContent = models.options.length
-      ? `서버에 설정된 모델: ${models.options.map((m, i) => (i === 0 ? `${m} (기본)` : m)).join(", ")}`
-      : "";
     populateIndexSelect("pg-index", indexes);
     populateIndexSelect("ret-index", indexes);
 
@@ -1237,6 +1227,20 @@ async function initPlayground(force = false) {
     el("pg-provider").value = openaiApiKey ? (defaultCfg.generation?.op === "mock" ? "mock" : "openai") : "mock";
     el("pg-cache").checked = defaultCfg.cache?.enabled !== false;
     restorePrefs(PREF_FIELDS.filter((id) => id.startsWith("pg-") && id !== "pg-b-user"));
+    let queryConfig = state.pgConfig || defaultCfg;
+    const linkedIndex = indexes.find((item) => item.index_version === requestedIndex && item.status === "ready");
+    if (linkedIndex) {
+      el("pg-index").value = requestedIndex;
+      const generationModel = el("pg-model").value;
+      const resolved = await apiRequest("/config/resolve", { method: "POST",
+        body: { config: { ...defaultCfg, ...linkedIndex.pipeline, mode: "rag" }, scope: "offline" } });
+      if (!resolved.ok) throw new Error(resolved.errors.join(" · "));
+      queryConfig = resolved.config;
+      syncQuickFromConfig(queryConfig);
+      el("pg-model").value = generationModel;
+      el("pg-generate").checked = true;
+      if (params.has("q")) el("pg-question").value = params.get("q");
+    }
     await ensureOperators();
     if (!state.pgEditor) {
       state.pgEditor = buildPipelineEditor(el("pg-pipeline"), {
@@ -1244,10 +1248,10 @@ async function initPlayground(force = false) {
         lockNote: "고른 인덱스를 따릅니다. 바꾸려면 '새 인덱스 빌드'로 다른 인덱스를 만드세요.",
       });
     }
-    await bindPlaygroundConfig(state.pgConfig || defaultCfg);
+    await bindPlaygroundConfig(queryConfig);
     el("pg-gold-wrap").hidden = el("pg-mode").value !== "gold_context";
     updateIndexNote();
-    updateOpenAINotes();
+    syncPlaygroundModels();
 
     // 고를 수 있는 인덱스가 없으면 바로 빌드로 이어 준다
     const ready = indexes.some((i) => i.status === "ready");
@@ -1381,7 +1385,87 @@ function updateOpenAINotes() {
   const noKey = !openaiApiKey;
   el("pg-openai-note").hidden = !(noKey && el("pg-provider").value === "openai");
   el("embed-openai-note").hidden = !(noKey && el("embed-provider").value === "openai");
-  el("exp-openai-note").hidden = el("exp-provider").value !== "openai";
+  renderModelCatalogNotes();
+}
+
+const modelCatalog = { data: null, until: 0, pending: null, controller: null };
+
+function modelCatalogMessage(data, kind) {
+  if (!data) return "OpenAI 모델 목록을 불러오는 중입니다.";
+  if (data.status === "key_required") return "OpenAI API 키를 등록하면 모델을 고를 수 있습니다.";
+  if (data.status === "denied") return "현재 OpenAI 키로 모델 목록에 접근할 수 없습니다.";
+  if (data.status !== "ok") return "OpenAI 모델 목록을 불러오지 못했습니다. 모델명을 직접 입력할 수 있습니다.";
+  const options = kind === "embedding" ? data.embedding_options : data.options;
+  return options.length ? "" : "이 키로 조회된 모델이 없습니다. 모델명을 직접 입력할 수 있습니다.";
+}
+
+function renderModelCatalogNotes() {
+  for (const [id, kind, provider] of [["pg-model-note", "generation", "pg-provider"], ["embed-model-note", "embedding", "embed-provider"]]) {
+    const note = el(id);
+    note.textContent = modelCatalogMessage(modelCatalog.data, kind);
+    note.hidden = el(provider).value !== "openai" || !note.textContent;
+  }
+  for (const note of document.querySelectorAll("[data-model-catalog-note]")) {
+    note.textContent = modelCatalogMessage(modelCatalog.data, note.dataset.modelCatalogNote);
+    note.hidden = !note.textContent;
+  }
+}
+
+function showOpenAIModelCatalog() {
+  const data = modelCatalog.data;
+  for (const [kind, options] of [["generation", data?.options], ["embedding", data?.embedding_options]]) {
+    el(`openai-${kind}-models`).replaceChildren(...(options || []).map((model) => h("option", { value: model })));
+  }
+  el("pg-model").placeholder = data?.default ? `서버 기본값 (${data.default})` : "서버 기본값";
+  if (el("embed-provider").value === "openai") syncEmbeddingModels(false);
+  renderModelCatalogNotes();
+}
+
+function loadOpenAIModels() {
+  if (modelCatalog.pending) return modelCatalog.pending;
+  if (modelCatalog.data && Date.now() < modelCatalog.until) return Promise.resolve(modelCatalog.data);
+  const controller = new AbortController();
+  modelCatalog.controller = controller;
+  modelCatalog.pending = apiRequest("/llm/models", { sendOpenAI: true, signal: controller.signal })
+    .catch(() => ({ status: "unavailable", options: [], embedding_options: [] }))
+    .then((data) => {
+      if (modelCatalog.controller === controller) {
+        modelCatalog.data = data;
+        modelCatalog.until = Date.now() + (data.status === "ok" ? 60_000 : 5_000);
+        showOpenAIModelCatalog();
+      }
+      return data;
+    }).finally(() => {
+      if (modelCatalog.controller === controller) modelCatalog.pending = null;
+    });
+  return modelCatalog.pending;
+}
+
+function invalidateOpenAIModels() {
+  modelCatalog.controller?.abort();
+  Object.assign(modelCatalog, { data: null, until: 0, pending: null, controller: null });
+  showOpenAIModelCatalog();
+  if (el("pg-provider").value === "openai" || el("embed-provider").value === "openai"
+      || document.querySelector("[data-model-catalog-note]")) loadOpenAIModels();
+}
+
+function syncPlaygroundModels() {
+  if (el("pg-provider").value === "openai") {
+    el("pg-model").setAttribute("list", "openai-generation-models");
+    loadOpenAIModels();
+  } else {
+    el("pg-model").removeAttribute("list");
+  }
+  updateOpenAINotes();
+}
+
+function playgroundAnswerSetting(cfg) {
+  return {
+    context: { ...cfg.context, params: { ...(cfg.context?.params || {}), top_k: Number(el("pg-ctx-topk").value) } },
+    prompt: cfg.prompt,
+    generation: { op: el("pg-provider").value, params: { ...(cfg.generation?.params || {}), model: el("pg-model").value.trim() } },
+    validation: cfg.validation,
+  };
 }
 
 function renderGoldPages() {
@@ -1441,9 +1525,8 @@ async function runPlaygroundQuery(event) {
   const method = el("pg-method").value;
   const quick = { top_k: topk, rerank: el("pg-rerank").checked, model_filter: el("pg-model-filter").checked,
     ...(method !== "custom" ? { method } : {}) };
-  cfg.context = { ...cfg.context, params: { ...(cfg.context?.params || {}), top_k: ctxTopk } };
+  Object.assign(cfg, playgroundAnswerSetting(cfg));
   cfg.mode = el("pg-mode").value;
-  cfg.generation = { op: el("pg-provider").value, params: { ...(cfg.generation?.params || {}), model: el("pg-model").value.trim() } };
   cfg.cache = { ...(cfg.cache || {}), enabled: el("pg-cache").checked };
 
   if (compactLayout.matches) el("pg-settings-panel").open = false;
@@ -1543,13 +1626,18 @@ function renderPlaygroundResult(res) {
   el("pg-messages-json").textContent = JSON.stringify(res.messages || [], null, 2);
 }
 
+let pdfPreviewRequest = 0;
+
 async function openPlaygroundCitation(citation, ctxRecord) {
-  openModal("pg-citation-preview");
+  const request = ++pdfPreviewRequest;
+  el("pg-cite-title").textContent = citation.pdf_page ? `PDF ${citation.pdf_page}쪽` : "인용 근거";
+  openModal("pg-citation-preview", "pg-close-cite");
   el("pg-cite-open-pdf").hidden = !(citation.source_file && citation.pdf_page);
   el("pg-cite-open-pdf").dataset.doc = citation.source_file || "";
   el("pg-cite-open-pdf").dataset.page = citation.pdf_page || "";
-  el("pg-cite-meta").textContent = `${citation.source_file || "-"} · PDF p.${citation.pdf_page ?? "-"}`;
-  el("pg-cite-passage").textContent = ctxRecord?.text || "(문맥 원문 없음)";
+  el("pg-cite-meta").textContent = citation.source_file || "";
+  el("pg-cite-passage").hidden = !ctxRecord?.text;
+  el("pg-cite-passage").textContent = ctxRecord?.text || "";
   el("pg-cite-img").removeAttribute("src");
   el("pg-cite-text").textContent = "";
   setStatus("pg-cite-status");
@@ -1561,12 +1649,49 @@ async function openPlaygroundCitation(citation, ctxRecord) {
   await whileLoading(el("pg-citation-preview").querySelector(".modal-body"), async () => {
     try {
       const data = await apiRequest(`/documents/${encodeURIComponent(citation.source_file)}/pages/${citation.pdf_page}?strip_breadcrumb=true&extract_tables=false`);
+      if (request !== pdfPreviewRequest) return;
+      const printed = data.page?.printed_page;
+      el("pg-cite-meta").textContent = [citation.source_file, printed ? `인쇄 ${printed}쪽` : null].filter(Boolean).join(" · ");
       el("pg-cite-text").textContent = data.page?.text || data.page?.raw_text || "";
       await setImage(el("pg-cite-img"), data.image);
     } catch (err) {
-      setStatus("pg-cite-status", err.message, "error");
+      if (request === pdfPreviewRequest) setStatus("pg-cite-status", err.message, "error");
     }
   });
+}
+
+let vectorPreviewRequest = 0;
+
+async function openVectorPreview(indexVersion, row, path) {
+  const request = ++vectorPreviewRequest;
+  const body = el("vector-preview-data");
+  el("vector-preview-title").textContent = `벡터 ${row}행`;
+  el("vector-preview-index").textContent = indexVersion;
+  body.replaceChildren();
+  setStatus("vector-preview-status", "벡터와 출처를 불러오는 중입니다.", "loading");
+  openModal("vector-preview", "vector-preview-close");
+  try {
+    const [prov, item] = await Promise.all([
+      apiRequest(`/indexes/${encodeURIComponent(indexVersion)}/vectors/${row}`),
+      apiRequest(`/artifacts/item?${qs({ path, row: row + 1 })}`),
+    ]);
+    if (request !== vectorPreviewRequest) return;
+    const source = prov.chunk;
+    const page = source.pdf_pages?.[0];
+    const values = Array.isArray(item.data) ? item.data : [];
+    body.replaceChildren(
+      h("div", { class: "block-head" },
+        h("h3", { text: "색인에 사용한 청크" }),
+        source.source_file && page ? pdfLink(source.source_file, page, source.text) : null),
+      vectorSourceFacts(prov),
+      h("pre", { class: "code-box", tabindex: 0, text: prov.search_text }),
+      h("details", { class: "details-block", open: true },
+        h("summary", { text: `벡터 값 · ${prov.dim}차원` }),
+        h("pre", { class: "code-box vector-values", tabindex: 0, text: JSON.stringify(values, null, 2) })));
+    setStatus("vector-preview-status");
+  } catch (err) {
+    if (request === vectorPreviewRequest) setStatus("vector-preview-status", err.message, "error");
+  }
 }
 
 /** 인덱스 빌드 창: 파싱 → 청킹 계층 → 인덱스(색인 텍스트·임베딩) 단계 편집 + 캐시 정책 */
@@ -1575,7 +1700,7 @@ async function prepareBuildForm() {
   if (!state.defaultConfig) state.defaultConfig = await apiRequest("/config/default");
   await ensureIndexes();
   if (!state.buildEditor) {
-    state.buildEditor = buildPipelineEditor(el("build-pipeline"), { parts: OFFLINE_PARTS, scope: "offline", open: ["chunking", "indexes"] });
+    state.buildEditor = buildPipelineEditor(el("build-pipeline"), { parts: OFFLINE_PARTS, scope: "offline", open: ["parse", "chunking", "indexes"] });
     state.buildEditor.onResolved(updateBuildMatch);
     state.buildForm = buildIndexCacheForm(el("build-config"), schema.$defs.CacheConfig.properties,
       () => updateBuildMatch(state.buildEditor.lastResult()));
@@ -1646,11 +1771,12 @@ async function initLab(params = new URLSearchParams()) {
     populateDocSelect("chunk-doc-select", docs);
     await prepareChunkEditor();
     populateIndexSelect("ret-index", indexes);
+    syncEmbeddingModels();
+    if (["pdf", "chunking", "embedding", "retrieval"].includes(params.get("tab")) && !params.get("doc")) switchLabTab(params.get("tab"));
     if (!docs.length) {
       setStatus("pdf-status", "data/pdfs/에 등록된 PDF 문서가 없습니다.");
       return;
     }
-    if (["chunking", "embedding", "retrieval"].includes(params.get("tab")) && !params.get("doc")) switchLabTab(params.get("tab"));
     const wantDoc = params.get("doc");
     const wantPage = Number(params.get("page")) || 1;
     if (wantDoc && docs.includes(wantDoc)) {
@@ -1692,7 +1818,7 @@ function switchLabTab(tabName) {
   for (const name of ["pdf", "chunking", "embedding", "retrieval"]) {
     el(`lab-${name}`).hidden = name !== tabName;
   }
-  setRouteParams({ tab: tabName === "pdf" ? null : tabName });
+  setRouteParams(tabName === "pdf" ? { tab: null } : { tab: tabName, doc: null, page: null });
 }
 
 /* ---------------- PDF 연속 보기 ----------------
@@ -1711,6 +1837,7 @@ function pdfPath(page) {
   return `/documents/${encodeURIComponent(pdfView.doc)}/pages/${page}?${qs({
     strip_breadcrumb: el("pdf-strip-bc").checked,
     extract_tables: el("pdf-extract-tables").checked,
+    extract_images: el("pdf-extract-images").checked,
     parser: el("pdf-parser").value,
   })}`;
 }
@@ -1781,8 +1908,10 @@ function buildPdfPages() {
         h("div", { class: "pdf-img-wrap loading" }, h("img", { alt: `PDF ${p}쪽`, decoding: "async" })),
         h("div", { class: "pdf-text" },
           h("div", { class: "pdf-text-inner" },
+            h("details", { class: "pdf-extracted-images details-block", hidden: true, open: true },
+              h("summary", {}), h("div", { class: "pdf-extracted-gallery" })),
             h("pre", { class: "code-box", tabindex: 0, role: "region", "aria-label": `${p}쪽 추출 텍스트` }),
-            h("details", { class: "details-block", hidden: true },
+            h("details", { class: "pdf-extracted-tables details-block", hidden: true },
               h("summary", { text: "추출된 표" }), h("pre", { class: "code-box" })))))));
   }
   scroller.replaceChildren(frag);
@@ -1877,10 +2006,36 @@ function renderPdfPage(page, data) {
   sec.querySelector(".pdf-page-info").textContent =
     [pg.printed_page ? `인쇄 ${pg.printed_page}쪽` : null, pg.section_title].filter(Boolean).join(" · ");
   sec.querySelector(".pdf-text-inner > pre").textContent = pg.text || "(추출된 텍스트 없음)";
-  const tables = sec.querySelector(".pdf-text-inner details");
+  const figures = sec.querySelector(".pdf-extracted-images");
+  const images = data.images || [];
+  figures.hidden = images.length === 0;
+  figures.querySelector("summary").textContent = `추출된 그림 (${images.length})`;
+  figures.querySelector(".pdf-extracted-gallery").replaceChildren(...figureThumbnails(images, pg.source_file || pdfView.doc, page));
+  const tables = sec.querySelector(".pdf-extracted-tables");
   tables.hidden = !pg.tables?.length;
   if (pg.tables?.length) tables.querySelector("pre").textContent = JSON.stringify(pg.tables, null, 2);
   return ready;
+}
+
+function figureThumbnails(images, filename, page) {
+  return images.map((image, i) => {
+    const caption = image.table_cell?.description;
+    const label = caption || `${image.kind === "figure" ? "전체 그림" : "추출된 그림"} ${i + 1}`;
+    return h("figure", {},
+      h("button", { type: "button", class: "pdf-figure-thumb", "aria-label": `${label} 크게 보기`,
+        onclick: () => openExtractedFigure(image, label, filename, page) },
+        h("img", { alt: "", src: image.data_url, decoding: "async", loading: "lazy" })),
+      caption ? h("figcaption", { text: caption }) : null);
+  });
+}
+
+function openExtractedFigure(image, label, filename, page) {
+  el("pdf-figure-title").textContent = label;
+  el("pdf-figure-page").textContent = `${filename} · PDF ${page}쪽`;
+  const preview = el("pdf-figure-image");
+  preview.alt = label;
+  preview.src = image.data_url;
+  openModal("pdf-figure-preview", "pdf-figure-close");
 }
 
 function unloadPdfPage(sec) {
@@ -1888,6 +2043,8 @@ function unloadPdfPage(sec) {
   wrap.querySelector("img").removeAttribute("src");
   wrap.classList.add("loading");
   sec.querySelector(".pdf-text-inner > pre").textContent = "";
+  sec.querySelector(".pdf-extracted-images").hidden = true;
+  sec.querySelector(".pdf-extracted-gallery").replaceChildren();
 }
 
 function scrollToPdfPage(page, smooth = false) {
@@ -2050,14 +2207,17 @@ async function runChunkingLab(event) {
     return;
   }
   setStatus("chunk-status", "청킹 결과를 계산하는 중입니다...", "loading");
+  const pipeline = {
+    parse: { op: el("chunk-parser").value, params: {} },
+    chunking: check?.config?.chunking || state.chunkEditor.get().chunking,
+  };
   try {
     const res = await apiRequest("/labs/chunking", {
       method: "POST",
       body: {
         filename,
         page: Number(el("chunk-page").value),
-        chunking: state.chunkEditor.get().chunking,
-        parse: { op: el("chunk-parser").value, params: {} },
+        ...pipeline,
       },
     });
     el("chunk-result").hidden = false;
@@ -2069,7 +2229,6 @@ async function runChunkingLab(event) {
       if (st.with_parent) statsBox.append(makeKvRow(`${lv} 부모 있음`, `${st.with_parent}/${st.count}`));
       if (st.children_avg) statsBox.append(makeKvRow(`${lv} 자식 평균`, st.children_avg));
     }
-    statsBox.append(makeKvRow("page_start", res.page_start ?? "-"));
     el("chunk-page-text").textContent = res.page_text || "(이 페이지에 추출된 텍스트가 없습니다.)";
 
     const all = res.levels.flatMap((lv) => res.by_level[lv] || []);
@@ -2094,6 +2253,12 @@ async function runChunkingLab(event) {
             body: c.text,
           });
           row.id = `chunk-row-${lv}-${i}`;
+          const tooLong = Array.from(c.text).length > 4000;
+          row.querySelector(".row-main").append(h("button", {
+            type: "button", class: "btn btn-sm chunk-embed-action",
+            text: tooLong ? "임베딩 입력 한도 초과 (4,000자)" : "이 청크를 임베딩에 추가",
+            disabled: tooLong, onclick: () => addEmbeddingChunk(c, `${filename} · PDF ${(c.pdf_pages || []).join(", ")}쪽 · ${lv} ${i + 1}`, pipeline),
+          }));
           return row;
         })));
     }));
@@ -2103,28 +2268,118 @@ async function runChunkingLab(event) {
   }
 }
 
-async function runEmbeddingLab(event) {
-  event.preventDefault();
-  const texts = el("embed-texts").value.split("\n").map((s) => s.trim()).filter(Boolean);
-  if (!texts.length) {
-    setStatus("embed-status", "최소 1개 이상의 문장을 입력하세요.", "error");
+const EMBEDDING_MODELS = {
+  sentence_transformers: ["intfloat/multilingual-e5-small", "BAAI/bge-m3"],
+  hash: ["hash"],
+};
+const embeddingSelections = new Map();
+const embeddingChunks = new Map();
+
+function indexedEmbeddingModels() {
+  return state.indexes.flatMap((index) => index.pipeline?.indexes?.map((item) => item.embedder).filter(Boolean) ||
+    (index.embed_config?.provider ? [{ op: index.embed_config.provider, params: index.embed_config }] : []));
+}
+
+function showEmbeddingModelInput() {
+  const custom = el("embed-model").value === "custom";
+  el("embed-custom-label").hidden = !custom;
+  el("embed-custom-model").required = custom;
+  el("embed-hash-note").hidden = el("embed-provider").value !== "hash";
+}
+
+function syncEmbeddingModels(load = true) {
+  const provider = el("embed-provider").value;
+  const select = el("embed-model");
+  const standard = opInfo("embed", provider)?.schema.properties.model?.default;
+  const configured = provider === "hash" ? [] : indexedEmbeddingModels()
+    .filter((item) => item.op === provider).map((item) => item.params?.model);
+  const models = provider === "openai" ? (modelCatalog.data?.embedding_options || [])
+    : [...new Set([standard, ...(EMBEDDING_MODELS[provider] || []), ...configured].filter(Boolean))];
+  select.replaceChildren(...models.map((model) => h("option", { value: model, text: model })));
+  if (provider !== "hash") select.append(h("option", { value: "custom", text: "직접 입력" }));
+  const saved = embeddingSelections.get(provider);
+  if (Array.from(select.options).some((option) => option.value === saved)) select.value = saved;
+  showEmbeddingModelInput();
+  updateOpenAINotes();
+  if (provider === "openai" && load) loadOpenAIModels();
+}
+
+function renderEmbeddingChunks() {
+  const wrap = el("embed-selected");
+  wrap.hidden = !embeddingChunks.size;
+  wrap.replaceChildren(h("h3", { class: "sub-label", text: `청킹에서 가져온 조각 ${embeddingChunks.size}개` }),
+    h("ul", { class: "embedding-selection" }, ...Array.from(embeddingChunks, ([key, item]) => h("li", {},
+      h("div", {}, h("span", { class: "mono small faint", text: item.label }),
+        h("p", { text: item.text.length > 130 ? `${item.text.slice(0, 130)}…` : item.text })),
+      h("button", { type: "button", class: "btn btn-quiet btn-sm", text: "제거", "aria-label": `${item.label} 제거`,
+        onclick: () => {
+          embeddingChunks.delete(key);
+          renderEmbeddingChunks();
+          el("embed-result").hidden = true;
+          clearEmbeddingSearch();
+        } })))));
+}
+
+function addEmbeddingChunk(chunk, label, pipeline) {
+  if (!embeddingChunks.has(chunk.chunk_id) && embeddingChunks.size >= 32) {
+    setStatus("chunk-status", "임베딩 탭에서 청크를 제거한 뒤 다시 추가하세요. 최대 32개까지 비교할 수 있습니다.", "error");
     return;
   }
+  embeddingChunks.delete(chunk.chunk_id);
+  embeddingChunks.set(chunk.chunk_id, { label, text: chunk.text, chunk, pipeline,
+    setup: JSON.stringify({ ...pipeline, level: chunk.level }) });
+  renderEmbeddingChunks();
+  el("embed-result").hidden = true;
+  clearEmbeddingSearch();
+  switchLabTab("embedding");
+  el("embed-query").focus();
+}
+
+function currentEmbedding() {
+  const provider = el("embed-provider").value;
+  const value = el("embed-model").value;
+  const model = value === "custom" ? el("embed-custom-model").value.trim() : value;
+  if (!model) throw new Error("임베딩 모델을 선택하거나 이름을 입력하세요.");
+  const configured = indexedEmbeddingModels().find((item) => item.op === provider && item.params?.model === model);
+  const embed = { ...configured?.params, provider, model };
+  if (provider === "sentence_transformers" && !configured && !/e5-/i.test(model)) {
+    embed.query_prefix = "";
+    embed.passage_prefix = "";
+  }
+  return embed;
+}
+
+async function runEmbeddingLab(event) {
+  event.preventDefault();
+  clearEmbeddingSearch();
+  const candidates = [...embeddingChunks.values(),
+    ...el("embed-texts").value.split("\n").map((s) => s.trim()).filter(Boolean).map((text) => ({ text }))];
+  const texts = candidates.map((item) => item.text);
+  if (!texts.length || texts.length > 32 || texts.some((text) => Array.from(text).length > 4000)) {
+    setStatus("embed-status", "텍스트를 1~32개 추가하세요. 각 항목은 최대 4,000자입니다.", "error");
+    return;
+  }
+  const query = el("embed-query").value.trim();
+  el("embed-result").hidden = true;
   setStatus("embed-status", "임베딩과 코사인 유사도를 계산하는 중입니다...", "loading");
   try {
+    const embed = currentEmbedding();
     const res = await apiRequest("/labs/embedding", {
       method: "POST",
       sendOpenAI: true,
-      body: {
-        texts,
-        embed: {
-          provider: el("embed-provider").value,
-          model: el("embed-model").value.trim(),
-        },
-      },
+      body: { texts, embed, query: query || null },
     });
     el("embed-result").hidden = false;
     el("embed-meta").textContent = `${res.model} · ${res.dim}차원`;
+    const scores = res.query_similarity || [];
+    const ranking = el("embed-ranking");
+    ranking.hidden = !scores.length;
+    el("embed-result-title").textContent = scores.length ? "질문과 가까운 순서" : "텍스트 간 코사인 유사도";
+    el("embed-pairwise").open = !scores.length;
+    ranking.replaceChildren(...scores.map((score, i) => ({ score, i })).sort((a, b) => b.score - a.score)
+      .map(({ score, i }, rank) => makeRow({ rank: rank + 1, title: `T${i + 1} · ${candidates[i].label || texts[i].slice(0, 72)}`,
+        aside: h("span", { class: "mono", text: score.toFixed(3) }),
+        body: candidates[i].label ? texts[i].slice(0, 180) : null })));
 
     const table = el("embed-matrix");
     table.replaceChildren();
@@ -2145,6 +2400,7 @@ async function runEmbeddingLab(event) {
       const tr = document.createElement("tr");
       const label = document.createElement("th");
       label.textContent = `T${i + 1}: ${texts[i].slice(0, 24)}`;
+      label.title = candidates[i].label || texts[i];
       tr.append(label);
       row.forEach((val, j) => {
         const v = Math.max(0, Math.min(1, Number(val)));
@@ -2161,10 +2417,123 @@ async function runEmbeddingLab(event) {
       null,
       2,
     );
+    showEmbeddingSearch(query, embed, candidates);
     setStatus("embed-status");
   } catch (err) {
     setStatus("embed-status", err.message, "error");
   }
+}
+
+let embeddingSearch = null;
+const embeddingIndexJobs = new Map();
+
+function clearEmbeddingSearch() {
+  embeddingSearch = null;
+  el("embed-live").hidden = true;
+}
+
+function showEmbeddingSearch(question, embed, candidates) {
+  const selected = candidates.filter((item) => item.chunk);
+  const reference = selected.at(-1);
+  if (!question || !reference) return;
+  const { provider, ...params } = embed;
+  const config = {
+    ...structuredClone(state.defaultConfig), ...reference.pipeline, mode: "rag",
+    indexes: [{ name: "chunk", level: reference.chunk.level, represent: { op: "text", params: { section_path: false } },
+      embedder: { op: provider, params } }],
+  };
+  embeddingSearch = { question, config, selected: selected.filter((item) => item.setup === reference.setup) };
+  el("embed-live-settings").textContent = [opLabel("parse", config.parse.op), `색인 대상 ${reference.chunk.level}`, partSummary("chunking", config),
+    `${opLabel("embed", provider)} · ${params.model}`].join(" · ");
+  el("embed-live-scope").textContent = "마지막으로 가져온 청크의 설정으로 등록된 PDF 전체를 검색합니다. 같은 인덱스가 있으면 재사용합니다."
+    + (provider === "openai" ? " 인덱스를 새로 빌드할 때는 서버의 OpenAI 키를 사용합니다." : "");
+  el("embed-live-summary").hidden = true;
+  el("embed-live-answer").hidden = true;
+  el("embed-live-artifact").hidden = true;
+  setStatus("embed-live-status");
+  el("embed-live").hidden = false;
+}
+
+async function searchFromEmbedding() {
+  const run = embeddingSearch;
+  if (!run) return;
+  const button = el("embed-live-run");
+  button.disabled = true;
+  el("embed-live-summary").hidden = true;
+  el("embed-live-answer").hidden = true;
+  el("embed-live-artifact").hidden = true;
+  setStatus("embed-live-status", "같은 설정의 인덱스를 확인하는 중입니다.");
+  try {
+    const resolved = await apiRequest("/config/resolve", { method: "POST", body: { config: run.config, scope: "offline" } });
+    if (run !== embeddingSearch) return;
+    if (!resolved.ok || !resolved.index_version) throw new Error(resolved.errors?.join(" · ") || "색인할 PDF가 없습니다.");
+    const user = el("pg-user").value.trim() || "web";
+    const indexVersion = await getEmbeddingIndex(run, resolved, user);
+    if (run !== embeddingSearch || !indexVersion) return;
+    setStatus("embed-live-status", "선택한 모델과 청킹 설정으로 문서 전체를 검색하는 중입니다.");
+    const result = await apiRequest("/query", { method: "POST", sendOpenAI: true,
+      body: { question: run.question, index_version: indexVersion, config: resolved.config, user,
+        generate: false, include_context: true } });
+    if (run !== embeddingSearch) return;
+    if (result.error) throw new Error(result.error);
+    renderEmbeddingSearch(run, result, indexVersion);
+    setStatus("embed-live-status", `인덱스 ${indexVersion}`);
+  } catch (err) {
+    if (run === embeddingSearch) setStatus("embed-live-status", err.message, "error");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function getEmbeddingIndex(run, resolved, user) {
+  const version = resolved.index_version;
+  if (resolved.index_status === "ready") return version;
+  let jobId = embeddingIndexJobs.get(version);
+  if (!jobId && resolved.index_status !== "building") {
+    const response = await apiRequest("/indexes", { method: "POST", body: { config: resolved.config, user } });
+    jobId = response.job_id;
+    embeddingIndexJobs.set(version, jobId);
+    watchJob(jobId);
+  }
+  while (run === embeddingSearch) {
+    if (jobId) {
+      const job = await apiRequest(`/jobs/${encodeURIComponent(jobId)}`);
+      if (job.status === "done" || job.status === "failed") {
+        embeddingIndexJobs.delete(version);
+        if (job.status === "done") return job.result.index_version;
+        throw new Error(job.error?.split("\n")[0] || "인덱스 빌드에 실패했습니다.");
+      }
+      setStatus("embed-live-status", job.progress || (job.status === "queued" ? "인덱스 빌드 대기 중입니다." : "문서 전체를 색인하는 중입니다."));
+    } else {
+      const indexes = await apiRequest("/indexes");
+      const index = indexes.find((item) => item.index_version === version);
+      if (index?.status === "ready") return version;
+      if (index?.status !== "building") throw new Error("인덱스 빌드가 중단되었습니다. 다시 검색을 눌러 주세요.");
+      setStatus("embed-live-status", "같은 설정의 인덱스 빌드가 진행 중입니다.");
+    }
+    await new Promise((resolve) => setTimeout(resolve, 2200));
+  }
+  return null;
+}
+
+function renderEmbeddingSearch(run, result, indexVersion) {
+  const hits = result.retrieval || [];
+  const evidence = new Set((result.context || []).map((record) => record.chunk_id));
+  const matches = (hit) => run.selected.some(({ chunk }) => hit.level === chunk.level && hit.source_file === chunk.source_file
+    && hit.char_start === chunk.char_start && hit.char_end === chunk.char_end);
+  const selected = new Set(hits.filter(matches).map((hit) => hit.chunk_id));
+  el("embed-live-summary").textContent = `검색 결과 ${hits.length}개 · 미리 본 청크 ${selected.size}개 · 문맥에 선택된 청크 ${evidence.size}개`;
+  el("embed-live-summary").hidden = false;
+  el("embed-live-answer").href = `#playground?${qs({ index: indexVersion, q: run.question })}`;
+  el("embed-live-answer").hidden = false;
+  const button = el("embed-live-artifact");
+  button.hidden = !result.run_id;
+  button.onclick = () => openArtifactPreview(`runs/${result.run_id}.json`, 1, { title: "실제 검색 결과", selected });
+}
+
+function currentSearchSetting() {
+  return { method: el("ret-method").value, top_k: Number(el("ret-topk").value),
+    model_filter: el("ret-model-filter").checked, rerank: el("ret-rerank").checked };
 }
 
 async function runRetrievalLab(event) {
@@ -2178,8 +2547,7 @@ async function runRetrievalLab(event) {
   setStatus("ret-status", "검색을 실행하는 중입니다...", "loading");
   try {
     const cfg = structuredClone(state.defaultConfig || await apiRequest("/config/default"));
-    const quick = { method: el("ret-method").value, top_k: Number(el("ret-topk").value),
-      model_filter: el("ret-model-filter").checked, rerank: el("ret-rerank").checked };
+    const quick = currentSearchSetting();
     const res = await apiRequest("/labs/retrieval", {
       method: "POST",
       sendOpenAI: true,
@@ -2195,6 +2563,77 @@ async function runRetrievalLab(event) {
   } catch (err) {
     setStatus("ret-status", err.message, "error");
   }
+}
+
+const STAGE_SETTING_LABELS = { parse: "파싱", chunking: "청킹", embed: "임베딩", retrieval: "검색", answer: "답변",
+  query: "질문 처리", query_embedding: "질문 임베딩", dense: "벡터 검색", bm25: "BM25 검색", fusion: "결과 합치기",
+  rerank: "재정렬", context: "문맥 구성", prompt: "프롬프트 작성", generation: "답변 생성", validation: "인용 검증" };
+const STAGE_SETTING_STATUS = { parse: "pdf-status", chunking: "chunk-status", embed: "embed-status", retrieval: "ret-status", answer: "pg-status" };
+const STAGE_SETTING_ROUTES = { parse: "#lab?tab=pdf", chunking: "#lab?tab=chunking", embed: "#lab?tab=embedding",
+  retrieval: "#lab?tab=retrieval", answer: "#playground" };
+
+function stageSettingSummary(stage, config) {
+  if (stage === "chunking") return partSummary("chunking", { chunking: config });
+  if (stage === "retrieval") return `${methodLabel(config.method)} · Top-K ${config.top_k}${config.rerank ? " · 재정렬" : ""}`;
+  if (stage === "answer") return [stepShort("generate", config.generation), stepShort("context", config.context), stepShort("prompt", config.prompt)].join(" · ");
+  if (stage === "query_embedding") return [config.use_model_prefix ? "모델 접두어 사용" : "모델 접두어 제외",
+    config.prefix ? `앞에 ‘${config.prefix}’` : null, config.suffix ? `뒤에 ‘${config.suffix}’` : null].filter(Boolean).join(" · ");
+  if (stage === "query" || stage === "validation") {
+    return (config.steps || []).map((step) => stepShort(stage === "query" ? "query" : "validate", step)).join(" → ") || "사용 안 함";
+  }
+  if (stage === "dense" || stage === "bm25") return stepShort("retrieve", config.step);
+  if (stage === "rerank") return stepShort("post", config.step);
+  if (stage === "fusion") return `${stepShort("fuse", config.step)} · 상위 ${config.top_k}개`;
+  if (stage === "generation") return stepShort("generate", config);
+  return stepShort(stage, config);
+}
+
+function openNamedStageSetting(stage, config) {
+  state.stageSetting = { stage, config };
+  el("stage-save-title").textContent = `${STAGE_SETTING_LABELS[stage]} 설정 저장`;
+  el("stage-save-summary").textContent = stageSettingSummary(stage, config);
+  el("stage-save-name").value = "";
+  setStatus("stage-save-status");
+  openModal("stage-save-panel", "stage-save-name");
+}
+
+function openStageSetting(stage) {
+  try {
+    let config;
+    if (stage === "parse") {
+      config = { op: el("pdf-parser").value, params: { strip_breadcrumb: el("pdf-strip-bc").checked,
+        extract_tables: el("pdf-extract-tables").checked, extract_images: el("pdf-extract-images").checked } };
+    } else if (stage === "chunking") {
+      config = state.chunkEditor?.get().chunking;
+      if (!config) throw new Error("청킹 설정이 로드될 때까지 기다려 주세요.");
+    } else if (stage === "embed") {
+      const { provider, ...params } = currentEmbedding();
+      config = { op: provider, params };
+    } else if (stage === "answer") {
+      const cfg = state.pgConfig || state.defaultConfig;
+      if (!cfg) throw new Error("답변 설정이 로드될 때까지 기다려 주세요.");
+      if (!el("pg-ctx-topk").reportValidity()) return;
+      config = playgroundAnswerSetting(cfg);
+    } else {
+      if (!el("ret-topk").reportValidity()) return;
+      config = currentSearchSetting();
+    }
+    openNamedStageSetting(stage, config);
+  } catch (err) {
+    setStatus(STAGE_SETTING_STATUS[stage], err.message, "error");
+  }
+}
+
+async function saveStageSetting(event) {
+  event.preventDefault();
+  if (!state.stageSetting) return;
+  const { stage, config } = state.stageSetting;
+  await withBusyButton(el("stage-save-submit"), async () => {
+    const setting = await apiRequest("/stage-settings", { method: "POST", body: { stage, config, name: el("stage-save-name").value } });
+    closeModal("stage-save-panel");
+    showToast(`‘${setting.name}’ 설정을 저장했습니다.`);
+    document.dispatchEvent(new CustomEvent("stage-setting-saved", { detail: setting }));
+  }, "stage-save-status");
 }
 
 /* ============================================================================
@@ -2532,13 +2971,21 @@ const TRACE_FLOWS = {
   },
 };
 
+const TRACE_TOTALS = new Set(["rag_pipeline", "build_index", "workbench_step"]);
+
+function traceTotalNames(stages) {
+  const parents = new Set(stages.map((stage) => stage.parent_stage_id).filter(Boolean));
+  return new Set(stages.filter((stage) => TRACE_TOTALS.has(stageKind(stage.stage_name))
+    || (!stage.operator && !stage.parent_stage_id && parents.has(stage.stage_id))).map((stage) => stage.stage_name));
+}
+
 /** 새 Trace: 단계마다 기록된 depends_on(앞 단계)으로 DAG 를 그린다. 열 = 가장 긴 경로 깊이 */
-function recordedFlow(stages) {
-  const root = stages.find((st) => !st.parent_stage_id)?.stage_name;
-  const names = [...new Set(stages.map((st) => st.stage_name))].filter((n) => n !== root);
+function recordedFlow(stages, totals) {
+  const root = stages.find((st) => !st.parent_stage_id && totals.has(st.stage_name))?.stage_name;
+  const names = [...new Set(stages.map((st) => st.stage_name))].filter((n) => !totals.has(n));
   const deps = new Map(names.map((n) => [n, new Set()]));
   for (const st of stages) {
-    if (st.stage_name === root) continue;
+    if (totals.has(st.stage_name)) continue;
     for (const d of st.depends_on || []) if (d !== root && deps.has(d) && d !== st.stage_name) deps.get(st.stage_name).add(d);
   }
   const depth = new Map();
@@ -2563,8 +3010,8 @@ function recordedFlow(stages) {
   return { root, nodes, edges, grouped: new Set(), recorded: true };
 }
 
-function traceFlow(stages) {
-  if (stages.some((st) => Array.isArray(st.depends_on))) return recordedFlow(stages);
+function traceFlow(stages, totals) {
+  if (stages.some((st) => Array.isArray(st.depends_on))) return recordedFlow(stages, totals);
   const codes = new Set(stages.map((st) => st.stage_name));
   const base = TRACE_FLOWS.offline.nodes.some((n) => codes.has(n.code)) || codes.has("build_index") ? TRACE_FLOWS.offline : TRACE_FLOWS.online;
   const nodes = base.nodes.map((n) => ({ ...n }));
@@ -2573,7 +3020,7 @@ function traceFlow(stages) {
   let col = Math.max(...nodes.map((n) => n.col));
   let prev = nodes[nodes.length - 1].code;
   const extras = [...new Set(stages.map((st) => st.stage_name))]
-    .filter((code) => code !== base.root && !nodes.some((n) => n.code === code));
+    .filter((code) => !totals.has(code) && !nodes.some((n) => n.code === code));
   const grouped = extras.length > 3 ? new Set(extras) : new Set();
   const chain = grouped.size ? ["__other"] : extras;
   for (const code of chain) {
@@ -2586,7 +3033,13 @@ function traceFlow(stages) {
 }
 
 function renderTraceGraph(container, stages, { onSelect }) {
-  const flow = traceFlow(stages);
+  const totals = traceTotalNames(stages);
+  const flow = traceFlow(stages, totals);
+  if (!flow.nodes.length) {
+    container.replaceChildren(h("p", { class: "chart-empty", text: "단계 기록이 없습니다." }));
+    el("trace-scroll-hint").hidden = true;
+    return;
+  }
   // 같은 단계가 여러 번(예: PDF마다 파싱)이면 시간을 합치고 횟수를 센다
   const byCode = new Map();
   state.traceGrouped = flow.grouped;
@@ -2605,9 +3058,15 @@ function renderTraceGraph(container, stages, { onSelect }) {
     }
   });
   const root = byCode.get(flow.root);
-  const total = Number(root?.duration_ms) || stages.filter((st) => st.stage_name !== flow.root).reduce((sum, st) => sum + (Number(st.duration_ms) || 0), 0);
-  const present = flow.nodes.filter((n) => byCode.has(n.code));
-  const slowest = present.reduce((best, n) => ((Number(byCode.get(n.code).duration_ms) || 0) > (Number(byCode.get(best?.code)?.duration_ms) || -1) ? n : best), null);
+  const total = Number(root?.duration_ms) || stages.filter((st) => !totals.has(st.stage_name))
+    .reduce((sum, st) => sum + (Number(st.duration_ms) || 0), 0);
+  const elapsed = new Map();
+  for (const stage of stages) {
+    if (totals.has(stage.stage_name) || !(stage.duration_ms > 0)) continue;
+    elapsed.set(stage.stage_name, (elapsed.get(stage.stage_name) || 0) + Number(stage.duration_ms));
+  }
+  const slowest = [...elapsed].reduce((best, entry) => !best || entry[1] > best[1] ? entry : best, null)?.[0];
+  const slowCode = flow.grouped.has(slowest) ? "__other" : slowest;
   const cols = Math.max(...flow.nodes.map((n) => n.col)) + 1;
   const parallel = flow.nodes.some((n) => n.row !== "mid");
   const maxRows = flow.recorded ? Math.max(1, ...flow.nodes.map((n) => n.rows)) : (parallel ? 2 : 1);
@@ -2661,14 +3120,15 @@ function renderTraceGraph(container, stages, { onSelect }) {
       const share = total > 0 ? Math.min(1, ms / total) : 0;
       const err = st?.status === "error";
       const cachedNode = st?.cache_hit === 1;
-      const cls = ["trace-node", st ? "" : "ghost", err ? "err" : "", st && n === slowest && ms > 0 ? "slow" : "", cachedNode ? "cached" : ""].join(" ").trim();
+      const slow = n.code === slowCode;
+      const cls = ["trace-node", st ? "" : "ghost", err ? "err" : "", slow ? "slow" : "", cachedNode ? "cached" : ""].join(" ").trim();
       const nodeLabel = n.label || stageLabel(n.code);
       const g = sv("g", {
         class: cls, "data-code": n.code,
         tabindex: st ? 0 : null, role: st ? "button" : null,
         "aria-label": st ? `${nodeLabel}, ${statusLabel(st.status)}, ${fmtMs(ms)}` : null,
         "data-tip": st
-          ? `${nodeLabel} (${n.code === "__other" ? [...flow.grouped].slice(0, 6).join(", ") + (flow.grouped.size > 6 ? " …" : "") : n.code})\n${statusLabel(st.status)} · ${fmtMs(ms)}${st.count > 1 ? ` (${st.count}회 합계)` : ""} · 전체의 ${Math.round(share * 100)}%${n === slowest ? "\n가장 오래 걸린 단계" : ""}${cachedNode ? `\n캐시 적중 · 약 ${fmtShort(st.cache_saved_ms || 0)} 절약` : ""}`
+          ? `${nodeLabel} (${n.code === "__other" ? [...flow.grouped].slice(0, 6).join(", ") + (flow.grouped.size > 6 ? " …" : "") : n.code})\n${statusLabel(st.status)} · ${fmtMs(ms)}${st.count > 1 ? ` (${st.count}회 합계)` : ""} · 전체의 ${Math.round(share * 100)}%${slow ? `\n가장 오래 걸린 단계 · ${stageLabel(slowest)}` : ""}${cachedNode ? `\n캐시 적중 · 약 ${fmtShort(st.cache_saved_ms || 0)} 절약` : ""}`
           : `${nodeLabel} — 이번 실행에서 쓰지 않은 단계`,
       });
       g.append(sv("rect", { class: "node-box", x, y, width: nodeW, height: nodeH, rx: 6 }));
@@ -2740,7 +3200,8 @@ function renderStageDetail(st) {
     btn.className = "btn btn-sm mono";
     btn.textContent = `산출물 열기 · ${path.split("/").pop()}`;
     btn.setAttribute("data-tip", path);
-    btn.addEventListener("click", () => navigate("artifacts", { path }));
+    btn.setAttribute("aria-haspopup", "dialog");
+    btn.addEventListener("click", () => openArtifactPreview(path));
     artWrap.append(btn);
   }
 
@@ -2890,7 +3351,7 @@ async function renderStageView(st) {
     parts.push(viewSection("질문 임베딩", factsList([
       ["임베딩 입력", inp.text], ["모델", sum.model], ["차원", sum.dim], ["노름", sum.norm],
       ["벡터 앞 8개 값", Array.isArray(sum.head) ? sum.head.map((x) => Number(x).toFixed(4)).join("  ") : null]])));
-  } else if (["dense_retrieval", "bm25_retrieval", "rrf_fusion", "weighted_fusion", "reranking", "expand_parent",
+  } else if (["dense_retrieval", "bm25_retrieval", "rrf_fusion", "weighted_fusion", "result_fusion", "reranking", "expand_parent",
     "expand_section", "expand_neighbors", "mmr", "limit", "min_score"].includes(name) || st.operator?.startsWith("post.")
     || st.operator?.startsWith("retrieve.") || st.operator?.startsWith("fuse.")) {
     let results = outp.results;
@@ -3097,9 +3558,8 @@ function renderCompareSections(a, b, totalMax, scoreMax) {
 async function refreshExperiments() {
   try {
     const { params } = parseHash();
-    const [exps, datasets, jobs] = await Promise.all([
+    const [exps, jobs] = await Promise.all([
       apiRequest("/experiments?compact=true"),
-      apiRequest("/datasets"),
       apiRequest("/jobs?limit=20"),
       ensureIndexes(),
     ]);
@@ -3108,18 +3568,10 @@ async function refreshExperiments() {
     if (params.has("q")) el("exp-search").value = params.get("q");
     if (["recent", "hit5", "name"].includes(params.get("sort"))) el("exp-sort").value = params.get("sort");
 
-    el("exp-dataset").replaceChildren(...datasets.map((d) => h("option", { value: d, text: d })));
     const usedDatasets = [...new Set(exps.map((e) => e.dataset_name))].sort();
     const dsPrev = params.get("ds") ?? el("exp-dataset-filter").value;
     el("exp-dataset-filter").replaceChildren(h("option", { value: "", text: "모든 데이터셋" }), ...usedDatasets.map((d) => h("option", { value: d, text: d })));
     el("exp-dataset-filter").value = usedDatasets.includes(dsPrev) ? dsPrev : "";
-    el("exp-parent").replaceChildren(h("option", { value: "", text: "없음" }),
-      ...usedDatasets.map((d) => h("optgroup", { label: d },
-        ...exps.filter((e) => e.dataset_name === d).map((e) => h("option", {
-          value: e.experiment_id, title: e.experiment_id,
-          text: `${e.name} · ${fmtTime(e.created_at)}${e.summary?.["hit@5"] != null ? ` · Hit@5 ${fmtRatio(e.summary["hit@5"])}` : ""}`,
-        })))));
-
     renderExperimentList();
 
     el("exp-jobs-list").replaceChildren(...jobs.slice(0, 8).map((j) => jobRow(j)));
@@ -3132,7 +3584,7 @@ async function refreshExperiments() {
       populateExperimentCompare(target, params.get("cmp"));
       await openExperimentDetail(target);
     }
-    setStatus("exp-status", exps.length ? "" : "실험이 아직 없습니다. 오른쪽 위 '새 실험'으로 만들 수 있습니다.");
+    setStatus("exp-status", exps.length ? "" : "실험이 아직 없습니다. 새 비교 실험에서 저장한 설정을 고르세요.");
   } catch (err) {
     setStatus("exp-status", err.message, "error");
   }
@@ -3195,7 +3647,8 @@ function populateExperimentCompare(baseId, keep = "") {
     ...(same.length ? [h("optgroup", { label: `같은 데이터셋 (${base.dataset_name})` }, ...same.map(opt))] : []),
     ...(diff.length ? [h("optgroup", { label: "다른 데이터셋" }, ...diff.map(opt))] : []),
   );
-  if (keep && others.some((e) => e.experiment_id === keep)) el("exp-compare-select").value = keep;
+  const desired = others.some((e) => e.experiment_id === keep) ? keep : base?.notes?.comparison?.peer;
+  if (desired) el("exp-compare-select").value = desired;
 }
 
 function jobRow(j) {
@@ -3242,6 +3695,8 @@ function renderExperimentSummary(exp, cmp) {
     ["상태", statusLabel(exp.status)], ["데이터셋", exp.dataset_name], ["담당자", exp.owner],
     ["문항", exp.summary?.n_questions], ["오류", exp.summary?.n_errors ? exp.summary.n_errors : null],
   ];
+  const settings = exp.notes?.comparison?.settings;
+  if (settings) facts.push(["저장한 설정", Object.entries(settings).map(([stage, name]) => `${STAGE_SETTING_LABELS[stage]} ${name}`).join(" · ")]);
   // 인덱스는 여러 개일 때만 의미가 있다
   if (manyIndexes()) facts.push(["인덱스", indexLabel(exp.index_version), exp.index_version]);
   if (parent) facts.push(["기준 실험", `${parent.name} · ${fmtTime(parent.created_at)}`, parent.experiment_id]);
@@ -3325,8 +3780,8 @@ async function openExperimentDetailNow(expId) {
     const exp = data.experiment;
     const results = data.results || [];
     const cmpId = el("exp-compare-select").value;
-    let cmp = null;
-    if (cmpId && cmpId !== expId) cmp = (await apiRequest(`/experiments/${encodeURIComponent(cmpId)}`)).experiment;
+    const cmpData = cmpId && cmpId !== expId ? await apiRequest(`/experiments/${encodeURIComponent(cmpId)}`) : null;
+    const cmp = cmpData?.experiment;
     if (expId !== state.selectedExpId) return;
     el("exp-detail-title").textContent = exp.name;
     el("exp-detail-meta").textContent = fmtTime(exp.created_at);
@@ -3334,7 +3789,9 @@ async function openExperimentDetailNow(expId) {
     el("exp-summary-grid").hidden = false;
     renderExperimentSummary(exp, cmp);
 
-    el("exp-results-wrap").hidden = results.length === 0;
+    const isPaired = exp.notes?.comparison?.peer === cmp?.experiment_id && Boolean(cmp);
+    renderPairedAnswers(isPaired ? (exp.notes.comparison.position === 0 ? [data, cmpData] : [cmpData, data]) : null);
+    el("exp-results-wrap").hidden = isPaired || results.length === 0;
     if (state.resultsFor !== expId) {
       state.resultsFor = expId;
       state.resultLimit = RESULT_PAGE_SIZE;
@@ -3346,6 +3803,57 @@ async function openExperimentDetailNow(expId) {
   } catch (err) {
     setStatus("exp-detail-status", err.message, "error");
   }
+}
+
+let directComparisonTimer;
+
+function renderPairedAnswers(pair) {
+  clearTimeout(directComparisonTimer);
+  el("exp-paired-answers").hidden = !pair;
+  if (!pair) return;
+  const [a, b] = pair;
+  const comparison = a.experiment.notes.comparison;
+  el("exp-paired-status").textContent = pair.map(({ experiment }, i) => {
+    const provider = experiment.notes.comparison.provider;
+    return `${i === 0 ? "A" : "B"} ${statusLabel(experiment.status)} (${provider === "mock" ? "Mock 테스트 답변" : opLabel("generate", provider)})`;
+  }).join(" · ");
+  const active = pair.some(({ experiment }) => ["created", "queued", "running"].includes(experiment.status));
+  const resume = el("exp-continue-comparison");
+  resume.hidden = !comparison.browser_key || pair.some(({ experiment }) => experiment.status === "running")
+    || !pair.some(({ experiment }) => experiment.status === "created");
+  resume.onclick = () => withBusyButton(resume, async () => {
+    await apiRequest(`/experiments/${encodeURIComponent(a.experiment.experiment_id)}/continue-comparison`, { method: "POST", sendOpenAI: true });
+    await refreshExperiments();
+  }, "exp-detail-status");
+  const resultsByQuestion = pair.map(({ results }) => new Map(results.map((result) => [result.question_id, result])));
+  el("exp-paired-questions").replaceChildren(...a.experiment.notes.questions.map((question, i) => {
+    const results = resultsByQuestion.map((rows) => rows.get(`q${i + 1}`));
+    const finished = results.every(Boolean) || !active;
+    return makeRow({ rank: i + 1, title: question,
+      aside: h("button", { class: "btn btn-sm", type: "button", disabled: !finished, "aria-haspopup": "dialog",
+        text: finished ? "답변 나란히 보기" : "실행 대기", onclick: () => openPairedAnswer(question, pair, results) }) });
+  }));
+  if (comparison.browser_key && active) directComparisonTimer = setTimeout(() => {
+    if (parseHash().view === "experiments") refreshExperiments();
+  }, 3500);
+}
+
+function openPairedAnswer(question, pair, results) {
+  el("paired-answer-question").textContent = question;
+  el("paired-answer-columns").replaceChildren(...pair.map(({ experiment }, i) => {
+    const result = results[i];
+    const settings = experiment.notes.comparison.settings;
+    return h("section", { class: "block" },
+      h("h3", { text: `${i === 0 ? "A" : "B"} · ${settings.chunking}` }),
+      h("p", { class: "small faint", text: [settings.parse, settings.embed, settings.retrieval, settings.answer].filter(Boolean).join(" · ") }),
+      h("p", { class: "comparison-answer", text: result?.answer || result?.error || experiment.error || "답변 기록이 없습니다." }),
+      h("h4", { class: "sub-label", text: "검색 순위와 출처" }),
+      h("ol", { class: "rows" }, ...(result?.retrieved || []).map((source) => h("li", { class: "actions" },
+        h("span", { class: "small", text: `${source.rank}위 · ${source.source_file}` }),
+        source.pdf_pages?.[0] ? pdfLink(source.source_file, source.pdf_pages[0]) : null))),
+      result?.run_id ? artifactLink(`runs/${result.run_id}.json`, "실행 산출물 보기") : null);
+  }));
+  openModal("paired-answer-preview", "paired-answer-close");
 }
 
 const RESULT_PAGE_SIZE = 100;
@@ -3421,153 +3929,166 @@ function makeJudgeBtn(expId, result, correct, label, activeCls) {
   return btn;
 }
 
-/** 새 실험 창을 열 때: 기본 설정·연산자·인덱스 목록을 준비한다 */
-async function prepareExperimentForm() {
-  if (!state.defaultConfig) state.defaultConfig = await apiRequest("/config/default");
-  await Promise.all([ensureIndexes(), ensureOperators()]);
-  if (!state.expEditor) {
-    state.expEditor = buildPipelineEditor(el("exp-pipeline"), { parts: [...OFFLINE_PARTS, ...ONLINE_PARTS], open: ["retrieval"],
-      onChange: () => updateExperimentConfigNote() });
-    state.expEditor.onResolved(() => updateExperimentConfigNote());
-  }
-  const ready = state.indexes.filter((i) => i.status === "ready");
-  populateIndexSelect("exp-index", ready);
-  await applyExperimentBase();
-  loadPresets(state.expBaseConfig || state.defaultConfig).then((list) => presetSelect(el("exp-preset"), list, (p) => {
-    const cur = state.expEditor.get();
-    // 프리셋은 인덱스 구조(청킹 계층·인덱스)를 바꾸므로 '직접 설정'으로 바꾼다
-    document.querySelector('input[name="exp-index-mode"][value="custom"]').checked = true;
-    el("exp-index").hidden = true;
-    state.expEditor.lock([]);
-    state.expEditor.bindIndex(null);
-    state.expEditor.set({ ...p.config, name: cur.name, cache: cur.cache });
-    setStatus("exp-create-status", `'${p.label}' 구조를 적용했습니다. ${p.description} 같은 구조의 인덱스가 없으면 실험을 시작할 때 빌드합니다.`);
-  })).catch(() => {});
+function positionComparisonSettingOptions() {
+  const dialog = el("exp-comparison-panel");
+  if (!dialog.open) return;
+  const input = dialog.querySelector('.comparison-setting-input [aria-expanded="true"]');
+  if (!input) return;
+  const list = el(input.getAttribute("aria-controls"));
+  const { top, bottom } = input.getBoundingClientRect();
+  const viewport = window.visualViewport;
+  const viewportTop = viewport?.offsetTop ?? 0;
+  const viewportBottom = viewportTop + (viewport?.height ?? window.innerHeight);
+  const headerBottom = dialog.querySelector(".modal-head").getBoundingClientRect().bottom;
+  const footerTop = dialog.querySelector(".modal-foot").getBoundingClientRect().top;
+  const dialogBottom = dialog.getBoundingClientRect().bottom;
+  const above = top - Math.max(headerBottom, viewportTop) - 4;
+  const below = Math.min(dialogBottom, footerTop, viewportBottom) - bottom - 4;
+  const opensAbove = below < 156 && above > below;
+  list.classList.toggle("opens-above", opensAbove);
+  list.style.setProperty("--options-space", `${Math.max(0, Math.floor(opensAbove ? above : below))}px`);
 }
 
-const expIndexMode = () => document.querySelector('input[name="exp-index-mode"]:checked')?.value || "reuse";
+function comparisonSettingPicker(id, label, arm, choices, previous, onChoose = null) {
+  const selected = h("input", { type: "hidden", id, value: choices.find((choice) => choice.value === previous)?.value ?? choices[0].value });
+  const inputId = `${id}-search`;
+  const listId = `${id}-options`;
+  const ariaLabel = label ? `${arm} ${label} 설정` : arm;
+  const input = h("input", { id: inputId, type: "text", role: "combobox", "aria-label": ariaLabel,
+    "aria-controls": listId, "aria-expanded": "false", "aria-autocomplete": "list",
+    placeholder: "설정 이름 검색", autocomplete: "off", spellcheck: "false" });
+  const list = h("ul", { id: listId, class: "combo-list comparison-setting-options", role: "listbox", "aria-label": ariaLabel, hidden: true });
+  let matches = [];
+  let active = -1;
 
-/** 기준 실험을 고르면 그 실험의 설정을, 없으면 기본 설정을 출발점으로 삼는다 */
-async function applyExperimentBase() {
-  const parentId = el("exp-parent").value;
-  const req = (state.expBaseReq = (state.expBaseReq || 0) + 1);
-  let base = state.defaultConfig;
-  let indexVersion = null;
-  if (parentId) {
-    try {
-      base = await apiRequest(`/experiments/${encodeURIComponent(parentId)}/config`);
-    } catch (err) {
-      setStatus("exp-create-status", `기준 실험 설정을 불러오지 못했습니다: ${err.message}`, "error");
-      base = state.defaultConfig;
-    }
-    indexVersion = state.experiments.find((e) => e.experiment_id === parentId)?.index_version;
-  }
-  if (req !== state.expBaseReq) return;
-  state.expBaseConfig = base;
-  el("exp-cache").checked = base.cache?.enabled !== false;
-  el("exp-provider").value = base.generation?.op === "openai" ? "openai" : "mock";
-  // 같은 구조의 준비된 인덱스가 있으면 그것을 고른다
-  let match = indexVersion && state.indexes.find((i) => i.index_version === indexVersion && i.status === "ready");
-  if (!match) {
-    try {
-      const res = await apiRequest("/config/resolve", { method: "POST", body: { config: base } });
-      if (res.index_status === "ready") match = state.indexes.find((i) => i.index_version === res.index_version);
-    } catch { /* 없으면 직접 고른다 */ }
-  }
-  if (req !== state.expBaseReq) return;
-  if (match && [...el("exp-index").options].some((o) => o.value === match.index_version)) el("exp-index").value = match.index_version;
-  updateOpenAINotes();
-  await applyExperimentIndexMode(base);
-}
-
-/** 재사용: 인덱스 부분을 고른 인덱스에 묶고 잠근다 / 직접 설정: 인덱스 부분도 편집 */
-async function applyExperimentIndexMode(cfg = null) {
-  const editor = state.expEditor;
-  if (!editor) return;
-  const current = cfg || editor.get() || state.expBaseConfig;
-  const reuse = expIndexMode() === "reuse";
-  el("exp-index").hidden = !reuse;
-  const iv = reuse ? el("exp-index").value : null;
-  if (reuse && iv) {
-    editor.bindIndex(iv);
-    editor.lock(OFFLINE_PARTS, `기존 인덱스 '${indexLabel(iv)}'를 그대로 씁니다. 파싱·청킹·인덱스를 바꾸려면 위에서 '직접 설정'을 고르세요.`);
-  } else {
-    editor.bindIndex(null);
-    editor.lock([]);
-  }
-  editor.set(current);
-}
-
-function experimentDiffCount(cfg, base) {
-  if (!cfg || !base?.retrieval || !Array.isArray(base.retrieval)) return 0;
-  return [...OFFLINE_PARTS, ...ONLINE_PARTS, "mode"].filter((k) => JSON.stringify(cfg[k]) !== JSON.stringify(base[k])).length;
-}
-
-function updateExperimentConfigNote() {
-  const parent = state.experiments.find((e) => e.experiment_id === el("exp-parent").value);
-  const res = state.expEditor?.lastResult();
-  const cfg = state.expEditor?.raw();
-  let indexText;
-  if (!res) indexText = "인덱스: 확인 중…";
-  else if (!res.ok) indexText = "인덱스: 설정 오류를 먼저 고치세요";
-  else if (res.index_status === "ready") indexText = `인덱스: ${indexLabel(res.index_version)} 재사용`;
-  else indexText = "인덱스: 이 구조의 인덱스가 없어 실험 시작 때 빌드";
-  const changed = experimentDiffCount(res?.config || cfg, state.expBaseConfig);
-  el("exp-adv-summary").textContent = changed ? `· 출발점과 다른 칸 ${changed}개` : "· 출발점 그대로";
-  el("exp-config-note").textContent = [
-    parent ? `출발점: 기준 실험 '${parent.name}' (${fmtTime(parent.created_at)})의 설정` : "출발점: 기본 설정 (configs/baseline.yaml)",
-    indexText,
-    cfg?.retrieval ? `검색: ${retrievalLabel(cfg)}` : null,
-    cfg?.post ? `후처리: ${postLabel(cfg)}` : null,
-    `LLM: ${el("exp-provider").value === "openai" ? "OpenAI" : "Mock"}`,
-    el("exp-cache").checked ? "캐시 사용" : "캐시 끔 (순수 실행 시간)",
-  ].filter(Boolean).join(" · ") + (el("exp-cache").checked && Number(el("exp-repeats").value) > 1
-    ? " · 주의: 캐시가 켜져 있으면 반복 실행이 캐시에서 나와 지연 시간이 줄어듭니다. 지연·반복 비교에는 캐시를 끄세요." : "");
-}
-
-async function createExperimentSubmit(event) {
-  event.preventDefault();
-  setStatus("exp-create-status", "실험을 생성하는 중입니다...", "loading");
-  try {
-    const errors = [];
-    if (!el("exp-name").value.trim()) errors.push("실험 이름을 입력하세요.");
-    if (!el("exp-owner").value.trim()) errors.push("담당자를 입력하세요.");
-    if (expIndexMode() === "reuse" && !el("exp-index").value) errors.push("재사용할 인덱스를 고르거나 '직접 설정'을 고르세요.");
-    const res = state.expEditor ? await state.expEditor.resolve() : null;
-    if (!res) errors.push("설정을 확인하지 못했습니다.");
-    else if (!res.ok) errors.push(...res.errors);
-    if (errors.length) {
-      setStatus("exp-create-status", errors.join(" · "), "error");
+  function setActive(index) {
+    list.children[active]?.classList.remove("combo-active");
+    active = index;
+    const option = matches[active] && list.children[active];
+    if (!option) {
+      input.removeAttribute("aria-activedescendant");
       return;
     }
-    const cfg = structuredClone(res.config);
-    cfg.cache = { ...(cfg.cache || {}), enabled: el("exp-cache").checked };
-    cfg.generation = { ...cfg.generation, op: el("exp-provider").value };
-
-    const out = await apiRequest("/experiments", {
-      method: "POST",
-      body: {
-        name: el("exp-name").value.trim(),
-        owner: el("exp-owner").value.trim(),
-        dataset: el("exp-dataset").value,
-        config: cfg,
-        purpose: el("exp-purpose").value.trim(),
-        hypothesis: el("exp-hypothesis").value.trim(),
-        parent_experiment_id: el("exp-parent").value || null,
-        repeats: Number(el("exp-repeats").value),
-        generate: el("exp-generate").checked,
-        enqueue: el("exp-enqueue").checked,
-      },
-    });
-    const name = el("exp-name").value.trim();
-    if (out.job_id) watchJob(out.job_id);
-    closeModal("exp-create-panel");
-    state.selectedExpId = out.experiment_id;
-    await whileLoading(viewEl("experiments"), refreshExperiments);
-    setStatus("exp-status", `'${name}' 실험을 만들었습니다.${out.job_id ? " 작업 큐에서 실행됩니다." : ""}`);
-  } catch (err) {
-    setStatus("exp-create-status", err.message, "error");
+    option.classList.add("combo-active");
+    input.setAttribute("aria-activedescendant", option.id);
+    if (option.offsetTop < list.scrollTop) list.scrollTop = option.offsetTop;
+    if (option.offsetTop + option.offsetHeight > list.scrollTop + list.clientHeight) {
+      list.scrollTop = option.offsetTop + option.offsetHeight - list.clientHeight;
+    }
   }
+
+  function search() {
+    const query = input.value.trim().normalize().toLocaleLowerCase("ko");
+    matches = choices.filter((choice) => choice.name.normalize().toLocaleLowerCase("ko").includes(query));
+    list.replaceChildren(...matches.map((choice, index) => h("li", {
+      id: `${listId}-${index}`, role: "option", class: "combo-opt", "data-index": index,
+      "aria-selected": String(choice.value === selected.value), title: choice.summary, text: choice.name,
+    })));
+    if (!matches.length) list.append(h("li", { class: "combo-empty", role: "presentation", text: "검색 결과가 없습니다." }));
+    list.hidden = false;
+    list.scrollTop = 0;
+    input.setAttribute("aria-expanded", "true");
+    positionComparisonSettingOptions();
+    setActive(matches.length ? Math.max(0, matches.findIndex((choice) => choice.value === selected.value)) : -1);
+  }
+
+  function close() {
+    list.hidden = true;
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+    input.value = choices.find((choice) => choice.value === selected.value).name;
+  }
+
+  function open() {
+    if (!list.hidden) return;
+    input.value = "";
+    search();
+  }
+
+  function choose(index) {
+    if (matches[index]) {
+      selected.value = matches[index].value;
+      close();
+      onChoose?.(selected.value);
+    }
+  }
+
+  input.addEventListener("focus", open);
+  input.addEventListener("click", open);
+  input.addEventListener("input", search);
+  input.addEventListener("blur", close);
+  input.addEventListener("keydown", (event) => {
+    if (event.isComposing || event.keyCode === 229) return;
+    switch (event.key) {
+      case "ArrowDown":
+      case "ArrowUp":
+        event.preventDefault();
+        if (list.hidden) open();
+        else setActive(Math.max(0, Math.min(matches.length - 1, active + (event.key === "ArrowDown" ? 1 : -1))));
+        break;
+      case "Enter":
+        event.preventDefault();
+        if (list.hidden) open();
+        else choose(active);
+        break;
+      case "Escape":
+        if (list.hidden) break;
+        event.preventDefault();
+        close();
+        break;
+    }
+  });
+  list.addEventListener("mousedown", (event) => event.preventDefault());
+  list.addEventListener("click", (event) => {
+    const option = event.target.closest("[role=option]");
+    if (option) choose(Number(option.dataset.index));
+  });
+  close();
+  return h("div", { class: "field comparison-setting-picker" },
+    h("label", { for: inputId, text: arm }), selected, h("div", { class: "comparison-setting-input" }, input, list));
+}
+
+async function prepareComparisonForm() {
+  const [{ settings }] = await Promise.all([apiRequest("/stage-settings"), ensureOperators()]);
+  const container = el("exp-comparison-settings");
+  const previous = new Map(Array.from(container.querySelectorAll('input[type="hidden"]'), (input) => [input.id, input.value]));
+  const visible = Object.entries(STAGE_SETTING_LABELS)
+    .filter(([stage]) => stage in STAGE_SETTING_ROUTES || settings.some((item) => item.stage === stage));
+  container.replaceChildren(...visible.map(([stage, label]) => {
+    const saved = settings.filter((item) => item.stage === stage);
+    const options = [
+      { value: "default", name: stage === "answer" ? "Mock 테스트 답변" : "팀 기본 설정" },
+      ...saved.map((item) => ({ value: item.setting_id, name: item.name, summary: stageSettingSummary(stage, item.config) })),
+    ];
+    const aId = `exp-compare-a-${stage}`;
+    const bId = `exp-compare-b-${stage}`;
+    return h("section", { class: "comparison-setting-stage" }, h("div", { class: "block-head" },
+      h("h3", { class: "sub-label", text: label }),
+      !saved.length ? h("a", { class: "small", href: STAGE_SETTING_ROUTES[stage], text: "설정 만들기",
+        onclick: () => closeModal("exp-comparison-panel") }) : null),
+      h("div", { class: "field-grid" },
+        comparisonSettingPicker(aId, label, "기준 A", options, previous.get(aId)),
+        comparisonSettingPicker(bId, label, "비교 B", [{ value: "same", name: "A와 같음" }, ...options], previous.get(bId))));
+  }));
+}
+
+async function submitComparison(event) {
+  event.preventDefault();
+  const selections = (arm) => Object.fromEntries(Object.keys(STAGE_SETTING_LABELS).flatMap((stage) => {
+    const value = el(`exp-compare-${arm}-${stage}`)?.value;
+    return !value || value === "same" ? [] : [[stage, value === "default" ? null : value]];
+  }));
+  const questions = el("exp-comparison-questions").value.split("\n").map((question) => question.trim()).filter(Boolean);
+  if (!questions.length) return setStatus("exp-comparison-status", "비교할 질문을 입력하세요.", "error");
+  await withBusyButton(el("exp-comparison-submit"), async () => {
+    const data = await apiRequest("/experiments/comparison", { method: "POST", sendOpenAI: true,
+      body: { name: el("exp-comparison-name").value, questions, a: selections("a"), b: selections("b") } });
+    data.job_ids.forEach(watchJob);
+    closeModal("exp-comparison-panel");
+    el("exp-search").value = "";
+    el("exp-dataset-filter").value = "";
+    navigate("experiments", { exp: data.experiments[0], cmp: data.experiments[1] });
+  }, "exp-comparison-status");
 }
 
 /* ============================================================================
@@ -3618,8 +4139,7 @@ async function refreshArtifacts(forceOpenPath = null) {
   }
 }
 
-function renderSynopsis(data) {
-  const node = el("artifact-synopsis");
+function renderSynopsis(data, node = el("artifact-synopsis")) {
   node.replaceChildren();
   if (data && !Array.isArray(data) && typeof data === "object") {
     const lines = [
@@ -3639,6 +4159,91 @@ function renderSynopsis(data) {
   }
   node.hidden = !node.childElementCount;
   return !node.hidden;
+}
+
+const artifactPreview = { request: 0, path: null, options: null };
+
+async function openArtifactPreview(path, row = 1, options = {}) {
+  const request = ++artifactPreview.request;
+  artifactPreview.path = path;
+  artifactPreview.options = options;
+  el("artifact-preview-title").textContent = options.title || path.split("/").pop();
+  el("artifact-preview-path").textContent = path;
+  el("artifact-preview-content").replaceChildren();
+  el("artifact-preview-row-form").hidden = true;
+  el("artifact-preview-download").hidden = true;
+  setStatus("artifact-preview-status", "산출물을 불러오는 중입니다.");
+  if (!el("artifact-preview").open) openModal("artifact-preview", "artifact-preview-close");
+  try {
+    const item = options.item || await apiRequest(`/artifacts/item?${qs({ path, row })}`);
+    if (request !== artifactPreview.request) return;
+    if (item.rows) {
+      el("artifact-preview-row").value = row;
+      el("artifact-preview-row").max = item.rows;
+      el("artifact-preview-count").textContent = `총 ${item.rows.toLocaleString("ko")}행`;
+      el("artifact-preview-row-form").hidden = false;
+    }
+    renderArtifactPreview(item.data, options);
+    el("artifact-preview-download").hidden = false;
+    setStatus("artifact-preview-status");
+  } catch (err) {
+    if (request === artifactPreview.request) setStatus("artifact-preview-status", err.message, "error");
+  }
+}
+
+function renderArtifactPreview(data, options) {
+  const content = el("artifact-preview-content");
+  const synopsis = h("div", { class: "artifact-preview-summary" });
+  const hasSynopsis = renderSynopsis(data, synopsis);
+  content.append(synopsis);
+  const page = data?.pdf_page ?? data?.pdf_pages?.[0];
+  if (data?.source_file && page) {
+    content.append(h("div", { class: "actions" }, pdfLink(data.source_file, page, data.text)));
+  }
+  if (data?.source_file && page && data.images?.length) {
+    content.append(h("div", { class: "pdf-extracted-gallery" }, ...figureThumbnails(data.images, data.source_file, page)));
+  }
+  if (Array.isArray(data?.retrieval)) {
+    const hits = data.retrieval;
+    const evidence = new Set((data.context || []).map((item) => item.chunk_id));
+    const max = Math.max(0, ...hits.map((hit) => hit.score));
+    content.append(h("h3", { class: "sub-label", text: `검색 순위 · ${hits.length}개` }));
+    if (hits.length) {
+      content.append(h("ol", { class: "rows" }, ...hits.map((hit) => {
+        const row = hitRow(hit, max, mixedMethods(hits), data.index_version);
+        const labels = [options.selected?.has(hit.chunk_id) ? "미리 본 청크" : null,
+          evidence.has(hit.chunk_id) ? "문맥에 선택됨" : null].filter(Boolean);
+        if (labels.length) row.querySelector(".row-main").prepend(h("div", { class: "actions" }, ...labels.map((label) => makeTag(label, "tag-ok"))));
+        return row;
+      })));
+    }
+  }
+  if (data?.trace_id && data?.run_id) {
+    content.append(h("div", { class: "actions" }, h("a", {
+      class: "prov-link", href: `#traces?${qs({ trace: data.trace_id })}`, text: "Trace 상세 화면",
+      onclick: (event) => { if (!(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) closeModal("artifact-preview"); },
+    })));
+  }
+  const raw = h("pre", { class: "code-box tall", tabindex: 0 });
+  const details = h("details", { class: "details-block", open: !hasSynopsis && !Array.isArray(data?.retrieval) },
+    h("summary", { text: "원본 데이터" }), raw);
+  const renderRaw = () => { if (details.open && !raw.textContent) raw.textContent = JSON.stringify(data, null, 2); };
+  details.addEventListener("toggle", renderRaw);
+  renderRaw();
+  content.append(details);
+}
+
+async function downloadArtifact(path, statusId) {
+  if (!path) return;
+  try {
+    const blob = await apiRequest(`/artifacts/download?${qs({ path })}`, { binary: true });
+    const url = URL.createObjectURL(blob);
+    const link = h("a", { href: url, download: path.split("/").pop() });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  } catch (err) {
+    setStatus(statusId, err.message, "error");
+  }
 }
 
 function openArtifact(path, row = 1) {
@@ -3674,6 +4279,21 @@ async function openArtifactNow(path, row = 1) {
   }
 }
 
+function vectorSourceFacts(prov) {
+  const c = prov.chunk;
+  return h("dl", { class: "facts" },
+    ...[
+      ["벡터 행", `${prov.vector_row} (0부터) · ${prov.dim}차원 · 노름 ${prov.norm}`],
+      ["청크", c.chunk_id],
+      ["문서", c.source_file],
+      ["PDF 쪽", `${c.pdf_pages.join(", ")} (인쇄 ${c.printed_pages.join(", ") || "-"})`],
+      ["섹션", c.section_path?.length ? c.section_path.join(" > ") : "-"],
+      ["문자 위치", `${c.char_start.toLocaleString("ko")}–${c.char_end.toLocaleString("ko")}`],
+      ["적용 모델", `${c.applicable_models?.join(", ") || "전체"} · ${BASIS_LABELS[c.model_scope_basis] || c.model_scope_basis}`],
+      ["임베딩", [prov.embed.provider, prov.embed.model].filter(Boolean).join(" · ") || "-"],
+    ].map(([k, v]) => h("div", {}, h("dt", { text: k }), h("dd", { text: String(v) }))));
+}
+
 /** 벡터 행이나 청크 행을 볼 때: 어느 문서·쪽·위치·텍스트에서 나온 것인지 */
 async function renderArtifactProvenance(item, row) {
   const box = el("artifact-provenance");
@@ -3692,25 +4312,15 @@ async function renderArtifactProvenance(item, row) {
   }
   const c = prov.chunk;
   const page = c.pdf_pages?.[0];
-  const dl = h("dl", { class: "facts" },
-    ...[
-      ["벡터 행", `${prov.vector_row} (0부터) · ${prov.dim}차원 · 노름 ${prov.norm}`],
-      ["청크", c.chunk_id],
-      ["문서", c.source_file],
-      ["PDF 쪽", `${c.pdf_pages.join(", ")} (인쇄 ${c.printed_pages.join(", ") || "-"})`],
-      ["섹션", c.section_path?.length ? c.section_path.join(" > ") : "-"],
-      ["문자 위치", `${c.char_start.toLocaleString("ko")}–${c.char_end.toLocaleString("ko")}`],
-      ["적용 모델", `${c.applicable_models?.join(", ") || "전체"} · ${BASIS_LABELS[c.model_scope_basis] || c.model_scope_basis}`],
-      ["임베딩", `${prov.embed.provider} · ${prov.embed.model}`],
-    ].map(([k, v]) => h("div", {}, h("dt", { text: k }), h("dd", { text: String(v) }))));
   box.replaceChildren(
     h("div", { class: "block-head" },
       h("h3", { class: "sub-label", text: file === "vectors.npy" ? "이 벡터의 출처" : "이 청크의 벡터와 출처" }),
       h("span", { class: "prov-links" },
-        page ? pdfLink(c.source_file, page) : null,
+        page ? pdfLink(c.source_file, page, c.text) : null,
         file !== "vectors.npy" ? vectorLink(iv, prov.vector_row) : null,
-        file === "vectors.npy" ? h("a", { class: "prov-link", href: `#artifacts?${qs({ path: `indexes/${iv}/chunks.jsonl`, row: prov.vector_row + 1 })}`, text: "청크 행 보기" }) : null)),
-    dl,
+        file === "vectors.npy" ? artifactLink(`indexes/${iv}/chunks.jsonl`, "청크 보기", 1,
+          { title: "색인에 사용한 청크", item: { data: c } }) : null)),
+    vectorSourceFacts(prov),
     h("div", { class: "prov-vec" }, h("span", { class: "small faint", text: "벡터 앞 8개 값" }),
       h("span", { class: "mono small", text: prov.head.map((x) => x.toFixed(4)).join("  ") })),
     h("details", { class: "details-block" }, h("summary", { text: "임베딩에 넣은 텍스트" }), h("pre", { class: "code-box", text: prov.search_text })));
@@ -3744,32 +4354,6 @@ function bindEvents() {
     }
   });
   el("close-access").addEventListener("click", () => closeModal("access"));
-  el("access-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const prev = teamCredential;
-    teamCredential = el("credential").value;
-    el("credential").value = "";
-    try {
-      state.authOk = undefined;
-      await apiRequest("/health");
-      sessionStorage.setItem("rag-team-credential", teamCredential);
-      state.authOk = true;
-      syncAuthUI();
-      setStatus("access-status", "팀 인증에 연결되었습니다.");
-      renderRoute();
-      pollJobs();
-    } catch (err) {
-      teamCredential = prev;
-      syncAuthUI();
-      setStatus("access-status", err.message, "error");
-    }
-  });
-  el("forget-access").addEventListener("click", () => {
-    teamCredential = "";
-    sessionStorage.removeItem("rag-team-credential");
-    setStatus("access-status", "저장된 팀 인증 값을 지웠습니다.");
-    location.reload();
-  });
   el("openai-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const val = el("openai-key").value.trim();
@@ -3778,12 +4362,14 @@ function bindEvents() {
     sessionStorage.setItem("rag-openai-api-key", openaiApiKey);
     el("openai-key").value = "";
     syncOpenAIUI();
+    invalidateOpenAIModels();
     setStatus("openai-status", "OpenAI 키를 현재 브라우저 탭 세션에 저장했습니다.");
   });
   el("forget-openai").addEventListener("click", () => {
     openaiApiKey = "";
     sessionStorage.removeItem("rag-openai-api-key");
     syncOpenAIUI();
+    invalidateOpenAIModels();
     setStatus("openai-status", "세션에 저장된 OpenAI 키를 지웠습니다.");
   });
 
@@ -3808,14 +4394,10 @@ function bindEvents() {
     state.pgEditor?.set(state.defaultConfig);
     setStatus("pg-pipeline-status", "기본 설정으로 되돌렸습니다. '적용'을 눌러야 반영됩니다.");
   });
-  for (const radio of document.querySelectorAll('input[name="exp-index-mode"]')) radio.addEventListener("change", () => applyExperimentIndexMode());
   el("toast-close").addEventListener("click", () => { el("toast").hidden = true; });
   el("cache-clear-all").addEventListener("click", () => clearCache(null, "전체", 0));
-  for (const id of ["exp-cache", "exp-repeats"]) el(id).addEventListener("change", updateExperimentConfigNote);
-  el("exp-parent").addEventListener("change", applyExperimentBase);
-  el("exp-index").addEventListener("change", () => applyExperimentIndexMode());
-  el("exp-provider").addEventListener("change", updateExperimentConfigNote);
-  for (const id of ["pg-provider", "embed-provider", "exp-provider"]) el(id).addEventListener("change", updateOpenAINotes);
+  el("pg-provider").addEventListener("change", syncPlaygroundModels);
+  el("pg-model").addEventListener("focus", () => { if (el("pg-provider").value === "openai") loadOpenAIModels(); });
   for (const btn of document.querySelectorAll("[data-open-access]")) btn.addEventListener("click", () => openModal("access", "openai-key"));
   el("pg-cancel").addEventListener("click", () => state.queryAbort?.abort());
   el("home-exp-dataset").addEventListener("change", renderHomeExperimentChart);
@@ -3848,7 +4430,7 @@ function bindEvents() {
     else scrollToPdfPage(page, true);
   });
   el("pdf-doc-select").addEventListener("change", () => whileLoading(el("lab-pdf"), () => openPdfDocument(el("pdf-doc-select").value, 1)));
-  for (const id of ["pdf-strip-bc", "pdf-extract-tables", "pdf-parser"]) {
+  for (const id of ["pdf-strip-bc", "pdf-extract-tables", "pdf-extract-images", "pdf-parser"]) {
     el(id).addEventListener("change", () => { if (pdfView.doc) whileLoading(el("lab-pdf"), () => openPdfDocument(pdfView.doc, pdfView.current || 1)); });
   }
   el("pdf-show-text").addEventListener("change", () => {
@@ -3870,7 +4452,19 @@ function bindEvents() {
   });
   el("chunk-form").addEventListener("submit", (e) => whileLoading(el("lab-chunking"), () => runChunkingLab(e)));
   el("embed-form").addEventListener("submit", (e) => whileLoading(el("lab-embedding"), () => runEmbeddingLab(e)));
+  el("embed-form").addEventListener("input", clearEmbeddingSearch);
+  el("embed-provider").addEventListener("change", () => syncEmbeddingModels());
+  el("embed-model").addEventListener("focus", () => { if (el("embed-provider").value === "openai") loadOpenAIModels(); });
+  el("embed-model").addEventListener("change", () => {
+    embeddingSelections.set(el("embed-provider").value, el("embed-model").value);
+    showEmbeddingModelInput();
+  });
+  el("embed-live-run").addEventListener("click", searchFromEmbedding);
   el("ret-form").addEventListener("submit", (e) => whileLoading(el("lab-retrieval"), () => runRetrievalLab(e)));
+  for (const button of document.querySelectorAll("[data-save-stage]")) {
+    button.addEventListener("click", () => openStageSetting(button.dataset.saveStage));
+  }
+  el("stage-save-form").addEventListener("submit", saveStageSetting);
 
   // Traces & Compare
   el("traces-refresh").addEventListener("click", () => whileLoading(viewEl("traces"), () => refreshTraces()));
@@ -3898,12 +4492,16 @@ function bindEvents() {
   // Experiments
   el("exp-refresh").addEventListener("click", () => whileLoading(viewEl("experiments"), refreshExperiments));
   el("exp-toggle-create").addEventListener("click", () => {
-    setStatus("exp-create-status");
-    openModal("exp-create-panel", "exp-name");
-    prepareExperimentForm().catch((err) => setStatus("exp-create-status", err.message, "error"));
+    setStatus("exp-comparison-status");
+    openModal("exp-comparison-panel", "exp-comparison-name");
+    el("exp-comparison-submit").disabled = true;
+    prepareComparisonForm().then(() => { el("exp-comparison-submit").disabled = false; })
+      .catch((err) => setStatus("exp-comparison-status", err.message, "error"));
   });
-  el("exp-close-create").addEventListener("click", () => closeModal("exp-create-panel"));
-  el("exp-create-form").addEventListener("submit", createExperimentSubmit);
+  el("exp-comparison-form").addEventListener("submit", submitComparison);
+  el("exp-comparison-panel").addEventListener("scroll", positionComparisonSettingOptions);
+  (window.visualViewport || window).addEventListener("resize", positionComparisonSettingOptions);
+  window.visualViewport?.addEventListener("scroll", positionComparisonSettingOptions);
   let expSearchTimer = 0;
   el("exp-search").addEventListener("input", () => {
     clearTimeout(expSearchTimer);
@@ -3957,20 +4555,16 @@ function bindEvents() {
     e.preventDefault();
     openArtifact(state.artifact.path, Number(el("artifact-row").value));
   });
-  el("download-artifact").addEventListener("click", async () => {
-    const path = state.artifact.path;
-    if (!path) return;
-    try {
-      const blob = await apiRequest(`/artifacts/download?${qs({ path })}`, { binary: true });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = path.split("/").pop();
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-    } catch (err) {
-      setStatus("artifact-detail-status", err.message, "error");
-    }
+  el("download-artifact").addEventListener("click", () => downloadArtifact(state.artifact.path, "artifact-detail-status"));
+  el("artifact-preview-download").addEventListener("click", () => downloadArtifact(artifactPreview.path, "artifact-preview-status"));
+  el("artifact-preview-row-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    openArtifactPreview(artifactPreview.path, Number(el("artifact-preview-row").value), artifactPreview.options);
+  });
+  el("artifact-preview").addEventListener("close", () => {
+    if (el("artifact-preview").open) return;
+    ++artifactPreview.request;
+    el("artifact-preview-content").replaceChildren();
   });
   el("import-artifacts").addEventListener("click", async (e) => {
     const btn = e.currentTarget;
@@ -3990,11 +4584,11 @@ function bindEvents() {
 
 syncOpenAIUI();
 bindEvents();
+bindWorkEvents();
 
-restorePrefs(["exp-owner", "pg-b-user"]);
+restorePrefs(["pg-b-user"]);
 apiRequest("/session").then((sess) => {
   sessionState = sess;
-  if (sess.google_enabled && !sess.team_auth_enabled) teamCredential = "";
   syncAuthUI();
   const url = new URL(location.href);
   const failure = url.searchParams.get("auth");
@@ -4005,11 +4599,11 @@ apiRequest("/session").then((sess) => {
     url.searchParams.delete("auth");
     history.replaceState(null, "", url);
     showAccessPanel();
-  } else if (sess.authentication_required && !sess.google_user && !teamCredential) {
+  } else if (sess.authentication_required && !sess.google_user) {
     showAccessPanel();
   }
 }).catch(() => {}).finally(() => {
-  if (sessionState.google_enabled && !sessionState.google_user && !teamCredential) return;
+  if (sessionState.google_enabled && !sessionState.google_user) return;
   renderRoute();
   pollJobs();
 });

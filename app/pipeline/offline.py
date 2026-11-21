@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import time
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
@@ -22,6 +23,7 @@ from app.config import PipelineConfig, Step, git_commit_sha, get_settings, index
 from app.core.chunking.chunkers import chunk_stats
 from app.core.chunking.levels import build_levels, level_stats
 from app.core.chunking.stream import build_stream
+from app.core.parsing.pdf_assets import parsed_pdf_rows
 from app.core.parsing.pymupdf_parser import file_sha256
 from app.observability.tracer import Tracer
 from app.operators.embed_ops import embed_key
@@ -91,20 +93,33 @@ def vector_manifest_row(chunk: Chunk, text: str, row: int, index: str) -> dict:
     }
 
 
+@dataclass
+class PreparedChunks:
+    attempt_id: str
+    source_version: str
+    units: list[Chunk]
+    document: dict[str, Any]
+
+
 def build_index(cfg: PipelineConfig, created_by: str = "unknown", pdfs: list[Path] | None = None,
-                progress: Callable[[str], None] = lambda m: None) -> IndexVersion:
+                progress: Callable[[str], None] = lambda m: None, *, openai_api_key: str | None = None,
+                prepared: PreparedChunks | None = None) -> IndexVersion:
     pdfs = pdfs or list_pdfs()
     if not pdfs:
         raise FileNotFoundError(f"PDF 가 없습니다: {get_settings().pdf_dir}")
     ds = dataset_version(pdfs)
     iv = index_version_id(cfg, ds)
+    if prepared is not None:
+        if len(pdfs) != 1 or prepared.source_version != ds:
+            raise ValueError("PDF가 바뀌었습니다. 새 작업에서 다시 시작하세요.")
+        iv = f"idx_{stable_hash((iv, prepared.attempt_id), 16)}"
     with db.operation_lock("index_versions", iv) as acquired:
         if not acquired:
             raise RuntimeError(f"인덱스 {iv} 가 이미 빌드 중입니다")
-        return _build_index(cfg, created_by, pdfs, progress, ds, iv)
+        return _build_index(cfg, created_by, pdfs, progress, ds, iv, openai_api_key, prepared)
 
 
-def _parse_cached(pdf: Path, cfg: PipelineConfig, st) -> tuple[Document, list[DocumentPage]]:
+def parse_cached(pdf: Path, cfg: PipelineConfig, st) -> tuple[Document, list[DocumentPage]]:
     """(PDF SHA256, 파싱 연산자·파라미터) 가 같으면 파싱 결과를 재사용한다."""
     op = operators.get("parse", cfg.parse.op)
     run = lambda: op.fn(pdf, op.parse(cfg.parse.params), None)  # noqa: E731
@@ -129,10 +144,10 @@ def _parse_cached(pdf: Path, cfg: PipelineConfig, st) -> tuple[Document, list[Do
     return document, pages
 
 
-def _embed_cached(texts: list[str], step: Step, cfg: PipelineConfig, st) -> tuple[np.ndarray, str, dict]:
+def _embed_cached(texts: list[str], step: Step, ctx: BuildContext, st) -> tuple[np.ndarray, str, dict]:
     """(텍스트, 임베딩 연산자·파라미터) 마다 벡터를 재사용하고, 캐시에 없는 텍스트만 임베딩한다.
     반환: (벡터 행렬, 임베딩 모델 이름, 캐시 통계)."""
-    mode = cfg.cache.mode_for("embedding")
+    mode = ctx.cfg.cache.mode_for("embedding")
     ek = embed_key(step.op, step.params)
     keys = [cache.make_key("embedding", "passage", t, ek) for t in texts]
     found = cache.get_many("embedding", keys) if cache.readable(mode) else {}
@@ -141,7 +156,7 @@ def _embed_cached(texts: list[str], step: Step, cfg: PipelineConfig, st) -> tupl
     fresh: dict[int, np.ndarray] = {}
     if missing:
         op = operators.get("embed", step.op)
-        embedder = op.fn(op.parse(step.params), None)  # 모두 캐시에 있으면 모델을 불러오지도 않는다
+        embedder = op.fn(op.parse(step.params), ctx)  # 모두 캐시에 있으면 모델을 불러오지도 않는다
         name = embedder.name
         t0 = time.perf_counter()
         computed = embedder.embed_passages([texts[i] for i in missing])
@@ -177,7 +192,8 @@ def _stage_name(base: str, name: str, many: bool) -> str:
 
 
 def _build_index(cfg: PipelineConfig, created_by: str, pdfs: list[Path],
-                 progress: Callable[[str], None], ds: str, iv: str) -> IndexVersion:
+                 progress: Callable[[str], None], ds: str, iv: str, openai_api_key: str | None,
+                 prepared: PreparedChunks | None = None) -> IndexVersion:
     existing = get_index_row(iv)
     index_mode = cfg.cache.mode_for("index")
     rebuild = bool(existing and existing["status"] == "ready" and not cache.readable(index_mode))
@@ -208,15 +224,17 @@ def _build_index(cfg: PipelineConfig, created_by: str, pdfs: list[Path],
     try:
         with tracer.stage("build_index", input={"pdfs": [p.name for p in pdfs], "index_version": iv},
                           config=cfg.index_key()) as root:
-            all_units: list[Chunk] = []
-            docs: list[dict] = []
+            all_units = list(prepared.units) if prepared else []
+            docs = [prepared.document] if prepared else []
             level_names = [lv.name for lv in cfg.chunking.levels]
-            for pdf in pdfs:
+            asset_options = {key: cfg.parse.params.get(key, True) for key in ("extract_links", "extract_images")}
+            artifact_key = parse_key(cfg.parse) | {key: value for key, value in asset_options.items() if not value}
+            for pdf in ([] if prepared else pdfs):
                 progress(f"파싱: {pdf.name} ({cfg.parse.op})")
                 with tracer.stage("pdf_parsing", input={"file": pdf.name}, config=cfg.parse, after=[]) as st:
-                    document, pages = _parse_cached(pdf, cfg, st)
-                    out = f"parsed/{document.document_id}__{stable_hash(parse_key(cfg.parse), 8)}.jsonl"
-                    write_jsonl(out, pages)
+                    document, pages = parse_cached(pdf, cfg, st)
+                    out = f"parsed/{document.document_id}__{stable_hash(artifact_key, 8)}.jsonl"
+                    write_jsonl(out, parsed_pdf_rows(pdf, pages, **asset_options))
                     st.artifacts.append(out)
                     st.summary = {"pages": len(pages), "failed_pages": [p.pdf_page for p in pages if p.errors],
                                   "document_models": document.document_models,
@@ -246,7 +264,7 @@ def _build_index(cfg: PipelineConfig, created_by: str, pdfs: list[Path],
             row_text: list[str] = []
             vec_parts: list[np.ndarray] = []
             embed_summary: dict[str, Any] = {}
-            ctx = BuildContext(cfg)
+            ctx = BuildContext(cfg, openai_api_key)
             for ix in cfg.indexes:
                 members = [u for u in all_units if u.level == ix.level]
                 name = _stage_name("index_text", ix.name, many)
@@ -271,7 +289,7 @@ def _build_index(cfg: PipelineConfig, created_by: str, pdfs: list[Path],
                 with tracer.stage(_stage_name("embedding", ix.name, many), input={"index": ix.name, "n_chunks": len(members)},
                                   config=ix.embedder, after=[name]) as st:
                     t0 = time.perf_counter()
-                    vecs, model_name, cache_stats = _embed_cached(texts, ix.embedder, cfg, st)
+                    vecs, model_name, cache_stats = _embed_cached(texts, ix.embedder, ctx, st)
                     if vec_parts and vecs.shape[1] != vec_parts[0].shape[1]:
                         raise ValueError(f"인덱스 '{ix.name}' 의 벡터 차원({vecs.shape[1]})이 다른 인덱스({vec_parts[0].shape[1]})와"
                                          " 다릅니다. 한 인덱스 버전 안의 임베딩은 차원이 같아야 합니다.")

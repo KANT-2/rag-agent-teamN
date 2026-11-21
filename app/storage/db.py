@@ -56,6 +56,52 @@ CREATE TABLE IF NOT EXISTS experiments (
     error TEXT
 );
 
+CREATE TABLE IF NOT EXISTS stage_settings (
+    setting_id TEXT PRIMARY KEY,
+    stage TEXT NOT NULL,
+    name TEXT NOT NULL,
+    config TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS rag_work (
+    work_id TEXT PRIMARY KEY,
+    owner TEXT NOT NULL,
+    name TEXT NOT NULL,
+    source_file TEXT NOT NULL,
+    source_version TEXT NOT NULL,
+    question TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    revision INTEGER NOT NULL DEFAULT 0,
+    state TEXT NOT NULL,
+    comparison TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_rag_work_owner_updated ON rag_work(owner, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS rag_work_outputs (
+    attempt_id TEXT PRIMARY KEY,
+    config TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    trace_id TEXT
+);
+
+CREATE TABLE IF NOT EXISTS rag_work_jobs (
+    job_id TEXT PRIMARY KEY,
+    work_id TEXT NOT NULL,
+    stage TEXT NOT NULL,
+    status TEXT NOT NULL,
+    progress TEXT NOT NULL,
+    error TEXT,
+    invalidated TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_rag_work_jobs_latest ON rag_work_jobs(work_id, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS ix_rag_work_jobs_active ON rag_work_jobs(work_id)
+    WHERE status IN ('queued', 'running');
+
 CREATE TABLE IF NOT EXISTS runs (
     run_id TEXT PRIMARY KEY,
     experiment_id TEXT,             -- 단일 질문 실행(Playground)은 NULL 가능

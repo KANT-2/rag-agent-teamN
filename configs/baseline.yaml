@@ -13,7 +13,11 @@ mode: rag                       # rag | llm_only | gold_context
 
 parse:
   op: pymupdf                   # pymupdf | pdfplumber | pymupdf4llm
-  params: {extract_tables: false, strip_breadcrumb: true}
+  params:
+    extract_tables: false
+    strip_breadcrumb: true
+    extract_links: true         # 추출물에 PDF 내부 링크 저장
+    extract_images: true        # 추출물에 삽화·내장 이미지·표 그림 저장
 
 chunking:
   skip_front_matter: true       # 표지·목차 쪽 빼기

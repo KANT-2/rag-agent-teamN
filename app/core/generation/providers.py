@@ -12,6 +12,7 @@ API 키는 헤더에만 들어가며, Trace 에는 요청 body 와 응답만 기
 """
 from __future__ import annotations
 
+import os
 import re
 import time
 from dataclasses import dataclass, field
@@ -40,6 +41,42 @@ class LLMProvider(Protocol):
 
     def generate(self, messages: list[dict[str, str]], model: str, temperature: float | None,
                  max_output_tokens: int) -> LLMResponse: ...
+
+
+def openai_model_catalog(*, openai_api_key: str | None = None) -> dict[str, Any]:
+    """Read models with the same credential and endpoint used for execution."""
+    settings = get_settings()
+    default = os.getenv("OPENAI_MODEL", "").strip()
+    configured = [default, os.getenv("OPENAI_MODEL_B", "").strip()]
+    fallback = {"default": default,
+                "options": list(dict.fromkeys(name for name in configured if name and not openai_api_key)),
+                "embedding_options": []}
+    key = openai_api_key or settings.openai_api_key
+    if not key:
+        return {**fallback, "status": "key_required"}
+    base_url = OPENAI_API_BASE_URL if openai_api_key else settings.openai_base_url
+    try:
+        response = httpx.get(f"{base_url.rstrip('/')}/models", headers={"Authorization": f"Bearer {key}"}, timeout=8)
+        if response.status_code in (401, 403):
+            return {**fallback, "status": "denied"}
+        response.raise_for_status()
+        rows = response.json()["data"]
+        if not isinstance(rows, list):
+            raise ValueError("Expected a list of models")
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        return {**fallback, "status": "unavailable"}
+
+    names = sorted({row["id"] for row in rows if isinstance(row, dict)
+                    and isinstance(row.get("id"), str) and row["id"]})
+    # The list endpoint has no per-endpoint capabilities. Recognize embedding IDs
+    # and omit dedicated speech, image and moderation families from chat suggestions.
+    embeddings = [name for name in names if name.startswith("text-embedding-")]
+    non_chat_prefixes = ("text-embedding-", "dall-e-", "gpt-image-", "chatgpt-image-", "whisper-", "tts-",
+                         "omni-moderation-", "text-moderation-", "gpt-realtime", "gpt-audio", "sora-")
+    non_chat_parts = ("-realtime", "-audio-preview", "-transcribe", "-tts", "-deep-research")
+    chat = [name for name in names if not name.startswith(non_chat_prefixes)
+            and not any(part in name for part in non_chat_parts)]
+    return {"default": default, "options": chat, "embedding_options": embeddings, "status": "ok"}
 
 
 class OpenAIProvider:

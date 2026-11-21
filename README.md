@@ -31,7 +31,7 @@ Qdrant: `QDRANT_URL` 이 없으면 `artifacts/qdrant_local/<index_version>/` 임
 ## 공용 서버 배포 (Docker Compose)
 
 ```bash
-cp .env.example .env    # 키, LAB_PASSWORD, LAB_TOKEN 설정
+cp .env.example .env    # OpenAI 키와 Google OAuth 설정
 bash scripts/download_pdfs.sh
 docker compose up -d --build
 docker compose exec worker python -m scripts.build_index --user admin   # 최초 1회 (명시적 실행)
@@ -65,13 +65,13 @@ docker compose exec worker python -m scripts.build_index --user admin   # 최초
 
 `/`에서 웹 실험실을 엽니다.
 
-`/docs`에서 산출물, PDF, 검색 Lab, 질문, Trace, 실험 API를 확인하고 호출할 수 있습니다. 프런트엔드는 `/api` 경로를 사용합니다. `LAB_PASSWORD` 또는 `LAB_TOKEN`이 설정되면 `/api/*`와 스크립트용 루트 경로(`/query`, `/runs` 등) 모두 `X-Lab-Token`, `X-Lab-Password`, `X-Lab-Credential`(UTF-8 Base64) 헤더 중 하나가 필요합니다. [Antigravity 프런트엔드 작업](docs/antigravity-frontend.md)
+`/docs`에서 산출물, PDF, 검색 Lab, 질문, Trace, 실험 API를 확인하고 호출할 수 있습니다. 프런트엔드는 `/api` 경로를 사용합니다. [Antigravity 프런트엔드 작업](docs/antigravity-frontend.md)
 
 ### Google 로그인
 
 `GOOGLE_OAUTH_ENABLED=1`로 켭니다. `.env.example`의 Google OAuth 항목에 승인된 웹 클라이언트, 앱 전용 세션 서명 키, 접근을 허용할 계정 목록을 설정합니다. Google Cloud의 웹 클라이언트에 배포마다 실제 HTTPS 주소의 `/api/auth/google/callback`을 등록하고 그 주소를 `GOOGLE_OAUTH_REDIRECT_URI`와 일치시킵니다.
 
-웹에서 Google로 로그인하면 해당 호스트의 세션으로 웹 API와 루트 API를 사용할 수 있습니다. 웹과 API 호스트를 따로 운영한다면 호스트별로 로그인합니다. 세션 쿠키를 사용하는 쓰기 요청의 `Origin`은 해당 배포 주소와 같아야 합니다. 스크립트 호출은 기존 `X-Lab-Token`을 사용할 수 있습니다. [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
+웹에서 Google로 로그인하면 해당 호스트의 세션으로 웹 API와 루트 API를 사용할 수 있습니다. 웹과 API 호스트를 따로 운영한다면 호스트별로 로그인합니다. 세션 쿠키를 사용하는 쓰기 요청의 `Origin`은 해당 배포 주소와 같아야 합니다. OAuth를 끈 FastAPI와 Streamlit은 로컬에서 실행합니다. [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
 
 ## 파이프라인 설정: 고정 골격 + 연산자
 
@@ -97,7 +97,7 @@ parse → chunking.levels[] → indexes[] → query[] → retrieval[] → post[]
 - **다단계 검색**: 검색 단계의 `scope`에 앞 단계 이름을 적으면 그 결과(또는 그 부모·자식) 안에서만 찾습니다. 예) 목차 인덱스로 섹션 3개를 고른 뒤 그 안의 작은 청크에서 찾기(toc_routed).
 - **확장**: `expand_parent`(작게 찾고 크게 넘기기), `expand_section`, `expand_neighbors`는 확장된 결과에 `expanded_from`(원래 결과 청크)을 남깁니다.
 - **프리셋**: 기본 · 하이브리드+재정렬 · 부모-자식 · 2단계 · 2단계+LLM 요약 (`GET /api/config/presets`, 웹의 '구조 프리셋').
-- **웹 화면**: 인덱스 빌드·새 실험·질의 실행(검색·생성 단계 편집)·Chunking Lab이 같은 단계 편집기를 씁니다. 화면에서는 조합·순서·값(정규식·지시문 포함)만 바꾸고 코드는 쓰지 않습니다. 편집할 때마다 `POST /api/config/resolve`로 검사해 어디가 왜 틀렸는지, 쓸 인덱스가 있는지 보여 줍니다.
+- **웹 화면**의 인덱스 빌드, 질의 실행, 청킹 탭은 같은 단계 편집기를 씁니다. 각 편집기는 `POST /api/config/resolve`로 설정을 검사합니다. 실험 화면에서는 단계별로 저장한 설정을 선택합니다.
 - **질의 실행**: 실행 설정의 인덱스 부분은 고른 인덱스의 것으로 맞춥니다(기록되는 설정 = 실제로 쓴 인덱스). 검색 단계가 그 인덱스에 없는 인덱스·계층을 가리키면 인덱스 구조에 맞는 기본 검색 단계로 바꾸고 `config_notes`로 알려 줍니다.
 - **Trace**: 연산자 호출마다 단계가 하나씩 남고, 단계마다 `depends_on`(받은 앞 단계)과 `operator`(칸.연산자)가 기록됩니다. 그래프는 이 의존 관계로 그려서 coarse → fine → 확장 같은 갈래가 그대로 보입니다.
 - **예전 설정 호환**: v1 형식(`chunk`, `retrieval.method`, `rerank` …)도 그대로 읽어 v2로 바꿉니다. v1로 똑같이 표현되는 설정은 `config_hash`·`index_version`을 예전 방식으로 계산하므로 기존 실험·인덱스와 그대로 이어집니다. 결과에 영향 없는 값만 다른 v1 설정(예: 재정렬을 끈 채 바꾼 재정렬 모델)은 새 해시가 될 수 있습니다. 이미 저장된 실험·실행의 해시는 바뀌지 않습니다.
@@ -122,6 +122,12 @@ def keep_top_section(hits, p, ctx):
 ```
 
 칸마다 함수 형태가 정해져 있습니다(`app/operators/__init__.py` 문서 참고). 캐시가 필요한 무거운 연산자는 `cache="retrieval"`처럼 캐시 정책 이름을 줍니다.
+
+## 웹에서 두 설정 비교하기
+
+문서 분석의 PDF·청킹·임베딩·검색 탭과 질의 실행의 답변 설정에서 각각 설정을 이름 붙여 저장합니다. 답변 설정에는 문맥 구성, 프롬프트, 모델과 검증이 들어갑니다. **실험 → 새 비교 실험**에서 기준 A와 비교 B의 설정을 고르고, 공통 질문을 한 줄에 하나씩 입력합니다. B의 `A와 같음`을 이용해 바꿀 단계만 골라 비교할 수 있습니다.
+
+질문별 **답변 나란히 보기**에서 각 설정의 최종 답변과 검색 출처를 확인합니다. 직접 입력한 질문과 실행에 사용한 설정은 SQLite에 저장됩니다. Mock으로 실행하면 테스트 답변으로 표시됩니다.
 
 ## 출처 추적
 

@@ -26,6 +26,7 @@ import io
 import re
 import time
 from pathlib import Path
+from threading import Lock
 from typing import Any, Callable
 
 import pymupdf
@@ -33,6 +34,10 @@ import pymupdf
 from app.config import ParseConfig
 from app.core.parsing.models_detect import find_models
 from app.schemas.models import Document, DocumentPage, TableData
+
+
+# The PDF table APIs and Markdown converter temporarily alter PyMuPDF globals.
+table_extraction_lock = Lock()
 
 
 def file_sha256(path: Path) -> str:
@@ -93,7 +98,8 @@ def _md_table(rows: list[list[Any]]) -> str:
 
 
 def _pymupdf_tables(page: pymupdf.Page) -> list[TableData]:
-    return [TableData(bbox=list(t.bbox), rows=t.extract(), markdown=t.to_markdown()) for t in page.find_tables().tables]
+    with table_extraction_lock:
+        return [TableData(bbox=list(t.bbox), rows=t.extract(), markdown=t.to_markdown()) for t in page.find_tables().tables]
 
 
 class _PyMuPDFExtractor:
@@ -149,7 +155,8 @@ class _PyMuPDF4LLMExtractor:
     def __init__(self, path: Path, doc: pymupdf.Document, pages: list[int]):
         self.doc = doc
         # 라이브러리가 표준 출력에 남기는 안내(OCR 미설치 등)가 작업 로그를 어지럽히지 않게 막는다
-        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()), _quiet_pymupdf():
+        with (table_extraction_lock, contextlib.redirect_stdout(io.StringIO()),
+              contextlib.redirect_stderr(io.StringIO()), _quiet_pymupdf()):
             try:
                 import pymupdf4llm
             except ImportError as exc:

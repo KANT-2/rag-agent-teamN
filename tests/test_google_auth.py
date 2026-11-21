@@ -31,8 +31,6 @@ def oauth_client(monkeypatch):
     def protected():
         return {"ok": True}
 
-    for name in ("LAB_TOKEN", "LAB_PASSWORD"):
-        monkeypatch.delenv(name, raising=False)
     key = RSAKey.generate_key(2048, parameters={"kid": "test-google"})
     claims = {"email": ALLOWED, "email_verified": True}
     calls = []
@@ -91,7 +89,14 @@ def test_google_session_protects_api_and_can_log_out(oauth_client, monkeypatch):
     assert client.post("/api/auth/logout", headers={"Origin": ORIGIN}).status_code == 204
     assert client.get("/protected").status_code == 401
     monkeypatch.setenv("LAB_TOKEN", "automation-token")
-    assert client.post("/protected", headers={"X-Lab-Token": "automation-token"}).status_code == 200
+    monkeypatch.setenv("LAB_PASSWORD", "team-password")
+    for name, value in (
+        ("X-Lab-Token", "automation-token"),
+        ("X-Lab-Password", "team-password"),
+        ("X-Lab-Credential", base64.b64encode(b"team-password").decode()),
+    ):
+        assert client.post("/protected", headers={name: value, "Origin": ORIGIN}).status_code == 401
+    assert client.get("/api/session").json() == config
 
 
 @pytest.mark.parametrize("case", ["state", "nonce", "unverified", "unlisted"])

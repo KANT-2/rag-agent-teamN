@@ -94,7 +94,7 @@ function paramKind(prop) {
 }
 
 /** params 를 직접 고치는 폼. refs = {index: [...], level: [...]} */
-function paramForm(schema, params, refs, onChange) {
+function paramForm(schema, params, refs, onChange, modelKind = null) {
   const props = Object.entries(schema?.properties || {});
   if (!props.length) return null;
   const rows = props.map(([key, prop]) => {
@@ -151,21 +151,35 @@ function paramForm(schema, params, refs, onChange) {
       input.value = v ?? "";
       input.addEventListener("change", () => commit(input.value));
     } else {
-      input = h("input", { id, type: "text", autocomplete: "off", spellcheck: "false" });
+      const modelList = key === "model" && modelKind;
+      input = h("input", { id, type: "text", autocomplete: "off", spellcheck: "false",
+        list: modelList ? `openai-${modelKind}-models` : null });
       input.value = v ?? "";
       input.addEventListener("change", () => commit(input.value === "" && k.nullable ? null : input.value));
+      if (modelList) {
+        input.addEventListener("focus", loadOpenAIModels);
+        loadOpenAIModels();
+      }
     }
     const range = k.kind === "number" && (k.min != null || k.max != null) ? ` (${k.min ?? ""}~${k.max ?? ""})` : "";
     return h("div", { class: `cfg-field ${["lines", "textarea"].includes(k.kind) ? "cfg-wide" : ""}` },
       h("label", { for: id, class: "cfg-label" }, `${label}${range}`), input,
+      key === "model" && modelKind ? h("span", { class: "field-note", "data-model-catalog-note": modelKind,
+        text: modelCatalogMessage(modelCatalog.data, modelKind), hidden: !modelCatalogMessage(modelCatalog.data, modelKind) }) : null,
       prop.description ? h("span", { class: "field-note", text: prop.description }) : null);
   });
   return h("div", { class: "cfg-grid pe-params" }, ...rows);
 }
 
+function openaiModelKind(slot, op) {
+  if (slot === "embed" && op === "openai") return "embedding";
+  if ((slot === "generate" && op === "openai") || (slot === "represent" && op === "llm_summary")) return "generation";
+  return null;
+}
+
 /* ---------------- 편집기 ---------------- */
 function buildPipelineEditor(container, { parts, onChange = null, lockedParts = [], lockNote = "", open = [], scope = "all",
-  indexVersion = null } = {}) {
+  indexVersion = null, validateOnChange = true } = {}) {
   let cfg = null;
   let locked = new Set(lockedParts);
   let note = lockNote;
@@ -186,7 +200,7 @@ function buildPipelineEditor(container, { parts, onChange = null, lockedParts = 
     if (structural) render();
     else updateSummaries();
     clearTimeout(resolveTimer);
-    resolveTimer = setTimeout(() => resolveNow(structural), structural ? 0 : 350);
+    if (validateOnChange) resolveTimer = setTimeout(() => resolveNow(structural), structural ? 0 : 350);
     onChange?.(cfg);
   }
 
@@ -241,7 +255,7 @@ function buildPipelineEditor(container, { parts, onChange = null, lockedParts = 
         info?.cache ? h("span", { class: "tag", text: "캐시됨", "data-tip": `캐시 정책: ${info.cache}` }) : null,
         ...head.slice(1)),
       info?.description ? h("p", { class: "field-note pe-desc", text: info.description }) : null,
-      step && info ? paramForm(info.schema, step.params = step.params || {}, refs(), changed) : null);
+      step && info ? paramForm(info.schema, step.params = step.params || {}, refs(), changed, openaiModelKind(slot, step.op)) : null);
   }
 
   const SLOT_TITLE = (slot) => opCatalog?.slots?.find((s) => s.slot === slot)?.label || slot;

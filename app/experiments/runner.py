@@ -12,14 +12,14 @@ from __future__ import annotations
 import time
 from typing import Any, Callable
 
-from app.config import PipelineConfig, git_commit_sha, index_version_id
+from app.config import PipelineConfig, git_commit_sha, index_version_id, stable_hash
 from app.evaluation import metrics
 from app.evaluation.dataset import load_dataset
 from app.observability.tracer import new_id
 from app.pipeline.index_store import ensure_vector_index
-from app.pipeline.offline import build_index, dataset_version, get_index_row, list_pdfs
+from app.pipeline.offline import BuildContext, build_index, dataset_version, get_index_row, list_pdfs
 from app.pipeline.online import run_query
-from app.schemas.models import utcnow
+from app.schemas.models import EvaluationCase, utcnow
 from app.storage import db
 from app.storage.artifacts import write_json
 
@@ -67,22 +67,32 @@ def diff_config(a: Any, b: Any, prefix: str = "") -> dict[str, list]:
     return out
 
 
+def _load_questions(dataset_name: str, questions: list[str] | None) -> tuple[list[EvaluationCase], str]:
+    if questions is None:
+        return load_dataset(dataset_name)
+    return ([EvaluationCase(question_id=f"q{number}", question=question) for number, question in enumerate(questions, 1)],
+            f"dv_{stable_hash(questions, 10)}")
+
+
 def create_experiment(name: str, owner: str, cfg: PipelineConfig, dataset_name: str, purpose: str = "",
                       hypothesis: str = "", parent_experiment_id: str | None = None, repeats: int = 1,
-                      generate: bool = True) -> str:
+                      generate: bool = True, *, questions: list[str] | None = None) -> str:
     exp_id = new_id("exp")
     changed = None
     if parent_experiment_id:
         parent = get_experiment(parent_experiment_id)
         changed = diff_config(PipelineConfig.from_yaml_str(parent["config_yaml"]).model_dump(), cfg.model_dump())
-    _, dv = load_dataset(dataset_name)
+    _, dv = _load_questions(dataset_name, questions)
+    notes = {"repeats": repeats, "generate": generate}
+    if questions is not None:
+        notes["questions"] = questions
     db.get_conn().execute(
         "INSERT INTO experiments (experiment_id, name, owner, created_at, purpose, hypothesis, parent_experiment_id,"
         " changed_fields, config_yaml, pipeline_config_hash, dataset_name, dataset_version, git_commit_sha, status, notes)"
         " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (exp_id, name, owner, utcnow().isoformat(), purpose, hypothesis, parent_experiment_id,
          db.dumps(changed) if changed is not None else None, cfg.to_yaml(), cfg.config_hash(), dataset_name, dv,
-         git_commit_sha(), "created", db.dumps({"repeats": repeats, "generate": generate})),
+         git_commit_sha(), "created", db.dumps(notes)),
     )
     return exp_id
 
@@ -104,14 +114,15 @@ def _set_status(exp_id: str, status: str, **cols: Any) -> None:
     db.get_conn().execute(f"UPDATE experiments SET {sets} WHERE experiment_id=?", (status, *cols.values(), exp_id))
 
 
-def run_experiment(exp_id: str, progress: Callable[[str], None] = lambda m: None) -> dict[str, Any]:
+def run_experiment(exp_id: str, progress: Callable[[str], None] = lambda m: None, *,
+                   openai_api_key: str | None = None) -> dict[str, Any]:
     with db.operation_lock("experiments", exp_id) as acquired:
         if not acquired:
             raise RuntimeError(f"실험 {exp_id} 가 이미 실행 중입니다")
-        return _run_experiment(exp_id, progress)
+        return _run_experiment(exp_id, progress, openai_api_key)
 
 
-def _run_experiment(exp_id: str, progress: Callable[[str], None]) -> dict[str, Any]:
+def _run_experiment(exp_id: str, progress: Callable[[str], None], openai_api_key: str | None) -> dict[str, Any]:
     exp = get_experiment(exp_id)
     if exp["status"] in ("running", "done"):
         raise RuntimeError(f"실험 {exp_id} 상태가 {exp['status']} 입니다 (재실행하려면 복제하세요)")
@@ -119,7 +130,8 @@ def _run_experiment(exp_id: str, progress: Callable[[str], None]) -> dict[str, A
     opts = exp.get("notes") or {}
     repeats, generate = int(opts.get("repeats", 1)), bool(opts.get("generate", True))
     try:
-        cases, dv = load_dataset(exp["dataset_name"])
+        questions = opts.get("questions")
+        cases, dv = _load_questions(exp["dataset_name"], questions)
         if dv != exp["dataset_version"]:
             raise RuntimeError(f"데이터셋 {exp['dataset_name']} 이 실험 생성 이후 변경되었습니다 ({exp['dataset_version']} → {dv})")
         iv = index_version_id(cfg, dataset_version(list_pdfs()))
@@ -127,12 +139,12 @@ def _run_experiment(exp_id: str, progress: Callable[[str], None]) -> dict[str, A
         row = get_index_row(iv)
         if not row or row["status"] != "ready" or cfg.cache.mode_for("index") not in ("read_write", "read"):
             progress(f"인덱스 {iv} 빌드")
-            build_index(cfg, exp["owner"] or "experiment", progress=progress)
+            build_index(cfg, exp["owner"] or "experiment", progress=progress, openai_api_key=openai_api_key)
         elif any(r.op == "dense" for st in cfg.retrieval for r in st.retrievers):
             if ensure_vector_index(iv):
                 progress(f"인덱스 {iv} 의 저장된 벡터를 현재 Qdrant 에 복원했습니다")
 
-        warmup_ms = _warmup(cfg, iv)
+        warmup_ms = _warmup(cfg, iv, openai_api_key)
         progress(f"warm-up {warmup_ms:.0f} ms (모델/인덱스 로딩 — 질문별 지연 시간에서 제외)")
 
         results: list[dict[str, Any]] = []
@@ -143,7 +155,8 @@ def _run_experiment(exp_id: str, progress: Callable[[str], None]) -> dict[str, A
                 t0 = time.perf_counter()
                 out = run_query(case.question, cfg, iv, exp["owner"] or "experiment", experiment_id=exp_id,
                                 question_id=case.question_id, generate=generate,
-                                gold_pages=sorted(gold) if cfg.mode == "gold_context" else None)
+                                gold_pages=sorted(gold) if cfg.mode == "gold_context" else None,
+                                openai_api_key=openai_api_key)
                 retrieved = [{"chunk_id": r["chunk_id"], "source_file": r["source_file"], "pdf_pages": r["pdf_pages"],
                               "rank": r["rank"]} for r in out.get("retrieval", [])]
                 rank = metrics.first_relevant_rank(retrieved, gold) if gold else None
@@ -156,7 +169,8 @@ def _run_experiment(exp_id: str, progress: Callable[[str], None]) -> dict[str, A
                     "rr_at": {str(k): metrics.reciprocal_rank(rank, k) for k in (5, 10)},
                     "recall_at": {str(k): metrics.recall_at_k(retrieved, gold, k) for k in (1, 3, 5, 10)},
                     "ndcg@5": metrics.ndcg_at_k(retrieved, gold, 5),
-                    "answer": gen.get("answer"), "reference_answer": case.reference_answer,
+                    "answer": out.get("final_answer") if questions is not None else gen.get("answer"),
+                    "reference_answer": case.reference_answer,
                     "validation_status": (out.get("validation") or {}).get("status"),
                     "answer_correct": None,  # 사람이 Comparison 화면에서 판정 (자동 판정 아님)
                     "latency_ms": out.get("total_ms", (time.perf_counter() - t0) * 1000),
@@ -192,7 +206,7 @@ def cache_summary(exp_id: str) -> dict[str, Any]:
             for r in rows}
 
 
-def _warmup(cfg: PipelineConfig, iv: str) -> float:
+def _warmup(cfg: PipelineConfig, iv: str, openai_api_key: str | None = None) -> float:
     """첫 질문에 모델 로딩 시간이 섞이면 P95 가 왜곡되므로, 측정 전에 한 번 로딩한다."""
     from app import operators
     from app.core.reranking.cross_encoder import _load as load_reranker
@@ -200,12 +214,13 @@ def _warmup(cfg: PipelineConfig, iv: str) -> float:
 
     t0 = time.perf_counter()
     idx = load_index(iv)
+    ctx = BuildContext(cfg, openai_api_key)
     for st in cfg.retrieval:
         for r in st.retrievers:
             if r.op == "dense":
                 step = idx.indexes[r.params["index"]].embedder
                 op = operators.get("embed", step.op)
-                op.fn(op.parse(step.params), None).embed_query("warmup")
+                op.fn(op.parse(step.params), ctx).embed_query("warmup")
             elif r.op == "bm25":
                 p = r.params
                 load_bm25(iv, p["tokenizer"], p["k1"], p["b"], p["idf"], index=p["index"])

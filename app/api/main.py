@@ -1,7 +1,6 @@
 """FastAPI Backend — RAG Core 를 HTTP 로 노출 (UI 외 스크립트/다른 도구에서 사용).
 
-인증: LAB_PASSWORD 또는 LAB_TOKEN 이 설정되면 모든 요청(/api/* 와 루트 경로 모두)에
-`X-Lab-Token`, `X-Lab-Password` 또는 `X-Lab-Credential`(UTF-8 Base64) 헤더 중 하나가 필요하다.
+Google OAuth를 켜면 보호된 API 경로(/api/* 와 루트 경로)에 Google 로그인 세션이 필요하다.
 긴 작업(인덱스 빌드, 실험 실행)은 jobs 큐에 넣고 job_id 를 반환한다 → Worker 가 처리.
 
     uvicorn app.api.main:app --host 0.0.0.0 --port 8000
@@ -11,15 +10,16 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ValidationError
 
-from app.api.auth import GoogleAuth, configure_google
+from app.api.auth import GoogleAuth, configure_google, google_user
 from app.api.web import OpenAIKey, browser_access, public, web
-from app.config import ROOT, PipelineConfig
-from app.experiments import runner
+from app.api.workbench import router as workbench_router
+from app.config import ROOT, PipelineConfig, get_settings
+from app.experiments import runner, setup
 from app.observability.tracer import load_trace
 from app.pipeline.index_store import list_indexes
 from app.pipeline.online import run_query
@@ -40,6 +40,7 @@ class QueryRequest(BaseModel):
     quick: dict[str, Any] | None = None  # 빠른 조정 {method, top_k, rerank, model_filter} (마지막 검색 단계·후처리에 적용)
     user: str = "api"
     generate: bool = True
+    include_context: bool = False
     gold_pages: list[tuple[str, int]] | None = None
 
 
@@ -114,7 +115,8 @@ def _bound_config(req: QueryRequest) -> tuple[PipelineConfig, list[str]]:
 def query(req: QueryRequest, key: OpenAIKey) -> dict:
     cfg, notes = _bound_config(req)
     out = run_query(req.question, cfg, req.index_version, req.user,
-                    generate=req.generate, gold_pages=req.gold_pages, openai_api_key=key)
+                    generate=req.generate, gold_pages=req.gold_pages, openai_api_key=key,
+                    include_context=req.include_context)
     return {**out, "config_notes": notes}
 
 
@@ -180,6 +182,49 @@ def experiments(compact: bool = False) -> list[dict]:
     return rows
 
 
+@router.get("/stage-settings")
+def stage_settings() -> dict:
+    return {"settings": setup.settings(), "server_openai": bool(get_settings().openai_api_key)}
+
+
+@router.post("/stage-settings")
+def save_stage_setting(req: setup.StageSetting) -> dict:
+    try:
+        return setup.save_setting(req)
+    except (ValueError, KeyError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/experiments/comparison")
+def compare_experiments(req: setup.Comparison, request: Request, tasks: BackgroundTasks, key: OpenAIKey) -> dict:
+    try:
+        result = setup.create_comparison(req, (google_user(request) or {}).get("email", "web"), key)
+    except KeyError as exc:
+        raise HTTPException(404, "저장한 설정을 찾을 수 없습니다.") from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    if result["browser_key"] and key:
+        tasks.add_task(setup.run_with_key, result["experiments"], key)
+    return result
+
+
+@router.post("/experiments/{exp_id}/continue-comparison")
+def continue_comparison(exp_id: str, tasks: BackgroundTasks, key: OpenAIKey) -> dict:
+    if not key:
+        raise HTTPException(422, "접속 설정에 OpenAI API 키를 입력하세요.")
+    try:
+        experiment = runner.get_experiment(exp_id)
+        comparison = (experiment["notes"] or {}).get("comparison", {})
+        if not comparison.get("browser_key"):
+            raise HTTPException(422, "브라우저 키로 실행하는 비교 실험을 선택하세요.")
+        peer = runner.get_experiment(comparison["peer"])
+    except KeyError as exc:
+        raise HTTPException(404, "비교 실험을 찾을 수 없습니다.") from exc
+    pair = [experiment, peer] if comparison["position"] == 0 else [peer, experiment]
+    tasks.add_task(setup.run_with_key, [item["experiment_id"] for item in pair], key)
+    return {"ok": True}
+
+
 @router.post("/experiments")
 def create_experiment(req: ExperimentRequest) -> dict:
     try:
@@ -214,8 +259,19 @@ def jobs(limit: int = 50) -> list[dict]:
     return list_jobs(limit)
 
 
+@router.get("/jobs/{job_id}")
+def job_status(job_id: str) -> dict:
+    row = db.get_conn().execute(
+        "SELECT job_id, status, progress, result, error FROM jobs WHERE job_id=?", (job_id,),
+    ).fetchone()
+    if row is None:
+        raise HTTPException(404, "작업을 찾을 수 없습니다.")
+    return db.row_to_dict(row, ("result",))
+
+
 app.include_router(public, prefix="/api")
 app.include_router(web, prefix="/api", dependencies=[Depends(browser_access)])
+app.include_router(workbench_router, prefix="/api", dependencies=[Depends(browser_access)])
 app.include_router(router, prefix="/api", dependencies=[Depends(browser_access)])
 app.include_router(router, dependencies=[Depends(browser_access)])  # 스크립트용 루트 경로도 같은 인증
 

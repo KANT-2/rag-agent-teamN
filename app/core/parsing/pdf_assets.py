@@ -1,0 +1,176 @@
+"""Attach PDF links, images and complete figures to the downloadable page records."""
+from __future__ import annotations
+
+import re
+from base64 import b64encode
+from collections.abc import Iterator, Sequence
+from contextlib import nullcontext
+from pathlib import Path
+from typing import Any
+
+import pymupdf
+from pdfminer.pdfexceptions import PDFException
+
+from app.core.parsing.pdf_figures import PdfFigurePlacements
+from app.core.parsing.pymupdf_parser import table_extraction_lock
+from app.schemas.models import DocumentPage
+
+
+def _internal_links(page: pymupdf.Page, doc: pymupdf.Document, labels: dict[int, str]) -> Iterator[dict[str, Any]]:
+    links = page.get_links()
+    if not links:
+        return
+    text_page = page.get_textpage()
+    for link in links:
+        target = link.get("page", -1)
+        if link["kind"] not in (pymupdf.LINK_GOTO, pymupdf.LINK_NAMED) or not 0 <= target < len(doc):
+            continue
+        number = target + 1
+        if number not in labels:
+            labels[number] = doc[target].get_label() or str(number)
+        rect = link["from"]
+        point = link.get("to")
+        yield {
+            "text": page.get_textbox(rect, textpage=text_page).strip(),
+            "bbox": list(rect),
+            "target_page": number,
+            "target_printed_page": labels[number],
+            "target_point": list(point) if isinstance(point, pymupdf.Point) else None,
+        }
+
+
+def _image_data(block: dict[str, Any]) -> str:
+    data = block["image"]
+    extension = block["ext"]
+    mask = block.get("mask")
+    if mask or extension not in ("png", "jpeg"):
+        pixmap = pymupdf.Pixmap(data)
+        if mask:
+            if pixmap.alpha:
+                pixmap = pymupdf.Pixmap(pixmap, 0)
+            pixmap = pymupdf.Pixmap(pixmap, pymupdf.Pixmap(mask))
+        if pixmap.colorspace and pixmap.colorspace.n > 3:
+            pixmap = pymupdf.Pixmap(pymupdf.csRGB, pixmap)
+        data = pixmap.tobytes("png")
+        extension = "png"
+    return f"data:image/{extension};base64,{b64encode(data).decode('ascii')}"
+
+
+def _embedded_images(page: pymupdf.Page, errors: list[str]) -> Iterator[dict[str, Any]]:
+    blocks = page.get_text("dict", flags=pymupdf.TEXT_PRESERVE_IMAGES | pymupdf.TEXT_MEDIABOX_CLIP)["blocks"]
+    for block in blocks:
+        if block["type"] != 1:
+            continue
+        try:
+            data_url = _image_data(block)
+        except (RuntimeError, ValueError) as exc:
+            errors.append(f"image_extraction: {exc}")
+            continue
+        yield {"bbox": list(block["bbox"]), "data_url": data_url}
+
+
+def _render_figure(page: pymupdf.Page, rect: pymupdf.Rect) -> str:
+    clip = rect * page.rotation_matrix
+    png = page.get_pixmap(dpi=160, clip=clip, annots=False).tobytes("png")
+    return f"data:image/png;base64,{b64encode(png).decode('ascii')}"
+
+
+def _covered(rect: pymupdf.Rect, regions: Sequence[pymupdf.Rect]) -> bool:
+    area = rect.get_area()
+    return area > 0 and any((rect & region).get_area() >= area * 0.97 for region in regions)
+
+
+def _table_cell_images(page: pymupdf.Page) -> Iterator[tuple[list[str], int, dict[str, Any]]]:
+    paths = page.get_drawings()
+    shapes = [p["rect"] for p in paths if p["rect"].width > 1 and p["rect"].height > 1]
+    if not shapes:
+        return
+    with table_extraction_lock:
+        crop = page.cropbox
+        try:
+            tables = [(table.rows, table.extract()) for table in page.find_tables(paths=paths, use_layout=False).tables]
+        finally:
+            # PyMuPDF's table detector temporarily unrotates the page and may
+            # reset a rotated page's CropBox while restoring its rotation.
+            if page.cropbox != crop:
+                page.set_cropbox(crop)
+    for table_rows, table_values in tables:
+        for row_number, (row, values) in enumerate(zip(table_rows, table_values), 1):
+            values = [value or "" for value in values]
+            description = " ".join(value.strip().replace("\n", " ") for value in values if value.strip())
+            description = re.sub(r"\s+([.,])", r"\1", description)
+            if not description:
+                continue
+            for column, (cell, value) in enumerate(zip(row.cells, values)):
+                if cell is None or value.strip():
+                    continue
+                interior = pymupdf.Rect(cell) + (1, 1, -1, -1)
+                contained = [shape for shape in shapes if interior.contains(shape)]
+                if not contained:
+                    continue
+                region = pymupdf.Rect(contained[0])
+                for shape in contained[1:]:
+                    region.include_rect(shape)
+                clip = (region + (-1, -1, 1, 1)) & interior
+                yield values, column, {
+                    "bbox": list(region),
+                    "data_url": _render_figure(page, clip),
+                    "table_cell": {"bbox": list(cell), "row": row_number, "column": column + 1,
+                                   "description": description},
+                }
+
+
+def _row_key(values: list[str]) -> tuple[str, ...]:
+    return tuple(re.sub(r"\s+|<br\s*/?>|\*\*", "", value).replace(r"\|", "|") for value in values)
+
+
+def _with_table_images(markdown: str, cells: dict[tuple[str, ...], dict[int, str]]) -> str:
+    lines = markdown.split("\n")
+    for index, line in enumerate(lines):
+        row = line.strip()
+        if not row.startswith("|") or not row.endswith("|"):
+            continue
+        values = re.split(r"(?<!\\)\|", row[1:-1])
+        for column, data_url in cells.get(_row_key(values), {}).items():
+            values[column] = f"![표 그림]({data_url})"
+            lines[index] = "|" + "|".join(values) + "|"
+    return "\n".join(lines)
+
+
+def parsed_pdf_rows(path: Path, pages: Sequence[DocumentPage], *,
+                    extract_links: bool = True, extract_images: bool = True) -> Iterator[dict[str, Any]]:
+    labels = {page.pdf_page: page.printed_page for page in pages}
+    placements = None
+    with pymupdf.open(path) as doc, (path.open("rb") if extract_images else nullcontext()) as source:
+        for parsed in pages:
+            page = doc[parsed.pdf_page - 1]
+            record = parsed.model_dump(mode="json")
+            record["links"] = list(_internal_links(page, doc, labels)) if extract_links else []
+            record["images"] = list(_embedded_images(page, record["errors"])) if extract_images else []
+            if extract_images:
+                cells: dict[tuple[str, ...], dict[int, str]] = {}
+                try:
+                    for values, column, image in _table_cell_images(page):
+                        record["images"].append(image)
+                        cells.setdefault(_row_key(values), {})[column] = image["data_url"]
+                except (RuntimeError, ValueError) as exc:
+                    record["errors"].append(f"table_image_extraction: {exc}")
+                if cells:
+                    markdown = _with_table_images(parsed.raw_text, cells)
+                    if markdown != parsed.raw_text:
+                        record["markdown"] = markdown
+                    for table in record["tables"]:
+                        table["markdown"] = _with_table_images(table["markdown"], cells)
+                names = {name for _, name, parent, _ in page.get_xobjects() if not parent}
+                if names and source is not None:
+                    try:
+                        if placements is None:
+                            placements = PdfFigurePlacements(source)
+                        table_regions = [pymupdf.Rect(img["table_cell"]["bbox"]) for img in record["images"] if "table_cell" in img]
+                        regions = [rect for rect in placements.bounds(page, names) if not _covered(rect, table_regions)]
+                        figures = [{"bbox": list(rect), "data_url": _render_figure(page, rect), "kind": "figure"} for rect in regions]
+                        record["images"] = figures + [img for img in record["images"] if "table_cell" in img
+                                                      or not _covered(pymupdf.Rect(img["bbox"]), regions)]
+                    except (PDFException, RuntimeError, ValueError) as exc:
+                        record["errors"].append(f"figure_extraction: {exc}")
+            yield record

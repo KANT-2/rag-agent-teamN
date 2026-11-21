@@ -1,0 +1,163 @@
+"""Saved stage settings and paired experiments with the same questions."""
+from __future__ import annotations
+
+import os
+from typing import Annotated, Any, Literal
+
+from pydantic import BaseModel, Field, StringConstraints
+
+from app.config import ROOT, ChunkingSpec, PipelineConfig, Step, get_settings
+from app.experiments import runner, stages
+from app.observability.tracer import new_id
+from app.pipeline.presets import apply_quick, default_online
+from app.schemas.models import utcnow
+from app.storage import db
+from app.workers.worker import enqueue
+
+Stage = Literal["parse", "chunking", "embed", "retrieval", "answer", stages.OnlineStage]
+STAGES = ("parse", "chunking", "embed", "retrieval", "answer")
+ANSWER_FIELDS = ("context", "prompt", "generation", "validation")
+Nonempty = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
+class StageSetting(BaseModel):
+    stage: Stage
+    name: Nonempty
+    config: dict[str, Any]
+
+
+class SearchSetting(BaseModel):
+    method: Literal["dense", "bm25", "hybrid"]
+    top_k: int = Field(10, ge=1, le=50)
+    model_filter: bool = True
+    rerank: bool = False
+
+
+class AnswerSetting(BaseModel):
+    context: Step
+    prompt: Step
+    generation: Step
+    validation: list[Step]
+
+
+class Comparison(BaseModel):
+    name: str = ""
+    questions: list[Nonempty] = Field(min_length=1)
+    a: dict[Stage, str | None]
+    b: dict[Stage, str | None]
+    provider: Literal["mock", "openai"] = "mock"
+    model: str = ""
+
+
+def baseline() -> PipelineConfig:
+    return PipelineConfig.from_yaml(ROOT / "configs" / "baseline.yaml")
+
+
+def _assemble(base: PipelineConfig, selections: dict[str, dict]) -> PipelineConfig:
+    data = base.model_dump()
+    data["mode"] = "rag"
+    data["parse"] = selections.get("parse", data["parse"])
+    data["chunking"] = selections.get("chunking", data["chunking"])
+    index = data["indexes"][-1]
+    index["level"] = data["chunking"]["levels"][-1]["name"]
+    index["embedder"] = selections.get("embed", index["embedder"])
+    data["indexes"] = [index]
+    data.update(default_online(data))
+    data.update(selections.get("answer", {}))
+    cfg = PipelineConfig.model_validate(data)
+    if "retrieval" in selections:
+        cfg = apply_quick(cfg, **selections["retrieval"])
+    if any(stage in selections for stage in stages.ONLINE):
+        cfg = PipelineConfig.model_validate(stages.apply(cfg.model_dump(), selections))
+    return cfg
+
+
+def _check_answer_model(cfg: PipelineConfig) -> None:
+    if cfg.generation.op == "openai" and not cfg.generation.params.get("model"):
+        raise ValueError("질의 실행에서 OpenAI 답변 모델 이름을 입력하세요.")
+
+
+def settings() -> list[dict]:
+    return db.query("SELECT * FROM stage_settings ORDER BY created_at DESC", json_cols=("config",))
+
+
+def save_setting(req: StageSetting) -> dict:
+    if req.stage == "chunking":
+        spec = ChunkingSpec.model_validate(req.config)
+        config = _assemble(baseline(), {"chunking": spec.model_dump()}).chunking.model_dump()
+    elif req.stage == "retrieval":
+        config = SearchSetting.model_validate(req.config).model_dump()
+    elif req.stage == "answer":
+        answer = AnswerSetting.model_validate(req.config)
+        cfg = _assemble(baseline(), {"answer": answer.model_dump()})
+        _check_answer_model(cfg)
+        config = cfg.model_dump(include=set(ANSWER_FIELDS))
+    else:
+        config = stages.normalize(req.stage, req.config)
+    setting = {"setting_id": new_id("setting"), "stage": req.stage, "name": req.name,
+               "config": config, "created_at": utcnow().isoformat()}
+    db.get_conn().execute("INSERT INTO stage_settings VALUES (?,?,?,?,?)",
+                          (setting["setting_id"], req.stage, req.name, db.dumps(config), setting["created_at"]))
+    return setting
+
+
+def create_comparison(req: Comparison, owner: str, key: str | None) -> dict:
+    by_id = {setting["setting_id"]: setting for setting in settings()}
+    base = baseline()
+    model = req.model.strip() or base.generation.params.get("model") or os.getenv("OPENAI_MODEL", "")
+    generation = {"op": req.provider, "params": {**base.generation.params,
+                                                 "model": model if req.provider == "openai" else "mock"}}
+    alternatives: list[tuple[PipelineConfig, dict[str, str]]] = []
+    for choices in (req.a, {**req.a, **req.b}):
+        selected: dict[str, dict] = {}
+        names = dict.fromkeys(STAGES, "팀 기본 설정")
+        names["answer"] = "Mock 테스트 답변" if req.provider == "mock" else "OpenAI 답변"
+        for stage, setting_id in choices.items():
+            if setting_id is None:
+                continue
+            setting = by_id[setting_id]
+            if setting["stage"] != stage:
+                raise ValueError("다른 단계에서 저장한 설정입니다.")
+            selected[stage] = setting["config"]
+            names[stage] = setting["name"]
+        selected.setdefault("answer", {"generation": generation})
+        cfg = _assemble(base, selected)
+        _check_answer_model(cfg)
+        alternatives.append((cfg, names))
+    if alternatives[0][0].config_hash() == alternatives[1][0].config_hash():
+        raise ValueError("A와 B에서 비교할 설정을 하나 이상 다르게 골라 주세요.")
+    requires_openai = any(cfg.generation.op == "openai" or any(ix.embedder and ix.embedder.op == "openai" for ix in cfg.indexes)
+                          for cfg, _ in alternatives)
+    if requires_openai and not (key or get_settings().openai_api_key):
+        raise ValueError("접속 설정에 OpenAI API 키를 입력하세요.")
+    browser_key = bool(requires_openai and key)
+    title = req.name.strip() or req.questions[0][:60]
+    experiments, jobs = [], []
+    with db.transaction():
+        for label, (cfg, _) in zip(("A", "B"), alternatives):
+            exp_id = runner.create_experiment(f"{title} · {label}", owner, cfg, "직접 입력",
+                                              questions=req.questions, parent_experiment_id=experiments[0] if experiments else None)
+            experiments.append(exp_id)
+        for position, (exp_id, (cfg, names)) in enumerate(zip(experiments, alternatives)):
+            notes = {"questions": req.questions, "repeats": 1, "generate": True,
+                     "comparison": {"peer": experiments[1 - position], "position": position,
+                                    "settings": names, "browser_key": browser_key, "provider": cfg.generation.op}}
+            db.get_conn().execute("UPDATE experiments SET notes=? WHERE experiment_id=?", (db.dumps(notes), exp_id))
+            if not browser_key:
+                jobs.append(enqueue("run_experiment", {"experiment_id": exp_id}, owner))
+    return {"experiments": experiments, "job_ids": jobs, "browser_key": browser_key}
+
+
+def run_with_key(experiments: list[str], key: str) -> None:
+    # The key lives only in the request task. The paired setup and results live in SQLite.
+    with db.operation_lock("comparisons", experiments[0]) as acquired:
+        if not acquired:
+            return
+        for exp_id in experiments:
+            if runner.get_experiment(exp_id)["status"] != "created":
+                continue
+            try:
+                runner.run_experiment(exp_id, openai_api_key=key)
+            except Exception:
+                # The runner records the error on this arm. The other arm can still finish.
+                continue

@@ -13,6 +13,11 @@ from app.operators import operator
 class PdfParams(BaseModel):
     extract_tables: bool = Field(False, title="표 추출", description="느립니다. 표를 따로 Markdown 으로 저장합니다.")
     strip_breadcrumb: bool = Field(True, title="머리말 경로 제거", description="쪽 위의 'Home > …' 경로를 본문에서 뺍니다.")
+    # 기본 동작은 직렬화에서 생략해 기존 설정·인덱스 ID를 유지한다.
+    extract_links: bool = Field(True, exclude_if=bool, title="내부 링크 저장",
+                                description="PDF 안에서 이동할 쪽과 좌표를 추출물에 저장합니다.")
+    extract_images: bool = Field(True, exclude_if=bool, title="그림 추출",
+                                 description="PDF의 내장 이미지, 전체 삽화, 표 셀 그림을 추출물에 저장합니다.")
 
 
 def parse_config(op: str, params: dict) -> ParseConfig | None:

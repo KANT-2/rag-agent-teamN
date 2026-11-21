@@ -21,7 +21,7 @@ PAGE_RE = re.compile(r"(?:p\.?\s*|페이지\s*)(\d{1,4})|(\d{1,4})\s*(?:페이�
 
 
 def validate(answer: str, labels: dict[str, str], context: list[ContextRecord],
-             target_models: list[str] | None = None) -> ValidationReport:
+             target_models: list[str] | None = None, *, check_pages: bool = True) -> ValidationReport:
     by_id = {c.chunk_id: c for c in context}
     cited_labels = list(dict.fromkeys(LABEL_RE.findall(answer)))
     mentioned_pages = {int(a or b) for a, b in PAGE_RE.findall(answer)}
@@ -46,7 +46,7 @@ def validate(answer: str, labels: dict[str, str], context: list[ContextRecord],
         citations.append(cit)
 
     # 페이지 표기 검사: 인쇄 페이지/PDF 페이지 중 어느 것과도 맞지 않으면 불일치
-    if mentioned_pages:
+    if check_pages and mentioned_pages:
         valid_pages = set()
         for c in citations:
             ctx = by_id.get(c.chunk_id)

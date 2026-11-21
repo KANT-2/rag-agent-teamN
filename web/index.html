@@ -4,9 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Brother RAG Lab</title>
-  <link rel="stylesheet" href="/assets/styles.css?v=9c1260a6">
-  <script src="/assets/pipeline.js?v=f6ad936e" defer></script>
-  <script src="/assets/app.js?v=355e639e" defer></script>
+  <link rel="stylesheet" href="/assets/styles.css?v=90ec5901">
+  <script src="/assets/pipeline.js?v=f685fb1d" defer></script>
+  <script src="/assets/workbench.js?v=bf562232" defer></script>
+  <script src="/assets/app.js?v=37db0800" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">본문으로 건너뛰기</a>
@@ -20,6 +21,7 @@
       <nav class="main-nav" aria-label="작업 공간">
         <span class="nav-group">실행</span>
         <a href="#home" data-view="home">개요</a>
+        <a href="#rag-work" data-view="rag-work">단계별 RAG 작업</a>
         <a href="#playground" data-view="playground">질의 실행</a>
         <a href="#traces" data-view="traces">Trace</a>
         <a href="#experiments" data-view="experiments">실험</a>
@@ -51,7 +53,6 @@
             <h1 tabindex="-1">개요</h1>
             <div class="actions">
               <button id="home-refresh" type="button" class="btn">새로고침</button>
-              <a href="#playground" class="btn btn-primary">질의 실행</a>
             </div>
           </header>
 
@@ -149,11 +150,81 @@
           </div>
         </section>
 
+        <section id="view-rag-work" class="view-section" hidden>
+          <header class="page-head">
+            <h1 id="work-title" tabindex="-1">단계별 RAG 작업</h1>
+            <a id="work-back" class="btn" href="#rag-work" hidden>내 작업 목록</a>
+          </header>
+          <p id="work-status" class="status-text" role="status"></p>
+          <div id="work-start" class="two-col" hidden>
+            <section class="block">
+              <h2>새 작업</h2>
+              <form id="work-create" class="form-stack">
+                <label class="field">PDF <select id="work-source" required></select></label>
+                <label class="field">질문 <textarea id="work-question" rows="3" maxlength="2000" required></textarea></label>
+                <label class="field">작업 이름 <input id="work-name" maxlength="120" placeholder="비우면 질문을 이름으로 사용"></label>
+                <div class="actions"><button id="work-create-submit" class="btn btn-primary" type="submit">작업 시작</button></div>
+              </form>
+            </section>
+            <section class="block">
+              <h2>내 작업</h2>
+              <ul id="work-list" class="rows"></ul>
+            </section>
+          </div>
+          <article id="work-detail" class="form-stack" hidden>
+            <div class="work-question">
+              <p id="work-document" class="small faint"></p>
+              <p id="work-current-question"></p>
+            </div>
+            <section id="work-job" class="work-job" aria-label="단계 실행 상태" hidden>
+              <p id="work-job-status" class="status-text" role="status"></p>
+              <progress id="work-job-progress" aria-label="단계 진행률" hidden></progress>
+            </section>
+            <nav aria-label="작업 단계">
+              <ol id="work-steps" class="work-steps"></ol>
+            </nav>
+            <div class="work-columns">
+              <section class="block">
+                <div>
+                  <h2 id="work-stage-title" tabindex="-1"></h2>
+                  <p id="work-stage-note" class="note"></p>
+                </div>
+                <div id="work-inputs"></div>
+                <form id="work-stage-form" class="form-stack">
+                  <div id="work-presets"></div>
+                  <div id="work-editor"></div>
+                  <div class="actions">
+                    <button id="work-run" class="btn btn-primary" type="submit">이 단계 실행</button>
+                    <button id="work-save" class="btn" type="button">설정 저장</button>
+                  </div>
+                  <p id="work-stage-status" class="status-text" role="status"></p>
+                </form>
+              </section>
+              <section class="block" aria-labelledby="work-result-title">
+                <div class="block-head">
+                  <h2 id="work-result-title">실행 결과</h2>
+                  <div class="actions">
+                    <a id="work-next" class="btn btn-primary btn-sm" hidden>다음 단계</a>
+                    <button id="work-compare" class="btn btn-primary btn-sm" type="button" hidden>비교 작업 B 만들기</button>
+                  </div>
+                </div>
+                <div id="work-result"></div>
+                <div id="work-pagination" class="actions" hidden>
+                  <button id="work-prev-page" class="btn btn-sm" type="button">이전</button>
+                  <span id="work-page-note" class="small faint"></span>
+                  <button id="work-next-page" class="btn btn-sm" type="button">다음</button>
+                </div>
+              </section>
+            </div>
+          </article>
+        </section>
+
         <!-- ==================== 질의 실행 ==================== -->
         <section id="view-playground" class="view-section is-loading" hidden>
           <header class="page-head">
             <h1 tabindex="-1">질의 실행</h1>
             <div class="actions">
+              <a href="#rag-work" class="btn">단계별 RAG 작업</a>
               <button id="pg-refresh-meta" type="button" class="btn btn-quiet">설정 다시 불러오기</button>
               <button id="pg-open-build" type="button" class="btn">인덱스 빌드…</button>
             </div>
@@ -226,10 +297,10 @@
                 </label>
                 <p id="pg-openai-note" class="field-note warn" hidden>이 탭에 OpenAI 키가 없습니다. 서버에 키가 없으면 실행이 실패합니다. <button type="button" class="link-btn" data-open-access>키 입력</button></p>
                 <label>모델명
-                  <input id="pg-model" type="text" placeholder="서버 기본값" list="pg-model-options" autocomplete="off">
-                  <datalist id="pg-model-options"></datalist>
+                  <input id="pg-model" type="text" placeholder="서버 기본값" autocomplete="off">
                 </label>
                 <p id="pg-model-note" class="field-note" hidden></p>
+                <button type="button" class="btn btn-sm" data-save-stage="answer">답변 설정 저장</button>
                 <label>실행자
                   <input id="pg-user" type="text" value="web">
                 </label>
@@ -315,6 +386,7 @@
               <label class="checkbox-label"><input id="pdf-show-text" type="checkbox" checked> 추출 텍스트</label>
               <label class="checkbox-label"><input id="pdf-strip-bc" type="checkbox" checked> 머리말 경로 제거</label>
               <label class="checkbox-label"><input id="pdf-extract-tables" type="checkbox"> 표 추출</label>
+              <label class="checkbox-label"><input id="pdf-extract-images" type="checkbox"> 그림 추출</label>
               <label class="inline-label small">파서
                 <select id="pdf-parser">
                   <option value="pymupdf">PyMuPDF 블록</option>
@@ -322,6 +394,7 @@
                   <option value="pymupdf4llm">Markdown (pymupdf4llm)</option>
                 </select>
               </label>
+              <button type="button" class="btn btn-sm" data-save-stage="parse">파싱 설정 저장</button>
             </form>
             <p id="pdf-status" class="status-text" role="status"></p>
             <div id="pdf-result" class="pdf-viewer" hidden>
@@ -339,6 +412,10 @@
 
           <!-- 청킹 -->
           <section id="lab-chunking" class="lab-pane" hidden>
+            <header class="lab-intro">
+              <h2>검색에 쓸 문서 조각 만들기</h2>
+              <p>PDF 쪽을 나눈 다음 청크를 임베딩 탭으로 보내세요. 그때의 청킹 설정으로 문서 전체를 색인해 같은 청크가 실제 검색에서 몇 위에 나오는지 볼 수 있습니다.</p>
+            </header>
             <form id="chunk-form" class="inline-form toolbar keep">
               <label>문서
                 <select id="chunk-doc-select"></select>
@@ -356,9 +433,10 @@
               <label>구조 프리셋
                 <select id="chunk-preset"></select>
               </label>
-              <button type="submit" class="btn btn-primary">나누기</button>
+              <button type="submit" class="btn btn-primary">이 페이지 나누기</button>
+              <button type="button" class="btn" data-save-stage="chunking">청킹 설정 저장</button>
             </form>
-            <details id="chunk-cfg-details" class="options chunk-cfg" open>
+            <details id="chunk-cfg-details" class="options chunk-cfg">
               <summary id="chunk-cfg-summary">청킹 계층 설정</summary>
               <div id="chunk-pipeline"></div>
             </details>
@@ -382,6 +460,10 @@
 
           <!-- 임베딩 -->
           <section id="lab-embedding" class="lab-pane" hidden>
+            <header class="lab-intro">
+              <h2>어떤 청크가 질문과 가장 가까운지 비교</h2>
+              <p>질문과 청크를 벡터로 바꿔 가까운 순서를 비교합니다. 청킹 탭에서 가져온 조각이 있으면 같은 모델로 문서 전체를 검색할 수 있습니다.</p>
+            </header>
             <form id="embed-form" class="form-stack keep">
               <div class="inline-form toolbar">
                 <label>공급자
@@ -392,28 +474,52 @@
                   </select>
                 </label>
                 <label class="grow">모델
-                  <input id="embed-model" type="text" value="intfloat/multilingual-e5-small">
+                  <select id="embed-model"></select>
                 </label>
-                <button type="submit" class="btn btn-primary">유사도 계산</button>
+                <label id="embed-custom-label" class="grow" hidden>모델 이름 직접 입력
+                  <input id="embed-custom-model" type="text" autocomplete="off">
+                </label>
+                <button type="submit" class="btn btn-primary">비교하기</button>
+                <button type="button" class="btn" data-save-stage="embed">임베딩 설정 저장</button>
               </div>
               <p id="embed-openai-note" class="field-note warn" hidden>이 탭에 OpenAI 키가 없습니다. 서버에 키가 없으면 계산이 실패합니다. <button type="button" class="link-btn" data-open-access>키 입력</button></p>
-              <label class="field"><span>문장 <span class="faint">· 한 줄에 하나, 최대 32줄</span></span>
-                <textarea id="embed-texts" rows="6" placeholder="토너 카트리지를 교체하는 방법&#10;드럼 유닛 교체 시기&#10;용지가 걸렸을 때"></textarea>
+              <p id="embed-model-note" class="field-note" role="status" hidden></p>
+              <p id="embed-hash-note" class="field-note" hidden>해시는 글자가 얼마나 겹치는지 확인하는 테스트용입니다.</p>
+              <label class="field"><span>비교 기준 질문 <span class="faint">· 선택</span></span>
+                <input id="embed-query" type="text" maxlength="4000" placeholder="토너 카트리지는 어떻게 교체하나요?">
+              </label>
+              <div id="embed-selected" hidden></div>
+              <label class="field"><span>직접 입력할 비교 텍스트 <span class="faint">· 한 줄에 하나</span></span>
+                <textarea id="embed-texts" rows="3" placeholder="토너 카트리지를 교체하는 절차&#10;무선 네트워크에 연결하는 절차"></textarea>
               </label>
             </form>
             <p id="embed-status" class="status-text" role="status"></p>
             <section id="embed-result" class="block" hidden>
               <div class="block-head">
-                <h2>코사인 유사도</h2>
+                <h2 id="embed-result-title">텍스트 간 코사인 유사도</h2>
                 <span id="embed-meta" class="mono small faint"></span>
               </div>
-              <div class="table-wrap">
-                <table id="embed-matrix" class="data-table matrix"></table>
-              </div>
+              <ol id="embed-ranking" class="rows" hidden></ol>
+              <details id="embed-pairwise" class="details-block" open>
+                <summary>텍스트끼리 비교</summary>
+                <div class="table-wrap"><table id="embed-matrix" class="data-table matrix"></table></div>
+              </details>
               <details class="details-block">
                 <summary>벡터 앞 8차원</summary>
                 <pre id="embed-vectors" class="code-box"></pre>
               </details>
+            </section>
+            <section id="embed-live" class="block" hidden aria-labelledby="embed-live-title">
+              <h2 id="embed-live-title">이 설정으로 실제 검색</h2>
+              <p id="embed-live-settings" class="small faint"></p>
+              <p id="embed-live-scope" class="field-note"></p>
+              <div class="actions">
+                <button id="embed-live-run" type="button" class="btn btn-primary">색인에서 검색</button>
+                <button id="embed-live-artifact" type="button" class="btn" aria-haspopup="dialog" hidden>검색 산출물 보기</button>
+                <a id="embed-live-answer" class="btn" hidden>같은 질문으로 답변하기</a>
+              </div>
+              <p id="embed-live-status" class="status-text" role="status"></p>
+              <p id="embed-live-summary" class="small faint" hidden></p>
             </section>
           </section>
 
@@ -441,6 +547,7 @@
                 </label>
                 <label class="checkbox-label"><input id="ret-model-filter" type="checkbox" checked> 모델명 필터</label>
                 <label class="checkbox-label"><input id="ret-rerank" type="checkbox"> Rerank</label>
+                <button type="button" class="btn" data-save-stage="retrieval">검색 설정 저장</button>
               </div>
             </form>
             <p id="ret-status" class="status-text" role="status"></p>
@@ -596,8 +703,9 @@
           <header class="page-head">
             <h1 tabindex="-1">실험</h1>
             <div class="actions">
+              <a href="#rag-work" class="btn">단계별 RAG 작업</a>
               <button id="exp-refresh" type="button" class="btn btn-quiet">새로고침</button>
-              <button id="exp-toggle-create" type="button" class="btn btn-primary">새 실험</button>
+              <button id="exp-toggle-create" type="button" class="btn btn-primary">새 비교 실험</button>
             </div>
           </header>
 
@@ -654,6 +762,14 @@
                 </div>
                 <div id="exp-cache-summary" class="form-stack" hidden></div>
               </div>
+              <section id="exp-paired-answers" class="block" aria-labelledby="exp-paired-title" hidden>
+                <div class="block-head">
+                  <h3 id="exp-paired-title">질문별 답변 비교</h3>
+                  <button id="exp-continue-comparison" class="btn btn-sm" type="button" hidden>이어서 실행</button>
+                </div>
+                <p id="exp-paired-status" class="small faint"></p>
+                <ol id="exp-paired-questions" class="rows"></ol>
+              </section>
               <div id="exp-results-wrap" hidden>
                 <div class="block-head">
                   <h3 class="sub-label">문항별 결과</h3>
@@ -776,20 +892,9 @@
         </div>
         <p id="google-auth-status" class="status-text" role="status"></p>
       </section>
-      <section id="team-auth-card" class="modal-section">
-        <h3>팀 인증</h3>
-        <p class="note">팀 비밀번호나 API 토큰. 이 탭을 닫으면 지워집니다.</p>
-        <form id="access-form" class="query-bar">
-          <label for="credential" class="sr-only">팀 비밀번호 또는 API 토큰</label>
-          <input id="credential" type="password" placeholder="비밀번호 또는 토큰" autocomplete="off" required>
-          <button type="submit" class="btn btn-primary">연결</button>
-          <button id="forget-access" type="button" class="btn btn-quiet">지우기</button>
-        </form>
-        <p id="access-status" class="status-text" role="status"></p>
-      </section>
       <section class="modal-section">
         <h3>OpenAI API 키</h3>
-        <p class="note">질의·임베딩·검색 요청에만 씁니다. 이 탭에만 저장됩니다.</p>
+        <p class="note">모델 목록 조회와 질의·임베딩·검색에 씁니다. 키는 이 탭에 저장됩니다.</p>
         <form id="openai-form" class="query-bar">
           <label for="openai-key" class="sr-only">OpenAI API 키</label>
           <input id="openai-key" type="password" placeholder="sk-…" autocomplete="off">
@@ -829,70 +934,50 @@
     </form>
   </dialog>
 
-  <dialog id="exp-create-panel" class="modal modal-lg" aria-labelledby="exp-create-title">
+  <dialog id="stage-save-panel" class="modal modal-sm" aria-labelledby="stage-save-title">
     <header class="modal-head">
-      <h2 id="exp-create-title">새 실험</h2>
-      <button id="exp-close-create" type="button" class="btn btn-quiet btn-sm" aria-label="닫기">×</button>
+      <h2 id="stage-save-title">설정 저장</h2>
+      <button type="button" class="btn btn-quiet btn-sm" aria-label="닫기" data-close>×</button>
     </header>
-    <form id="exp-create-form" class="modal-body" novalidate>
-      <div class="field-grid">
-        <label>이름
-          <input id="exp-name" type="text" placeholder="hybrid_rrf_v1" required>
-        </label>
-        <label>담당자
-          <input id="exp-owner" type="text" required>
-        </label>
-        <label>데이터셋
-          <select id="exp-dataset" required></select>
-        </label>
-        <label>기준 실험
-          <select id="exp-parent"><option value="">없음</option></select>
-        </label>
-        <fieldset class="span-2 index-choice">
-          <legend>인덱스 (파싱·청킹·인덱스 표현·임베딩)</legend>
-          <div class="index-mode">
-            <label class="checkbox-label"><input type="radio" name="exp-index-mode" value="reuse" checked> 기존 인덱스 재사용</label>
-            <label class="checkbox-label"><input type="radio" name="exp-index-mode" value="custom"> 직접 설정 (없으면 실험 시작 때 빌드)</label>
-          </div>
-          <label for="exp-index" class="sr-only">재사용할 인덱스</label>
-          <select id="exp-index"></select>
-        </fieldset>
-        <label>구조 프리셋
-          <select id="exp-preset"></select>
-        </label>
-        <label>LLM
-          <select id="exp-provider">
-            <option value="mock">Mock</option>
-            <option value="openai">OpenAI</option>
-          </select>
-          <span id="exp-openai-note" class="field-note" hidden>실험은 작업 큐에서 서버의 OpenAI 키로 실행됩니다.</span>
-        </label>
-        <label>반복
-          <input id="exp-repeats" type="number" min="1" max="5" value="1">
-        </label>
-        <div class="check-stack">
-          <label class="checkbox-label"><input id="exp-generate" type="checkbox" checked> 답변 생성</label>
-          <label class="checkbox-label"><input id="exp-enqueue" type="checkbox" checked> 바로 대기열에</label>
-          <label class="checkbox-label"><input id="exp-cache" type="checkbox" checked> 캐시 사용</label>
-        </div>
-      </div>
-      <section class="pe-wrap" aria-labelledby="exp-pipeline-title">
-        <h3 id="exp-pipeline-title" class="sub-label">파이프라인 단계 <span id="exp-adv-summary" class="faint small"></span></h3>
-        <div id="exp-pipeline"></div>
-      </section>
-      <p id="exp-config-note" class="field-note config-note"></p>
-      <label class="field">목적
-        <input id="exp-purpose" type="text" placeholder="무엇을 확인하려는 실험인가요?">
-      </label>
-      <label class="field">가설
-        <input id="exp-hypothesis" type="text" placeholder="BM25를 섞으면 모델명이 들어간 질문의 Hit@5가 오른다">
-      </label>
-      <p id="exp-create-status" class="status-text" role="status"></p>
+    <form id="stage-save-form" class="modal-body">
+      <p id="stage-save-summary" class="small faint"></p>
+      <label class="field">설정 이름 <input id="stage-save-name" type="text" required></label>
+      <p id="stage-save-status" class="status-text" role="status"></p>
       <footer class="modal-foot">
         <button type="button" class="btn btn-quiet" data-close>취소</button>
-        <button type="submit" class="btn btn-primary">만들기</button>
+        <button id="stage-save-submit" type="submit" class="btn btn-primary">저장</button>
       </footer>
     </form>
+  </dialog>
+
+  <dialog id="exp-comparison-panel" class="modal modal-lg" aria-labelledby="exp-comparison-title">
+    <header class="modal-head">
+      <h2 id="exp-comparison-title">새 비교 실험</h2>
+      <button type="button" class="btn btn-quiet btn-sm" aria-label="닫기" data-close>×</button>
+    </header>
+    <form id="exp-comparison-form" class="modal-body">
+      <label class="field">실험 이름 <input id="exp-comparison-name" type="text" placeholder="비우면 첫 질문을 이름으로 사용"></label>
+      <div id="exp-comparison-settings" class="form-stack"></div>
+      <label class="field"><span>비교할 질문 <span class="faint">· 한 줄에 한 질문</span></span>
+        <textarea id="exp-comparison-questions" rows="4" required placeholder="TS-05 오류가 뜨면 무엇을 확인하나요?"></textarea>
+      </label>
+      <p id="exp-comparison-status" class="status-text" role="status"></p>
+      <footer class="modal-foot">
+        <button type="button" class="btn btn-quiet" data-close>취소</button>
+        <button id="exp-comparison-submit" type="submit" class="btn btn-primary">비교 실행</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="paired-answer-preview" class="modal modal-lg" aria-labelledby="paired-answer-title">
+    <header class="modal-head">
+      <h2 id="paired-answer-title">답변 비교</h2>
+      <button id="paired-answer-close" type="button" class="btn btn-quiet btn-sm" aria-label="닫기" data-close>×</button>
+    </header>
+    <div class="modal-body">
+      <p id="paired-answer-question"></p>
+      <div id="paired-answer-columns" class="two-col"></div>
+    </div>
   </dialog>
 
   <dialog id="pg-pipeline-panel" class="modal modal-lg" aria-labelledby="pg-pipeline-title">
@@ -921,7 +1006,7 @@
         <p id="pg-cite-meta" class="small faint"></p>
       </div>
       <div class="actions">
-        <button id="pg-cite-open-pdf" type="button" class="btn btn-sm">PDF에서 이어 보기</button>
+        <button id="pg-cite-open-pdf" type="button" class="btn btn-sm">문서 분석 열기</button>
         <button id="pg-close-cite" type="button" class="btn btn-quiet btn-sm" aria-label="닫기">×</button>
       </div>
     </header>
@@ -931,7 +1016,7 @@
       <div class="pdf-split-view">
         <figure class="pdf-pane">
           <figcaption class="pane-label">PDF 페이지</figcaption>
-          <img id="pg-cite-img" class="pdf-img" alt="인용된 PDF 페이지">
+          <img id="pg-cite-img" class="pdf-img" alt="PDF 원본 페이지">
         </figure>
         <figure class="pdf-pane">
           <figcaption class="pane-label">추출 텍스트</figcaption>
@@ -940,5 +1025,57 @@
       </div>
     </div>
   </dialog>
+
+  <dialog id="vector-preview" class="modal modal-lg" aria-labelledby="vector-preview-title">
+    <header class="modal-head">
+      <div>
+        <h2 id="vector-preview-title">벡터 행</h2>
+        <p id="vector-preview-index" class="mono small faint"></p>
+      </div>
+      <button id="vector-preview-close" type="button" class="btn btn-quiet btn-sm" aria-label="닫기" data-close>×</button>
+    </header>
+    <div class="modal-body">
+      <p id="vector-preview-status" class="status-text" role="status"></p>
+      <div id="vector-preview-data" class="vector-preview-data"></div>
+    </div>
+  </dialog>
+
+  <dialog id="artifact-preview" class="modal modal-lg" aria-labelledby="artifact-preview-title">
+    <header class="modal-head">
+      <div>
+        <h2 id="artifact-preview-title">산출물</h2>
+        <p id="artifact-preview-path" class="small faint"></p>
+      </div>
+      <div class="actions">
+        <button id="artifact-preview-download" type="button" class="btn btn-sm" hidden>다운로드</button>
+        <button id="artifact-preview-close" type="button" class="btn btn-quiet btn-sm" aria-label="닫기" data-close>×</button>
+      </div>
+    </header>
+    <div class="modal-body">
+      <p id="artifact-preview-status" class="status-text" role="status"></p>
+      <form id="artifact-preview-row-form" class="inline-form row-form" hidden>
+        <label for="artifact-preview-row">행</label>
+        <input id="artifact-preview-row" type="number" min="1" step="1" required>
+        <span id="artifact-preview-count" class="small faint"></span>
+        <button type="submit" class="btn btn-sm">이동</button>
+      </form>
+      <div id="artifact-preview-content" class="artifact-preview-content"></div>
+    </div>
+  </dialog>
+
+  <dialog id="pdf-figure-preview" class="modal modal-lg" aria-labelledby="pdf-figure-title">
+    <header class="modal-head">
+      <div>
+        <h2 id="pdf-figure-title">PDF 그림</h2>
+        <p id="pdf-figure-page" class="small faint"></p>
+      </div>
+      <button id="pdf-figure-close" type="button" class="btn btn-quiet btn-sm" aria-label="닫기" data-close>×</button>
+    </header>
+    <div class="modal-body">
+      <img id="pdf-figure-image" class="pdf-figure-image" alt="PDF 추출 그림">
+    </div>
+  </dialog>
+  <datalist id="openai-generation-models"></datalist>
+  <datalist id="openai-embedding-models"></datalist>
 </body>
 </html>

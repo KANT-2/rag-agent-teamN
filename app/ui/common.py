@@ -1,8 +1,9 @@
 """Streamlit 공통 유틸 (UI 전용 — RAG 로직은 여기에 두지 않는다)."""
 from __future__ import annotations
 
-import os
+import hashlib
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -13,12 +14,25 @@ import pandas as pd  # noqa: E402
 import streamlit as st  # noqa: E402
 import yaml  # noqa: E402
 
-from app.config import PipelineConfig  # noqa: E402
+from app.config import PipelineConfig, get_settings  # noqa: E402
+from app.core.generation.providers import openai_model_catalog  # noqa: E402
 from app.pipeline.index_store import list_indexes  # noqa: E402
 
 
 def session_openai_key() -> str | None:
     return st.session_state.get("session_openai_key")
+
+
+def session_model_catalog() -> dict:
+    key = session_openai_key()
+    settings = get_settings()
+    fingerprint = hashlib.sha256((key or settings.openai_api_key or "").encode()).digest()
+    cached = st.session_state.get("openai_model_catalog")
+    if cached and cached[0] == fingerprint and cached[1] > time.monotonic():
+        return cached[2]
+    data = openai_model_catalog(openai_api_key=key)
+    st.session_state["openai_model_catalog"] = (fingerprint, time.monotonic() + (60 if data["status"] == "ok" else 5), data)
+    return data
 
 
 def _save_openai_key() -> None:
@@ -49,18 +63,8 @@ def _openai_key_settings() -> None:
 
 
 def page_setup(title: str) -> str:
-    """페이지 공통 설정 + 간단한 접근 제어(LAB_PASSWORD) + 사용자 이름. 반환: 사용자 이름."""
+    """로컬 페이지 공통 설정을 적용하고 사용자 이름을 반환한다."""
     st.set_page_config(page_title=f"{title} · RAG Lab", layout="wide")
-    pw = os.getenv("LAB_PASSWORD")
-    if pw and not st.session_state.get("authed"):
-        st.title("Brother RAG Research Lab")
-        entered = st.text_input("팀 비밀번호", type="password")
-        if entered and entered == pw:
-            st.session_state["authed"] = True
-            st.rerun()
-        elif entered:
-            st.error("비밀번호가 틀렸습니다")
-        st.stop()
     with st.sidebar:
         user = st.text_input("내 이름 (실험 담당자 기록용)", key="user", value=st.session_state.get("user", ""))
         _openai_key_settings()

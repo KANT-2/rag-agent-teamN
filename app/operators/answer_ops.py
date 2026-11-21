@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.config import ContextConfig
 from app.core.generation.context import assemble_context
-from app.core.generation.prompts import SYSTEM_PROMPTS, build_messages, format_context, LLM_ONLY_SYSTEM
+from app.core.generation.prompts import LLM_ONLY_SYSTEM, RAG_USER_TEMPLATE, SYSTEM_PROMPTS, build_messages, format_context
 from app.core.generation.providers import estimate_cost, get_provider
 from app.core.validation.citations import validate
 from app.operators import operator
@@ -35,7 +35,8 @@ def budget(hits, p: BudgetParams, ctx) -> tuple[list, list]:
 # 프롬프트
 # ---------------------------------------------------------------------------
 class ManualParams(BaseModel):
-    version: str = Field("v1", title="프롬프트 버전", json_schema_extra={"enum": sorted(SYSTEM_PROMPTS)})
+    version: str = Field("v1", title="프롬프트 버전",
+                         json_schema_extra={"enum": sorted(SYSTEM_PROMPTS), "x-prompt-text": SYSTEM_PROMPTS})
 
     @field_validator("version")
     @classmethod
@@ -53,8 +54,8 @@ def manual_qa(question: str, records: list, p: ManualParams, ctx) -> tuple[list[
 
 class CustomPromptParams(BaseModel):
     system: str = Field(SYSTEM_PROMPTS["v1"], title="시스템 지시문", json_schema_extra={"x-widget": "textarea"})
-    user_template: str = Field("[근거]\n{context}\n\n{models}[질문]\n{question}", title="사용자 메시지 틀",
-                               description="{context} {question} {models} 자리에 값이 들어갑니다.",
+    user_template: str = Field(RAG_USER_TEMPLATE, title="사용자 메시지 틀",
+                               description="{context}는 근거, {question}은 질문, {models}는 모델명으로 바뀝니다.",
                                json_schema_extra={"x-widget": "textarea"})
 
     @field_validator("user_template")
@@ -120,7 +121,13 @@ operator("generate", "mock", "Mock (테스트용)", GenParams, "첫 근거를 �
 # ---------------------------------------------------------------------------
 # 검증
 # ---------------------------------------------------------------------------
-@operator("validate", "citations", "인용 검증", None,
+class CitationParams(BaseModel):
+    check_pages: bool = Field(True, title="페이지 일치 검사", exclude_if=lambda value: value)
+    check_models: bool = Field(True, title="모델 적용성 검사", exclude_if=lambda value: value)
+
+
+@operator("validate", "citations", "인용 검증", CitationParams,
           "답변의 [C1] 같은 인용이 실제 문맥에 있는지, 질문 모델에 맞는지 확인합니다.")
-def citations(answer: str, labels: dict, records: list, p: BaseModel, ctx):
-    return validate(answer, labels, records, ctx.query.detected_models)
+def citations(answer: str, labels: dict, records: list, p: CitationParams, ctx):
+    return validate(answer, labels, records, ctx.query.detected_models if p.check_models else None,
+                    check_pages=p.check_pages)

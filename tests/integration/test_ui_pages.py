@@ -20,7 +20,6 @@ UI = Path(__file__).resolve().parents[2] / "app" / "ui"
 @pytest.fixture(autouse=True)
 def ui_env(lab_env, test_cfg, monkeypatch):
     monkeypatch.syspath_prepend(str(UI))  # streamlit run Home.py가 추가하는 경로
-    monkeypatch.setenv("LAB_PASSWORD", "")
     monkeypatch.setenv("OPENAI_API_KEY", "")
     monkeypatch.setenv("OPENAI_MODEL", "")
     monkeypatch.setenv("OPENAI_MODEL_B", "")
@@ -70,6 +69,12 @@ def test_openai_key_is_session_local_and_excluded_from_run_records(ui_env, monke
 
     key = "sk-private-browser-key"
     authorizations = []
+    model_calls = []
+
+    def list_models(url, *, headers, timeout):
+        assert url == f"{OPENAI_API_BASE_URL}/models"
+        model_calls.append(headers["Authorization"])
+        return httpx.Response(200, json={"data": [{"id": "test-model"}]}, request=httpx.Request("GET", url))
 
     def reject_key(url, *, json, headers, timeout):
         assert url == f"{OPENAI_API_BASE_URL}/chat/completions"
@@ -78,6 +83,7 @@ def test_openai_key_is_session_local_and_excluded_from_run_records(ui_env, monke
         return httpx.Response(401, json={"error": {"message": f"Invalid API key: {key}"}})
 
     monkeypatch.setattr(httpx, "post", reject_key)
+    monkeypatch.setattr(httpx, "get", list_models)
     page = str(UI / "pages" / "5_RAG_Playground.py")
     at = AppTest.from_file(page).run()
     next(w for w in at.sidebar.text_input if w.label == "개인 API 키").set_value(key)
@@ -87,10 +93,11 @@ def test_openai_key_is_session_local_and_excluded_from_run_records(ui_env, monke
     assert "session_openai_key" not in AppTest.from_file(page).run().session_state
 
     next(w for w in at.sidebar.selectbox if w.label == "LLM provider").select("openai").run()
-    next(w for w in at.sidebar.text_input if w.label == "모델명").set_value("test-model")
+    assert next(w for w in at.sidebar.selectbox if w.label == "OpenAI 모델").value == "test-model"
     at.main.button[0].click().run()
     assert not at.exception, [e.message for e in at.exception]
     assert authorizations == [f"Bearer {key}"]
+    assert model_calls == [f"Bearer {key}"]
     assert any("401" in error.value and key not in error.value for error in at.error)
     assert key not in str(db.query("SELECT * FROM runs"))
     assert key not in str(db.query("SELECT * FROM stage_traces"))

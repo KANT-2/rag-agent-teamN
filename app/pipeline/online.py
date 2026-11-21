@@ -83,6 +83,7 @@ class QueryContext:
         self.note: dict[str, Any] = {}
         self.handle: Any = None
         self._qv: dict[str, np.ndarray] = {}
+        self.query_vectors: dict[str, np.ndarray] = {}
 
     # --- 검색 도우미 ------------------------------------------------------
     def query_vector(self, index: str) -> np.ndarray:
@@ -90,19 +91,27 @@ class QueryContext:
         step = self.idx.indexes[index].embedder
         if step is None:
             raise ValueError(f"인덱스 '{index}' 에는 임베딩이 없습니다")
+        if index in self.query_vectors:
+            return self.query_vectors[index]
+        text = self.query.normalized
+        setting = self.cfg.query_embedding
+        if setting is not None:
+            text = f"{setting.prefix}{text}{setting.suffix}"
+            if not setting.use_model_prefix and "query_prefix" in step.params:
+                step = step.model_copy(update={"params": {**step.params, "query_prefix": ""}})
         ek = embed_key(step.op, step.params)
         k = str(sorted(ek.items()))
         if self.handle is not None and "query_embedding" not in (self.handle.after or []):
             self.handle.after = [*(self.handle.after or []), "query_embedding"]
         if k in self._qv:
             return self._qv[k]
-        with self.tracer.stage("query_embedding", input={"text": self.query.normalized, "index": index},
+        with self.tracer.stage("query_embedding", input={"text": text, "index": index},
                                config=step, after=["query_processing"], operator=f"embed.{step.op}") as st:
             def compute() -> np.ndarray:
                 op = operators.get("embed", step.op)
-                return op.fn(op.parse(step.params), self).embed_query(self.query.normalized)
+                return op.fn(op.parse(step.params), self).embed_query(text)
 
-            qv, hit = cached_stage(st, self.cfg, "query_embedding", ("query", self.query.normalized, ek), compute)
+            qv, hit = cached_stage(st, self.cfg, "query_embedding", ("query", text, ek), compute)
             qv = np.asarray(qv)
             st.summary = {"model": step.params.get("model", step.op), "dim": int(qv.shape[0]),
                           "norm": round(float((qv ** 2).sum() ** 0.5), 4),
@@ -230,6 +239,36 @@ def _labels(stage: RetrievalStage) -> list[str]:
     return [r.op if ops.count(r.op) == 1 else f"{r.op}:{r.params['index']}" for r in stage.retrievers]
 
 
+def run_retriever(ctx: QueryContext, step: Step, name: str, after: list[str],
+                  scope_note: dict | None = None) -> list[SearchResult]:
+    key_input = {"q": ctx.query.normalized, "iv": ctx.idx.index_version, "k": ctx.top_k, "filter": ctx.model_filter,
+                 "scope": sorted(ctx.allowed) if ctx.allowed is not None else None}
+    if step.op == "dense":
+        vector = ctx.query_vectors.get(step.params["index"])
+        if vector is not None:
+            key_input["query_vector"] = vector.tolist()
+        elif ctx.cfg.query_embedding is not None:
+            key_input["query_embedding"] = ctx.cfg.query_embedding.model_dump()
+    return call_op(
+        ctx, "retrieve", step, (ctx.query,), name=name, after=after,
+        input_view={"query": ctx.query.normalized, "top_k": step.params.get("top_k") or ctx.top_k,
+                    "filter": ctx.model_filter, "scope": scope_note, "index": step.params.get("index")},
+        key_input=key_input, encode=_hits_in, decode=_hits_out,
+        output_view=lambda v, note: {**note, "results": _brief(v)},
+        summary=lambda v: {"n": len(v), "top_score": v[0].score if v else None})
+
+
+def run_fusion(ctx: QueryContext, step: Step, lists: dict[str, list[SearchResult]], name: str,
+               after: list[str]) -> list[SearchResult]:
+    return call_op(
+        ctx, "fuse", step, (lists,), name=name, after=after,
+        input_view={k: [h.chunk_id for h in v] for k, v in lists.items()},
+        key_input={"lists": {k: _fingerprint(v) for k, v in lists.items()}, "k": ctx.top_k, "weights": ctx.weights},
+        encode=_hits_in, decode=_hits_out,
+        output_view=lambda v, note: {**note, "results": _brief(v)},
+        summary=lambda v: {"n": len(v), "both": sum(sum(bool(rank) for rank in h.details.get("ranks", {}).values()) > 1 for h in v)})
+
+
 def run_retrieval(ctx: QueryContext) -> tuple[list[SearchResult], dict[str, list[SearchResult]], str]:
     """검색 단계들을 차례로. 반환: (마지막 단계 결과, 단계·검색기별 결과, 마지막 Trace 단계 이름)."""
     cfg, q = ctx.cfg, ctx.query
@@ -255,27 +294,12 @@ def run_retrieval(ctx: QueryContext) -> tuple[list[SearchResult], dict[str, list
         lists: dict[str, list[SearchResult]] = {}
         for r, name, label in zip(stage.retrievers, names, labels):
             ctx.weights[label] = r.params.get("weight", 1.0)
-            key_input = {"q": q.normalized, "iv": ctx.idx.index_version, "k": stage.top_k, "filter": ctx.model_filter,
-                         "scope": sorted(ctx.allowed) if ctx.allowed is not None else None}
-            lists[label] = call_op(
-                ctx, "retrieve", r, (q,), name=name, after=list(after),
-                input_view={"query": q.normalized, "top_k": r.params.get("top_k") or stage.top_k,
-                            "filter": ctx.model_filter, "scope": scope_note, "index": r.params.get("index")},
-                key_input=key_input, encode=_hits_in, decode=_hits_out,
-                output_view=lambda v, note: {**note, "results": _brief(v)},
-                summary=lambda v: {"n": len(v), "top_score": v[0].score if v else None})
+            lists[label] = run_retriever(ctx, r, name, list(after), scope_note)
             extra[f"{prefix}{label}"] = lists[label]
         if stage.fuse is not None:
             fname = prefix + (operators.get("fuse", stage.fuse.op).trace_name or stage.fuse.op)
             ctx.weights = {lab: r.params.get("weight", 1.0) for lab, r in zip(labels, stage.retrievers)}
-            results = call_op(
-                ctx, "fuse", stage.fuse, (lists,), name=fname, after=names,
-                input_view={k: [h.chunk_id for h in v] for k, v in lists.items()},
-                key_input={"lists": {k: _fingerprint(v) for k, v in lists.items()}, "k": stage.top_k,
-                           "weights": ctx.weights},
-                encode=_hits_in, decode=_hits_out,
-                output_view=lambda v, note: {**note, "results": _brief(v)},
-                summary=lambda v: {"n": len(v), "both": sum(1 for h in v if len([x for x in h.details.get("ranks", {}).values() if x]) > 1)})
+            results = run_fusion(ctx, stage.fuse, lists, fname, names)
             last_node[stage.name] = fname
         else:
             results = lists[labels[0]][:stage.top_k]
@@ -336,7 +360,8 @@ def retrieve(question: str, cfg: PipelineConfig, idx: LoadedIndex, tracer: Trace
 
 def run_query(question: str, cfg: PipelineConfig, index_version: str, created_by: str = "unknown",
               experiment_id: str | None = None, question_id: str | None = None, generate: bool = True,
-              gold_pages: list[tuple[str, int]] | None = None, *, openai_api_key: str | None = None) -> dict[str, Any]:
+              gold_pages: list[tuple[str, int]] | None = None, *, openai_api_key: str | None = None,
+              include_context: bool = False) -> dict[str, Any]:
     """질문 1개 실행. 반환 dict는 SQLite 산출물에도 저장된다."""
     run_id = new_id("run")
     tracer = Tracer(stage_type="online", run_id=run_id)
@@ -370,19 +395,19 @@ def run_query(question: str, cfg: PipelineConfig, index_version: str, created_by
                     [c for c in idx.chunks if any((c.source_file, p) in gp for p in c.pdf_pages)], start=1)]
                 out["retrieval"] = [r.model_dump() for r in results]
 
+            records = []
+            if (generate or include_context) and mode != "llm_only":
+                records, excluded = call_op(
+                    ctx, "context", cfg.context, (results,), name="context_assembly", after=[last],
+                    input_view={"n_results": len(results), "results": [r.chunk_id for r in results]}, key_input=None,
+                    # 프롬프트에 쓸 청크 전문과 출처를 Trace에 남긴다.
+                    output_view=lambda v, note: {"included": [c.model_dump() for c in v[0]],
+                                                 "excluded": [e.model_dump() for e in v[1]]},
+                    summary=lambda v: {"included": len(v[0]), "excluded": len(v[1]),
+                                       "tokens": sum(c.token_count for c in v[0])})
+                out["context"] = [c.model_dump() for c in records]
+                out["excluded"] = [e.model_dump() for e in excluded]
             if generate:
-                records, labels, excluded = [], {}, []
-                if mode != "llm_only":
-                    records, excluded = call_op(
-                        ctx, "context", cfg.context, (results,), name="context_assembly", after=[last],
-                        input_view={"n_results": len(results), "results": [r.chunk_id for r in results]}, key_input=None,
-                        # 프롬프트에 실제로 들어간 청크 전문과 출처를 남긴다 (ID만 남기면 Trace에서 내용을 볼 수 없다)
-                        output_view=lambda v, note: {"included": [c.model_dump() for c in v[0]],
-                                                     "excluded": [e.model_dump() for e in v[1]]},
-                        summary=lambda v: {"included": len(v[0]), "excluded": len(v[1]),
-                                           "tokens": sum(c.token_count for c in v[0])})
-                    out["context"] = [c.model_dump() for c in records]
-                    out["excluded"] = [e.model_dump() for e in excluded]
                 messages, labels = call_op(
                     ctx, "prompt", cfg.prompt, (question, records), name="prompt_construction",
                     after=["context_assembly" if mode != "llm_only" else "query_processing"],

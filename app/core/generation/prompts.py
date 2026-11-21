@@ -27,6 +27,7 @@ LLM_ONLY_SYSTEM = (
     "당신은 Brother 프린터·복합기 기술지원 상담원입니다. 한국어로 답하십시오. "
     f"확실하지 않으면 추측하지 말고 첫 줄에 {INSUFFICIENT_MARKER} 라고 쓰십시오."
 )
+RAG_USER_TEMPLATE = "[근거]\n{context}\n\n{models}[질문]\n{question}"
 
 
 def format_context(ctx: list[ContextRecord]) -> tuple[str, dict[str, str]]:
@@ -48,5 +49,5 @@ def build_messages(question: str, ctx: list[ContextRecord] | None, prompt_versio
         raise ValueError(f"unknown prompt version {prompt_version}; available: {list(SYSTEM_PROMPTS)}")
     ctx_text, labels = format_context(ctx or [])
     model_line = f"질문 대상 모델: {', '.join(target_models)}\n" if target_models else ""
-    user = f"[근거]\n{ctx_text or '(검색된 근거 없음)'}\n\n{model_line}[질문]\n{question}"
+    user = RAG_USER_TEMPLATE.format(context=ctx_text or "(검색된 근거 없음)", models=model_line, question=question)
     return [{"role": "system", "content": SYSTEM_PROMPTS[prompt_version]}, {"role": "user", "content": user}], labels

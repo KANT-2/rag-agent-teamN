@@ -1,7 +1,5 @@
 """Stage 8~10 — RAG Playground: 질문 → 전체 파이프라인 → 답변 + 인용 검증."""
-from common import config_editor, index_picker, page_setup, results_df, session_openai_key  # noqa: I001
-
-import os
+from common import config_editor, index_picker, page_setup, results_df, session_model_catalog, session_openai_key  # noqa: I001
 
 import pandas as pd
 import streamlit as st
@@ -27,10 +25,12 @@ with st.sidebar:
                             format_func=lambda v: v or "YAML 설정 사용")
     model = ""
     if provider == "openai":
-        models = [m for m in [os.getenv("OPENAI_MODEL"), os.getenv("OPENAI_MODEL_B")] if m]
-        model = st.selectbox("모델 (env OPENAI_MODEL / _B)", models + ["직접 입력"]) if models else "직접 입력"
-        if model == "직접 입력":
+        catalog = session_model_catalog()
+        model = st.selectbox("OpenAI 모델", [*catalog["options"], None], format_func=lambda value: value or "직접 입력")
+        if model is None:
             model = st.text_input("모델명", "")
+        if catalog["status"] != "ok":
+            st.caption("OpenAI 목록을 불러올 수 없습니다. 키를 확인하거나 모델명을 직접 입력하세요.")
     mode = st.radio("모드", [None, "rag", "llm_only", "gold_context"], format_func=lambda v: v or "YAML 설정 사용",
                     help="gold_context 는 정답 페이지 입력 필요")
     method = st.selectbox("검색 방식", [None, "dense", "bm25", "hybrid"], format_func=lambda v: v or "YAML 설정 사용")

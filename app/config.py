@@ -248,6 +248,13 @@ class RetrievalStage(BaseModel):
     use_model_filter: bool = True
 
 
+class QueryEmbeddingConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    use_model_prefix: bool = Field(True, title="모델 기본 접두어 사용", description="E5 등 모델의 질문 접두어를 사용합니다.")
+    prefix: str = Field("", max_length=1000, title="추가 접두어")
+    suffix: str = Field("", max_length=1000, title="접미어")
+
+
 # 고정 골격: 칸 이름 → (연산자 칸, 하나/목록). 순서가 곧 파이프라인 단계 순서다.
 SKELETON: list[tuple[str, str, str]] = [
     ("parse", "parse", "one"), ("chunking", "chunk", "levels"), ("indexes", "represent+embed", "indexes"),
@@ -271,6 +278,7 @@ class PipelineConfig(BaseModel):
     indexes: list[IndexSpec] = Field(default_factory=lambda: [IndexSpec.model_validate(x) for x in _default("indexes")],
                                      min_length=1)
     query: list[Step] = Field(default_factory=lambda: [Step.model_validate(x) for x in _default("query")])
+    query_embedding: QueryEmbeddingConfig | None = Field(None, exclude_if=lambda value: value is None)
     retrieval: list[RetrievalStage] = Field(
         default_factory=lambda: [RetrievalStage.model_validate(x) for x in _default("retrieval")], min_length=1)
     post: list[Step] = []

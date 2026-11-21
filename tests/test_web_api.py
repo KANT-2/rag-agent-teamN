@@ -9,15 +9,15 @@ from app.config import ChunkConfig, EmbedConfig
 from app.pipeline.offline import build_index
 
 
-def test_server_file_editor_is_removed(monkeypatch):
+def test_server_file_editor_is_removed():
     from app.api.main import app
 
-    monkeypatch.setenv("LAB_TOKEN", "test-team-token")
-    client = TestClient(app, headers={"X-Lab-Token": "test-team-token"})
+    client = TestClient(app)
     home = client.get("/")
     assert home.status_code == 200
     assert 'data-view="workspace"' not in home.text
-    assert 'id="build-pipeline"' in home.text and 'id="exp-pipeline"' in home.text
+    assert 'id="build-pipeline"' in home.text and 'id="exp-comparison-panel"' in home.text
+    assert 'id="exp-create-panel"' not in home.text and 'data-save-stage="answer"' in home.text
     assert client.get("/api/workspace/files").status_code == 404
     assert client.get("/api/workspace/file", params={"path": "configs/baseline.yaml"}).status_code == 404
     assert client.put("/api/workspace/file", params={"path": "configs/baseline.yaml"},
@@ -25,20 +25,94 @@ def test_server_file_editor_is_removed(monkeypatch):
     assert client.get("/api/config/default").status_code == 200
 
 
-def test_web_auth(monkeypatch):
-    for name in ("LAB_PASSWORD", "LAB_TOKEN"):
-        monkeypatch.delenv(name, raising=False)
-    assert web.session() == {"authentication_required": False}
+def test_build_job_status_then_query_with_context_without_generation(lab_env, test_cfg):
+    from app.api.main import app
+    from app.workers.worker import main as work
 
-    monkeypatch.setenv("LAB_PASSWORD", "test-team")
-    assert web.session() == {"authentication_required": True}
-    with pytest.raises(HTTPException) as unauthorized:
-        web.browser_access("wrong", None)
-    assert unauthorized.value.status_code == 401
-    web.browser_access("test-team", None)
-    monkeypatch.setenv("LAB_PASSWORD", "팀 비밀번호")
-    encoded = base64.b64encode("팀 비밀번호".encode()).decode()
-    web.browser_access(None, None, encoded)
+    client = TestClient(app)
+    config = test_cfg.model_dump()
+    build = client.post("/api/indexes", json={"config": config})
+    assert build.status_code == 200
+    job_url = f"/api/jobs/{build.json()['job_id']}"
+    assert client.get(job_url).json()["status"] == "queued"
+    assert client.get("/api/jobs/missing").status_code == 404
+    work(once=True)
+    finished = client.get(job_url).json()
+    assert finished["status"] == "done"
+    index = finished["result"]["index_version"]
+
+    query = {"question": "무선 LAN 설정", "index_version": index, "config": config, "generate": False}
+    plain = client.post("/api/query", json=query).json()
+    result = client.post("/api/query", json={**query, "include_context": True}).json()
+    assert plain["retrieval"] == result["retrieval"]
+    assert "context" not in plain and result["context"]
+    assert "generation" not in result and "context_assembly" in result["stage_timings_ms"]
+
+
+def test_saved_stages_create_an_answer_comparison_for_direct_questions(lab_env, test_cfg, monkeypatch):
+    from app.api.main import app
+    from app.core.generation.providers import MockProvider
+    from app.experiments import setup
+    from app.operators import answer_ops
+    from app.storage import db
+    from app.workers.worker import main as work
+
+    monkeypatch.setattr(setup, "baseline", lambda: test_cfg)
+    client = TestClient(app)
+
+    def save(stage, name, config):
+        response = client.post("/api/stage-settings", json={"stage": stage, "name": name, "config": config})
+        assert response.status_code == 200, response.text
+        return response.json()["setting_id"]
+
+    raw = test_cfg.model_dump()
+    answer = {field: raw[field] for field in setup.ANSWER_FIELDS}
+    a = {"parse": save("parse", "기준 파서", raw["parse"]),
+         "embed": save("embed", "공통 해시", raw["indexes"][0]["embedder"]),
+         "retrieval": save("retrieval", "벡터 검색", {"method": "dense", "top_k": 2}),
+         "chunking": save("chunking", "기준 청킹", raw["chunking"]),
+         "answer": save("answer", "공통 답변", answer)}
+    raw["chunking"]["levels"][0]["steps"][-1]["params"].update(size=110, overlap=10)
+    b = {"chunking": save("chunking", "짧은 청킹", raw["chunking"])}
+    assert len(client.get("/api/stage-settings").json()["settings"]) == 6
+    response = client.post("/api/experiments/comparison", json={"a": a, "b": b, "questions": ["TS-05 오류가 나면?", "토너 교체 방법은?"]})
+    assert response.status_code == 200, response.text
+    pair = response.json()
+    assert len(pair["job_ids"]) == 2
+    work(once=True)
+    left, right = [client.get(f"/api/experiments/{exp_id}").json() for exp_id in pair["experiments"]]
+    for result in (left, right):
+        assert result["experiment"]["status"] == "done"
+        assert [row["question_id"] for row in result["results"]] == ["q1", "q2"]
+        assert all(row["answer"] and row["retrieved"] for row in result["results"])
+    assert left["experiment"]["dataset_version"] == right["experiment"]["dataset_version"]
+    assert left["experiment"]["notes"]["comparison"]["peer"] == right["experiment"]["experiment_id"]
+    configs = [client.get(f"/api/experiments/{exp_id}/config").json() for exp_id in pair["experiments"]]
+    assert configs[0]["parse"] == configs[1]["parse"]
+    assert configs[0]["retrieval"] == configs[1]["retrieval"]
+    assert configs[0]["chunking"] != configs[1]["chunking"]
+    assert all(configs[0][field] == configs[1][field] == answer[field] for field in setup.ANSWER_FIELDS)
+
+    token = "isolated-comparison-test-token"
+    keys = []
+
+    def provider(name, *, openai_api_key=None):
+        assert name == "openai"
+        keys.append(openai_api_key)
+        return MockProvider()
+
+    monkeypatch.setattr(answer_ops, "get_provider", provider)
+    openai_setting = save("answer", "OpenAI 답변", {**answer, "generation": {
+        "op": "openai", "params": {"model": "isolated-test-model"}}})
+    response = client.post("/api/experiments/comparison", headers={"X-OpenAI-Api-Key": token},
+                           json={"a": {**a, "answer": openai_setting}, "b": b, "questions": ["SSID를 어디서 확인하나요?"]})
+    assert response.status_code == 200, response.text
+    assert response.json()["browser_key"] and not response.json()["job_ids"]
+    assert keys and all(key == token for key in keys)
+    for exp_id in response.json()["experiments"]:
+        item = client.get(f"/api/experiments/{exp_id}").json()
+        assert item["experiment"]["status"] == "done" and item["results"][0]["answer"]
+    assert not any(token in statement for statement in db.get_conn().iterdump())
 
 
 def test_web_reads_artifacts_and_lab_data(lab_env, test_cfg):
@@ -64,6 +138,9 @@ def test_web_reads_artifacts_and_lab_data(lab_env, test_cfg):
     embedding = web.preview_embeddings(web.EmbeddingPreview(texts=["토너", "드럼"], embed=EmbedConfig(provider="hash")),
                                        None)
     assert len(embedding["similarity"]) == 2
+    ranked = web.preview_embeddings(web.EmbeddingPreview(texts=["토너 교체", "무선 연결"], query="토너 교체",
+                                                           embed=EmbedConfig(provider="hash")), None)
+    assert ranked["query_similarity"][0] > ranked["query_similarity"][1]
 
 
 def test_run_and_trace_lists_filter_by_source_search_and_page(lab_env, test_cfg):
@@ -98,21 +175,20 @@ def test_run_and_trace_lists_filter_by_source_search_and_page(lab_env, test_cfg)
     assert "job_counts" in web.overview()
 
 
-def test_root_routes_use_same_team_auth_as_api(lab_env, monkeypatch):
+def test_root_routes_require_same_google_session_as_api(monkeypatch):
+    from app.api.auth import CALLBACK_PATH, GoogleAuth
     from app.api.main import app
 
-    monkeypatch.setenv("LAB_PASSWORD", "team-pass")
-    monkeypatch.delenv("LAB_TOKEN", raising=False)
+    origin = "https://lab.example.test"
+    settings = GoogleAuth("test-client", "test-secret", "s" * 48, origin + CALLBACK_PATH,
+                          origin, frozenset({"member@example.test"}), frozenset())
+    monkeypatch.setattr(app.state, "google_auth", settings, raising=False)
     client = TestClient(app)
-    # 이전에는 LAB_PASSWORD 만 설정하면 루트 경로가 인증 없이 열려 있었다
     assert client.get("/runs").status_code == 401
     assert client.get("/api/runs").status_code == 401
-    assert client.get("/runs", headers={"X-Lab-Password": "team-pass"}).status_code == 200
-    encoded = base64.b64encode("team-pass".encode()).decode()
-    assert client.get("/runs", headers={"X-Lab-Credential": encoded}).status_code == 200
 
 
-def test_experiment_config_and_llm_models(lab_env, test_cfg, monkeypatch):
+def test_experiment_config(lab_env, test_cfg):
     from app.api import main
     from app.experiments.runner import create_experiment
 
@@ -125,6 +201,41 @@ def test_experiment_config_and_llm_models(lab_env, test_cfg, monkeypatch):
     assert main.experiment_config(exp_id)["chunking"]["levels"][0]["steps"][-1]["params"]["size"] == 200
     with pytest.raises(HTTPException):
         main.experiment_config("exp_missing")
-    monkeypatch.setenv("OPENAI_MODEL", "model-a")
-    monkeypatch.setenv("OPENAI_MODEL_B", "model-b")
-    assert web.llm_models() == {"default": "model-a", "options": ["model-a", "model-b"]}
+
+
+def test_llm_models_use_the_execution_key_and_list_endpoint(lab_env, monkeypatch):
+    import httpx
+    from app.api.main import app
+    from app.config import get_settings
+
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://compat.example.test/v1")
+    monkeypatch.setenv("OPENAI_API_KEY", "server-key-for-test")
+    monkeypatch.setenv("OPENAI_MODEL", "configured-default")
+    get_settings.cache_clear()
+    calls = []
+
+    def models(url, *, headers, timeout):
+        calls.append((url, headers["Authorization"]))
+        response = {"data": [{"id": name} for name in ("gpt-account-test", "text-embedding-account-test",
+                    "gpt-image-test", "gpt-account-test")]}
+        if headers["Authorization"] == "Bearer denied-key-for-test":
+            return httpx.Response(403, request=httpx.Request("GET", url))
+        return httpx.Response(200, json=response, request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(httpx, "get", models)
+    client = TestClient(app)
+    url = "/api/llm/models"
+    result = client.get(url, headers={"X-OpenAI-Api-Key": "browser-key-for-test"})
+    assert result.headers["Cache-Control"] == "no-store"
+    assert result.json() == {"default": "configured-default", "options": ["gpt-account-test"],
+                             "embedding_options": ["text-embedding-account-test"], "status": "ok"}
+    assert client.get(url).json()["status"] == "ok"
+    denied = client.get(url, headers={"X-OpenAI-Api-Key": "denied-key-for-test"})
+    assert denied.json()["status"] == "denied" and denied.json()["options"] == []
+    assert calls == [("https://api.openai.com/v1/models", "Bearer browser-key-for-test"),
+                     ("https://compat.example.test/v1/models", "Bearer server-key-for-test"),
+                     ("https://api.openai.com/v1/models", "Bearer denied-key-for-test")]
+    monkeypatch.setenv("OPENAI_API_KEY", "")
+    get_settings.cache_clear()
+    assert client.get(url).json()["status"] == "key_required"
+    assert len(calls) == 3
