@@ -1,6 +1,6 @@
 import { OFFLINE_PARTS, ONLINE_PARTS, buildPipelineEditor, ensureOperators, loadPresets, opLabel, presetSelect } from "./pipeline.js";
 import { PREF_FIELDS, buildIndexCacheForm, cacheSummaryText, ensureConfigSchema, pdfLink, restorePrefs, watchJob } from "./overview.js";
-import { apiRequest, closeModal, compactLayout, el, ensureIndexes, fmtMs, fmtTime, h, hitRow, indexLabel, llmLabel, makeTag, manyIndexes, mixedMethods, navigate, openModal, openaiApiKey, parseHash, postLabel, qs, renderWaterfall, retrievalLabel, setImage, setStatus, state, statusLabel, timingsToStages, viewEl, whileLoading } from "./browser.js";
+import { apiRequest, closeModal, compactLayout, el, ensureIndexes, fmtMs, fmtTime, h, hasServerOpenAI, hitRow, indexLabel, llmLabel, makeTag, manyIndexes, mixedMethods, navigate, openModal, openaiApiKey, parseHash, postLabel, qs, renderWaterfall, retrievalLabel, setImage, setStatus, state, statusLabel, timingsToStages, viewEl, whileLoading } from "./browser.js";
 import { populateDocSelect, syncEmbeddingModels } from "./data.js";
 import { vectorSourceFacts } from "./artifacts.js";
 
@@ -52,6 +52,7 @@ async function initPlayground(force = false) {
     }
     await bindPlaygroundConfig(queryConfig);
     el("pg-gold-wrap").hidden = el("pg-mode").value !== "gold_context";
+    syncGenerateFields();
     updateIndexNote();
     syncPlaygroundModels();
 
@@ -98,7 +99,7 @@ function populateIndexSelect(selectId, indexes) {
 /* 질의 실행 설정: 단계 편집기(state.pgConfig)가 기준이고, 왼쪽 빠른 조정은 마지막 검색 단계·후처리에 덮어쓴다 */
 
 /** 마지막 검색 단계의 검색기 조합 → 빠른 조정의 '검색 방식' */
-function quickMethod(cfg) {
+export function quickMethod(cfg) {
   const st = cfg?.retrieval?.slice?.(-1)[0];
   if (!st) return "dense";
   const ops = st.retrievers.map((r) => r.op).sort().join("+");
@@ -151,6 +152,16 @@ function updateAdvancedSummary() {
   el("pg-adv-summary").textContent = [`검색 ${retrievalLabel(cfg)}`, `후처리 ${postLabel(cfg)}`,
     `문맥 ${opLabel("context", cfg.context.op)}`, `프롬프트 ${cfg.prompt.params?.version || cfg.prompt.op}`,
     ...(state.pgConfigNotes || [])].join(" · ");
+  const note = el("pg-quick-note");
+  if (note) {
+    const multi = cfg.retrieval.length > 1;
+    const custom = quickMethod(cfg) === "custom";
+    note.textContent = custom
+      ? "단계 편집기 검색 방식을 유지하며, 왼쪽 Top-K·Rerank·필터만 마지막 단계에 적용됩니다."
+      : multi
+        ? `다단계 검색(${cfg.retrieval.length}단계) 중 마지막 단계에 왼쪽 빠른 설정이 덮어쓰기됩니다.`
+        : "왼쪽 빠른 설정(방식·Top-K·Rerank·필터)이 검색 단계에 덮어쓰기됩니다.";
+  }
 }
 
 async function openPlaygroundPipeline() {
@@ -183,8 +194,13 @@ function updateIndexNote() {
   note.setAttribute("data-tip", idx?.index_version || "");
 }
 
+function syncGenerateFields() {
+  const fields = el("pg-gen-fields");
+  if (fields) fields.disabled = !el("pg-generate").checked;
+}
+
 function updateOpenAINotes() {
-  const noKey = !openaiApiKey;
+  const noKey = !openaiApiKey && !hasServerOpenAI();
   el("pg-openai-note").hidden = !(noKey && el("pg-provider").value === "openai");
   el("embed-openai-note").hidden = !(noKey && el("embed-provider").value === "openai");
   renderModelCatalogNotes();
@@ -590,6 +606,10 @@ export function handlePgCancelClick() {
 
 export function handlePgModeChange() {
   el("pg-gold-wrap").hidden = el("pg-mode").value !== "gold_context";
+}
+
+export function handlePgGenerateChange() {
+  syncGenerateFields();
 }
 
 export function handlePgFormSubmit(e) {

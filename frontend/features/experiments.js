@@ -2,6 +2,7 @@ import { JOB_KIND_LABELS, apiRequest, changedFieldLines, closeModal, el, ensureI
 import { STAGE_SETTING_LABELS, STAGE_SETTING_ROUTES, stageSettingSummary } from "./data.js";
 import { artifactLink, pdfLink, watchJob } from "./overview.js";
 import { ensureOperators, opLabel } from "./pipeline.js";
+import { quickMethod } from "./playground.js";
 
 /* ============================================================================
  * 5. EXPERIMENTS (GET/POST /api/experiments, /api/datasets, /api/jobs, judgements)
@@ -237,6 +238,7 @@ async function openExperimentDetailNow(expId) {
     el("exp-detail-title").textContent = exp.name;
     el("exp-detail-meta").textContent = fmtTime(exp.created_at);
     el("exp-detail-title").setAttribute("data-tip", exp.experiment_id);
+    el("exp-clone-btn").hidden = false;
     el("exp-summary-grid").hidden = false;
     renderExperimentSummary(exp, cmp);
 
@@ -362,19 +364,35 @@ function renderExpResults(expId) {
 function makeJudgeBtn(expId, result, correct, label, activeCls) {
   const current = result.answer_correct ?? null;
   const active = current === correct;
-  const btn = h("button", { type: "button", class: `judge-btn ${active ? activeCls : ""}`.trim(), "aria-pressed": String(active), text: label });
+  const btn = h("button", { type: "button", class: `judge-btn ${active ? activeCls : ""}`.trim(), "aria-pressed": String(active), text: label, "data-val": String(correct) });
   btn.addEventListener("click", async () => {
-    btn.disabled = true;
+    const group = btn.parentElement;
+    const buttons = [...group.querySelectorAll(".judge-btn")];
+    for (const b of buttons) b.disabled = true;
     try {
       await apiRequest(`/experiments/${encodeURIComponent(expId)}/judgements`, {
         method: "POST",
         body: { run_id: result.run_id, correct },
       });
-      await openExperimentDetailNow(expId);
+      result.answer_correct = correct;
+      const clsMap = { true: "active-ok", false: "active-bad", null: "active-none" };
+      for (const b of buttons) {
+        const isNow = b.dataset.val === String(correct);
+        b.setAttribute("aria-pressed", String(isNow));
+        b.classList.remove("active-ok", "active-bad", "active-none");
+        if (isNow) b.classList.add(clsMap[b.dataset.val]);
+      }
+      // 표를 다시 그리지 않고 요약 지표만 조용히 갱신해 스크롤·포커스를 유지한다
+      const cmpId = el("exp-compare-select").value;
+      const [fresh, cmpFresh] = await Promise.all([
+        apiRequest(`/experiments/${encodeURIComponent(expId)}`),
+        cmpId && cmpId !== expId ? apiRequest(`/experiments/${encodeURIComponent(cmpId)}`) : Promise.resolve(null),
+      ]);
+      if (expId === state.selectedExpId) renderExperimentSummary(fresh.experiment, cmpFresh?.experiment);
     } catch (err) {
       setStatus("exp-detail-status", err.message, "error");
     } finally {
-      btn.disabled = false;
+      for (const b of buttons) b.disabled = false;
     }
   });
   return btn;
@@ -542,7 +560,117 @@ async function submitComparison(event) {
   }, "exp-comparison-status");
 }
 
-export { EXP_PAGE_SIZE, RESULT_PAGE_SIZE, comparisonSettingPicker, jobProgress, jobRow, openExperimentDetail, positionComparisonSettingOptions, prepareComparisonForm, refreshExperiments, renderExpResults, renderExperimentList, submitComparison };
+let datasetConfig = null;
+let datasetConfigRequest = 0;
+
+function datasetQuickSettings() {
+  return {
+    method: el("exp-ds-method").value,
+    top_k: el("exp-ds-topk").valueAsNumber,
+    rerank: el("exp-ds-rerank").checked,
+    model_filter: el("exp-ds-model-filter").checked,
+  };
+}
+
+export async function loadDatasetExperimentConfig() {
+  const parentId = el("exp-ds-parent").value || null;
+  const request = ++datasetConfigRequest;
+  datasetConfig = null;
+  el("exp-ds-submit").disabled = true;
+  setStatus("exp-dataset-status", "실험 설정을 불러오는 중입니다.");
+  try {
+    const config = await apiRequest(parentId ? `/experiments/${encodeURIComponent(parentId)}/config` : "/config/default");
+    if (request !== datasetConfigRequest || !el("exp-dataset-panel").open) return;
+    const stage = config.retrieval.at(-1);
+    const rerank = config.post.find((step) => step.op === "rerank");
+    el("exp-ds-method").value = quickMethod(config);
+    el("exp-ds-topk").value = rerank?.params?.top_k ?? stage.top_k;
+    el("exp-ds-rerank").checked = Boolean(rerank);
+    el("exp-ds-model-filter").checked = stage.use_model_filter !== false;
+    datasetConfig = { parentId, config, initial: datasetQuickSettings() };
+    el("exp-ds-submit").disabled = !el("exp-ds-dataset").value;
+    setStatus("exp-dataset-status");
+  } catch (err) {
+    if (request === datasetConfigRequest) setStatus("exp-dataset-status", err.message, "error");
+  }
+}
+
+async function openDatasetExperimentDialog(cloneExpId = null) {
+  ++datasetConfigRequest;
+  datasetConfig = null;
+  setStatus("exp-dataset-status");
+  openModal("exp-dataset-panel", "exp-ds-name");
+  el("exp-ds-submit").disabled = true;
+  try {
+    const datasets = await apiRequest("/datasets");
+    const dsSel = el("exp-ds-dataset");
+    dsSel.replaceChildren(...(datasets.length
+      ? datasets.map((d) => h("option", { value: d, text: d }))
+      : [h("option", { value: "", text: "데이터셋 없음" })]));
+    const parentSel = el("exp-ds-parent");
+    parentSel.replaceChildren(
+      h("option", { value: "", text: "기본 설정 (baseline)" }),
+      ...(state.experiments || []).map((e) => h("option", { value: e.experiment_id, text: `${e.name} (${e.dataset_name} · ${fmtTime(e.created_at)})` })),
+    );
+    const base = cloneExpId ? state.experiments.find((e) => e.experiment_id === cloneExpId) : null;
+    el("exp-dataset-title").textContent = base ? `실험 복제 · ${base.name}` : "새 데이터셋 실험";
+    el("exp-ds-name").value = base ? `${base.name}-copy` : "";
+    if (base && datasets.includes(base.dataset_name)) dsSel.value = base.dataset_name;
+    parentSel.value = base ? base.experiment_id : "";
+    el("exp-ds-owner").value = base?.owner || el("pg-user")?.value?.trim() || "web";
+    el("exp-ds-purpose").value = base?.purpose || "";
+    el("exp-ds-hypothesis").value = base?.hypothesis || "";
+    el("exp-ds-repeats").value = base?.notes?.repeats ?? 1;
+    el("exp-ds-generate").checked = Boolean(base?.notes?.generate);
+    await loadDatasetExperimentConfig();
+  } catch (err) {
+    setStatus("exp-dataset-status", err.message, "error");
+  }
+}
+
+async function submitDatasetExperiment(event) {
+  event.preventDefault();
+  const name = el("exp-ds-name").value.trim();
+  const dataset = el("exp-ds-dataset").value;
+  const owner = el("exp-ds-owner").value.trim() || "web";
+  if (!name || !dataset) {
+    setStatus("exp-dataset-status", "실험 이름과 데이터셋을 입력하세요.", "error");
+    return;
+  }
+  const parentId = el("exp-ds-parent").value || null;
+  if (!datasetConfig || datasetConfig.parentId !== parentId) return;
+  const { config, initial } = datasetConfig;
+  const quick = Object.fromEntries(Object.entries(datasetQuickSettings())
+    .filter(([key, value]) => value !== initial[key] && !(key === "method" && value === "custom")));
+  await withBusyButton(el("exp-ds-submit"), async () => {
+    const res = await apiRequest("/experiments", {
+      method: "POST",
+      body: {
+        name, owner, dataset, config, quick,
+        purpose: el("exp-ds-purpose").value.trim(),
+        hypothesis: el("exp-ds-hypothesis").value.trim(),
+        parent_experiment_id: parentId,
+        repeats: Number(el("exp-ds-repeats").value) || 1,
+        generate: el("exp-ds-generate").checked,
+        enqueue: true,
+      },
+    });
+    if (res.job_id) watchJob(res.job_id);
+    closeModal("exp-dataset-panel");
+    navigate("experiments", { exp: res.experiment_id });
+    await refreshExperiments();
+  }, "exp-dataset-status");
+}
+
+export { EXP_PAGE_SIZE, RESULT_PAGE_SIZE, comparisonSettingPicker, jobProgress, jobRow, openExperimentDetail, positionComparisonSettingOptions, prepareComparisonForm, refreshExperiments, renderExpResults, renderExperimentList, submitComparison, submitDatasetExperiment };
+
+export function handleExpToggleDatasetClick() {
+  return openDatasetExperimentDialog(null);
+}
+
+export function handleExpCloneClick() {
+  return openDatasetExperimentDialog(state.selectedExpId);
+}
 
 export function handleExpRefreshClick() {
   return whileLoading(viewEl("experiments"), refreshExperiments);

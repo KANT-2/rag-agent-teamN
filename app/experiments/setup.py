@@ -28,7 +28,7 @@ class StageSetting(BaseModel):
 
 class SearchSetting(BaseModel):
     method: Literal["dense", "bm25", "hybrid"]
-    top_k: int = Field(10, ge=1, le=50)
+    top_k: int = Field(10, ge=1, le=500)
     model_filter: bool = True
     rerank: bool = False
 

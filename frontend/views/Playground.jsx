@@ -1,4 +1,4 @@
-import { addGoldPage, handlePgCancelClick, handlePgFormSubmit, handlePgGoldPageKeydown, handlePgIndexChange, handlePgModeChange, handlePgModelFocus, handlePgOpenTraceBtnClick, handlePgRefreshMetaClick, openBuildDialog, openPlaygroundPipeline, syncPlaygroundModels } from "../features/playground.js";
+import { addGoldPage, handlePgCancelClick, handlePgFormSubmit, handlePgGenerateChange, handlePgGoldPageKeydown, handlePgIndexChange, handlePgModeChange, handlePgModelFocus, handlePgOpenTraceBtnClick, handlePgRefreshMetaClick, openBuildDialog, openPlaygroundPipeline, syncPlaygroundModels } from "../features/playground.js";
 import { openKeySettings } from "../features/browser.js";
 import { openStageSetting } from "../features/data.js";
 import { saveFormPreference } from "../features/overview.js";
@@ -43,10 +43,10 @@ export function Playground({ hidden }) {
             </label>
             <div className="pair">
               <label>Top-K
-                <input id="pg-topk" type="number" min="1" max="50" defaultValue="10" />
+                <input id="pg-topk" type="number" min="1" max="500" defaultValue="10" />
               </label>
               <label>문맥 Top-K
-                <input id="pg-ctx-topk" type="number" min="1" max="20" defaultValue="5" />
+                <input id="pg-ctx-topk" type="number" min="1" max="50" defaultValue="5" />
               </label>
             </div>
             <label className="checkbox-label"><input id="pg-model-filter" type="checkbox" defaultChecked /> 모델명 필터</label>
@@ -55,42 +55,45 @@ export function Playground({ hidden }) {
 
             <hr className="rule" />
 
-            <label className="checkbox-label"><input id="pg-generate" type="checkbox" defaultChecked /> 답변 생성</label>
-            <label>생성 모드
-              <select id="pg-mode" onChange={handlePgModeChange}>
-                <option value="rag">검색한 문맥으로 답변 (rag)</option>
-                <option value="llm_only">검색 없이 답변 (llm_only)</option>
-                <option value="gold_context">지정한 쪽으로 답변 (gold_context)</option>
-              </select>
-            </label>
-            <div id="pg-gold-wrap" className="gold-picker" hidden>
-              <span className="field-label">답변에 쓸 쪽</span>
-              <div className="gold-add">
-                <label htmlFor="pg-gold-doc" className="sr-only">문서</label>
-                <select id="pg-gold-doc"></select>
-                <label htmlFor="pg-gold-page" className="sr-only">PDF 쪽</label>
-                <input id="pg-gold-page" onKeyDown={handlePgGoldPageKeydown} type="number" min="1" placeholder="쪽" />
-                <button id="pg-gold-add" onClick={addGoldPage} type="button" className="btn btn-sm">추가</button>
+            <label className="checkbox-label"><input id="pg-generate" onChange={handlePgGenerateChange} type="checkbox" defaultChecked /> 답변 생성</label>
+            <fieldset id="pg-gen-fields" className="pg-gen-fields">
+              <label>생성 모드
+                <select id="pg-mode" onChange={handlePgModeChange}>
+                  <option value="rag">검색한 문맥으로 답변 (rag)</option>
+                  <option value="llm_only">검색 없이 답변 (llm_only)</option>
+                  <option value="gold_context">지정한 쪽으로 답변 (gold_context)</option>
+                </select>
+              </label>
+              <div id="pg-gold-wrap" className="gold-picker" hidden>
+                <span className="field-label">답변에 쓸 쪽</span>
+                <div className="gold-add">
+                  <label htmlFor="pg-gold-doc" className="sr-only">문서</label>
+                  <select id="pg-gold-doc"></select>
+                  <label htmlFor="pg-gold-page" className="sr-only">PDF 쪽</label>
+                  <input id="pg-gold-page" onKeyDown={handlePgGoldPageKeydown} type="number" min="1" placeholder="쪽" />
+                  <button id="pg-gold-add" onClick={addGoldPage} type="button" className="btn btn-sm">추가</button>
+                </div>
+                <ul id="pg-gold-list" className="gold-list" aria-label="추가한 쪽"></ul>
               </div>
-              <ul id="pg-gold-list" className="gold-list" aria-label="추가한 쪽"></ul>
-            </div>
-            <label>LLM
-              <select id="pg-provider" onChange={syncPlaygroundModels}>
-                <option value="mock">Mock</option>
-                <option value="openai">OpenAI</option>
-              </select>
-            </label>
-            <p id="pg-openai-note" className="field-note warn" hidden>이 탭에 OpenAI 키가 없습니다. 서버에 키가 없으면 실행이 실패합니다. <button type="button" className="link-btn" data-open-access onClick={openKeySettings}>키 입력</button></p>
-            <label>모델명
-              <input id="pg-model" onFocus={handlePgModelFocus} type="text" placeholder="서버 기본값" autoComplete="off" />
-            </label>
-            <p id="pg-model-note" className="field-note" hidden></p>
-            <button type="button" className="btn btn-sm" data-save-stage="answer" onClick={() => openStageSetting("answer")}>답변 설정 저장</button>
+              <label>LLM
+                <select id="pg-provider" onChange={syncPlaygroundModels}>
+                  <option value="mock">Mock</option>
+                  <option value="openai">OpenAI</option>
+                </select>
+              </label>
+              <p id="pg-openai-note" className="field-note warn" hidden>이 탭에 OpenAI 키가 없습니다. 서버에 키가 없으면 실행이 실패합니다. <button type="button" className="link-btn" data-open-access onClick={openKeySettings}>키 입력</button></p>
+              <label>모델명
+                <input id="pg-model" onFocus={handlePgModelFocus} type="text" placeholder="서버 기본값" autoComplete="off" />
+              </label>
+              <p id="pg-model-note" className="field-note" hidden></p>
+              <button type="button" className="btn btn-sm" data-save-stage="answer" onClick={() => openStageSetting("answer")}>답변 설정 저장</button>
+            </fieldset>
             <label>실행자
               <input id="pg-user" type="text" defaultValue="web" />
             </label>
             <div className="adv-pipeline">
               <button id="pg-pipeline-open" onClick={openPlaygroundPipeline} type="button" className="btn btn-sm">검색·생성 단계 편집…</button>
+              <p id="pg-quick-note" className="field-note">왼쪽 빠른 설정(방식·Top-K·Rerank·필터)이 마지막 검색 단계에 덮어쓰기됩니다.</p>
               <p id="pg-adv-summary" className="field-note"></p>
             </div>
           </form>

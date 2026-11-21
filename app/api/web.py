@@ -16,7 +16,7 @@ from pydantic import ValidationError
 from app import operators
 from app.api.auth import current_owner, google_settings, google_user, require_same_origin
 from app.config import (ROOT, ChunkConfig, ChunkingSpec, EmbedConfig, ParseConfig, PipelineConfig, Step,
-                        index_version_id, v1_to_v2)
+                        get_settings, index_version_id, v1_to_v2)
 from app.core.chunking.chunkers import chunk_stats
 from app.core.chunking.levels import build_levels, level_stats
 from app.core.chunking.stream import DocStream, build_stream
@@ -63,7 +63,10 @@ OpenAIKey = Annotated[str | None, Depends(openai_key)]
 def session(request: Request, response: Response) -> dict:
     response.headers["Cache-Control"] = "no-store"
     google = google_settings(request)
-    info = {"authentication_required": google is not None}
+    info = {
+        "authentication_required": google is not None,
+        "server_openai": bool(get_settings().openai_api_key),
+    }
     if google is not None:
         user = google_user(request)
         info.update(google_enabled=True, google_user=user["email"] if user else None)

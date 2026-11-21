@@ -1,4 +1,4 @@
-import { handleExpCompareSelectChange, handleExpFilterSubmit, handleExpMoreClick, handleExpRefreshClick, handleExpResultFilterChange, handleExpResultsMoreClick, handleExpSearchInput, handleExpToggleCreateClick, renderExperimentList, sortExperimentResults } from "../features/experiments.js";
+import { handleExpCloneClick, handleExpCompareSelectChange, handleExpFilterSubmit, handleExpMoreClick, handleExpRefreshClick, handleExpResultFilterChange, handleExpResultsMoreClick, handleExpSearchInput, handleExpToggleCreateClick, handleExpToggleDatasetClick, renderExperimentList, sortExperimentResults } from "../features/experiments.js";
 
 export function Experiments({ hidden }) {
   return (
@@ -8,6 +8,7 @@ export function Experiments({ hidden }) {
         <div className="actions">
           <a href="#rag-work" className="btn">단계별 RAG 작업</a>
           <button id="exp-refresh" onClick={handleExpRefreshClick} type="button" className="btn btn-quiet">새로고침</button>
+          <button id="exp-toggle-dataset" onClick={handleExpToggleDatasetClick} type="button" className="btn">새 데이터셋 실험</button>
           <button id="exp-toggle-create" onClick={handleExpToggleCreateClick} type="button" className="btn btn-primary">새 비교 실험</button>
         </div>
       </header>
@@ -43,9 +44,12 @@ export function Experiments({ hidden }) {
               <h2 id="exp-detail-title" tabIndex="-1">실험을 고르세요</h2>
               <p id="exp-detail-meta" className="small faint"></p>
             </div>
-            <label className="inline-label">비교
-              <select id="exp-compare-select" onChange={handleExpCompareSelectChange}><option value="">없음</option></select>
-            </label>
+            <div className="actions">
+              <button id="exp-clone-btn" onClick={handleExpCloneClick} type="button" className="btn btn-sm" hidden>이 설정으로 복제</button>
+              <label className="inline-label">비교
+                <select id="exp-compare-select" onChange={handleExpCompareSelectChange}><option value="">없음</option></select>
+              </label>
+            </div>
           </div>
           <p id="exp-detail-status" className="status-text" role="status"></p>
           <div id="exp-summary-grid" className="form-stack" hidden>

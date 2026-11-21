@@ -1,7 +1,7 @@
 import { applyPlaygroundPipeline, handlePgAdvResetClick, handlePgCiteOpenPdfClick, handlePgCloseBuildClick, handlePgCloseCiteClick, submitIndexBuild } from "../features/playground.js";
 import { handleArtifactPreviewClose, handleArtifactPreviewDownloadClick, handleArtifactPreviewRowFormSubmit } from "../features/artifacts.js";
-import { handleCloseAccessClick, handleForgetOpenaiClick, handleGoogleLogoutClick, handleOpenaiFormSubmit, handleOpenaiModelRefreshClick } from "../features/browser.js";
-import { positionComparisonSettingOptions, submitComparison } from "../features/experiments.js";
+import { handleCloseAccessClick, handleForgetOpenaiClick, handleGoogleLogoutClick, handleOpenaiFormSubmit, handleOpenaiModelRefreshClick, handleThemeChange } from "../features/browser.js";
+import { loadDatasetExperimentConfig, positionComparisonSettingOptions, submitComparison, submitDatasetExperiment } from "../features/experiments.js";
 import { saveFormPreference } from "../features/overview.js";
 import { saveStageSetting } from "../features/data.js";
 
@@ -54,7 +54,72 @@ export function Dialogs() {
             </div>
             <p id="openai-model-cache-status" className="status-text" role="status"></p>
           </section>
+          <section className="modal-section">
+            <h3>화면 테마</h3>
+            <label className="field">색상 모드
+              <select id="theme-select" onChange={handleThemeChange} defaultValue="system">
+                <option value="system">시스템 설정 따르기</option>
+                <option value="light">라이트</option>
+                <option value="dark">다크</option>
+              </select>
+            </label>
+          </section>
         </div>
+      </Dialog>
+
+      <Dialog id="confirm-dialog" className="modal modal-sm" aria-labelledby="confirm-title">
+        <header className="modal-head">
+          <h2 id="confirm-title">확인</h2>
+          <button type="button" className="btn btn-quiet btn-sm" aria-label="닫기" data-close>×</button>
+        </header>
+        <div className="modal-body">
+          <p id="confirm-message"></p>
+          <footer className="modal-foot">
+            <button id="confirm-cancel" type="button" className="btn btn-quiet" data-close>취소</button>
+            <button id="confirm-ok" type="button" className="btn btn-primary">확인</button>
+          </footer>
+        </div>
+      </Dialog>
+
+      <Dialog id="exp-dataset-panel" className="modal modal-sm" aria-labelledby="exp-dataset-title">
+        <header className="modal-head">
+          <h2 id="exp-dataset-title">새 데이터셋 실험</h2>
+          <button type="button" className="btn btn-quiet btn-sm" aria-label="닫기" data-close>×</button>
+        </header>
+        <form id="exp-dataset-form" onSubmit={submitDatasetExperiment} className="modal-body">
+          <div className="field-grid">
+            <label className="field span-2">실험 이름 <input id="exp-ds-name" type="text" required placeholder="예: hybrid-rerank-v1" /></label>
+            <label className="field">데이터셋 <select id="exp-ds-dataset" required></select></label>
+            <label className="field">담당자 <input id="exp-ds-owner" type="text" defaultValue="web" required /></label>
+            <label className="field span-2">기준 실험 (설정 복제)
+              <select id="exp-ds-parent" onChange={loadDatasetExperimentConfig}>
+                <option value="">기본 설정 (baseline)</option>
+              </select>
+            </label>
+            <label className="field">검색 방식
+              <select id="exp-ds-method">
+                <option value="custom">기준 설정의 검색 방식</option>
+                <option value="dense">벡터 (Dense)</option>
+                <option value="bm25">BM25</option>
+                <option value="hybrid">하이브리드 (RRF)</option>
+              </select>
+            </label>
+            <label className="field">Top-K <input id="exp-ds-topk" type="number" min="1" max="500" defaultValue="10" required /></label>
+            <label className="field">반복 횟수 <input id="exp-ds-repeats" type="number" min="1" max="10" defaultValue="1" required /></label>
+            <div className="field align-end">
+              <label className="checkbox-label"><input id="exp-ds-model-filter" type="checkbox" defaultChecked /> 모델명 필터</label>
+              <label className="checkbox-label"><input id="exp-ds-rerank" type="checkbox" /> Rerank</label>
+              <label className="checkbox-label"><input id="exp-ds-generate" type="checkbox" /> 답변 생성 포함</label>
+            </div>
+            <label className="field span-2">목적 <input id="exp-ds-purpose" type="text" placeholder="선택" /></label>
+            <label className="field span-2">가설 <input id="exp-ds-hypothesis" type="text" placeholder="선택" /></label>
+          </div>
+          <p id="exp-dataset-status" className="status-text" role="status"></p>
+          <footer className="modal-foot">
+            <button type="button" className="btn btn-quiet" data-close>취소</button>
+            <button id="exp-ds-submit" type="submit" className="btn btn-primary">대기열에 추가</button>
+          </footer>
+        </form>
       </Dialog>
 
       <Dialog id="pg-build-panel" className="modal modal-lg" aria-labelledby="pg-build-title">

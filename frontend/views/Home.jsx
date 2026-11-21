@@ -1,4 +1,5 @@
 import { handleCacheClearAllClick, handleHomeRefreshClick, renderHomeExperimentChart } from "../features/overview.js";
+import { openBuildDialog } from "../features/playground.js";
 
 export function Home({ hidden }) {
   return (
@@ -6,6 +7,7 @@ export function Home({ hidden }) {
       <header className="page-head">
         <h1 tabIndex="-1">개요</h1>
         <div className="actions">
+          <button id="home-open-build" onClick={openBuildDialog} type="button" className="btn">인덱스 빌드…</button>
           <button id="home-refresh" onClick={handleHomeRefreshClick} type="button" className="btn">새로고침</button>
         </div>
       </header>
@@ -32,7 +34,7 @@ export function Home({ hidden }) {
             <strong>PDF 처리</strong>
             <span className="pipe-meta" id="home-node-pdf-meta">–</span>
           </a>
-          <a href="#experiments" className="pipe-node" id="home-node-index">
+          <a href="#playground" className="pipe-node" id="home-node-index">
             <span className="pipe-step">2</span>
             <strong>인덱스</strong>
             <span className="pipe-meta" id="home-node-index-meta">–</span>

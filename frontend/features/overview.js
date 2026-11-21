@@ -1,4 +1,4 @@
-import { JOB_KIND_LABELS, apiRequest, columnChart, el, fmtMs, fmtRatio, fmtShort, fmtTime, h, indexLabel, makeRow, manyIndexes, navigate, pairBar, parseHash, qs, setStatus, sizeLabel, state, statusLabel, viewEl, whileLoading } from "./browser.js";
+import { JOB_KIND_LABELS, apiRequest, columnChart, confirmDialog, el, fmtMs, fmtRatio, fmtShort, fmtTime, h, indexLabel, makeRow, manyIndexes, navigate, pairBar, parseHash, qs, setStatus, sizeLabel, state, statusLabel, viewEl, whileLoading } from "./browser.js";
 import { initPlayground, openPlaygroundCitation, openVectorPreview } from "./playground.js";
 import { jobProgress, jobRow, refreshExperiments } from "./experiments.js";
 import { openArtifactPreview } from "./artifacts.js";
@@ -163,7 +163,8 @@ function renderCacheBlock(data) {
 
 async function clearCache(stage, label, entries) {
   const what = stage ? `'${label}' 캐시 ${entries.toLocaleString("ko")}개` : "모든 캐시";
-  if (!confirm(`${what}를 비울까요? 인덱스·실행 기록·산출물은 지우지 않습니다. 다음 실행은 해당 단계를 다시 계산합니다.`)) return;
+  const ok = await confirmDialog("캐시 비우기", `${what}를 비울까요? 인덱스·실행 기록·산출물은 지우지 않습니다. 다음 실행은 해당 단계를 다시 계산합니다.`, "비우기");
+  if (!ok) return;
   try {
     const res = await apiRequest(`/cache${stage ? `?${qs({ stage })}` : ""}`, { method: "DELETE" });
     showToast(`${stage ? label : "전체"} 캐시 ${res.deleted.toLocaleString("ko")}개를 비웠습니다.`);

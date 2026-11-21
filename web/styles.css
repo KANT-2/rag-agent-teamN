@@ -204,7 +204,9 @@ textarea { min-height: 8rem; resize: vertical; font-family: var(--mono); font-si
 
 .status-text { font-size: 12.5px; color: var(--good-text); min-height: 0; }
 .status-text:empty { display: none; }
-.status-text.loading { color: var(--ink-3); }
+.status-text.loading {
+  position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap;
+}
 .status-text.error { color: var(--crit-text); }
 
 /* ---------- 탭 ---------- */
@@ -435,12 +437,15 @@ textarea { min-height: 8rem; resize: vertical; font-family: var(--mono); font-si
 .pg-query { grid-area: query; }
 .pg-settings-panel {
   grid-area: settings; position: sticky; top: 16px; min-width: 0;
+  max-height: calc(100vh - 32px); overflow-y: auto;
   background: var(--page); border: 1px solid var(--rule); border-radius: 6px;
 }
 .pg-settings-panel > summary { display: none; }
 .pg-settings {
   display: grid; gap: 10px; padding: 14px;
 }
+.pg-gen-fields { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; min-width: 0; }
+.pg-gen-fields:disabled { opacity: 0.45; }
 .pg-settings .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .pg-main { grid-area: result; display: grid; gap: 12px; min-width: 0; align-content: start; }
 .answer-section { display: grid; gap: 12px; }
@@ -624,7 +629,7 @@ button.wf-row:hover { background: var(--hover); }
   .cmp-cell .hbar .track, .cmp-cell .wf-row .track { grid-column: 1 / -1; grid-row: 2; }
   .cmp-cell .wf-axis { display: none; }
   .cmp-cell .wf-row .lbl { padding-left: 0 !important; }
-  .list-pane, .pg-settings-panel { position: static; }
+  .list-pane, .pg-settings-panel { position: static; max-height: none; overflow-y: visible; }
   .split .detail-pane, .stage-detail { scroll-margin-top: 4.5rem; }
   .pipeline { grid-template-columns: minmax(0, 1fr); }
   .pipe-group { grid-column: 1 !important; margin-right: 0; }
@@ -682,7 +687,11 @@ button.wf-row:hover { background: var(--hover); }
 .modal-section { display: grid; gap: 6px; }
 .modal-section + .modal-section { padding-top: 14px; border-top: 1px solid var(--rule); }
 .modal .field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.modal-foot {
+  position: sticky; bottom: 0; z-index: 1; background: var(--surface);
+  display: flex; justify-content: flex-end; gap: 8px; padding: 12px 0; border-top: 1px solid var(--rule);
+}
+.modal-body > .modal-foot { margin-bottom: -18px; padding-bottom: 14px; }
 @media (max-width: 560px) {
   .modal .field-grid { grid-template-columns: minmax(0, 1fr); }
   .modal { max-height: calc(100vh - 16px); }
@@ -765,9 +774,11 @@ button.wf-row:hover { background: var(--hover); }
   .toolbar-gap { display: none; }
 }
 
-/* ---------- 로딩: 다 준비될 때까지 내용을 숨기고 스피너 ---------- */
+/* ---------- 로딩: 기존 내용을 유지한 채 반투명 오버레이와 스피너 ---------- */
 .is-loading { position: relative; min-height: 200px; }
-.is-loading > :not(.keep):not(.page-head):not(.tabs) { visibility: hidden; }
+.is-loading > :not(.keep):not(.page-head):not(.tabs) {
+  opacity: 0.45; pointer-events: none; transition: opacity 120ms ease;
+}
 .is-loading::after {
   content: ""; position: absolute; z-index: 5; left: 50%; top: min(50%, 180px);
   width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%;

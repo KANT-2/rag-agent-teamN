@@ -10,29 +10,33 @@ export function Pdf({ hidden }) {
         <button type="button" className="btn" data-lab-history="pdf" onClick={() => openLabHistory("pdf")} aria-haspopup="dialog">이전 실행</button>
       </header>
       <section id="lab-pdf" className="lab-pane">
-        <form id="pdf-form" onSubmit={handlePdfFormSubmit} className="inline-form toolbar keep">
-          <label>문서
-            <select id="pdf-doc-select" onChange={handlePdfDocSelectChange}></select>
-          </label>
-          <label className="narrow">쪽
-            <input id="pdf-page-num" type="number" min="1" defaultValue="1" />
-          </label>
-          <span id="pdf-page-total" className="small faint pdf-total"></span>
-          <button type="submit" className="btn">이동</button>
-          <button id="pdf-run" type="button" onClick={runPdfLab} className="btn btn-primary">이 쪽 파싱</button>
-          <span className="toolbar-gap" aria-hidden="true"></span>
-          <label className="checkbox-label"><input id="pdf-show-text" onChange={handlePdfShowTextChange} type="checkbox" defaultChecked /> 추출 텍스트</label>
-          <label className="checkbox-label"><input id="pdf-strip-bc" onChange={reloadPdfPreview} type="checkbox" defaultChecked /> 머리말 경로 제거</label>
-          <label className="checkbox-label"><input id="pdf-extract-tables" onChange={reloadPdfPreview} type="checkbox" /> 표 추출</label>
-          <label className="checkbox-label"><input id="pdf-extract-images" onChange={reloadPdfPreview} type="checkbox" /> 그림 추출</label>
-          <label className="inline-label small">파서
-            <select id="pdf-parser" onChange={reloadPdfPreview}>
-              <option value="pymupdf">PyMuPDF 블록</option>
-              <option value="pdfplumber">pdfplumber 줄</option>
-              <option value="pymupdf4llm">Markdown (pymupdf4llm)</option>
-            </select>
-          </label>
-          <button type="button" className="btn btn-sm" data-save-stage="parse" onClick={() => openStageSetting("parse")}>파싱 설정 저장</button>
+        <form id="pdf-form" onSubmit={handlePdfFormSubmit} className="form-stack toolbar keep">
+          <div className="inline-form">
+            <label>문서
+              <select id="pdf-doc-select" onChange={handlePdfDocSelectChange}></select>
+            </label>
+            <label className="narrow">쪽
+              <input id="pdf-page-num" type="number" min="1" defaultValue="1" />
+            </label>
+            <span id="pdf-page-total" className="small faint pdf-total"></span>
+            <button type="submit" className="btn">이동</button>
+            <span className="toolbar-gap" aria-hidden="true"></span>
+            <button id="pdf-run" type="button" onClick={runPdfLab} className="btn btn-primary" title="현재 쪽의 파싱 결과를 이전 실행 기록에 저장하고 엽니다">이 쪽 파싱 저장</button>
+            <button type="button" className="btn btn-sm" data-save-stage="parse" onClick={() => openStageSetting("parse")}>파싱 설정 저장</button>
+          </div>
+          <div className="inline-form">
+            <label className="inline-label small">파서
+              <select id="pdf-parser" onChange={reloadPdfPreview}>
+                <option value="pymupdf">PyMuPDF 블록</option>
+                <option value="pdfplumber">pdfplumber 줄</option>
+                <option value="pymupdf4llm">Markdown (pymupdf4llm)</option>
+              </select>
+            </label>
+            <label className="checkbox-label"><input id="pdf-show-text" onChange={handlePdfShowTextChange} type="checkbox" defaultChecked /> 추출 텍스트</label>
+            <label className="checkbox-label"><input id="pdf-strip-bc" onChange={reloadPdfPreview} type="checkbox" defaultChecked /> 머리말 경로 제거</label>
+            <label className="checkbox-label"><input id="pdf-extract-tables" onChange={reloadPdfPreview} type="checkbox" /> 표 추출</label>
+            <label className="checkbox-label"><input id="pdf-extract-images" onChange={reloadPdfPreview} type="checkbox" /> 그림 추출</label>
+          </div>
         </form>
         <p id="pdf-status" className="status-text" role="status"></p>
         <div id="pdf-result" className="pdf-viewer" hidden>

@@ -28,7 +28,7 @@ export function Retrieval({ hidden }) {
               </select>
             </label>
             <label className="narrow">Top-K
-              <input id="ret-topk" type="number" min="1" max="50" defaultValue="10" />
+              <input id="ret-topk" type="number" min="1" max="500" defaultValue="10" />
             </label>
             <label className="checkbox-label"><input id="ret-model-filter" type="checkbox" defaultChecked /> 모델명 필터</label>
             <label className="checkbox-label"><input id="ret-rerank" type="checkbox" /> Rerank</label>

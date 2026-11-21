@@ -48,10 +48,10 @@ function Sidebar({ active }) {
         <a id="job-badge" className="job-badge" href="#home" hidden>
           <span className="job-spinner" aria-hidden="true" /><span id="job-badge-text" />
         </a>
-        <span className="key-state" id="auth-pill" hidden>
+        <span className="key-state" id="auth-pill" aria-label="Google 로그인 상태" data-tip="Google 로그인 상태" hidden>
           <span className="status-dot" id="auth-dot" aria-hidden="true" /><span id="auth-pill-text" />
         </span>
-        <span className="key-state" id="openai-pill">
+        <span className="key-state" id="openai-pill" aria-label="OpenAI 키 없음" data-tip="OpenAI 키 없음">
           <span className="status-dot" id="openai-dot" aria-hidden="true" /><span id="openai-pill-text">OpenAI 키 없음</span>
         </span>
         <button id="access-button" type="button" className="btn btn-quiet btn-sm" onClick={showAccessPanel}>접속 설정</button>

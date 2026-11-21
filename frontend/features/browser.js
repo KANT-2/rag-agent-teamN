@@ -46,7 +46,6 @@ const state = {
 function setStatus(id, message = "", mode = "") {
   const node = el(id);
   if (!node) return;
-  if (mode === "loading") message = ""; // 진행 중에는 글자 대신 스피너(whileLoading)를 보여 준다
   node.textContent = message;
   node.classList.toggle("error", mode === "error");
   node.classList.toggle("loading", mode === "loading");
@@ -686,6 +685,52 @@ function closeModal(id) {
   if (dialog.open) dialog.close();
 }
 
+function confirmDialog(title, message, okLabel = "확인") {
+  const dialog = el("confirm-dialog");
+  el("confirm-title").textContent = title;
+  el("confirm-message").textContent = message;
+  const okBtn = el("confirm-ok");
+  okBtn.textContent = okLabel;
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (accepted) => {
+      if (settled) return;
+      settled = true;
+      okBtn.removeEventListener("click", onOk);
+      dialog.removeEventListener("close", onClose);
+      resolve(accepted);
+    };
+    const onOk = () => {
+      finish(true);
+      dialog.close();
+    };
+    const onClose = () => finish(false);
+    okBtn.addEventListener("click", onOk);
+    dialog.addEventListener("close", onClose);
+    openModal("confirm-dialog", "confirm-cancel");
+  });
+}
+
+const THEME_KEY = "rag-lab-theme";
+function applyTheme(theme) {
+  if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+  else delete document.documentElement.dataset.theme;
+  const sel = el("theme-select");
+  if (sel) sel.value = theme === "light" || theme === "dark" ? theme : "system";
+}
+
+function initTheme() {
+  try {
+    applyTheme(localStorage.getItem(THEME_KEY) || "system");
+  } catch {
+    applyTheme("system");
+  }
+}
+
+function hasServerOpenAI() {
+  return Boolean(sessionState.server_openai);
+}
+
 function showAccessPanel() {
   const focus = sessionState.google_enabled ? (sessionState.google_user ? "google-logout" : "google-login") : "openai-key";
   openModal("access", focus);
@@ -698,17 +743,27 @@ function syncAuthUI() {
   el("google-login").hidden = Boolean(googleUser);
   el("google-logout").hidden = !googleUser;
   if (googleUser) setStatus("google-auth-status", googleUser);
-  el("auth-pill").hidden = !sessionState.authentication_required;
+  const pill = el("auth-pill");
+  pill.hidden = !sessionState.authentication_required;
   const dot = el("auth-dot");
   dot.classList.toggle("ready", Boolean(googleUser));
   dot.classList.toggle("warn", !googleUser);
-  el("auth-pill-text").textContent = googleUser ? "Google 로그인 연결됨" : "Google 로그인 필요";
+  const label = googleUser ? "Google 로그인 연결됨" : "Google 로그인 필요";
+  el("auth-pill-text").textContent = label;
+  pill.setAttribute("aria-label", label);
+  pill.setAttribute("data-tip", label);
 }
 
 function syncOpenAIUI() {
   const hasKey = Boolean(openaiApiKey);
-  el("openai-dot").classList.toggle("ready", hasKey);
-  el("openai-pill-text").textContent = hasKey ? "OpenAI 키 있음" : "OpenAI 키 없음";
+  const hasServer = hasServerOpenAI();
+  const ready = hasKey || hasServer;
+  const label = hasKey ? "OpenAI 키 있음 (이 탭)" : hasServer ? "OpenAI 서버 키 사용" : "OpenAI 키 없음";
+  el("openai-dot").classList.toggle("ready", ready);
+  el("openai-pill-text").textContent = label;
+  const pill = el("openai-pill");
+  pill.setAttribute("aria-label", label);
+  pill.setAttribute("data-tip", label);
   if (el("pg-openai-note")) updateOpenAINotes();
 }
 
@@ -795,6 +850,7 @@ function connectBrowserWidgets() {
 }
 
 async function initializeBrowser() {
+  initTheme();
   syncOpenAIUI();
   connectBrowserWidgets();
   restorePrefs(["pg-b-user"]);
@@ -802,6 +858,7 @@ async function initializeBrowser() {
     sessionState = await apiRequest("/session");
     const sess = sessionState;
     syncAuthUI();
+    syncOpenAIUI();
     const url = new URL(location.href);
     const failure = url.searchParams.get("auth");
     if (sess.google_enabled && failure) {
@@ -822,7 +879,16 @@ async function initializeBrowser() {
   return true;
 }
 
-export { JOB_KIND_LABELS, PAGE_SIZE, TRACE_TYPE_LABELS, apiRequest, changedFieldLines, closeModal, columnChart, compactLayout, el, ensureIndexes, fmtMs, fmtRatio, fmtShort, fmtTime, h, hbar, hitRow, indexLabel, initializeBrowser, llmLabel, loadBrowserRoute, makeKvRow, makeRow, makeTag, manyIndexes, markListSelected, methodLabel, mixedMethods, mountChart, navigate, openModal, openaiApiKey, pairBar, parseHash, postLabel, qs, rankStrip, renderSelectableList, renderWaterfall, retrievalLabel, revealCompactDetail, setImage, setRouteParams, setStatus, shortModel, showAccessPanel, sizeLabel, stageKind, stageLabel, state, statusCls, statusLabel, sv, timingsToStages, whileLoading, withBusyButton };
+export { JOB_KIND_LABELS, PAGE_SIZE, TRACE_TYPE_LABELS, apiRequest, changedFieldLines, closeModal, columnChart, compactLayout, confirmDialog, el, ensureIndexes, fmtMs, fmtRatio, fmtShort, fmtTime, h, hasServerOpenAI, hbar, hitRow, indexLabel, initializeBrowser, llmLabel, loadBrowserRoute, makeKvRow, makeRow, makeTag, manyIndexes, markListSelected, methodLabel, mixedMethods, mountChart, navigate, openModal, openaiApiKey, pairBar, parseHash, postLabel, qs, rankStrip, renderSelectableList, renderWaterfall, retrievalLabel, revealCompactDetail, setImage, setRouteParams, setStatus, shortModel, showAccessPanel, sizeLabel, stageKind, stageLabel, state, statusCls, statusLabel, sv, timingsToStages, whileLoading, withBusyButton };
+
+export function handleThemeChange(e) {
+  const theme = e.target.value;
+  applyTheme(theme);
+  try {
+    if (theme === "system") localStorage.removeItem(THEME_KEY);
+    else localStorage.setItem(THEME_KEY, theme);
+  } catch { /* ignore storage errors */ }
+}
 
 export async function handleGoogleLogoutClick() {
   try {
