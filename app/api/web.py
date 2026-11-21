@@ -14,7 +14,6 @@ import pymupdf
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 
-from app.api import workspace
 from pydantic import ValidationError
 
 from app import operators
@@ -69,15 +68,6 @@ def browser_access(x_lab_password: str | None = Header(None), x_lab_token: str |
         raise HTTPException(401, "팀 비밀번호 또는 API 토큰을 입력하세요.")
 
 
-def _editor_enabled() -> bool:
-    return bool(_team_secrets()) or os.getenv("RAG_PRIVATE_WEB_EDITOR") == "1"
-
-
-def _editor_access() -> None:
-    if not _editor_enabled():
-        raise HTTPException(403, "작업 파일 편집을 사용할 수 없습니다.")
-
-
 def openai_key(x_openai_api_key: str | None = Header(None)) -> str | None:
     if x_openai_api_key and (not x_openai_api_key.isascii() or not x_openai_api_key.isprintable()
                             or any(char.isspace() for char in x_openai_api_key)):
@@ -94,7 +84,7 @@ def session(request: Request = None, response: Response = None) -> dict:
         response.headers["Cache-Control"] = "no-store"
     team_auth = bool(_team_secrets())
     google = google_settings(request)
-    info = {"authentication_required": team_auth or google is not None, "editor_enabled": _editor_enabled()}
+    info = {"authentication_required": team_auth or google is not None}
     if google is not None:
         user = google_user(request)
         info.update(google_enabled=True, google_user=user["email"] if user else None, team_auth_enabled=team_auth)
@@ -352,26 +342,6 @@ def artifact_download(path: str) -> Response:
 @web.post("/artifacts/import")
 def artifact_import() -> dict[str, int]:
     return {"count": import_legacy_artifacts()}
-
-
-class FileUpdate(BaseModel):
-    text: str
-    revision: str
-
-
-@web.get("/workspace/files", dependencies=[Depends(_editor_access)])
-def workspace_files() -> list[str]:
-    return workspace.files()
-
-
-@web.get("/workspace/file", dependencies=[Depends(_editor_access)])
-def workspace_file(path: str) -> dict:
-    return workspace.read_file(path)
-
-
-@web.put("/workspace/file", dependencies=[Depends(_editor_access)])
-def save_workspace_file(path: str, update: FileUpdate) -> dict:
-    return workspace.update_file(path, update.text, update.revision)
 
 
 class Judgement(BaseModel):

@@ -63,11 +63,9 @@ docker compose exec worker python -m scripts.build_index --user admin   # 최초
 
 ## 웹 API
 
-`/`에서 산출물 조회와 작업 파일 편집 화면을 엽니다.
+`/`에서 웹 실험실을 엽니다.
 
-`/docs`에서 산출물, PDF, 검색 Lab, 질문, Trace, 실험, 작업 파일 API를 확인하고 호출할 수 있습니다. 프런트엔드는 `/api` 경로를 사용합니다. `LAB_PASSWORD` 또는 `LAB_TOKEN`이 설정되면 `/api/*`와 스크립트용 루트 경로(`/query`, `/runs` 등) 모두 `X-Lab-Token`, `X-Lab-Password`, `X-Lab-Credential`(UTF-8 Base64) 헤더 중 하나가 필요합니다. [Antigravity 프런트엔드 작업](docs/antigravity-frontend.md)
-
-`/api/workspace`는 기존 `scripts/*.py`, `configs/*.yml`, `configs/*.yaml` 파일의 열기와 저장을 지원합니다. 편집은 팀 비밀번호 또는 API 토큰이 설정된 경우에 활성화됩니다. 외부 접근을 인증하는 비공개 루프백 프록시 환경에서는 `RAG_PRIVATE_WEB_EDITOR=1`로 활성화할 수 있습니다. 저장 전에 구문을 검증하고 파일 버전이 바뀌었으면 409를 반환합니다.
+`/docs`에서 산출물, PDF, 검색 Lab, 질문, Trace, 실험 API를 확인하고 호출할 수 있습니다. 프런트엔드는 `/api` 경로를 사용합니다. `LAB_PASSWORD` 또는 `LAB_TOKEN`이 설정되면 `/api/*`와 스크립트용 루트 경로(`/query`, `/runs` 등) 모두 `X-Lab-Token`, `X-Lab-Password`, `X-Lab-Credential`(UTF-8 Base64) 헤더 중 하나가 필요합니다. [Antigravity 프런트엔드 작업](docs/antigravity-frontend.md)
 
 ### Google 로그인
 

@@ -18,29 +18,25 @@ Brother RAG Research Lab은 Brother 프린터 매뉴얼의 검색과 답변 생�
 
 ## 기존 화면과 API 연결
 
-`web/` 디렉터리의 기본 화면은 산출물 조회와 작업 파일 편집 기능에 연결되어 있습니다. HTML에서는 정적 자산을 `/assets/styles.css`, `/assets/app.js` 경로로 로드합니다. 화면 라우팅에는 해시 경로(`#/...`)를 사용하며, 사용자 입력과 API 응답은 안전하게 텍스트로 렌더링합니다.
+`web/` 디렉터리의 HTML은 정적 자산을 `/assets/styles.css`, `/assets/app.js` 경로로 로드합니다. 화면 라우팅에는 해시 경로(`#/...`)를 사용하며, 사용자 입력과 API 응답은 안전하게 텍스트로 렌더링합니다.
 
-상단 내비게이션에서 산출물 조회와 작업 파일 편집 화면을 바로 열 수 있도록 구성하고, 홈, 문서 및 분석 Lab, RAG Playground, Trace, 실험 비교 화면도 함께 제공합니다. 모든 화면은 반응형 레이아웃과 키보드 접근성을 갖추고 빈 목록, 로딩, 오류, 저장 성공 상태를 명확히 표현해야 합니다. 실제 API를 호출해 데이터를 표시하며, 임의의 더미 실험 결과를 하드코딩하지 않습니다.
+내비게이션에서 홈, 문서 및 분석 Lab, RAG Playground, Trace, 실험 비교 화면을 열 수 있습니다. 원본 산출물과 벡터 행은 Trace와 검색 결과의 링크에서 엽니다. 모든 화면은 반응형 레이아웃과 키보드 접근성을 갖추고 빈 목록, 로딩, 오류, 저장 성공 상태를 명확히 표현해야 합니다. 실제 API를 호출해 데이터를 표시하며, 임의의 더미 실험 결과를 하드코딩하지 않습니다.
 
 ## 인증과 API 키 처리
 
-- **세션 확인 (`GET /api/session`)**: `authentication_required`와 `editor_enabled` 상태를 반환합니다.
+- **세션 확인 (`GET /api/session`)**은 인증 필요 여부를 반환합니다. Google 로그인이 활성화되면 로그인 상태도 반환합니다.
 - **팀 인증**: 팀 비밀번호 또는 API 토큰은 마스킹된 입력창으로 받아 UTF-8 문자열을 Base64로 인코딩한 뒤 `X-Lab-Credential` 헤더로 전송합니다. (스크립트 호출 시에는 `X-Lab-Password` 또는 `X-Lab-Token` 헤더도 사용할 수 있습니다.) 브라우저는 현재 탭이 열려 있는 동안 인증 값을 기억합니다.
 - **OpenAI 키**: 별도의 마스킹된 입력창에서 받아 브라우저 탭 단위로 임시 저장하며, 질의·임베딩·검색 요청을 보낼 때만 `X-OpenAI-Api-Key` 헤더에 담아 전송합니다.
 
 ## 화면별 API 명세
 
-### 홈 / 산출물 / 작업 파일
+### 홈 / 산출물
 - **홈 (`GET /api/overview`)**: 문서·인덱스·실험·실행 수와 작업 목록을 반환합니다.
 - **산출물 목록 (`GET /api/artifacts`)**: `category=runs|experiments|traces|indexes|parsed`, `search`, `limit=50`, `offset=0` 파라미터를 받아 `path`, `format`, `byte_count`, `updated_at` 목록을 반환합니다.
 - **산출물 상세 및 관리**:
   - `GET /api/artifacts/item?path=&row=1`: `path`, `format`, `data`, `rows`, `shape`, `dtype`를 반환합니다. JSONL과 NPY의 행 번호(`row`)는 1부터 시작합니다.
   - `GET /api/artifacts/download?path=`: 원본 산출물 파일을 다운로드합니다.
   - `POST /api/artifacts/import`: 과거 파일 산출물을 SQLite로 가져온 뒤 반환된 `count`로 가져오기 결과를 표시합니다.
-- **작업 파일 편집**:
-  - `GET /api/workspace/files`: 편집 가능한 파일의 상대 경로 목록을 반환합니다.
-  - `GET /api/workspace/file?path=`: `path`, `text`, `revision`을 반환합니다.
-  - `PUT /api/workspace/file?path=`: `text`와 직전 `revision`을 보내 저장합니다. 수정 중 상태 표시, 다시 불러오기, 버전 충돌(`409`), 구문 오류(`422`) 처리를 지원합니다.
 
 ### Playground / Trace / 실험
 - **Playground**: `GET /api/indexes`, `GET /api/config/default`, `POST /api/query`를 사용합니다.

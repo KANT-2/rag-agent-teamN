@@ -2,52 +2,36 @@ import base64
 
 import pytest
 from fastapi import HTTPException
+from fastapi.testclient import TestClient
 
-from app.api import web, workspace
+from app.api import web
 from app.config import ChunkConfig, EmbedConfig
 from app.pipeline.offline import build_index
 
 
-def test_workspace_validates_revision_and_file_type(lab_env, monkeypatch):
-    scripts = lab_env / "scripts"
-    scripts.mkdir()
-    script = scripts / "ask.py"
-    script.write_text("answer = 1\n", encoding="utf-8")
-    (scripts / "env.py").symlink_to(lab_env / "outside.py")
-    configs = lab_env / "configs"
-    configs.mkdir()
-    (configs / "baseline.yaml").write_text("name: baseline\n", encoding="utf-8")
-    monkeypatch.setattr(workspace, "ROOT", lab_env)
-    assert workspace.files() == ["scripts/ask.py", "configs/baseline.yaml"]
+def test_server_file_editor_is_removed(monkeypatch):
+    from app.api.main import app
 
-    original = workspace.read_file("scripts/ask.py")
-    with pytest.raises(HTTPException) as bad_syntax:
-        workspace.update_file(original["path"], "answer =", original["revision"])
-    assert bad_syntax.value.status_code == 422
-    assert script.read_text(encoding="utf-8") == original["text"]
-    updated = workspace.update_file(original["path"], "answer = 2\n", original["revision"])
-    assert updated["revision"] != original["revision"]
-    assert script.read_text(encoding="utf-8") == updated["text"]
-
-    with pytest.raises(HTTPException) as stale:
-        workspace.update_file(original["path"], "answer = 3\n", original["revision"])
-    assert stale.value.status_code == 409
-    for denied in (".env", "app/config.py", "scripts/../configs/baseline.yaml", "scripts/env.py"):
-        with pytest.raises(HTTPException) as missing:
-            workspace.read_file(denied)
-        assert missing.value.status_code == 404
+    monkeypatch.setenv("LAB_TOKEN", "test-team-token")
+    client = TestClient(app, headers={"X-Lab-Token": "test-team-token"})
+    home = client.get("/")
+    assert home.status_code == 200
+    assert 'data-view="workspace"' not in home.text
+    assert 'id="build-pipeline"' in home.text and 'id="exp-pipeline"' in home.text
+    assert client.get("/api/workspace/files").status_code == 404
+    assert client.get("/api/workspace/file", params={"path": "configs/baseline.yaml"}).status_code == 404
+    assert client.put("/api/workspace/file", params={"path": "configs/baseline.yaml"},
+                      json={"text": "name: sample", "revision": ""}).status_code == 404
+    assert client.get("/api/config/default").status_code == 200
 
 
-def test_web_auth_and_editor_gate(monkeypatch):
-    for name in ("LAB_PASSWORD", "LAB_TOKEN", "RAG_PRIVATE_WEB_EDITOR"):
+def test_web_auth(monkeypatch):
+    for name in ("LAB_PASSWORD", "LAB_TOKEN"):
         monkeypatch.delenv(name, raising=False)
-    assert web.session() == {"authentication_required": False, "editor_enabled": False}
-    with pytest.raises(HTTPException) as disabled:
-        web._editor_access()
-    assert disabled.value.status_code == 403
+    assert web.session() == {"authentication_required": False}
 
     monkeypatch.setenv("LAB_PASSWORD", "test-team")
-    assert web.session() == {"authentication_required": True, "editor_enabled": True}
+    assert web.session() == {"authentication_required": True}
     with pytest.raises(HTTPException) as unauthorized:
         web.browser_access("wrong", None)
     assert unauthorized.value.status_code == 401
@@ -115,8 +99,6 @@ def test_run_and_trace_lists_filter_by_source_search_and_page(lab_env, test_cfg)
 
 
 def test_root_routes_use_same_team_auth_as_api(lab_env, monkeypatch):
-    from fastapi.testclient import TestClient
-
     from app.api.main import app
 
     monkeypatch.setenv("LAB_PASSWORD", "team-pass")

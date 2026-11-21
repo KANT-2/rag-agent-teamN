@@ -11,11 +11,12 @@ const el = (id) => document.getElementById(id);
 /** 화면 영역. id를 주소의 #화면이름과 다르게 두어, 브라우저가 Tab 시작점을 본문으로 옮기지 않게 한다 */
 const viewEl = (name) => document.getElementById(`view-${name}`);
 const PAGE_SIZE = 50;
-const VIEWS = ["home", "playground", "lab", "traces", "experiments", "artifacts", "workspace"];
+const VIEWS = ["home", "playground", "lab", "traces", "experiments", "artifacts"];
+const compactLayout = matchMedia("(max-width: 900px)");
 
 let teamCredential = sessionStorage.getItem("rag-team-credential") || "";
 let openaiApiKey = sessionStorage.getItem("rag-openai-api-key") || "";
-let sessionState = { authentication_required: false, editor_enabled: true };
+let sessionState = { authentication_required: false };
 
 const state = {
   goldPages: [],
@@ -31,7 +32,6 @@ const state = {
   selectedStages: [],
   selectedExpId: null,
   artifact: { page: 0, path: null, listReq: 0, detailReq: 0 },
-  workspace: { file: null, saved: "", busy: false },
 };
 
 /* ---------------- Utilities ---------------- */
@@ -754,6 +754,15 @@ function navigate(view, params = null) {
   location.hash = `#${view}${suffix}`;
 }
 
+function revealCompactDetail(headingId) {
+  if (!compactLayout.matches) return;
+  const heading = el(headingId);
+  const detail = heading.closest(".stage-detail, .detail-pane");
+  if (!detail?.getClientRects().length) return;
+  detail.scrollIntoView({ block: "start" });
+  heading.focus({ preventScroll: true });
+}
+
 function renderRoute(event) {
   if (sessionState.google_enabled && !sessionState.google_user && !teamCredential) {
     showAccessPanel();
@@ -790,8 +799,10 @@ function renderRoute(event) {
       state.artifact.page = 0;
       state.artifact.row = Math.max(1, Number(params.get("row")) || 1);
     }
-    load(() => refreshArtifacts(deepPath));
-  } else if (view === "workspace") load(refreshWorkspace);
+    load(() => refreshArtifacts(deepPath)).then(() => {
+      if (deepPath) revealCompactDetail("artifact-title");
+    });
+  }
 }
 
 /* ============================================================================
@@ -1435,6 +1446,7 @@ async function runPlaygroundQuery(event) {
   cfg.generation = { op: el("pg-provider").value, params: { ...(cfg.generation?.params || {}), model: el("pg-model").value.trim() } };
   cfg.cache = { ...(cfg.cache || {}), enabled: el("pg-cache").checked };
 
+  if (compactLayout.matches) el("pg-settings-panel").open = false;
   el("pg-submit").disabled = true;
   setStatus("pg-status", "RAG 파이프라인을 실행하는 중입니다...", "loading");
   // 오래 걸리는 질의: 경과 시간과 취소 버튼
@@ -2226,6 +2238,7 @@ async function refreshTraces(deepTraceId = null) {
       ensureCompareRun("b", params.get("b"));
       await loadRunComparison();
     }
+    if (deepTraceId && tab === "stages") revealCompactDetail("trace-detail-title");
   } catch (err) {
     setStatus("trace-list-status", err.message, "error");
   }
@@ -2261,7 +2274,10 @@ function renderTraceList() {
         t.experiment_id ? "실험" : null, t.total_ms != null ? fmtShort(t.total_ms) : `${t.stages}단계`].filter(Boolean).join(" · "),
     };
   });
-  renderSelectableList("trace-list", items, state.selectedTraceId, openTraceDetail);
+  renderSelectableList("trace-list", items, state.selectedTraceId, async (id) => {
+    await openTraceDetail(id);
+    revealCompactDetail("trace-detail-title");
+  });
   el("trace-list-count").textContent = state.tracesTotal ? `${state.tracesTotal.toLocaleString("ko")}건 중 ${state.traces.length.toLocaleString("ko")}건` : "";
   el("trace-more").hidden = state.traces.length >= (state.tracesTotal || 0);
 }
@@ -2467,11 +2483,11 @@ async function openTraceDetailNow(traceId) {
       err: st.status === "error",
       cache: st.cache_hit === 1,
       tip: `${stageLabel(st.stage_name)} (${st.stage_name})\n${statusLabel(st.status)} · ${fmtMs(st.duration_ms)}${st.cache_hit === 1 ? `\n캐시 적중 · 약 ${fmtShort(st.cache_saved_ms || 0)} 절약` : ""}`,
-    })), { onSelect: (idx) => selectTraceStage(idx), selected: 0, collapseAfter: 12 });
+    })), { onSelect: (idx) => selectTraceStage(idx, true), selected: 0, collapseAfter: 12 });
 
     el("trace-detail").hidden = false; // 그래프가 폭을 잴 수 있도록 먼저 보이게 한다(로딩 중이라 화면엔 아직 안 보임)
     state.selectedStageCode = stages[0].stage_name;
-    renderTraceGraph(el("trace-graph"), stages, { onSelect: (index) => selectTraceStage(index) });
+    renderTraceGraph(el("trace-graph"), stages, { onSelect: (index) => selectTraceStage(index, true) });
     selectTraceStage(0);
     setStatus("trace-detail-status");
   } catch (err) {
@@ -2598,6 +2614,7 @@ function renderTraceGraph(container, stages, { onSelect }) {
 
   mountChart(container, (cw) => {
     const W = Math.max(cw, cols * 96);
+    el("trace-scroll-hint").hidden = W <= cw;
     const slot = (W - 4) / cols;
     const nodeW = Math.min(132, slot - 22);
     const nodeH = 58;
@@ -2679,7 +2696,7 @@ function markTraceGraphSelected(container, code) {
 }
 
 /** 흐름도·시간 막대·입출력 상세가 같은 단계를 가리키게 한다 */
-function selectTraceStage(idx) {
+function selectTraceStage(idx, reveal = false) {
   const stages = state.selectedStages;
   const st = stages[idx];
   if (!st) return;
@@ -2691,6 +2708,7 @@ function selectTraceStage(idx) {
     if (i === idx) row.setAttribute("aria-current", "true"); else row.removeAttribute("aria-current");
   });
   markTraceGraphSelected(el("trace-graph"), st.stage_name);
+  if (reveal) revealCompactDetail("stage-name-title");
 }
 
 function renderStageDetail(st) {
@@ -3066,8 +3084,10 @@ function renderCompareSections(a, b, totalMax, scoreMax) {
   const sections = [["answer", "답변"], ["hits", "검색 상위 5건"], ["timings", "단계별 시간"]];
   el("cmp-sections").replaceChildren(...sections.flatMap(([kind, label]) => [
     h("div", { class: "cmp-label", text: label, "data-tip": kind === "timings" ? "두 실행을 같은 시간 축으로 그립니다" : null }),
-    h("div", { class: "cmp-cell a" }, compareCell("A", a, kind, totalMax, scoreMax)),
-    h("div", { class: "cmp-cell b" }, compareCell("B", b, kind, totalMax, scoreMax)),
+    h("div", { class: "cmp-cell a" }, h("h3", { class: "cmp-side-label", text: "실행 A" }),
+      compareCell("A", a, kind, totalMax, scoreMax)),
+    h("div", { class: "cmp-cell b" }, h("h3", { class: "cmp-side-label", text: "실행 B" }),
+      compareCell("B", b, kind, totalMax, scoreMax)),
   ]));
 }
 
@@ -3148,9 +3168,10 @@ function renderExperimentList({ keepLimit = false } = {}) {
       bar: hit5 == null ? null : { pct: hit5 * 100, text: fmtRatio(hit5), tip: `Hit@5 ${fmtRatio(hit5)}` },
     };
   });
-  renderSelectableList("exp-list", items, state.selectedExpId, (id) => {
+  renderSelectableList("exp-list", items, state.selectedExpId, async (id) => {
     populateExperimentCompare(id, el("exp-compare-select").value);
-    openExperimentDetail(id);
+    await openExperimentDetail(id);
+    revealCompactDetail("exp-detail-title");
   });
   const total = state.experiments.length;
   el("exp-list-count").textContent = (list.length === total ? `${total.toLocaleString("ko")}개` : `${total.toLocaleString("ko")}개 중 ${list.length.toLocaleString("ko")}개`)
@@ -3581,7 +3602,10 @@ async function refreshArtifacts(forceOpenPath = null) {
     } else if (!visible.some((i) => i.path === state.artifact.path)) {
       state.artifact.path = visible[0]?.path ?? null;
     }
-    renderSelectableList("artifact-list", rows, state.artifact.path, openArtifact);
+    renderSelectableList("artifact-list", rows, state.artifact.path, async (path) => {
+      await openArtifact(path);
+      revealCompactDetail("artifact-title");
+    });
     if (state.artifact.path) {
       await openArtifact(state.artifact.path, forceOpenPath ? (state.artifact.row || 1) : 1);
       state.artifact.row = 1;
@@ -3695,109 +3719,18 @@ async function renderArtifactProvenance(item, row) {
 }
 
 /* ============================================================================
- * 7. WORKSPACE EDITOR (Preserves dirty state, reload, 409/422, CRLF, Ctrl+S)
- * ========================================================================== */
-function isDirty() {
-  return Boolean(state.workspace.file && state.workspace.saved !== el("source").value);
-}
-
-function updateEditorUI() {
-  el("save-file").disabled = state.workspace.busy || !isDirty();
-  el("reload-file").disabled = state.workspace.busy;
-  el("source").readOnly = state.workspace.busy;
-  el("editor-state").textContent = isDirty() ? "저장하지 않은 변경 사항" : "저장된 내용과 일치";
-}
-
-async function refreshWorkspace() {
-  if (!sessionState.editor_enabled) {
-    el("workspace-disabled-banner").hidden = false;
-    el("workspace-disabled-banner").textContent = "이 서버에서는 작업 파일 편집이 꺼져 있습니다. 서버에 팀 비밀번호(LAB_PASSWORD)나 API 토큰(LAB_TOKEN)을 설정하거나, 비공개 환경이라면 RAG_PRIVATE_WEB_EDITOR=1로 켤 수 있습니다.";
-    el("workspace-list").replaceChildren();
-    el("editor-form").hidden = true;
-    setStatus("workspace-list-status");
-    setStatus("workspace-status");
-    return;
-  }
-  el("workspace-disabled-banner").hidden = true;
-  setStatus("workspace-list-status", "파일 목록을 불러오는 중입니다.", "loading");
-  try {
-    const paths = await apiRequest("/workspace/files");
-    renderSelectableList("workspace-list", paths.map((p) => ({ key: p, label: p })), state.workspace.file?.path, openWorkspaceFile);
-    setStatus("workspace-list-status", paths.length ? "" : "편집할 파일이 없습니다.");
-    const want = parseHash().params.get("file");
-    if (want && paths.includes(want) && state.workspace.file?.path !== want) await openWorkspaceFile(want);
-    else if (!state.workspace.file && paths.length) await openWorkspaceFile(paths[0]);
-  } catch (err) {
-    setStatus("workspace-list-status", err.message, "error");
-  }
-}
-
-function openWorkspaceFile(path, reload = false) {
-  return whileLoading(el("editor-form").closest(".detail-pane"), () => openWorkspaceFileNow(path, reload));
-}
-
-async function openWorkspaceFileNow(path, reload = false) {
-  if (state.workspace.busy || (!reload && state.workspace.file?.path === path)) return;
-  if (isDirty() && !confirm("저장하지 않은 변경 사항이 있습니다. 파일을 다시 열까요?")) return;
-  state.workspace.busy = true;
-  updateEditorUI();
-  setStatus("workspace-status", "파일을 여는 중입니다.", "loading");
-  try {
-    state.workspace.file = await apiRequest(`/workspace/file?${qs({ path })}`);
-    el("workspace-title").textContent = state.workspace.file.path;
-    setRouteParams({ file: state.workspace.file.path });
-    el("source").value = state.workspace.file.text;
-    state.workspace.saved = el("source").value;
-    el("editor-form").hidden = false;
-    markListSelected("workspace-list", state.workspace.file.path);
-    setStatus("workspace-status");
-  } catch (err) {
-    setStatus("workspace-status", err.message, "error");
-  } finally {
-    state.workspace.busy = false;
-    updateEditorUI();
-  }
-}
-
-async function saveWorkspaceFile(event) {
-  event?.preventDefault();
-  if (state.workspace.busy || !isDirty()) return;
-  state.workspace.busy = true;
-  updateEditorUI();
-  setStatus("workspace-status", "저장하는 중입니다.", "loading");
-  const { path, revision } = state.workspace.file;
-  const value = el("source").value;
-  const crlf = state.workspace.file.text.includes("\r\n") && !state.workspace.file.text.replaceAll("\r\n", "").includes("\n");
-  try {
-    state.workspace.file = await apiRequest(`/workspace/file?${qs({ path })}`, {
-      method: "PUT",
-      body: { revision, text: crlf ? value.replaceAll("\n", "\r\n") : value },
-    });
-    state.workspace.saved = value;
-    setStatus("workspace-status", "저장했습니다.");
-  } catch (err) {
-    const prefix = err.status === 409 ? "[409 충돌] " : (err.status === 422 ? "[422 구문 오류] " : "");
-    setStatus("workspace-status", `${prefix}${err.message}`, "error");
-  } finally {
-    state.workspace.busy = false;
-    updateEditorUI();
-  }
-}
-
-/* ============================================================================
  * EVENT BINDINGS & INIT
  * ========================================================================== */
 function bindEvents() {
   window.addEventListener("hashchange", renderRoute);
-  window.addEventListener("beforeunload", (e) => {
-    if (isDirty()) e.preventDefault();
-  });
-
-  // Keyboard shortcuts
-  document.addEventListener("keydown", (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s" && parseHash().view === "workspace") {
-      saveWorkspaceFile(e);
-    }
+  const syncCompactPanels = () => {
+    el("pg-settings-panel").open = !compactLayout.matches;
+    el("pdf-toc-panel").open = !compactLayout.matches;
+  };
+  syncCompactPanels();
+  compactLayout.addEventListener("change", syncCompactPanels);
+  el("pdf-toc-panel").addEventListener("toggle", (event) => {
+    if (event.currentTarget.open && pdfView.activeToc >= 0) setActivePdfToc(pdfView.activeToc, true);
   });
 
   // Auth & Keys
@@ -4053,11 +3986,6 @@ function bindEvents() {
       btn.disabled = false;
     }
   });
-
-  // Workspace
-  el("source").addEventListener("input", updateEditorUI);
-  el("editor-form").addEventListener("submit", saveWorkspaceFile);
-  el("reload-file").addEventListener("click", () => openWorkspaceFile(state.workspace.file.path, true));
 }
 
 syncOpenAIUI();
