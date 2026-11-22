@@ -15,10 +15,8 @@ from functools import lru_cache
 import numpy as np
 from rank_bm25 import BM25Okapi
 
-from .config import INDEX_DIR
+from .config import INDEX_DIR, RRF_K, SEARCH_K, TARGET_MODELS
 from .tokenize_ko import tokenize
-
-RRF_K = 60
 
 
 @dataclass
@@ -80,7 +78,7 @@ def _short(hits: list[Hit], index: Index, n: int = 20) -> list[list]:
     return [[index.chunks[h.idx]["chunk_id"], round(h.score, 4)] for h in hits[:n]]
 
 
-def retrieve(question: str, qvec: np.ndarray, models: list[str], mode: str = "hybrid", k: int = 20) -> RetrievalResult:
+def retrieve(question: str, qvec: np.ndarray, models: list[str], mode: str = "hybrid", k: int = SEARCH_K) -> RetrievalResult:
     index = get_index()
     groups = [[m] for m in models] if len(models) >= 2 else [models]
     trace: dict = {}
@@ -98,6 +96,23 @@ def retrieve(question: str, qvec: np.ndarray, models: list[str], mode: str = "hy
     trace["bm25"] = _short(kw_lists[0], index)
     trace["hybrid"] = _short(fused, index)
     return RetrievalResult("hybrid", fused, trace)
+
+
+def retrieve_cross(question: str, qvec: np.ndarray, models: list[str], n: int) -> list[Hit]:
+    """EXP-003: 질문 모델과 같은 설명서에서, 질문 모델이 적용 모델에 '없는' 조각 중 관련도 상위 n개.
+
+    "이 기능은 다른 모델 전용이라 질문 모델에는 해당하지 않는다"의 근거를 대기 위해 쓴다.
+    """
+    if n <= 0 or not models:
+        return []
+    index = get_index()
+    docs = {TARGET_MODELS[m] for m in models}
+    wanted = set(models)
+    mask = np.array([c["document_id"] in docs and not (set(c["applicable_models"]) & wanted) for c in index.chunks])
+    if not mask.any():
+        return []
+    fused = rrf([index.vector(qvec, mask, SEARCH_K), index.keyword(tokenize(question), mask, SEARCH_K)])
+    return fused[:n]
 
 
 def chunk(i: int) -> dict:

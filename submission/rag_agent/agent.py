@@ -6,9 +6,12 @@ response.finalize_response 가 Runner 형식으로 다듬는다. meta 는 로그
 
 import time
 
+from . import cache
 from .config import (
     ABSTAIN_ANSWER,
+    CACHE_MODE,
     CONTEXT_K,
+    CROSS_MODEL_K,
     EMBEDDING_MODEL,
     GENERATION_MODEL,
     RERANK_CANDIDATES,
@@ -17,7 +20,7 @@ from .config import (
 from .generator import generate, rerank
 from .llm import embed_query
 from .product_codes import detect_models
-from .retrieval import chunk, retrieve
+from .retrieval import chunk, retrieve, retrieve_cross
 
 OUT_OF_SCOPE_ANSWER = "질문한 모델은 이 설명서의 지원 대상(10개 모델)이 아니어서 확인할 수 없습니다."
 
@@ -46,6 +49,22 @@ def _evidence(c: dict) -> dict:
 
 
 def answer_question(question: str, mode: str | None = None) -> dict:
+    """캐시(EXP-004)를 거쳐 답한다. 적중이면 LLM·임베딩을 부르지 않는다 (토큰 0)."""
+    if CACHE_MODE and question.strip():
+        t0 = time.perf_counter()
+        hit = cache.get(question)
+        if hit is not None:
+            ms = round((time.perf_counter() - t0) * 1000)
+            return {**hit, "usage": _usage([], None), "meta": {"cache": "hit", "timings_ms": {"total": ms}}}
+        result = _answer(question, mode)
+        result["meta"]["cache"] = "miss"
+        if result["meta"].get("stage") is None:  # 정상적으로 생성된 답만 저장
+            cache.put(question, result)
+        return result
+    return _answer(question, mode)
+
+
+def _answer(question: str, mode: str | None = None) -> dict:
     mode = mode or RETRIEVAL_MODE
     t0 = time.perf_counter()
     found = detect_models(question)
@@ -94,10 +113,17 @@ def answer_question(question: str, mode: str | None = None) -> dict:
             "meta": meta,
         }
 
+    # 2-1) EXP-003: 같은 설명서의 다른 모델 전용 조각을 뒤에 덧붙인다
+    if CROSS_MODEL_K > 0 and found.targets:
+        extra = [h.idx for h in retrieve_cross(question, qvec, found.targets, CROSS_MODEL_K)]
+        context_idx = list(context_idx) + [i for i in extra if i not in context_idx]
+        meta["cross_model_chunk_ids"] = [chunk(i)["chunk_id"] for i in extra]
+
     # 3) 답변 생성
     context = [chunk(i) for i in context_idx]
-    out, g_usage = generate(question, found.targets, context)
+    out, g_usage, g_meta = generate(question, found.targets, context)
     gen_calls.append(g_usage)
+    meta.update(g_meta)
     meta["timings_ms"]["generate"] = g_usage["ms"]
     meta["llm_calls"] = gen_calls
     meta["context_chunk_ids"] = [c["chunk_id"] for c in context]

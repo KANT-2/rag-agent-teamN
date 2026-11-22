@@ -1,8 +1,21 @@
 """검색된 조각으로 답변을 만든다 (발제문 STEP 4). 재정렬(C)도 여기서 같은 LLM 으로 한다."""
 
-from .config import ABSTAIN_ANSWER, TARGET_MODELS
+from .config import ABSTAIN_ANSWER, GEN_REASONING_EFFORT, IGNORE_INSTRUCTION, TABLE_ROW_FILTER, TARGET_MODELS
 from .ingest.chunker import DOC_LABELS
 from .llm import chat_json
+from .table_filter import filter_rows
+
+# EXP-002 A2: 논문(Shi et al., 2023)의 완화책 — 관계없는 정보를 무시하라는 지시
+IGNORE_RULE = (
+    "\n9. 근거 안의 괄호 모델 목록에 질문 모델({models})이 없으면, 그 괄호 바로 뒤의 값은 다른 모델의 값입니다. "
+    "그 값은 질문과 관계없는 정보이므로 답에 쓰지 말고 무시하세요."
+)
+# EXP-003: 다른 모델 전용 조각을 함께 보여 줄 때의 규칙
+CROSS_RULE = (
+    "\n10. '질문 모델은 이 적용 모델에 없음' 표시가 붙은 근거는 다른 모델 전용 내용입니다. 그 내용을 질문 모델의 답으로 쓰지 마세요. "
+    "질문한 기능·절차가 그런 근거에만 있으면, 그 기능은 질문 모델에는 해당하지 않는다(설명서상 해당 모델용 안내가 없다)고 답하고 "
+    "그 근거 번호를 evidence 에 넣으세요."
+)
 
 SYSTEM_PROMPT = f"""당신은 Brother 프린터·복합기 기술지원 상담원입니다. 아래 [근거]에 적힌 내용만 사용해 한국어로 답합니다.
 
@@ -41,24 +54,51 @@ def _models_line(models: list[str]) -> str:
     return ", ".join(f"{m} ({DOC_LABELS[TARGET_MODELS[m]]})" for m in models)
 
 
-def format_chunk(n: int, c: dict, max_chars: int | None = None) -> str:
-    text = c["text"] if max_chars is None else c["text"][:max_chars]
+def is_cross(c: dict, models: list[str]) -> bool:
+    """질문 모델이 이 조각의 적용 모델에 하나도 없는가 (EXP-003 으로 덧붙인 조각)."""
+    return bool(models) and not (set(c["applicable_models"]) & set(models))
+
+
+def format_chunk(n: int, c: dict, max_chars: int | None = None, models: list[str] | None = None, text: str | None = None) -> str:
+    text = c["text"] if text is None else text
+    text = text if max_chars is None else text[:max_chars]
     place = c["section"] + (f" > {c['subheading']}" if c.get("subheading") and c["subheading"] != c["title"] else "")
     scope = "" if c["model_restricted"] else " (설명서 공통)"
+    if models and is_cross(c, models):
+        scope += " ← 질문 모델은 이 적용 모델에 없음"
     return (
         f"[근거 {n}] {DOC_LABELS[c['document_id']]} PDF {c['pdf_page']}쪽 | {place}\n"
         f"적용 모델: {', '.join(c['applicable_models'])}{scope}\n{text}"
     )
 
 
-def generate(question: str, models: list[str], chunks: list[dict]) -> tuple[dict, dict]:
-    context = "\n\n".join(format_chunk(i + 1, c) for i, c in enumerate(chunks))
-    user = f"[질문] {question}\n[질문의 대상 모델] {_models_line(models)}\n\n{context}"
+def generate(question: str, models: list[str], chunks: list[dict]) -> tuple[dict, dict, dict]:
+    """(LLM 출력, 사용량, 로그용 정보)."""
+    gen_meta: dict = {}
+    parts = []
+    removed_total = 0
+    for i, c in enumerate(chunks):
+        text = c["text"]
+        if TABLE_ROW_FILTER and not is_cross(c, models):
+            text, removed = filter_rows(text, models)
+            removed_total += removed
+        parts.append(format_chunk(i + 1, c, models=models, text=text))
+    if TABLE_ROW_FILTER:
+        gen_meta["table_rows_removed"] = removed_total
+
+    system = SYSTEM_PROMPT
+    if IGNORE_INSTRUCTION and models:
+        system += IGNORE_RULE.format(models=", ".join(models))
+    if any(is_cross(c, models) for c in chunks):
+        system += CROSS_RULE
+
+    user = f"[질문] {question}\n[질문의 대상 모델] {_models_line(models)}\n\n" + "\n\n".join(parts)
     out, usage = chat_json(
-        [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}],
+        [{"role": "system", "content": system}, {"role": "user", "content": user}],
         ANSWER_SCHEMA,
+        reasoning_effort=GEN_REASONING_EFFORT,
     )
-    return out, usage
+    return out, usage, gen_meta
 
 
 def rerank(question: str, models: list[str], chunks: list[dict], top: int) -> tuple[list[int], dict]:

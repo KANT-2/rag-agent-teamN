@@ -17,10 +17,44 @@ GENERATION_MODEL = os.getenv("OPENAI_MODEL", "gpt-6-luna")
 EMBEDDING_MODEL = os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small")
 LLM_TIMEOUT_SEC = 25.0
 
-# 검색 구성: vector(A) / hybrid(B) / rerank(C). 실험할 때는 .env 나 환경변수로 바꾼다.
-RETRIEVAL_MODE = os.getenv("RETRIEVAL_MODE", "hybrid")
-CONTEXT_K = int(os.getenv("CONTEXT_K", "8"))  # 답변 생성에 넣는 조각 수
-RERANK_CANDIDATES = int(os.getenv("RERANK_CANDIDATES", "20"))  # 재정렬할 후보 수
+# ── 실험으로 바꿔 볼 수 있는 설정 ──────────────────────────────────────────────
+# 바꾸는 법: 환경변수, 또는  python scripts/run_eval.py --set CONTEXT_K=5 --set RETRIEVAL_MODE=rerank
+# 실험 기록(runs/)에는 이 값들이 그대로 남는다. 새 설정을 추가할 때는 여기에 한 줄 넣는다.
+EXPERIMENT_SETTINGS = {
+    "RETRIEVAL_MODE": ("hybrid", "검색 구성: vector(A) / hybrid(B) / rerank(C)"),
+    "SEARCH_K": ("20", "검색기(Vector·BM25)마다 가져오는 후보 수"),
+    "RRF_K": ("60", "RRF 결합 상수 (클수록 순위 차이를 덜 반영)"),
+    "CONTEXT_K": ("8", "답변 생성에 넣는 조각 수"),
+    "RERANK_CANDIDATES": ("20", "재정렬할 후보 수 (RETRIEVAL_MODE=rerank 일 때)"),
+    "GEN_REASONING_EFFORT": ("low", "gpt-6-luna 추론 강도: low / medium / high"),
+    "TABLE_ROW_FILTER": ("off", "on 이면 생성 전에 질문 모델이 없는 표 조건 줄과 그 값 줄을 지움 (EXP-002 A1)"),
+    "IGNORE_INSTRUCTION": ("off", "on 이면 '질문 모델이 아닌 괄호의 값은 무시' 지시를 추가 (EXP-002 A2)"),
+    # 11/23 EXP-003 결과(연습 세트 추정 84~85 → 93.1)로 기본값 0 → 2 (형준 승인)
+    "CROSS_MODEL_K": ("2", "같은 설명서의 다른 모델 전용 조각을 몇 개 덧붙일지 (EXP-003)"),
+    "CACHE_MODE": ("off", "on 이면 같은 질문·같은 설정의 답을 저장해 재사용 (EXP-004, 발제문 필수 최적화)"),
+}
+
+
+def _setting(name: str) -> str:
+    return os.getenv(name, EXPERIMENT_SETTINGS[name][0])
+
+
+def current_settings() -> dict:
+    """지금 적용된 실험 설정 전체 (실험 기록·/health 에 남긴다)."""
+    return {name: _setting(name) for name in EXPERIMENT_SETTINGS}
+
+
+RETRIEVAL_MODE = _setting("RETRIEVAL_MODE")
+SEARCH_K = int(_setting("SEARCH_K"))
+RRF_K = int(_setting("RRF_K"))
+CONTEXT_K = int(_setting("CONTEXT_K"))
+RERANK_CANDIDATES = int(_setting("RERANK_CANDIDATES"))
+GEN_REASONING_EFFORT = _setting("GEN_REASONING_EFFORT")
+TABLE_ROW_FILTER = _setting("TABLE_ROW_FILTER") == "on"
+IGNORE_INSTRUCTION = _setting("IGNORE_INSTRUCTION") == "on"
+CROSS_MODEL_K = int(_setting("CROSS_MODEL_K"))
+CACHE_MODE = _setting("CACHE_MODE") == "on"
+CACHE_DIR = PROJECT_ROOT / "cache"
 
 # 지금 서버가 어떤 단계인지 /health 에 같이 보여 준다 (stub → rag 로 바꿀 예정)
 AGENT_MODE = "rag"

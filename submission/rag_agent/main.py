@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from .agent import answer_question
-from .config import AGENT_MODE, INVOKE_TIME_BUDGET_SEC, LOG_DIR
+from .config import AGENT_MODE, INVOKE_TIME_BUDGET_SEC, LOG_DIR, current_settings
 from .response import finalize_response
 from .retrieval import get_index
 from .tokenize_ko import tokenize
@@ -36,7 +36,7 @@ app = FastAPI(title="Brother RAG Agent", redirect_slashes=False, lifespan=lifesp
 @app.get("/health")
 def health() -> dict:
     # LLM 을 부르지 않고 바로 답한다 (10초 안에 200 + {"status": "ok"})
-    return {"status": "ok", "mode": AGENT_MODE}
+    return {"status": "ok", "mode": AGENT_MODE, "settings": current_settings()}
 
 
 @app.post("/agent/invoke")

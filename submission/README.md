@@ -8,9 +8,10 @@ Brother 프린터·복합기 10개 모델의 기술지원 질문에 공식 설�
 > 루트의 파일은 건드리지 않고, 의존성·가상환경·색인도 이 폴더 안에 따로 둡니다.
 > 아래 명령은 모두 **`submission/` 폴더 안에서** 실행합니다 (`cd submission`).
 
-> **현재 상태 (11/23): 첫 RAG 동작 버전**
+> **현재 상태 (11/23): 첫 공식 제출 버전**
 > PDF → 조각(관련 모델 메타데이터) → 임베딩·BM25 색인 → 검색(A/B/C) → `gpt-6-luna` 답변 생성까지 연결됨.
-> 기본 검색 구성은 Hybrid(B). 공식 평가 모델: 생성 `gpt-6-luna`, 임베딩 `text-embedding-3-small`.
+> 기본 설정: Hybrid(B) + 같은 설명서의 다른 모델 전용 조각 2개 덧붙이기(`CROSS_MODEL_K=2`, [EXP-003](experiments/EXP-003-cross-model-context/card.md)), 캐시 꺼짐.
+> 공식 평가 모델: 생성 `gpt-6-luna`, 임베딩 `text-embedding-3-small`. 설정 목록은 `rag_agent/config.py` 의 `EXPERIMENT_SETTINGS`.
 
 ## 처리 흐름
 
@@ -72,14 +73,19 @@ PDF 2개는 Portal 공지 529의 공식 주소에서 받아 `data/raw/` 에 아�
 
 11/23 기준 조각 1,379개, 임베딩 입력 약 57만 토큰.
 
-## 실험 실행 (서버 없이)
+## 실험 (서버 없이) — 자세한 방법은 [experiments/README.md](experiments/README.md)
+
+팀 방식: **각자 가설 → 논문 → 실험 → 결과 공유 → 개인마다 잘 된 것 1개 + 안 된 것 1개 발표**.
 
 ```powershell
-.\.venv\Scripts\python.exe scripts\run_eval.py --modes vector,hybrid,rerank
-.\.venv\Scripts\python.exe scripts\run_eval.py --questions dev_questions.json --modes hybrid
+.\.venv\Scripts\python.exe scripts\run_eval.py --name baseline                              # 기준선
+.\.venv\Scripts\python.exe scripts\run_eval.py --name rerank --set RETRIEVAL_MODE=rerank    # 설정 한 가지만 바꾸기
+.\.venv\Scripts\python.exe scripts\compare_runs.py runs\<기준>.summary.json runs\<실험>.summary.json --out experiments\EXP-001-rerank\report.md
 ```
 
-결과는 `runs/` 에 질문별 원본(답변, 근거, 검색 후보·점수, 재정렬 전후, 지연, 토큰)으로 남는다 (Git 제외).
+- 공통 연습 질문: `eval/practice_v1.jsonl` (38문항, `scripts/make_practice_set.py` 로 자동 생성, 검토 필요)
+- 결과: `runs/` 에 질문별 원본(답변, 근거, 검색 후보·점수, 재정렬 전후, 지연, 토큰, 채점 이유) + 지표 요약 (Git 제외)
+- 가설 카드 양식: `experiments/TEMPLATE.md`
 
 ## 서버 실행
 
@@ -90,6 +96,11 @@ PDF 2개는 Portal 공지 529의 공식 주소에서 받아 `data/raw/` 에 아�
 ```
 
 제출할 때 (Runner가 접속할 수 있어야 함):
+
+```powershell
+# 교실 Wi-Fi KANT_16F: 주소·방화벽 확인 후 0.0.0.0:8001 로 서버 실행 (설정은 바꾸지 않고 안내만 함)
+powershell -ExecutionPolicy Bypass -File scripts\start_classroom.ps1
+```
 
 - 교실 Wi-Fi `KANT_16F`: `--host 0.0.0.0` 으로 띄우고 Windows 방화벽에서 8001 포트 인바운드를 허용합니다. 제출 주소는 `http://<내 PC IP>:8001`
 - 외부: `ngrok http 8001` 같은 터널을 열고 `https://...` 주소를 제출합니다.
