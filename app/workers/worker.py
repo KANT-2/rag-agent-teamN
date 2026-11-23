@@ -1,7 +1,7 @@
 """SQLite 기반 작업 큐 Worker.
 
-큐는 두 개다.
-  jobs           팀 작업: 인덱스 빌드, 데이터셋 실험 (오래 걸린다)
+큐는 두 스레드에서 처리한다.
+  jobs, data_version_jobs  팀 작업과 문서 데이터 버전 생성 (오래 걸린다)
   rag_work_jobs  단계별 작업의 단계 실행 (app/experiments/workbench.run_job)
 UI/API 는 큐에 넣기만 하고 Worker 가 하나씩 꺼내 실행한다. 큐마다 따로 돌려, 긴 인덱스 빌드가
 단계 실행을 막지 않는다.
@@ -106,12 +106,15 @@ def recover_stale() -> None:
 
 
 def run_next_job() -> bool:
-    """팀 작업 하나를 실행한다. 실행한 작업이 없으면 False."""
+    """팀 작업 또는 데이터 버전 생성 하나를 실행한다."""
     with claim_next() as job:
-        if job is None:
-            return False
-        _run_job(job)
-    return True
+        if job is not None:
+            _run_job(job)
+            return True
+
+    from app.experiments.version_jobs import run_next
+
+    return run_next()
 
 
 def run_next_step() -> bool:

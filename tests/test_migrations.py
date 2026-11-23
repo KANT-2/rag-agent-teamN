@@ -5,7 +5,7 @@ import sqlite3
 import yaml
 
 from app.config import PipelineConfig
-from app.storage import db
+from app.storage import db, migrations
 from app.storage.artifacts import list_artifacts, read_json, write_json
 
 OLD_INDEX_TABLE = """
@@ -53,7 +53,7 @@ def test_v1_configs_are_converted_once_and_v1_indexes_are_retired(lab_env):
     old.close()
 
     conn = db.get_conn()
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == 3
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == migrations.LATEST
     rows = {r["index_version"]: r for r in db.query("SELECT * FROM index_versions", json_cols=("pipeline",))}
     assert "chunk_config" not in rows["idx_v1"]
     assert rows["idx_v1"]["status"] == "retired" and rows["idx_v2"]["status"] == "ready"
@@ -64,3 +64,18 @@ def test_v1_configs_are_converted_once_and_v1_indexes_are_retired(lab_env):
     stage = cfg.retrieval[0]
     assert [r.op for r in stage.retrievers] == ["dense", "bm25"] and stage.fuse.op == "rrf"
     assert [s.op for s in cfg.post] == ["rerank"] and cfg.generation.op == "mock"
+
+
+def test_v3_version_jobs_gain_progress_without_losing_saved_jobs(lab_env):
+    conn = db.get_conn()
+    conn.execute("INSERT INTO data_version_jobs (job_id, owner, stage, request, status, created_at) "
+                 "VALUES ('ver_old', 'local', 'pdf', '{}', 'queued', 't')")
+    conn.execute("ALTER TABLE data_version_jobs DROP COLUMN progress")
+    conn.execute("PRAGMA user_version = 3")
+
+    migrations.migrate(conn)
+
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == migrations.LATEST
+    assert dict(conn.execute("SELECT job_id, status, progress FROM data_version_jobs").fetchone()) == {
+        "job_id": "ver_old", "status": "queued", "progress": None,
+    }

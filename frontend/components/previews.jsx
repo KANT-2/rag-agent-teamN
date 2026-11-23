@@ -90,7 +90,7 @@ export function FigureThumbnails({ images, file, page }) {
 }
 
 /** 검색 결과 한 건의 출처 줄: 벡터 행 · 문자 위치 · 적용 모델(근거) · PDF/벡터 바로가기 */
-export function ProvenanceLine({ hit, indexVersion }) {
+export function ProvenanceLine({ hit, indexVersion, pdfSource }) {
   const page = hit.pdf_page ?? hit.pdf_pages?.[0];
   const models = (hit.applicable_models || hit.models || []).join(", ");
   const bits = [
@@ -105,7 +105,9 @@ export function ProvenanceLine({ hit, indexVersion }) {
         {bits.join(" · ")}
       </span>
       <span className="prov-links">
-        {hit.source_file && page && <PdfLink file={hit.source_file} page={page} passage={hit.text} />}
+        {hit.source_file && page && (pdfSource
+          ? <a className="prov-link" href={href("pdf", { kind: pdfSource.kind, version: pdfSource.record_id, page })}>PDF {page}쪽 보기</a>
+          : <PdfLink file={hit.source_file} page={page} passage={hit.text} />)}
         {indexVersion && hit.vector_row != null && <VectorLink indexVersion={indexVersion} row={hit.vector_row} />}
       </span>
     </div>
@@ -113,16 +115,18 @@ export function ProvenanceLine({ hit, indexVersion }) {
 }
 
 /** 검색 결과 한 줄 (순위·섹션·점수 막대·본문). tags: 행 위에 붙일 표시 (예: '문맥에 선택됨') */
-export function HitRow({ hit, maxScore, showMethod = false, indexVersion = null, tags = [] }) {
+export function HitRow({ hit, maxScore, showMethod = false, indexVersion = null, pdfSource = null, tags = [] }) {
   const score = Number(hit.score);
+  const page = hit.pdf_page ? `p.${hit.pdf_page}` : null;
+  const meta = [hit.source_file, page, showMethod ? methodLabel(hit.retrieval_method) : null].filter(Boolean).join(" · ");
   return (
-    <Row rank={hit.rank} title={hit.section_title || `p.${hit.pdf_page}`} tip={`${hit.section_title || ""}\n${hit.chunk_id}`}
+    <Row rank={hit.rank} title={hit.section_title || page || hit.chunk_id} tip={`${hit.section_title || ""}\n${hit.chunk_id}`}
          aside={<span className="mono small">{score.toFixed(4)}</span>}
-         meta={`${hit.source_file} · p.${hit.pdf_page}${showMethod ? ` · ${methodLabel(hit.retrieval_method)}` : ""}`}
+         meta={meta}
          extra={(
            <>
              {tags.length > 0 && <div className="actions">{tags.map((t) => <Tag key={t} className="tag-ok">{t}</Tag>)}</div>}
-             <ProvenanceLine hit={hit} indexVersion={indexVersion} />
+             <ProvenanceLine hit={hit} indexVersion={indexVersion} pdfSource={pdfSource} />
            </>
          )}
          bar={{ pct: maxScore > 0 ? score / maxScore * 100 : 0,
@@ -132,13 +136,14 @@ export function HitRow({ hit, maxScore, showMethod = false, indexVersion = null,
 }
 
 /** 검색 결과 목록. 검색 방식이 섞여 있을 때만 행마다 방식을 보여 준다. */
-export function HitList({ hits, indexVersion = null, tagsFor = () => [], className = "rows" }) {
+export function HitList({ hits, indexVersion = null, pdfSources = {}, tagsFor = () => [], className = "rows" }) {
   const maxScore = Math.max(0, ...hits.map((h) => Number(h.score) || 0));
   const mixed = new Set(hits.map((h) => h.retrieval_method)).size > 1;
   return (
     <ol className={className}>
       {hits.map((hit) => <HitRow key={`${hit.rank}-${hit.chunk_id}`} hit={hit} maxScore={maxScore} showMethod={mixed}
-                                 indexVersion={indexVersion} tags={tagsFor(hit)} />)}
+                                 indexVersion={indexVersion} tags={tagsFor(hit)}
+                                 pdfSource={Object.hasOwn(pdfSources, hit.source_file) ? pdfSources[hit.source_file] : null} />)}
     </ol>
   );
 }

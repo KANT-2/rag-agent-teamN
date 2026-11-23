@@ -1,6 +1,7 @@
 """파싱 연산자 (slot="parse"). 문서 구조(목차 섹션·쪽 라벨)는 어느 파서든 PyMuPDF 로 같게 읽는다."""
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from app.operators import operator
 class ParseContext:
     """파싱 연산자에 넘기는 실행 정보. pages 가 있으면 그 쪽(0부터)만 읽어도 된다 (미리보기용)."""
     pages: range | None = None
+    progress: Callable[[int, int], None] | None = None
 
 
 class PdfParams(BaseModel):
@@ -37,7 +39,7 @@ def _register(name: str, label: str, description: str) -> None:
     @operator("parse", name, label, PdfParams, description)
     def _parse(path: Path, p: PdfParams, ctx: ParseContext | None = None):
         return parse_pdf(path, name, strip_breadcrumb=p.strip_breadcrumb, extract_tables=p.extract_tables,
-                         pages=ctx.pages if ctx else None)
+                         pages=ctx.pages if ctx else None, progress=ctx.progress if ctx else None)
 
 
 for _name, (_label, _description) in BUILTIN.items():

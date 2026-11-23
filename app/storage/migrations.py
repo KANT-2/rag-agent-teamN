@@ -240,8 +240,12 @@ def _import_files_and_inputs(conn: sqlite3.Connection) -> None:
     _fill_output_inputs(conn)
 
 
+def _add_version_job_progress(conn: sqlite3.Connection) -> None:
+    _add_columns(conn, "data_version_jobs", {"progress": "TEXT"})
+
+
 MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [_record_work_ownership, _upgrade_v1_configs,
-                                                          _import_files_and_inputs]
+                                                          _import_files_and_inputs, _add_version_job_progress]
 LATEST = len(MIGRATIONS)
 
 
