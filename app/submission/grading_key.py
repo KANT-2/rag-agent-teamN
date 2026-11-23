@@ -24,16 +24,11 @@ def grading_openai_key() -> str | None:
         except FileNotFoundError:
             return os.getenv(KEY_ENV) or None
         key = credentials.unseal(sealed)
-        if not valid_key(key):
+        if not credentials.valid_api_key(key):
             raise ValueError
         return key
     except (OSError, RuntimeError, ValueError):
         raise RuntimeError("저장된 채점용 OpenAI API 키를 읽을 수 없습니다.") from None
-
-
-def valid_key(value: object) -> bool:
-    return (isinstance(value, str) and 0 < len(value) <= 512 and value.isascii()
-            and value.isprintable() and not any(character.isspace() for character in value))
 
 
 def grading_key_status() -> bool:
@@ -43,7 +38,7 @@ def grading_key_status() -> bool:
 def set_grading_key(key: str) -> bool:
     from app.submission.selection import active_submission
 
-    if not valid_key(key):
+    if not credentials.valid_api_key(key):
         raise ValueError("채점용 OpenAI API 키를 확인하세요.")
     with db.transaction():
         if active_submission() is not None:

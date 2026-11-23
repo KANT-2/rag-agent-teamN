@@ -5,9 +5,9 @@ const KEY_STORAGE = "rag-openai-api-key";
 
 /** 접속 정보 (GET /session). 로그인이 끊기면 google_user 가 null 이 된다. */
 export const session = createStore({ loaded: false, authentication_required: false, google_enabled: false,
-  google_user: null, server_openai: false });
+  google_user: null, personal_openai: false, server_openai: false });
 
-/** 이 탭에만 두는 개인 OpenAI 키 (서버에 저장하지 않는다). */
+/** 로그인 없는 로컬 실행과 기존 탭에서 옮겨 올 키. */
 function savedOpenAIKey() {
   try {
     sessionStorage.removeItem("rag-team-credential");
@@ -28,6 +28,20 @@ export function setOpenAIKey(value) {
 
 export const useSession = () => useStore(session);
 export const useOpenAIKey = () => useStore(openaiKey);
+
+export function useWorkingOpenAIKey() {
+  const info = useSession();
+  const tabKey = useOpenAIKey();
+  return info.google_enabled ? Boolean(info.google_user && info.personal_openai) : Boolean(tabKey);
+}
+
+export function setPersonalOpenAIConfigured(configured) {
+  session.set((prior) => ({
+    ...prior,
+    personal_openai: configured,
+    openai_key_revision: (prior.openai_key_revision || 0) + 1,
+  }));
+}
 
 export class ApiError extends Error {
   constructor(message, status, detail = null) {
@@ -57,13 +71,19 @@ function errorMessage(payload, status) {
 
 /**
  * api("/runs", { query: { limit: 10 } })
- * options: method, body(JSON), query, signal, sendKey(개인 OpenAI 키를 함께 보냄), as: "json"|"blob"|"none", withTotal
+ * options: method, body(JSON), query, signal, sendKey(작업용 OpenAI 키 사용), as: "json"|"blob"|"none", withTotal
  */
 export async function api(path, { method = "GET", body, query, signal, sendKey = false, as = "json",
   withTotal = false, keepalive = false } = {}) {
   const headers = new Headers();
-  const key = openaiKey.get();
-  if (sendKey && key) headers.set("X-OpenAI-Api-Key", key);
+  if (sendKey) {
+    const info = session.get();
+    if (info.google_enabled) {
+      headers.set("X-Use-Saved-OpenAI-Key", "1");
+    } else if (info.loaded && openaiKey.get()) {
+      headers.set("X-OpenAI-Api-Key", openaiKey.get());
+    }
+  }
   if (body !== undefined) headers.set("Content-Type", "application/json");
   const requestBody = body === undefined ? undefined : JSON.stringify(body);
   const response = await fetch(`/api${path}${qs(query)}`, {
@@ -72,7 +92,9 @@ export async function api(path, { method = "GET", body, query, signal, sendKey =
   });
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));
-    if (response.status === 401 && session.get().google_enabled) session.set((s) => ({ ...s, google_user: null }));
+    if (response.status === 401 && session.get().google_enabled) {
+      session.set((s) => ({ ...s, google_user: null, personal_openai: false }));
+    }
     throw new ApiError(errorMessage(payload, response.status), response.status, payload?.detail ?? null);
   }
   if (as === "none" || response.status === 204) return null;

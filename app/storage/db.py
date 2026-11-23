@@ -47,6 +47,11 @@ CREATE TABLE IF NOT EXISTS submission_runner_auth (
     CHECK ((token_digest IS NULL) = (issued_at IS NULL))
 );
 
+CREATE TABLE IF NOT EXISTS personal_openai_keys (
+    subject TEXT PRIMARY KEY,
+    credential TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS agent_submissions (
     submission_id TEXT PRIMARY KEY,
     work_id TEXT NOT NULL,

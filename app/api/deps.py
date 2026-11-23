@@ -1,6 +1,7 @@
 """API 라우터가 함께 쓰는 의존성·오류 변환."""
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Annotated
@@ -15,12 +16,13 @@ from app.api.auth import (
     bearer_token,
     current_owner,
     google_settings,
+    google_subject,
     google_user,
     require_same_origin,
 )
 from app.errors import Conflict
 from app.pipeline.validation import readable_errors
-from app.storage import api_keys
+from app.storage import api_keys, credentials, personal_openai
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
@@ -54,12 +56,39 @@ def _check_api_key(request: Request, token: str, google) -> None:
     setattr(request.state, API_KEY_OWNER, found["owner"])
 
 
-def openai_key(x_openai_api_key: str | None = Header(None)) -> str | None:
-    """브라우저가 보낸 개인 OpenAI 키 (X-OpenAI-Api-Key). 서버에 저장하지 않는다."""
+def openai_key(request: Request, x_openai_api_key: str | None = Header(None),
+               x_use_saved_openai_key: str | None = Header(None)) -> str | None:
+    """요청에 직접 넣은 키 또는 Google 세션의 작업용 키를 사용한다."""
     if x_openai_api_key and (not x_openai_api_key.isascii() or not x_openai_api_key.isprintable()
                             or any(char.isspace() for char in x_openai_api_key)):
         raise HTTPException(400, "공백 없이 OpenAI API 키를 입력하세요.")
-    return x_openai_api_key
+    if x_openai_api_key or x_use_saved_openai_key != "1" or api_key_user(request):
+        return x_openai_api_key
+    subject = google_subject(request)
+    if subject:
+        try:
+            return personal_openai.read(subject)
+        except RuntimeError as exc:
+            raise HTTPException(422, str(exc)) from None
+    return None
+
+
+async def read_openai_key_body(request: Request, detail: str) -> str:
+    if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
+        raise HTTPException(415, "JSON 형식으로 키를 입력하세요.")
+    raw = bytearray()
+    async for chunk in request.stream():
+        if len(raw) + len(chunk) > 4096:
+            raise HTTPException(413, detail)
+        raw.extend(chunk)
+    try:
+        body = json.loads(raw)
+    except (ValueError, RecursionError):
+        raise HTTPException(422, detail) from None
+    key = body.get("key") if isinstance(body, dict) else None
+    if not credentials.valid_api_key(key):
+        raise HTTPException(422, detail)
+    return key
 
 
 OpenAIKey = Annotated[str | None, Depends(openai_key)]

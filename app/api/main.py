@@ -19,6 +19,7 @@ from app.api.routes import (
     experiments,
     indexes,
     mcp,
+    personal_openai,
     pipeline,
     runs,
     search_versions,
@@ -46,7 +47,7 @@ def create_app(*, serve_web: bool = True) -> FastAPI:
     app.include_router(submission_runner.router)
     # browser_access: Google 로그인 세션 또는 개인 API 키(Authorization: Bearer)가 있어야 한다.
     for module in (pipeline, documents, embedding_versions, search_versions, indexes, runs, experiments, artifacts,
-                   workbench, mcp, api_keys, submission_keys, submissions):
+                   workbench, mcp, api_keys, personal_openai, submission_keys, submissions):
         app.include_router(module.router, prefix="/api", dependencies=[Depends(browser_access)])
     app.add_api_route("/api/health", health)
 

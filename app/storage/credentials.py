@@ -1,4 +1,4 @@
-"""대기 중인 단계 실행에 필요한 개인 API 키를 암호화해 DB 에 잠시 둔다.
+"""서버에서 사용할 개인 API 키를 암호화한다.
 
 암호 키는 SQLite 파일 옆 .work-job-key 에 한 번 만들어 둔다 (같은 DB 를 쓰는 프로세스가 함께 쓴다).
 실행이 끝나거나 취소되면 작업 행의 credential 을 지운다.
@@ -8,11 +8,17 @@ from __future__ import annotations
 import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from typing import TypeGuard
 
 from cryptography.fernet import Fernet, InvalidToken
 
 from app.config import get_settings
 from app.storage import db
+
+
+def valid_api_key(value: object) -> TypeGuard[str]:
+    return (isinstance(value, str) and 0 < len(value) <= 512 and value.isascii()
+            and value.isprintable() and not any(character.isspace() for character in value))
 
 
 def _cipher() -> Fernet:

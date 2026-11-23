@@ -3,8 +3,9 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Request, Response
 
-from app.api.auth import google_settings, google_user
+from app.api.auth import google_settings, google_subject, google_user
 from app.config import get_settings
+from app.storage import personal_openai
 
 router = APIRouter()
 
@@ -16,5 +17,7 @@ def session(request: Request, response: Response) -> dict:
     info = {"authentication_required": google is not None, "server_openai": bool(get_settings().openai_api_key)}
     if google is not None:
         user = google_user(request)
-        info.update(google_enabled=True, google_user=user["email"] if user else None)
+        subject = google_subject(request)
+        info.update(google_enabled=True, google_user=user["email"] if user else None,
+                    personal_openai=bool(subject and personal_openai.configured(subject)))
     return info

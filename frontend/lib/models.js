@@ -1,7 +1,7 @@
 /** OpenAI 모델 목록 (답변 생성·임베딩 모델 고르기). 실행 키가 바뀌면 다시 받는다. */
 import { useEffect } from "react";
 
-import { api, openaiKey } from "./api.js";
+import { api, openaiKey, session } from "./api.js";
 import { fmtTime } from "./format.js";
 import { createStore, useStore } from "./store.js";
 
@@ -24,9 +24,20 @@ export function loadModels({ refresh = false } = {}) {
     });
 }
 
-openaiKey.subscribe(() => {
+function clearModels() {
   controller?.abort();
+  controller = null;
   catalog.set({ data: null, until: 0, loading: false });
+}
+
+openaiKey.subscribe(clearModels);
+let keyScope = null;
+session.subscribe(() => {
+  const info = session.get();
+  const nextScope = JSON.stringify([info.google_user, info.personal_openai, info.server_openai, info.openai_key_revision]);
+  if (nextScope === keyScope) return;
+  keyScope = nextScope;
+  clearModels();
 });
 
 /** 모델 목록. enabled 일 때만 (OpenAI 를 고른 화면에서만) 받는다. */

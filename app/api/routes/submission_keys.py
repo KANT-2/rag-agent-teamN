@@ -1,35 +1,19 @@
 """로그인한 Web 사용자의 채점용 키와 Runner 인증 관리."""
 from __future__ import annotations
 
-import json
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 from starlette.concurrency import run_in_threadpool
 
-from app.api.deps import browser_session_only, http_errors
+from app.api.deps import browser_session_only, http_errors, read_openai_key_body
 from app.submission import grading_key, runner_auth
 
 router = APIRouter(prefix="/submissions", dependencies=[Depends(browser_session_only)])
 
 
 async def _read_key(request: Request) -> str:
-    detail = "채점용 OpenAI API 키를 확인하세요."
-    if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
-        raise HTTPException(415, "JSON 형식으로 키를 입력하세요.")
-    raw = bytearray()
-    async for chunk in request.stream():
-        raw.extend(chunk)
-        if len(raw) > 4096:
-            raise HTTPException(413, detail)
-    try:
-        body = json.loads(raw)
-    except (ValueError, RecursionError):
-        raise HTTPException(422, detail) from None
-    key = body.get("key") if isinstance(body, dict) else None
-    if not isinstance(key, str) or not grading_key.valid_key(key):
-        raise HTTPException(422, detail)
-    return key
+    return await read_openai_key_body(request, "채점용 OpenAI API 키를 확인하세요.")
 
 
 @router.get("/grading-key")

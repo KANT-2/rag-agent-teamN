@@ -73,6 +73,11 @@ def google_user(request: Request | None) -> dict | None:
     return user if settings and user and settings.admits(user) else None
 
 
+def google_subject(request: Request) -> str | None:
+    subject = (google_user(request) or {}).get("sub")
+    return subject if isinstance(subject, str) and subject else None
+
+
 LOCAL_OWNER = "local"  # 로그인을 끈 로컬 실행에서의 주인 이름
 API_KEY_OWNER = "api_key_owner"  # browser_access 가 개인 API 키를 확인하면 request.state 에 남기는 이름
 

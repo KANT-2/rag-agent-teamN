@@ -48,6 +48,7 @@ docker compose exec worker python -m scripts.build_index --user admin   # 최초
 | caddy | `--profile https` 일 때 HTTPS (LAB_DOMAIN) | 80/443 |
 
 `./artifacts`, `./data`, `./scripts`, `./configs`는 호스트에 저장됩니다. API와 Worker가 같은 파일과 작업 큐를 사용합니다.
+Google 로그인 후 **접속 설정 → 작업용 OpenAI API 키**에서 계정별로 키를 저장하고 교체하거나 삭제할 수 있습니다. 키 원문은 입력할 때만 브라우저를 거치며, 서버에는 암호화해 보관합니다.
 단계 실행에 필요한 개인 API 키는 큐에서 암호화하며 작업이 끝나거나 취소되면 제거합니다. 같은 작업 스토리지의 `.work-job-key` 파일을 API와 Worker가 함께 사용합니다.
 
 로컬에서 만든 인덱스를 Compose에서 열면 인덱스 빌드 명령이나 첫 벡터 검색 시 저장된 청크와 벡터를 현재 Qdrant 서버에 복원합니다.

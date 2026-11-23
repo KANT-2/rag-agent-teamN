@@ -1,33 +1,51 @@
-/** 접속 설정: Google 로그인, 이 탭의 OpenAI 키, 모델 목록 갱신, 화면 테마. */
+/** 접속 설정: Google 로그인, 작업용 OpenAI 키, 모델 목록 갱신, 화면 테마. */
 import { useState } from "react";
 
 import { Modal } from "../components/Modal.jsx";
 import { Button, Status } from "../components/ui.jsx";
-import { api, setOpenAIKey, useOpenAIKey, useSession } from "../lib/api.js";
+import { api, setOpenAIKey, setPersonalOpenAIConfigured, useOpenAIKey, useSession } from "../lib/api.js";
 import { useAction } from "../lib/hooks.js";
 import { catalogFreshness, loadModels, useModels } from "../lib/models.js";
 import { savedTheme, setTheme } from "../lib/theme.js";
 
 export function AccessDialog({ open, onClose, authError }) {
   const sess = useSession();
-  const key = useOpenAIKey();
+  const tabKey = useOpenAIKey();
   const [draft, setDraft] = useState("");
   const [keyNote, setKeyNote] = useState("");
   const [theme, setThemeChoice] = useState(savedTheme);
-  const canUseApi = !sess.google_enabled || Boolean(sess.google_user);
+  const canUseApi = sess.loaded && (!sess.google_enabled || Boolean(sess.google_user));
+  const configured = sess.google_enabled ? sess.personal_openai : Boolean(tabKey);
   const models = useModels(open && canUseApi);
   const [logout, logoutState] = useAction(async () => {
     await api("/auth/logout", { method: "POST", as: "none" });
+    setOpenAIKey("");
     location.reload();
   });
 
-  const saveKey = (event) => {
-    event.preventDefault();
-    if (!draft.trim()) return;
-    setOpenAIKey(draft.trim());
+  const [saveKey, saving] = useAction(async (key) => {
+    setKeyNote("");
+    if (sess.google_enabled) {
+      await api("/personal-openai-key", { method: "PUT", body: { key } });
+      setOpenAIKey("");
+      setPersonalOpenAIConfigured(true);
+      setKeyNote("작업용 OpenAI 키를 계정에 저장했습니다.");
+    } else {
+      setOpenAIKey(key);
+      setKeyNote("현재 탭에 OpenAI 키를 저장했습니다.");
+    }
     setDraft("");
-    setKeyNote("OpenAI 키를 현재 브라우저 탭 세션에 저장했습니다.");
-  };
+  });
+  const [removeKey, removing] = useAction(async () => {
+    setKeyNote("");
+    if (sess.google_enabled) {
+      await api("/personal-openai-key", { method: "DELETE", as: "none" });
+      setPersonalOpenAIConfigured(false);
+    }
+    setOpenAIKey("");
+    setKeyNote("저장된 작업용 OpenAI 키를 지웠습니다.");
+  });
+  const keyBusy = saving.busy || removing.busy;
 
   return (
     <Modal open={open} onClose={onClose} title="접속 설정" size="sm"
@@ -45,16 +63,27 @@ export function AccessDialog({ open, onClose, authError }) {
       )}
       <section className="modal-section">
         <h3>작업용 OpenAI API 키</h3>
-        <p className="note">임베딩과 인덱스 빌드 등 랩 작업에 사용합니다. 이 탭에만 저장됩니다.{key ? " 저장된 키가 있습니다." : ""}</p>
-        <form className="query-bar" onSubmit={saveKey}>
+        <p className="note">{sess.google_enabled
+          ? "계정에 암호화해 저장합니다. 다음에 로그인하면 임베딩과 답변 생성에 사용할 수 있습니다."
+          : "현재 탭의 임베딩과 답변 생성에 사용합니다."}
+          {configured && " 저장된 키가 있습니다."}</p>
+        {canUseApi && <form className="query-bar" onSubmit={(event) => {
+          event.preventDefault();
+          const key = draft.trim();
+          if (key) saveKey(key);
+        }}>
           <label htmlFor="openai-key" className="sr-only">OpenAI API 키</label>
           <input id="openai-key" type="password" placeholder="sk-…" autoComplete="off" value={draft}
+                 disabled={keyBusy} maxLength={512} required
                  onChange={(e) => setDraft(e.target.value)} />
-          <button type="submit" className="btn btn-primary">저장</button>
-          <button type="button" className="btn btn-quiet"
-                  onClick={() => { setOpenAIKey(""); setKeyNote("세션에 저장된 OpenAI 키를 지웠습니다."); }}>지우기</button>
-        </form>
-        <Status>{keyNote}</Status>
+          <Button type="submit" className="btn btn-primary" busy={saving.busy} disabled={removing.busy}>
+            {configured ? "키 변경" : "저장"}
+          </Button>
+          {configured && <Button className="btn btn-quiet" busy={removing.busy} disabled={saving.busy} onClick={removeKey}>지우기</Button>}
+          {sess.google_enabled && tabKey && !configured && <Button disabled={keyBusy} onClick={() => saveKey(tabKey)}>이 탭의 키 저장</Button>}
+        </form>}
+        {sess.google_enabled && !canUseApi && <p className="note">Google 로그인 후 저장할 수 있습니다.</p>}
+        <Status error={saving.error || removing.error}>{keyNote}</Status>
       </section>
       {canUseApi && (
         <section className="modal-section">

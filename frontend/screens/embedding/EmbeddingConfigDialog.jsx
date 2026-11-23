@@ -2,7 +2,7 @@ import { useId, useMemo, useState } from "react";
 import { Modal } from "../../components/Modal.jsx";
 import { ParamForm } from "../../components/pipeline/ParamForm.jsx";
 import { Button, Empty, LoadState, Status } from "../../components/ui.jsx";
-import { api, useOpenAIKey, useSession } from "../../lib/api.js";
+import { api, useWorkingOpenAIKey, useSession } from "../../lib/api.js";
 import { fmtTime } from "../../lib/format.js";
 import { useAction, useAsync } from "../../lib/hooks.js";
 import { newStep, operatorIndex } from "../../lib/pipeline.js";
@@ -70,7 +70,7 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
   const { data: catalog, loading: catalogLoading, error: catalogError } = operators.use();
   const ops = useMemo(() => operatorIndex(catalog), [catalog]);
   const providers = ops.forSlot("embed");
-  const apiKey = useOpenAIKey();
+  const apiKey = useWorkingOpenAIKey();
   const session = useSession();
   const [source, setSource] = useState(() => initial.source ? { ...initial.source, filename: initial.filename } : null);
   const [level, setLevel] = useState(initial.level || "");

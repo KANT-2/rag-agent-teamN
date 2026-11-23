@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useConfirm, useToast } from "../components/feedback.jsx";
 import { RawData } from "../components/previews.jsx";
 import { Button, Empty, KvList, LoadState, Status, StatusTag, Tag } from "../components/ui.jsx";
-import { api, useOpenAIKey, useSession } from "../lib/api.js";
+import { api, useWorkingOpenAIKey, useSession } from "../lib/api.js";
 import { fmtTime } from "../lib/format.js";
 import { useAction, useAsync } from "../lib/hooks.js";
 import { operatorIndex, partSummary } from "../lib/pipeline.js";
@@ -104,7 +104,7 @@ function BuildStatus({ job }) {
 function Candidate({ workId, keyConfigured, keyRevision, onChanged, onAccess }) {
   const confirm = useConfirm();
   const toast = useToast();
-  const labKey = useOpenAIKey();
+  const labKey = useWorkingOpenAIKey();
   const session = useSession();
   const hasIndexCredentials = Boolean(labKey || session.server_openai);
   const [index, selectIndex] = useState("");

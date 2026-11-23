@@ -21,7 +21,7 @@ ALLOWED = "member@example.test"
 
 
 @pytest.fixture
-def oauth_client(monkeypatch):
+def oauth_client(lab_env, monkeypatch):
     settings = GoogleAuth(CLIENT_ID, "test-client-secret", "s" * 48, ORIGIN + CALLBACK_PATH,
                           ORIGIN, frozenset({ALLOWED}), frozenset())
     app = FastAPI()

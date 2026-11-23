@@ -16,7 +16,7 @@ import { Retrieval } from "./screens/Retrieval.jsx";
 import { Submission } from "./screens/Submission.jsx";
 import { Traces } from "./screens/Traces.jsx";
 import { Workbench } from "./screens/workbench/Workbench.jsx";
-import { api, session, useOpenAIKey, useSession } from "./lib/api.js";
+import { api, session, useWorkingOpenAIKey, useSession } from "./lib/api.js";
 import { jobProgress, onJobFinished, pollJobs, useJobs } from "./lib/jobs.js";
 import { JOB_KIND_LABELS, statusLabel } from "./lib/labels.js";
 import { useRoute } from "./lib/router.js";
@@ -62,8 +62,9 @@ function StatusPill({ label, ready, warn = false }) {
 
 function Sidebar({ active, onAccess }) {
   const sess = useSession();
-  const key = useOpenAIKey();
-  const openai = key ? "OpenAI 키 있음 (이 탭)" : sess.server_openai ? "OpenAI 서버 키 사용" : "OpenAI 키 없음";
+  const key = useWorkingOpenAIKey();
+  const openai = key ? (sess.google_enabled ? "OpenAI 개인 키 저장됨" : "OpenAI 키 있음 (이 탭)")
+    : sess.server_openai ? "OpenAI 서버 키 사용" : "OpenAI 키 없음";
   return (
     <aside className="sidebar">
       <a className="brand" href="#home">
