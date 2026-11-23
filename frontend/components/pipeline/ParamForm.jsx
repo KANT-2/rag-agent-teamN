@@ -1,0 +1,146 @@
+/**
+ * 연산자 파라미터 폼. 연산자의 JSON Schema 로 그린다:
+ * title → 라벨, description → 도움말, minimum/maximum → 입력 범위, x-ref → 인덱스·계층 이름 고르기,
+ * x-widget=textarea → 여러 줄, x-embedding-dimensions → 모델별 출력 차원 제한.
+ */
+import { useId, useState } from "react";
+
+import { catalogMessage, useModels } from "../../lib/models.js";
+import { paramKind, parseStringLines } from "../../lib/pipeline.js";
+import { ModelOptions } from "../ui.jsx";
+
+/** 모델에 따라 출력 차원이 고정이거나 범위가 정해진 임베딩 (x-embedding-dimensions) */
+function dimensionSpec(schema, model) {
+  const limits = schema["x-embedding-dimensions"];
+  if (!limits) return null;
+  const spec = Object.hasOwn(limits, model) ? limits[model] : {};
+  const note = spec.fixed != null ? `출력 ${spec.fixed}차원 고정`
+    : spec.max ? `출력 ${spec.min}~${spec.max}차원 · 기본 ${spec.default}차원` : schema["x-embedding-dimension-note"];
+  return { ...spec, note };
+}
+
+function ModelNote({ kind, id }) {
+  const models = useModels(true);
+  const message = catalogMessage(models, kind);
+  return (
+    <>
+      <ModelOptions id={id} data={models} kind={kind} />
+      {message && <span className="field-note">{message}</span>}
+    </>
+  );
+}
+
+function Field({ name, prop, value, refs, onChange, modelKind, dims, onError }) {
+  const id = useId();
+  const kind = paramKind(prop);
+  const [linesDraft, setLinesDraft] = useState(null);
+  const label = prop.title && prop.title.toLowerCase() !== name.replace(/_/g, " ") ? prop.title : name;
+  const hint = prop.description ? <span className="field-note" id={`${id}-hint`}>{prop.description}</span> : null;
+  const describedBy = hint ? `${id}-hint` : undefined;
+  const current = value ?? prop.default;
+
+  if (kind.kind === "bool") {
+    return (
+      <div className="cfg-field cfg-bool">
+        <label className="checkbox-label" htmlFor={id}>
+          <input id={id} type="checkbox" aria-describedby={describedBy} checked={Boolean(current)}
+                 onChange={(e) => onChange(e.target.checked)} />{label}
+        </label>
+        {hint}
+      </div>
+    );
+  }
+
+  let input;
+  let range = "";
+  if (kind.kind === "select" || kind.kind === "ref") {
+    const options = kind.kind === "ref" ? (refs[kind.ref] || []) : kind.options;
+    input = (
+      <select id={id} value={current ?? ""} aria-describedby={describedBy}
+              onChange={(e) => onChange(e.target.value === "" ? (kind.nullable ? null : undefined) : e.target.value)}>
+        {kind.nullable && <option value="">{kind.ref === "level" ? "바로 위 부모" : "(기본값)"}</option>}
+        {options.map((o) => <option key={o} value={o}>{o}</option>)}
+        {current != null && current !== "" && !options.includes(current) && <option value={current}>{current} (없음)</option>}
+      </select>
+    );
+  } else if (kind.kind === "number") {
+    const isDim = dims && name === "dim";
+    if (!isDim) range = kind.max != null ? ` (${kind.min ?? ""}~${kind.max})` : kind.min != null ? ` (${kind.min} 이상)` : "";
+    const min = isDim ? (dims.fixed ?? dims.min ?? 1) : kind.min;
+    const max = isDim ? (dims.fixed ?? dims.max) : kind.max;
+    input = (
+      <input id={id} type="number" min={min} max={max} step={kind.integer ? 1 : "any"} aria-describedby={describedBy}
+             disabled={isDim && dims.fixed != null}
+             placeholder={isDim ? (dims.fixed != null ? String(dims.fixed) : dims.default ? `기본 ${dims.default}차원` : "비우면 모델 기본값")
+               : (kind.nullable ? "비우면 기본" : undefined)}
+             value={current ?? ""}
+             onChange={(e) => {
+               const raw = e.target.value.trim();
+               if (e.target.validity.valid) e.target.removeAttribute("aria-invalid");
+               else e.target.setAttribute("aria-invalid", "true");
+               if (raw === "") onChange(kind.nullable ? null : undefined);
+               else onChange(e.target.validity.valid ? Number(raw) : raw);  // 잘못된 값의 이유는 서버가 알려 준다
+             }} />
+    );
+  } else if (kind.kind === "lines") {
+    const text = linesDraft ?? (current || []).map((x) => JSON.stringify(x)).join("\n");
+    input = (
+      <textarea id={id} rows={4} className="mono" spellCheck={false} value={text} aria-describedby={describedBy}
+                onChange={(e) => setLinesDraft(e.target.value)}
+                onBlur={(e) => {
+                  try {
+                    onChange(parseStringLines(e.target.value, label));
+                    setLinesDraft(null);
+                    e.target.removeAttribute("aria-invalid");
+                  } catch (err) {
+                    e.target.setAttribute("aria-invalid", "true");
+                    onError(err.message);
+                  }
+                }} />
+    );
+  } else if (kind.kind === "textarea") {
+    input = <textarea id={id} rows={5} spellCheck={false} value={current ?? ""} aria-describedby={describedBy}
+                      onChange={(e) => onChange(e.target.value)} />;
+  } else {
+    const modelList = name === "model" && modelKind;
+    input = <input id={id} type="text" autoComplete="off" spellCheck={false} value={current ?? ""} aria-describedby={describedBy}
+                   list={modelList ? `${id}-models` : undefined}
+                   onChange={(e) => onChange(e.target.value === "" && kind.nullable ? null : e.target.value)} />;
+  }
+  return (
+    <div className={`cfg-field ${["lines", "textarea"].includes(kind.kind) ? "cfg-wide" : ""}`.trim()}>
+      <label htmlFor={id} className="cfg-label">{label}{range}</label>
+      {input}
+      {name === "model" && modelKind && <ModelNote kind={modelKind} id={`${id}-models`} />}
+      {hint}
+    </div>
+  );
+}
+
+/**
+ * params 를 고치는 폼. onChange(새 params). refs = {index: [...], level: [...]} (x-ref 고르기 목록).
+ * modelKind: OpenAI 모델 후보를 붙일 종류 (generation | embedding)
+ */
+export function ParamForm({ schema, params, onChange, refs = {}, modelKind = null, onError = () => {} }) {
+  const props = Object.entries(schema?.properties || {});
+  if (!props.length) return null;
+  const model = params.model ?? schema.properties.model?.default;
+  const dims = dimensionSpec(schema, model);
+  const set = (key, value) => {
+    const next = { ...params };
+    if (value === undefined) delete next[key];
+    else next[key] = value;
+    // 출력 차원이 고정인 모델로 바꾸면 적어 둔 차원은 지운다
+    if (key === "model" && dims && "dim" in next && dimensionSpec(schema, value)?.fixed != null) next.dim = null;
+    onChange(next);
+  };
+  return (
+    <div className="cfg-grid pe-params">
+      {props.map(([key, prop]) => (
+        <Field key={key} name={key} prop={prop} value={params[key]} refs={refs} modelKind={modelKind} dims={dims}
+               onChange={(value) => set(key, value)} onError={onError} />
+      ))}
+      {dims?.note && <p className="field-note cfg-wide">{dims.note}</p>}
+    </div>
+  );
+}

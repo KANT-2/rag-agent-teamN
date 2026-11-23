@@ -1,0 +1,118 @@
+import { useState } from "react";
+import { Modal } from "../../components/Modal.jsx";
+import { SearchFields, quickSearch } from "../../components/SearchSettings.jsx";
+import { SettingPicker } from "../../components/StageSettings.jsx";
+import { Button, Status } from "../../components/ui.jsx";
+import { api, useSession } from "../../lib/api.js";
+import { fmtTime } from "../../lib/format.js";
+import { useAction, useAsync } from "../../lib/hooks.js";
+import { watchJob } from "../../lib/jobs.js";
+import { datasets, operators } from "../../lib/resources.js";
+import { STAGE_SETTING_LABELS, STAGE_SETTING_ROUTES, stageSettingSummary } from "../../lib/stage-settings.js";
+
+export function ComparisonDialog({ close, created }) {
+  const { data: catalog } = operators.use();
+  const settings = useAsync((signal) => api("/stage-settings", { signal }), []);
+  const [values, setValues] = useState({});
+  const stages = Object.entries(STAGE_SETTING_LABELS).filter(([stage]) =>
+    stage in STAGE_SETTING_ROUTES || settings.data?.settings.some((item) => item.stage === stage));
+  const [submit, state] = useAction(async (fields) => {
+    const questions = fields.get("questions").split("\n").map((line) => line.trim()).filter(Boolean);
+    if (!questions.length) throw new Error("비교할 질문을 입력하세요.");
+    const selections = (arm) => Object.fromEntries(stages.flatMap(([stage]) => {
+      const value = values[`${arm}-${stage}`] || (arm === "a" ? "default" : "same");
+      return value === "same" ? [] : [[stage, value === "default" ? null : value]];
+    }));
+    const result = await api("/experiments/comparison", { method: "POST", sendKey: true, body: {
+      name: fields.get("name").trim(), questions, a: selections("a"), b: selections("b"),
+    } });
+    result.job_ids.forEach(watchJob);
+    created(...result.experiments);
+  });
+  return <Modal id="exp-comparison-panel" open onClose={close} title="새 비교 실험" as="form"
+    bodyProps={{ id: "exp-comparison-form", onSubmit: (e) => { e.preventDefault(); submit(new FormData(e.currentTarget)); } }}
+    footer={<><Button className="btn btn-quiet" onClick={close}>취소</Button>
+      <Button id="exp-comparison-submit" form="exp-comparison-form" type="submit" className="btn btn-primary"
+        disabled={!settings.data} busy={state.busy}>비교 실행</Button></>}>
+    <div className="form-stack">
+      <label className="field">실험 이름<input id="exp-comparison-name" name="name" placeholder="비우면 첫 질문을 이름으로 사용" /></label>
+      <div id="exp-comparison-settings" className="form-stack">{stages.map(([stage, label]) => {
+        const saved = settings.data?.settings.filter((item) => item.stage === stage) || [];
+        const choices = [{ value: "default", name: stage === "answer" ? "Mock 테스트 답변" : "팀 기본 설정" },
+          ...saved.map((item) => ({ value: item.setting_id, name: item.name, summary: stageSettingSummary(stage, item.config, catalog) }))];
+        const picker = (arm) => {
+          const field = `${arm}-${stage}`;
+          return <SettingPicker id={`exp-compare-${field}`} label={`${arm === "a" ? "기준 A" : "비교 B"} ${label} 설정`}
+            choices={arm === "a" ? choices : [{ value: "same", name: "A와 같음" }, ...choices]}
+            value={values[field]} onChange={(value) => setValues((prior) => ({ ...prior, [field]: value }))} />;
+        };
+        return <section className="comparison-setting-stage" key={stage}>
+          <div className="block-head"><h3 className="sub-label">{label}</h3>
+            {!saved.length && STAGE_SETTING_ROUTES[stage] && <a className="small" href={STAGE_SETTING_ROUTES[stage]} onClick={close}>설정 만들기</a>}</div>
+          <div className="field-grid">{picker("a")}{picker("b")}</div>
+        </section>;
+      })}</div>
+      <label className="field"><span>비교할 질문 <span className="faint">· 한 줄에 한 질문</span></span>
+        <textarea id="exp-comparison-questions" name="questions" rows={4} required placeholder="TS-05 오류가 뜨면 무엇을 확인하나요?" /></label>
+      <Status id="exp-comparison-status" error={state.error || settings.error} loading={settings.loading}>{settings.loading && "설정을 불러오는 중입니다."}</Status>
+    </div>
+  </Modal>;
+}
+
+export function DatasetDialog({ list, clone, close, created }) {
+  const { data: names = [], error: datasetError } = datasets.use();
+  const session = useSession();
+  const [parent, setParent] = useState(clone?.experiment_id || "");
+  const [dataset, setDataset] = useState(clone?.dataset_name || "");
+  const selected = names.includes(dataset) ? dataset : names[0] || "";
+  const cfg = useAsync((signal) => api(parent ? `/experiments/${encodeURIComponent(parent)}/config` : "/config/default", { signal }),
+    [parent], { keep: false });
+  const initial = cfg.data && quickSearch(cfg.data);
+  const [draft, setDraft] = useState(null);
+  const quick = draft && draft.source === cfg.data ? draft.fields : initial;
+  const [submit, state] = useAction(async (fields) => {
+    const name = fields.get("name").trim();
+    if (!name || !selected) throw new Error("실험 이름과 데이터셋을 입력하세요.");
+    const changes = Object.fromEntries(Object.entries(quick).filter(([key, value]) =>
+      value !== initial[key] && !(key === "method" && value === "custom")));
+    const result = await api("/experiments", { method: "POST", body: {
+      name, owner: fields.get("owner")?.trim() || "web", dataset: selected, config: cfg.data, quick: changes,
+      purpose: fields.get("purpose").trim(), hypothesis: fields.get("hypothesis").trim(), parent_experiment_id: parent || null,
+      repeats: Number(fields.get("repeats")) || 1, generate: fields.has("generate"), enqueue: true,
+    } });
+    if (result.job_id) watchJob(result.job_id);
+    created(result.experiment_id);
+  });
+  return <Modal id="exp-dataset-panel" open onClose={close} title={clone ? `실험 복제 · ${clone.name}` : "새 데이터셋 실험"} as="form"
+    initialFocus="#exp-ds-name" bodyProps={{ id: "exp-dataset-form", onSubmit: (e) => {
+      e.preventDefault();
+      if (cfg.data && !cfg.loading) submit(new FormData(e.currentTarget));
+    } }} footer={<><Button className="btn btn-quiet" onClick={close}>취소</Button>
+      <Button id="exp-ds-submit" type="submit" form="exp-dataset-form" className="btn btn-primary"
+        busy={state.busy} disabled={!selected || !quick || cfg.loading}>대기열에 추가</Button></>}>
+    <div className="form-stack">
+      <div className="field-grid">
+        <label className="field">실험 이름<input id="exp-ds-name" name="name" defaultValue={clone ? `${clone.name}-copy` : ""} required /></label>
+        <label className="field">데이터셋<select id="exp-ds-dataset" value={selected} onChange={(e) => setDataset(e.target.value)}>
+          {!names.length && <option value="">데이터셋 없음</option>}
+          {names.map((name) => <option key={name} value={name}>{name}</option>)}
+        </select></label>
+        <label className="field">기준 실험<select id="exp-ds-parent" value={parent} onChange={(e) => { setParent(e.target.value); setDraft(null); }}>
+          <option value="">기본 설정 (baseline)</option>
+          {list.map((item) => <option key={item.experiment_id} value={item.experiment_id}>{item.name} ({item.dataset_name} · {fmtTime(item.created_at)})</option>)}
+        </select></label>
+        {!session.google_user && <label className="field">담당자<input id="exp-ds-owner" name="owner" defaultValue={clone?.owner || "web"} /></label>}
+      </div>
+      <label className="field">목적<input id="exp-ds-purpose" name="purpose" defaultValue={clone?.purpose || ""} /></label>
+      <label className="field">가설<input id="exp-ds-hypothesis" name="hypothesis" defaultValue={clone?.hypothesis || ""} /></label>
+      <div className="inline-form">
+        {quick && <SearchFields prefix="exp-ds" value={quick} onChange={(fields) => setDraft({ source: cfg.data, fields })} />}
+        <label className="narrow">반복<input id="exp-ds-repeats" name="repeats" type="number" min={1} max={20} defaultValue={clone?.notes?.repeats || 1} /></label>
+        <label className="checkbox-label"><input id="exp-ds-generate" name="generate" type="checkbox" defaultChecked={Boolean(clone?.notes?.generate)} /> 답변 생성</label>
+      </div>
+      <Status id="exp-dataset-status" error={state.error || cfg.error || datasetError} loading={cfg.loading}>
+        {cfg.loading && "실험 설정을 불러오는 중입니다."}
+      </Status>
+    </div>
+  </Modal>;
+}

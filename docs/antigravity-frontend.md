@@ -6,7 +6,7 @@ Brother RAG Research Lab은 Brother 프린터 매뉴얼의 검색과 답변 생�
 
 첫 화면은 전체 흐름을 한눈에 볼 수 있는 **RAG 파이프라인 그래프**로 구성합니다. PDF 처리, 인덱스, 검색, 답변 생성, 인용 검증 단계를 연결하고, 사용자가 입력한 질문이 선택한 인덱스에서 어떻게 검색되는지 같은 그래프 위에 함께 표시합니다. 각 노드를 열면 해당 단계의 세부 내역을 확인할 수 있습니다. 시안용 예시 데이터에는 최근 실행, 실행 중, 성공, 실패 상태를 모두 포함합니다.
 
-### 주요 화면 구성 및 상호작용
+### 초기 화면 시안의 상호작용
 
 - **그래프 위에서 바로 실행**: 그래프 화면에서 질문, 검색 방식(Dense·BM25·Hybrid), 인덱스, LLM을 즉시 선택할 수 있습니다. 기본으로 최근 실행 결과를 보여주고, 이전 기록을 고르거나 새 질문을 실행할 수 있도록 구성합니다. 새 질문을 실행하면 각 단계가 끝날 때마다 결과와 소요 시간이 실시간으로 표시됩니다.
 - **인덱스 빌드 흐름**: 인덱스 버전을 전환하고, 청킹 및 임베딩 설정을 지정해 새 인덱스 빌드를 요청하는 흐름을 제공합니다. 빌드 진행 상태도 그래프에서 바로 확인할 수 있습니다.
@@ -18,9 +18,9 @@ Brother RAG Research Lab은 Brother 프린터 매뉴얼의 검색과 답변 생�
 
 ## 기존 화면과 API 연결
 
-`frontend/`의 React 코드를 `npm run build`로 빌드합니다. FastAPI는 `web/`의 HTML, 스타일시트, React 번들을 제공하며 앱은 기존 해시 경로를 사용합니다. 단계별 작업에서 PDF 쪽과 결과 행을 이동하면 해당 결과만 요청하고, 브라우저의 뒤로·앞으로 가기로 같은 위치를 다시 열 수 있습니다.
+`frontend/`의 React 코드를 `npm run build`로 빌드합니다. FastAPI는 `web/`의 HTML, 스타일시트, React 번들을 제공하며 앱은 `#pdf?doc=…&page=…` 같은 해시 경로를 사용합니다. `frontend/screens/`에서 화면 상태를 관리하고, `frontend/components/`에서 편집기와 미리보기를 공유합니다. HTTP 호출은 `frontend/lib/api.js`를 통합니다. 단계별 작업에서 PDF 쪽과 결과 행을 이동하면 해당 결과만 요청하고, 브라우저의 뒤로·앞으로 가기로 같은 위치를 다시 열 수 있습니다.
 
-내비게이션에서 홈, 문서 및 분석 Lab, RAG Playground, Trace, 실험 비교 화면을 열 수 있습니다. 원본 산출물과 벡터 행은 Trace와 검색 결과의 링크에서 엽니다. 모든 화면은 반응형 레이아웃과 키보드 접근성을 갖추고 빈 목록, 로딩, 오류, 저장 성공 상태를 명확히 표현해야 합니다. 실제 API를 호출해 데이터를 표시하며, 임의의 더미 실험 결과를 하드코딩하지 않습니다.
+내비게이션에서 개요, 단계별 RAG 작업, 질의 실행, Trace, 실험, PDF 분석, 청킹, 임베딩, 검색을 열 수 있습니다. 원본 산출물과 벡터 행은 Trace와 검색 결과의 링크에서 엽니다. 모든 화면은 반응형 레이아웃과 키보드 접근성을 갖추고 빈 목록, 로딩, 오류, 저장 성공 상태를 명확히 표현해야 합니다. 실제 API를 호출해 데이터를 표시하며, 임의의 더미 실험 결과를 하드코딩하지 않습니다.
 
 ## 인증과 API 키 처리
 
@@ -36,7 +36,6 @@ Brother RAG Research Lab은 Brother 프린터 매뉴얼의 검색과 답변 생�
 - **산출물 상세 및 관리**:
   - `GET /api/artifacts/item?path=&row=1`: `path`, `format`, `data`, `rows`, `shape`, `dtype`를 반환합니다. JSONL과 NPY의 행 번호(`row`)는 1부터 시작합니다.
   - `GET /api/artifacts/download?path=`: 원본 산출물 파일을 다운로드합니다.
-  - `POST /api/artifacts/import`: 과거 파일 산출물을 SQLite로 가져온 뒤 반환된 `count`로 가져오기 결과를 표시합니다.
 
 ### Playground / Trace / 실험
 - **Playground**: `GET /api/indexes`, `GET /api/config/default`, `POST /api/query`를 사용합니다.
@@ -46,14 +45,17 @@ Brother RAG Research Lab은 Brother 프린터 매뉴얼의 검색과 답변 생�
 - **Trace**: `GET /api/traces`로 최근 질문·인덱스 빌드·검색 Trace 목록을 조회하고, `GET /api/runs`, `GET /api/runs/{run_id}`, `GET /api/traces/{trace_id}`로 실행 기록과 단계별 상세 내역을 봅니다. 입력·출력의 `artifact` 키는 산출물 API를 통해 엽니다.
 - **실험**: `GET /api/datasets`, `GET /api/experiments`, `GET /api/jobs`, `GET /api/experiments/{experiment_id}`로 목록과 비교 데이터를 조회합니다.
   - `POST /api/experiments`: `name`, `owner`, `dataset`, `config`, `purpose`, `hypothesis`, `parent_experiment_id`, `repeats`, `generate`, `enqueue`를 전달해 새 실험을 생성합니다.
+  - `POST /api/experiments/comparison`: 저장한 단계 설정의 ID와 공통 질문으로 두 실험을 실행합니다.
   - `POST /api/experiments/{experiment_id}/judgements`: `run_id`와 `correct` 값을 보내 사람이 직접 정답 여부를 판정합니다.
   - `POST /api/indexes`: `config`와 `user`를 전달해 인덱스 빌드 작업을 대기열에 추가합니다.
 
 ### 문서(PDF) / 분석 Lab
-- **PDF 뷰어**: `GET /api/documents`와 `GET /api/documents/{filename}/pages/{page}?strip_breadcrumb=true&extract_tables=false`를 사용합니다. 응답은 `document`, `page`, `toc`, `image`로 구성되며 `image`는 PNG 데이터 URL 형식입니다.
+- **PDF 뷰어**는 `GET /api/documents`로 문서를 고르고 `POST /api/labs/pdf`에 `filename`, `page`, `parse: {op, params}`, `save`를 보냅니다. 응답에는 문서 정보, 페이지 정보, 목차, PNG 데이터 URL이 포함됩니다. Trace와 검색 결과의 PDF 미리보기는 `GET /api/documents/{filename}/pages/{page}`를 사용합니다.
 - **청킹·임베딩·검색 Lab**:
-  - `POST /api/labs/chunking`: `filename`, `chunk`, `page`를 보내면 `stats`, `chunks`, `page_text`, `page_start`를 반환합니다.
-  - `POST /api/labs/embedding`: `texts`, `embed`를 보내면 `model`, `dim`, `similarity`, `vectors`를 반환합니다.
+  - `POST /api/labs/chunking`: `filename`, `page`, `parse`, `chunking`을 보내면 계층별 청크, 통계, 페이지 원문 및 문자 위치를 반환합니다.
+  - `POST /api/labs/embedding`: `texts`, `embed: {op, params}`와 선택 필드 `query`를 보내면 모델, 차원, 유사도, 벡터를 반환합니다.
   - `POST /api/labs/retrieval`: `question`, `index_version`, `config`를 보내면 답변 생성 없이 검색 결과만 반환합니다.
+
+저장된 분석 실행은 `GET /api/labs/history/{stage}`와 `GET /api/labs/history/{stage}/result`에서 조회합니다. 단계별 RAG 작업과 단계 작업 큐는 `/api/rag-work`를 사용합니다.
 
 전체 요청·응답 스키마는 FastAPI의 `/docs`에서 확인할 수 있습니다. 웹 앱은 `/` 경로에서 제공되며, Docker 이미지 빌드 시 `web/` 디렉터리 파일이 함께 포함됩니다.

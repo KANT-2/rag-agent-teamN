@@ -177,7 +177,7 @@ def keep_top_section(hits, p, ctx):
 ## 산출물 저장 및 조회
 
 산출물은 `artifacts/lab.sqlite3`에 저장합니다. `/api/artifacts`에서 검색하고, PDF 파싱과 청크는 레코드 단위로, 벡터는 행 단위로 열거나 다운로드할 수 있습니다.
-`POST /api/artifacts/import`는 이전 버전의 파일을 SQLite에 복사합니다. 같은 저장 키로 다시 가져오면 DB 값을 사용합니다.
+이전 버전의 파일 산출물은 SQLite 스키마 마이그레이션에서 한 번 가져옵니다. 같은 저장 키가 이미 SQLite에 있으면 DB 값을 사용합니다.
 벡터 검색은 Qdrant에서 실행하고 인덱스 복원용 벡터 스냅샷은 SQLite에 저장합니다.
 
 ## 실험하는 법 (한 번에 하나의 변수)
