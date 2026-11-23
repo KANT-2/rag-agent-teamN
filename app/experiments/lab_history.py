@@ -83,7 +83,7 @@ def list_runs(stage: LabStage, owner: str, offset: int, limit: int, *, reusable_
 
 def work_output(stage: LabStage, owner: str, record_id: str) -> dict:
     row = db.get_conn().execute(
-        f"SELECT o.*, w.source_file, o.stage AS step "
+        f"SELECT o.*, w.source_file, w.question, o.stage AS step "
         f"{WORK_JOIN} WHERE o.attempt_id=? AND {_work_where(stage)}",
         (record_id, owner, *WORK_STAGES[stage]),
     ).fetchone()
@@ -97,14 +97,17 @@ def _work_result(stage: LabStage, owner: str, record_id: str, pdf_page: int | No
     record = work_output(stage, owner, record_id)
     work_id, step = record.pop("work_id"), record.pop("step")
     source_file = record.pop("source_file")
+    question = record.pop("question")
     inputs = record.pop("inputs") or {}
     if step == "chunking" and pdf_page is None:
         pdf_page = min((page for chunk in record["payload"]["rows"] for page in chunk["pdf_pages"]), default=1)
     result = workbench.result_page(record, step, inputs, offset, limit, preview=True, pdf_page=pdf_page)
-    parent = {"chunking": "parse", "embed": "chunking"}.get(step)
-    parents = [{"stage": "pdf" if parent == "parse" else "chunking", "kind": "work", "record_id": inputs[parent]}] \
-        if parent in inputs else []
-    return {"kind": "work", "step": step, "work_id": work_id, "source_file": source_file,
+    parent = {"chunking": ("pdf", "parse"), "embed": ("chunking", "chunking"),
+              "bm25": ("chunking", "chunking"), "dense": ("embedding", "embed")}.get(step)
+    parents = []
+    if parent and inputs.get(parent[1]):
+        parents.append({"stage": parent[0], "kind": "work", "record_id": inputs[parent[1]]})
+    return {"kind": "work", "step": step, "work_id": work_id, "source_file": source_file, "question": question,
             "settings": result["config"], "parents": parents, "result": result}
 
 

@@ -219,7 +219,8 @@ def parse_page(doc: pymupdf.Document, pno: int, document_id: str, source_file: s
 
 
 def parse_pdf(path: Path, parser: str = "pymupdf", *, strip_breadcrumb: bool = True, extract_tables: bool = False,
-              pages: range | None = None) -> tuple[Document, list[DocumentPage]]:
+              pages: range | None = None,
+              progress: Callable[[int, int], None] | None = None) -> tuple[Document, list[DocumentPage]]:
     checkpoint()
     with pymupdf.open(path) as doc:
         document_id = document_id_for(path)
@@ -239,6 +240,8 @@ def parse_pdf(path: Path, parser: str = "pymupdf", *, strip_breadcrumb: bool = T
                 checkpoint()
                 out.append(parse_page(doc, p, document_id, path.name, section_map, extractor.page(p),
                                       strip_breadcrumb=strip_breadcrumb, extract_tables=extract_tables))
+                if progress is not None:
+                    progress(len(out), len(rng))
             checkpoint()
         finally:
             extractor.close()

@@ -50,7 +50,8 @@ Brother RAG Research Lab은 Brother 프린터 매뉴얼의 검색과 답변 생�
   - `POST /api/indexes`: `config`와 `user`를 전달해 인덱스 빌드 작업을 대기열에 추가합니다.
 
 ### 문서(PDF) / 분석 Lab
-- **PDF 뷰어**는 `GET /api/documents/{filename}`에서 목차와 페이지 수를 읽고, 화면 근처 쪽의 원본 이미지를 `GET /api/documents/{filename}/pages/{page}/image`에서 받습니다. 추출 본문은 `POST /api/labs/pdf`에서 별도로 요청합니다. `save=true`로 저장할 때는 문서 정보, 목차, 이미지도 기록에 포함됩니다. Trace와 검색 결과의 PDF 미리보기는 `GET /api/documents/{filename}/pages/{page}`에서 텍스트를 조회합니다.
+- **PDF 분석**은 `GET /api/data/versions/pdf`에서 문서 전체 파싱 버전과 작업 상태를 조회합니다. 새 파싱 모달은 `POST /api/data/versions/pdf/matches`에서 같은 설정으로 파싱한 문서를 확인하고 `POST /api/data/versions/pdf`에서 파싱을 대기열에 추가합니다.
+- **PDF 결과** 모달은 `GET /api/labs/history/pdf/result`에서 저장된 쪽의 텍스트를 조회하고 원본 이미지와 나란히 표시합니다. 공유 문서의 원본 이미지는 `GET /api/documents/{filename}/pages/{page}/image`에서 받습니다. `#pdf?doc=…&page=…` 링크는 해당 원본 쪽을 엽니다.
 - **청킹·임베딩·검색 Lab**:
   - `POST /api/labs/chunking`: `filename`, `page`, `parse`, `chunking`을 보내면 계층별 청크, 통계, 페이지 원문 및 문자 위치를 반환합니다.
   - `POST /api/labs/embedding`: `texts`, `embed: {op, params}`와 선택 필드 `query`를 보내면 모델, 차원, 유사도, 벡터를 반환합니다.
@@ -58,8 +59,12 @@ Brother RAG Research Lab은 Brother 프린터 매뉴얼의 검색과 답변 생�
 
 저장된 분석 실행은 `GET /api/labs/history/{stage}`와 `GET /api/labs/history/{stage}/result`에서 조회합니다. 단계별 RAG 작업과 단계 작업 큐는 `/api/rag-work`를 사용합니다.
 
-PDF 분석, 청킹, 임베딩 탭에는 저장된 버전 목록이 표시됩니다. 목록에서 버전을 고르면 같은 화면에 결과와 실행 설정이 열립니다. 청킹 화면에서는 입력으로 사용할 파싱 버전을 고르고, 임베딩 화면에서는 청킹 버전을 고릅니다. 저장 요청은 작업 큐에서 실행되며 완료된 버전이 목록에 나타납니다. 결과의 입력 버전 링크를 열면 사용한 설정과 당시 결과를 확인할 수 있습니다.
+데이터의 네 탭은 저장된 버전 또는 실행 기록 목록을 먼저 표시합니다. 각 목록에서 검색, 필터, 작업 진행 상태를 확인할 수 있습니다. 새 실행의 설정과 저장된 결과는 각각 모달로 엽니다. 같은 입력과 설정의 완료 기록이 있으면 기록을 열거나 새로 실행할 수 있습니다.
 
-검색 화면에서는 공유 인덱스와 저장된 청킹·임베딩 버전 중 검색 데이터를 고릅니다. 청킹 버전에는 BM25를 적용하고, 임베딩 버전은 저장된 벡터에 대해 같은 모델로 질문을 임베딩해 검색합니다. 선택한 버전은 같은 화면의 이전 검색 결과에서도 확인할 수 있습니다.
+- **청킹**은 `GET /api/data/versions/chunking`에서 목록을, `GET /api/data/versions/chunking/result`에서 당시 파싱 텍스트와 청크를 조회합니다. 입력은 파싱 버전 한 개를 선택합니다.
+- **임베딩**은 `GET /api/data/versions/embedding`에서 목록을, `GET /api/data/versions/embedding/result`에서 사용한 청크와 벡터를 조회합니다. 입력은 청킹 버전 한 개를 선택합니다.
+- **검색**은 `GET /api/data/versions/search`에서 목록을, `GET /api/data/versions/search/result`에서 입력 버전, 설정과 순위별 결과를 조회합니다. `POST /api/data/versions/search/jobs`에서 검색을 대기열에 추가합니다. 청킹 버전에는 BM25를 사용하고, 임베딩 버전에는 저장된 벡터와 같은 모델로 질문을 임베딩해 검색합니다.
+
+청킹과 임베딩은 목록과 같은 경로에 `POST`로 작업을 추가합니다. 각 경로에 `/matches`를 붙여 `POST`하면 동일한 입력과 설정의 완료 기록을 조회합니다. 작업 하나의 상태는 `GET /api/data/versions/jobs/{job_id}`에서 확인할 수 있습니다.
 
 전체 요청·응답 스키마는 FastAPI의 `/docs`에서 확인할 수 있습니다. 웹 앱은 `/` 경로에서 제공되며, Docker 이미지 빌드 시 `web/` 디렉터리 파일이 함께 포함됩니다.

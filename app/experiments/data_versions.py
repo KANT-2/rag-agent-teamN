@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import time
+from collections.abc import Callable
 from functools import lru_cache
 from typing import Literal
 
@@ -17,6 +18,7 @@ from app.core.retrieval.bm25 import BM25Index
 from app.core.retrieval.tokenizer import tokenize, tokenize_many
 from app.experiments import lab_history
 from app.operators.embed_ops import get_embedder
+from app.operators.parse_ops import ParseContext
 from app.pipeline.index_store import load_index, vector_preview
 from app.pipeline.offline import chunk_document, get_index_row, require_pdf
 from app.pipeline.online import to_result
@@ -70,20 +72,45 @@ def _ref(stage: DataStage, kind: lab_history.HistoryKind, record_id: str) -> dic
 
 def _save(stage: DataStage, owner: str, label: str, settings: dict, payload: dict, parents: list[dict],
           record_id: str | None) -> dict:
-    record_id = lab_history.save(stage, owner, label, {"scope": "version", "settings": settings, "parents": parents},
-                                 payload, record_id=record_id)
+    inputs = {"scope": "version", "settings": settings, "parents": parents}
+    if stage == "pdf":
+        inputs["page_count"] = payload["document"].page_count
+    elif stage == "chunking":
+        inputs["chunk_count"] = len(payload["rows"])
+    elif stage == "embedding":
+        inputs.update(model=payload["model"], dimension=payload["dim"], vector_count=len(payload["chunk_ids"]))
+    record_id = lab_history.save(stage, owner, label, inputs, payload, record_id=record_id)
     return _ref(stage, "version", record_id)
 
 
-def create_parse(req: ParseVersion, owner: str, *, record_id: str | None = None) -> dict:
+ParseProgress = Callable[[str, int, int], None]
+
+
+def normalize_parse(step: Step) -> Step:
+    op = operators.get("parse", step.op)
+    return Step(op=step.op, params=op.parse(step.params).model_dump(mode="json"))
+
+
+def create_parse(req: ParseVersion, owner: str, *, record_id: str | None = None,
+                 progress: ParseProgress | None = None) -> dict:
     path = require_pdf(req.filename)
     op = operators.get("parse", req.parse.op)
     options = op.parse(req.parse.params)
-    document, pages = op.fn(path, options, None)
+    ctx = ParseContext(progress=lambda done, total: progress("본문 추출 중", done, total)) if progress else None
+    document, pages = op.fn(path, options, ctx)
     if not pages:
         raise ValueError("저장할 파싱 결과가 없습니다.")
-    rows = list(parsed_pdf_rows(path, pages, extract_links=getattr(options, "extract_links", False),
-                               extract_images=getattr(options, "extract_images", False)))
+    results = parsed_pdf_rows(path, pages, extract_links=getattr(options, "extract_links", False),
+                             extract_images=getattr(options, "extract_images", False))
+    rows = []
+    if progress:
+        progress("링크·그림 정리 중", 0, len(pages))
+    for row in results:
+        rows.append(row)
+        if progress:
+            progress("링크·그림 정리 중", len(rows), len(pages))
+    if progress:
+        progress("버전 저장 중", len(rows), len(pages))
     return _save("pdf", owner, path.name, {"parse": {"op": req.parse.op, "params": options.model_dump()}},
                  {"document": document, "rows": rows}, [], record_id)
 
@@ -103,20 +130,22 @@ def _archive_paths(version: str) -> list[str]:
     return [row["path"] for row in rows]
 
 
+def archive_pdf_index(record_id: str) -> dict:
+    version = record_id.removesuffix(".jsonl").rsplit("__", 1)[-1]
+    row = get_index_row(version)
+    return row if row and row["work_id"] is None else {}
+
+
 def _archive_parse(record_id: str) -> tuple[dict, list[dict]]:
     row = db.get_conn().execute(
         "SELECT path FROM artifacts WHERE path=? AND category='parsed' AND work_id IS NULL", (record_id,),
     ).fetchone()
     if row is None:
         raise KeyError("파싱 버전을 찾을 수 없습니다.")
-    version = record_id.removesuffix(".jsonl").rsplit("__", 1)[-1]
-    index = get_index_row(version)
-    if index and index["work_id"] is not None:
-        index = None
-    return index or {}, read_jsonl(record_id)
+    return archive_pdf_index(record_id), read_jsonl(record_id)
 
 
-def _archive_document(index: dict, record_id: str) -> dict:
+def archive_pdf_document(index: dict, record_id: str) -> dict:
     if not index.get("trace_id"):
         return {}
     # 실제 빌드 당시의 문서 해시·모델 목록을 보존한 파싱 Trace에서 읽는다.
@@ -141,7 +170,7 @@ def _archive_document(index: dict, record_id: str) -> dict:
 def _parsed(source: VersionRef, owner: str) -> tuple[Document, list[DocumentPage], dict | None]:
     if source.kind == "archive":
         index, rows = _archive_parse(source.record_id)
-        document = _archive_document(index, source.record_id)
+        document = archive_pdf_document(index, source.record_id)
         if not document:
             raise ValueError("이 보관본에는 원본 문서 정보가 없습니다. 결과는 열 수 있으며 새 청킹에는 문서 파싱 버전을 선택하세요.")
         payload = {"document": document, "rows": rows}
@@ -157,16 +186,33 @@ def _parsed(source: VersionRef, owner: str) -> tuple[Document, list[DocumentPage
     return Document.model_validate(payload["document"]), [DocumentPage.model_validate(row) for row in payload["rows"]], parse
 
 
-def create_chunk(req: ChunkVersion, owner: str, *, record_id: str | None = None) -> dict:
-    document, pages, parse = _parsed(req.source, owner)
-    config = PipelineConfig.model_validate({
-        "chunking": req.chunking, "indexes": [{"level": req.chunking.levels[-1].name}],
+def chunk_config(chunking: ChunkingSpec) -> PipelineConfig:
+    return PipelineConfig.model_validate({
+        "chunking": chunking.model_dump(), "indexes": [{"level": chunking.levels[-1].name}],
         "retrieval": [{"name": "search", "retrievers": [{"op": "bm25", "params": {"index": "chunk"}}]}],
     })
-    _, chunks = chunk_document(document, pages, config)
-    return _save("chunking", owner, document.source_file, {"parse": parse, "chunking": config.chunking.model_dump()},
-                 {"source_file": document.source_file, "rows": chunks},
-                 [_ref("pdf", req.source.kind, req.source.record_id)], record_id)
+
+
+CHUNK_PHASES = 3
+
+
+def create_chunk(req: ChunkVersion, owner: str, *, record_id: str | None = None,
+                 progress: ParseProgress | None = None) -> dict:
+    if progress:
+        progress("파싱 버전 읽는 중", 0, CHUNK_PHASES)
+    document, pages, parse = _parsed(req.source, owner)
+    config = chunk_config(req.chunking)
+    if progress:
+        progress("청킹 중", 1, CHUNK_PHASES)
+    stream, chunks = chunk_document(document, pages, config)
+    if progress:
+        progress("버전 저장 중", 2, CHUNK_PHASES)
+    result = _save("chunking", owner, document.source_file, {"parse": parse, "chunking": config.chunking.model_dump()},
+                   {"source_file": document.source_file, "source_text": stream.text, "rows": chunks},
+                   [_ref("pdf", req.source.kind, req.source.record_id)], record_id)
+    if progress:
+        progress("완료", CHUNK_PHASES, CHUNK_PHASES)
+    return result
 
 
 def _chunks(source: VersionRef, owner: str) -> list[Chunk]:
@@ -210,20 +256,33 @@ def embedding_preview_parents(sources: list[ChunkSource], texts: list[str], owne
     return [_ref("chunking", kind, record_id) for kind, record_id in records]
 
 
-def create_embedding(req: EmbedVersion, owner: str, key: str | None, *, record_id: str | None = None) -> dict:
+EMBED_PHASES = 3
+
+
+def create_embedding(req: EmbedVersion, owner: str, key: str | None, *, record_id: str | None = None,
+                     progress: ParseProgress | None = None) -> dict:
+    if progress:
+        progress("청킹 버전 읽는 중", 0, EMBED_PHASES)
     chunks = _select_level(_chunks(req.source, owner), req.level)
     if not chunks:
         raise ValueError("임베딩할 청크가 없습니다.")
     options = operators.get("embed", req.embed.op).parse(req.embed.params)
     step = {"op": req.embed.op, "params": options.model_dump()}
+    if progress:
+        progress("벡터 생성 중", 1, EMBED_PHASES)
     embedder = get_embedder(step["op"], step["params"], openai_api_key=key)
     matrix = np.asarray(embedder.embed_passages([chunk.text for chunk in chunks]), dtype="<f4")
     if matrix.ndim != 2 or matrix.shape[0] != len(chunks) or matrix.shape[1] == 0:
         raise ValueError("임베딩 결과의 행 수 또는 차원이 올바르지 않습니다.")
-    return _save("embedding", owner, f"{embedder.name} · {len(chunks)}개", {"embed": step, "level": chunks[0].level},
-                 {"model": embedder.name, "dim": matrix.shape[1], "chunk_ids": [chunk.chunk_id for chunk in chunks],
-                  "vectors_f32": base64.b64encode(matrix.tobytes()).decode("ascii")},
-                 [_ref("chunking", req.source.kind, req.source.record_id)], record_id)
+    if progress:
+        progress("버전 저장 중", 2, EMBED_PHASES)
+    result = _save("embedding", owner, f"{embedder.name} · {len(chunks)}개", {"embed": step, "level": chunks[0].level},
+                   {"model": embedder.name, "dim": matrix.shape[1], "chunk_ids": [chunk.chunk_id for chunk in chunks],
+                    "vectors_f32": base64.b64encode(matrix.tobytes()).decode("ascii")},
+                   [_ref("chunking", req.source.kind, req.source.record_id)], record_id)
+    if progress:
+        progress("완료", EMBED_PHASES, EMBED_PHASES)
+    return result
 
 
 def _version_vectors(record: dict, owner: str) -> tuple[np.ndarray, list[Chunk]]:
@@ -280,13 +339,13 @@ def detail(stage: DataStage, owner: str, source: VersionRef, pdf_page: int | Non
         return {"kind": "version", "settings": inputs["settings"], "parents": inputs["parents"], "result": result}
     response = lab_history.read_run(stage, owner, source.kind, source.record_id, pdf_page, offset, limit)
     if source.kind == "archive" and stage == "pdf":
-        version = source.record_id.removesuffix(".jsonl").rsplit("__", 1)[-1]
-        index = get_index_row(version)
-        if index and index["work_id"] is None:
+        index = archive_pdf_index(source.record_id)
+        if index:
             response["settings"] = {"parse": index["pipeline"].get("parse")}
-            document = _archive_document(index, source.record_id)
+            document = archive_pdf_document(index, source.record_id)
             if document:
                 response["page_count"] = document["page_count"]
+                response["document"] = document
     return response
 
 
@@ -340,11 +399,17 @@ def _embedded_search(req: VersionSearch, owner: str, key: str | None) -> tuple[l
     return hits, index_name
 
 
-def search(req: VersionSearch, owner: str, key: str | None) -> dict:
+SEARCH_PHASES = 2
+
+
+def search(req: VersionSearch, owner: str, key: str | None, *, record_id: str | None = None,
+           progress: ParseProgress | None = None) -> dict:
     question = req.question.strip()
     if not question:
         raise ValueError("질문을 입력하세요.")
     started = time.perf_counter()
+    if progress:
+        progress("검색 중", 0, SEARCH_PHASES)
     if req.stage == "chunking":
         chunks = _select_level(_chunks(req.source, owner), req.level)
         bm25 = _bm25(tuple((chunk.chunk_id, chunk.text) for chunk in chunks))
@@ -356,6 +421,10 @@ def search(req: VersionSearch, owner: str, key: str | None) -> dict:
         settings = {"method": "dense", "top_k": req.top_k, "index": index_name}
     ref = _ref(req.stage, req.source.kind, req.source.record_id)
     result = {"question": question, "retrieval": hits, "source": ref, "total_ms": (time.perf_counter() - started) * 1000}
-    result["history_id"] = lab_history.save("retrieval", owner, question,
-                                            {**req.model_dump(), "parents": [ref], "settings": settings}, result)
+    if progress:
+        progress("검색 결과 저장 중", 1, SEARCH_PHASES)
+    inputs = {**req.model_dump(), "question": question, "parents": [ref], "settings": settings, "hit_count": len(hits)}
+    result["history_id"] = lab_history.save("retrieval", owner, question, inputs, result, record_id=record_id)
+    if progress:
+        progress("완료", SEARCH_PHASES, SEARCH_PHASES)
     return result

@@ -38,6 +38,12 @@ def test_data_pages_reopen_saved_previews_and_archived_runs(lab_env, test_cfg, a
     archived_search = client.get("/api/labs/history/retrieval/result",
                                  params={"kind": "archive", "record_id": archived["run_id"]}).json()
     assert archived_search["result"]["retrieval"] == archived["retrieval"]
+    archive_detail = client.get("/api/data/versions/search/result",
+                                params={"kind": "archive", "record_id": archived["run_id"]}).json()
+    assert archive_detail["settings"]["retrieval"] == archived["config"]["retrieval"]
+    preview_detail = client.get("/api/data/versions/search/result",
+                                params={"kind": "preview", "record_id": saved["retrieval"]}).json()
+    assert preview_detail["settings"]["retrieval"] == preview_detail["search"]["config"]["retrieval"]
 
     with as_owner("another-member"):
         for stage, record_id in saved.items():

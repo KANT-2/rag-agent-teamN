@@ -13,11 +13,13 @@ from app.api.deps import browser_access
 from app.api.routes import (
     artifacts,
     documents,
+    embedding_versions,
     experiments,
     indexes,
     mcp,
     pipeline,
     runs,
+    search_versions,
     session,
     workbench,
 )
@@ -34,7 +36,8 @@ def create_app(*, serve_web: bool = True) -> FastAPI:
     configure_google(app, GoogleAuth.from_env())
 
     app.include_router(session.router, prefix="/api")
-    for module in (pipeline, documents, indexes, runs, experiments, artifacts, workbench, mcp):
+    for module in (pipeline, documents, embedding_versions, search_versions, indexes, runs, experiments, artifacts,
+                   workbench, mcp):
         app.include_router(module.router, prefix="/api", dependencies=[Depends(browser_access)])
     app.add_api_route("/api/health", health)
 

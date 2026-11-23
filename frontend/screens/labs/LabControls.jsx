@@ -12,9 +12,9 @@ export function SaveSettingButton({ stage, config, disabled = false, className =
     onClick={() => save({ stage, config })}>{children}</button>;
 }
 
-export function DocumentSelect({ id, files, value, onChange }) {
+export function DocumentSelect({ id, files, value, onChange, placeholder }) {
   return <label>문서<select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
-    {!files.length && <option value="">PDF 없음</option>}
+    {(placeholder || !files.length) && <option value="" disabled={Boolean(files.length)}>{placeholder || "PDF 없음"}</option>}
     {files.map((file) => <option key={file} value={file}>{file}</option>)}
   </select></label>;
 }
