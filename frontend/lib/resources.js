@@ -34,7 +34,7 @@ function sharedResource(load) {
     return data;
   }
 
-  return { use, reload: fetchNow, ensure, get: () => store.get().data };
+  return { use, reload: fetchNow, ensure };
 }
 
 /** 팀 인덱스 목록 (GET /indexes) */
