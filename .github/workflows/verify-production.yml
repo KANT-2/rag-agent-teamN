@@ -17,6 +17,7 @@ jobs:
         shell: bash
         run: |
           python3 - <<'PY'
+          import hashlib
           import json
           import os
           import socket
@@ -45,6 +46,29 @@ jobs:
                   failures.append(url)
                   rows.append(f"| {url} | {type(error).__name__}: {error} |")
                   print(json.dumps({"url": url, "error": type(error).__name__, "detail": str(error)}), flush=True)
+          bundle_url = "https://brother-rag-lab.dev.crasnec.com/assets/react-app.js"
+          try:
+              with urllib.request.urlopen(bundle_url, timeout=15) as response:
+                  digest = hashlib.sha256(response.read()).hexdigest()
+              assert digest == "4ac96f6321ac2fe0d90f500d58b6dc2ba77825762b9d19510b14673822f557d1", digest
+              rows.append(f"| {bundle_url} | SHA-256 matches deployed release |")
+              print(json.dumps({"bundle": bundle_url, "sha256": digest}), flush=True)
+          except Exception as error:
+              failures.append(bundle_url)
+              rows.append(f"| {bundle_url} | {type(error).__name__}: {error} |")
+          protected_url = "https://brother-rag-lab.dev.crasnec.com/api/rag-work/catalog"
+          try:
+              urllib.request.urlopen(protected_url, timeout=12)
+              failures.append(protected_url)
+              rows.append(f"| {protected_url} | Unexpected anonymous access |")
+          except urllib.error.HTTPError as error:
+              if error.code != 401:
+                  failures.append(protected_url)
+              rows.append(f"| {protected_url} | HTTP {error.code} |")
+              print(json.dumps({"protected_endpoint": protected_url, "status": error.code}), flush=True)
+          except Exception as error:
+              failures.append(protected_url)
+              rows.append(f"| {protected_url} | {type(error).__name__}: {error} |")
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
               summary.write("## Production HTTPS checks\n\n| Endpoint | Result |\n|---|---|\n" + "\n".join(rows) + "\n")
           sys.exit(bool(failures))
