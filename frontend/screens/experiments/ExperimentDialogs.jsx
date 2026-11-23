@@ -78,6 +78,7 @@ export function DatasetDialog({ list, clone, close, created }) {
     const result = await api("/experiments", { method: "POST", body: {
       name, owner: fields.get("owner")?.trim() || "web", dataset: selected, config: cfg.data, quick: changes,
       purpose: fields.get("purpose").trim(), hypothesis: fields.get("hypothesis").trim(), parent_experiment_id: parent || null,
+      expected_result: fields.get("expected_result").trim(), falsification_criteria: fields.get("falsification_criteria").trim(),
       repeats: Number(fields.get("repeats")) || 1, generate: fields.has("generate"), enqueue: true,
     } });
     if (result.job_id) watchJob(result.job_id);
@@ -105,6 +106,9 @@ export function DatasetDialog({ list, clone, close, created }) {
       </div>
       <label className="field">목적<input id="exp-ds-purpose" name="purpose" defaultValue={clone?.purpose || ""} /></label>
       <label className="field">가설<input id="exp-ds-hypothesis" name="hypothesis" defaultValue={clone?.hypothesis || ""} /></label>
+      <label className="field">예상 결과<input id="exp-ds-expected" name="expected_result" maxLength={20000} /></label>
+      <label className="field">반증 기준 (이 결과면 가설이 틀렸다고 본다)<input id="exp-ds-falsification" name="falsification_criteria" maxLength={20000} /></label>
+      <p className="field-note">가설·예상 결과·반증 기준은 실행 전 기록으로 남고, 실행 뒤에는 바꿀 수 없습니다.</p>
       <div className="inline-form">
         {quick && <SearchFields prefix="exp-ds" value={quick} onChange={(fields) => setDraft({ source: cfg.data, fields })} />}
         <label className="narrow">반복<input id="exp-ds-repeats" name="repeats" type="number" min={1} max={20} defaultValue={clone?.notes?.repeats || 1} /></label>

@@ -6,7 +6,7 @@ from pydantic import BaseModel
 
 from app.api.deps import OpenAIKey, actor, http_errors
 from app.config import PipelineConfig, get_settings
-from app.experiments import runner, setup
+from app.experiments import notes, runner, setup
 from app.experiments.runner import ExperimentRequest
 from app.workers import worker
 
@@ -64,6 +64,45 @@ def judge(exp_id: str, judgement: Judgement) -> dict:
     """사람이 판정한 답변 정답 여부 (None 이면 판정 취소)."""
     with http_errors("실험 문항을 찾을 수 없습니다."):
         return runner.set_answer_judgement(exp_id, judgement.run_id, judgement.correct)
+
+
+# ---------------------------------------------------------------------------
+# 사람이 쓰는 실험 결과 기록 (자동 실행 결과와 따로 저장)
+# ---------------------------------------------------------------------------
+@router.get("/experiment-notes")
+def experiment_notes() -> list[dict]:
+    """실험별 기록 요약 (판단·결정·수정 시각). 실험 목록에 붙여 보여 준다."""
+    return notes.list_notes()
+
+
+@router.get("/experiments/{exp_id}/note")
+def experiment_note(exp_id: str) -> dict:
+    """기록과 실행 사실. 아직 기록이 없으면 note 가 null."""
+    with http_errors("실험을 찾을 수 없습니다."):
+        return notes.get_note(exp_id)
+
+
+@router.put("/experiments/{exp_id}/note")
+def save_experiment_note(exp_id: str, req: notes.SaveNote, request: Request) -> dict:
+    """기록 저장. base_revision 이 지금 revision 과 다르면 409 (detail.current 에 서버 내용)."""
+    with http_errors("실험을 찾을 수 없습니다."):
+        try:
+            return notes.save_note(exp_id, req, actor(request, req.author))
+        except notes.NoteConflict as exc:
+            raise HTTPException(409, {"message": str(exc), "current": exc.current}) from exc
+
+
+@router.get("/experiments/{exp_id}/note/revisions")
+def experiment_note_revisions(exp_id: str) -> list[dict]:
+    with http_errors("실험을 찾을 수 없습니다."):
+        return notes.revisions(exp_id)
+
+
+@router.get("/experiments/{exp_id}/compare/{other_id}")
+def compare_notes(exp_id: str, other_id: str) -> dict:
+    """두 실험의 가설·설정 차이·지표·기록을 나란히 본다."""
+    with http_errors("실험을 찾을 수 없습니다."):
+        return notes.compare(exp_id, other_id)
 
 
 # ---------------------------------------------------------------------------

@@ -63,6 +63,35 @@ CREATE TABLE IF NOT EXISTS experiments (
     error TEXT
 );
 
+-- 사람이 쓰는 실험 해석 기록. 자동 실행 결과(experiments·runs·eval_results)와 따로 둔다.
+-- 실험 하나에 기록 하나 (UNIQUE), 저장할 때마다 revision 이 1씩 오르고 저장본은 revisions 에 쌓인다.
+CREATE TABLE IF NOT EXISTS experiment_notes (
+    note_id TEXT PRIMARY KEY,
+    experiment_id TEXT NOT NULL UNIQUE,
+    revision INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    created_by TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    updated_by TEXT NOT NULL,
+    experiment_attempt TEXT,        -- 마지막 저장 때 보고 있던 실행 시도 (재실행되면 화면에 알린다)
+    pre_recorded_at TEXT,           -- 예상 결과·반증 기준을 처음 적은 때
+    pre_recorded_status TEXT,       -- 그때 실험 상태 (created|queued 면 실행 전 기록 → 실행 후 잠금)
+    verdict TEXT,                   -- 목록용 사본
+    decision TEXT,                  -- 목록용 사본
+    content TEXT NOT NULL,          -- NoteContent JSON
+    last_request_id TEXT            -- 같은 저장 요청을 다시 보내도 한 번만 반영
+);
+
+CREATE TABLE IF NOT EXISTS experiment_note_revisions (
+    note_id TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    saved_at TEXT NOT NULL,
+    saved_by TEXT NOT NULL,
+    experiment_attempt TEXT,
+    content TEXT NOT NULL,
+    PRIMARY KEY (note_id, revision)
+);
+
 CREATE TABLE IF NOT EXISTS stage_settings (
     setting_id TEXT PRIMARY KEY,
     stage TEXT NOT NULL,

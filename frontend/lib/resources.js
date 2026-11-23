@@ -40,6 +40,8 @@ export const defaultConfig = sharedResource(() => api("/config/default"));
 export const datasets = sharedResource(() => api("/datasets"));
 /** 팀 실험 목록 (설정 본문 제외) */
 export const experiments = sharedResource(() => api("/experiments", { query: { compact: true } }));
+/** 실험별 사람 기록 요약 (판단·결정·수정 시각) */
+export const experimentNotes = sharedResource(() => api("/experiment-notes"));
 
 /** 작업(인덱스 빌드·실험)이 끝나면 결과가 바뀌었을 수 있는 목록을 다시 받는다. */
 export function refreshAfterJob() {
