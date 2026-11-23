@@ -87,3 +87,9 @@ def render_sources(report: ValidationReport) -> str:
         if c.exists_in_context:
             lines.append(f"- {c.source_file} · PDF {c.pdf_page}쪽 (인쇄 페이지 {c.printed_page}) · {c.chunk_id}")
     return "\n".join(lines)
+
+
+def answer_with_sources(answer: str, report: ValidationReport) -> str:
+    """사용자에게 보여 줄 최종 답변: LLM 답변 + 시스템이 붙인 출처 목록."""
+    sources = render_sources(report)
+    return answer + (f"\n\n**출처**\n{sources}" if sources else "")

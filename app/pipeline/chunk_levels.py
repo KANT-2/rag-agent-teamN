@@ -7,10 +7,12 @@
 """
 from __future__ import annotations
 
+from app import operators
 from app.cancellation import checkpoint
-from app.config import ChunkConfig, ChunkingSpec, stable_hash
-from app.core.chunking.chunkers import legacy_tag, spans_to_units
+from app.config import ChunkingSpec, stable_hash
+from app.core.chunking.chunkers import chunk_stats, spans_to_units
 from app.core.chunking.stream import DocStream
+from app.operators.chunk_ops import ChunkContext, Span
 from app.schemas.models import Chunk
 
 
@@ -28,11 +30,8 @@ def level_tag(name: str, steps: list) -> str:
     return f"{name[:3]}{stable_hash([name, [s.model_dump() for s in steps]], 6)}"
 
 
-def build_levels(stream: DocStream, chunking: ChunkingSpec, legacy: ChunkConfig | None = None) -> list[Chunk]:
+def build_levels(stream: DocStream, chunking: ChunkingSpec) -> list[Chunk]:
     """문서 하나 → 모든 계층의 청크 (계층 순서대로)."""
-    from app import operators
-    from app.operators.chunk_ops import ChunkContext, Span
-
     ctx = ChunkContext(stream)
     by_level: dict[str, list[Chunk]] = {}
     for lv in chunking.levels:
@@ -44,10 +43,7 @@ def build_levels(stream: DocStream, chunking: ChunkingSpec, legacy: ChunkConfig 
             checkpoint()
             op = operators.get("chunk", st.op)
             spans = op.fn(spans, op.parse(st.params), ctx)
-        if legacy is not None and len(chunking.levels) == 1:
-            tag, method = legacy_tag(legacy), legacy.method   # 예전 인덱스와 같은 청크 ID
-        else:
-            tag, method = level_tag(lv.name, lv.steps), "+".join(s.op for s in lv.steps)
+        tag, method = level_tag(lv.name, lv.steps), "+".join(s.op for s in lv.steps)
         by_level[lv.name] = spans_to_units(stream, [(s.start, s.end, s.parent) for s in spans], tag, method, lv.name)
     units = [u for lv in chunking.levels for u in by_level[lv.name]]
     index = {u.chunk_id: u for u in units}
@@ -58,8 +54,6 @@ def build_levels(stream: DocStream, chunking: ChunkingSpec, legacy: ChunkConfig 
 
 
 def level_stats(units: list[Chunk]) -> dict[str, dict]:
-    from app.core.chunking.chunkers import chunk_stats
-
     out: dict[str, dict] = {}
     for name in dict.fromkeys(u.level for u in units):
         group = [u for u in units if u.level == name]

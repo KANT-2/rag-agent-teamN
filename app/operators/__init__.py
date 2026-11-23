@@ -38,7 +38,7 @@ import importlib
 import pkgutil
 from dataclasses import dataclass
 from threading import RLock
-from typing import Any, Callable
+from typing import Any, Callable, Literal
 
 from pydantic import BaseModel, ValidationError
 
@@ -58,6 +58,9 @@ SLOTS: dict[str, dict[str, str]] = {
 }
 
 
+ResultLevel = Literal["keep", "parent", "mixed"]
+
+
 class NoParams(BaseModel):
     pass
 
@@ -72,7 +75,10 @@ class Operator:
     description: str = ""
     cache: str | None = None        # 캐시 정책 이름 (CacheConfig 필드). None 이면 캐시하지 않음
     trace_name: str | None = None   # Trace 단계 이름 (없으면 연산자 이름)
-    cache_key: Callable[..., Any] | None = None  # (입력, params) → 키 재료. 없으면 실행기가 만든다
+    cache_key: Callable[..., Any] | None = None  # (입력…, params, ctx) → 키 재료. 없으면 실행기가 만든다
+    # 설정 검사·화면이 연산자 이름 대신 보는 성질
+    needs_embedding: bool = False   # retrieve: 임베딩이 있는 인덱스에서만 쓸 수 있음
+    result_level: ResultLevel = "keep"  # post: 결과 계층을 그대로 둠 / 부모 계층으로 바꿈 / 여러 계층이 섞임
 
     def parse(self, params: dict[str, Any] | None) -> BaseModel:
         return self.params.model_validate(params or {})
@@ -86,7 +92,8 @@ _registry_lock = RLock()
 
 def operator(slot: str, name: str, label: str, params: type[BaseModel] | None = None, description: str = "",
              cache: str | None = None, trace_name: str | None = None,
-             cache_key: Callable[..., Any] | None = None) -> Callable:
+             cache_key: Callable[..., Any] | None = None, *, needs_embedding: bool = False,
+             result_level: ResultLevel = "keep") -> Callable:
     if slot not in SLOTS:
         raise ValueError(f"알 수 없는 칸 {slot} (가능: {', '.join(SLOTS)})")
 
@@ -96,7 +103,7 @@ def operator(slot: str, name: str, label: str, params: type[BaseModel] | None = 
             raise ValueError(f"연산자 {slot}.{name} 가 이미 등록되어 있습니다")
         _REGISTRY[key] = Operator(slot, name, label, params or NoParams, fn,
                                   description or (fn.__doc__ or "").strip().split("\n")[0], cache, trace_name,
-                                  cache_key)
+                                  cache_key, needs_embedding, result_level)
         return fn
 
     return deco
@@ -129,11 +136,6 @@ def get(slot: str, name: str) -> Operator:
         raise KeyError(f"{SLOTS[slot]['label']}에 '{name}' 연산자가 없습니다 (가능: {names})") from None
 
 
-def names(slot: str) -> list[str]:
-    _load_all()
-    return sorted(n for s, n in _REGISTRY if s == slot)
-
-
 def normalize_params(slot: str, name: str, params: dict[str, Any] | None) -> dict[str, Any]:
     """파라미터 검사 + 기본값 채우기. 잘못되면 읽기 쉬운 ValueError."""
     op = get(slot, name)
@@ -159,5 +161,6 @@ def catalog() -> list[dict[str, Any]]:
     out = []
     for (slot, name), op in sorted(_REGISTRY.items()):
         out.append({"slot": slot, "name": name, "label": op.label, "description": op.description,
-                    "cache": op.cache, "schema": op.params.model_json_schema()})
+                    "cache": op.cache, "needs_embedding": op.needs_embedding, "result_level": op.result_level,
+                    "schema": op.params.model_json_schema()})
     return out

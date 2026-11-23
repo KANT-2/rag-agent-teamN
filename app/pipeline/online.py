@@ -15,40 +15,23 @@ from typing import Any, Callable
 import numpy as np
 
 from app import operators
-from app.config import PipelineConfig, RetrievalStage, Step
-from app.core.generation.providers import openai_cache_scope
-from app.core.validation.citations import render_sources
-from app.observability.tracer import Tracer, new_id
+from app.config import PipelineConfig, RetrievalStage, Step, get_settings
+from app.core.validation.citations import answer_with_sources
+from app.observability.tracer import StageHandle, Tracer, new_id
 from app.operators.embed_ops import embed_key
 from app.pipeline.index_store import LoadedIndex, ensure_vector_index, load_index
-from app.schemas.models import Chunk, GenerationResult, SearchQuery, SearchResult, ValidationReport, utcnow
+from app.schemas.models import (
+    Chunk,
+    GenerationResult,
+    SearchQuery,
+    SearchResult,
+    ValidationReport,
+    utcnow,
+)
 from app.storage import cache, db, vector_store
 from app.storage.artifacts import write_json
 
-
-# ---------------------------------------------------------------------------
-# 단계 캐시
-# ---------------------------------------------------------------------------
-def cached_stage(st: Any, cfg: PipelineConfig, stage: str, key_parts: tuple, compute: Any,
-                 cost_of: Any = None) -> tuple[Any, bool]:
-    """캐시 정책(cfg.cache)에 따라 compute() 결과를 재사용하거나 계산해 저장한다. 반환: (값, 적중 여부)."""
-    mode = cfg.cache.mode_for(stage)
-    if mode == "bypass":
-        st.mark_cache(None, None)
-        return compute(), False
-    key = cache.make_key(stage, *key_parts)
-    if cache.readable(mode):
-        entry = cache.get(stage, key)
-        if entry is not None:
-            st.mark_cache(True, key, entry.compute_ms, entry.cost_usd)
-            return entry.value, True
-    t0 = time.perf_counter()
-    value = compute()
-    if cache.writable(mode):
-        cache.put(stage, key, value, compute_ms=(time.perf_counter() - t0) * 1000,
-                  cost_usd=cost_of(value) if cost_of else None)
-    st.mark_cache(False, key)
-    return value, False
+DEFAULT_TOP_K = 10
 
 
 def to_result(c: Chunk, score: float, rank: int, method: str, details: dict | None = None, *,
@@ -68,63 +51,92 @@ def to_result(c: Chunk, score: float, rank: int, method: str, details: dict | No
 # 연산자 실행 맥락
 # ---------------------------------------------------------------------------
 class QueryContext:
-    """연산자에게 주는 실행 맥락: 인덱스·질문·범위·필터, 질문 임베딩·벡터 검색 도우미, Trace 메모."""
+    """질문 처리·검색·후처리·답변 연산자가 ctx 로 받는 것.
+
+    실행기가 채우는 값
+      cfg, idx, tracer, question, openai_api_key
+      query         처리한 질문 (질문 처리 단계 뒤)
+      top_k         지금 검색 단계의 Top-K
+      allowed       지금 검색 단계의 범위 (앞 단계 결과로 좁힌 청크 ID) 또는 None
+      model_filter  지금 검색 단계의 모델명 필터
+      weights       지금 융합 단계의 검색기별 가중치 {검색기 라벨: 가중치}
+    연산자가 쓰는 도우미
+      note          Trace 출력에 덧붙일 메모 (연산자 호출마다 비워진다)
+      query_vector(index), vector_search(...), allowed_positions(index), result(...), hit_text(hit)
+    """
 
     def __init__(self, cfg: PipelineConfig, idx: LoadedIndex, tracer: Tracer, question: str,
                  openai_api_key: str | None = None):
         self.cfg, self.idx, self.tracer = cfg, idx, tracer
         self.question = question
-        self.mode = cfg.mode
         self.openai_api_key = openai_api_key
         self.query = SearchQuery(raw_question=question, normalized=question)
-        self.top_k = 10
+        self.top_k = DEFAULT_TOP_K
         self.allowed: set[str] | None = None
         self.model_filter: list[str] = []
         self.weights: dict[str, float] = {}
         self.note: dict[str, Any] = {}
-        self.handle: Any = None
-        self._qv: dict[str, np.ndarray] = {}
-        self.query_vectors: dict[str, np.ndarray] = {}
+        self.stage: StageHandle | None = None   # 지금 실행 중인 연산자의 Trace 단계
+        self.last_cache_hit = False             # 마지막 call_op 결과가 캐시에서 왔는지
+        self._query_vectors: dict[str, np.ndarray] = {}  # query_embedding_key → 벡터
 
-    # --- 검색 도우미 ------------------------------------------------------
-    def query_vector(self, index: str) -> np.ndarray:
-        """질문 임베딩 (인덱스의 임베딩 연산자로). 같은 임베딩 설정이면 한 번만 계산·기록한다."""
+    @property
+    def mode(self) -> str:
+        return self.cfg.mode
+
+    # --- 질문 임베딩 ------------------------------------------------------
+    def _query_embedding(self, index: str) -> tuple[Step, str]:
+        """(질문 임베딩에 쓸 임베딩 설정, 넣을 텍스트). 인덱스의 임베딩 연산자 + 질문 임베딩 설정."""
         step = self.idx.indexes[index].embedder
         if step is None:
             raise ValueError(f"인덱스 '{index}' 에는 임베딩이 없습니다")
-        if index in self.query_vectors:
-            return self.query_vectors[index]
         text = self.query.normalized
         setting = self.cfg.query_embedding
         if setting is not None:
             text = f"{setting.prefix}{text}{setting.suffix}"
             if not setting.use_model_prefix and "query_prefix" in step.params:
                 step = step.model_copy(update={"params": {**step.params, "query_prefix": ""}})
+        return step, text
+
+    def query_embedding_key(self, index: str) -> str:
+        """같은 질문 벡터인지 가리는 키 (임베딩 설정·질문 텍스트·OpenAI 범위)."""
+        step, text = self._query_embedding(index)
         ek = embed_key(step.op, step.params)
         if step.op == "openai":
-            ek = {**ek, "provider_scope": openai_cache_scope(self.openai_api_key)}
-        k = str(sorted(ek.items()))
-        if self.handle is not None and "query_embedding" not in (self.handle.after or []):
-            self.handle.after = [*(self.handle.after or []), "query_embedding"]
-        if k in self._qv:
-            return self._qv[k]
+            ek = {**ek, "provider_scope": get_settings().openai_cache_scope(self.openai_api_key)}
+        return cache.make_key("query", text, ek)
+
+    def set_query_vector(self, index: str, vector: np.ndarray) -> None:
+        """이미 계산해 둔 질문 벡터를 쓰게 한다 (단계별 작업에서 앞 단계 결과를 이어 쓸 때)."""
+        self._query_vectors[self.query_embedding_key(index)] = vector
+
+    def query_vector(self, index: str) -> np.ndarray:
+        """질문 임베딩 (인덱스의 임베딩 연산자로). 같은 임베딩 설정이면 한 번만 계산·기록한다."""
+        key = self.query_embedding_key(index)
+        if self.stage is not None and "query_embedding" not in (self.stage.after or []):
+            self.stage.after = [*(self.stage.after or []), "query_embedding"]
+        if key in self._query_vectors:
+            return self._query_vectors[key]
+        step, text = self._query_embedding(index)
         with self.tracer.stage("query_embedding", input={"text": text, "index": index},
                                config=step, after=["query_processing"], operator=f"embed.{step.op}") as st:
             def compute() -> np.ndarray:
                 op = operators.get("embed", step.op)
                 return op.fn(op.parse(step.params), self).embed_query(text)
 
-            qv, hit = cached_stage(st, self.cfg, "query_embedding", ("query", text, ek), compute)
-            qv = np.asarray(qv)
+            found = cache.cached("query_embedding", self.cfg.cache.mode_for("query_embedding"), (key,), compute)
+            st.mark_cache(found.hit, found.key, found.saved_ms)
+            qv = np.asarray(found.value)
             st.summary = {"model": step.params.get("model", step.op), "dim": int(qv.shape[0]),
                           "norm": round(float((qv ** 2).sum() ** 0.5), 4),
-                          "head": [round(float(x), 4) for x in qv[:8]], "cache_hit": hit}
-        self._qv[k] = qv
+                          "head": [round(float(x), 4) for x in qv[:8]], "cache_hit": bool(found.hit)}
+        self._query_vectors[key] = qv
         return qv
 
+    # --- 검색 도우미 ------------------------------------------------------
     def vector_search(self, index: str, qv: np.ndarray, k: int, exact: bool) -> tuple[list[dict], dict]:
         iv = self.idx.index_version
-        args = dict(model_filter=self.model_filter or None, exact=exact, index=None if self.idx.legacy else index,
+        args = dict(model_filter=self.model_filter or None, exact=exact, index=index,
                     chunk_ids=sorted(self.allowed) if self.allowed is not None else None)
         try:
             return vector_store.search(iv, qv, k, **args)
@@ -157,41 +169,35 @@ class QueryContext:
         return (" > ".join(hit.section_path) + "\n" + hit.text) if hit.section_path else hit.text
 
 
-def _unwrap(stored: Any) -> tuple[Any, dict]:
-    if isinstance(stored, dict) and set(stored) == {"v", "note"}:
-        return stored["v"], stored["note"]
-    return stored, {}  # 예전 형식 캐시 (LLM 응답)
-
-
 def call_op(ctx: QueryContext, slot: str, step: Step, args: tuple, *, name: str, after: list[str] | None,
             input_view: Any, key_input: Any, encode: Callable[[Any], Any] = lambda v: v,
             decode: Callable[[Any], Any] = lambda v: v,
             output_view: Callable[[Any, dict], Any] = lambda v, note: v,
             summary: Callable[[Any], dict] = lambda v: {}) -> Any:
-    """연산자 하나 실행: Trace 단계 열기 → (캐시 확인) → 실행 → 입력·출력 기록."""
+    """연산자 하나 실행: Trace 단계 열기 → (캐시 확인) → 실행 → 입력·출력 기록.
+    캐시에는 결과와 함께 연산자가 남긴 메모(ctx.note)를 저장해, 적중해도 Trace 가 같게 보인다."""
     op = operators.get(slot, step.op)
     p = op.parse(step.params)
     with ctx.tracer.stage(name, input=input_view, config=step, after=after, operator=f"{slot}.{step.op}") as st:
-        ctx.note, ctx.handle = {}, st
+        ctx.note, ctx.stage = {}, st
 
         def compute() -> dict:
             value = encode(op.fn(*args, p, ctx))
             return {"v": value, "note": dict(ctx.note)}
 
         if op.cache:
-            parts = op.cache_key(*args, p) if op.cache_key else (slot, step.op, step.params, key_input)
-            if slot == "generate" and step.op == "openai":
-                parts = (*parts, openai_cache_scope(ctx.openai_api_key))
-            stored, hit = cached_stage(st, ctx.cfg, op.cache, parts, compute,
-                                       cost_of=(lambda v: _unwrap(v)[0].get("cost_usd")) if slot == "generate" else None)
+            parts = op.cache_key(*args, p, ctx) if op.cache_key else (slot, step.op, step.params, key_input)
+            found = cache.cached(op.cache, ctx.cfg.cache.mode_for(op.cache), parts, compute,
+                                 cost_of=lambda v: v["v"].get("cost_usd") if isinstance(v["v"], dict) else None)
+            st.mark_cache(found.hit, found.key, found.saved_ms, found.saved_cost)
+            stored, hit = found.value, bool(found.hit)
         else:
             stored, hit = compute(), False
-        raw, note = _unwrap(stored)
-        ctx.note, ctx.last_hit = note, hit
-        value = decode(raw)
-        st.output = output_view(value, note)
+        ctx.note, ctx.last_cache_hit = stored["note"], hit
+        value = decode(stored["v"])
+        st.output = output_view(value, ctx.note)
         st.summary = {**summary(value), **({"cache_hit": hit} if op.cache else {})}
-        ctx.handle = None
+        ctx.stage = None
     return value
 
 
@@ -228,35 +234,23 @@ def process_query(ctx: QueryContext) -> SearchQuery:
     return q
 
 
-def _retriever_names(stage: RetrievalStage, prefix: str) -> list[str]:
-    counts: dict[str, int] = {}
-    for r in stage.retrievers:
-        counts[r.op] = counts.get(r.op, 0) + 1
+def retriever_labels(stage: RetrievalStage) -> list[tuple[str, str]]:
+    """검색기마다 (라벨, Trace 단계 이름). 같은 연산자가 둘 이상이면 ':인덱스' 를 붙여 구분한다.
+    라벨은 융합 입력·가중치의 키, 단계 이름은 연산자의 trace_name 기준."""
+    ops = [r.op for r in stage.retrievers]
     out = []
     for r in stage.retrievers:
-        base = operators.get("retrieve", r.op).trace_name or r.op
-        out.append(prefix + (f"{base}:{r.params['index']}" if counts[r.op] > 1 else base))
+        suffix = f":{r.params['index']}" if ops.count(r.op) > 1 else ""
+        out.append((r.op + suffix, (operators.get("retrieve", r.op).trace_name or r.op) + suffix))
     return out
-
-
-def _labels(stage: RetrievalStage) -> list[str]:
-    ops = [r.op for r in stage.retrievers]
-    return [r.op if ops.count(r.op) == 1 else f"{r.op}:{r.params['index']}" for r in stage.retrievers]
 
 
 def run_retriever(ctx: QueryContext, step: Step, name: str, after: list[str],
                   scope_note: dict | None = None) -> list[SearchResult]:
     key_input = {"q": ctx.query.normalized, "iv": ctx.idx.index_version, "k": ctx.top_k, "filter": ctx.model_filter,
                  "scope": sorted(ctx.allowed) if ctx.allowed is not None else None}
-    if step.op == "dense":
-        vector = ctx.query_vectors.get(step.params["index"])
-        if vector is not None:
-            key_input["query_vector"] = vector.tolist()
-        elif ctx.cfg.query_embedding is not None:
-            key_input["query_embedding"] = ctx.cfg.query_embedding.model_dump()
-        embedder = ctx.idx.indexes[step.params["index"]].embedder
-        if vector is None and embedder is not None and embedder.op == "openai":
-            key_input["provider_scope"] = openai_cache_scope(ctx.openai_api_key)
+    if operators.get("retrieve", step.op).needs_embedding:
+        key_input["query_embedding"] = ctx.query_embedding_key(step.params["index"])
     return call_op(
         ctx, "retrieve", step, (ctx.query,), name=name, after=after,
         input_view={"query": ctx.query.normalized, "top_k": step.params.get("top_k") or ctx.top_k,
@@ -278,7 +272,8 @@ def run_fusion(ctx: QueryContext, step: Step, lists: dict[str, list[SearchResult
 
 
 def run_retrieval(ctx: QueryContext) -> tuple[list[SearchResult], dict[str, list[SearchResult]], str]:
-    """검색 단계들을 차례로. 반환: (마지막 단계 결과, 단계·검색기별 결과, 마지막 Trace 단계 이름)."""
+    """검색 단계들을 차례로. 반환: (마지막 단계 결과, 단계·검색기별 결과, 마지막 Trace 단계 이름).
+    뒤 단계에 scope 가 있으면 그 앞 단계 결과(또는 그 부모·자식) 안에서만 찾는다."""
     cfg, q = ctx.cfg, ctx.query
     many = len(cfg.retrieval) > 1
     by_stage: dict[str, list[SearchResult]] = {}
@@ -297,20 +292,19 @@ def run_retrieval(ctx: QueryContext) -> tuple[list[SearchResult], dict[str, list
             ctx.allowed = ctx.idx.scope_ids([h.chunk_id for h in by_stage[stage.scope]], level)
             after.append(last_node[stage.scope])
             scope_note = {"from": stage.scope, "level": level, "n_allowed": len(ctx.allowed)}
-        names = _retriever_names(stage, prefix)
-        labels = _labels(stage)
+        labels = retriever_labels(stage)
+        names = [prefix + name for _, name in labels]
         lists: dict[str, list[SearchResult]] = {}
-        for r, name, label in zip(stage.retrievers, names, labels):
-            ctx.weights[label] = r.params.get("weight", 1.0)
+        for r, (label, _), name in zip(stage.retrievers, labels, names):
             lists[label] = run_retriever(ctx, r, name, list(after), scope_note)
             extra[f"{prefix}{label}"] = lists[label]
         if stage.fuse is not None:
             fname = prefix + (operators.get("fuse", stage.fuse.op).trace_name or stage.fuse.op)
-            ctx.weights = {lab: r.params.get("weight", 1.0) for lab, r in zip(labels, stage.retrievers)}
+            ctx.weights = {label: r.params.get("weight", 1.0) for (label, _), r in zip(labels, stage.retrievers)}
             results = run_fusion(ctx, stage.fuse, lists, fname, names)
             last_node[stage.name] = fname
         else:
-            results = lists[labels[0]][:stage.top_k]
+            results = lists[labels[0][0]][:stage.top_k]
             last_node[stage.name] = names[0]
         by_stage[stage.name] = results
         if many:
@@ -356,14 +350,14 @@ def _brief(results: list[SearchResult]) -> list[dict]:
 # Full RAG run
 # ---------------------------------------------------------------------------
 def retrieve(question: str, cfg: PipelineConfig, idx: LoadedIndex, tracer: Tracer, *,
-             openai_api_key: str | None = None) -> tuple[list[SearchResult], dict[str, Any], QueryContext]:
-    """질문 처리 + 검색 단계 + 후처리 (Retrieval Lab 에서도 사용)."""
+             openai_api_key: str | None = None) -> tuple[list[SearchResult], dict[str, Any], QueryContext, str]:
+    """질문 처리 + 검색 단계 + 후처리 (검색 화면에서도 사용).
+    반환: (최종 결과, 단계·검색기별 결과, 실행 맥락, 마지막 Trace 단계 이름)."""
     ctx = QueryContext(cfg, idx, tracer, question, openai_api_key)
     process_query(ctx)
     results, extra, last = run_retrieval(ctx)
     results, last = run_post(ctx, results, last)
-    ctx.last_node = last
-    return results, extra, ctx
+    return results, extra, ctx, last
 
 
 def run_query(question: str, cfg: PipelineConfig, index_version: str, created_by: str = "unknown",
@@ -389,8 +383,7 @@ def run_query(question: str, cfg: PipelineConfig, index_version: str, created_by
             results: list = []
             last = "query_processing"
             if mode == "rag" or not generate:
-                results, extra, ctx = retrieve(question, cfg, idx, tracer, openai_api_key=openai_api_key)
-                last = ctx.last_node
+                results, extra, ctx, last = retrieve(question, cfg, idx, tracer, openai_api_key=openai_api_key)
                 out["retrieval"] = [r.model_dump() for r in results]
                 out["retrieval_stages"] = {k: [r.model_dump() for r in v] for k, v in extra.items()}
             else:
@@ -401,7 +394,7 @@ def run_query(question: str, cfg: PipelineConfig, index_version: str, created_by
             if mode == "gold_context" and gold_pages:
                 gp = set(gold_pages)
                 results = [to_result(c, 1.0, i, "gold", {}) for i, c in enumerate(
-                    [c for c in idx.chunks if any((c.source_file, p) in gp for p in c.pdf_pages)], start=1)]
+                    [c for c in idx.leaf_units() if any((c.source_file, p) in gp for p in c.pdf_pages)], start=1)]
                 out["retrieval"] = [r.model_dump() for r in results]
 
             records = []
@@ -424,39 +417,27 @@ def run_query(question: str, cfg: PipelineConfig, index_version: str, created_by
                     output_view=lambda v, note: {"messages": v[0], "labels": v[1]})
                 g = cfg.generation
 
-                def readable(resp: dict, note: dict) -> dict:
-                    # 화면이 읽기 좋은 모양: 답변·사용량·비용·요청 본문 (메시지는 입력에 있으므로 빼고 모델·파라미터만)
-                    hit = ctx.last_hit
-                    return {"answer": resp["text"], "usage": {"input": resp["input_tokens"], "output": resp["output_tokens"]},
-                            "cost_usd": 0.0 if hit and resp["cost_usd"] is not None else resp["cost_usd"],
-                            "latency_ms": 0.0 if hit else round(resp["latency_ms"], 1), "cached": hit,
-                            "notes": _gen_notes(resp, hit),
-                            "request": {k: v for k, v in (resp["request"] or {}).items() if k != "messages"}}
-
                 resp = call_op(
                     ctx, "generate", g, (messages,), name="llm_generation", after=["prompt_construction"],
                     input_view={"messages": messages, "n_messages": len(messages)}, key_input=None,
-                    output_view=readable,
-                    summary=lambda v: {"input_tokens": v["input_tokens"], "output_tokens": v["output_tokens"],
-                                       "latency_ms": 0.0 if ctx.last_hit else round(v["latency_ms"], 1),
-                                       "cost_usd": 0.0 if ctx.last_hit and v["cost_usd"] is not None else v["cost_usd"]})
-                cached = ctx.last_hit
+                    output_view=lambda v, note: _generation_view(v, ctx.last_cache_hit),
+                    summary=lambda v: {k: _generation_view(v, ctx.last_cache_hit)[k]
+                                       for k in ("input_tokens", "output_tokens", "latency_ms", "cost_usd")})
+                view = _generation_view(resp, ctx.last_cache_hit)
                 gen = GenerationResult(provider=g.op, model=g.params.get("model") or "mock",
                                        prompt_version=str(cfg.prompt.params.get("version", cfg.prompt.op)),
                                        mode=mode, messages=messages, answer=resp["text"],
                                        input_tokens=resp["input_tokens"], output_tokens=resp["output_tokens"],
-                                       latency_ms=0.0 if cached else resp["latency_ms"],
-                                       cost_usd=0.0 if cached and resp["cost_usd"] is not None else resp["cost_usd"],
-                                       raw_response=resp["raw"], cached=cached)
+                                       latency_ms=view["latency_ms"], cost_usd=view["cost_usd"],
+                                       raw_response=resp["raw"], cached=view["cached"])
                 answer = resp["text"]
-                report = _validate(ctx, answer, labels, records)
+                report = validate_answer(ctx, answer, labels, records)
                 gen.cited_chunk_ids = [c.chunk_id for c in report.citations if c.exists_in_context]
                 out["generation"] = gen.model_dump(exclude={"raw_response", "messages"})
                 out["messages"] = messages
                 out["labels"] = labels
                 out["validation"] = report.model_dump()
-                sources = render_sources(report)
-                out["final_answer"] = answer + (f"\n\n**출처**\n{sources}" if sources else "")
+                out["final_answer"] = answer_with_sources(answer, report)
         status, err = "ok", None
     except Exception as e:
         status, err = "error", f"{type(e).__name__}: {e}"
@@ -478,16 +459,24 @@ def run_query(question: str, cfg: PipelineConfig, index_version: str, created_by
     return out
 
 
-def _gen_notes(resp: dict, cached: bool) -> list[str]:
-    return list(resp.get("notes") or []) + ([f"캐시된 응답 (처음 생성 {resp['latency_ms']:.0f} ms)"] if cached else [])
+def _generation_view(resp: dict, cached: bool) -> dict:
+    """화면·Trace 용 답변 생성 결과. 캐시에서 온 응답은 이번 실행의 시간·비용을 0 으로 본다."""
+    return {"answer": resp["text"], "input_tokens": resp["input_tokens"], "output_tokens": resp["output_tokens"],
+            "cost_usd": 0.0 if cached and resp["cost_usd"] is not None else resp["cost_usd"],
+            "latency_ms": 0.0 if cached else round(resp["latency_ms"], 1), "cached": cached,
+            "notes": list(resp.get("notes") or [])
+            + ([f"캐시된 응답 (처음 생성 {resp['latency_ms']:.0f} ms)"] if cached else []),
+            # 메시지는 입력에 있으므로 빼고 모델·파라미터만
+            "request": {k: v for k, v in (resp["request"] or {}).items() if k != "messages"}}
 
 
-def _validate(ctx: QueryContext, answer: str, labels: dict, records: list) -> ValidationReport:
+def validate_answer(ctx: QueryContext, answer: str, labels: dict, records: list) -> ValidationReport:
+    """검증 연산자들을 차례로 실행하고 하나의 보고서로 합친다 (첫 보고서 기준, 뒤 보고서의 메모·실패를 더함)."""
     reports: list[ValidationReport] = []
     prev = "llm_generation"
-    for i, step in enumerate(ctx.cfg.validation):
+    for step in ctx.cfg.validation:
         op = operators.get("validate", step.op)
-        name = "citation_validation" if step.op == "citations" and i == 0 else (op.trace_name or step.op)
+        name = op.trace_name or step.op
         with ctx.tracer.stage(name, input={"answer": answer, "labels": labels}, config=step, after=[prev],
                               operator=f"validate.{step.op}") as st:
             report = op.fn(answer, labels, records, op.parse(step.params), ctx)

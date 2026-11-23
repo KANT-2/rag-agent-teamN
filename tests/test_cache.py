@@ -5,12 +5,12 @@ import json
 
 import numpy as np
 import pytest
+from conftest import set_method
 
 from app.config import PipelineConfig, index_version_id, stable_hash
 from app.observability.tracer import load_trace
-from app.storage import cache, db
+from app.storage import db
 from app.storage.artifacts import read_array
-from conftest import set_method
 
 
 class Counter:
@@ -27,13 +27,12 @@ class Counter:
 @pytest.fixture()
 def counted(monkeypatch):
     """질문 임베딩·LLM 생성·벡터 검색 호출 횟수."""
-    from app.core.embedding import embedders
-    from app.core.generation import providers
+    from app.operators import answer_ops, embed_ops
     from app.pipeline import online
 
     calls = {"embed_query": 0, "generate": 0, "vector_search": 0}
-    real_get_embedder = embedders.get_embedder
-    real_get_provider = providers.get_provider
+    real_get_embedder = embed_ops.get_embedder
+    real_get_provider = answer_ops.get_provider
     real_search = online.vector_store.search
 
     wrapped: set[int] = set()
@@ -51,8 +50,8 @@ def counted(monkeypatch):
         monkeypatch.setattr(obj, method, wrapper)
         return obj
 
-    def get_embedder(cfg, **kw):
-        return count(real_get_embedder(cfg, **kw), "embed_query", "embed_query")
+    def get_embedder(op, params, **kw):
+        return count(real_get_embedder(op, params, **kw), "embed_query", "embed_query")
 
     def get_provider(name, **kw):
         return count(real_get_provider(name, **kw), "generate", "generate")
@@ -60,8 +59,6 @@ def counted(monkeypatch):
     def search(*a, **k):
         calls["vector_search"] += 1
         return real_search(*a, **k)
-
-    from app.operators import answer_ops, embed_ops
 
     monkeypatch.setattr(embed_ops, "get_embedder", get_embedder)
     monkeypatch.setattr(answer_ops, "get_provider", get_provider)
@@ -83,8 +80,7 @@ def _hits(out):
 def test_cache_settings_do_not_change_pipeline_identity(test_cfg):
     base_hash = test_cfg.config_hash()
     base_iv = index_version_id(test_cfg, "ds")
-    # v1 로 똑같이 표현되는 설정은 예전 방식(v1 설정 전체 - name - cache)의 해시를 그대로 쓴다
-    assert base_hash == stable_hash(test_cfg.legacy().model_dump(exclude={"name", "cache"}))
+    assert base_hash == stable_hash(test_cfg.model_dump(exclude={"name", "cache"}))
     test_cfg.cache.enabled = False
     test_cfg.cache.llm_generation = "write"
     test_cfg.cache.index = "bypass"
@@ -168,9 +164,8 @@ def test_hybrid_and_rerank_stages_are_cached(index, test_cfg, monkeypatch):
 
 
 def test_offline_parse_and_embedding_reuse_and_index_rebuild_policy(lab_env, test_cfg, monkeypatch):
-    from app.pipeline import offline
-
     from app.operators import embed_ops, parse_ops
+    from app.pipeline import offline
 
     parse_calls = Counter(parse_ops.parse_pdf)
     monkeypatch.setattr(parse_ops, "parse_pdf", parse_calls)
@@ -215,9 +210,9 @@ def test_openai_generation_cache_distinguishes_execution_credentials(index, test
     test_cfg.generation = Step(op="openai", params={"model": "fixture-model"})
     calls = []
 
-    def provider(name, openai_api_key):
-        calls.append(openai_api_key)
-        answer = "개인" if openai_api_key else "서버"
+    def provider(name, *, api_key, base_url):
+        calls.append(api_key)
+        answer = "개인" if api_key else "서버"
         return SimpleNamespace(generate=lambda *args: LLMResponse(answer, 1, 1, 1, {}))
 
     monkeypatch.setattr(answer_ops, "get_provider", provider)
@@ -301,4 +296,4 @@ def test_trace_records_readable_content_not_just_ids(index, test_cfg):
     assert roles[0] == "system" and "user" in roles and any(len(m["content"]) > 50 for m in llm_in["messages"])
     llm_out = _resolve(stages["llm_generation"]["output_reference"])
     assert llm_out["answer"] == out["generation"]["answer"]
-    assert {"usage", "cost_usd", "notes", "cached"} <= set(llm_out) and "messages" not in llm_out["request"]
+    assert {"input_tokens", "cost_usd", "notes", "cached"} <= set(llm_out) and "messages" not in llm_out["request"]

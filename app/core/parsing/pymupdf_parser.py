@@ -1,9 +1,9 @@
 """PDF Parsing.
 
-입력: PDF 경로, ParseConfig, (선택) 페이지 범위
+입력: PDF 경로, 추출기 이름과 옵션, (선택) 페이지 범위
 출력: Document 1개 + DocumentPage 목록
 
-텍스트 추출기(ParseConfig.parser)는 바꿔 끼울 수 있다. 문서 구조(TOC 섹션, 인쇄 페이지 라벨, 표지 모델 목록)는
+텍스트 추출기(parser)는 바꿔 끼울 수 있다. 문서 구조(TOC 섹션, 인쇄 페이지 라벨, 표지 모델 목록)는
 추출기와 관계없이 PyMuPDF 로 읽어, 어떤 추출기를 써도 섹션·페이지 메타데이터가 같게 맞춰진다.
   - pymupdf     : get_text("blocks") 텍스트 블록 (기본)
   - pdfplumber  : 글자 배치로 만든 줄 단위 텍스트, 표는 pdfplumber 표 추출
@@ -32,10 +32,8 @@ from typing import Any, Callable
 import pymupdf
 
 from app.cancellation import checkpoint
-from app.config import ParseConfig
 from app.core.parsing.models_detect import find_models
 from app.schemas.models import Document, DocumentPage, TableData
-
 
 # The PDF table APIs and Markdown converter temporarily alter PyMuPDF globals.
 table_extraction_lock = Lock()
@@ -179,8 +177,9 @@ class _PyMuPDF4LLMExtractor:
 EXTRACTORS = {"pymupdf": _PyMuPDFExtractor, "pdfplumber": _PdfPlumberExtractor, "pymupdf4llm": _PyMuPDF4LLMExtractor}
 
 
-def parse_page(doc: pymupdf.Document, pno: int, cfg: ParseConfig, document_id: str, source_file: str,
-               section_map: dict[int, list[str]], content: PageContent | None = None) -> DocumentPage:
+def parse_page(doc: pymupdf.Document, pno: int, document_id: str, source_file: str,
+               section_map: dict[int, list[str]], content: PageContent | None = None, *,
+               strip_breadcrumb: bool = True, extract_tables: bool = False) -> DocumentPage:
     t0 = time.perf_counter()
     page = doc[pno]
     errors: list[str] = []
@@ -193,13 +192,13 @@ def parse_page(doc: pymupdf.Document, pno: int, cfg: ParseConfig, document_id: s
     if texts and _plain(texts[0]).startswith("Home"):
         bc = _plain(texts[0]).replace("\n", "")
         breadcrumb = [s.strip() for s in bc.split(">") if s.strip()]
-        if cfg.strip_breadcrumb:
+        if strip_breadcrumb:
             texts = texts[1:]
     if texts and _plain(texts[-1]) == label:
         texts = texts[:-1]
 
     tables: list[TableData] = []
-    if cfg.extract_tables:
+    if extract_tables:
         try:
             tables = content.tables()
         except Exception as e:  # 표 추출 실패는 페이지 실패가 아님
@@ -218,7 +217,8 @@ def parse_page(doc: pymupdf.Document, pno: int, cfg: ParseConfig, document_id: s
     )
 
 
-def parse_pdf(path: Path, cfg: ParseConfig, pages: range | None = None) -> tuple[Document, list[DocumentPage]]:
+def parse_pdf(path: Path, parser: str = "pymupdf", *, strip_breadcrumb: bool = True, extract_tables: bool = False,
+              pages: range | None = None) -> tuple[Document, list[DocumentPage]]:
     checkpoint()
     with pymupdf.open(path) as doc:
         document_id = document_id_for(path)
@@ -231,12 +231,13 @@ def parse_pdf(path: Path, cfg: ParseConfig, pages: range | None = None) -> tuple
             sha256=file_sha256(path), document_models=cover_models,
         )
         rng = [p for p in (pages if pages is not None else range(doc.page_count)) if 0 <= p < doc.page_count]
-        extractor = EXTRACTORS[cfg.parser](path, doc, rng)
+        extractor = EXTRACTORS[parser](path, doc, rng)
         try:
             out = []
             for p in rng:
                 checkpoint()
-                out.append(parse_page(doc, p, cfg, document_id, path.name, section_map, extractor.page(p)))
+                out.append(parse_page(doc, p, document_id, path.name, section_map, extractor.page(p),
+                                      strip_breadcrumb=strip_breadcrumb, extract_tables=extract_tables))
             checkpoint()
         finally:
             extractor.close()

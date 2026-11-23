@@ -3,15 +3,19 @@ from base64 import b64decode
 import pymupdf
 
 from app.api.web import document_page
-from app.config import ParseConfig
-from app.core.parsing.models_detect import find_models, find_models_in_query, is_model_only_line, normalize_model
+from app.core.parsing.models_detect import (
+    find_models,
+    find_models_in_query,
+    is_model_only_line,
+    normalize_model,
+)
 from app.core.parsing.pymupdf_parser import parse_pdf
 from app.pipeline.offline import build_index
 from app.storage.artifacts import list_artifacts, read_jsonl
 
 
 def test_parse_sample(lab_env):
-    doc, pages = parse_pdf(lab_env / "data" / "pdfs" / "sample_manual.pdf", ParseConfig())
+    doc, pages = parse_pdf(lab_env / "data" / "pdfs" / "sample_manual.pdf")
     assert doc.document_models == ["MFC-A100DW", "MFC-B200DW"]
     p2 = pages[1]
     assert p2.pdf_page == 2 and p2.printed_page == "1"           # PDF 페이지 ≠ 인쇄 페이지
@@ -24,7 +28,7 @@ def test_parse_sample(lab_env):
 
 
 def test_breadcrumb_kept_when_disabled(lab_env):
-    _, pages = parse_pdf(lab_env / "data" / "pdfs" / "sample_manual.pdf", ParseConfig(strip_breadcrumb=False))
+    _, pages = parse_pdf(lab_env / "data" / "pdfs" / "sample_manual.pdf", strip_breadcrumb=False)
     assert pages[1].text.startswith("Home")
 
 

@@ -8,13 +8,14 @@ from typing import Annotated, Callable
 from pydantic import BaseModel, Field, StringConstraints, TypeAdapter
 
 from app.cancellation import JobCancelled, cancellation_scope, checkpoint
-from app.config import ChunkingSpec, PipelineConfig
+from app.config import PipelineConfig
 from app.core.chunking.stream import build_stream
-from app.experiments import setup, stages
+from app.experiments import setup
 from app.observability.tracer import Tracer, new_id
+from app.pipeline import stages
 from app.pipeline.index_store import vector_preview
 from app.pipeline.offline import dataset_version, list_pdfs
-from app.pipeline.work_steps import DEPENDENCIES, StepExecution, pipeline_config, source_pdf
+from app.pipeline.work_steps import StepExecution, pipeline_config, source_pdf
 from app.schemas.models import Document, DocumentPage, utcnow
 from app.storage import db
 from app.storage.artifacts import read_jsonl_row, work_artifacts
@@ -80,7 +81,7 @@ def _overview(work: dict) -> dict:
     result = {key: work[key] for key in ("work_id", "name", "source_file", "question", "updated_at", "revision")}
     result.update(
         completed=list(outputs),
-        ready=[key for key, deps in DEPENDENCIES.items() if all(dep in outputs for dep in deps)],
+        ready=[s.key for s in stages.WORKFLOW if all(dep in outputs for dep in s.after)],
         next_stage=next((key for key in stages.BY_KEY if key not in outputs), None),
         comparison={key: work["comparison"][key] for key in ("name", "work_id")} if work["comparison"] else None,
         job=latest_job(work["work_id"]),
@@ -214,7 +215,7 @@ def detail(work_id: str, owner: str, stage: str, offset: int, limit: int,
         "stage": stage, "revision": work["revision"], "config": state["configs"][stage],
         "invalidates": _invalidate(dict(outputs), stage),
         "inputs": [{"stage": parent, "summary": _output(outputs[parent])["summary"] if parent in outputs else None}
-                   for parent in DEPENDENCIES[stage]],
+                   for parent in stages.BY_KEY[stage].after],
         "result": _result_page(current, stage, outputs, offset, limit, preview, pdf_page),
         "baseline": _result_page(frozen, stage, baseline, offset, limit, preview, pdf_page),
         "matches_baseline": baseline_id is not None and baseline_id == current_id,
@@ -222,14 +223,10 @@ def detail(work_id: str, owner: str, stage: str, offset: int, limit: int,
 
 
 def _invalidate(outputs: dict, stage: str) -> list[str]:
-    affected = {stage}
-    invalidated = []
-    for candidate, parents in DEPENDENCIES.items():
-        if any(parent in affected for parent in parents):
-            affected.add(candidate)
-            if candidate in outputs:
-                del outputs[candidate]
-                invalidated.append(candidate)
+    """stage 를 다시 실행하면 쓸 수 없게 되는 뒤 단계 결과를 outputs 에서 지우고 그 목록을 돌려준다."""
+    invalidated = [key for key in stages.downstream(stage) if key in outputs]
+    for key in invalidated:
+        del outputs[key]
     return invalidated
 
 
@@ -237,7 +234,8 @@ def _check_step(work: dict, stage: str, req: StepRequest) -> None:
     if stage not in stages.BY_KEY:
         raise KeyError("단계를 찾을 수 없습니다.")
     _check_revision(work, req.revision)
-    missing = [stages.BY_KEY[parent].label for parent in DEPENDENCIES[stage] if parent not in work["state"]["outputs"]]
+    missing = [stages.BY_KEY[parent].label for parent in stages.BY_KEY[stage].after
+               if parent not in work["state"]["outputs"]]
     if missing:
         raise Conflict(f"{', '.join(missing)} 단계를 먼저 실행하세요.")
 
@@ -256,11 +254,8 @@ def run(work_id: str, owner: str, stage: str, req: StepRequest, key: str | None,
         _check_step(work, stage, req)
         state = work["state"]
         outputs, configs = state["outputs"], state["configs"]
-        configs[stage] = (ChunkingSpec.model_validate(req.config).model_dump() if stage == "chunking"
-                          else stages.normalize(stage, req.config))
+        configs[stage] = stages.normalize(stage, req.config)
         cfg = pipeline_config(PipelineConfig.model_validate(state["base"]), configs)
-        if stage == "chunking":
-            configs[stage] = cfg.chunking.model_dump()
         attempt_id = new_id("step")
         tracer = Tracer(stage_type="offline" if stage in stages.OFFLINE else "online", work_id=work_id)
 

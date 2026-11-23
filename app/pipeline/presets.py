@@ -8,7 +8,16 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-from app.config import PipelineConfig
+from pydantic import ValidationError
+
+from app import operators
+from app.config import ChunkingSpec, PipelineConfig
+
+CANDIDATES = 30      # 합치거나 재정렬하기 전에 검색기마다 가져오는 후보 수
+RRF_K = 60           # RRF 순위 완만도 (Cormack et al. 2009 기본값)
+RERANK_POOL = 20     # 재정렬을 켤 때 1차 검색이 넘기는 최소 후보 수
+FINAL_TOP_K = 10     # 마지막 검색 단계의 기본 결과 수
+COARSE_TOP_K = 3     # 2단계 검색에서 먼저 고르는 섹션 수
 
 
 def _base(cfg: PipelineConfig) -> dict[str, Any]:
@@ -29,6 +38,10 @@ def _bm25(index: str, top_k: int | None = None) -> dict:
     return {"op": "bm25", "params": {"index": index, **({"top_k": top_k} if top_k else {})}}
 
 
+def _rrf() -> dict:
+    return {"op": "rrf", "params": {"k": RRF_K}}
+
+
 def _finish(base: dict, **parts: Any) -> dict:
     out = {k: v for k, v in base.items() if k not in ("embedder",)}
     out.update(parts)
@@ -41,22 +54,22 @@ def flat(base: dict) -> dict:
 
 def hybrid_rerank(base: dict) -> dict:
     ix = base["indexes"][0]["name"]
-    return _finish(base, retrieval=[{"name": "search", "retrievers": [_dense(ix, 30), _bm25(ix, 30)],
-                                     "fuse": {"op": "rrf", "params": {"k": 60}}, "top_k": 20}],
-                   post=[{"op": "rerank", "params": {"top_k": 10}}])
+    return _finish(base, retrieval=[{"name": "search", "retrievers": [_dense(ix, CANDIDATES), _bm25(ix, CANDIDATES)],
+                                     "fuse": _rrf(), "top_k": RERANK_POOL}],
+                   post=[{"op": "rerank", "params": {"top_k": FINAL_TOP_K}}])
 
 
 def parent_child(base: dict) -> dict:
     return _finish(
         base,
         chunking={"skip_front_matter": True, "levels": [
-            {"name": "parent", "steps": [{"op": "split_sections", "params": {"level": 0}}, _rec(3000, 0)]},
+            {"name": "parent", "steps": [{"op": "split_sections"}, _rec(3000, 0)]},
             {"name": "child", "within": "parent", "steps": [{"op": "split_model_blocks"}, _rec(400, 80),
                                                             {"op": "merge_small", "params": {"min_size": 80}}]},
         ]},
         indexes=[{"name": "child", "level": "child", "represent": {"op": "text"}, "embedder": base["embedder"]}],
-        retrieval=[{"name": "search", "retrievers": [_dense("child", 30), _bm25("child", 30)],
-                    "fuse": {"op": "rrf", "params": {"k": 60}}, "top_k": 10}],
+        retrieval=[{"name": "search", "retrievers": [_dense("child", CANDIDATES), _bm25("child", CANDIDATES)],
+                    "fuse": _rrf(), "top_k": FINAL_TOP_K}],
         post=[{"op": "expand_parent"}],
         context={"op": "budget", "params": {"top_k": 4, "max_tokens": 6000}},
     )
@@ -67,7 +80,7 @@ def two_stage(base: dict, represent: dict | None = None) -> dict:
     return _finish(
         base,
         chunking={"skip_front_matter": True, "levels": [
-            {"name": "section", "steps": [{"op": "split_sections", "params": {"level": 0}}]},
+            {"name": "section", "steps": [{"op": "split_sections"}]},
             {"name": "chunk", "within": "section", "steps": [{"op": "split_model_blocks"}, _rec(500, 80)]},
         ]},
         indexes=[
@@ -76,10 +89,10 @@ def two_stage(base: dict, represent: dict | None = None) -> dict:
             {"name": "chunk", "level": "chunk", "represent": {"op": "text"}, "embedder": base["embedder"]},
         ],
         retrieval=[
-            {"name": "coarse", "retrievers": [_dense("toc", 10), _bm25("toc", 10)],
-             "fuse": {"op": "rrf", "params": {"k": 60}}, "top_k": 3},
-            {"name": "fine", "retrievers": [_dense("chunk", 30), _bm25("chunk", 30)],
-             "fuse": {"op": "rrf", "params": {"k": 60}}, "top_k": 10, "scope": "coarse"},
+            {"name": "coarse", "retrievers": [_dense("toc", FINAL_TOP_K), _bm25("toc", FINAL_TOP_K)],
+             "fuse": _rrf(), "top_k": COARSE_TOP_K},
+            {"name": "fine", "retrievers": [_dense("chunk", CANDIDATES), _bm25("chunk", CANDIDATES)],
+             "fuse": _rrf(), "top_k": FINAL_TOP_K, "scope": "coarse"},
         ],
         post=[],
     )
@@ -110,12 +123,17 @@ def presets(base: PipelineConfig | None = None) -> list[dict[str, Any]]:
     return out
 
 
+QUICK_METHODS = ("dense", "bm25", "hybrid")  # 빠른 조정의 검색 방식: 벡터 / BM25 / 둘을 RRF 로 합치기
+
+
 def apply_quick(cfg: PipelineConfig, *, method: str | None = None, top_k: int | None = None,
                 rerank: bool | None = None, model_filter: bool | None = None) -> PipelineConfig:
     """화면의 빠른 조정(검색 방식·Top-K·재정렬·모델 필터)을 마지막 검색 단계와 후처리에 적용한다."""
     d = cfg.model_dump()
     stage = d["retrieval"][-1]
     if method:
+        if method not in QUICK_METHODS:
+            raise ValueError(f"검색 방식은 {', '.join(QUICK_METHODS)} 중 하나입니다")
         index = stage["retrievers"][0]["params"]["index"]
         by = {r["op"]: r for r in stage["retrievers"]}
         embedded = {ix["name"] for ix in d["indexes"] if ix.get("embedder")}
@@ -131,10 +149,10 @@ def apply_quick(cfg: PipelineConfig, *, method: str | None = None, top_k: int | 
         else:
             if dense is None:
                 raise ValueError("임베딩이 있는 인덱스가 없어 하이브리드 검색을 쓸 수 없습니다")
-            n = max(30, stage["top_k"])
+            n = max(CANDIDATES, stage["top_k"])
             for r in (dense, bm25):
                 r["params"]["top_k"] = r["params"].get("top_k") or n
-            stage["retrievers"], stage["fuse"] = [dense, bm25], stage.get("fuse") or {"op": "rrf", "params": {"k": 60}}
+            stage["retrievers"], stage["fuse"] = [dense, bm25], stage.get("fuse") or _rrf()
     if top_k:
         rr = next((s for s in d["post"] if s["op"] == "rerank"), None)
         if rr is not None:
@@ -146,7 +164,7 @@ def apply_quick(cfg: PipelineConfig, *, method: str | None = None, top_k: int | 
         has = any(s["op"] == "rerank" for s in d["post"])
         if rerank and not has:
             want = top_k or stage["top_k"]
-            stage["top_k"] = max(stage["top_k"], 20)
+            stage["top_k"] = max(stage["top_k"], RERANK_POOL)
             d["post"].insert(0, {"op": "rerank", "params": {"top_k": want}})
         elif not rerank and has:
             d["post"] = [s for s in d["post"] if s["op"] != "rerank"]
@@ -159,38 +177,28 @@ def apply_quick(cfg: PipelineConfig, *, method: str | None = None, top_k: int | 
 # 인덱스에 맞추기
 # ---------------------------------------------------------------------------
 def default_online(d: dict[str, Any]) -> dict[str, Any]:
-    """인덱스 구조(청킹 계층·인덱스)에 맞는 기본 검색 단계. 위 계층 인덱스가 있으면 2단계(coarse → fine)."""
-    levels = [lv["name"] for lv in d["chunking"]["levels"]]
-    parent_of = {lv["name"]: lv.get("within") for lv in d["chunking"]["levels"]}
-    leaf = levels[-1]
-    ancestors, cur = [], parent_of[leaf]
-    while cur:
-        ancestors.append(cur)
-        cur = parent_of[cur]
+    """인덱스 구조(청킹 계층·인덱스)에 맞는 기본 검색 단계: 인덱스마다 검색기 하나(임베딩이 있으면 벡터, 없으면 BM25).
+    맨 아래 계층 인덱스와 그 위 계층 인덱스가 함께 있으면 2단계(coarse → fine)."""
+    chunking = ChunkingSpec.model_validate(d["chunking"])
+    leaf = chunking.levels[-1].name
 
-    def retrievers(ixs: list[dict]) -> tuple[list[dict], dict | None]:
-        ix = ixs[0]
-        out = [_dense(ix["name"])] if ix.get("embedder") else [_bm25(ix["name"])]
-        return out, None
+    def retriever(ix: dict) -> dict:
+        return _dense(ix["name"]) if ix.get("embedder") else _bm25(ix["name"])
 
-    leaf_ix = [ix for ix in d["indexes"] if ix["level"] == leaf] or [ix for ix in d["indexes"]]
-    level = leaf_ix[0]["level"]
-    fine, fuse = retrievers(leaf_ix)
-    coarse_ix = [ix for ix in d["indexes"] if ix["level"] in ancestors]
-    if coarse_ix and level == leaf:
-        c, _ = retrievers(coarse_ix)
-        return {"retrieval": [{"name": "coarse", "retrievers": c, "top_k": 3},
-                              {"name": "fine", "retrievers": fine, "fuse": fuse, "top_k": 10, "scope": "coarse"}]}
-    return {"retrieval": [{"name": "search", "retrievers": fine, "fuse": fuse, "top_k": 10}]}
+    leaf_ix = next((ix for ix in d["indexes"] if ix["level"] == leaf), None)
+    coarse_ix = next((ix for ix in d["indexes"] if ix["level"] in chunking.ancestors(leaf)), None)
+    if leaf_ix is not None and coarse_ix is not None:
+        return {"retrieval": [{"name": "coarse", "retrievers": [retriever(coarse_ix)], "top_k": COARSE_TOP_K},
+                              {"name": "fine", "retrievers": [retriever(leaf_ix)], "top_k": FINAL_TOP_K,
+                               "scope": "coarse"}]}
+    ix = leaf_ix or d["indexes"][0]
+    return {"retrieval": [{"name": "search", "retrievers": [retriever(ix)], "top_k": FINAL_TOP_K}]}
 
 
 def bind_to_index(cfg: PipelineConfig, pipeline: dict[str, Any]) -> tuple[PipelineConfig, list[str]]:
     """실행 설정의 인덱스 부분(파싱·청킹·인덱스)을 실제로 쓰는 인덱스의 것으로 바꾼다 (기록되는 설정 = 실제 실행).
     검색 단계가 그 인덱스에 없는 인덱스·계층을 가리키면 인덱스 구조에 맞는 기본 검색 단계로 바꾸고 알려 준다."""
-    from pydantic import ValidationError
-
     d = cfg.model_dump()
-    same = all(d[k] == pipeline[k] for k in ("parse", "chunking", "indexes"))
     d.update({k: pipeline[k] for k in ("parse", "chunking", "indexes")})
     try:
         return PipelineConfig.model_validate(d), []
@@ -201,6 +209,6 @@ def bind_to_index(cfg: PipelineConfig, pipeline: dict[str, Any]) -> tuple[Pipeli
     try:
         return PipelineConfig.model_validate(d), notes
     except (ValidationError, ValueError):
-        d["post"] = [s for s in d["post"] if s["op"] in ("rerank", "mmr", "limit", "min_score")]
+        d["post"] = [s for s in d["post"] if operators.get("post", s["op"]).result_level == "keep"]
         notes.append("인덱스 구조와 맞지 않는 후처리(확장)를 뺐습니다.")
-        return PipelineConfig.model_validate(d), notes if not same else notes
+        return PipelineConfig.model_validate(d), notes

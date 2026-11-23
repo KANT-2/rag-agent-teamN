@@ -1,15 +1,20 @@
 """문맥 구성 (context) · 프롬프트 (prompt) · 답변 생성 (generate) · 검증 (validate) 연산자."""
 from __future__ import annotations
 
-import os
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-from app.config import ContextConfig
+from app.config import estimate_llm_cost, get_settings
 from app.core.generation.context import assemble_context
-from app.core.generation.prompts import LLM_ONLY_SYSTEM, RAG_USER_TEMPLATE, SYSTEM_PROMPTS, build_messages, format_context
-from app.core.generation.providers import estimate_cost, get_provider
+from app.core.generation.prompts import (
+    LLM_ONLY_SYSTEM,
+    RAG_USER_TEMPLATE,
+    SYSTEM_PROMPTS,
+    build_messages,
+    format_context,
+)
+from app.core.generation.providers import get_provider
 from app.core.validation.citations import validate
 from app.operators import operator
 
@@ -17,7 +22,7 @@ from app.operators import operator
 # ---------------------------------------------------------------------------
 # 문맥 구성
 # ---------------------------------------------------------------------------
-class BudgetParams(ContextConfig):
+class BudgetParams(BaseModel):
     top_k: int = Field(5, ge=1, le=50, title="문맥 청크 수")
     max_tokens: int = Field(3000, ge=1, le=100000, title="문맥 최대 토큰")
     order: Literal["relevance", "document"] = Field("relevance", title="문맥 순서",
@@ -28,7 +33,8 @@ class BudgetParams(ContextConfig):
 @operator("context", "budget", "개수·토큰 예산으로 고르기", BudgetParams,
           "중복을 빼고, 개수와 토큰 예산 안에서 앞 순위부터 넣습니다.")
 def budget(hits, p: BudgetParams, ctx) -> tuple[list, list]:
-    return assemble_context(hits, ctx.idx.by_id, ContextConfig(**p.model_dump()))
+    return assemble_context(hits, ctx.idx.by_id, top_k=p.top_k, max_tokens=p.max_tokens, order=p.order,
+                            dedupe=p.dedupe)
 
 
 # ---------------------------------------------------------------------------
@@ -85,30 +91,34 @@ def custom(question: str, records: list, p: CustomPromptParams, ctx) -> tuple[li
 # 답변 생성
 # ---------------------------------------------------------------------------
 class GenParams(BaseModel):
-    model: str = Field(default_factory=lambda: os.getenv("OPENAI_MODEL", ""), title="LLM 모델")
+    model: str = Field("", title="LLM 모델", description="비우면 서버의 OPENAI_MODEL")
     temperature: float | None = Field(0.0, ge=0, le=2, title="temperature", description="비우면 요청에 넣지 않습니다(모델 기본값).")
     max_output_tokens: int = Field(800, ge=1, le=32000, title="최대 출력 토큰")
 
     @field_validator("model", mode="before")
     @classmethod
-    def _model_from_env(cls, v: str | None) -> str:
-        # 빈 값이면 환경변수에서 채운다 → 실제 사용한 모델명이 설정/해시에 기록됨
-        return v or os.getenv("OPENAI_MODEL", "")
+    def _default_model(cls, v: str | None) -> str:
+        # 빈 값이면 서버 기본 모델로 채운다 → 실제로 쓴 모델명이 설정·해시에 남는다
+        return v or get_settings().openai_model
 
 
 def _gen_key(name: str):
-    def key(messages: list[dict], p: GenParams) -> tuple:
-        return (messages, name, p.model, p.temperature, p.max_output_tokens)
+    def key(messages: list[dict], p: GenParams, ctx) -> tuple:
+        parts = (messages, name, p.model, p.temperature, p.max_output_tokens)
+        if name == "openai":  # 다른 키·주소로 받은 응답을 섞어 쓰지 않는다
+            parts = (*parts, get_settings().openai_cache_scope(ctx.openai_api_key))
+        return parts
     return key
 
 
 def _generate(name: str):
     def fn(messages: list[dict], p: GenParams, ctx) -> dict[str, Any]:
-        provider = get_provider(name, openai_api_key=getattr(ctx, "openai_api_key", None))
+        base_url, api_key = get_settings().openai_endpoint(ctx.openai_api_key)
+        provider = get_provider(name, api_key=api_key, base_url=base_url)
         r = provider.generate(messages, p.model, p.temperature, p.max_output_tokens)
         return {"text": r.text, "input_tokens": r.input_tokens, "output_tokens": r.output_tokens,
                 "latency_ms": r.latency_ms, "request": r.request, "notes": r.notes, "raw": r.raw,
-                "cost_usd": estimate_cost(p.model, r.input_tokens, r.output_tokens)}
+                "cost_usd": estimate_llm_cost(p.model, r.input_tokens, r.output_tokens)}
     return fn
 
 
@@ -127,7 +137,7 @@ class CitationParams(BaseModel):
 
 
 @operator("validate", "citations", "인용 검증", CitationParams,
-          "답변의 [C1] 같은 인용이 실제 문맥에 있는지, 질문 모델에 맞는지 확인합니다.")
+          "답변의 [C1] 같은 인용이 실제 문맥에 있는지, 질문 모델에 맞는지 확인합니다.", trace_name="citation_validation")
 def citations(answer: str, labels: dict, records: list, p: CitationParams, ctx):
     return validate(answer, labels, records, ctx.query.detected_models if p.check_models else None,
                     check_pages=p.check_pages)

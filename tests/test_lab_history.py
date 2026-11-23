@@ -14,7 +14,7 @@ def test_data_pages_reopen_saved_previews_and_archived_runs(lab_env, test_cfg, m
     cases = [
         ("pdf", {"filename": "sample_manual.pdf", "page": 3}, "page"),
         ("chunking", {"filename": "sample_manual.pdf", "page": 3, "chunking": config["chunking"]}, "by_level"),
-        ("embedding", {"texts": ["토너", "드럼"], "embed": {"provider": "hash", "dim": 8}}, "vectors"),
+        ("embedding", {"texts": ["토너", "드럼"], "embed": {"op": "hash", "params": {"dim": 8}}}, "vectors"),
         ("retrieval", {"config": config, "index_version": version, "question": "용지 걸림"}, "retrieval"),
     ]
     saved = {}

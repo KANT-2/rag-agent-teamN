@@ -2,10 +2,10 @@
 import httpx
 import pytest
 
-from app.config import OPENAI_API_BASE_URL, EmbedConfig, get_settings
-from app.core.embedding.embedders import get_embedder
+from app.config import OPENAI_API_BASE_URL
 from app.core.generation import providers
 from app.observability.tracer import redact
+from app.operators.embed_ops import get_embedder
 
 
 class FakePost:
@@ -24,12 +24,8 @@ OK = {"choices": [{"message": {"content": "답 [C1]"}, "finish_reason": "stop"}]
 
 
 @pytest.fixture()
-def provider(monkeypatch):
-    monkeypatch.setenv("OPENAI_API_KEY", "sk-test-secret")
-    from app import config
-    config.get_settings.cache_clear()
-    yield providers.OpenAIProvider()
-    config.get_settings.cache_clear()
+def provider():
+    return providers.OpenAIProvider("sk-test-secret", OPENAI_API_BASE_URL)
 
 
 def test_request_shape_and_usage(provider, monkeypatch):
@@ -65,13 +61,9 @@ def test_empty_model_rejected(provider):
         provider.generate([{"role": "user", "content": "q"}], "", None, 10)
 
 
-def test_missing_key(monkeypatch):
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-    from app import config
-    config.get_settings.cache_clear()
+def test_missing_key():
     with pytest.raises(RuntimeError, match="OPENAI_API_KEY"):
-        providers.OpenAIProvider()
-    config.get_settings.cache_clear()
+        providers.OpenAIProvider(None, OPENAI_API_BASE_URL)
 
 
 def test_redact_secrets():
@@ -79,16 +71,13 @@ def test_redact_secrets():
     assert out == {"api_key": "***", "headers": {"Authorization": "***"}, "input_tokens": 5}
 
 
-def test_openai_embeddings_use_the_current_credential(monkeypatch, lab_env):
-    monkeypatch.setenv("OPENAI_API_KEY", "server-key")
-    monkeypatch.setenv("OPENAI_BASE_URL", "https://proxy.example/v1")
-    get_settings.cache_clear()
+def test_openai_embeddings_use_the_current_credential(monkeypatch, lab_env, set_env):
+    set_env(OPENAI_API_KEY="server-key", OPENAI_BASE_URL="https://proxy.example/v1")
     response = {"data": [{"index": 0, "embedding": [0.0, 1.0]}], "usage": {"total_tokens": 2}}
     fake = FakePost([(200, response)] * 3)
     monkeypatch.setattr(httpx, "post", fake)
-    cfg = EmbedConfig(provider="openai", model="embedding-test")
     for key in ("first-browser-key", "second-browser-key", None):
-        embedder = get_embedder(cfg, openai_api_key=key)
+        embedder = get_embedder("openai", {"model": "embedding-test"}, openai_api_key=key)
         assert embedder.embed_query("query").tolist() == [0.0, 1.0]
         assert embedder.dim == 2
     assert [call["headers"]["Authorization"] for call in fake.calls] == [
@@ -102,23 +91,21 @@ def test_embedding_constraints_follow_the_model(monkeypatch):
     import numpy as np
     from pydantic import ValidationError
 
-    from app.config import EmbedConfig
     from app.core.embedding.embedders import OpenAIEmbedder
     from app.operators.embed_ops import OpenAIParams
 
-    for settings in (OpenAIParams, lambda **params: EmbedConfig(provider="openai", **params)):
-        assert settings(model="text-embedding-3-large", dim=3072, batch_size=2048).dim == 3072
-        assert settings(model="text-embedding-3-small", dim=1, batch_size=1).dim == 1
-        for params in ({"model": "text-embedding-3-small", "dim": 1537},
-                       {"model": "text-embedding-3-large", "dim": 0},
-                       {"model": "text-embedding-ada-002", "dim": 512},
-                       {"model": "text-embedding-3-small", "batch_size": 2049}):
-            with pytest.raises(ValidationError):
-                settings(**params)
+    assert OpenAIParams(model="text-embedding-3-large", dim=3072, batch_size=2048).dim == 3072
+    assert OpenAIParams(model="text-embedding-3-small", dim=1, batch_size=1).dim == 1
+    for params in ({"model": "text-embedding-3-small", "dim": 1537},
+                   {"model": "text-embedding-3-large", "dim": 0},
+                   {"model": "text-embedding-ada-002", "dim": 512},
+                   {"model": "text-embedding-3-small", "batch_size": 2049}):
+        with pytest.raises(ValidationError):
+            OpenAIParams(**params)
 
     calls = []
-    embedder = OpenAIEmbedder(EmbedConfig(provider="openai", model="text-embedding-ada-002", dim=1536, batch_size=2),
-                              openai_api_key="test-key")
+    embedder = OpenAIEmbedder("text-embedding-ada-002", api_key="test-key", base_url=OPENAI_API_BASE_URL, dim=1536,
+                              batch_size=2)
 
     def post(url, *, json, **kwargs):
         assert "dimensions" not in json
@@ -131,6 +118,6 @@ def test_embedding_constraints_follow_the_model(monkeypatch):
     assert embedder.embed_passages(["a", "b", "c"]).shape == (3, 1536)
     assert calls == [["a", "b"], ["c"]]
     calls.clear()
-    monkeypatch.setattr("app.core.embedding.embedders.OPENAI_EMBEDDING_REQUEST_TOKENS", 10)
+    monkeypatch.setattr("app.core.embedding.embedders.OPENAI_EMBEDDING_REQUEST_BYTES", 10)
     assert np.isfinite(embedder.embed_passages(["123456", "123456", "7"])).all()
     assert calls == [["123456"], ["123456", "7"]]

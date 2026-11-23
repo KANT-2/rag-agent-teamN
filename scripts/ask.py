@@ -12,7 +12,7 @@ from app.config import PipelineConfig, index_version_id
 from app.pipeline.index_store import list_indexes
 from app.pipeline.offline import dataset_version, latest_index_version, list_pdfs
 from app.pipeline.online import run_query
-from app.pipeline.presets import apply_quick
+from app.pipeline.presets import QUICK_METHODS, apply_quick
 
 
 def main() -> None:
@@ -22,7 +22,7 @@ def main() -> None:
     ap.add_argument("--index", help="index_version (기본: 설정에서 계산)")
     ap.add_argument("--provider")
     ap.add_argument("--model")
-    ap.add_argument("--method", choices=["dense", "bm25", "hybrid"])
+    ap.add_argument("--method", choices=QUICK_METHODS, help="마지막 검색 단계의 검색 방식")
     ap.add_argument("--retrieval-only", action="store_true")
     ap.add_argument("--no-cache", action="store_true", help="모든 단계 캐시를 끄고 실제로 다시 계산 (순수 지연 시간 측정)")
     a = ap.parse_args()

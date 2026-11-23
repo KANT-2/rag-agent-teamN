@@ -9,30 +9,49 @@ from urllib.parse import quote
 
 import pymupdf
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
-from pydantic import BaseModel, Field
-
-from pydantic import ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from app import operators
-from app.api.auth import current_owner, google_settings, google_user, require_same_origin
-from app.config import (ROOT, ChunkConfig, ChunkingSpec, EmbedConfig, ParseConfig, PipelineConfig, Step,
-                        get_settings, index_version_id, v1_to_v2)
+from app.api.auth import (
+    current_owner,
+    google_settings,
+    google_user,
+    require_same_origin,
+)
+from app.config import (
+    ROOT,
+    ChunkingSpec,
+    PipelineConfig,
+    Step,
+    get_settings,
+    index_version_id,
+)
 from app.core.chunking.chunkers import chunk_stats
-from app.core.chunking.levels import build_levels, level_stats
 from app.core.chunking.stream import DocStream, build_stream
-from app.core.embedding.embedders import cosine_similarity_matrix, get_embedder
-from app.core.generation.providers import openai_model_catalog
+from app.core.embedding.embedders import cosine_similarity_matrix
 from app.core.parsing.pdf_assets import parsed_pdf_rows
-from app.core.parsing.pymupdf_parser import parse_pdf
 from app.evaluation.dataset import list_datasets
 from app.experiments import lab_history
 from app.experiments.runner import set_answer_judgement
-from app.operators.parse_ops import parse_config
-from app.pipeline.index_store import index_is_visible, rows_for_chunks, vector_provenance
-from app.storage import cache
+from app.operators.embed_ops import get_embedder
+from app.operators.parse_ops import ParseContext
+from app.pipeline.chunk_levels import build_levels, level_stats
+from app.pipeline.index_store import (
+    index_is_visible,
+    rows_for_chunks,
+    vector_provenance,
+)
 from app.pipeline.offline import list_pdfs
-from app.storage import db
-from app.storage.artifacts import import_legacy_artifacts, list_artifacts, read_array, read_bytes, read_json, read_jsonl
+from app.storage import cache, db
+from app.storage.artifacts import (
+    import_legacy_artifacts,
+    list_artifacts,
+    read_array,
+    read_bytes,
+    read_json,
+    read_jsonl,
+)
+from app.storage.model_catalog import openai_model_catalog
 from app.workers.worker import list_jobs
 
 web = APIRouter()
@@ -144,10 +163,7 @@ def default_config() -> dict:
 @web.get("/operators")
 def operator_catalog() -> dict:
     """등록된 연산자(기법) 목록과 칸 설명. 화면은 이것으로 '단계 추가' 목록과 파라미터 폼을 그린다."""
-    from app.config import SKELETON
-
-    return {"slots": operators.slots(), "operators": operators.catalog(),
-            "skeleton": [{"key": k, "slot": slot, "kind": kind} for k, slot, kind in SKELETON]}
+    return {"slots": operators.slots(), "operators": operators.catalog()}
 
 
 @web.get("/config/presets")
@@ -198,10 +214,7 @@ def resolve_config(req: ResolveRequest) -> dict:
     """설정 검사 + 기본값 채우기 + 해시·인덱스 버전. 화면이 편집 중에 불러 '어디가 왜 틀렸는지', '쓸 인덱스가 있는지'를 보여 준다.
     잘못된 설정도 200 으로 errors 를 돌려준다."""
     from app.pipeline.offline import get_index_row, latest_index_version, list_pdfs
-    from app.pipeline.presets import apply_quick
-
-    from app.pipeline.index_store import index_pipeline
-    from app.pipeline.presets import bind_to_index
+    from app.pipeline.presets import apply_quick, bind_to_index
 
     notes: list[str] = []
     data = req.config
@@ -209,7 +222,7 @@ def resolve_config(req: ResolveRequest) -> dict:
         if req.scope != "all":
             from app.pipeline.presets import default_online
 
-            data = PipelineConfig.model_validate(data).model_dump() if not isinstance(data.get("chunking"), dict) else dict(data)
+            data = dict(data)
             if req.scope == "chunking":
                 leaf = data["chunking"]["levels"][-1]["name"]
                 data["indexes"] = [{"name": "preview", "level": leaf, "represent": {"op": "text"}, "embedder": None}]
@@ -220,7 +233,7 @@ def resolve_config(req: ResolveRequest) -> dict:
             row = get_index_row(req.index_version)
             if row is None or row["work_id"] is not None:
                 return {"ok": False, "errors": [f"인덱스 {req.index_version} 가 없습니다"]}
-            cfg, notes = bind_to_index(cfg, index_pipeline(row))
+            cfg, notes = bind_to_index(cfg, row["pipeline"])
         if req.quick:
             cfg = apply_quick(cfg, **req.quick)
     except ValidationError as exc:
@@ -235,7 +248,7 @@ def resolve_config(req: ResolveRequest) -> dict:
         row = get_index_row(iv)
         status = row["status"] if row else None
     return {"ok": True, "errors": [], "notes": notes, "config": cfg.model_dump(), "config_hash": cfg.config_hash(),
-            "index_version": iv, "index_status": status, "legacy": cfg.legacy() is not None,
+            "index_version": iv, "index_status": status,
             "levels": [lv.name for lv in cfg.chunking.levels], "indexes": [ix.name for ix in cfg.indexes]}
 
 
@@ -401,11 +414,7 @@ def _document_page(filename: str, page: int, step: Step, *, include_links: bool 
     try:
         op = operators.get("parse", step.op)
         options = op.parse(step.params)
-        cfg = parse_config(step.op, options.model_dump())
-        if cfg is None:
-            document, pages = op.fn(path, options, None)
-        else:
-            document, pages = parse_pdf(path, cfg, pages=range(page - 1, page))
+        document, pages = op.fn(path, options, ParseContext(pages=range(page - 1, page)))
     except (KeyError, RuntimeError, ValueError) as exc:
         raise HTTPException(422, str(exc)) from exc
     selected = next((entry for entry in pages if entry.pdf_page == page), None)
@@ -478,9 +487,8 @@ def _stream(path: Path, modified_at: int, parse_json: str = "{}", skip_front_mat
 class ChunkPreview(BaseModel):
     filename: str
     page: int = Field(default=1, ge=1)
-    parse: dict[str, Any] | ParseConfig = {}  # 파싱 연산자 {"op", "params"} (예전 {"parser": …} 도 받음)
-    chunking: dict[str, Any] | None = None  # 청킹 계층 설정 (v2)
-    chunk: ChunkConfig | None = None        # 예전 v1 청킹 설정
+    parse: Step = Step(op="pymupdf")
+    chunking: dict[str, Any]
 
 
 @web.post("/labs/chunking")
@@ -490,21 +498,13 @@ def preview_chunks(req: ChunkPreview, request: Request = None) -> dict:
     with pymupdf.open(path) as pdf:
         if req.page > len(pdf):
             raise HTTPException(404, "PDF 페이지 범위를 벗어났습니다.")
-    if isinstance(req.parse, ParseConfig):
-        req.parse = req.parse.model_dump()
     try:
-        if req.chunking is not None:
-            chunking = ChunkingSpec.model_validate(req.chunking)
-            parse = Step.model_validate(req.parse) if "op" in req.parse else Step.model_validate(
-                v1_to_v2({"parse": req.parse})["parse"])
-            cfg = PipelineConfig.model_validate({"version": 2, "parse": parse.model_dump(), "chunking": chunking.model_dump(),
-                                                 "indexes": [{"name": "preview", "level": chunking.levels[-1].name,
-                                                              "represent": {"op": "text"}}],
-                                                 "retrieval": [{"name": "search", "retrievers": [
-                                                     {"op": "bm25", "params": {"index": "preview"}}]}]})
-        else:
-            v2 = v1_to_v2({"parse": req.parse, "chunk": (req.chunk or ChunkConfig()).model_dump()})
-            cfg = PipelineConfig.model_validate(v2)
+        chunking = ChunkingSpec.model_validate(req.chunking)
+        # 청킹만 미리 보므로 인덱스·검색은 맨 아래 계층의 BM25 하나로 둔다 (설정 검사를 통과하기 위한 최소 구성)
+        cfg = PipelineConfig.model_validate({"parse": req.parse.model_dump(), "chunking": chunking.model_dump(),
+                                             "indexes": [{"name": "preview", "level": chunking.levels[-1].name}],
+                                             "retrieval": [{"name": "search", "retrievers": [
+                                                 {"op": "bm25", "params": {"index": "preview"}}]}]})
     except ValidationError as exc:
         raise HTTPException(422, "; ".join(_readable_errors(exc))) from exc
     except ValueError as exc:
@@ -513,8 +513,7 @@ def preview_chunks(req: ChunkPreview, request: Request = None) -> dict:
         stream = _stream(path, path.stat().st_mtime_ns, cfg.parse.model_dump_json(), cfg.chunking.skip_front_matter)
     except RuntimeError as exc:
         raise HTTPException(422, str(exc)) from exc
-    legacy = cfg.legacy_index()
-    units = build_levels(stream, cfg.chunking, legacy.chunk if legacy else None)
+    units = build_levels(stream, cfg.chunking)
     levels = [lv.name for lv in cfg.chunking.levels]
     leaf = [u for u in units if u.level == levels[-1]]
     stats = level_stats(units)
@@ -540,13 +539,16 @@ def preview_chunks(req: ChunkPreview, request: Request = None) -> dict:
 
 class EmbeddingPreview(BaseModel):
     texts: list[Annotated[str, Field(min_length=1, max_length=4000)]] = Field(min_length=1, max_length=32)
-    embed: EmbedConfig
+    embed: Step  # 임베딩 연산자 {"op", "params"}
     query: str | None = Field(default=None, min_length=1, max_length=4000)
 
 
 @web.post("/labs/embedding")
 def preview_embeddings(req: EmbeddingPreview, key: OpenAIKey, request: Request = None) -> dict:
-    embed = get_embedder(req.embed, openai_api_key=key)
+    try:
+        embed = get_embedder(req.embed.op, req.embed.params, openai_api_key=key)
+    except (KeyError, ValueError) as exc:
+        raise HTTPException(422, str(exc.args[0])) from exc
     vectors = embed.embed_passages(req.texts)
     result = {"model": embed.name, "dim": embed.dim, "vectors": vectors.tolist(),
               "similarity": cosine_similarity_matrix(vectors, vectors).tolist()}

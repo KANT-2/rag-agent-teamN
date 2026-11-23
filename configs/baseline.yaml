@@ -1,12 +1,10 @@
-# Baseline 설정 (v2): 섹션 청킹 + e5-small Dense 검색 + OpenAI 생성
+# Baseline 설정: 섹션 청킹 + e5-small Dense 검색 + OpenAI 생성
 #
 # 단계 순서는 고정이고, 칸마다 연산자(app/operators/*.py 에 등록된 기법)를 골라 쌓는다.
 #   parse → chunking.levels[] → indexes[] → query[] → retrieval[] → post[] → context → prompt → generation → validation
 # 각 연산자는 {op: 이름, params: {...}}. 쓸 수 있는 연산자와 파라미터: GET /api/operators (웹 화면의 '단계 추가' 목록과 같다)
 #
 # 실험 시 이 파일을 복사해 '한 가지 변수만' 바꾸세요. 값이 하나라도 다르면 config_hash 가 달라집니다.
-# 이 파일은 예전(v1) baseline 과 같은 파이프라인이라 config_hash·index_version 도 예전 그대로입니다.
-# 예전 v1 형식(chunk / retrieval.method / rerank …)의 YAML 도 그대로 읽힙니다 (자동 변환).
 version: 2
 name: baseline
 mode: rag                       # rag | llm_only | gold_context
@@ -24,7 +22,7 @@ chunking:
   levels:                       # 계층이 둘 이상이면 아래 계층은 within 으로 고른 부모 청크 안에서만 잘린다
     - name: chunk
       steps:                    # 위에서부터 차례로: 경계로 자르기 → 크기로 나누기 → (합치기)
-        - {op: split_sections, params: {level: 0}}       # 목차 섹션 경계
+        - {op: split_sections, params: {depth: 0}}       # 목차 섹션 경계 (0 = 가장 깊은 섹션)
         - {op: split_model_blocks}                       # 모델 블록 경계
         - op: recursive                                  # 구분자로 재귀 분할
           params: {size: 600, overlap: 100, unit: chars, separators: ["\n\n", "\n", ". ", " ", ""], regex: false}
@@ -63,7 +61,7 @@ prompt:
 generation:
   op: openai                    # openai | mock
   params:
-    model: ""                   # 비워두면 실행 시 환경변수 OPENAI_MODEL 사용
+    model: ""                   # 비워두면 서버의 OPENAI_MODEL 로 채워 기록
     temperature: 0.0
     max_output_tokens: 800
 

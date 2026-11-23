@@ -10,7 +10,16 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import APIRouter, BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    FastAPI,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+)
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ValidationError
@@ -26,7 +35,6 @@ from app.pipeline.online import run_query
 from app.storage import db
 from app.storage.artifacts import read_json
 from app.workers.worker import enqueue, list_jobs
-
 
 app = FastAPI(title="Brother RAG Research Lab API")
 configure_google(app, GoogleAuth.from_env())
@@ -99,16 +107,15 @@ def _actor(request: Request, typed: str) -> str:
 
 def _bound_config(req: QueryRequest) -> tuple[PipelineConfig, list[str]]:
     """요청 설정을 고른 인덱스에 맞춘다: 인덱스 부분은 실제 인덱스의 것으로 (기록되는 설정 = 실제로 쓴 인덱스)."""
-    from app.pipeline.index_store import index_pipeline
     from app.pipeline.presets import apply_quick, bind_to_index
 
     cfg = _pipeline_config(req.config)
-    rows = db.query("SELECT * FROM index_versions WHERE index_version=? AND work_id IS NULL", (req.index_version,),
-                    json_cols=("parse_config", "chunk_config", "embed_config"))
+    rows = db.query("SELECT pipeline FROM index_versions WHERE index_version=? AND work_id IS NULL",
+                    (req.index_version,), json_cols=("pipeline",))
     if not rows:
         raise HTTPException(404, f"인덱스 {req.index_version} 가 없습니다.")
     try:
-        cfg, notes = bind_to_index(cfg, index_pipeline(rows[0]))
+        cfg, notes = bind_to_index(cfg, rows[0]["pipeline"])
         if req.quick:
             cfg = apply_quick(cfg, **req.quick)
         return cfg, notes
@@ -175,12 +182,6 @@ def run_detail(run_id: str, owner: Annotated[str | None, Depends(current_owner)]
     if not rows:
         raise HTTPException(404)
     result = read_json(rows[0]["result_path"]) if rows[0]["result_path"] else None
-    if result and isinstance(result.get("config"), dict) and result["config"].get("version") != 2:
-        try:  # 예전(v1) 실행의 설정도 화면이 한 가지 모양으로 읽도록 변환해 준다 (원본은 config_v1 에)
-            result["config_v1"] = result["config"]
-            result["config"] = PipelineConfig.model_validate(result["config"]).model_dump()
-        except (ValidationError, ValueError):
-            pass
     return {"run": rows[0], "result": result}
 
 

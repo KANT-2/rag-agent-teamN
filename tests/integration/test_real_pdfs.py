@@ -4,9 +4,9 @@ from pathlib import Path
 import pytest
 
 from app.config import PipelineConfig
-from app.core.chunking.levels import build_levels
 from app.core.chunking.stream import build_stream
 from app.operators import get
+from app.pipeline.chunk_levels import build_levels
 
 pytestmark = pytest.mark.integration
 PDFS = Path(__file__).resolve().parents[2] / "data" / "pdfs"

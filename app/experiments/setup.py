@@ -1,15 +1,15 @@
 """Saved stage settings and paired experiments with the same questions."""
 from __future__ import annotations
 
-import os
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
-from app.config import ROOT, ChunkingSpec, PipelineConfig, Step, get_settings
-from app.experiments import runner, stages
+from app.config import ROOT, PipelineConfig, Step, get_settings
+from app.experiments import runner
 from app.observability.tracer import new_id
-from app.pipeline.presets import apply_quick, default_online
+from app.pipeline import stages
+from app.pipeline.presets import apply_quick
 from app.schemas.models import utcnow
 from app.storage import db
 from app.workers.worker import enqueue
@@ -54,15 +54,9 @@ def baseline() -> PipelineConfig:
 
 
 def _assemble(base: PipelineConfig, selections: dict[str, dict]) -> PipelineConfig:
-    data = base.model_dump()
-    data["mode"] = "rag"
-    data["parse"] = selections.get("parse", data["parse"])
-    data["chunking"] = selections.get("chunking", data["chunking"])
-    index = data["indexes"][-1]
-    index["level"] = data["chunking"]["levels"][-1]["name"]
-    index["embedder"] = selections.get("embed", index["embedder"])
-    data["indexes"] = [index]
-    data.update(default_online(data))
+    """저장된 단계 설정들(단계 → 설정)을 기준 설정에 적용한다."""
+    data = stages.single_index_config(base, parse=selections.get("parse"), chunking=selections.get("chunking"),
+                                      embedder=selections.get("embed"))
     data.update(selections.get("answer", {}))
     cfg = PipelineConfig.model_validate(data)
     if "retrieval" in selections:
@@ -82,10 +76,7 @@ def settings() -> list[dict]:
 
 
 def save_setting(req: StageSetting) -> dict:
-    if req.stage == "chunking":
-        spec = ChunkingSpec.model_validate(req.config)
-        config = _assemble(baseline(), {"chunking": spec.model_dump()}).chunking.model_dump()
-    elif req.stage == "retrieval":
+    if req.stage == "retrieval":
         config = SearchSetting.model_validate(req.config).model_dump()
     elif req.stage == "answer":
         answer = AnswerSetting.model_validate(req.config)
@@ -104,7 +95,7 @@ def save_setting(req: StageSetting) -> dict:
 def create_comparison(req: Comparison, owner: str, key: str | None) -> dict:
     by_id = {setting["setting_id"]: setting for setting in settings()}
     base = baseline()
-    model = req.model.strip() or base.generation.params.get("model") or os.getenv("OPENAI_MODEL", "")
+    model = req.model.strip() or base.generation.params.get("model") or get_settings().openai_model
     generation = {"op": req.provider, "params": {**base.generation.params,
                                                  "model": model if req.provider == "openai" else "mock"}}
     alternatives: list[tuple[PipelineConfig, dict[str, str]]] = []

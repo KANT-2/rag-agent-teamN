@@ -9,15 +9,18 @@ from __future__ import annotations
 
 import hashlib
 import json
+import time
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Callable
 
 import numpy as np
 
+from app.config import CACHE_STAGES
 from app.schemas.models import utcnow
 from app.storage import db
 
-STAGES = ("pdf_parsing", "embedding", "index", "query_embedding", "retrieval", "reranking", "llm_generation", "summary")
+# 캐시 정책 이름(CacheConfig 필드) 중 cache_entries 에 값을 두는 단계. "index" 는 최신 인덱스 재사용 여부만 정한다.
+STAGES = tuple(s for s in CACHE_STAGES if s != "index")
 _BATCH = 400
 
 
@@ -39,6 +42,36 @@ class CacheEntry:
     value: Any
     compute_ms: float | None
     cost_usd: float | None
+
+
+@dataclass
+class Lookup:
+    """cached() 결과. hit=None 이면 캐시를 쓰지 않았다(bypass)."""
+    value: Any
+    hit: bool | None
+    key: str | None
+    saved_ms: float | None = None
+    saved_cost: float | None = None
+
+
+def cached(stage: str, mode: str, key_parts: tuple, compute: Callable[[], Any], *,
+           cost_of: Callable[[Any], float | None] | None = None,
+           encode: Callable[[Any], Any] = lambda v: v, decode: Callable[[Any], Any] = lambda v: v) -> Lookup:
+    """캐시 정책(mode)에 따라 저장된 값을 쓰거나 compute() 로 계산해 저장한다.
+    encode/decode: 저장할 수 있는 모양(JSON·벡터)과 실제 값 사이의 변환."""
+    if mode == "bypass":
+        return Lookup(compute(), None, None)
+    key = make_key(stage, *key_parts)
+    if readable(mode):
+        entry = get(stage, key)
+        if entry is not None:
+            return Lookup(decode(entry.value), True, key, entry.compute_ms, entry.cost_usd)
+    t0 = time.perf_counter()
+    value = compute()
+    if writable(mode):
+        put(stage, key, encode(value), compute_ms=(time.perf_counter() - t0) * 1000,
+            cost_usd=cost_of(value) if cost_of else None)
+    return Lookup(value, False, key)
 
 
 def _plain(obj: Any) -> Any:

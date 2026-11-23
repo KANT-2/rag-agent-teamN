@@ -5,13 +5,12 @@ import pytest
 from pydantic import BaseModel, Field, ValidationError
 
 from app import operators
-from app.config import ChunkConfig, ParseConfig, PipelineConfig
-from app.core.chunking.chunkers import legacy_chunk_stream
-from app.core.chunking.levels import build_levels
+from app.config import PipelineConfig
 from app.core.chunking.stream import build_stream
 from app.core.parsing.pymupdf_parser import parse_pdf
 from app.experiments.runner import diff_config
 from app.observability.tracer import load_trace
+from app.pipeline.chunk_levels import build_levels
 from app.pipeline.index_store import load_index
 from app.pipeline.offline import build_index
 from app.pipeline.online import run_query
@@ -30,22 +29,12 @@ def _embedder(test_cfg):
 
 
 def _stream(lab_env):
-    return build_stream(*parse_pdf(lab_env / "data" / "pdfs" / "sample_manual.pdf", ParseConfig()))
+    return build_stream(*parse_pdf(lab_env / "data" / "pdfs" / "sample_manual.pdf"))
 
 
 # ---------------------------------------------------------------------------
 # 청킹
 # ---------------------------------------------------------------------------
-@pytest.mark.parametrize("method", ["fixed", "recursive", "section", "page"])
-def test_v1_methods_produce_identical_chunks_through_operators(lab_env, method):
-    stream = _stream(lab_env)
-    cc = ChunkConfig(method=method, chunk_size=120, chunk_overlap=20)
-    cfg = PipelineConfig.model_validate({"chunk": cc.model_dump()})
-    old = [c.model_dump() for c in legacy_chunk_stream(stream, cc)]
-    new = [c.model_dump() for c in build_levels(stream, cfg.chunking, cfg.legacy_index().chunk)]
-    assert old == new
-
-
 def test_chunk_operators_compose_and_respect_boundaries(lab_env):
     stream = _stream(lab_env)
     spec = PipelineConfig.model_validate({"version": 2, "chunking": {"levels": [{"name": "chunk", "steps": [
@@ -94,7 +83,7 @@ def _parent_child(test_cfg):
 
 def test_parent_child_lineage_and_parent_expansion(lab_env, test_cfg):
     cfg = _parent_child(test_cfg)
-    assert cfg.legacy() is None and "chunking" in cfg.index_key()
+    assert [lv.name for lv in cfg.chunking.levels] == ["parent", "child"]
     meta = build_index(cfg)
     idx = load_index(meta.index_version)
     parents, children = idx.level_units("parent"), idx.level_units("child")
@@ -170,12 +159,13 @@ def test_invalid_combinations_are_caught_before_running(test_cfg):
 # ---------------------------------------------------------------------------
 # 프리셋·빠른 조정·차이·직접 등록
 # ---------------------------------------------------------------------------
-def test_presets_validate_and_quick_changes_map_to_v1(test_cfg):
+def test_presets_validate_and_quick_changes(test_cfg):
     ids = [p["id"] for p in presets(test_cfg)]
     assert ids[:4] == ["flat", "hybrid_rerank", "parent_child", "two_stage"]
     hybrid = apply_quick(test_cfg, method="hybrid", rerank=True)
-    legacy = hybrid.legacy()  # 빠른 조정 결과가 v1 으로 표현되면 예전 해시와 같다
-    assert legacy is not None and legacy.retrieval.method == "hybrid" and legacy.rerank.enabled
+    stage = hybrid.retrieval[-1]
+    assert [r.op for r in stage.retrievers] == ["dense", "bm25"] and stage.fuse.op == "rrf"
+    assert [s.op for s in hybrid.post] == ["rerank"] and stage.top_k >= 20
     diff = diff_config(test_cfg.model_dump(), apply_quick(test_cfg, method="bm25").model_dump())
     assert diff == {"retrieval.search.retrievers": [["dense"], ["bm25"]]}
 

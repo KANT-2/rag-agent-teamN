@@ -5,10 +5,10 @@ import io
 import json
 from contextlib import contextmanager
 from contextvars import ContextVar
-from sqlite3 import Blob
 from datetime import datetime, timezone
 from itertools import islice
 from pathlib import Path
+from sqlite3 import Blob
 from typing import Any, Iterable
 
 import numpy as np

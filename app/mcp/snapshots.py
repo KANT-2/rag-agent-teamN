@@ -1,7 +1,6 @@
 """Pin saved output references and expose bounded, read-only views."""
 from __future__ import annotations
 
-import json
 import os
 import re
 from typing import Literal
@@ -9,8 +8,9 @@ from urllib.parse import quote
 
 from pydantic import BaseModel, Field
 
-from app.experiments import stages, workbench
+from app.experiments import workbench
 from app.observability.tracer import new_id
+from app.pipeline import stages
 from app.pipeline.index_store import vector_preview
 from app.schemas.models import utcnow
 from app.storage import db

@@ -30,6 +30,10 @@ class Document(BaseModel):
     sha256: str                      # 원본 PDF 해시 → 데이터 버전 식별
     document_models: list[str] = []  # 표지에 명시된 전체 지원 모델
 
+# 청크의 적용 모델 근거: 모델 블록 헤더 아래(explicit) / 표지 모델 전체로 가정(document_default) / 모름(unknown)
+ModelScopeBasis = Literal["explicit", "document_default", "unknown"]
+MODEL_SCOPE_BASES: tuple[str, ...] = ("explicit", "document_default", "unknown")
+
 
 class TableData(BaseModel):
     bbox: list[float]
@@ -59,7 +63,7 @@ class ModelScope(BaseModel):
     # explicit: ">> 모델" 블록 또는 "(모델/모델)" 표기로 명시
     # document_default: 명시 없음 → 문서 전체 지원 모델에 적용된다고 '가정'
     # unknown: 판단 불가
-    basis: Literal["explicit", "document_default", "unknown"] = "unknown"
+    basis: ModelScopeBasis = "unknown"
 
 
 class Chunk(BaseModel):
@@ -77,7 +81,7 @@ class Chunk(BaseModel):
     chunk_index: int
     method: str
     applicable_models: list[str] = []
-    model_scope_basis: str = "unknown"
+    model_scope_basis: ModelScopeBasis = "unknown"
     vector_row: int | None = None    # 인덱스의 vectors.npy 행 번호(0부터) = Qdrant point id
     # 계층(부모·자식) 계보: 청킹 계층 이름, 부모 청크, 자식 청크들
     level: str = "chunk"
@@ -109,7 +113,7 @@ class SearchResult(BaseModel):
     printed_pages: list[str] = []
     section_title: str
     applicable_models: list[str] = []
-    model_scope_basis: str = "unknown"
+    model_scope_basis: ModelScopeBasis = "unknown"
     text: str
     score: float
     rank: int                        # 1-based
@@ -146,7 +150,7 @@ class ContextRecord(BaseModel):
     vector_row: int | None = None
     char_start: int | None = None
     char_end: int | None = None
-    model_scope_basis: str = "unknown"
+    model_scope_basis: ModelScopeBasis = "unknown"
     level: str = "chunk"
     expanded_from: list[str] = []
 
@@ -219,12 +223,11 @@ class IndexVersion(BaseModel):
     created_at: datetime = Field(default_factory=utcnow)
     created_by: str = "unknown"
     dataset_version: str             # 원본 PDF 해시 조합
-    parse_config: dict[str, Any]
-    chunk_config: dict[str, Any]
-    embed_config: dict[str, Any]
+    pipeline: dict[str, Any]         # 인덱스를 결정한 설정 {parse, chunking, indexes}
     chunk_count: int = 0
     embedding_dim: int = 0
-    status: Literal["building", "ready", "failed"] = "building"
+    # retired: 예전 형식으로 만들어 더 읽지 않는 인덱스 (같은 설정으로 다시 빌드)
+    status: Literal["building", "ready", "failed", "retired"] = "building"
     trace_id: str | None = None
     git_commit_sha: str | None = None
 

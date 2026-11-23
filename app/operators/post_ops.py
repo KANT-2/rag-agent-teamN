@@ -11,6 +11,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from app.config import stable_hash
+from app.core.fusion.normalize import minmax
 from app.operators import operator
 from app.schemas.models import SearchResult
 
@@ -60,7 +61,8 @@ class ParentParams(BaseModel):
 
 
 @operator("post", "expand_parent", "부모 청크로 확장", ParentParams,
-          "작은 청크로 찾고, 그 청크가 속한 부모 청크(큰 덩어리)를 문맥으로 넘깁니다. 같은 부모는 한 번만 넣습니다.")
+          "작은 청크로 찾고, 그 청크가 속한 부모 청크(큰 덩어리)를 문맥으로 넘깁니다. 같은 부모는 한 번만 넣습니다.",
+          result_level="parent")
 def expand_parent(hits: list[SearchResult], p: ParentParams, ctx) -> list[SearchResult]:
     out: dict[str, SearchResult] = {}
     for h in hits:
@@ -81,7 +83,7 @@ def expand_parent(hits: list[SearchResult], p: ParentParams, ctx) -> list[Search
 
 def _span_result(ctx, base: SearchResult, doc_id: str, start: int, end: int, units: list, uid: str, method: str,
                  expanded_from: list[str], max_chars: int) -> SearchResult:
-    text = ctx.idx.span_text(doc_id, start, end, units)
+    text = ctx.idx.span_text(doc_id, start, end)
     if max_chars and len(text) > max_chars:
         text = text[:max_chars] + "…"
     pages = sorted({pg for u in units for pg in u.pdf_pages})
@@ -89,19 +91,19 @@ def _span_result(ctx, base: SearchResult, doc_id: str, start: int, end: int, uni
     return base.model_copy(update={
         "chunk_id": uid, "text": text, "pdf_pages": pages, "pdf_page": pages[0] if pages else base.pdf_page,
         "printed_pages": printed, "char_start": start, "char_end": end, "vector_row": None, "retrieval_method": method,
-        "level": method, "expanded_from": expanded_from, "parent_id": None,
+        "expanded_from": expanded_from, "parent_id": None,
         "details": {**base.details, "units": [u.chunk_id for u in units]}})
 
 
-class SectionParams(BaseModel):
+class SectionExpandParams(BaseModel):
     depth: int = Field(0, ge=0, le=6, title="섹션 깊이",
                        description="0이면 결과가 속한 가장 깊은 섹션으로 확장합니다. 1부터는 목차의 위에서부터 깊이를 셉니다.")
     max_chars: int = Field(8000, ge=0, le=100000, title="최대 글자 수", description="0이면 자르지 않습니다.")
 
 
-@operator("post", "expand_section", "섹션 전체로 확장", SectionParams,
-          "결과가 속한 목차 섹션 전체를 문맥으로 넘깁니다. 같은 섹션은 한 번만 넣습니다.")
-def expand_section(hits: list[SearchResult], p: SectionParams, ctx) -> list[SearchResult]:
+@operator("post", "expand_section", "섹션 전체로 확장", SectionExpandParams,
+          "결과가 속한 목차 섹션 전체를 문맥으로 넘깁니다. 같은 섹션은 한 번만 넣습니다.", result_level="mixed")
+def expand_section(hits: list[SearchResult], p: SectionExpandParams, ctx) -> list[SearchResult]:
     out: dict[str, SearchResult] = {}
     for h in hits:
         unit = ctx.idx.by_id.get(h.chunk_id)
@@ -130,7 +132,7 @@ class NeighborParams(BaseModel):
 
 
 @operator("post", "expand_neighbors", "이웃 청크로 확장", NeighborParams,
-          "결과 청크의 앞뒤 청크를 이어 붙여 넘깁니다. 겹치는 확장 구간은 하나로 합칩니다.")
+          "결과 청크의 앞뒤 청크를 이어 붙여 넘깁니다. 겹치는 확장 구간은 하나로 합칩니다.", result_level="mixed")
 def expand_neighbors(hits: list[SearchResult], p: NeighborParams, ctx) -> list[SearchResult]:
     out: list[SearchResult] = []
     spans: list[tuple[str, int, int]] = []  # (doc, start, end) — 겹치면 앞 결과에 합친다
@@ -175,9 +177,7 @@ def mmr(hits: list[SearchResult], p: MMRParams, ctx) -> list[SearchResult]:
     if not hits:
         return []
     toks = [set(_TOK.findall(h.text.lower())) for h in hits]
-    scores = [h.score for h in hits]
-    lo, hi = min(scores), max(scores)
-    rel = [(s - lo) / (hi - lo) if hi > lo else 1.0 for s in scores]
+    rel = minmax([h.score for h in hits])
     left, chosen = list(range(len(hits))), []
     limit = p.top_k or len(hits)
     while left and len(chosen) < limit:

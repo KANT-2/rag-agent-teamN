@@ -8,8 +8,14 @@ import time
 from urllib.parse import urlsplit
 
 from mcp.server.auth.provider import (
-    AccessToken, AuthorizationCode, AuthorizationParams, AuthorizeError, RefreshToken,
-    RegistrationError, TokenError, construct_redirect_uri,
+    AccessToken,
+    AuthorizationCode,
+    AuthorizationParams,
+    AuthorizeError,
+    RefreshToken,
+    RegistrationError,
+    TokenError,
+    construct_redirect_uri,
 )
 from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 

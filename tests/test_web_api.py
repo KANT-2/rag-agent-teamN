@@ -5,7 +5,6 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.api import web
-from app.config import ChunkConfig, EmbedConfig
 from app.pipeline.offline import build_index
 
 
@@ -95,9 +94,9 @@ def test_saved_stages_create_an_answer_comparison_for_direct_questions(lab_env, 
     token = "isolated-comparison-test-token"
     keys = []
 
-    def provider(name, *, openai_api_key=None):
+    def provider(name, *, api_key=None, base_url=""):
         assert name == "openai"
-        keys.append(openai_api_key)
+        keys.append(api_key)
         return MockProvider()
 
     monkeypatch.setattr(answer_ops, "get_provider", provider)
@@ -132,13 +131,12 @@ def test_web_reads_artifacts_and_lab_data(lab_env, test_cfg):
     doc = web.document_page(filename, 2)
     assert doc["page"].pdf_page == 2
     assert base64.b64decode(doc["image"].split(",", 1)[1]).startswith(b"\x89PNG")
-    chunks = web.preview_chunks(web.ChunkPreview(filename=filename, chunk=ChunkConfig(), page=2))
+    chunks = web.preview_chunks(web.ChunkPreview(filename=filename, chunking=test_cfg.chunking.model_dump(), page=2))
     assert chunks["chunks"]
-    embedding = web.preview_embeddings(web.EmbeddingPreview(texts=["토너", "드럼"], embed=EmbedConfig(provider="hash")),
-                                       None)
+    embedding = web.preview_embeddings(web.EmbeddingPreview(texts=["토너", "드럼"], embed={"op": "hash"}), None)
     assert len(embedding["similarity"]) == 2
     ranked = web.preview_embeddings(web.EmbeddingPreview(texts=["토너 교체", "무선 연결"], query="토너 교체",
-                                                           embed=EmbedConfig(provider="hash")), None)
+                                                           embed={"op": "hash"}), None)
     assert ranked["query_similarity"][0] > ranked["query_similarity"][1]
 
 
@@ -188,10 +186,10 @@ def test_root_routes_require_same_google_session_as_api(monkeypatch):
 
 
 def test_experiment_config(lab_env, test_cfg):
+    import json
+
     from app.api import main
     from app.experiments.runner import create_experiment
-
-    import json
 
     case = {"question_id": "q1", "question": "토너 교체", "gold_source_file": "sample_manual.pdf",
             "gold_pdf_pages": [5], "origin": "smoke"}
@@ -202,17 +200,15 @@ def test_experiment_config(lab_env, test_cfg):
         main.experiment_config("exp_missing")
 
 
-def test_llm_models_use_the_execution_key_and_list_endpoint(lab_env, monkeypatch):
+def test_llm_models_use_the_execution_key_and_list_endpoint(lab_env, monkeypatch, set_env):
     import httpx
-    from app.api.main import app
-    from app.config import get_settings
-    from app.core.generation.providers import MODEL_LIST_TTL
-    from app.storage import db
 
-    monkeypatch.setenv("OPENAI_BASE_URL", "https://compat.example.test/v1")
-    monkeypatch.setenv("OPENAI_API_KEY", "server-key-for-test")
-    monkeypatch.setenv("OPENAI_MODEL", "configured-default")
-    get_settings.cache_clear()
+    from app.api.main import app
+    from app.storage import db
+    from app.storage.model_catalog import MODEL_LIST_TTL
+
+    set_env(OPENAI_BASE_URL="https://compat.example.test/v1", OPENAI_API_KEY="server-key-for-test",
+            OPENAI_MODEL="configured-default")
     calls = []
     available_model = "gpt-account-test"
 
@@ -241,8 +237,7 @@ def test_llm_models_use_the_execution_key_and_list_endpoint(lab_env, monkeypatch
     assert calls == [("https://api.openai.com/v1/models", "Bearer browser-key-for-test"),
                      ("https://compat.example.test/v1/models", "Bearer server-key-for-test"),
                      ("https://api.openai.com/v1/models", "Bearer denied-key-for-test")]
-    monkeypatch.setenv("OPENAI_API_KEY", "")
-    get_settings.cache_clear()
+    set_env(OPENAI_API_KEY="")
     assert client.get(url).json()["status"] == "key_required"
     assert len(calls) == 3
 

@@ -10,6 +10,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.core.fusion.normalize import minmax, zscore
 from app.core.fusion.rrf import rrf_fuse
 from app.core.retrieval.tokenizer import tokenize
 from app.operators import operator
@@ -27,7 +28,7 @@ class DenseParams(_Base):
 
 
 @operator("retrieve", "dense", "벡터 검색 (Dense)", DenseParams, "질문 임베딩과 코사인 유사도가 높은 청크를 찾습니다.",
-          cache="retrieval", trace_name="dense_retrieval")
+          cache="retrieval", trace_name="dense_retrieval", needs_embedding=True)
 def dense(q, p: DenseParams, ctx) -> list[SearchResult]:
     k = p.top_k or ctx.top_k
     qv = ctx.query_vector(p.index)
@@ -100,15 +101,7 @@ def weighted(lists: dict[str, list[SearchResult]], p: WeightedParams, ctx) -> li
         scores = [r.score for r in results]
         if not scores:
             continue
-        if p.normalize == "minmax":
-            lo, hi = min(scores), max(scores)
-            norm = [(s - lo) / (hi - lo) if hi > lo else 1.0 for s in scores]
-        elif p.normalize == "zscore":
-            mean = sum(scores) / len(scores)
-            sd = (sum((s - mean) ** 2 for s in scores) / len(scores)) ** 0.5 or 1.0
-            norm = [(s - mean) / sd for s in scores]
-        else:
-            norm = scores
+        norm = {"minmax": minmax, "zscore": zscore}.get(p.normalize, list)(scores)
         w = ctx.weights.get(label, 1.0)
         for r, s in zip(results, norm):
             objs.setdefault(r.chunk_id, r)

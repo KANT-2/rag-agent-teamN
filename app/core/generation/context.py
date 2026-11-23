@@ -8,18 +8,20 @@
 """
 from __future__ import annotations
 
-from app.config import ContextConfig
+from typing import Literal
+
 from app.core.chunking.chunkers import approx_token_count
 from app.schemas.models import Chunk, ContextRecord, ExcludedChunk, SearchResult
 
 
-def assemble_context(results: list[SearchResult], chunks: dict[str, Chunk], cfg: ContextConfig
+def assemble_context(results: list[SearchResult], chunks: dict[str, Chunk], *, top_k: int, max_tokens: int,
+                     order: Literal["relevance", "document"] = "relevance", dedupe: bool = True
                      ) -> tuple[list[ContextRecord], list[ExcludedChunk]]:
     selected: list[SearchResult] = []
     excluded: list[ExcludedChunk] = []
     used_tokens = 0
     for r in results:
-        if cfg.dedupe:
+        if dedupe:
             if any(s.chunk_id == r.chunk_id for s in selected):
                 excluded.append(ExcludedChunk(chunk_id=r.chunk_id, reason="duplicate_id"))
                 continue
@@ -27,17 +29,17 @@ def assemble_context(results: list[SearchResult], chunks: dict[str, Chunk], cfg:
             if dup is not None:
                 excluded.append(ExcludedChunk(chunk_id=r.chunk_id, reason=f"text_contained_in:{dup.chunk_id}"))
                 continue
-        if len(selected) >= cfg.top_k:
-            excluded.append(ExcludedChunk(chunk_id=r.chunk_id, reason=f"beyond_top_k({cfg.top_k})"))
+        if len(selected) >= top_k:
+            excluded.append(ExcludedChunk(chunk_id=r.chunk_id, reason=f"beyond_top_k({top_k})"))
             continue
         t = approx_token_count(r.text)
-        if used_tokens + t > cfg.max_tokens:
-            excluded.append(ExcludedChunk(chunk_id=r.chunk_id, reason=f"token_budget({used_tokens}+{t}>{cfg.max_tokens})"))
+        if used_tokens + t > max_tokens:
+            excluded.append(ExcludedChunk(chunk_id=r.chunk_id, reason=f"token_budget({used_tokens}+{t}>{max_tokens})"))
             continue
         used_tokens += t
         selected.append(r)
 
-    if cfg.order == "document":
+    if order == "document":
         selected.sort(key=lambda r: (r.source_file, chunks[r.chunk_id].char_start if r.chunk_id in chunks
                                      else (r.char_start or 0)))
 

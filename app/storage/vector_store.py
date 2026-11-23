@@ -60,18 +60,18 @@ def _restored_collection_name(index_version: str) -> str:
     return f"{collection_name(index_version)}_restored"
 
 
-def create_and_upsert(index_version: str, chunks: list[Chunk], vectors: np.ndarray, batch: int = 256,
-                      index_names: list[str] | None = None) -> None:
+def create_and_upsert(index_version: str, chunks: list[Chunk], vectors: np.ndarray, index_names: list[str],
+                      batch: int = 256) -> None:
     """chunks[i] 가 벡터 행 i. index_names[i] 는 그 행이 속한 인덱스 (여러 인덱스를 한 컬렉션에 담고 필터로 구분)."""
     name = collection_name(index_version)
     with client_for(index_version) as c:
         if c.collection_exists(name):
             raise RuntimeError(f"컬렉션 {name} 이 이미 존재합니다 (인덱스는 덮어쓰지 않습니다)")
-        _write_collection(c, name, chunks, vectors, batch, index_names)
+        _write_collection(c, name, chunks, vectors, index_names, batch)
 
 
-def _write_collection(c: QdrantClient, name: str, chunks: list[Chunk], vectors: np.ndarray, batch: int,
-                      index_names: list[str] | None = None) -> None:
+def _write_collection(c: QdrantClient, name: str, chunks: list[Chunk], vectors: np.ndarray, index_names: list[str],
+                      batch: int = 256) -> None:
     if vectors.ndim != 2 or vectors.shape[0] != len(chunks) or not vectors.shape[1]:
         raise ValueError(f"컬렉션 {name}의 청크와 벡터가 일치하지 않습니다")
     c.create_collection(name, vectors_config=models.VectorParams(size=vectors.shape[1], distance=models.Distance.COSINE))
@@ -84,25 +84,24 @@ def _write_collection(c: QdrantClient, name: str, chunks: list[Chunk], vectors: 
                                   payload={"chunk_id": ch.chunk_id, "document_id": ch.document_id,
                                            "applicable_models": ch.applicable_models, "vector_row": i + j,
                                            "source_file": ch.source_file, "pdf_pages": ch.pdf_pages,
-                                           "level": ch.level, "parent_id": ch.parent_id,
-                                           **({"index": index_names[i + j]} if index_names else {})})
+                                           "level": ch.level, "parent_id": ch.parent_id, "index": index_names[i + j]})
                for j, ch in enumerate(chunks[i:i + batch])]
         c.upsert(name, points=pts, wait=True)
 
 
-def restore_if_missing(index_version: str, load: Callable[[], tuple]) -> bool:
-    """별칭은 모든 벡터 저장이 완료된 뒤 공개한다. 중단된 복원은 다음 시도에서 정리한다."""
+def restore_if_missing(index_version: str,
+                       load: Callable[[], tuple[list[Chunk], np.ndarray, list[str]]]) -> bool:
+    """컬렉션이 없으면 load() 가 준 (청크, 벡터, 인덱스 이름)으로 다시 만든다.
+    별칭은 모든 벡터 저장이 완료된 뒤 공개한다. 중단된 복원은 다음 시도에서 정리한다."""
     name = collection_name(index_version)
     with client_for(index_version) as c:
         if c.collection_exists(name):
             return False
-        loaded = load()
-        chunks, vectors = loaded[0], loaded[1]
-        index_names = loaded[2] if len(loaded) > 2 else None
+        chunks, vectors, index_names = load()
         staging = _restored_collection_name(index_version)
         if c.collection_exists(staging):
             c.delete_collection(staging)
-        _write_collection(c, staging, chunks, vectors, batch=256, index_names=index_names)
+        _write_collection(c, staging, chunks, vectors, index_names)
         c.update_collection_aliases([
             models.CreateAliasOperation(create_alias=models.CreateAlias(collection_name=staging, alias_name=name))
         ])

@@ -4,17 +4,29 @@ import threading
 from contextlib import contextmanager
 
 import pytest
+from conftest import set_chunk, set_method
 from qdrant_client import QdrantClient
 
 from app.evaluation.dataset import load_dataset
-from app.experiments.runner import create_experiment, experiment_results, get_experiment, run_experiment, set_answer_judgement
+from app.experiments.runner import (
+    create_experiment,
+    experiment_results,
+    get_experiment,
+    run_experiment,
+    set_answer_judgement,
+)
 from app.observability.tracer import Tracer, load_trace
 from app.pipeline.offline import build_index
 from app.pipeline.online import run_query
 from app.storage import db, vector_store
-from app.storage.artifacts import import_legacy_artifacts, list_artifacts, read_array, read_json, write_json
+from app.storage.artifacts import (
+    import_legacy_artifacts,
+    list_artifacts,
+    read_array,
+    read_json,
+    write_json,
+)
 from app.workers import worker
-from conftest import set_chunk, set_method
 
 
 def test_index_versioning_no_overwrite(lab_env, test_cfg):
@@ -83,7 +95,7 @@ def test_index_restored_in_an_empty_vector_store(lab_env, test_cfg, monkeypatch,
         pytest.fail("기존 인덱스를 복원할 때 임베딩을 다시 만들었습니다")
 
     monkeypatch.setattr(vector_store, "client_for", other_store)
-    monkeypatch.setattr("app.pipeline.offline._embed_cached", unexpected_embedding)
+    monkeypatch.setattr("app.pipeline.offline.embed_passages_cached", unexpected_embedding)
     if entry_point == "build":
         assert build_index(test_cfg, "t") == initial
     elif entry_point == "experiment":
