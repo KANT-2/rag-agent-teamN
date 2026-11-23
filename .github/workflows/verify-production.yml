@@ -1,0 +1,51 @@
+name: Verify production reachability
+
+on:
+  push:
+    branches: [ops/verify-production-20261123]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  external-health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check public HTTPS from an external network
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import socket
+          import sys
+          import urllib.error
+          import urllib.request
+          from urllib.parse import urlsplit
+
+          failures = []
+          rows = []
+          for url in (
+              "https://brother-rag-lab.dev.crasnec.com/health",
+              "https://brother-rag-lab-mcp.dev.crasnec.com/health",
+          ):
+              host = urlsplit(url).hostname
+              print(json.dumps({"host": host, "dns": sorted({x[4][0] for x in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)})}), flush=True)
+              try:
+                  request = urllib.request.Request(url, headers={"User-Agent": "RAG-Deployment-Readiness/1.0"})
+                  with urllib.request.urlopen(request, timeout=12) as response:
+                      body = response.read().decode()
+                      assert response.status == 200
+                      assert body.strip() == "ok" or json.loads(body) == {"status": "ok"}, body[:200]
+                      rows.append(f"| {url} | HTTP 200 |")
+                      print(json.dumps({"url": url, "status": response.status, "body": body}), flush=True)
+              except Exception as error:
+                  failures.append(url)
+                  rows.append(f"| {url} | {type(error).__name__}: {error} |")
+                  print(json.dumps({"url": url, "error": type(error).__name__, "detail": str(error)}), flush=True)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write("## Production HTTPS checks\n\n| Endpoint | Result |\n|---|---|\n" + "\n".join(rows) + "\n")
+          sys.exit(bool(failures))
+          PY
