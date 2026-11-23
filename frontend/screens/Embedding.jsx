@@ -8,9 +8,10 @@ import { watchJob } from "../lib/jobs.js";
 import { catalogMessage, useModels } from "../lib/models.js";
 import { operatorIndex, partSummary } from "../lib/pipeline.js";
 import { defaultConfig, indexes, operators } from "../lib/resources.js";
+import { parseHash } from "../lib/router.js";
 import { useStore } from "../lib/store.js";
-import { LabHeader, SaveSettingButton, VersionSource } from "./labs/LabControls.jsx";
-import { openLabHistory } from "./labs/LabHistory.jsx";
+import { LabHeader, SaveSettingButton } from "./labs/LabControls.jsx";
+import { LabVersions, openLabVersion, refreshLabVersions, VersionSource } from "./labs/LabVersions.jsx";
 import { saveDataVersion } from "./labs/version-api.js";
 import { selectedChunks } from "./labs/embedding-selection.js";
 import { SimilarityTable } from "./workbench/WorkResults.jsx";
@@ -99,7 +100,7 @@ function LiveSearchPanel({ config, run, reference, ops }) {
   </section>;
 }
 
-export function Embedding({ onAccess }) {
+export function Embedding({ active, onAccess }) {
   const { data: catalog, error: catalogError } = operators.use();
   const { data: all = [] } = indexes.use();
   const { data: base } = defaultConfig.use();
@@ -146,29 +147,34 @@ export function Embedding({ onAccess }) {
       item.source ? [{ source: item.source, chunk_id: item.chunk.chunk_id, position }] : []);
     const data = await api("/labs/embedding", { method: "POST", sendKey: true,
       body: { texts, embed, query: question || null, chunk_sources } });
+    refreshLabVersions("embedding");
     return { data, embed, question, candidates, version, chunks };
   });
   const [saveVersion, saved] = useAction(async () => {
     const result = await saveDataVersion("embedding", { source: chunkVersion, embed, level: level || null });
-    if (location.hash.startsWith("#embedding")) openLabHistory("embedding", result.record_id, result.kind);
+    refreshLabVersions("embedding");
+    if (parseHash().view === "embedding") openLabVersion("embedding", result.record_id, result.kind);
   });
   const current = result?.chunks === chunks ? result : null;
   const scores = current?.data.query_similarity || [];
 
   return <section id="view-embedding" className="view-section">
-    <LabHeader stage="embedding" title="임베딩" />
+    <LabHeader title="임베딩" />
+    <LabVersions stage="embedding" active={active} />
     <section id="lab-embedding" className="lab-pane">
-      <div className="actions">
-        <VersionSource stage="chunking" selected={chunkVersion}
+      <div className="form-stack">
+        <VersionSource stage="chunking" active={active} selected={chunkVersion}
           onSelect={(source) => { setChunkVersion(source); setLevel(""); }}>청킹 버전 선택</VersionSource>
-        {chunkVersion?.levels.length > 1 && <label className="inline-label">계층
-          <select value={level} onChange={(event) => setLevel(event.target.value)}>
-            <option value="">하위 계층</option>
-            {chunkVersion.levels.map((name) => <option key={name}>{name}</option>)}
-          </select>
-        </label>}
-        <Button busy={saved.busy} disabled={!chunkVersion || !model || !provider || Boolean(inputError)}
-          onClick={saveVersion}>임베딩 버전 저장</Button>
+        <div className="actions">
+          {chunkVersion?.levels.length > 1 && <label className="inline-label">계층
+            <select value={level} onChange={(event) => setLevel(event.target.value)}>
+              <option value="">하위 계층</option>
+              {chunkVersion.levels.map((name) => <option key={name}>{name}</option>)}
+            </select>
+          </label>}
+          <Button busy={saved.busy} disabled={!chunkVersion || !model || !provider || Boolean(inputError)}
+            onClick={saveVersion}>임베딩 버전 저장</Button>
+        </div>
       </div>
       <form id="embed-form" className="form-stack keep" onChange={() => changeVersion((n) => n + 1)} onSubmit={(e) => {
         e.preventDefault();

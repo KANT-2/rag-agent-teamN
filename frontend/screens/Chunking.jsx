@@ -5,10 +5,10 @@ import { api } from "../lib/api.js";
 import { useAction } from "../lib/hooks.js";
 import { operatorIndex, partSummary } from "../lib/pipeline.js";
 import { defaultConfig, documents, operators } from "../lib/resources.js";
-import { navigate } from "../lib/router.js";
+import { navigate, parseHash } from "../lib/router.js";
 import { selectedChunks } from "./labs/embedding-selection.js";
-import { DocumentSelect, LabHeader, SaveSettingButton, VersionSource } from "./labs/LabControls.jsx";
-import { openLabHistory } from "./labs/LabHistory.jsx";
+import { DocumentSelect, LabHeader, SaveSettingButton } from "./labs/LabControls.jsx";
+import { LabVersions, openLabVersion, refreshLabVersions, VersionSource } from "./labs/LabVersions.jsx";
 import { saveDataVersion } from "./labs/version-api.js";
 
 const TONES = ["s1", "s2", "s3", "s4"];
@@ -73,7 +73,7 @@ function ChunkResults({ output, add }) {
   </div>;
 }
 
-export function Chunking() {
+export function Chunking({ active }) {
   const { data: files = [], error: docsError } = documents.use();
   const { data: base, error: configError } = defaultConfig.use();
   const { data: catalog, error: opsError } = operators.use();
@@ -96,11 +96,13 @@ export function Chunking() {
     }
     const pipeline = { parse: { op: parser, params: {} }, chunking: resolved.config.chunking };
     const data = await api("/labs/chunking", { method: "POST", body: { filename, page, ...pipeline } });
+    refreshLabVersions("chunking");
     return { data, filename, pipeline: { parse: data.parse || pipeline.parse, chunking: data.chunking || pipeline.chunking } };
   });
   const [saveVersion, saved] = useAction(async () => {
     const version = await saveDataVersion("chunking", { source: parseVersion, chunking: config.chunking });
-    if (location.hash.startsWith("#chunking")) openLabHistory("chunking", version.record_id, version.kind);
+    refreshLabVersions("chunking");
+    if (parseHash().view === "chunking") openLabVersion("chunking", version.record_id, version.kind);
   });
   function add(chunk, label, pipeline, recordId) {
     const prior = selectedChunks.get();
@@ -112,11 +114,14 @@ export function Chunking() {
     navigate("embedding");
   }
   return <section id="view-chunking" className="view-section">
-    <LabHeader stage="chunking" title="청킹" />
+    <LabHeader title="청킹" />
+    <LabVersions stage="chunking" active={active} />
     <section id="lab-chunking" className="lab-pane">
-      <div className="actions">
-        <VersionSource stage="pdf" selected={parseVersion} onSelect={setParseVersion}>파싱 버전 선택</VersionSource>
-        <Button busy={saved.busy} disabled={!parseVersion || !config} onClick={saveVersion}>청킹 버전 저장</Button>
+      <div className="form-stack">
+        <VersionSource stage="pdf" active={active} selected={parseVersion} onSelect={setParseVersion}>파싱 버전 선택</VersionSource>
+        <div className="actions">
+          <Button busy={saved.busy} disabled={!parseVersion || !config} onClick={saveVersion}>청킹 버전 저장</Button>
+        </div>
       </div>
       <form id="chunk-form" className="inline-form toolbar keep" onSubmit={(e) => {
         e.preventDefault();

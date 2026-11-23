@@ -8,7 +8,7 @@ import { newStep, operatorIndex } from "../lib/pipeline.js";
 import { documents, operators } from "../lib/resources.js";
 import { parseHash, setRouteParams, useRoute } from "../lib/router.js";
 import { DocumentSelect, LabHeader, SaveSettingButton } from "./labs/LabControls.jsx";
-import { openLabHistory } from "./labs/LabHistory.jsx";
+import { LabVersions, openLabVersion, refreshLabVersions } from "./labs/LabVersions.jsx";
 import { saveDataVersion } from "./labs/version-api.js";
 
 const VIEWPORT_MARGIN = 160;
@@ -251,11 +251,13 @@ export function Pdf({ active }) {
   }
   const [savePage, saved] = useAction(async () => {
     const result = await api("/labs/pdf", { method: "POST", body: { filename, page: Number(inputPage), parse, save: true } });
-    if (parseHash().view === "pdf") openLabHistory("pdf", result.history_id);
+    refreshLabVersions("pdf");
+    if (parseHash().view === "pdf") openLabVersion("pdf", result.history_id);
   });
   const [saveVersion, version] = useAction(async () => {
     const result = await saveDataVersion("pdf", { filename, parse });
-    if (parseHash().view === "pdf") openLabHistory("pdf", result.record_id, result.kind);
+    refreshLabVersions("pdf");
+    if (parseHash().view === "pdf") openLabVersion("pdf", result.record_id, result.kind);
   });
   const update = (value, notify = true) => {
     setPage(value);
@@ -288,7 +290,8 @@ export function Pdf({ active }) {
   }
 
   return <section id="view-pdf" className="view-section">
-    <LabHeader stage="pdf" title="PDF 분석" />
+    <LabHeader title="PDF 분석" />
+    <LabVersions stage="pdf" active={active} />
     <section id="lab-pdf" className="lab-pane">
       <form id="pdf-form" className="form-stack toolbar keep" onSubmit={(e) => {
         e.preventDefault();

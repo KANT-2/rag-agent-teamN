@@ -4,7 +4,6 @@ import { createRoot } from "react-dom/client";
 import { FeedbackProvider, useToast } from "./components/feedback.jsx";
 import { PreviewProvider } from "./components/previews.jsx";
 import { StageSettingsProvider } from "./components/StageSettings.jsx";
-import { LabHistory } from "./screens/labs/LabHistory.jsx";
 import { Tooltip } from "./components/Tooltip.jsx";
 import { AccessDialog } from "./screens/AccessDialog.jsx";
 import { Artifacts } from "./screens/Artifacts.jsx";
@@ -146,7 +145,6 @@ function App() {
           </main>
         </div>
       </div>
-      {allowed && <LabHistory />}
       <AccessDialog open={accessOpen} onClose={() => setAccessOpen(false)} authError={authError} />
     </>
   );
