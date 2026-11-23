@@ -141,6 +141,17 @@ CREATE TABLE IF NOT EXISTS lab_runs (
     result_path TEXT
 );
 
+CREATE TABLE IF NOT EXISTS data_version_jobs (
+    job_id TEXT PRIMARY KEY,
+    owner TEXT NOT NULL,
+    stage TEXT NOT NULL,
+    request TEXT NOT NULL,
+    credential TEXT,
+    status TEXT NOT NULL,
+    error TEXT,
+    created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS rag_work_jobs (
     job_id TEXT PRIMARY KEY,
     work_id TEXT NOT NULL,
@@ -267,6 +278,7 @@ CREATE INDEX IF NOT EXISTS ix_jobs_status ON jobs(status, created_at);
 CREATE INDEX IF NOT EXISTS ix_eval_exp ON eval_results(experiment_id);
 CREATE INDEX IF NOT EXISTS ix_artifacts_category_updated ON artifacts(category, updated_at DESC, path);
 CREATE INDEX IF NOT EXISTS ix_work_outputs_history ON rag_work_outputs(work_id, stage);
+CREATE INDEX IF NOT EXISTS ix_data_version_jobs_queue ON data_version_jobs(status, created_at);
 CREATE INDEX IF NOT EXISTS ix_runs_attempt ON runs(experiment_id, experiment_attempt);
 """
 

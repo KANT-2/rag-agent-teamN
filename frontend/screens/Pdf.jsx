@@ -9,6 +9,7 @@ import { documents, operators } from "../lib/resources.js";
 import { parseHash, setRouteParams, useRoute } from "../lib/router.js";
 import { DocumentSelect, LabHeader, SaveSettingButton } from "./labs/LabControls.jsx";
 import { openLabHistory } from "./labs/LabHistory.jsx";
+import { saveDataVersion } from "./labs/version-api.js";
 
 const VIEWPORT_MARGIN = 160;
 const MAX_PREVIEWS_IN_FLIGHT = 3;
@@ -252,6 +253,10 @@ export function Pdf({ active }) {
     const result = await api("/labs/pdf", { method: "POST", body: { filename, page: Number(inputPage), parse, save: true } });
     if (parseHash().view === "pdf") openLabHistory("pdf", result.history_id);
   });
+  const [saveVersion, version] = useAction(async () => {
+    const result = await saveDataVersion("pdf", { filename, parse });
+    if (parseHash().view === "pdf") openLabHistory("pdf", result.record_id, result.kind);
+  });
   const update = (value, notify = true) => {
     setPage(value);
     setInputPage(String(value));
@@ -298,6 +303,7 @@ export function Pdf({ active }) {
           <Button type="submit" disabled={!total}>이동</Button><span className="toolbar-gap" aria-hidden="true" />
           <Button id="pdf-run" className="btn btn-primary" busy={saved.busy} disabled={!total || !parse}
             onClick={(e) => { if (e.currentTarget.form.reportValidity()) savePage(); }}>이 쪽 파싱 저장</Button>
+          <Button busy={version.busy} disabled={!total || !parse || Boolean(inputError)} onClick={saveVersion}>문서 파싱 버전 저장</Button>
           <SaveSettingButton stage="parse" config={parse} className="btn btn-sm">파싱 설정 저장</SaveSettingButton>
         </div>
         <div className="inline-form">
@@ -311,9 +317,10 @@ export function Pdf({ active }) {
         {parse && <ParamForm key={parse.op} schema={ops.info("parse", parse.op)?.schema} params={parse.params}
           onError={(message) => setInputError(new Error(message))} onChange={(params) => { setInputError(null); setDraft({ ...parse, params }); }} />}
       </form>
-      <Status id="pdf-status" error={inputError || saved.error || first.error || documentError || catalogError} loading={first.loading}>
+      <Status id="pdf-status" error={inputError || saved.error || version.error || first.error || documentError || catalogError} loading={first.loading}>
         {first.loading ? "문서를 여는 중" : !filename && "등록된 PDF가 없습니다."}
       </Status>
+      {version.busy && <p className="small faint" role="status">문서 전체를 파싱하는 중입니다.</p>}
       {total > 0 && <PdfViewer key={filename} document={first.data} filename={filename} parse={parse} targetPage={page} active={active}
         showText={showText} tocOpen={tocOpen} setTocOpen={setTocOpen} onPage={(value, notify) => { if (value !== page) update(value, notify); }} controller={scroll} />}
     </section>

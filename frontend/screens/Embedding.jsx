@@ -9,7 +9,9 @@ import { catalogMessage, useModels } from "../lib/models.js";
 import { operatorIndex, partSummary } from "../lib/pipeline.js";
 import { defaultConfig, indexes, operators } from "../lib/resources.js";
 import { useStore } from "../lib/store.js";
-import { LabHeader, SaveSettingButton } from "./labs/LabControls.jsx";
+import { LabHeader, SaveSettingButton, VersionSource } from "./labs/LabControls.jsx";
+import { openLabHistory } from "./labs/LabHistory.jsx";
+import { saveDataVersion } from "./labs/version-api.js";
 import { selectedChunks } from "./labs/embedding-selection.js";
 import { SimilarityTable } from "./workbench/WorkResults.jsx";
 
@@ -113,6 +115,8 @@ export function Embedding({ onAccess }) {
   const [paramsByModel, setParamsByModel] = useState({});
   const [inputError, setInputError] = useState(null);
   const [version, changeVersion] = useState(0);
+  const [chunkVersion, setChunkVersion] = useState(null);
+  const [level, setLevel] = useState("");
   const schema = ops.info("embed", provider)?.schema;
   const properties = schema?.properties || {};
   const fromIndexes = all.flatMap((index) => index.pipeline?.indexes?.map((item) => item.embedder).filter(Boolean) || []);
@@ -138,8 +142,15 @@ export function Embedding({ onAccess }) {
     if (!texts.length || texts.length > 32 || texts.some((text) => Array.from(text).length > 4000)) {
       throw new Error("텍스트는 1~32개, 각 4,000자 이하입니다.");
     }
-    const data = await api("/labs/embedding", { method: "POST", sendKey: true, body: { texts, embed, query: question || null } });
+    const chunk_sources = chunks.flatMap((item, position) =>
+      item.source ? [{ source: item.source, chunk_id: item.chunk.chunk_id, position }] : []);
+    const data = await api("/labs/embedding", { method: "POST", sendKey: true,
+      body: { texts, embed, query: question || null, chunk_sources } });
     return { data, embed, question, candidates, version, chunks };
+  });
+  const [saveVersion, saved] = useAction(async () => {
+    const result = await saveDataVersion("embedding", { source: chunkVersion, embed, level: level || null });
+    if (location.hash.startsWith("#embedding")) openLabHistory("embedding", result.record_id, result.kind);
   });
   const current = result?.chunks === chunks ? result : null;
   const scores = current?.data.query_similarity || [];
@@ -147,6 +158,18 @@ export function Embedding({ onAccess }) {
   return <section id="view-embedding" className="view-section">
     <LabHeader stage="embedding" title="임베딩" />
     <section id="lab-embedding" className="lab-pane">
+      <div className="actions">
+        <VersionSource stage="chunking" selected={chunkVersion}
+          onSelect={(source) => { setChunkVersion(source); setLevel(""); }}>청킹 버전 선택</VersionSource>
+        {chunkVersion?.levels.length > 1 && <label className="inline-label">계층
+          <select value={level} onChange={(event) => setLevel(event.target.value)}>
+            <option value="">하위 계층</option>
+            {chunkVersion.levels.map((name) => <option key={name}>{name}</option>)}
+          </select>
+        </label>}
+        <Button busy={saved.busy} disabled={!chunkVersion || !model || !provider || Boolean(inputError)}
+          onClick={saveVersion}>임베딩 버전 저장</Button>
+      </div>
       <form id="embed-form" className="form-stack keep" onChange={() => changeVersion((n) => n + 1)} onSubmit={(e) => {
         e.preventDefault();
         run(new FormData(e.currentTarget));
@@ -187,7 +210,8 @@ export function Embedding({ onAccess }) {
         <label className="field"><span>직접 입력할 비교 텍스트 <span className="faint">· 한 줄에 하나</span></span>
           <textarea id="embed-texts" name="texts" rows={3} placeholder={"토너 카트리지를 교체하는 절차\n무선 네트워크에 연결하는 절차"} /></label>
       </form>
-      <Status id="embed-status" error={error || inputError || catalogError} loading={busy}>{busy && "계산하는 중…"}</Status>
+      <Status id="embed-status" error={saved.error || error || inputError || catalogError}
+        loading={busy || saved.busy}>{(busy || saved.busy) && "계산하는 중…"}</Status>
       {current && !busy && <section id="embed-result" className="block">
         <div className="block-head"><h2>{scores.length ? "질문과 가까운 순서" : "텍스트 간 코사인 유사도"}</h2>
           <span className="mono small faint">{current.data.model} · {current.data.dim}차원</span></div>

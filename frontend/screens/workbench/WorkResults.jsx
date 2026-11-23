@@ -143,6 +143,9 @@ function Evidence({ rows, embed = false, source }) {
   const [selected, select] = useState(0);
   if (!entries.length) return null;
   const { row, chunk, page } = entries[selected] ?? entries[0];
+  const evidenceSource = source.filename || !chunk.source_file ? source : {
+    ...source, filename: chunk.source_file, image: (page) => source.image(page, chunk.source_file),
+  };
   return (
     <div className="form-stack">
       <label className="field">원본에서 확인할 근거
@@ -153,7 +156,7 @@ function Evidence({ rows, embed = false, source }) {
         </select>
       </label>
       <div className="work-evidence-source">
-        <PdfFigure pdf={{ page }} source={source} />
+        <PdfFigure pdf={{ page }} source={evidenceSource} />
         {embed && <div className="form-stack">
           <h3>임베딩 입력 텍스트</h3>
           <pre className="code-box work-preview-text" tabIndex={0}>{row.search_text || chunk.text}</pre>

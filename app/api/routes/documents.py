@@ -7,7 +7,7 @@ from app.api.deps import OpenAIKey, Owner, http_errors
 from app.api.responses import pdf_image_response
 from app.config import Step
 from app.core.parsing.pdf_assets import page_png
-from app.experiments import lab_history, labs
+from app.experiments import data_versions, lab_history, labs, version_jobs
 from app.experiments.labs import DEFAULT_PARSE, ChunkPreview, EmbeddingPreview, PdfPreview, RetrievalPreview
 from app.pipeline import previews
 from app.pipeline.offline import list_pdfs, require_pdf
@@ -69,8 +69,8 @@ def preview_retrieval(req: RetrievalPreview, key: OpenAIKey, owner: Owner) -> di
 
 @router.get("/labs/history/{stage}")
 def lab_runs(stage: lab_history.LabStage, owner: Owner, offset: int = Query(0, ge=0),
-             limit: int = Query(12, ge=1, le=50)) -> dict:
-    return lab_history.list_runs(stage, owner, offset, limit)
+             limit: int = Query(12, ge=1, le=50), reusable_pdf: bool = False) -> dict:
+    return lab_history.list_runs(stage, owner, offset, limit, reusable_pdf=reusable_pdf and stage == "pdf")
 
 
 @router.get("/labs/history/{stage}/result")
@@ -79,3 +79,33 @@ def lab_run(stage: lab_history.LabStage, kind: lab_history.HistoryKind, record_i
             limit: int = Query(8, ge=1, le=50)) -> dict:
     with http_errors("실행 기록을 찾을 수 없습니다."):
         return labs.lab_run(stage, kind, record_id, owner, pdf_page, offset, limit)
+
+
+@router.post("/data/versions/pdf", status_code=202)
+def parse_version(req: data_versions.ParseVersion, owner: Owner) -> dict:
+    with http_errors():
+        return version_jobs.enqueue("pdf", req, owner)
+
+
+@router.post("/data/versions/chunking", status_code=202)
+def chunk_version(req: data_versions.ChunkVersion, owner: Owner) -> dict:
+    with http_errors():
+        return version_jobs.enqueue("chunking", req, owner)
+
+
+@router.post("/data/versions/embedding", status_code=202)
+def embedding_version(req: data_versions.EmbedVersion, owner: Owner, key: OpenAIKey) -> dict:
+    with http_errors():
+        return version_jobs.enqueue("embedding", req, owner, key)
+
+
+@router.get("/data/versions/jobs/{job_id}")
+def version_job(job_id: str, owner: Owner) -> dict:
+    with http_errors():
+        return version_jobs.status(job_id, owner)
+
+
+@router.post("/data/versions/search")
+def search_version(req: data_versions.VersionSearch, owner: Owner, key: OpenAIKey) -> dict:
+    with http_errors():
+        return data_versions.search(req, owner, key)

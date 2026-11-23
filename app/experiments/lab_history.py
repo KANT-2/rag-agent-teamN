@@ -11,7 +11,7 @@ from app.storage import db
 from app.storage.artifacts import read_json, read_jsonl_row
 
 LabStage = Literal["pdf", "chunking", "embedding", "retrieval"]
-HistoryKind = Literal["preview", "work", "archive"]
+HistoryKind = Literal["preview", "work", "archive", "version", "index"]
 WORK_STAGES = {"pdf": ("parse",), "chunking": ("chunking",), "embedding": ("embed",),
                "retrieval": ("dense", "bm25", "fusion", "rerank")}
 WORK_JOIN = """
@@ -31,11 +31,12 @@ VISIBLE_PREVIEW = """
         WHERE a.path=lab_runs.result_path AND w.owner<>lab_runs.owner
     )
 """
+DOCUMENT_VERSION = "COALESCE(json_extract(inputs, '$.scope') = 'version', 0)"
 
 
 def save(stage: LabStage, owner: str, label: str, inputs: dict, result: dict | None = None,
-         result_path: str | None = None) -> str:
-    record_id = new_id("lab")
+         result_path: str | None = None, *, record_id: str | None = None) -> str:
+    record_id = record_id or new_id("lab")
     payload = db.dumps(result) if result is not None else None
     db.get_conn().execute(
         "INSERT INTO lab_runs VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -48,15 +49,24 @@ def _work_where(stage: LabStage) -> str:
     return f"w.owner=? AND o.stage IN ({','.join('?' for _ in WORK_STAGES[stage])})"
 
 
-def list_runs(stage: LabStage, owner: str, offset: int, limit: int) -> dict:
+def list_runs(stage: LabStage, owner: str, offset: int, limit: int, *, reusable_pdf: bool = False) -> dict:
     query = [
-        f"SELECT 'preview' AS kind, record_id, label, created_at, stage AS step FROM lab_runs "
-        f"WHERE owner=? AND stage=? AND {VISIBLE_PREVIEW}",
+        f"SELECT CASE WHEN {DOCUMENT_VERSION} THEN 'version' ELSE 'preview' END AS kind, "
+        "record_id, label, created_at, stage AS step FROM lab_runs "
+        f"WHERE owner=? AND stage=? AND {VISIBLE_PREVIEW}" + (f" AND {DOCUMENT_VERSION}" if reusable_pdf else ""),
         f"SELECT 'work', o.attempt_id, w.name || ' · ' || w.source_file, o.completed_at, o.stage"
         f" {WORK_JOIN} WHERE {_work_where(stage)}",
     ]
     if stage == "pdf":
         query.append(f"SELECT 'archive', path, path, updated_at, 'parse' FROM artifacts WHERE {ARCHIVED_PDF}")
+    elif stage in ("chunking", "embedding"):
+        artifact = "chunks.jsonl" if stage == "chunking" else "vectors.npy"
+        query.append(
+            f"SELECT 'index', index_version, index_version, created_at, '{stage}' FROM index_versions "
+            "WHERE work_id IS NULL AND status='ready' "
+            f"AND EXISTS (SELECT 1 FROM artifacts WHERE path='indexes/' || index_version || '/{artifact}')"
+            + (" AND embedding_dim > 0" if stage == "embedding" else "")
+        )
     elif stage == "retrieval":
         query.append(f"SELECT 'archive', r.run_id, r.question, r.created_at, 'retrieval' FROM runs AS r WHERE {ARCHIVED_SEARCH}")
     combined = " UNION ALL ".join(query)
@@ -71,7 +81,7 @@ def list_runs(stage: LabStage, owner: str, offset: int, limit: int) -> dict:
     return {"records": rows[:limit], "has_more": len(rows) > limit}
 
 
-def _work_result(stage: LabStage, owner: str, record_id: str, pdf_page: int | None, offset: int, limit: int) -> dict:
+def work_output(stage: LabStage, owner: str, record_id: str) -> dict:
     row = db.get_conn().execute(
         f"SELECT o.*, w.source_file, o.stage AS step "
         f"{WORK_JOIN} WHERE o.attempt_id=? AND {_work_where(stage)}",
@@ -80,13 +90,35 @@ def _work_result(stage: LabStage, owner: str, record_id: str, pdf_page: int | No
     record = db.row_to_dict(row, ("config", "summary", "payload", "inputs"))
     if record is None:
         raise KeyError("실행 기록을 찾을 수 없습니다.")
+    return record
+
+
+def _work_result(stage: LabStage, owner: str, record_id: str, pdf_page: int | None, offset: int, limit: int) -> dict:
+    record = work_output(stage, owner, record_id)
     work_id, step = record.pop("work_id"), record.pop("step")
     source_file = record.pop("source_file")
     inputs = record.pop("inputs") or {}
     if step == "chunking" and pdf_page is None:
         pdf_page = min((page for chunk in record["payload"]["rows"] for page in chunk["pdf_pages"]), default=1)
     result = workbench.result_page(record, step, inputs, offset, limit, preview=True, pdf_page=pdf_page)
-    return {"kind": "work", "step": step, "work_id": work_id, "source_file": source_file, "result": result}
+    parent = {"chunking": "parse", "embed": "chunking"}.get(step)
+    parents = [{"stage": "pdf" if parent == "parse" else "chunking", "kind": "work", "record_id": inputs[parent]}] \
+        if parent in inputs else []
+    return {"kind": "work", "step": step, "work_id": work_id, "source_file": source_file,
+            "settings": result["config"], "parents": parents, "result": result}
+
+
+def saved_output(stage: LabStage, owner: str, record_id: str, *, version: bool = False) -> dict:
+    row = db.get_conn().execute(
+        f"SELECT * FROM lab_runs WHERE record_id=? AND stage=? AND owner=? "
+        f"AND {DOCUMENT_VERSION}=? AND {VISIBLE_PREVIEW}",
+        (record_id, stage, owner, version),
+    ).fetchone()
+    record = db.row_to_dict(row, ("inputs", "payload"))
+    if record is None:
+        raise KeyError("실행 기록을 찾을 수 없습니다.")
+    record["payload"] = read_json(record["result_path"]) if record["result_path"] else record["payload"]
+    return record
 
 
 def read_run(stage: LabStage, owner: str, kind: HistoryKind, record_id: str,
@@ -94,21 +126,19 @@ def read_run(stage: LabStage, owner: str, kind: HistoryKind, record_id: str,
     if kind == "work":
         return _work_result(stage, owner, record_id, pdf_page, offset, limit)
     if kind == "preview":
-        row = db.get_conn().execute(
-            f"SELECT * FROM lab_runs WHERE record_id=? AND stage=? AND owner=? AND {VISIBLE_PREVIEW}",
-            (record_id, stage, owner),
-        ).fetchone()
-        record = db.row_to_dict(row, ("inputs", "payload"))
-        if record is not None:
-            payload = read_json(record["result_path"]) if record["result_path"] else record["payload"]
-            return {"kind": "preview", "inputs": record["inputs"], "result": payload}
-    elif stage == "pdf":
+        record = saved_output(stage, owner, record_id)
+        inputs = record["inputs"]
+        keys = {"pdf": ("parse",), "chunking": ("parse", "chunking"), "embedding": ("embed",)}.get(stage, ())
+        settings = inputs.get("settings", {key: inputs[key] for key in keys if key in inputs})
+        return {"kind": "preview", "inputs": inputs, "result": record["payload"],
+                "settings": settings, "parents": inputs.get("parents", [])}
+    elif kind == "archive" and stage == "pdf":
         found = db.get_conn().execute(f"SELECT path FROM artifacts WHERE path=? AND {ARCHIVED_PDF}", (record_id,)).fetchone()
         if found is not None:
             page = read_jsonl_row(found["path"], (pdf_page or 1) - 1)
             if page is not None:
                 return {"kind": "archive", "source_file": page["source_file"], "result": {"page": page}}
-    elif stage == "retrieval":
+    elif kind == "archive" and stage == "retrieval":
         found = db.get_conn().execute(f"SELECT result_path FROM runs AS r WHERE run_id=? AND {ARCHIVED_SEARCH}",
                                       (record_id,)).fetchone()
         if found is not None:

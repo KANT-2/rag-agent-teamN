@@ -7,7 +7,9 @@ import { operatorIndex, partSummary } from "../lib/pipeline.js";
 import { defaultConfig, documents, operators } from "../lib/resources.js";
 import { navigate } from "../lib/router.js";
 import { selectedChunks } from "./labs/embedding-selection.js";
-import { DocumentSelect, LabHeader, SaveSettingButton } from "./labs/LabControls.jsx";
+import { DocumentSelect, LabHeader, SaveSettingButton, VersionSource } from "./labs/LabControls.jsx";
+import { openLabHistory } from "./labs/LabHistory.jsx";
+import { saveDataVersion } from "./labs/version-api.js";
 
 const TONES = ["s1", "s2", "s3", "s4"];
 
@@ -60,7 +62,7 @@ function ChunkResults({ output, add }) {
                 chunk.child_ids?.length > 0 && `자식 ${chunk.child_ids.length}개`, chunk.method].filter(Boolean).join(" · ")}
               bar={{ pct: chunk.text.length / longest * 100, tip: `${chunk.text.length}자` }} body={chunk.text}>
               <Button className="btn btn-sm chunk-embed-action" disabled={tooLong}
-                onClick={() => add(chunk, `${filename} · PDF ${chunk.pdf_pages?.join(", ")}쪽 · ${level} ${index + 1}`, pipeline)}>
+                onClick={() => add(chunk, `${filename} · PDF ${chunk.pdf_pages?.join(", ")}쪽 · ${level} ${index + 1}`, pipeline, result.history_id)}>
                 {tooLong ? "임베딩 입력 한도 초과 (4,000자)" : "이 청크를 임베딩에 추가"}
               </Button>
             </Row>;
@@ -81,6 +83,7 @@ export function Chunking() {
   const [draft, setDraft] = useState(null);
   const [selectionError, setSelectionError] = useState(null);
   const [expanded, setExpanded] = useState(false);
+  const [parseVersion, setParseVersion] = useState(null);
   const filename = selection || files[0] || "";
   const config = draft || base;
   const parser = parse || base?.parse?.op || "pymupdf";
@@ -95,16 +98,26 @@ export function Chunking() {
     const data = await api("/labs/chunking", { method: "POST", body: { filename, page, ...pipeline } });
     return { data, filename, pipeline: { parse: data.parse || pipeline.parse, chunking: data.chunking || pipeline.chunking } };
   });
-  function add(chunk, label, pipeline) {
+  const [saveVersion, saved] = useAction(async () => {
+    const version = await saveDataVersion("chunking", { source: parseVersion, chunking: config.chunking });
+    if (location.hash.startsWith("#chunking")) openLabHistory("chunking", version.record_id, version.kind);
+  });
+  function add(chunk, label, pipeline, recordId) {
     const prior = selectedChunks.get();
     const rest = prior.filter((item) => item.chunk.chunk_id !== chunk.chunk_id);
     if (rest.length >= 32) { setSelectionError(new Error("청크는 32개까지 비교할 수 있습니다.")); return; }
-    selectedChunks.set([...rest, { chunk, label, text: chunk.text, pipeline, setup: JSON.stringify({ ...pipeline, level: chunk.level }) }]);
+    selectedChunks.set([...rest, { chunk, label, text: chunk.text, pipeline,
+      source: recordId ? { kind: "preview", record_id: recordId } : null,
+      setup: JSON.stringify({ ...pipeline, level: chunk.level }) }]);
     navigate("embedding");
   }
   return <section id="view-chunking" className="view-section">
     <LabHeader stage="chunking" title="청킹" />
     <section id="lab-chunking" className="lab-pane">
+      <div className="actions">
+        <VersionSource stage="pdf" selected={parseVersion} onSelect={setParseVersion}>파싱 버전 선택</VersionSource>
+        <Button busy={saved.busy} disabled={!parseVersion || !config} onClick={saveVersion}>청킹 버전 저장</Button>
+      </div>
       <form id="chunk-form" className="inline-form toolbar keep" onSubmit={(e) => {
         e.preventDefault();
         run(Number(new FormData(e.currentTarget).get("page")));
@@ -122,7 +135,8 @@ export function Chunking() {
         <summary id="chunk-cfg-summary">청킹 계층 설정{config && ` · ${partSummary(ops, "chunking", config)}`}</summary>
         {config && <PipelineEditor value={config} onChange={setDraft} parts={["chunking"]} scope="chunking" open={["chunking"]} />}
       </details>
-      <Status id="chunk-status" error={error || selectionError || docsError || configError || opsError} loading={busy}>{busy && "나누는 중…"}</Status>
+      <Status id="chunk-status" error={saved.error || error || selectionError || docsError || configError || opsError}
+        loading={busy || saved.busy}>{(busy || saved.busy) && "나누는 중…"}</Status>
       {result && <ChunkResults output={result} add={add} />}
     </section>
   </section>;

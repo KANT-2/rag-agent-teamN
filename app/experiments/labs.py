@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 from app.config import Step
 from app.core.parsing.pdf_assets import page_count, page_png
-from app.experiments import lab_history
+from app.experiments import data_versions, lab_history
 from app.pipeline import previews
 from app.pipeline.offline import find_pdf, require_pdf
 from app.pipeline.online import run_configured_query
@@ -64,13 +64,16 @@ class EmbeddingPreview(BaseModel):
     embed: Step  # 임베딩 연산자 {"op", "params"}
     query: str | None = Field(default=None, min_length=1, max_length=4000)
     save: bool = True
+    chunk_sources: list[data_versions.ChunkSource] = Field(default_factory=list, max_length=32)
 
 
 def preview_embeddings(req: EmbeddingPreview, key: str | None, owner: str) -> dict:
+    parents = data_versions.embedding_preview_parents(req.chunk_sources, req.texts, owner) if req.save else []
     result = previews.embedding_preview(req.texts, req.embed, req.query, key)
     if req.save:
         label = req.query or f"{result['model']} · 텍스트 {len(req.texts)}개"
-        result["history_id"] = lab_history.save("embedding", owner, label, req.model_dump(exclude={"save"}), result)
+        inputs = req.model_dump(exclude={"save"})
+        result["history_id"] = lab_history.save("embedding", owner, label, {**inputs, "parents": parents}, result)
     return result
 
 
@@ -97,8 +100,11 @@ def preview_retrieval(req: RetrievalPreview, key: str | None, owner: str) -> dic
 
 def lab_run(stage: lab_history.LabStage, kind: lab_history.HistoryKind, record_id: str, owner: str,
             pdf_page: int | None, offset: int, limit: int) -> dict:
-    result = lab_history.read_run(stage, owner, kind, record_id, pdf_page, offset, limit)
-    if stage == "pdf" and kind == "archive":
+    if stage == "retrieval":
+        return lab_history.read_run(stage, owner, kind, record_id, pdf_page, offset, limit)
+    source = data_versions.VersionRef(kind=kind, record_id=record_id)
+    result = data_versions.detail(stage, owner, source, pdf_page, offset, limit)
+    if stage == "pdf" and kind == "archive" and "page_count" not in result:
         path = find_pdf(result["source_file"])
         if path is not None:
             result["page_count"] = page_count(path)

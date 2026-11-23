@@ -115,10 +115,12 @@ export function ProvenanceLine({ hit, indexVersion }) {
 /** 검색 결과 한 줄 (순위·섹션·점수 막대·본문). tags: 행 위에 붙일 표시 (예: '문맥에 선택됨') */
 export function HitRow({ hit, maxScore, showMethod = false, indexVersion = null, tags = [] }) {
   const score = Number(hit.score);
+  const page = hit.pdf_page ? `p.${hit.pdf_page}` : null;
+  const meta = [hit.source_file, page, showMethod ? methodLabel(hit.retrieval_method) : null].filter(Boolean).join(" · ");
   return (
-    <Row rank={hit.rank} title={hit.section_title || `p.${hit.pdf_page}`} tip={`${hit.section_title || ""}\n${hit.chunk_id}`}
+    <Row rank={hit.rank} title={hit.section_title || page || hit.chunk_id} tip={`${hit.section_title || ""}\n${hit.chunk_id}`}
          aside={<span className="mono small">{score.toFixed(4)}</span>}
-         meta={`${hit.source_file} · p.${hit.pdf_page}${showMethod ? ` · ${methodLabel(hit.retrieval_method)}` : ""}`}
+         meta={meta}
          extra={(
            <>
              {tags.length > 0 && <div className="actions">{tags.map((t) => <Tag key={t} className="tag-ok">{t}</Tag>)}</div>}
