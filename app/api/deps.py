@@ -22,14 +22,7 @@ from app.errors import Conflict
 from app.pipeline.validation import readable_errors
 from app.storage import api_keys
 
-
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
-
-
-def api_key_writable(endpoint):
-    """API 키로도 부를 수 있는 쓰기 주소라고 표시한다. 키로는 조회(GET)와 이렇게 표시한 주소만 쓸 수 있다."""
-    endpoint.api_key_writable = True
-    return endpoint
 
 
 def browser_access(request: Request) -> None:
@@ -49,7 +42,7 @@ def browser_access(request: Request) -> None:
 
 
 def _check_api_key(request: Request, token: str, google) -> None:
-    """키가 맞는지, 이 주소를 키로 부를 수 있는지, 질문 횟수가 남았는지 본다. 통과하면 키 주인을 남긴다."""
+    """유효한 키로 조회하면 키 주인을 남긴다."""
     found = api_keys.lookup(token)
     # 허용 계정 목록에서 빠진 사람의 키는 더 쓰지 못한다 (로그인과 같은 기준).
     if found is None or (google is not None and not AccountPolicy(
@@ -57,13 +50,7 @@ def _check_api_key(request: Request, token: str, google) -> None:
         raise HTTPException(401, "API 키가 맞지 않거나, 폐기되었거나, 만료되었습니다.",
                             headers={"WWW-Authenticate": "Bearer"})
     if request.method not in SAFE_METHODS:
-        # 키가 새도 실험·인덱스를 만들거나 지울 수 없게, 쓰기는 표시한 주소(질문)만 받는다.
-        if not getattr(request.scope.get("endpoint"), "api_key_writable", False):
-            raise HTTPException(403, "API 키로는 조회와 질문(POST /api/query)만 할 수 있습니다.")
-        wait = api_keys.take_query(found["owner"])
-        if wait:
-            raise HTTPException(429, f"API 키 질문 한도를 넘었습니다. {wait}초 뒤에 다시 시도하세요.",
-                                headers={"Retry-After": str(wait)})
+        raise HTTPException(403, "개인 API 키로는 조회만 할 수 있습니다.")
     setattr(request.state, API_KEY_OWNER, found["owner"])
 
 

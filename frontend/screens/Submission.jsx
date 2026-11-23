@@ -40,8 +40,8 @@ function GradingKey({ state, onSaved }) {
     if (result.configured) toast("채점용 API 키를 저장했습니다.");
   });
 
-  return <section className="block" aria-label="채점용 API 키">
-    <div className="block-head"><h2>채점용 API 키</h2>
+  return <section className="block" aria-label="채점용 OpenAI 키">
+    <div className="block-head"><h2>채점용 OpenAI 키</h2>
       {state.data && <Tag className={state.data.configured ? "tag-ok" : "tag-warn"}>
         {state.data.configured ? "키 저장됨" : "키 필요"}
       </Tag>}
@@ -198,6 +198,59 @@ function CopyField({ label, value, onCopy, multiline = false }) {
   </div>;
 }
 
+function RunnerBearer({ locked, version }) {
+  const confirm = useConfirm();
+  const toast = useToast();
+  const path = `${PATH}/runner-bearer`;
+  const state = useAsync((signal) => api(path, { signal }), [version]);
+  const [token, setToken] = useState("");
+  const [change, changing] = useAction(async (enable) => {
+    if (state.data.configured && !await confirm(enable
+      ? { title: "Runner 토큰 재발급", message: "기존 토큰은 즉시 만료됩니다. Portal에 새 토큰을 등록하세요.", ok: "재발급" }
+      : { title: "Runner 인증 해제", message: "Runner API가 토큰 없이 요청을 받도록 바뀝니다. Portal에서도 인증 없음을 선택하세요.", ok: "인증 해제" })) return;
+
+    if (enable) {
+      const result = await api(path, { method: "POST" });
+      setToken(result.token);
+    } else {
+      await api(path, { method: "DELETE", as: "none" });
+      setToken("");
+    }
+    state.reload();
+  });
+  const [copy, copying] = useAction(async (value) => {
+    await navigator.clipboard.writeText(value);
+    toast("Runner 토큰을 복사했습니다.");
+  });
+
+  return <section className="block" aria-label="Runner 인증">
+    <div className="block-head">
+      <h2>Runner 인증</h2>
+      {state.data && <Tag className={state.data.configured ? "tag-ok" : ""}>
+        {state.data.configured ? "Bearer" : "인증 없음"}
+      </Tag>}
+    </div>
+    <LoadState loading={state.loading} error={state.error} retry={state.reload}>Runner 인증 상태를 확인하는 중입니다.</LoadState>
+    {state.data && <>
+      <p className="note">토큰을 발급하면 <code>POST /agent/invoke</code>에 Bearer 인증이 적용됩니다.
+        Portal의 <strong>Agent 설정</strong>에서 Bearer를 선택하고 토큰을 등록하세요.</p>
+      {locked && <p className="note">평가 종료 후에 인증 방식을 변경할 수 있습니다.</p>}
+      {token && <div className="form-stack">
+        <CopyField label="Runner Bearer 토큰" value={token} onCopy={copy} />
+        <p className="note">토큰은 발급 직후에만 볼 수 있습니다.</p>
+      </div>}
+      <div className="actions">
+        <Button busy={changing.busy} disabled={locked || state.loading || Boolean(state.error)} onClick={() => change(true)}>
+          {state.data.configured ? "토큰 재발급" : "토큰 발급"}
+        </Button>
+        {state.data.configured && <Button className="btn btn-quiet" disabled={locked || changing.busy || state.loading || Boolean(state.error)}
+          onClick={() => change(false)}>인증 해제</Button>}
+      </div>
+    </>}
+    <Status error={changing.error || copying.error} />
+  </section>;
+}
+
 function ActiveSubmission({ record, onChanged }) {
   const confirm = useConfirm();
   const toast = useToast();
@@ -252,6 +305,7 @@ export function Submission({ active, onAccess }) {
       <Button className="btn btn-quiet" busy={catalog.loading} onClick={catalog.reload}>상태 새로고침</Button>
     </header>
     <LoadState loading={catalog.loading} error={catalog.error} retry={catalog.reload}>제출 상태를 불러오는 중입니다.</LoadState>
+    {active && catalog.data && <RunnerBearer locked={Boolean(record)} version={catalog.data} />}
     {active && catalog.data && (record ? <ActiveSubmission key={record.submission_id} record={record} onChanged={catalog.reload} /> : <>
       <div className="submission-columns">
         <section className="block" aria-label="제출할 작업">

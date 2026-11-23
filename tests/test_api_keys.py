@@ -3,7 +3,7 @@
 지켜야 할 것:
 - 키 발급·재발급·폐기는 로그인한 브라우저에서만 (같은 출처). API 키로는 키를 다룰 수 없다.
 - 키로 들어온 요청은 발급한 사람의 요청이다 (owner·actor 가 그 계정).
-- 키로는 조회(GET)와 질문(@api_key_writable 로 표시한 주소)만. 질문은 1시간 한도가 있다.
+- 키로는 조회만 할 수 있다.
 - 재발급·폐기·만료하면 예전 키는 바로 401. 틀린 키도 401. rlab_ 가 아닌 Bearer 는 키로 보지 않는다.
 - DB 에는 키 원문이 남지 않는다. 허용 목록에서 빠진 계정의 키는 더 쓰지 못한다.
 """
@@ -17,7 +17,7 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.testclient import TestClient
 
 from app.api.auth import SESSION_USER, GoogleAuth, configure_google, current_owner
-from app.api.deps import actor, api_key_writable, browser_access
+from app.api.deps import actor, browser_access
 from app.api.routes import api_keys as api_key_routes
 from app.schemas.models import utcnow
 from app.storage import db
@@ -42,11 +42,6 @@ def lab(lab_env):
     @app.api_route("/api/whoami", methods=["GET", "POST"], dependencies=[Depends(browser_access)])
     def whoami(request: Request):
         return {"owner": current_owner(request), "actor": actor(request, "typed-name")}
-
-    @app.post("/api/ask", dependencies=[Depends(browser_access)])
-    @api_key_writable
-    def ask(request: Request):
-        return {"owner": current_owner(request)}
 
     with TestClient(app, base_url=ORIGIN) as client:
         def login():
@@ -104,28 +99,12 @@ def test_issue_use_reissue_and_revoke(lab):
     assert client.get("/api/whoami", headers=bearer(new_key)).status_code == 401  # 폐기 → 무효
 
 
-def test_key_can_only_read_and_ask(lab):
+def test_key_can_only_read(lab):
     client, _, issue = lab
     key = issue()
     assert client.get("/api/whoami", headers=bearer(key)).status_code == 200  # 조회는 된다
-    denied = client.post("/api/whoami", headers=bearer(key))  # 표시하지 않은 쓰기 주소는 안 된다
-    assert denied.status_code == 403 and "조회와 질문" in denied.json()["detail"]
-    asked = client.post("/api/ask", headers=bearer(key))  # @api_key_writable 로 표시한 주소는 된다 (출처 검사 없음)
-    assert asked.status_code == 200 and asked.json() == {"owner": MEMBER}
-
-
-def test_query_limit_per_hour(lab, set_env):
-    client, _, issue = lab
-    set_env(RAG_API_KEY_QUERIES_PER_HOUR="2")
-    key = issue()
-    assert [client.post("/api/ask", headers=bearer(key)).status_code for _ in range(2)] == [200, 200]
-    over = client.post("/api/ask", headers=bearer(key))
-    assert over.status_code == 429 and 0 < int(over.headers["retry-after"]) <= 3600
-    assert client.get("/api/whoami", headers=bearer(key)).status_code == 200  # 조회는 세지 않는다
-    earlier = (utcnow() - timedelta(hours=2)).isoformat()
-    with db.transaction() as conn:  # 1시간이 지나면 다시 셀 수 있다
-        conn.execute("UPDATE api_keys SET window_start=?", (earlier,))
-    assert client.post("/api/ask", headers=bearer(key)).status_code == 200
+    denied = client.post("/api/whoami", headers=bearer(key))
+    assert denied.status_code == 403 and "조회만" in denied.json()["detail"]
 
 
 def test_key_expires_and_records_last_use(lab):
@@ -153,7 +132,7 @@ def test_other_bearer_uses_login_session(lab):
 
 
 def test_database_keeps_only_a_hash(lab):
-    client, _, issue = lab
+    _, _, issue = lab
     key = issue()
     rows = [dict(row) for row in db.get_conn().execute("SELECT * FROM api_keys")]
     assert len(rows) == 1 and rows[0]["owner"] == MEMBER
@@ -170,7 +149,7 @@ def test_key_stops_when_account_is_no_longer_allowed(lab):
 
 
 def test_main_app_serves_api_key_routes(lab_env, set_env):
-    # 실제 앱 조립(create_app)에도 키 주소가 붙고, 키로 조회(/runs)와 질문(/query)을 부를 수 있다. (로그인을 끈 로컬 실행)
+    # 실제 앱의 개인 키로 실행 기록을 조회할 수 있다.
     from app.api.main import create_app
 
     set_env(GOOGLE_OAUTH_ENABLED=None)
@@ -179,7 +158,7 @@ def test_main_app_serves_api_key_routes(lab_env, set_env):
         assert client.get("/api/runs", headers=bearer(key)).status_code == 200
         assert client.get("/api/runs", headers=bearer("rlab_wrong")).status_code == 401
         assert client.get("/api/api-key", headers=bearer(key)).status_code == 403
-        assert client.post("/api/query", headers=bearer(key), json={}).status_code == 422  # 키는 통과, 본문 검사에서 걸림
+        assert client.post("/api/query", headers=bearer(key), json={}).status_code == 404
         assert client.post("/api/experiments", headers=bearer(key), json={}).status_code == 403  # 실험 만들기는 안 됨
 
 

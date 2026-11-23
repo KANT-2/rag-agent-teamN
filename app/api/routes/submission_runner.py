@@ -2,10 +2,8 @@
 from __future__ import annotations
 
 import asyncio
-import hmac
 import json
 import logging
-import os
 import time
 
 import httpx
@@ -14,7 +12,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from app.api.auth import bearer_token
-from app.submission import runner
+from app.submission import runner, runner_auth
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -59,11 +57,10 @@ def _json_response(payload: dict) -> JSONResponse:
 @router.post("/agent/invoke")
 async def invoke(request: Request) -> JSONResponse:
     deadline = time.monotonic() + runner.RUNNER_TIMEOUT_SECONDS
-    expected = os.getenv("RAG_RUNNER_BEARER_TOKEN", "").strip()
-    if expected and not hmac.compare_digest((bearer_token(request) or "").encode("utf-8"), expected.encode("utf-8")):
-        raise HTTPException(401, "Runner 인증이 필요합니다.", headers={"WWW-Authenticate": "Bearer"})
     try:
         async with asyncio.timeout(runner.RUNNER_TIMEOUT_SECONDS):
+            if not await run_sync(runner_auth.authorized, bearer_token(request), abandon_on_cancel=True):
+                raise HTTPException(401, "Runner 인증이 필요합니다.", headers={"WWW-Authenticate": "Bearer"})
             question = await _question(request)
             state = request.app.state
             deployed_commit = (state.submission_commit_sha or "") if hasattr(state, "submission_commit_sha") else None

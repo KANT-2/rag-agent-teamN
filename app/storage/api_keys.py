@@ -6,7 +6,6 @@
 - DB 에는 키 원문이 아니라 SHA-256 해시만 둔다. 원문은 발급 응답에 한 번만 나온다.
 - 키로 들어온 요청은 키를 발급한 사람(owner)의 요청으로 처리한다 (같은 기록).
 - 키는 만료일(RAG_API_KEY_TTL_DAYS, 기본 30일)이 지나면 쓸 수 없다. 마지막으로 쓴 시각을 남긴다.
-- 질문(/api/query)은 키 하나로 1시간에 RAG_API_KEY_QUERIES_PER_HOUR 번까지 (서버 OpenAI 키 비용 보호).
 """
 from __future__ import annotations
 
@@ -20,7 +19,6 @@ from app.storage import db
 
 PREFIX = "rlab_"  # OpenAI 키(sk-…)와 헷갈리지 않게 붙이는 머리글자
 TOUCH_EVERY = timedelta(minutes=1)  # 마지막 사용 시각은 1분에 한 번만 고쳐 쓴다 (요청마다 DB 쓰기를 하지 않게)
-WINDOW = timedelta(hours=1)  # 질문 횟수를 세는 구간
 
 
 def _digest(key: str) -> str:
@@ -45,9 +43,7 @@ def issue(owner: str, hosted_domain: str | None = None) -> dict:
 
 
 def limits() -> dict:
-    """화면에 보여 줄 키 규칙: 며칠 동안 쓸 수 있는지, 1시간에 질문 몇 번인지 (0 이면 제한 없음)."""
-    settings = get_settings()
-    return {"ttl_days": settings.api_key_ttl_days, "queries_per_hour": settings.api_key_queries_per_hour}
+    return {"ttl_days": get_settings().api_key_ttl_days}
 
 
 def info(owner: str) -> dict:
@@ -78,26 +74,6 @@ def lookup(key: str) -> dict | None:
         with db.transaction() as conn:
             conn.execute("UPDATE api_keys SET last_used_at=? WHERE digest=?", (now.isoformat(), digest))
     return {"owner": row["owner"], "hosted_domain": row["hosted_domain"]}
-
-
-def take_query(owner: str) -> int:
-    """질문 한 번을 센다. 된다면 0, 1시간 한도를 넘었으면 다시 할 수 있을 때까지 남은 초."""
-    limit = get_settings().api_key_queries_per_hour
-    if limit == 0:
-        return 0
-    now = utcnow()
-    with db.transaction() as conn:
-        row = conn.execute("SELECT window_start, window_count FROM api_keys WHERE owner=?", (owner,)).fetchone()
-        if row is None:
-            return 0  # 방금 폐기된 키: 다음 요청부터 lookup 에서 막힌다
-        start = datetime.fromisoformat(row["window_start"]) if row["window_start"] else None
-        if start is None or now - start >= WINDOW:
-            conn.execute("UPDATE api_keys SET window_start=?, window_count=1 WHERE owner=?", (now.isoformat(), owner))
-            return 0
-        if row["window_count"] >= limit:
-            return max(1, int((start + WINDOW - now).total_seconds()))
-        conn.execute("UPDATE api_keys SET window_count=window_count+1 WHERE owner=?", (owner,))
-        return 0
 
 
 def _expired(expires_at: str) -> bool:

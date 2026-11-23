@@ -6,6 +6,7 @@ from fastapi import Request
 from fastapi.testclient import TestClient
 
 KEY_PATH = "/api/submissions/grading-key"
+RUNNER_PATH = "/api/submissions/runner-bearer"
 
 
 def test_grading_key_survives_restart_and_is_locked(lab_env, set_env, monkeypatch):
@@ -74,13 +75,63 @@ def test_grading_key_requires_the_browser_session_when_login_is_enabled(lab_env,
     body = {"key": "test-grading-key"}
     assert client.get("/health").json() == {"status": "ok"}
     assert client.put(KEY_PATH, json=body).status_code == 401
+    assert client.post(RUNNER_PATH).status_code == 401
     assert client.get("/test/login").is_success
     assert client.put(KEY_PATH, json=body, headers={"Origin": "https://another.example.test"}).status_code == 403
+    assert client.post(RUNNER_PATH, headers={"Origin": "https://another.example.test"}).status_code == 403
     assert client.get(KEY_PATH).json() == {"configured": False}
     assert client.put(KEY_PATH, json=body, headers={"Origin": origin}).json() == {"configured": True}
+    assert client.post(RUNNER_PATH, headers={"Origin": origin}).is_success
 
     personal_key = client.post("/api/api-key", headers={"Origin": origin}).json()["key"]
     client.cookies.clear()
     bearer = {"Authorization": f"Bearer {personal_key}"}
     assert client.get(KEY_PATH, headers=bearer).status_code == 403
     assert client.put(KEY_PATH, headers=bearer, json=body).status_code == 403
+    assert client.get(RUNNER_PATH, headers=bearer).status_code == 403
+    assert client.post(RUNNER_PATH, headers=bearer).status_code == 403
+
+
+def test_team_runner_bearer_lifecycle(lab_env, set_env, monkeypatch):
+    from app.api.main import create_app
+    from app.storage import db
+    from app.submission import selection
+
+    set_env(GOOGLE_OAUTH_ENABLED="0", RAG_RUNNER_BEARER_TOKEN="environment-test-token")
+    client = TestClient(create_app(serve_web=False))
+
+    def invoke(browser, token=None):
+        # An empty body reaches validation after authentication, without calling a model.
+        headers = {"Authorization": f"Bearer {token}"} if token else {}
+        return browser.post("/agent/invoke", json={}, headers=headers)
+
+    assert client.get(RUNNER_PATH).json() == {"configured": True, "issued_at": None}
+    assert invoke(client, "environment-test-token").status_code == 400
+    issued = client.post(RUNNER_PATH)
+    assert issued.is_success and issued.headers["Cache-Control"] == "no-store"
+    token = issued.json()["token"]
+    assert token.startswith("rrun_") and not token.startswith("rlab_")
+    assert "token" not in client.get(RUNNER_PATH).json()
+    stored = dict(db.get_conn().execute("SELECT * FROM submission_runner_auth").fetchone())
+    assert token not in str(stored)
+
+    # A fresh app with the same SQLite storage accepts the team token.
+    restarted = TestClient(create_app(serve_web=False))
+    assert restarted.get("/health").json() == {"status": "ok"}
+    assert invoke(restarted, token).status_code == 400
+    assert invoke(restarted, "environment-test-token").status_code == 401
+    unauthorized = invoke(restarted)
+    assert unauthorized.status_code == 401 and unauthorized.headers["WWW-Authenticate"] == "Bearer"
+
+    with monkeypatch.context() as patch:
+        patch.setattr(selection, "active_submission", lambda: {"submission_id": "active"})
+        assert client.post(RUNNER_PATH).status_code == 409
+        assert client.delete(RUNNER_PATH).status_code == 409
+        assert invoke(client, token).status_code == 400
+
+    replacement = client.post(RUNNER_PATH).json()["token"]
+    assert invoke(restarted, token).status_code == 401
+    assert invoke(restarted, replacement).status_code == 400
+    assert client.delete(RUNNER_PATH).status_code == 204
+    assert restarted.get(RUNNER_PATH).json() == {"configured": False, "issued_at": None}
+    assert invoke(restarted).status_code == 400

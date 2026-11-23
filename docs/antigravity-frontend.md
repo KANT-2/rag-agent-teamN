@@ -37,11 +37,7 @@ Brother RAG Research Lab은 Brother 프린터 매뉴얼의 검색과 답변 생�
   - `GET /api/artifacts/item?path=&row=1`: `path`, `format`, `data`, `rows`, `shape`, `dtype`를 반환합니다. JSONL과 NPY의 행 번호(`row`)는 1부터 시작합니다.
   - `GET /api/artifacts/download?path=`: 원본 산출물 파일을 다운로드합니다.
 
-### 질의 API / Trace / 실험
-- **질의 API**: `GET /api/indexes`, `GET /api/config/default`로 실행 설정을 확인하고 `POST /api/query`로 질의합니다.
-  - `POST /api/query` 요청 본문에는 `question`, `index_version`, `config`, `generate`와 선택 필드인 `gold_pages` 배열(`[[filename, page]]`)을 전달합니다.
-  - `config.mode`는 `rag`, `llm_only`, `gold_context` 중 하나를 사용합니다.
-  - 응답에는 답변, 검색 결과, 문맥, 전체 프롬프트, 인용 검증 결과, 소요 시간, `trace_id`가 포함됩니다.
+### Trace / 실험
 - **Trace**: `GET /api/traces`로 최근 질문·인덱스 빌드·검색 Trace 목록을 조회하고, `GET /api/runs`, `GET /api/runs/{run_id}`, `GET /api/traces/{trace_id}`로 실행 기록과 단계별 상세 내역을 봅니다. 입력·출력의 `artifact` 키는 산출물 API를 통해 엽니다.
 - **실험**: `GET /api/datasets`, `GET /api/experiments`, `GET /api/jobs`, `GET /api/experiments/{experiment_id}`로 목록과 비교 데이터를 조회합니다.
   - `POST /api/experiments`: `name`, `owner`, `dataset`, `config`, `purpose`, `hypothesis`, `parent_experiment_id`, `repeats`, `generate`, `enqueue`를 전달해 새 실험을 생성합니다.

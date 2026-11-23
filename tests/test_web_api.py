@@ -84,6 +84,7 @@ def test_pdf_preview_can_load_text_and_image_independently(lab_env):
 
 def test_build_job_status_then_query_with_context_without_generation(lab_env, test_cfg):
     from app.api.main import app
+    from app.pipeline.online import run_configured_query
     from app.workers.worker import main as work
 
     client = TestClient(app)
@@ -99,8 +100,9 @@ def test_build_job_status_then_query_with_context_without_generation(lab_env, te
     index = finished["result"]["index_version"]
 
     query = {"question": "무선 LAN 설정", "index_version": index, "config": config, "generate": False}
-    plain = client.post("/api/query", json=query).json()
-    result = client.post("/api/query", json={**query, "include_context": True}).json()
+    assert client.post("/api/query", json=query).status_code == 404
+    plain = run_configured_query(**query, owner="local")
+    result = run_configured_query(**query, owner="local", include_context=True)
     assert plain["retrieval"] == result["retrieval"]
     assert "context" not in plain and result["context"]
     assert "generation" not in result and "context_assembly" in result["stage_timings_ms"]

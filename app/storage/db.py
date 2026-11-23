@@ -40,6 +40,13 @@ CREATE TABLE IF NOT EXISTS index_build_heads (
     index_version TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS submission_runner_auth (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    token_digest TEXT,
+    issued_at TEXT,
+    CHECK ((token_digest IS NULL) = (issued_at IS NULL))
+);
+
 CREATE TABLE IF NOT EXISTS agent_submissions (
     submission_id TEXT PRIMARY KEY,
     work_id TEXT NOT NULL,

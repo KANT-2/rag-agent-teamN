@@ -101,26 +101,13 @@ docker compose --profile mcp up -d --build mcp
 
 웹에서 Google로 로그인하면 해당 호스트의 세션으로 API를 사용할 수 있습니다. 웹과 API 호스트를 따로 운영한다면 호스트별로 로그인합니다. API 호스트에 `RAG_SERVE_WEB=0`을 설정하면 루트는 `/docs`로 이동하고 웹 화면 자산은 제공하지 않습니다. 세션 쿠키를 사용하는 쓰기 요청의 `Origin`은 해당 배포 주소와 같아야 합니다. OAuth를 끈 FastAPI는 로컬에서 실행합니다. [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
 
-### 개인 API 키 (튜터님·스크립트에서 호출)
+### 기존 개인 API 키
 
-로그인 없이 프로그램으로 `/api`를 부를 때 쓰는 열쇠입니다. OpenAI 키와는 다른 키입니다.
-
-1. 웹에서 Google로 로그인한 뒤 **접속 설정 → API 키 → 발급**을 누릅니다. 키(`rlab_…`)는 발급 직후 한 번만 보여 줍니다.
-2. 호출할 때 `Authorization: Bearer <키>` 헤더를 붙입니다. 키로 들어온 요청은 발급한 사람의 요청으로 처리됩니다(같은 계정·같은 기록). 쿠키를 쓰지 않으므로 `Origin` 검사는 하지 않습니다.
-3. **재발급**하면 예전 키는 바로 쓸 수 없고, **삭제**하면 키가 사라집니다. 키 발급·재발급·삭제는 로그인한 브라우저에서만 할 수 있습니다(API 키로는 불가).
-4. 키로는 **조회(GET)와 질문(`POST /api/query`)만** 할 수 있습니다. 실험·인덱스를 만들거나 지우는 요청은 403입니다.
-5. 키는 발급 후 `RAG_API_KEY_TTL_DAYS`일(기본 30일) 동안 쓸 수 있고, 질문은 키 하나로 1시간에 `RAG_API_KEY_QUERIES_PER_HOUR`번(기본 100번, 0이면 제한 없음)까지입니다. 한도를 넘으면 429와 `Retry-After`(초)를 돌려줍니다. 접속 설정에서 만료 시각과 마지막 사용 시각을 볼 수 있습니다.
+개인 키(`rlab_…`)를 보내면 발급자 계정으로 랩 기록을 조회할 수 있습니다. 키는 `RAG_API_KEY_TTL_DAYS`일(기본 30일) 동안 유효합니다. 로그인한 브라우저에서 `GET /api/api-key`로 상태를 조회하고, 같은 출처에서 `POST /api/api-key`로 발급 또는 교체하거나 `DELETE /api/api-key`로 폐기할 수 있습니다. 원문은 발급 응답에 한 번만 표시되며 DB에는 해시가 저장됩니다.
 
 ```bash
-curl -X POST https://<랩 주소>/api/query \
-  -H "Authorization: Bearer rlab_..." \
-  -H "X-OpenAI-Api-Key: sk-..." \
-  -H "Content-Type: application/json" \
-  -d '{"question": "DCP-T830DW 잉크 충전 방법", "index_version": "<인덱스 버전>"}'
+curl https://<랩 주소>/api/runs -H "Authorization: Bearer rlab_..."
 ```
-
-- DB(`api_keys` 표)에는 키 원문이 아니라 SHA-256 해시만 둡니다. 허용 계정 목록에서 빠진 사람의 키는 더 쓸 수 없습니다.
-- 답변 생성에는 OpenAI 키가 필요합니다. 서버에 `OPENAI_API_KEY`가 없으면 호출하는 쪽이 `X-OpenAI-Api-Key`를 함께 보냅니다.
 
 ## RAG League 공식 제출
 
@@ -128,7 +115,8 @@ Web의 **공식 제출**에서 단계별 RAG 작업을 고릅니다. 공식 모�
 
 **제출 확정**은 선택한 설정, 색인 버전과 배포 커밋을 고정합니다. Portal에 표시된 Base URL과 40자리 SHA를 입력하고 Preflight를 실행합니다. Portal 평가가 끝나면 Web에서 **평가 종료**를 선택할 수 있습니다.
 
-- 통합 서버는 Web과 함께 `GET /health`와 `POST /agent/invoke`를 제공합니다. `RAG_SUBMISSION_BASE_URL`은 Portal에서 접근할 통합 서버의 Base URL로 지정합니다. 컨테이너에서는 배포 코드의 SHA를 `GIT_COMMIT_SHA`로 전달합니다. Portal에서 Bearer를 선택한 경우 서버에 `RAG_RUNNER_BEARER_TOKEN`을 설정합니다.
+- 통합 서버는 Web과 함께 `GET /health`와 `POST /agent/invoke`를 제공합니다. `RAG_SUBMISSION_BASE_URL`은 Portal에서 접근할 통합 서버의 Base URL로 지정합니다. 컨테이너에서는 배포 코드의 SHA를 `GIT_COMMIT_SHA`로 전달합니다.
+- **제출 → Runner 인증**에서 팀 Bearer 토큰을 발급하고 Portal의 **Agent 설정**에 등록합니다. 토큰 원문은 발급할 때만 표시되며 서버에는 해시만 저장됩니다. 화면에서 인증을 설정하기 전에는 선택적으로 `RAG_RUNNER_BEARER_TOKEN`을 초기값으로 사용합니다.
 - Web에서 저장한 채점용 키는 SQLite 옆의 서버 전용 파일에 암호화해 보관합니다. 같은 영구 저장소로 재시작하면 키를 다시 사용할 수 있습니다. 저장된 키가 없으면 서버 환경의 `RAG_GRADING_OPENAI_API_KEY`를 사용합니다.
 
 ## 파이프라인 설정: 고정 골격 + 연산자

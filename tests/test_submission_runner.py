@@ -26,7 +26,7 @@ EMBED_MODEL = "text-embedding-3-small"
 
 
 @pytest.fixture
-def client(monkeypatch):
+def client(lab_env, monkeypatch):
     monkeypatch.delenv("RAG_RUNNER_BEARER_TOKEN", raising=False)
     app = FastAPI()
     origin = "https://lab.example.test"
