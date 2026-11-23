@@ -23,24 +23,48 @@ from app.pipeline.validation import readable_errors
 from app.storage import api_keys
 
 
+SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+def api_key_writable(endpoint):
+    """API 키로도 부를 수 있는 쓰기 주소라고 표시한다. 키로는 조회(GET)와 이렇게 표시한 주소만 쓸 수 있다."""
+    endpoint.api_key_writable = True
+    return endpoint
+
+
 def browser_access(request: Request) -> None:
-    """Google 로그인을 켰으면 로그인 세션이나 개인 API 키(Authorization: Bearer)가 있어야 한다.
+    """Google 로그인을 켰으면 로그인 세션이나 개인 API 키(Authorization: Bearer rlab_…)가 있어야 한다.
     로그인 세션으로 바꾸는 요청은 같은 출처에서만 받는다. API 키 요청은 쿠키를 쓰지 않아 출처 검사가 필요 없다."""
     google = google_settings(request)
     token = bearer_token(request)
-    if token is not None:
-        found = api_keys.lookup(token)
-        # 허용 계정 목록에서 빠진 사람의 키는 더 쓰지 못한다 (로그인과 같은 기준).
-        if found is None or (google is not None and not AccountPolicy(
-                True, google.allowed_emails, google.allowed_domains).admits(found["owner"], found["hosted_domain"])):
-            raise HTTPException(401, "API 키가 맞지 않거나 폐기되었습니다.", headers={"WWW-Authenticate": "Bearer"})
-        setattr(request.state, API_KEY_OWNER, found["owner"])
+    # rlab_ 로 시작하는 Bearer 만 개인 API 키로 본다. 다른 Bearer 값(프록시 등)은 무시하고 로그인 세션을 본다.
+    if token is not None and token.startswith(api_keys.PREFIX):
+        _check_api_key(request, token, google)
         return
     if google is not None:
         if not google_user(request):
             raise HTTPException(401, "Google 로그인이 필요합니다.")
-        if request.method not in {"GET", "HEAD", "OPTIONS"}:
+        if request.method not in SAFE_METHODS:
             require_same_origin(request, google)
+
+
+def _check_api_key(request: Request, token: str, google) -> None:
+    """키가 맞는지, 이 주소를 키로 부를 수 있는지, 질문 횟수가 남았는지 본다. 통과하면 키 주인을 남긴다."""
+    found = api_keys.lookup(token)
+    # 허용 계정 목록에서 빠진 사람의 키는 더 쓰지 못한다 (로그인과 같은 기준).
+    if found is None or (google is not None and not AccountPolicy(
+            True, google.allowed_emails, google.allowed_domains).admits(found["owner"], found["hosted_domain"])):
+        raise HTTPException(401, "API 키가 맞지 않거나, 폐기되었거나, 만료되었습니다.",
+                            headers={"WWW-Authenticate": "Bearer"})
+    if request.method not in SAFE_METHODS:
+        # 키가 새도 실험·인덱스를 만들거나 지울 수 없게, 쓰기는 표시한 주소(질문)만 받는다.
+        if not getattr(request.scope.get("endpoint"), "api_key_writable", False):
+            raise HTTPException(403, "API 키로는 조회와 질문(POST /api/query)만 할 수 있습니다.")
+        wait = api_keys.take_query(found["owner"])
+        if wait:
+            raise HTTPException(429, f"API 키 질문 한도를 넘었습니다. {wait}초 뒤에 다시 시도하세요.",
+                                headers={"Retry-After": str(wait)})
+    setattr(request.state, API_KEY_OWNER, found["owner"])
 
 
 def openai_key(x_openai_api_key: str | None = Header(None)) -> str | None:

@@ -135,7 +135,11 @@ CREATE TABLE IF NOT EXISTS api_keys (
     digest TEXT NOT NULL UNIQUE,
     fingerprint TEXT NOT NULL,
     hosted_domain TEXT,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    last_used_at TEXT,
+    window_start TEXT,
+    window_count INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS lab_runs (

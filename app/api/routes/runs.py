@@ -6,7 +6,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Query, Request, Response
 from pydantic import BaseModel
 
-from app.api.deps import OpenAIKey, Owner, actor, http_errors
+from app.api.deps import OpenAIKey, Owner, actor, api_key_writable, http_errors
 from app.observability.tracer import load_trace_for_owner
 from app.pipeline.online import run_configured_query
 from app.storage import run_records
@@ -26,6 +26,7 @@ class QueryRequest(BaseModel):
 
 
 @router.post("/query")
+@api_key_writable  # 튜터님·스크립트가 API 키로 질문할 수 있는 유일한 쓰기 주소
 def query(req: QueryRequest, key: OpenAIKey, request: Request) -> dict:
     with http_errors():
         return run_configured_query(
