@@ -23,10 +23,14 @@ def client(lab_env):
     return TestClient(app)
 
 
-def _create(client, test_cfg, **extra):
+def _create_response(client, test_cfg, **extra):
     body = {"name": "dense 기준", "owner": "alice", "dataset": "smoke", "config": test_cfg.model_dump(),
             "hypothesis": "dense 만으로 Hit@5 가 충분하다", "purpose": "기준선", "enqueue": False, **extra}
-    response = client.post("/api/experiments", json=body)
+    return client.post("/api/experiments", json=body)
+
+
+def _create(client, test_cfg, **extra):
+    response = _create_response(client, test_cfg, **extra)
     assert response.status_code == 200, response.text
     return response.json()["experiment_id"]
 
@@ -41,6 +45,52 @@ def _auto_snapshot(exp_id):
     evals = [tuple(r) for r in conn.execute("SELECT * FROM eval_results WHERE experiment_id=? ORDER BY rowid", (exp_id,))]
     runs = [tuple(r) for r in conn.execute("SELECT * FROM runs WHERE experiment_id=? ORDER BY run_id", (exp_id,))]
     return exp, evals, runs
+
+
+def _creation_counts():
+    conn = db.get_conn()
+    return tuple(conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+                 for table in ("experiments", "experiment_notes", "experiment_note_revisions", "jobs"))
+
+
+@pytest.mark.parametrize("field", ["expected_result", "falsification_criteria"])
+def test_invalid_pre_run_note_leaves_no_experiment_or_job(client, test_cfg, field):
+    before = _creation_counts()
+    for _ in range(2):
+        response = _create_response(client, test_cfg, enqueue=True, **{field: "가" * 20_001})
+        assert response.status_code == 422, response.text
+        assert response.json()["detail"][0]["loc"] == ["body", field]
+    assert _creation_counts() == before
+
+
+def test_create_experiment_commits_pre_run_note_and_job(client, test_cfg):
+    before = _creation_counts()
+    expected_result = "가" * 20_000
+    response = _create_response(client, test_cfg, expected_result=expected_result, enqueue=True)
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["job_id"]
+    created = client.get(f"/api/experiments/{result['experiment_id']}/note").json()
+    assert created["experiment"]["status"] == "queued"
+    assert created["note"]["pre_recorded_status"] == "created"
+    assert created["note"]["content"]["expected_result"] == expected_result
+    assert _creation_counts() == tuple(count + 1 for count in before)
+
+
+def test_queue_failure_rolls_back_experiment_and_pre_run_note(client, test_cfg, monkeypatch):
+    from app.experiments import runner
+
+    before = _creation_counts()
+    queue_experiment = runner.queue_experiment
+
+    def interrupt_after_queue(exp_id, owner):
+        queue_experiment(exp_id, owner)
+        raise RuntimeError("queue write interrupted")
+
+    monkeypatch.setattr(runner, "queue_experiment", interrupt_after_queue)
+    response = _create_response(client, test_cfg, expected_result="실행 전 예상", enqueue=True)
+    assert response.status_code == 422 and response.json()["detail"] == "queue write interrupted"
+    assert _creation_counts() == before
 
 
 def test_note_is_saved_reloaded_and_pre_run_thoughts_are_locked(client, test_cfg):

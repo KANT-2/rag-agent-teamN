@@ -22,7 +22,6 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 
 from app.config import PipelineConfig
 from app.errors import Conflict
-from app.experiments import runner
 from app.observability.tracer import new_id
 from app.schemas.models import utcnow
 from app.storage import db
@@ -281,15 +280,15 @@ def save_note(exp_id: str, req: SaveNote, actor: str) -> dict[str, Any]:
     return get_note(exp_id)
 
 
-def record_before_run(exp_id: str, author: str, *, expected_result: str = "", falsification_criteria: str = "") -> None:
+def record_before_run(conn: sqlite3.Connection, exp_id: str, author: str, *, expected_result: str = "",
+                      falsification_criteria: str = "") -> None:
     """실험을 만들 때 함께 적은 예상 결과·반증 기준 (실행 전 기록 → 실행 뒤 잠긴다)."""
     if not (expected_result.strip() or falsification_criteria.strip()):
         return
     content = NoteContent(expected_result=expected_result, falsification_criteria=falsification_criteria).model_dump()
-    with db.transaction() as conn:
-        exp = _experiment(conn, exp_id)
-        if _note_row(conn, exp_id) is None:
-            _write(conn, exp, None, content, author or "unknown", "")
+    exp = _experiment(conn, exp_id)
+    if _note_row(conn, exp_id) is None:
+        _write(conn, exp, None, content, author or "unknown", "")
 
 
 # ---------------------------------------------------------------------------
@@ -309,13 +308,15 @@ def _area(path: str) -> str:
 
 def compare(a_id: str, b_id: str) -> dict[str, Any]:
     """두 실험의 자동 결과·사람 기록과 비교 조건 차이. 조건이 다르면 지표를 그대로 견주면 안 된다는 근거가 된다."""
+    from app.experiments.runner import diff_config
+
     if a_id == b_id:
         raise ValueError("서로 다른 두 실험을 고르세요.")
     conn = db.get_conn()
     exps = [_experiment(conn, a_id), _experiment(conn, b_id)]
     configs = [PipelineConfig.from_yaml_str(exp["config_yaml"]).model_dump() for exp in exps]
     differences = [{"area": _area(path), "path": path, "a": a, "b": b}
-                   for path, (a, b) in runner.diff_config(configs[0], configs[1]).items()]
+                   for path, (a, b) in diff_config(configs[0], configs[1]).items()]
     a, b = exps
     for key in ("dataset_name", "dataset_version"):
         if a[key] != b[key]:

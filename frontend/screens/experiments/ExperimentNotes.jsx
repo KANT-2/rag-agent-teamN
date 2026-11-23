@@ -225,19 +225,24 @@ export function ExperimentNote({ experiment, results, list, indexes, onSaved }) 
   const [author, setAuthor] = useState(() => readStore(AUTHOR_KEY, ""));
   const pending = useRef(null);
   const saving = useRef(false);
+  const draftRef = useRef(null);
 
   // 서버 내용을 받으면 임시 저장된 초안과 맞춰 본다
   useEffect(() => {
     if (!server) return;
     const note = server.note;
-    const draft = readStore(draftKey(id), null);
+    const memoryDraft = draftRef.current;
+    const draft = memoryDraft ?? readStore(draftKey(id), null);
     const serverContent = editable(note?.content || EMPTY);
-    if (draft && !same(editable(draft.content), serverContent)) {
-      setContent(editable(draft.content));
+    const draftContent = draft && editable(draft.content);
+    if (draft && !same(draftContent, serverContent)) {
+      draftRef.current = { ...draft, content: draftContent };
+      setContent(draftContent);
       setBase(draft.base_revision);
       setEditing(true);
-      setRestored(true);
+      if (!memoryDraft) setRestored(true);
     } else {
+      draftRef.current = null;
       if (draft) writeStore(draftKey(id), null);
       setContent(serverContent);
       setBase(note?.revision || 0);
@@ -258,16 +263,20 @@ export function ExperimentNote({ experiment, results, list, indexes, onSaved }) 
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
+  function persistDraft(next, revision) {
+    const draft = next && { base_revision: revision, content: next, saved_at: new Date().toISOString() };
+    draftRef.current = draft;
+    writeStore(draftKey(id), draft);
+  }
+
   function update(patch) {
-    setContent((current) => {
-      const next = { ...current, ...patch };
-      writeStore(draftKey(id), { base_revision: base, content: next, saved_at: new Date().toISOString() });
-      return next;
-    });
+    const next = { ...(draftRef.current?.content ?? content), ...patch };
+    persistDraft(next, draftRef.current?.base_revision ?? base);
+    setContent(next);
     if (phase !== "saving") setPhase("idle");
   }
 
-  async function save(baseRevision = base, body = content) {
+  async function save(baseRevision = draftRef.current?.base_revision ?? base, body = draftRef.current?.content ?? content) {
     if (saving.current) return;  // 연속 클릭
     const login = session.google_user?.email;
     if (!login && !author.trim()) {
@@ -283,14 +292,20 @@ export function ExperimentNote({ experiment, results, list, indexes, onSaved }) 
     try {
       const result = await api(`/experiments/${encodeURIComponent(id)}/note`, { method: "PUT",
         body: { ...body, base_revision: baseRevision, request_id: pending.current.id, author: login ? "" : author.trim() } });
-      writeStore(draftKey(id), null);
+      // 저장 요청 이후 바뀐 필드만 서버가 반환한 최신 기록 위에 남긴다.
+      const saved = editable(result.note.content);
+      const latest = draftRef.current?.content ?? body;
+      const edits = Object.fromEntries(Object.entries(latest).filter(([field, value]) => !same(value, body[field])));
+      const next = { ...saved, ...edits };
+      const unsaved = !same(next, saved);
+      persistDraft(unsaved ? next : null, result.note.revision);
       if (!login) writeStore(AUTHOR_KEY, author.trim());
       pending.current = null;
-      setContent(editable(result.note.content));
+      setContent(next);
       setBase(result.note.revision);
       setConflict(null);
       setRestored(false);
-      setPhase("saved");
+      setPhase(unsaved ? "idle" : "saved");
       loaded.reload();
       experimentNotes.reload();
       onSaved?.();
@@ -308,7 +323,7 @@ export function ExperimentNote({ experiment, results, list, indexes, onSaved }) 
   }
 
   function discard() {
-    writeStore(draftKey(id), null);
+    persistDraft(null);
     setContent(editable(note?.content || EMPTY));
     setBase(note?.revision || 0);
     setRestored(false);
@@ -321,13 +336,14 @@ export function ExperimentNote({ experiment, results, list, indexes, onSaved }) 
   /** 충돌 화면에서 '내 내용으로 다시 저장': 서버의 최신 revision 을 기준으로 삼는다 (이후 재시도도 이 기준). */
   function keepMine() {
     if (!conflict) { takeServer(); return; }
+    const next = draftRef.current?.content ?? content;
     setBase(conflict.revision);
-    writeStore(draftKey(id), { base_revision: conflict.revision, content, saved_at: new Date().toISOString() });
-    save(conflict.revision);
+    persistDraft(next, conflict.revision);
+    save(conflict.revision, next);
   }
 
   function takeServer() {
-    writeStore(draftKey(id), null);
+    persistDraft(null);
     setConflict(null);
     setError(null);
     loaded.reload();
