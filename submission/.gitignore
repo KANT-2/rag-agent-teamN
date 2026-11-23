@@ -2,6 +2,7 @@
 data/raw/
 data/processed/
 index/
+index_*/
 *.pdf
 
 # 요청 로그 (비공개 평가 질문이 남으므로 공유 금지)
@@ -13,6 +14,8 @@ runs/
 .env
 .env.*
 !.env.example
+# Agent API 키(Bearer) 해시 - scripts/agent_key.py 가 만듦
+secrets/
 
 # 파이썬
 .venv/

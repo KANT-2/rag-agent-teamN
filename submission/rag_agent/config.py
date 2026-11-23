@@ -11,6 +11,9 @@ INDEX_DIR = PROJECT_ROOT / "index"
 
 load_dotenv(PROJECT_ROOT / ".env")
 
+# Team Agent API 키(Bearer) 파일 — 키 원문이 아니라 해시만 담는다. 파일이 없으면 "인증 없음" (rag_agent/auth.py)
+AGENT_KEY_FILE = Path(os.getenv("AGENT_KEY_FILE", str(PROJECT_ROOT / "secrets" / "agent_api_key.json")))
+
 # LLM·임베딩 (.env 에서 읽음. 키 값은 코드·로그에 절대 남기지 않는다)
 # 11/23 09:00부터 공식 평가 모델: 생성 gpt-6-luna, 임베딩 text-embedding-3-small (Portal 공지)
 GENERATION_MODEL = os.getenv("OPENAI_MODEL", "gpt-6-luna")
