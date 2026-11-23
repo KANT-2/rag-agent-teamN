@@ -1107,3 +1107,20 @@ details.cfg-section[open] > summary { margin-bottom: 8px; }
 .note-compare-table th[scope="row"] { color: var(--ink-3); font-weight: 500; white-space: nowrap; vertical-align: top; }
 .note-compare-table td { vertical-align: top; }
 #exp-note .facts dd { overflow-wrap: anywhere; }
+
+.submission-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 20px; }
+#view-submission :is(.facts dd, .submission-official-docs, .submission-index-option) { overflow-wrap: anywhere; }
+.submission-official-docs { gap: 6px; }
+.submission-official-docs li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.submission-key-form { align-items: end; }
+.submission-key-form > label { flex: 1 1 22rem; }
+.submission-key-form input { min-width: 0; flex: 1; }
+.submission-index-picker { min-width: 0; border: 1px solid var(--rule); padding: 10px 12px; }
+.submission-index-option { display: flex; align-items: flex-start; gap: 8px; }
+.submission-index-option > span { display: grid; justify-items: start; min-width: 0; }
+.submission-issues { margin: 0; padding-inline-start: 1.15rem; color: var(--warn-text); }
+.submission-build-status { gap: 6px; }
+.submission-build-status progress { width: min(18rem, 100%); accent-color: var(--s1); }
+.submission-copy-values { display: grid; gap: 10px; width: min(100%, 50rem); }
+.submission-copy-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+.submission-copy-field :is(input, textarea) { min-width: 0; font-family: var(--mono); }

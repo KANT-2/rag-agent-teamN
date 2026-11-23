@@ -19,7 +19,8 @@ export const STATUS_LABELS = {
   model_mismatch: "다른 모델 근거", insufficient_evidence: "근거 부족",
 };
 export const METHOD_LABELS = { dense: "벡터", bm25: "BM25", hybrid: "하이브리드", rrf: "하이브리드" };
-export const JOB_KIND_LABELS = { run_experiment: "실험 실행", build_index: "인덱스 빌드" };
+export const JOB_KIND_LABELS = { run_experiment: "실험 실행", build_index: "인덱스 빌드",
+  build_submission_index: "공식 인덱스 빌드" };
 export const TRACE_TYPE_LABELS = { online: "질의", offline: "인덱스 빌드" };
 export const BASIS_LABELS = { explicit: "본문에 모델 명시", document_default: "문서 기본 모델", unknown: "근거 없음" };
 export const CACHE_STAGE_LABELS = {

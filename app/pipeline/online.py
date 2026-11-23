@@ -15,6 +15,7 @@ from typing import Any, Callable
 import numpy as np
 
 from app import operators
+from app.cancellation import checkpoint
 from app.config import PipelineConfig, RetrievalStage, Step, get_settings
 from app.core.validation.citations import answer_with_sources
 from app.observability.tracer import StageHandle, Tracer, new_id
@@ -177,6 +178,7 @@ def call_op(ctx: QueryContext, slot: str, step: Step, args: tuple, *, name: str,
             summary: Callable[[Any], dict] = lambda v: {}) -> Any:
     """연산자 하나 실행: Trace 단계 열기 → (캐시 확인) → 실행 → 입력·출력 기록.
     캐시에는 결과와 함께 연산자가 남긴 메모(ctx.note)를 저장해, 적중해도 Trace 가 같게 보인다."""
+    checkpoint()
     op = operators.get(slot, step.op)
     p = op.parse(step.params)
     with ctx.tracer.stage(name, input=input_view, config=step, after=after, operator=f"{slot}.{step.op}") as st:
@@ -379,7 +381,8 @@ def run_configured_query(
 def run_query(question: str, cfg: PipelineConfig, index_version: str, created_by: str = "unknown",
               experiment_id: str | None = None, question_id: str | None = None, generate: bool = True,
               gold_pages: list[tuple[str, int]] | None = None, *, openai_api_key: str | None = None,
-              include_context: bool = False, experiment_attempt: str | None = None) -> dict[str, Any]:
+              include_context: bool = False, experiment_attempt: str | None = None,
+              propagate_errors: bool = False) -> dict[str, Any]:
     """질문 1개 실행. 반환 dict는 SQLite 산출물에도 저장된다."""
     run_id = new_id("run")
     conn = db.get_conn()
@@ -392,8 +395,10 @@ def run_query(question: str, cfg: PipelineConfig, index_version: str, created_by
     t0 = time.perf_counter()
     out: dict[str, Any] = {"run_id": run_id, "trace_id": tracer.trace_id, "question": question,
                            "index_version": index_version, "config": cfg.model_dump(), "config_hash": cfg.config_hash()}
+    failure = None
     try:
         with tracer.stage("rag_pipeline", input={"question": question}, config={"config_hash": cfg.config_hash()}):
+            checkpoint()
             idx = load_index(index_version)
             mode = cfg.mode
             results: list = []
@@ -456,6 +461,7 @@ def run_query(question: str, cfg: PipelineConfig, index_version: str, created_by
                 out["final_answer"] = answer_with_sources(answer, report)
         status, err = "ok", None
     except Exception as e:
+        failure = e
         status, err = "error", f"{type(e).__name__}: {e}"
         out["error"] = err
     out["total_ms"] = (time.perf_counter() - t0) * 1000
@@ -472,6 +478,8 @@ def run_query(question: str, cfg: PipelineConfig, index_version: str, created_by
         write_json(path, out, work_id=tracer.work_id)
         conn.execute("UPDATE runs SET status=?, total_ms=?, result_path=?, summary=?, error=? WHERE run_id=?",
                      (status, out["total_ms"], path, db.dumps(summary), err, run_id))
+    if propagate_errors and failure is not None:
+        raise failure
     return out
 
 
@@ -491,6 +499,7 @@ def validate_answer(ctx: QueryContext, answer: str, labels: dict, records: list)
     reports: list[ValidationReport] = []
     prev = "llm_generation"
     for step in ctx.cfg.validation:
+        checkpoint()
         op = operators.get("validate", step.op)
         name = op.trace_name or step.op
         with ctx.tracer.stage(name, input={"answer": answer, "labels": labels}, config=step, after=[prev],

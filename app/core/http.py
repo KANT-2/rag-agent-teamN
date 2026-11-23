@@ -6,7 +6,12 @@ from typing import Any
 
 import httpx
 
-from app.cancellation import checkpoint
+from app.cancellation import (
+    DeadlineExceeded,
+    bounded_timeout,
+    checkpoint,
+    remaining_time,
+)
 
 RETRY_STATUSES = frozenset({429, 500, 502, 503})
 
@@ -16,9 +21,11 @@ def post_with_retry(url: str, *, json: dict[str, Any], headers: dict[str, str], 
     """일시적 오류(429·5xx)면 1, 2, 4… 초 쉬고 다시 보낸다. 마지막 응답은 상태와 관계없이 돌려준다."""
     for attempt in range(attempts):
         checkpoint()
-        response = httpx.post(url, json=json, headers=headers, timeout=timeout)
+        response = httpx.post(url, json=json, headers=headers, timeout=bounded_timeout(timeout))
         checkpoint()
+        if response.status_code in (408, 504) and remaining_time() is not None:
+            raise DeadlineExceeded("외부 API 응답 시간이 초과되었습니다.")
         if response.status_code not in RETRY_STATUSES or attempt == attempts - 1:
             return response
-        time.sleep(2 ** attempt)
+        time.sleep(bounded_timeout(2 ** attempt))
     raise AssertionError("unreachable")

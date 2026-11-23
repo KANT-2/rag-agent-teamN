@@ -122,6 +122,15 @@ curl -X POST https://<랩 주소>/api/query \
 - DB(`api_keys` 표)에는 키 원문이 아니라 SHA-256 해시만 둡니다. 허용 계정 목록에서 빠진 사람의 키는 더 쓸 수 없습니다.
 - 답변 생성에는 OpenAI 키가 필요합니다. 서버에 `OPENAI_API_KEY`가 없으면 호출하는 쪽이 `X-OpenAI-Api-Key`를 함께 보냅니다.
 
+## RAG League 공식 제출
+
+Web의 **공식 제출**에서 단계별 RAG 작업을 고릅니다. 공식 모델과 호환되는 공유 색인을 선택하거나 작업의 파싱·청킹·임베딩 설정으로 두 공식 PDF의 색인을 빌드합니다. 색인 빌드는 기존 Web의 OpenAI 키 또는 랩 서버 키를 사용합니다. **채점용 OpenAI API 키**는 Runner의 질문 처리에 사용합니다.
+
+**제출 확정**은 선택한 설정, 색인 버전과 배포 커밋을 고정합니다. Portal에 표시된 Base URL과 40자리 SHA를 입력하고 Preflight를 실행합니다. Portal 평가가 끝나면 Web에서 **평가 종료**를 선택할 수 있습니다.
+
+- 통합 서버는 Web과 함께 `GET /health`와 `POST /agent/invoke`를 제공합니다. `RAG_SUBMISSION_BASE_URL`은 Portal에서 접근할 통합 서버의 Base URL로 지정합니다. 컨테이너에서는 배포 코드의 SHA를 `GIT_COMMIT_SHA`로 전달합니다. Portal에서 Bearer를 선택한 경우 서버에 `RAG_RUNNER_BEARER_TOKEN`을 설정합니다.
+- 채점용 키는 실행 중인 서버 환경의 `RAG_GRADING_OPENAI_API_KEY`에 적용됩니다. 재시작 뒤에도 유지하려면 서버 환경에서 설정합니다.
+
 ## 파이프라인 설정: 고정 골격 + 연산자
 
 단계 순서는 고정이고, 칸마다 등록된 연산자(기법)를 골라 쌓습니다. 설정 예시: [`configs/baseline.yaml`](configs/baseline.yaml), [`configs/examples/`](configs/examples/).

@@ -22,6 +22,7 @@ import numpy as np
 
 from app.cancellation import checkpoint
 from app.core.http import post_with_retry
+from app.observability.provider_usage import record_embedding
 
 OPENAI_EMBEDDING_DIMENSIONS = {
     "text-embedding-3-small": 1536,
@@ -128,6 +129,7 @@ class OpenAIEmbedder:
         response = post_with_retry(self._url, json=body, headers=self._headers, timeout=60, attempts=5)
         response.raise_for_status()
         data = response.json()
+        record_embedding(self.name, data.get("model"))
         self.usage_tokens += data.get("usage", {}).get("total_tokens", 0)
         m = np.array([d["embedding"] for d in sorted(data["data"], key=lambda d: d["index"])], dtype=np.float32)
         self.dim = m.shape[1]

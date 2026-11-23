@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import os
+import re
 
 from fastapi import Depends, FastAPI
 
@@ -22,10 +23,13 @@ from app.api.routes import (
     runs,
     search_versions,
     session,
+    submission_keys,
+    submission_runner,
+    submissions,
     workbench,
 )
 from app.api.web import configure_web
-from app.config import ROOT
+from app.config import ROOT, git_commit_sha
 
 
 def health() -> dict:
@@ -35,11 +39,14 @@ def health() -> dict:
 def create_app(*, serve_web: bool = True) -> FastAPI:
     app = FastAPI(title="Brother RAG Research Lab API")
     configure_google(app, GoogleAuth.from_env())
+    deployed_sha = os.getenv("GIT_COMMIT_SHA", "").strip() or git_commit_sha()
+    app.state.submission_commit_sha = deployed_sha if deployed_sha and re.fullmatch(r"[0-9a-f]{40}", deployed_sha) else None
 
     app.include_router(session.router, prefix="/api")
+    app.include_router(submission_runner.router)
     # browser_access: Google 로그인 세션 또는 개인 API 키(Authorization: Bearer)가 있어야 한다.
     for module in (pipeline, documents, embedding_versions, search_versions, indexes, runs, experiments, artifacts,
-                   workbench, mcp, api_keys):
+                   workbench, mcp, api_keys, submission_keys, submissions):
         app.include_router(module.router, prefix="/api", dependencies=[Depends(browser_access)])
     app.add_api_route("/api/health", health)
 

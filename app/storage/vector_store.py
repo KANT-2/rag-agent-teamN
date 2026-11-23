@@ -15,7 +15,7 @@ import numpy as np
 from qdrant_client import QdrantClient, models
 from qdrant_client.http.exceptions import UnexpectedResponse
 
-from app.cancellation import checkpoint
+from app.cancellation import bounded_timeout, checkpoint
 from app.config import get_settings
 from app.schemas.models import Chunk
 
@@ -28,7 +28,7 @@ class MissingCollection(RuntimeError):
 def client_for(index_version: str) -> Iterator[QdrantClient]:
     s = get_settings()
     if s.qdrant_url:
-        c = QdrantClient(url=s.qdrant_url, api_key=s.qdrant_api_key, timeout=60)
+        c = QdrantClient(url=s.qdrant_url, api_key=s.qdrant_api_key, timeout=bounded_timeout(60))
         try:
             yield c
         finally:
@@ -38,12 +38,13 @@ def client_for(index_version: str) -> Iterator[QdrantClient]:
     path.mkdir(parents=True, exist_ok=True)
     last: Exception | None = None
     for _ in range(50):  # 다른 프로세스가 잠깐 쓰는 중이면 대기
+        checkpoint()
         try:
             c = QdrantClient(path=str(path))
             break
         except (RuntimeError, BlockingIOError) as e:
             last = e
-            time.sleep(0.2)
+            time.sleep(bounded_timeout(0.2))
     else:
         raise RuntimeError(f"Qdrant 로컬 저장소 잠금 대기 실패: {last}")
     try:

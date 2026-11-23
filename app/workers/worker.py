@@ -27,7 +27,7 @@ from app.schemas.models import utcnow
 from app.storage import db
 
 logger = logging.getLogger(__name__)
-JobKind = Literal["build_index", "run_experiment"]
+JobKind = Literal["build_index", "build_submission_index", "run_experiment"]
 
 
 def enqueue(kind: JobKind, payload: dict[str, Any], created_by: str = "unknown") -> str:
@@ -85,6 +85,13 @@ def execute(job: dict[str, Any]) -> Any:
     prog = _progress(job["job_id"])
     if job["kind"] == "build_index":
         iv = build_index(PipelineConfig.from_yaml_str(p["config_yaml"]), job.get("created_by") or "worker", progress=prog)
+        return {"index_version": iv.index_version, "chunks": iv.chunk_count}
+    if job["kind"] == "build_submission_index":
+        from app.submission import selection
+
+        iv = selection.build_official_index(PipelineConfig.from_yaml_str(p["config_yaml"]),
+                                            job.get("created_by") or "worker", progress=prog,
+                                            openai_api_key=selection.index_job_key(job["job_id"]))
         return {"index_version": iv.index_version, "chunks": iv.chunk_count}
     if job["kind"] == "run_experiment":
         return run_experiment(p["experiment_id"], progress=prog)

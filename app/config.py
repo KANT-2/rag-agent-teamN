@@ -62,6 +62,7 @@ class Settings(BaseModel):
     openai_model: str = Field(default_factory=lambda: _env("OPENAI_MODEL"))      # 답변 생성 기본 모델
     openai_model_b: str = Field(default_factory=lambda: _env("OPENAI_MODEL_B"))  # 비교용 두 번째 모델 (선택)
     api_url: str = Field(default_factory=lambda: _env("RAG_API_URL", "http://localhost:8000"))
+    submission_base_url: str = Field(default_factory=lambda: _env("RAG_SUBMISSION_BASE_URL"))
     # 개인 API 키: 발급 후 며칠 동안 쓸 수 있는지, 키 하나로 1시간에 질문(/api/query)을 몇 번 할 수 있는지 (0 이면 제한 없음)
     api_key_ttl_days: int = Field(default_factory=lambda: max(1, int(_env("RAG_API_KEY_TTL_DAYS", "30"))))
     api_key_queries_per_hour: int = Field(

@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 
 import { qs } from "./api.js";
 
-export const VIEWS = ["home", "rag-work", "traces", "experiments", "artifacts",
+export const VIEWS = ["home", "rag-work", "traces", "experiments", "submission", "artifacts",
   "pdf", "chunking", "embedding", "retrieval"];
 const ROUTE_CHANGED = "route-changed";
 

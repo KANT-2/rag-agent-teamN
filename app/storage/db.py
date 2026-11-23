@@ -40,6 +40,22 @@ CREATE TABLE IF NOT EXISTS index_build_heads (
     index_version TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS agent_submissions (
+    submission_id TEXT PRIMARY KEY,
+    work_id TEXT NOT NULL,
+    work_name TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    index_version TEXT NOT NULL,
+    commit_sha TEXT NOT NULL,
+    config_hash TEXT NOT NULL,
+    config TEXT NOT NULL,
+    endpoint TEXT NOT NULL,
+    activated_at TEXT NOT NULL,
+    activated_by TEXT NOT NULL,
+    finished_at TEXT,
+    finished_by TEXT
+);
+
 CREATE TABLE IF NOT EXISTS experiments (
     experiment_id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
@@ -274,7 +290,7 @@ CREATE TABLE IF NOT EXISTS cache_entries (
 
 CREATE TABLE IF NOT EXISTS jobs (
     job_id TEXT PRIMARY KEY,
-    kind TEXT NOT NULL,             -- build_index | run_experiment
+    kind TEXT NOT NULL,             -- build_index | build_submission_index | run_experiment
     payload TEXT NOT NULL,
     created_at TEXT NOT NULL,
     created_by TEXT,
@@ -285,6 +301,18 @@ CREATE TABLE IF NOT EXISTS jobs (
     result TEXT,
     error TEXT
 );
+
+CREATE TABLE IF NOT EXISTS submission_index_job_credentials (
+    job_id TEXT PRIMARY KEY,
+    credential TEXT NOT NULL
+);
+
+CREATE TRIGGER IF NOT EXISTS clear_submission_index_job_credential
+AFTER UPDATE OF status ON jobs
+WHEN NEW.kind = 'build_submission_index' AND NEW.status IN ('done', 'failed')
+BEGIN
+    DELETE FROM submission_index_job_credentials WHERE job_id = NEW.job_id;
+END;
 
 CREATE TABLE IF NOT EXISTS eval_results (
     run_id TEXT PRIMARY KEY,
@@ -323,6 +351,7 @@ CREATE INDEX IF NOT EXISTS ix_work_outputs_history ON rag_work_outputs(work_id, 
 CREATE INDEX IF NOT EXISTS ix_data_version_jobs_queue ON data_version_jobs(status, created_at);
 CREATE INDEX IF NOT EXISTS ix_data_version_jobs_owner ON data_version_jobs(owner, stage, created_at DESC);
 CREATE INDEX IF NOT EXISTS ix_runs_attempt ON runs(experiment_id, experiment_attempt);
+CREATE UNIQUE INDEX IF NOT EXISTS ix_agent_submissions_active ON agent_submissions((1)) WHERE finished_at IS NULL;
 """
 
 _local = threading.local()

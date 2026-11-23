@@ -20,6 +20,7 @@ import httpx
 
 from app.core.generation.prompts import INSUFFICIENT_MARKER
 from app.core.http import post_with_retry
+from app.observability.provider_usage import record_generation
 
 
 @dataclass
@@ -77,6 +78,7 @@ class OpenAIProvider:
         data = r.json()
         choice = data["choices"][0]
         usage = data.get("usage") or {}
+        record_generation(model, data.get("model"), usage)
         if choice.get("finish_reason") == "length":
             notes.append("finish_reason=length (max_output_tokens 부족)")
         return LLMResponse(text=choice["message"].get("content") or "", input_tokens=usage.get("prompt_tokens", 0),
