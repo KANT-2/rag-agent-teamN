@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 import portalocker
+from pydantic import TypeAdapter
 
 from app.config import get_settings
 from app.storage.migrations import migrate
@@ -270,6 +271,7 @@ CREATE INDEX IF NOT EXISTS ix_runs_attempt ON runs(experiment_id, experiment_att
 """
 
 _local = threading.local()
+_JSON_VALUE = TypeAdapter(Any)
 
 
 def connect(db_path: Path | None = None) -> sqlite3.Connection:
@@ -326,7 +328,8 @@ def operation_lock(namespace: str, key: str, *, timeout: float = 0) -> Iterator[
 
 
 def dumps(obj: Any) -> str:
-    return json.dumps(obj, ensure_ascii=False, default=str)
+    """JSON 열에 저장할 문자열. pydantic 모델·numpy 값이 섞여 있어도 JSON 값으로 바꾼다."""
+    return json.dumps(_JSON_VALUE.dump_python(obj, mode="json"), ensure_ascii=False, default=str)
 
 
 def row_to_dict(row: sqlite3.Row | None, json_cols: tuple[str, ...] = ()) -> dict[str, Any] | None:

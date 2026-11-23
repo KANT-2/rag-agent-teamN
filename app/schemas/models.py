@@ -160,13 +160,18 @@ class ExcludedChunk(BaseModel):
     reason: str
 
 
+# 인용 검증 결과. 먼저 걸린 것 하나: 없는 라벨 > 쪽 번호 불일치 > 다른 모델 근거 > 근거 부족 선언 > 인용 없음 > 정상
+ValidationStatus = Literal["valid", "invalid_citation", "page_mismatch", "model_mismatch", "insufficient_evidence",
+                           "no_citation"]
+UNSUPPORTED_STATUSES = ("no_citation", "invalid_citation", "page_mismatch")  # 근거로 뒷받침되지 않은 답변
+
+
 class Citation(BaseModel):
     chunk_id: str
     source_file: str | None = None
     pdf_page: int | None = None
     printed_page: str | None = None
     exists_in_context: bool = False
-    page_matches: bool | None = None
     model_applicable: bool | None = None
     notes: list[str] = []
 
@@ -193,7 +198,9 @@ class ValidationReport(BaseModel):
     all_citations_exist: bool = False
     all_models_applicable: bool | None = None
     declared_insufficient: bool = False
-    status: Literal["valid", "invalid_citation", "no_citation", "insufficient_evidence", "model_mismatch"] = "no_citation"
+    # 답변 본문에 쓴 쪽 번호가 인용한 근거의 쪽과 맞는지 (쪽 번호를 쓰지 않았거나 검사하지 않으면 None)
+    pages_match: bool | None = None
+    status: ValidationStatus = "no_citation"
     notes: list[str] = []
 
 

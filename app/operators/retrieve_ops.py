@@ -46,13 +46,15 @@ class BM25Params(_Base):
     idf: Literal["lucene", "okapi"] = Field("lucene", title="IDF")
 
 
-@operator("retrieve", "bm25", "BM25 (키워드)", BM25Params, "질문 단어가 많이, 드물게 나오는 청크를 찾습니다.",
-          cache="retrieval", trace_name="bm25_retrieval")
-def bm25(q, p: BM25Params, ctx) -> list[SearchResult]:
-    from app.pipeline.index_store import load_bm25
+def _load_bm25(p: BM25Params, idx) -> None:
+    idx.bm25(p.index, p.tokenizer, p.k1, p.b, p.idf)
 
+
+@operator("retrieve", "bm25", "BM25 (키워드)", BM25Params, "질문 단어가 많이, 드물게 나오는 청크를 찾습니다.",
+          cache="retrieval", trace_name="bm25_retrieval", warmup=_load_bm25)
+def bm25(q, p: BM25Params, ctx) -> list[SearchResult]:
     k = p.top_k or ctx.top_k
-    bm = load_bm25(ctx.idx.index_version, p.tokenizer, p.k1, p.b, p.idf, index=p.index)
+    bm = ctx.idx.bm25(p.index, p.tokenizer, p.k1, p.b, p.idf)
     ids = ctx.idx.index_unit_ids(p.index)
     toks = tokenize(q.normalized, p.tokenizer)
     allowed = ctx.allowed_positions(p.index)

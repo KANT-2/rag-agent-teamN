@@ -12,7 +12,6 @@ from app.pipeline import stages
 from app.pipeline.presets import apply_quick
 from app.schemas.models import utcnow
 from app.storage import db
-from app.workers.worker import enqueue
 
 Stage = Literal["parse", "chunking", "embed", "retrieval", "answer", stages.OnlineStage]
 STAGES = ("parse", "chunking", "embed", "retrieval", "answer")
@@ -131,7 +130,7 @@ def create_comparison(req: Comparison, owner: str, key: str | None) -> dict:
                                     "settings": names, "browser_key": browser_key, "provider": cfg.generation.op}}
             db.get_conn().execute("UPDATE experiments SET notes=? WHERE experiment_id=?", (db.dumps(notes), exp_id))
             if not browser_key:
-                jobs.append(enqueue("run_experiment", {"experiment_id": exp_id}, owner))
+                jobs.append(runner.queue_experiment(exp_id, owner))
     return {"experiments": experiments, "job_ids": jobs, "browser_key": browser_key}
 
 

@@ -18,6 +18,13 @@ from typing import Any
 
 import numpy as np
 
+from app.schemas.models import UNSUPPORTED_STATUSES
+
+HIT_KS = (1, 3, 5, 10)     # Hit@K, Recall@K 를 계산하는 K
+MRR_KS = (5, 10)           # MRR@K
+NDCG_K = 5                 # nDCG@K
+Gold = set[tuple[str, int]]  # 정답 페이지 {(source_file, pdf_page)}
+
 
 def is_relevant(item: dict[str, Any], gold: set[tuple[str, int]]) -> bool:
     return any((item["source_file"], p) in gold for p in item["pdf_pages"])
@@ -57,22 +64,36 @@ def ndcg_at_k(retrieved: list[dict[str, Any]], gold: set[tuple[str, int]], k: in
     return dcg / ideal if ideal else 0.0
 
 
+def score_retrieval(retrieved: list[dict[str, Any]], gold: Gold) -> dict[str, Any]:
+    """질문 하나의 검색 지표 (실험 결과의 문항별 값). 키 이름은 aggregate() 가 읽는 것과 같다."""
+    rank = first_relevant_rank(retrieved, gold) if gold else None
+    return {"first_gold_rank": rank,
+            "hit_at": {str(k): hit_at_k(rank, k) for k in HIT_KS},
+            "rr_at": {str(k): reciprocal_rank(rank, k) for k in MRR_KS},
+            "recall_at": {str(k): recall_at_k(retrieved, gold, k) for k in HIT_KS},
+            f"ndcg@{NDCG_K}": ndcg_at_k(retrieved, gold, NDCG_K)}
+
+
 def percentile(values: list[float], q: float) -> float | None:
     return float(np.percentile(values, q)) if values else None
 
 
-def aggregate(results: list[dict[str, Any]], ks: tuple[int, ...] = (1, 3, 5, 10)) -> dict[str, Any]:
-    """질문별 EvaluationResult(dict) 목록 → 실험 요약 지표. 정답 페이지가 있는 문항만 검색 지표에 포함."""
+def _mean(values: list[float]) -> float | None:
+    return round(float(np.mean(values)), 4) if values else None
+
+
+def aggregate(results: list[dict[str, Any]]) -> dict[str, Any]:
+    """질문별 결과(score_retrieval 값 포함) 목록 → 실험 요약 지표. 정답 페이지가 있는 문항만 검색 지표에 포함."""
     scored = [r for r in results if r.get("has_gold") and not r.get("error")]
     lat = [r["latency_ms"] for r in results if not r.get("error")]
     out: dict[str, Any] = {"n_questions": len(results), "n_retrieval_scored": len(scored),
                            "n_errors": sum(1 for r in results if r.get("error"))}
-    for k in ks:
-        out[f"hit@{k}"] = round(float(np.mean([r["hit_at"][str(k)] for r in scored])), 4) if scored else None
-        out[f"recall@{k}"] = round(float(np.mean([r["recall_at"][str(k)] for r in scored])), 4) if scored else None
-    out["mrr@5"] = round(float(np.mean([r["rr_at"]["5"] for r in scored])), 4) if scored else None
-    out["mrr@10"] = round(float(np.mean([r["rr_at"]["10"] for r in scored])), 4) if scored else None
-    out["ndcg@5"] = round(float(np.mean([r["ndcg@5"] for r in scored])), 4) if scored else None
+    for k in HIT_KS:
+        out[f"hit@{k}"] = _mean([r["hit_at"][str(k)] for r in scored])
+        out[f"recall@{k}"] = _mean([r["recall_at"][str(k)] for r in scored])
+    for k in MRR_KS:
+        out[f"mrr@{k}"] = _mean([r["rr_at"][str(k)] for r in scored])
+    out[f"ndcg@{NDCG_K}"] = _mean([r[f"ndcg@{NDCG_K}"] for r in scored])
     out["latency_avg_ms"] = round(float(np.mean(lat)), 1) if lat else None
     out["latency_p50_ms"] = round(percentile(lat, 50), 1) if lat else None
     out["latency_p95_ms"] = round(percentile(lat, 95), 1) if lat else None
@@ -86,8 +107,8 @@ def aggregate(results: list[dict[str, Any]], ks: tuple[int, ...] = (1, 3, 5, 10)
         out["citation_valid_rate"] = round(sum(r["validation_status"] == "valid" for r in gen) / len(gen), 4)
         unanswerable = [r for r in gen if r.get("answerable") is False]
         answerable = [r for r in gen if r.get("answerable") is not False]
-        # Unsupported Answer Rate: 인용 없이/잘못된 인용으로 답한 비율 (근거 부족 선언은 제외)
-        out["unsupported_answer_rate"] = round(sum(r["validation_status"] in ("no_citation", "invalid_citation")
+        # Unsupported Answer Rate: 인용 없이·없는 인용으로·틀린 쪽 번호로 답한 비율 (근거 부족 선언은 제외)
+        out["unsupported_answer_rate"] = round(sum(r["validation_status"] in UNSUPPORTED_STATUSES
                                                    for r in answerable) / len(answerable), 4) if answerable else None
         out["abstain_rate_unanswerable"] = round(sum(r["validation_status"] == "insufficient_evidence"
                                                      for r in unanswerable) / len(unanswerable), 4) if unanswerable else None

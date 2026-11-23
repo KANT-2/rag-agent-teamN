@@ -15,7 +15,7 @@ from __future__ import annotations
 import re
 from functools import lru_cache
 
-from app.core.parsing.models_detect import QUERY_MODEL_RE
+from app.core.parsing.models_detect import QUERY_MODEL_RE, canonical_model
 
 ERROR_CODE_RE = re.compile(r"\b[A-Z]{1,3}-\d{2,3}\b")  # 예: TS-05, TS-06
 CONTENT_TAGS = {"NNG", "NNP", "NNB", "NR", "VV", "VA", "XR", "SL", "SN", "SH", "MAG"}
@@ -30,8 +30,8 @@ def _kiwi():
 
 def protected_tokens(text: str) -> tuple[list[str], str]:
     toks: list[str] = []
-    for a, b in QUERY_MODEL_RE.findall(text):
-        toks.append(f"{a.upper()}-{b.upper()}")
+    for series, body in QUERY_MODEL_RE.findall(text):
+        toks.append(canonical_model(series, body))
     text = QUERY_MODEL_RE.sub(" ", text)
     for code in ERROR_CODE_RE.findall(text):
         toks.append(code.upper())
@@ -40,27 +40,22 @@ def protected_tokens(text: str) -> tuple[list[str], str]:
 
 
 def tokenize(text: str, mode: str = "kiwi") -> list[str]:
-    if mode == "whitespace":
-        return [t.lower() for t in re.findall(r"\S+", text)]
-    if mode == "char_bigram":
-        s = re.sub(r"\s+", "", text.lower())
-        return [s[i:i + 2] for i in range(len(s) - 1)]
-    prot, rest = protected_tokens(text)
-    out = list(prot)
-    for tok in _kiwi().tokenize(rest):
-        if tok.tag in CONTENT_TAGS:
-            # 용언(VV/VA)은 어간 그대로 (걸리, 끼이 ...), 영문은 소문자화
-            out.append(tok.form.lower() if tok.tag == "SL" else tok.form)
-    return out
+    return tokenize_many([text], mode)[0]
+
+
+def _content_words(morphemes) -> list[str]:
+    """내용어만. 용언(VV/VA)은 어간 그대로 (걸리, 끼이 …), 영문은 소문자로."""
+    return [m.form.lower() if m.tag == "SL" else m.form for m in morphemes if m.tag in CONTENT_TAGS]
 
 
 def tokenize_many(texts: list[str], mode: str = "kiwi") -> list[list[str]]:
-    if mode != "kiwi":
-        return [tokenize(t, mode) for t in texts]
-    # Kiwi 는 배치 처리가 빠르다
-    prots, rests = zip(*(protected_tokens(t) for t in texts)) if texts else ((), ())
-    out: list[list[str]] = []
-    for prot, toks in zip(prots, _kiwi().tokenize(list(rests))):
-        out.append(list(prot) + [(t.form.lower() if t.tag == "SL" else t.form) for t in toks
-                                 if t.tag in CONTENT_TAGS])
-    return out
+    if mode == "whitespace":
+        return [[t.lower() for t in re.findall(r"\S+", text)] for text in texts]
+    if mode == "char_bigram":
+        squeezed = [re.sub(r"\s+", "", text.lower()) for text in texts]
+        return [[s[i:i + 2] for i in range(len(s) - 1)] for s in squeezed]
+    if not texts:
+        return []
+    prots, rests = zip(*(protected_tokens(t) for t in texts))
+    # Kiwi 는 여러 문장을 한 번에 처리하는 편이 빠르다
+    return [list(prot) + _content_words(morphemes) for prot, morphemes in zip(prots, _kiwi().tokenize(list(rests)))]

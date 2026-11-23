@@ -9,6 +9,8 @@ from __future__ import annotations
 from app.schemas.models import ContextRecord
 
 INSUFFICIENT_MARKER = "[근거 부족]"
+# 마커 없이도 근거 부족을 밝힌 것으로 보는 표현 (모델이 마커를 빠뜨리는 경우)
+ABSTAIN_PHRASES = (INSUFFICIENT_MARKER, "확인할 수 없")
 
 SYSTEM_PROMPTS: dict[str, str] = {
     "v1": (

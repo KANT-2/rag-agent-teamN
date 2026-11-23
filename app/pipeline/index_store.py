@@ -126,6 +126,11 @@ class LoadedIndex:
     def primary_index(self) -> str:
         return next(iter(self.indexes))
 
+    def bm25(self, index: str, tokenizer: str = "kiwi", k1: float = 1.5, b: float = 0.75,
+             idf: str = "lucene") -> BM25Index:
+        """이 인덱스의 BM25 통계 (같은 설정이면 프로세스 안에서 다시 쓴다)."""
+        return load_bm25(self.index_version, tokenizer, k1, b, idf, index=index)
+
     # --- 원문 구간 ------------------------------------------------------
     def span_text(self, doc_id: str, start: int, end: int) -> str:
         """문서 원문 [start, end)."""

@@ -70,15 +70,19 @@ def _embedded_images(page: pymupdf.Page, errors: list[str]) -> Iterator[dict[str
         yield {"bbox": list(block["bbox"]), "data_url": data_url}
 
 
+FIGURE_DPI = 160        # 삽화·표 그림을 잘라 그릴 해상도
+COVERED_RATIO = 0.97    # 이만큼 겹치면 같은 그림으로 본다 (테두리 1px 차이 허용)
+
+
 def _render_figure(page: pymupdf.Page, rect: pymupdf.Rect) -> str:
     clip = rect * page.rotation_matrix
-    png = page.get_pixmap(dpi=160, clip=clip, annots=False).tobytes("png")
+    png = page.get_pixmap(dpi=FIGURE_DPI, clip=clip, annots=False).tobytes("png")
     return f"data:image/png;base64,{b64encode(png).decode('ascii')}"
 
 
 def _covered(rect: pymupdf.Rect, regions: Sequence[pymupdf.Rect]) -> bool:
     area = rect.get_area()
-    return area > 0 and any((rect & region).get_area() >= area * 0.97 for region in regions)
+    return area > 0 and any((rect & region).get_area() >= area * COVERED_RATIO for region in regions)
 
 
 def _table_cell_images(page: pymupdf.Page) -> Iterator[tuple[list[str], int, dict[str, Any]]]:
@@ -138,43 +142,55 @@ def _with_table_images(markdown: str, cells: dict[tuple[str, ...], dict[int, str
     return "\n".join(lines)
 
 
+def _add_table_cell_images(page: pymupdf.Page, parsed: DocumentPage, record: dict[str, Any]) -> None:
+    """빈 표 칸에 그려진 그림(경고 아이콘 등)을 잘라 images 에 더하고, Markdown 표의 그 칸에 그림을 넣는다."""
+    cells: dict[tuple[str, ...], dict[int, str]] = {}
+    try:
+        for values, column, image in _table_cell_images(page):
+            record["images"].append(image)
+            cells.setdefault(_row_key(values), {})[column] = image["data_url"]
+    except (RuntimeError, ValueError) as exc:
+        record["errors"].append(f"table_image_extraction: {exc}")
+    if not cells:
+        return
+    markdown = _with_table_images(parsed.raw_text, cells)
+    if markdown != parsed.raw_text:
+        record["markdown"] = markdown
+    for table in record["tables"]:
+        table["markdown"] = _with_table_images(table["markdown"], cells)
+
+
+def _replace_with_figures(page: pymupdf.Page, placements: PdfFigurePlacements, record: dict[str, Any]) -> None:
+    """여러 조각으로 그려진 삽화(Form XObject)를 한 장으로 그려 넣고, 그 안에 들어가는 조각 이미지는 뺀다."""
+    names = {name for _, name, parent, _ in page.get_xobjects() if not parent}
+    if not names:
+        return
+    try:
+        table_regions = [pymupdf.Rect(img["table_cell"]["bbox"]) for img in record["images"] if "table_cell" in img]
+        regions = [rect for rect in placements.bounds(page, names) if not _covered(rect, table_regions)]
+        figures = [{"bbox": list(rect), "data_url": _render_figure(page, rect), "kind": "figure"} for rect in regions]
+        record["images"] = figures + [img for img in record["images"]
+                                      if "table_cell" in img or not _covered(pymupdf.Rect(img["bbox"]), regions)]
+    except (PDFException, RuntimeError, ValueError) as exc:
+        record["errors"].append(f"figure_extraction: {exc}")
+
+
 def parsed_pdf_rows(path: Path, pages: Sequence[DocumentPage], *,
                     extract_links: bool = True, extract_images: bool = True) -> Iterator[dict[str, Any]]:
+    """파싱한 쪽마다 저장할 행: 쪽 내용 + PDF 내부 링크 + 그림(내장 이미지·표 칸 그림·삽화)."""
     labels = {page.pdf_page: page.printed_page for page in pages}
-    placements = None
     with pymupdf.open(path) as doc, (path.open("rb") if extract_images else nullcontext()) as source:
+        placements = PdfFigurePlacements(source) if source is not None else None
         for parsed in pages:
             checkpoint()
             page = doc[parsed.pdf_page - 1]
             record = parsed.model_dump(mode="json")
             record["links"] = list(_internal_links(page, doc, labels)) if extract_links else []
-            record["images"] = list(_embedded_images(page, record["errors"])) if extract_images else []
+            record["images"] = []
             if extract_images:
-                cells: dict[tuple[str, ...], dict[int, str]] = {}
-                try:
-                    for values, column, image in _table_cell_images(page):
-                        record["images"].append(image)
-                        cells.setdefault(_row_key(values), {})[column] = image["data_url"]
-                except (RuntimeError, ValueError) as exc:
-                    record["errors"].append(f"table_image_extraction: {exc}")
-                if cells:
-                    markdown = _with_table_images(parsed.raw_text, cells)
-                    if markdown != parsed.raw_text:
-                        record["markdown"] = markdown
-                    for table in record["tables"]:
-                        table["markdown"] = _with_table_images(table["markdown"], cells)
-                names = {name for _, name, parent, _ in page.get_xobjects() if not parent}
-                if names and source is not None:
-                    try:
-                        if placements is None:
-                            placements = PdfFigurePlacements(source)
-                        table_regions = [pymupdf.Rect(img["table_cell"]["bbox"]) for img in record["images"] if "table_cell" in img]
-                        regions = [rect for rect in placements.bounds(page, names) if not _covered(rect, table_regions)]
-                        figures = [{"bbox": list(rect), "data_url": _render_figure(page, rect), "kind": "figure"} for rect in regions]
-                        record["images"] = figures + [img for img in record["images"] if "table_cell" in img
-                                                      or not _covered(pymupdf.Rect(img["bbox"]), regions)]
-                    except (PDFException, RuntimeError, ValueError) as exc:
-                        record["errors"].append(f"figure_extraction: {exc}")
+                record["images"] = list(_embedded_images(page, record["errors"]))
+                _add_table_cell_images(page, parsed, record)
+                _replace_with_figures(page, placements, record)
             yield record
         checkpoint()
 

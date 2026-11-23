@@ -4,8 +4,6 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Literal
 
-from pydantic import TypeAdapter
-
 from app.experiments import workbench
 from app.observability.tracer import new_id
 from app.schemas.models import utcnow
@@ -16,12 +14,10 @@ LabStage = Literal["pdf", "chunking", "embedding", "retrieval"]
 HistoryKind = Literal["preview", "work", "archive"]
 WORK_STAGES = {"pdf": ("parse",), "chunking": ("chunking",), "embedding": ("embed",),
                "retrieval": ("dense", "bm25", "fusion", "rerank")}
-JSON_DICT = TypeAdapter(dict)
 WORK_JOIN = """
     FROM rag_work_outputs AS o
     JOIN rag_work AS w ON w.work_id=o.work_id
 """
-WORK_STAGE = "o.stage"
 ARCHIVED_SEARCH = """
     r.experiment_id IS NULL AND r.status='ok' AND r.result_path IS NOT NULL
     AND NOT EXISTS (SELECT 1 FROM work_traces p WHERE p.trace_id=r.trace_id)
@@ -40,7 +36,7 @@ VISIBLE_PREVIEW = """
 def save(stage: LabStage, owner: str, label: str, inputs: dict, result: dict | None = None,
          result_path: str | None = None) -> str:
     record_id = new_id("lab")
-    payload = db.dumps(JSON_DICT.dump_python(result, mode="json")) if result is not None else None
+    payload = db.dumps(result) if result is not None else None
     db.get_conn().execute(
         "INSERT INTO lab_runs VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         (record_id, stage, owner, label[:240], utcnow().isoformat(), db.dumps(inputs), payload, result_path),
@@ -49,14 +45,14 @@ def save(stage: LabStage, owner: str, label: str, inputs: dict, result: dict | N
 
 
 def _work_where(stage: LabStage) -> str:
-    return f"w.owner=? AND {WORK_STAGE} IN ({','.join('?' for _ in WORK_STAGES[stage])})"
+    return f"w.owner=? AND o.stage IN ({','.join('?' for _ in WORK_STAGES[stage])})"
 
 
 def list_runs(stage: LabStage, owner: str, offset: int, limit: int) -> dict:
     query = [
         f"SELECT 'preview' AS kind, record_id, label, created_at, stage AS step FROM lab_runs "
         f"WHERE owner=? AND stage=? AND {VISIBLE_PREVIEW}",
-        f"SELECT 'work', o.attempt_id, w.name || ' · ' || w.source_file, o.completed_at, {WORK_STAGE}"
+        f"SELECT 'work', o.attempt_id, w.name || ' · ' || w.source_file, o.completed_at, o.stage"
         f" {WORK_JOIN} WHERE {_work_where(stage)}",
     ]
     if stage == "pdf":
@@ -77,7 +73,7 @@ def list_runs(stage: LabStage, owner: str, offset: int, limit: int) -> dict:
 
 def _work_result(stage: LabStage, owner: str, record_id: str, pdf_page: int | None, offset: int, limit: int) -> dict:
     row = db.get_conn().execute(
-        f"SELECT o.*, w.source_file, {WORK_STAGE} AS step "
+        f"SELECT o.*, w.source_file, o.stage AS step "
         f"{WORK_JOIN} WHERE o.attempt_id=? AND {_work_where(stage)}",
         (record_id, owner, *WORK_STAGES[stage]),
     ).fetchone()

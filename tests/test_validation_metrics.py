@@ -24,7 +24,7 @@ def test_invented_label_detected():
 
 def test_wrong_page_detected():
     rep = validate("자세한 내용은 99페이지 참조 [C1]", {"C1": "a"}, [ctx("a")])
-    assert rep.status == "invalid_citation"
+    assert rep.status == "page_mismatch" and rep.pages_match is False
     assert validate("5페이지 참조 [C1]", {"C1": "a"}, [ctx("a")]).status == "valid"   # 인쇄 페이지 OK
 
 

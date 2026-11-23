@@ -12,7 +12,7 @@ from app.experiments import runner, setup
 from app.pipeline.offline import list_pdfs
 from app.pipeline.presets import apply_quick
 from app.storage import db
-from app.workers.worker import enqueue, list_jobs
+from app.workers.worker import list_jobs
 
 router = APIRouter()
 
@@ -78,7 +78,7 @@ def create_experiment(req: ExperimentRequest, request: Request) -> dict:
     with http_errors("평가 데이터셋 또는 기준 실험을 찾을 수 없습니다."):
         exp_id = runner.create_experiment(req.name, owner, cfg, req.dataset, req.purpose, req.hypothesis,
                                           req.parent_experiment_id, req.repeats, req.generate)
-    job_id = enqueue("run_experiment", {"experiment_id": exp_id}, owner) if req.enqueue else None
+    job_id = runner.queue_experiment(exp_id, owner) if req.enqueue else None
     return {"experiment_id": exp_id, "job_id": job_id}
 
 

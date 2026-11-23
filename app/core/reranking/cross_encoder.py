@@ -14,7 +14,7 @@ from app.schemas.models import RerankResult
 
 
 @lru_cache(maxsize=2)
-def _load(model_name: str):
+def load_model(model_name: str):
     from sentence_transformers import CrossEncoder
 
     return CrossEncoder(model_name, max_length=512)
@@ -24,7 +24,7 @@ def rerank(query: str, candidates: list[tuple[str, str]], model_name: str) -> li
     """candidates: [(chunk_id, text)] (기존 순위순). 반환: 새 순위순 RerankResult."""
     if not candidates:
         return []
-    scores = _load(model_name).predict([(query, t) for _, t in candidates], show_progress_bar=False)
+    scores = load_model(model_name).predict([(query, t) for _, t in candidates], show_progress_bar=False)
     order = sorted(range(len(candidates)), key=lambda i: (-float(scores[i]), i))
     return [RerankResult(chunk_id=candidates[i][0], original_rank=i + 1, rerank_score=float(scores[i]),
                          new_rank=new, rank_change=(i + 1) - new) for new, i in enumerate(order, start=1)]

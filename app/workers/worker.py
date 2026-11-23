@@ -1,10 +1,13 @@
-"""SQLite 기반 작업 큐 Worker (단일 프로세스).
+"""SQLite 기반 작업 큐 Worker.
 
-UI/API 는 jobs 테이블에 작업을 넣기만 하고(enqueue), 이 Worker 가 하나씩 꺼내 실행한다.
-→ 인덱스 빌드/배치 실험 같은 긴 작업이 API 요청을 막지 않는다.
+큐는 두 개다.
+  jobs           팀 작업: 인덱스 빌드, 데이터셋 실험 (오래 걸린다)
+  rag_work_jobs  단계별 작업의 단계 실행 (app/experiments/workbench.run_job)
+UI/API 는 큐에 넣기만 하고 Worker 가 하나씩 꺼내 실행한다. 큐마다 따로 돌려, 긴 인덱스 빌드가
+단계 실행을 막지 않는다.
 
 작업 선점: BEGIN IMMEDIATE 트랜잭션 안에서 queued → running 으로 바꾸므로 Worker 를 여러 개 띄워도
-같은 작업을 두 번 실행하지 않는다.
+같은 작업을 두 번 실행하지 않는다. 실행하는 동안 작업마다 파일 잠금을 쥐어, 다른 프로세스가 '실행 중인지'를 안다.
 
     python -m app.workers.worker
 """
@@ -16,7 +19,7 @@ import time
 import traceback
 from contextlib import ExitStack, contextmanager
 from threading import Event, Thread
-from typing import Any, Iterator
+from typing import Any, Callable, Iterator, Literal
 
 from app.config import PipelineConfig
 from app.observability.tracer import new_id
@@ -24,32 +27,33 @@ from app.schemas.models import utcnow
 from app.storage import db
 
 logger = logging.getLogger(__name__)
+JobKind = Literal["build_index", "run_experiment"]
 
-def enqueue(kind: str, payload: dict[str, Any], created_by: str = "unknown") -> str:
+
+def enqueue(kind: JobKind, payload: dict[str, Any], created_by: str = "unknown") -> str:
     job_id = new_id("job")
     db.get_conn().execute("INSERT INTO jobs (job_id, kind, payload, created_at, created_by, status) VALUES (?,?,?,?,?,?)",
                           (job_id, kind, db.dumps(payload), utcnow().isoformat(), created_by, "queued"))
-    if kind == "run_experiment":
-        db.get_conn().execute("UPDATE experiments SET status='queued' WHERE experiment_id=? AND status='created'",
-                              (payload["experiment_id"],))
     return job_id
 
 
 def list_jobs(limit: int = 50) -> list[dict[str, Any]]:
+    """최근 팀 작업. progress 는 마지막 진행 메시지(문자열)."""
     return db.query("SELECT * FROM jobs ORDER BY created_at DESC LIMIT ?", (limit,), json_cols=("payload", "result"))
 
 
 @contextmanager
 def claim_next() -> Iterator[dict[str, Any] | None]:
-    with ExitStack() as locks:
+    """대기 중인 팀 작업 하나를 맡는다 (없으면 None). with 블록이 끝날 때까지 그 작업의 잠금을 쥔다.
+    고르기·잠그기·running 표시는 한 트랜잭션 안에서 한다 → 다른 Worker 는 그동안 기다렸다가 다음 작업을 고른다."""
+    with ExitStack() as held:
+        job = None
         with db.transaction() as conn:
             row = conn.execute("SELECT * FROM jobs WHERE status='queued' ORDER BY created_at LIMIT 1").fetchone()
-            if row is not None and locks.enter_context(db.operation_lock("jobs", row["job_id"])):
+            if row is not None and held.enter_context(db.operation_lock("jobs", row["job_id"])):
                 conn.execute("UPDATE jobs SET status='running', started_at=? WHERE job_id=?",
                              (utcnow().isoformat(), row["job_id"]))
                 job = db.row_to_dict(row, ("payload",))
-            else:
-                job = None
         yield job
 
 
@@ -71,11 +75,12 @@ def execute(job: dict[str, Any]) -> Any:
         return {"index_version": iv.index_version, "chunks": iv.chunk_count}
     if job["kind"] == "run_experiment":
         return run_experiment(p["experiment_id"], progress=prog)
-    raise ValueError(f"unknown job kind {job['kind']}")
+    raise ValueError(f"알 수 없는 작업 종류 {job['kind']}")
 
 
 def recover_stale() -> None:
-    """실행 프로세스가 사라진 작업만 실패로 기록한다."""
+    """실행 프로세스가 사라진 팀 작업·실험·인덱스 빌드를 실패로 기록한다 (잠금이 풀려 있는 것만).
+    단계 실행(rag_work_jobs)은 여기서 실패로 만들지 않는다: run_next_step 이 중단된 단계를 다시 맡아 이어서 실행한다."""
     entities = (("jobs", "job_id", "running"), ("experiments", "experiment_id", "running"),
                 ("index_versions", "index_version", "building"))
     for table, key, status in entities:
@@ -87,7 +92,17 @@ def recover_stale() -> None:
                                  (f"execution interrupted while {status}", row[key], status))
 
 
+def run_next_job() -> bool:
+    """팀 작업 하나를 실행한다. 실행한 작업이 없으면 False."""
+    with claim_next() as job:
+        if job is None:
+            return False
+        _run_job(job)
+    return True
+
+
 def run_next_step() -> bool:
+    """단계 실행 하나를 실행한다 (대기 중이거나, 실행하던 프로세스가 사라진 것). 실행한 것이 없으면 False."""
     from app.experiments.workbench import run_job
 
     for row in db.query("SELECT job_id FROM rag_work_jobs WHERE status IN ('queued', 'running') ORDER BY created_at"):
@@ -96,32 +111,35 @@ def run_next_step() -> bool:
     return False
 
 
-def _step_loop(stop: Event, poll_seconds: float) -> None:
+QUEUES: tuple[Callable[[], bool], ...] = (run_next_job, run_next_step)
+
+
+def _serve(run_next: Callable[[], bool], stop: Event, poll_seconds: float) -> None:
     while not stop.is_set():
         try:
-            if run_next_step():
+            if run_next():
                 continue
         except sqlite3.Error:
-            logger.exception("Could not read or update the step queue")
+            logger.exception("작업 큐를 읽거나 갱신하지 못했습니다")
         stop.wait(poll_seconds)
 
 
 def main(poll_seconds: float = 2.0, once: bool = False) -> None:
+    """once=True: 두 큐가 모두 빌 때까지 차례로 실행하고 끝낸다 (테스트·스크립트).
+    아니면 큐마다 스레드 하나로 계속 기다리며 실행한다."""
     recover_stale()
     print("worker started", flush=True)
+    if once:
+        while any([run_next() for run_next in QUEUES]):
+            pass
+        return
     stop = Event()
-    if not once:
-        Thread(target=_step_loop, args=(stop, poll_seconds), daemon=True).start()
+    threads = [Thread(target=_serve, args=(run_next, stop, poll_seconds), daemon=True) for run_next in QUEUES]
+    for thread in threads:
+        thread.start()
     try:
-        while True:
-            step_ran = run_next_step() if once else False
-            with claim_next() as job:
-                if job is not None:
-                    _run_job(job)
-            if job is None and not step_ran:
-                if once:
-                    return
-                time.sleep(poll_seconds)
+        while any(thread.is_alive() for thread in threads):
+            time.sleep(poll_seconds)
     finally:
         stop.set()
 

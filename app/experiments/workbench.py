@@ -5,7 +5,7 @@ import sqlite3
 from pathlib import Path
 from typing import Annotated, Callable
 
-from pydantic import BaseModel, Field, StringConstraints, TypeAdapter
+from pydantic import BaseModel, Field, StringConstraints
 
 from app.cancellation import JobCancelled, cancellation_scope, checkpoint
 from app.config import PipelineConfig, baseline_config
@@ -19,7 +19,6 @@ from app.schemas.models import utcnow
 from app.storage import credentials, db
 from app.storage.artifacts import read_jsonl_row
 
-DictPayload = TypeAdapter(dict)
 JOB_STATUS_COLUMNS = "job_id, work_id, stage, status, cancel_requested, progress, error, invalidated, created_at, updated_at"
 QuestionText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 Title = Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]
@@ -265,7 +264,7 @@ def run(work_id: str, owner: str, stage: str, req: StepRequest, key: str | None,
         outputs[stage] = attempt_id
         invalidated = _invalidate(outputs, stage)
         work["updated_at"] = _now()
-        result = db.dumps(DictPayload.dump_python(payload, mode="json"))
+        result = db.dumps(payload)
         with db.transaction() as conn:
             checkpoint()
             conn.execute("INSERT INTO rag_work_outputs (attempt_id, config, summary, payload, trace_id, inputs, work_id, "

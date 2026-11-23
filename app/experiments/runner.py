@@ -3,9 +3,10 @@
 관계: Experiment (설정 1개 + 데이터셋 1개) → Run (질문 1개 실행) → Stage Trace → Artifact
 
 원칙
-- 실험 설정(config_yaml)은 생성 후 변경하지 않는다. 바꾸려면 clone_experiment() 로 새 실험을 만든다.
-- clone 시 원본 대비 바뀐 설정 필드를 changed_fields 에 기록한다 → "무엇을 바꿨는가" 가 항상 남는다.
+- 실험 설정(config_yaml)은 생성 후 변경하지 않는다. 바꾸려면 create_experiment(parent_experiment_id=기준 실험)
+  으로 새 실험을 만든다. 기준 실험 대비 바뀐 설정 필드를 changed_fields 에 기록한다 → "무엇을 바꿨는가" 가 항상 남는다.
 - 실패한 실험/질문도 지우지 않고 status=failed, error 로 보존한다.
+- 실행할 때마다 새 실행 시도(active_attempt)를 만든다. 결과·요약은 마지막 시도 기준이다.
 """
 from __future__ import annotations
 
@@ -21,6 +22,7 @@ from app.pipeline.online import run_query
 from app.schemas.models import EvaluationCase, utcnow
 from app.storage import db
 from app.storage.artifacts import write_json
+from app.workers.worker import enqueue
 
 
 def _is_steps(v: Any) -> bool:
@@ -96,6 +98,13 @@ def create_experiment(name: str, owner: str, cfg: PipelineConfig, dataset_name: 
     return exp_id
 
 
+def queue_experiment(exp_id: str, owner: str) -> str:
+    """실험 실행을 팀 작업 큐에 넣는다. 반환: job_id."""
+    job_id = enqueue("run_experiment", {"experiment_id": exp_id}, owner)
+    _set_status(exp_id, "queued", only_if="created")
+    return job_id
+
+
 def get_experiment(exp_id: str) -> dict[str, Any]:
     rows = db.query("SELECT * FROM experiments WHERE experiment_id=?", (exp_id,),
                     json_cols=("changed_fields", "summary", "notes"))
@@ -108,9 +117,10 @@ def list_experiments() -> list[dict[str, Any]]:
     return db.query("SELECT * FROM experiments ORDER BY created_at DESC", json_cols=("changed_fields", "summary", "notes"))
 
 
-def _set_status(exp_id: str, status: str, **cols: Any) -> None:
+def _set_status(exp_id: str, status: str, *, only_if: str | None = None, **cols: Any) -> None:
     sets = ", ".join(["status=?"] + [f"{k}=?" for k in cols])
-    db.get_conn().execute(f"UPDATE experiments SET {sets} WHERE experiment_id=?", (status, *cols.values(), exp_id))
+    db.get_conn().execute(f"UPDATE experiments SET {sets} WHERE experiment_id=? AND (? IS NULL OR status=?)",
+                          (status, *cols.values(), exp_id, only_if, only_if))
 
 
 def run_experiment(exp_id: str, progress: Callable[[str], None] = lambda m: None, *,
@@ -146,35 +156,10 @@ def _run_experiment(exp_id: str, progress: Callable[[str], None], openai_api_key
         for rep in range(repeats):
             for n, case in enumerate(cases, start=1):
                 progress(f"[{rep + 1}/{repeats}] {n}/{len(cases)} {case.question_id}")
-                gold = {(case.gold_source_file, p) for p in case.gold_pdf_pages} if case.gold_source_file else set()
-                t0 = time.perf_counter()
-                out = run_query(case.question, cfg, iv, exp["owner"] or "experiment", experiment_id=exp_id,
-                                question_id=case.question_id, generate=generate,
-                                gold_pages=sorted(gold) if cfg.mode == "gold_context" else None,
-                                openai_api_key=openai_api_key, experiment_attempt=attempt)
-                retrieved = [{"chunk_id": r["chunk_id"], "source_file": r["source_file"], "pdf_pages": r["pdf_pages"],
-                              "rank": r["rank"]} for r in out.get("retrieval", [])]
-                rank = metrics.first_relevant_rank(retrieved, gold) if gold else None
-                gen = out.get("generation") or {}
-                res = {
-                    "question_id": case.question_id, "repeat": rep, "run_id": out["run_id"], "trace_id": out["trace_id"],
-                    "question": case.question, "category": case.question_category, "answerable": case.answerable,
-                    "has_gold": bool(gold), "gold_pages": sorted(gold), "retrieved": retrieved, "first_gold_rank": rank,
-                    "hit_at": {str(k): metrics.hit_at_k(rank, k) for k in (1, 3, 5, 10)},
-                    "rr_at": {str(k): metrics.reciprocal_rank(rank, k) for k in (5, 10)},
-                    "recall_at": {str(k): metrics.recall_at_k(retrieved, gold, k) for k in (1, 3, 5, 10)},
-                    "ndcg@5": metrics.ndcg_at_k(retrieved, gold, 5),
-                    "answer": out.get("final_answer") if questions is not None else gen.get("answer"),
-                    "reference_answer": case.reference_answer,
-                    "validation_status": (out.get("validation") or {}).get("status"),
-                    "answer_correct": None,  # 사람이 Comparison 화면에서 판정 (자동 판정 아님)
-                    "latency_ms": out.get("total_ms", (time.perf_counter() - t0) * 1000),
-                    "input_tokens": gen.get("input_tokens", 0), "output_tokens": gen.get("output_tokens", 0),
-                    "cost_usd": gen.get("cost_usd"), "error": out.get("error"),
-                }
+                res = _evaluate_case(case, rep, cfg, iv, exp, attempt, generate, openai_api_key)
                 results.append(res)
                 db.get_conn().execute("INSERT INTO eval_results (run_id, experiment_id, question_id, result) VALUES (?,?,?,?)",
-                                      (out["run_id"], exp_id, case.question_id, db.dumps(res)))
+                                      (res["run_id"], exp_id, case.question_id, db.dumps(res)))
         summary = metrics.aggregate(results)
         summary["repeats"] = repeats
         summary["warmup_ms"] = round(warmup_ms, 1)
@@ -187,6 +172,34 @@ def _run_experiment(exp_id: str, progress: Callable[[str], None], openai_api_key
     except Exception as e:
         _set_status(exp_id, "failed", error=f"{type(e).__name__}: {e}")
         raise
+
+
+def _evaluate_case(case: EvaluationCase, repeat: int, cfg: PipelineConfig, iv: str, exp: dict[str, Any],
+                   attempt: str, generate: bool, openai_api_key: str | None) -> dict[str, Any]:
+    """질문 하나를 실행하고 문항별 결과(검색 지표·답변·검증·지연·비용)를 만든다."""
+    gold = {(case.gold_source_file, p) for p in case.gold_pdf_pages} if case.gold_source_file else set()
+    t0 = time.perf_counter()
+    out = run_query(case.question, cfg, iv, exp["owner"] or "experiment", experiment_id=exp["experiment_id"],
+                    question_id=case.question_id, generate=generate,
+                    gold_pages=sorted(gold) if cfg.mode == "gold_context" else None,
+                    openai_api_key=openai_api_key, experiment_attempt=attempt)
+    retrieved = [{"chunk_id": r["chunk_id"], "source_file": r["source_file"], "pdf_pages": r["pdf_pages"],
+                  "rank": r["rank"]} for r in out.get("retrieval", [])]
+    gen = out.get("generation") or {}
+    return {
+        "question_id": case.question_id, "repeat": repeat, "run_id": out["run_id"], "trace_id": out["trace_id"],
+        "question": case.question, "category": case.question_category, "answerable": case.answerable,
+        "has_gold": bool(gold), "gold_pages": sorted(gold), "retrieved": retrieved,
+        **metrics.score_retrieval(retrieved, gold),
+        "answer": gen.get("answer"),
+        "final_answer": out.get("final_answer"),  # 답변 + 시스템이 붙인 출처 목록
+        "reference_answer": case.reference_answer,
+        "validation_status": (out.get("validation") or {}).get("status"),
+        "answer_correct": None,  # 사람이 실험 결과 표에서 판정 (자동 판정 아님)
+        "latency_ms": out.get("total_ms", (time.perf_counter() - t0) * 1000),
+        "input_tokens": gen.get("input_tokens", 0), "output_tokens": gen.get("output_tokens", 0),
+        "cost_usd": gen.get("cost_usd"), "error": out.get("error"),
+    }
 
 
 def cache_summary(exp_id: str) -> dict[str, Any]:
@@ -205,24 +218,20 @@ def cache_summary(exp_id: str) -> dict[str, Any]:
 def _warmup(cfg: PipelineConfig, iv: str, openai_api_key: str | None = None) -> float:
     """첫 질문에 모델 로딩 시간이 섞이면 P95 가 왜곡되므로, 측정 전에 한 번 로딩한다."""
     from app import operators
-    from app.core.reranking.cross_encoder import _load as load_reranker
-    from app.pipeline.index_store import load_bm25, load_index
+    from app.pipeline.index_store import load_index
 
     t0 = time.perf_counter()
     idx = load_index(iv)
     ctx = BuildContext(cfg, openai_api_key)
-    for st in cfg.retrieval:
-        for r in st.retrievers:
-            if r.op == "dense":
-                step = idx.indexes[r.params["index"]].embedder
-                op = operators.get("embed", step.op)
-                op.fn(op.parse(step.params), ctx).embed_query("warmup")
-            elif r.op == "bm25":
-                p = r.params
-                load_bm25(iv, p["tokenizer"], p["k1"], p["b"], p["idf"], index=p["index"])
-    for step in cfg.post:
-        if step.op == "rerank":
-            load_reranker(step.params["model"])
+    steps = [("retrieve", r) for stage in cfg.retrieval for r in stage.retrievers] + [("post", s) for s in cfg.post]
+    for slot, step in steps:
+        op = operators.get(slot, step.op)
+        if slot == "retrieve" and op.needs_embedding:
+            embedder = idx.indexes[step.params["index"]].embedder
+            embed = operators.get("embed", embedder.op)
+            embed.fn(embed.parse(embedder.params), ctx).embed_query("warmup")
+        if op.warmup is not None:
+            op.warmup(op.parse(step.params), idx)
     return (time.perf_counter() - t0) * 1000
 
 

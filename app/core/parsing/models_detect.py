@@ -12,34 +12,36 @@ from __future__ import annotations
 
 import re
 
-# 예: DCP-T530DW, MFC-T935DW, HL-L2464DW, MFC-L2880DWXL
-MODEL_RE = re.compile(r"\b(?:DCP|MFC|HL)-?[A-Z]\d{3,4}[A-Z]{0,4}\b", re.I)
-MODEL_ONLY_LINE_RE = re.compile(
-    r"^\s*(?:(?:DCP|MFC|HL)-[A-Z]\d{3,4}[A-Z]{0,4})(?:\s*/\s*(?:DCP|MFC|HL)-[A-Z]\d{3,4}[A-Z]{0,4})*\s*/?\s*$"
-)
+# 모델명 = 계열(DCP|MFC|HL) + 본체. 예: DCP-T530DW, MFC-T935DW, HL-L2464DW, MFC-L2880DWXL
+SERIES = r"DCP|MFC|HL"
+BODY = r"[A-Z]\d{3,4}[A-Z]{0,4}"
+CANONICAL = rf"(?:{SERIES})-{BODY}"  # 매뉴얼 본문의 정식 표기 (하이픈 있음, 대문자)
+
+# 매뉴얼 본문: 하이픈은 있어도 없어도 된다
+MODEL_RE = re.compile(rf"\b(?:{SERIES})-?{BODY}\b", re.I)
+# 한 줄 전체가 모델명 목록인 블록 헤더: "DCP-T530DW/DCP-T535DW/" (줄바꿈된 헤더 앞부분처럼 / 로 끝나도 된다)
+MODEL_ONLY_LINE_RE = re.compile(rf"^\s*{CANONICAL}(?:\s*/\s*{CANONICAL})*\s*/?\s*$")
+# 질문: 하이픈 대신 공백·밑줄을 쓰거나 아예 붙여 쓴다 ("mfc l2880dw", "MFCL2880DW")
+QUERY_MODEL_RE = re.compile(rf"\b({SERIES})[\s\-_]?({BODY})\b", re.I)
+
+
+def canonical_model(series: str, body: str) -> str:
+    return f"{series.upper()}-{body.upper()}"
 
 
 def normalize_model(m: str) -> str:
-    """'mfc l2880dw', 'MFCL2880DW', 'mfc-l2880dw' → 'MFC-L2880DW'."""
-    s = re.sub(r"[\s_]", "", m.upper())
-    mm = re.match(r"^(DCP|MFC|HL)-?([A-Z]\d{3,4}[A-Z]{0,4})$", s)
-    return f"{mm.group(1)}-{mm.group(2)}" if mm else s
+    """'mfc l2880dw', 'MFCL2880DW', 'mfc-l2880dw' → 'MFC-L2880DW'. 모델명이 아니면 대문자로만 바꿔 돌려준다."""
+    match = QUERY_MODEL_RE.fullmatch(m.strip())
+    return canonical_model(*match.groups()) if match else re.sub(r"[\s_]", "", m.upper())
 
 
 def find_models(text: str) -> list[str]:
     """텍스트에 등장하는 모델명 (등장 순서 유지, 중복 제거)."""
-    seen: dict[str, None] = {}
-    for m in MODEL_RE.findall(text):
-        seen.setdefault(normalize_model(m), None)
-    return list(seen)
-
-
-# 질문에서는 하이픈/공백 없이 쓰는 경우가 많다: "mfc l2880dw", "MFCL2880DW", "T830DW"
-QUERY_MODEL_RE = re.compile(r"\b(DCP|MFC|HL)[\s\-_]?([A-Z]\d{3,4}[A-Z]{0,4})\b", re.I)
+    return list(dict.fromkeys(normalize_model(m) for m in MODEL_RE.findall(text)))
 
 
 def find_models_in_query(query: str, known_models: list[str] | None = None) -> list[str]:
-    found = [f"{a.upper()}-{b.upper()}" for a, b in QUERY_MODEL_RE.findall(query)]
+    found = [canonical_model(series, body) for series, body in QUERY_MODEL_RE.findall(query)]
     if known_models:
         # 접두어 없이 'T830DW' 처럼 쓴 경우 알려진 모델 목록과 대조
         for km in known_models:

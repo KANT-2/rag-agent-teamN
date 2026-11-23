@@ -33,9 +33,15 @@ class RerankParams(BaseModel):
                                            description="index는 섹션 경로가 포함된 색인 텍스트를, body는 본문만 사용합니다.")
 
 
+def _load_reranker(p: RerankParams, idx: Any) -> None:
+    from app.core.reranking.cross_encoder import load_model
+
+    load_model(p.model)
+
+
 @operator("post", "rerank", "Cross-encoder 재정렬", RerankParams,
           "[질문, 청크] 쌍을 함께 모델에 넣어 관련도를 다시 매깁니다. 정확하지만 느립니다.",
-          cache="reranking", trace_name="reranking")
+          cache="reranking", trace_name="reranking", warmup=_load_reranker)
 def rerank(hits: list[SearchResult], p: RerankParams, ctx) -> list[SearchResult]:
     from app.core.reranking.cross_encoder import rerank as cross_rerank
 
