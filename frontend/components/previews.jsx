@@ -4,7 +4,7 @@
  */
 import { createContext, useContext, useEffect, useState } from "react";
 
-import { api, useSession } from "../lib/api.js";
+import { api, documentPagePath, useSession } from "../lib/api.js";
 import { fmtCount } from "../lib/format.js";
 import { useAsync } from "../lib/hooks.js";
 import { BASIS_LABELS, methodLabel } from "../lib/labels.js";
@@ -147,13 +147,14 @@ export function HitList({ hits, indexVersion = null, tagsFor = () => [], classNa
 // 대화상자
 // ---------------------------------------------------------------------------
 function PdfPagePreview({ file, page, passage, saved = null, onClose, onNavigate }) {
+  const path = file && page ? documentPagePath(file, page) : null;
   const { data, error, loading } = useAsync(
-    (signal) => (saved ? Promise.resolve(null) : api(`/documents/${encodeURIComponent(file)}/pages/${page}`, { signal })),
-    [file, page, saved], { enabled: Boolean(file && page && !saved), keep: false });
+    (signal) => api(path, { signal, query: { include_image: false, include_metadata: false } }),
+    [path], { enabled: Boolean(path && !saved), keep: false });
   const printed = saved ? saved.printedPage : data?.page?.printed_page;
   const meta = [file, printed ? `인쇄 ${printed}쪽` : null, saved ? "저장된 추출 결과" : null].filter(Boolean).join(" · ");
   const text = saved ? (saved.text || "(추출된 텍스트 없음)") : (data?.page?.text || data?.page?.raw_text || "");
-  const image = saved ? saved.image : data?.image;
+  const image = saved ? saved.image : path && `/api${path}/image`;
   return (
     <Modal id="pg-citation-preview" open onClose={onClose} title={page ? `PDF ${page}쪽` : "인용 근거"} subtitle={meta}
            actions={file && page ? (
@@ -162,8 +163,8 @@ function PdfPagePreview({ file, page, passage, saved = null, onClose, onNavigate
              </button>
            ) : null}>
       {passage && <blockquote className="citation-passage">{passage}</blockquote>}
-      <Status error={error}>{!file || !page ? "출처 쪽 정보가 없습니다." : ""}</Status>
-      <Loading busy={loading} className="pdf-split-view">
+      <Status error={error} loading={loading}>{!path ? "출처 쪽 정보가 없습니다." : loading && "추출 텍스트를 불러오는 중"}</Status>
+      <div className="pdf-split-view">
         <figure className="pdf-pane">
           <figcaption className="pane-label">PDF 페이지</figcaption>
           {image && <img className="pdf-img" alt="PDF 원본 페이지" src={image} />}
@@ -172,7 +173,7 @@ function PdfPagePreview({ file, page, passage, saved = null, onClose, onNavigate
           <figcaption className="pane-label">추출 텍스트</figcaption>
           <pre id="pg-cite-text" className="code-box tall">{text}</pre>
         </figure>
-      </Loading>
+      </div>
     </Modal>
   );
 }

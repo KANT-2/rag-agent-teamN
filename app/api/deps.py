@@ -3,9 +3,11 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from hashlib import sha256
+from pathlib import Path
 from typing import Annotated
 
-from fastapi import Depends, Header, HTTPException, Request
+from fastapi import Depends, Header, HTTPException, Request, Response
 from pydantic import ValidationError
 
 from app.api.auth import (
@@ -15,6 +17,7 @@ from app.api.auth import (
     require_same_origin,
 )
 from app.errors import Conflict
+from app.core.parsing.pdf_assets import page_png
 from app.pipeline.validation import readable_errors
 
 
@@ -62,3 +65,13 @@ def http_errors(not_found: str | None = None) -> Iterator[None]:
 def actor(request: Request, typed: str) -> str:
     """기록에 남길 실행자: 로그인했으면 계정 이메일, 아니면 요청에 적은 이름 (스크립트 등)."""
     return (google_user(request) or {}).get("email") or typed
+
+
+def pdf_image_response(request: Request, path: Path, page: int) -> Response:
+    image = page_png(path, page)
+    etag = f'"{sha256(image).hexdigest()}"'
+    headers = {"Cache-Control": "private, no-cache", "ETag": etag}
+    matching = {tag.strip().removeprefix("W/") for tag in request.headers.get("If-None-Match", "").split(",")}
+    if etag in matching or "*" in matching:
+        return Response(status_code=304, headers=headers)
+    return Response(image, media_type="image/png", headers=headers)

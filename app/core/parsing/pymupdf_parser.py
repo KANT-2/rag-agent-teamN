@@ -107,8 +107,9 @@ class _PyMuPDFExtractor:
 
     def page(self, pno: int) -> PageContent:
         page = self.doc[pno]
-        blocks = [b[4].strip() for b in page.get_text("blocks") if b[6] == 0]  # 6: block type (0=text)
-        return PageContent(page.get_text(), blocks, lambda: _pymupdf_tables(page))
+        text_page = page.get_textpage(flags=pymupdf.TEXTFLAGS_TEXT)
+        blocks = [b[4].strip() for b in page.get_text("blocks", textpage=text_page) if b[6] == 0]  # 6: block type (0=text)
+        return PageContent(page.get_text(textpage=text_page), blocks, lambda: _pymupdf_tables(page))
 
     def close(self) -> None:
         pass

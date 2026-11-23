@@ -49,6 +49,38 @@ def test_web_assets_negotiate_gzip(monkeypatch, tmp_path):
     assert plain.content == script
 
 
+def test_pdf_preview_can_load_text_and_image_independently(lab_env):
+    from app.api.main import app
+
+    client = TestClient(app)
+    doc_path = "/api/documents/sample_manual.pdf"
+    document = client.get(doc_path)
+    assert document.status_code == 200
+    assert document.json()["page_count"] == 5 and document.json()["toc"]
+    assert document.json()["page_ratio"] > 0
+
+    options = {
+        "filename": "sample_manual.pdf", "page": 2, "save": False,
+        "parse": {"op": "pymupdf", "params": {"extract_images": False}},
+        "include_image": False, "include_metadata": False,
+    }
+    preview = client.post("/api/labs/pdf", json=options)
+    assert preview.status_code == 200
+    assert preview.json()["page"]["pdf_page"] == 2
+    assert not {"document", "toc", "image", "history_id"} & preview.json().keys()
+    citation = client.get(f"{doc_path}/pages/2", params={"include_image": False, "include_metadata": False})
+    assert citation.status_code == 200 and set(citation.json()) == {"page"}
+    saved = client.post("/api/labs/pdf", json={**options, "save": True})
+    assert saved.status_code == 200 and saved.json()["image"].startswith("data:image/png;base64,")
+    assert saved.json()["history_id"]
+
+    image_path = f"{doc_path}/pages/2/image"
+    image = client.get(image_path)
+    assert image.status_code == 200 and image.headers["content-type"] == "image/png"
+    cached = client.get(image_path, headers={"If-None-Match": image.headers["etag"]})
+    assert cached.status_code == 304 and cached.content == b""
+
+
 def test_build_job_status_then_query_with_context_without_generation(lab_env, test_cfg):
     from app.api.main import app
     from app.workers.worker import main as work

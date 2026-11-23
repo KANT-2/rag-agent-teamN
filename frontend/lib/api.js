@@ -82,3 +82,5 @@ export async function api(path, { method = "GET", body, query, signal, sendKey =
 }
 
 export const isAbort = (error) => error?.name === "AbortError";
+
+export const documentPagePath = (file, page) => `/documents/${encodeURIComponent(file)}/pages/${page}`;

@@ -5,6 +5,7 @@ import re
 from base64 import b64encode
 from collections.abc import Iterator, Sequence
 from contextlib import nullcontext
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -200,6 +201,12 @@ PAGE_IMAGE_DPI = 90
 
 def page_png(path: Path, page: int, dpi: int = PAGE_IMAGE_DPI) -> bytes:
     """PDF 한 쪽(1부터)을 PNG 로 그린다. 쪽 번호가 범위를 벗어나면 KeyError."""
+    stat = path.stat()
+    return _page_png(path, stat.st_mtime_ns, stat.st_size, page, dpi)
+
+
+@lru_cache(maxsize=48)
+def _page_png(path: Path, modified_at: int, size: int, page: int, dpi: int) -> bytes:
     with pymupdf.open(path) as pdf:
         if not 1 <= page <= len(pdf):
             raise KeyError("PDF 페이지 범위를 벗어났습니다.")

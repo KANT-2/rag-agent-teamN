@@ -50,7 +50,7 @@ Brother RAG Research Lab은 Brother 프린터 매뉴얼의 검색과 답변 생�
   - `POST /api/indexes`: `config`와 `user`를 전달해 인덱스 빌드 작업을 대기열에 추가합니다.
 
 ### 문서(PDF) / 분석 Lab
-- **PDF 뷰어**는 `GET /api/documents`로 문서를 고르고 `POST /api/labs/pdf`에 `filename`, `page`, `parse: {op, params}`, `save`를 보냅니다. 응답에는 문서 정보, 페이지 정보, 목차, PNG 데이터 URL이 포함됩니다. Trace와 검색 결과의 PDF 미리보기는 `GET /api/documents/{filename}/pages/{page}`를 사용합니다.
+- **PDF 뷰어**는 `GET /api/documents/{filename}`에서 목차와 페이지 수를 읽고, 화면 근처 쪽의 원본 이미지를 `GET /api/documents/{filename}/pages/{page}/image`에서 받습니다. 추출 본문은 `POST /api/labs/pdf`에서 별도로 요청합니다. `save=true`로 저장할 때는 문서 정보, 목차, 이미지도 기록에 포함됩니다. Trace와 검색 결과의 PDF 미리보기는 `GET /api/documents/{filename}/pages/{page}`에서 텍스트를 조회합니다.
 - **청킹·임베딩·검색 Lab**:
   - `POST /api/labs/chunking`: `filename`, `page`, `parse`, `chunking`을 보내면 계층별 청크, 통계, 페이지 원문 및 문자 위치를 반환합니다.
   - `POST /api/labs/embedding`: `texts`, `embed: {op, params}`와 선택 필드 `query`를 보내면 모델, 차원, 유사도, 벡터를 반환합니다.

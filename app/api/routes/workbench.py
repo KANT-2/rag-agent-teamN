@@ -6,8 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request, Response
 
 from app.api.auth import google_user
-from app.api.deps import OpenAIKey, Owner, http_errors
-from app.core.parsing.pdf_assets import page_png
+from app.api.deps import OpenAIKey, Owner, http_errors, pdf_image_response
 from app.experiments import workbench
 from app.mcp import oauth, snapshots
 
@@ -42,10 +41,9 @@ def get_work(work_id: str, owner: Owner) -> dict:
 
 
 @router.get("/{work_id}/pages/{page}/image", response_class=Response)
-def source_page(work_id: str, page: int, owner: Owner) -> Response:
+def source_page(work_id: str, page: int, owner: Owner, request: Request) -> Response:
     with http_errors():
-        image = page_png(workbench.get_work_pdf(work_id, owner), page)
-    return Response(image, media_type="image/png", headers={"Cache-Control": "private, no-cache"})
+        return pdf_image_response(request, workbench.get_work_pdf(work_id, owner), page)
 
 
 @router.get("/{work_id}/steps/{stage}")

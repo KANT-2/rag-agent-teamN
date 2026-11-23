@@ -4,10 +4,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, Query, Request, Response
 from pydantic import BaseModel, Field
 
-from app.api.deps import OpenAIKey, Owner, http_errors
+from app.api.deps import OpenAIKey, Owner, http_errors, pdf_image_response
 from app.config import Step
 from app.core.parsing.pdf_assets import page_count, page_png
 from app.experiments import lab_history
@@ -32,18 +32,26 @@ def documents() -> list[str]:
     return [path.name for path in list_pdfs()]
 
 
-@router.get("/documents/{filename}/pages/{page}/image", response_class=Response)
-def document_page_image(filename: str, page: int) -> Response:
+@router.get("/documents/{filename}")
+def document_metadata(filename: str) -> dict:
     with http_errors():
-        image = page_png(_pdf(filename), page)
-    return Response(image, media_type="image/png", headers={"Cache-Control": "private, no-cache"})
+        return previews.document_metadata(_pdf(filename))
+
+
+@router.get("/documents/{filename}/pages/{page}/image", response_class=Response)
+def document_page_image(filename: str, page: int, request: Request) -> Response:
+    with http_errors():
+        return pdf_image_response(request, _pdf(filename), page)
 
 
 @router.get("/documents/{filename}/pages/{page}")
-def document_page(filename: str, page: int, parser: str = DEFAULT_PARSE.op) -> dict:
+def document_page(filename: str, page: int, parser: str = DEFAULT_PARSE.op,
+                  include_image: bool = True, include_metadata: bool = True, extract_images: bool = False) -> dict:
     """기본 설정의 파서로 읽은 한 쪽 (Trace·검색 결과에서 원문 쪽을 볼 때)."""
     with http_errors():
-        return previews.document_page(_pdf(filename), page, Step(op=parser))
+        parse = Step(op=parser, params={"extract_images": extract_images})
+        return previews.document_page(_pdf(filename), page, parse,
+                                      include_image=include_image, include_metadata=include_metadata)
 
 
 # ---------------------------------------------------------------------------
@@ -54,15 +62,19 @@ class PdfPreview(BaseModel):
     page: int = Field(1, ge=1)
     parse: Step = DEFAULT_PARSE
     save: bool = True
+    include_image: bool = True
+    include_metadata: bool = True
 
 
 @router.post("/labs/pdf")
 def preview_pdf(req: PdfPreview, owner: Owner) -> dict:
     with http_errors():
-        result = previews.document_page(_pdf(req.filename), req.page, req.parse, include_links=True)
+        result = previews.document_page(_pdf(req.filename), req.page, req.parse, include_links=True,
+                                        include_image=req.save or req.include_image,
+                                        include_metadata=req.save or req.include_metadata)
     if req.save:
         result["history_id"] = lab_history.save("pdf", owner, f"{req.filename} · PDF {req.page}쪽",
-                                                req.model_dump(exclude={"save"}), result)
+                                                req.model_dump(exclude={"save", "include_image", "include_metadata"}), result)
     return result
 
 
