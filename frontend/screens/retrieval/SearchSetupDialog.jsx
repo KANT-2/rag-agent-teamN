@@ -26,13 +26,13 @@ function SearchSourcePicker({ stage, selected, onSelect }) {
         onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) event.preventDefault(); }}
         onChange={(event) => paging.setSearch(event.target.value)} />
     </label>
-    {selected && <p className="small">선택한 버전 · {selected.filename && `${selected.filename} · `}
+    {selected && <p className="small version-picker-selection">선택한 버전 · {selected.filename && `${selected.filename} · `}
       <code>{selected.version || selected.record_id}</code></p>}
     <LoadState loading={list.loading} error={list.error} retry={list.reload}>
       완료된 {label} 버전을 불러오는 중입니다.
     </LoadState>
     {list.data && !records.length && <Empty>선택할 {label} 버전이 없습니다.</Empty>}
-    {records.length > 0 && <ul className="rows">
+    {records.length > 0 && <ul className="rows version-picker-options">
       {records.map((record) => {
         const count = stage === "chunking" ? record.chunk_count : record.vector_count;
         const summary = [record.method || record.model, count != null && `${SEARCH_SOURCES[stage].count} ${count.toLocaleString("ko")}개`,
@@ -99,7 +99,7 @@ export function SearchSetupDialog({ initial, onClose, onQueued, onOpenResult }) 
       {existing ? "다시 검색" : "검색 시작"}
     </Button>
   </>}>
-    <fieldset className="form-stack retrieval-setup-section">
+    <fieldset className="form-stack chunk-source-picker">
       <legend>입력 버전</legend>
       <label className="inline-label">검색 방식
         <select aria-label="검색 방식" value={stage} onChange={(event) => {
@@ -139,7 +139,7 @@ export function SearchSetupDialog({ initial, onClose, onQueued, onOpenResult }) 
       </div>
     </fieldset>
     <LoadState loading={matches.loading} error={matches.error} retry={matches.reload}>같은 입력과 설정의 검색 기록을 확인하는 중입니다.</LoadState>
-    {existing && <p className="note">같은 질문, 입력 버전과 설정으로 저장한 검색 결과가 있습니다.
+    {existing && <p className="note version-metadata">같은 질문, 입력 버전과 설정으로 저장한 검색 결과가 있습니다.
       {" "}<code>{existing.version || existing.record_id}</code></p>}
     <Status error={job.error} />
   </Modal>;

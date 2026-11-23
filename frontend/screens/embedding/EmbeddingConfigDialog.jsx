@@ -36,11 +36,11 @@ function ChunkPicker({ source, onSelect }) {
         paging.setOffset(0);
       }} />
     </div>
-    {source && <p className="small">선택한 청킹 버전 · {source.filename && `${source.filename} · `}
+    {source && <p className="small version-picker-selection">선택한 청킹 버전 · {source.filename && `${source.filename} · `}
       <code>{source.version || source.record_id}</code></p>}
     <LoadState loading={list.loading} error={list.error} retry={list.reload}>완료된 청킹 버전을 불러오는 중입니다.</LoadState>
     {list.data && !list.loading && !list.error && !records.length && <Empty>선택할 청킹 버전이 없습니다.</Empty>}
-    {!list.loading && records.length > 0 && <ul className="rows chunk-source-options">
+    {!list.loading && records.length > 0 && <ul className="rows version-picker-options">
       {records.map((record) => <li key={sourceKey(record)}>
         <label className="chunk-source-option">
           <input type="radio" name="embedding-chunk-source" checked={sourceKey(record) === sourceKey(source)}
@@ -156,7 +156,7 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
       </LoadState>
       {matches.data?.selected && <section aria-label="같은 설정으로 저장된 임베딩">
         <h3>같은 설정으로 저장된 임베딩</h3>
-        <ul className="rows">{matches.data.records.map((record) => <li key={record.record_id}>
+        <ul className="rows version-metadata">{matches.data.records.map((record) => <li key={record.record_id}>
           <button type="button" className="link-btn" onClick={() => onOpenVersion(record)}>
             {record.filename || source.filename} · {record.version}
           </button>

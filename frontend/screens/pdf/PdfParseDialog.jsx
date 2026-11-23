@@ -74,7 +74,7 @@ export function PdfParseDialog({ initial, onClose, onQueued, onOpenVersion }) {
     </LoadState>
     {matches.data?.documents.length > 0 && <section className="form-stack" aria-label="같은 설정으로 파싱된 문서">
       <h3>같은 설정으로 파싱된 문서</h3>
-      <ul className="rows">
+      <ul className="rows version-metadata">
         {matches.data.documents.map((record) => <li key={record.record_id}>
           <button type="button" className="link-btn" onClick={() => onOpenVersion(record)}>
             {record.filename} · {record.version}

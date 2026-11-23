@@ -77,7 +77,7 @@ function ChunkDocument({ selection, filename, onDocument }) {
   return <>
     <LoadState loading={first.loading} error={first.error} retry={first.reload}>저장된 청킹 결과를 불러오는 중입니다.</LoadState>
     {response && <>
-      <div className="actions small">
+      <div className="actions small version-metadata">
         {response.documents?.length > 1 ? <label>문서 <select value={response.filename} onChange={(event) => onDocument(event.target.value)}>
           {response.documents.map((name) => <option key={name} value={name}>{name}</option>)}
         </select></label> : <strong>{response.filename || selection.filename}</strong>}
@@ -85,7 +85,7 @@ function ChunkDocument({ selection, filename, onDocument }) {
         {settings?.parse?.op && <span>파서 · {label("parse", settings.parse.op)}</span>}
       </div>
       {response.parents?.length > 0 && <div className="actions">
-        {response.parents.map((parent) => <VersionLink key={`${parent.kind}-${parent.record_id}`} record={parent} />)}
+        {response.parents.map((parent) => <VersionLink key={`${parent.kind}-${parent.record_id}`} record={parent} label="입력 파싱 버전" />)}
       </div>}
       {settings?.chunking && <details className="details-block">
         <summary>청킹 설정</summary>

@@ -15,9 +15,9 @@ function SearchResultBody({ result, record }) {
   const indexVersion = search.index_version || (source?.kind === "index" ? source.record_id : null);
   return <div className="work-preview-columns retrieval-result-columns">
     <section className="form-stack" aria-label="검색 입력 및 설정">
-      <div className="block-head"><h3>검색 입력</h3><code className="small faint">{record.record_id}</code></div>
+      <div className="block-head version-metadata"><h3>검색 입력</h3><code className="small faint">{record.record_id}</code></div>
       <p className="retrieval-result-question">{search.question || record.question || "—"}</p>
-      {source && <div>
+      {source && <div className="version-metadata">
         {source.stage === "chunking" || source.stage === "embedding" ? <VersionLink record={source} />
           : <span>{source.stage === "index" ? "공유 인덱스" : source.stage} · <code>{source.record_id}</code></span>}
       </div>}

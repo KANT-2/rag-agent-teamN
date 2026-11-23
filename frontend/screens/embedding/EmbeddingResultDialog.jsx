@@ -5,7 +5,7 @@ import { Button, Empty, LoadState } from "../../components/ui.jsx";
 import { api } from "../../lib/api.js";
 import { fmtRatio } from "../../lib/format.js";
 import { useAsync } from "../../lib/hooks.js";
-import { href } from "../../lib/router.js";
+import { VersionLink } from "../labs/LabVersions.jsx";
 import { SimilarityTable } from "../workbench/WorkResults.jsx";
 
 const PAGE_SIZE = 12;
@@ -67,12 +67,10 @@ export function EmbeddingResultDialog({ kind, recordId, onClose }) {
     <div className="form-stack">
       <LoadState loading={result.loading} error={result.error} retry={result.reload}>저장된 임베딩을 불러오는 중입니다.</LoadState>
       {record && <>
-        <p className="small faint">버전 <code>{record.version}</code>{preview && " · 텍스트 비교"}</p>
+        <p className="small faint version-metadata">버전 <code>{record.version}</code>{preview && " · 텍스트 비교"}</p>
         {record.sources?.length > 0 && <div className="actions">
-          {record.sources.map((source) => <a className="btn btn-sm" key={`${source.kind}-${source.record_id}`}
-            href={href("chunking", { kind: source.kind, version: source.record_id })}>
-            {source.kind === "preview" ? "청킹 미리보기" : "청킹 버전"} · {source.record_id}
-          </a>)}
+          {record.sources.map((source) => <VersionLink key={`${source.kind}-${source.record_id}`}
+            record={{ ...source, stage: "chunking" }} label={source.kind === "preview" ? "청킹 미리보기" : "입력 청킹 버전"} />)}
         </div>}
         {record.embed && <RawData summary="임베딩 설정" data={{ ...record.embed, level: record.level }} />}
         {!rows.length && <Empty>저장된 벡터가 없습니다.</Empty>}

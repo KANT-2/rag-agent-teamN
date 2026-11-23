@@ -35,10 +35,10 @@ function ParseVersionPicker({ selected, onSelect }) {
         {(list.data?.parsers || []).map((item) => <option value={item.name} key={item.name}>{item.label}</option>)}
       </select></label>
     </div>
-    {selected && <p className="small">선택한 파싱 버전 · {selected.filename} · <code>{selected.version || selected.record_id}</code></p>}
+    {selected && <p className="small version-picker-selection">선택한 파싱 버전 · {selected.filename} · <code>{selected.version || selected.record_id}</code></p>}
     <LoadState loading={list.loading} error={list.error} retry={list.reload}>완료된 파싱 버전을 불러오는 중입니다.</LoadState>
     {list.data && !list.loading && !list.error && !records.length && <Empty>선택할 파싱 버전이 없습니다.</Empty>}
-    {!list.loading && records.length > 0 && <ul className="rows chunk-source-options">
+    {!list.loading && records.length > 0 && <ul className="rows version-picker-options">
       {records.map((record) => <li key={`${record.kind}-${record.record_id}`}>
         <label className="chunk-source-option">
           <input type="radio" name="chunk-source" checked={record.kind === selected?.kind && record.record_id === selected?.record_id}
@@ -135,7 +135,7 @@ export function ChunkSetupDialog({ initial, onClose, onQueued, onOpenVersion }) 
       </>}
     </fieldset>
     <LoadState loading={matches.loading} error={matches.error} retry={matches.reload}>같은 입력과 설정의 청킹 버전을 확인하는 중입니다.</LoadState>
-    {existing && <p className="note">같은 파싱 버전과 설정으로 저장한 청킹 결과가 있습니다. <code>{existing.version || existing.record_id}</code></p>}
+    {existing && <p className="note version-metadata">같은 파싱 버전과 설정으로 저장한 청킹 결과가 있습니다. <code>{existing.version || existing.record_id}</code></p>}
     <Status error={job.error} />
   </Modal>;
 }

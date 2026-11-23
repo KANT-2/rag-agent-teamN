@@ -20,7 +20,7 @@ function PageNavigation({ page, total, goTo }) {
       goTo(positivePage(new FormData(event.currentTarget).get("page")));
     }}>
       <Button className="btn btn-sm" disabled={page <= 1} onClick={() => goTo(page - 1)}>이전 쪽</Button>
-      <label>쪽 번호 <input name="page" type="number" min={1} max={total} step={1} defaultValue={page} required /></label>
+      <label>쪽 번호 <input key={page} name="page" type="number" min={1} max={total} step={1} defaultValue={page} required /></label>
       <span className="small faint">/ {total}쪽</span>
       <Button className="btn btn-sm" type="submit">이동</Button>
       <Button className="btn btn-sm" disabled={page >= total} onClick={() => goTo(page + 1)}>다음 쪽</Button>
@@ -50,7 +50,7 @@ function VersionPage({ response, selection, goTo }) {
 
   return (
     <div className="form-stack pdf-version-comparison">
-      <div className="actions small">
+      <div className="actions small version-metadata">
         {filename && <strong>{filename}</strong>}
         <span className="faint">버전 <code>{selection.version || selection.record_id}</code></span>
         {parse?.op && <span>파서 · {label("parse", parse.op)}</span>}
@@ -59,8 +59,8 @@ function VersionPage({ response, selection, goTo }) {
         <summary>파싱 설정</summary>
         <pre className="code-box">{JSON.stringify(parse, null, 2)}</pre>
       </details>}
-      <PageNavigation key={page} page={page} total={total} goTo={goTo} />
-      <ParsedPage result={{ pdf, rows: pageRow ? [pageRow] : [] }} source={source} />
+      <PageNavigation page={page} total={total} goTo={goTo} />
+      <ParsedPage key={page} result={{ pdf, rows: pageRow ? [pageRow] : [] }} source={source} />
     </div>
   );
 }
@@ -69,12 +69,16 @@ export function PdfVersionDialog({ selection, onPage, onClose }) {
   const page = selection.kind === "preview" ? null : Math.min(positivePage(selection.page), selection.page_count || Infinity);
   const result = useAsync((signal) => api("/labs/history/pdf/result", {
     signal, query: { kind: selection.kind, record_id: selection.record_id, pdf_page: page, limit: 1 },
-  }), [selection.kind, selection.record_id, page], { keep: false });
+  }), [selection.kind, selection.record_id, page]);
 
   return (
-    <Modal open onClose={onClose} title="파싱 결과">
-      <LoadState loading={result.loading} error={result.error} retry={result.reload}>파싱 결과를 불러오는 중입니다.</LoadState>
-      {result.error && page > 1 && <div><Button onClick={() => onPage(1)}>첫 쪽 보기</Button></div>}
+    <Modal id="pdf-version-result" open onClose={onClose} title="파싱 결과">
+      <div className="pdf-page-feedback">
+        <LoadState loading={result.loading} error={result.error} retry={result.reload}>
+          {result.data ? `${page}쪽을 불러오는 중입니다.` : "파싱 결과를 불러오는 중입니다."}
+        </LoadState>
+        {result.error && page > 1 && <Button className="btn btn-sm" onClick={() => onPage(1)}>첫 쪽 보기</Button>}
+      </div>
       {result.data && <VersionPage response={result.data} selection={selection} goTo={onPage} />}
     </Modal>
   );
@@ -87,10 +91,10 @@ export function RawPdfDialog({ filename, position, onPage, onClose }) {
   const error = total === 0 ? "PDF에 표시할 쪽이 없습니다." : document.error;
 
   return (
-    <Modal open onClose={onClose} title="원본 PDF" subtitle={filename}>
+    <Modal id="pdf-original-result" open onClose={onClose} title="원본 PDF" subtitle={filename}>
       <LoadState loading={document.loading} error={error} retry={document.reload}>원본 PDF를 불러오는 중입니다.</LoadState>
       {total > 0 && <div className="form-stack">
-        <PageNavigation key={page} page={page} total={total} goTo={onPage} />
+        <PageNavigation page={page} total={total} goTo={onPage} />
         <figure className="work-pdf-figure">
           <figcaption>원본 PDF {page}쪽</figcaption>
           <PdfImage key={page} page={page} src={`/api${documentPagePath(filename, page)}/image`} />

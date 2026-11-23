@@ -15,10 +15,12 @@ export function PdfImage({ page, src }) {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const image = attempt ? `${src}${src.includes("?") ? "&" : "?"}retry=${attempt}` : src;
-  return failed ? <LoadState error="원본 PDF를 불러오지 못했습니다." retry={() => {
-    setAttempt((value) => value + 1);
-    setFailed(false);
-  }} /> : <img alt={`원본 PDF ${page}쪽`} loading="lazy" decoding="async" src={image} onError={() => setFailed(true)} />;
+  return <div className="work-pdf-image">
+    {failed ? <LoadState error="원본 PDF를 불러오지 못했습니다." retry={() => {
+      setAttempt((value) => value + 1);
+      setFailed(false);
+    }} /> : <img alt={`원본 PDF ${page}쪽`} loading="lazy" decoding="async" src={image} onError={() => setFailed(true)} />}
+  </div>;
 }
 
 function PdfFigure({ pdf, source }) {
