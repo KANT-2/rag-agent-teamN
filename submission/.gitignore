@@ -14,8 +14,6 @@ runs/
 .env
 .env.*
 !.env.example
-# Agent API 키(Bearer) 해시 - scripts/agent_key.py 가 만듦
-secrets/
 
 # 파이썬
 .venv/

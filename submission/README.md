@@ -106,25 +106,6 @@ powershell -ExecutionPolicy Bypass -File scripts\start_classroom.ps1
 - 외부: `ngrok http 8001` 같은 터널을 열고 `https://...` 주소를 제출합니다.
 - `localhost`, `127.0.0.1`, `0.0.0.0` 주소는 제출할 수 없습니다.
 
-## API 키 (Bearer, 선택) — `rag_agent/auth.py`, `scripts/agent_key.py`
-
-튜터님(Portal Runner)이 우리 `/agent/invoke` 를 부를 때 내미는 **출입증**입니다. **OpenAI 키와 다른 키**입니다.
-
-- 기본은 꺼짐(Portal "인증 없음", 운영진 권장). 키 파일이 없으면 지금처럼 누구나 부를 수 있습니다.
-- 켜면 `Authorization: Bearer <키>` 가 맞을 때만 답하고, 틀리면 401 을 돌려줍니다. `/health` 는 검사하지 않습니다.
-- 서버에는 키 원문이 아니라 해시만 `secrets/agent_api_key.json` 에 저장합니다 (Git 제외). 키 원문은 발급할 때 화면에 한 번만 나옵니다.
-- 서버가 요청마다 키 파일을 다시 읽으므로 발급·재발급·끄기 후 서버를 다시 켤 필요가 없습니다. 지금 상태는 `/health` 의 `"auth"` (`none` / `bearer` / `broken`) 로도 볼 수 있습니다.
-
-```powershell
-.\.venv\Scripts\python.exe scripts\agent_key.py status   # 지금 상태
-.\.venv\Scripts\python.exe scripts\agent_key.py issue    # 처음 발급 (키 원문이 한 번 나옴)
-.\.venv\Scripts\python.exe scripts\agent_key.py rotate   # 재발급 (옛 키 즉시 무효)
-.\.venv\Scripts\python.exe scripts\agent_key.py off      # 끄기 (인증 없음으로)
-```
-
-켜거나 바꾼 뒤에는 반드시: Portal [Agent 설정] 인증 방식·API Key 를 서버와 똑같이 맞추기 → [연결 확인] → [사전 테스트] 다시 PASS.
-둘이 다르면 Portal 호출이 실패해 팀 서버 오류로 처리됩니다. **공식 평가가 진행 중일 때는 재발급하지 않습니다** (제출 시점의 키로 평가·재시도함).
-
 ## 응답 형식 검사
 
 제출 전에 반드시 돌립니다. 문제가 있으면 종료 코드 1이 나옵니다.
@@ -150,7 +131,7 @@ powershell -ExecutionPolicy Bypass -File scripts\start_classroom.ps1
 
 ## 서버가 지키는 규칙 (바꿀 때 주의)
 
-- 어떤 요청이 와도 HTTP 200과 정해진 형식으로 답합니다. 본문이 JSON이 아니어도, 내부 오류가 나도, 50초를 넘겨도 "찾을 수 없음" 거부 답변을 돌려줍니다. 4xx와 형식 오류는 0점이기 때문입니다. (예외: API 키를 켰는데 키가 없거나 틀린 요청만 401)
+- 어떤 요청이 와도 HTTP 200과 정해진 형식으로 답합니다. 본문이 JSON이 아니어도, 내부 오류가 나도, 50초를 넘겨도 "찾을 수 없음" 거부 답변을 돌려줍니다. 4xx와 형식 오류는 0점이기 때문입니다.
 - `/health` 는 LLM을 부르지 않고 바로 답합니다.
 - 응답은 마지막에 항상 `rag_agent/response.py` 를 거칩니다. 그래서 `agent.py` 는 아래 형식의 dict만 돌려주면 됩니다.
 - 질문 사이에 정보를 기억하지 않습니다 (앞 질문 기억 금지).
@@ -171,5 +152,5 @@ powershell -ExecutionPolicy Bypass -File scripts\start_classroom.ps1
 
 ## Git에 올리면 안 되는 것
 
-PDF 원문, PDF로 만든 청크·임베딩·색인, 요청 로그(비공개 평가 질문이 남음), `.env` 와 API 키, `secrets/` (Agent API 키 해시).
+PDF 원문, PDF로 만든 청크·임베딩·색인, 요청 로그(비공개 평가 질문이 남음), `.env` 와 API 키.
 `.gitignore` 에 이미 넣어 두었습니다. 저장소는 Private이어야 합니다.
