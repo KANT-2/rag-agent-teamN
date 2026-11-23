@@ -42,7 +42,6 @@ const state = {
   artifact: { page: 0, path: null, listReq: 0, detailReq: 0 },
 };
 
-/* ---------------- Utilities ---------------- */
 function setStatus(id, message = "", mode = "") {
   const node = el(id);
   if (!node) return;
@@ -173,8 +172,7 @@ function fmtRatio(v) {
   return v === null || v === undefined || Number.isNaN(Number(v)) ? "-" : Number(v).toFixed(3);
 }
 
-/* ---------------- 사람이 읽는 이름 ----------------
- * 내부 코드와 ID는 화면에 그대로 쓰지 않고, 필요하면 툴팁(data-tip)으로만 보여 준다. */
+// 내부 코드와 ID는 화면에 그대로 쓰지 않고, 필요하면 툴팁(data-tip)으로만 보여 준다.
 const STAGE_LABELS = {
   rag_pipeline: "전체",
   query_processing: "질문 처리",
@@ -327,7 +325,6 @@ function fieldPathLabel(path) {
     .map((seg) => (seg.includes(":") ? seg.split(":")[1] : (PATH_WORDS[seg] || seg))).join(" · ");
 }
 
-/* ---------------- DOM / SVG 빌더 ---------------- */
 function h(tag, props = {}, ...children) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -349,7 +346,6 @@ function sv(tag, attrs = {}, text = null) {
   return node;
 }
 
-/* ---------------- 툴팁 (data-tip) ---------------- */
 const tooltip = h("div", { class: "tooltip", role: "tooltip", hidden: true });
 document.body.append(tooltip);
 
@@ -381,7 +377,6 @@ document.addEventListener("focusin", (e) => {
 document.addEventListener("focusout", () => { tooltip.hidden = true; });
 window.addEventListener("scroll", () => { tooltip.hidden = true; }, { passive: true });
 
-/* ---------------- 차트 ---------------- */
 const chartRedraws = new Map();
 const chartObserver = new ResizeObserver((entries) => {
   for (const entry of entries) chartRedraws.get(entry.target)?.();
@@ -672,7 +667,6 @@ function markListSelected(listId, key) {
   }
 }
 
-/* ---------------- 모달 (<dialog>) ---------------- */
 function openModal(id, focusId = null) {
   const dialog = el(id);
   if (!dialog.open) dialog.showModal();
@@ -767,7 +761,6 @@ function syncOpenAIUI() {
   if (el("pg-openai-note")) updateOpenAINotes();
 }
 
-/* ---------------- Routing ---------------- */
 function parseHash() {
   const raw = location.hash.replace(/^#/, "");
   const [viewPart, queryPart] = raw.split("?");

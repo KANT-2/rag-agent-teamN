@@ -63,9 +63,7 @@ function populateDocSelect(selectId, docs) {
   if (prev && docs.includes(prev)) sel.value = prev;
 }
 
-/* ---------------- PDF 연속 보기 ----------------
- * 모든 쪽의 자리를 먼저 만들고, 화면 근처에 온 쪽만 불러온다(지연 로딩).
- * 스크롤하면 현재 쪽에 맞춰 목차가 강조·펼쳐지고, 목차를 누르면 그 쪽으로 이동한다. */
+// PDF는 모든 쪽의 자리를 먼저 만들고 화면 근처에 온 쪽만 불러온다.
 const PDF_CACHE_SIZE = 40;
 const PDF_CONCURRENCY = 3;
 const pdfView = {
@@ -394,7 +392,6 @@ function setActivePdfToc(idx, force = false) {
   }
 }
 
-/* ---------------- Chunking Lab: 청킹 계층 편집 + 계층별 미리보기 ---------------- */
 async function prepareChunkEditor() {
   if (state.chunkEditor) return;
   await ensureOperators();

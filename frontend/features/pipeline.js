@@ -81,7 +81,6 @@ function partSummary(key, cfg) {
   }
 }
 
-/* ---------------- 파라미터 폼 ---------------- */
 function paramKind(prop) {
   const variants = prop.anyOf || [prop];
   const nullable = variants.some((v) => v.type === "null");
@@ -216,7 +215,6 @@ function openaiModelKind(slot, op) {
   return null;
 }
 
-/* ---------------- 편집기 ---------------- */
 function buildPipelineEditor(container, { parts, onChange = null, lockedParts = [], lockNote = "", open = [], scope = "all",
   indexVersion = null, validateOnChange = true } = {}) {
   let cfg = null;
@@ -549,7 +547,6 @@ function buildPipelineEditor(container, { parts, onChange = null, lockedParts = 
   };
 }
 
-/* ---------------- 프리셋 ---------------- */
 async function loadPresets(baseCfg) {
   return apiRequest("/config/presets", { method: "POST", body: { config: baseCfg || {} } });
 }

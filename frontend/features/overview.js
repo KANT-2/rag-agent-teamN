@@ -193,7 +193,6 @@ function renderHomeExperimentChart() {
     : [h("div", { class: "chart-empty", text: "완료된 실험이 없습니다." })]));
 }
 
-/* ---------------- 인덱스 빌드의 캐시 설정 ---------------- */
 const CACHE_MODE_LABELS = { read_write: "읽고 쓰기", read: "읽기만", write: "새로 계산해 덮어쓰기", bypass: "사용 안 함" };
 const CACHE_STAGE_LABELS = {
   pdf_parsing: "PDF 파싱", embedding: "청크 임베딩", index: "인덱스 재사용", query_embedding: "질문 임베딩",
@@ -268,7 +267,6 @@ function buildIndexCacheForm(container, properties, onChange) {
   };
 }
 
-/* ---------------- 캐시 표시 ---------------- */
 /** 실행 결과의 cache({단계: {hit, saved_ms}})를 한 줄로 */
 function cacheSummaryText(cacheMap) {
   const entries = Object.values(cacheMap || {});
@@ -280,7 +278,6 @@ function cacheSummaryText(cacheMap) {
   return hits.length ? `캐시 적중 ${hits.length}/${used.length}단계 · 약 ${fmtShort(saved)} 절약` : `캐시 미적중 (${used.length}단계 저장)`;
 }
 
-/* ---------------- 출처 표시 ---------------- */
 const BASIS_LABELS = { explicit: "본문에 모델 명시", document_default: "문서 기본 모델", unknown: "근거 없음" };
 
 function previewLink(href, label, open) {
@@ -324,7 +321,6 @@ function provenanceLine(hit, indexVersion) {
       indexVersion && hit.vector_row != null ? vectorLink(indexVersion, hit.vector_row) : null));
 }
 
-/* ---------------- 작업 큐 감시 ---------------- */
 const jobWatch = { timer: 0, known: new Map(), running: false };
 
 function scheduleJobPoll(ms) {
@@ -395,7 +391,6 @@ function showToast(text, isError = false) {
   showToast.timer = setTimeout(() => { toast.hidden = true; }, 8000);
 }
 
-/* ---------------- 입력값 기억(이 브라우저에서만) ---------------- */
 const PREF_KEY = "rag-lab-prefs";
 const PREF_FIELDS = ["pg-index", "pg-method", "pg-topk", "pg-ctx-topk", "pg-model-filter", "pg-rerank", "pg-cache", "pg-generate",
   "pg-mode", "pg-provider", "pg-model", "pg-user", "ret-method", "ret-topk", "ret-model-filter", "ret-rerank", "pg-b-user"];

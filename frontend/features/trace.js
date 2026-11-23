@@ -97,8 +97,7 @@ function traceTitle(t) {
   return t.stage_type === "offline" ? "인덱스 빌드" : `질의 (${fmtTime(t.started_at)})`;
 }
 
-/* ---------------- 실행 비교: 검색 콤보박스 ----------------
- * 입력하면 서버에서 질문으로 찾고(20건씩, 더 보기), 화살표·Enter·Esc로 고른다. */
+// 실행 비교 콤보박스: 서버에서 질문으로 20건씩 찾는다.
 const compareRunCache = new Map();
 
 function compareOptionLabel(r) {
@@ -300,9 +299,7 @@ async function openTraceDetailNow(traceId) {
   }
 }
 
-/* ---------------- Trace 파이프라인 그래프 ----------------
- * 정해진 흐름 위에 이번 Trace의 단계를 얹는다. 쓰지 않은 단계는 점선으로 남겨,
- * 어떤 Trace든 같은 모양으로 비교할 수 있게 한다. */
+// 고정된 흐름 위에 이번 Trace의 단계를 얹는다. 쓰지 않은 단계도 점선으로 남겨 Trace끼리 모양이 같다.
 const TRACE_FLOWS = {
   online: {
     root: "rag_pipeline",
@@ -580,9 +577,7 @@ function renderStageDetail(st) {
   renderStageView(st);
 }
 
-/* ---------------- Trace 단계 상세: 실제 내용 보기 ----------------
- * 입력·출력이 크면 Tracer 가 산출물 파일로 빼 두므로({"artifact": 경로}), 자동으로 불러와 펼친다.
- * 단계 성격에 맞게(프롬프트 메시지·답변·청크 카드) 보여 주고, 원시 JSON 은 접어 둔다. */
+// 큰 입력·출력은 Tracer가 산출물 파일로 빼 두므로({"artifact": 경로}) 불러와서 펼친다.
 
 /** 입력·출력 참조 → {data, summary, artifact} */
 async function loadStageRef(ref) {
