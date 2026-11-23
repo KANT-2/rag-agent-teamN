@@ -1,0 +1,23 @@
+# Brother 설명서 원문과 그걸로 만든 청크·임베딩·색인은 Git에 올리지 않음 (Portal 공지 529)
+data/raw/
+data/processed/
+index/
+*.pdf
+
+# 요청 로그 (비공개 평가 질문이 남으므로 공유 금지)
+logs/
+# 실험 원본 기록 (설명서 본문 일부가 답변에 들어가므로 Git 제외, 요약만 보고서로)
+runs/
+
+# 비밀값
+.env
+.env.*
+!.env.example
+
+# 파이썬
+.venv/
+__pycache__/
+*.pyc
+
+# 답변 캐시 (EXP-004)
+cache/
