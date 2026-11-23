@@ -3,13 +3,13 @@ import { useState } from "react";
 
 import { ColumnChart, PairBar } from "../components/charts.jsx";
 import { useConfirm, useToast } from "../components/feedback.jsx";
-import { Empty, Loading, Row, Status, Tag } from "../components/ui.jsx";
+import { Empty, Row, Status, Tag } from "../components/ui.jsx";
 import { api } from "../lib/api.js";
 import { fmtCount, fmtMs, fmtRatio, fmtShort, fmtTime, sizeLabel } from "../lib/format.js";
 import { useAsync } from "../lib/hooks.js";
 import { jobProgress, useJobs } from "../lib/jobs.js";
 import { CACHE_STAGE_LABELS, JOB_KIND_LABELS, indexLabel, statusLabel } from "../lib/labels.js";
-import { indexes as indexList } from "../lib/resources.js";
+import { experiments as experimentList, indexes as indexList } from "../lib/resources.js";
 import { href, navigate } from "../lib/router.js";
 import { BuildIndexDialog } from "./BuildIndexDialog.jsx";
 
@@ -38,8 +38,8 @@ function PipelineStatus({ overview, indexes, latestRun, stages }) {
   const index = latestRun?.index_version
     ? indexes.find((item) => item.index_version === latestRun.index_version)
     : indexes.find((item) => item.status === "ready") || indexes[0];
-  const generation = stages.find((s) => s.stage_name === "llm_generation");
-  const validation = stages.find((s) => s.stage_name === "citation_validation");
+  const generation = stages?.find((s) => s.stage_name === "llm_generation");
+  const validation = stages?.find((s) => s.stage_name === "citation_validation");
   const tokens = latestRun?.summary?.tokens;
   const indexState = { ready: "state-ok", building: "state-running", failed: "state-error" }[index?.status] || "";
   return (
@@ -59,9 +59,9 @@ function PipelineStatus({ overview, indexes, latestRun, stages }) {
                   meta={index ? `${indexLabel(index, indexes)} · ${fmtCount(index.chunk_count ?? 0)}청크` : "인덱스 없음"} />
         <PipeNode to="#playground" step="3" title="검색"
                   meta={latestRun ? `${latestRun.summary?.n_results ?? "-"}건 검색` : "질의 실행에서 시작"}
-                  state={nodeState(stages.filter((s) => RETRIEVAL_STAGES.includes(s.stage_name)))} />
+                  state={nodeState(stages?.filter((s) => RETRIEVAL_STAGES.includes(s.stage_name)) || [])} />
         <PipeNode to="#playground" step="4" title="답변 생성" state={nodeState(generation ? [generation] : [])}
-                  meta={!latestRun ? "-" : generation
+                  meta={!latestRun || !stages ? "-" : generation
                     ? `${fmtShort(generation.duration_ms)}${tokens?.[0] != null ? ` · ${tokens[0]}→${tokens[1]} tok` : ""}` : "생성 안 함"} />
         <PipeNode to={latestRun?.trace_id ? href("traces", { trace: latestRun.trace_id }) : "#traces"} step="5" title="인용 검증"
                   state={nodeState(validation ? [validation] : [])}
@@ -218,48 +218,57 @@ function CacheBlock() {
 export function Home({ active }) {
   const { finished } = useJobs();
   const [building, setBuilding] = useState(false);
-  const { data, error, loading, reload } = useAsync(async (signal) => {
-    const [overview, indexes, runs, experiments] = await Promise.all([
-      api("/overview", { signal }),
-      api("/indexes", { signal }).catch(() => []),
-      api("/runs", { query: { limit: 24, source: "manual" }, signal }).catch(() => []),
-      api("/experiments", { query: { compact: true }, signal }).catch(() => []),
-    ]);
-    const latest = runs[0];
-    const stages = latest?.trace_id ? await api(`/traces/${encodeURIComponent(latest.trace_id)}`, { signal }).catch(() => []) : [];
-    return { overview, indexes, runs, experiments, stages };
-  }, [finished], { enabled: active });
+  const { data: overview, error, loading, reload } = useAsync((signal) => api("/overview", { signal }), [finished], { enabled: active });
+  const { data: indexes = [] } = indexList.use();
+  const experiments = experimentList.use();
+  const runs = useAsync((signal) => api("/runs", { query: { limit: 24, source: "manual" }, signal }),
+    [finished], { enabled: active });
+  const latest = runs.data?.[0];
+  const trace = useAsync((signal) => api(`/traces/${encodeURIComponent(latest.trace_id)}`, { signal }),
+    [latest?.trace_id, finished], { enabled: Boolean(active && latest?.trace_id), keep: false });
+
+  function refresh() {
+    reload();
+    indexList.reload();
+    experimentList.reload();
+    runs.reload();
+    trace.reload();
+  }
 
   return (
-    <Loading as="section" busy={loading && !data} className="view-section">
+    <section className="view-section">
       <header className="page-head">
         <h1 tabIndex={-1}>개요</h1>
         <div className="actions">
           <button type="button" className="btn" onClick={() => setBuilding(true)}>인덱스 빌드…</button>
-          <button type="button" className="btn" onClick={() => { indexList.reload(); reload(); }}>새로고침</button>
+          <button type="button" className="btn" onClick={refresh}>새로고침</button>
         </div>
       </header>
-      <Status error={error} loading={loading}>{loading ? "불러오는 중" : ""}</Status>
-      {data && (
+      {(!overview || error) && <Status error={error} loading={loading}>{loading && "불러오는 중"}</Status>}
+      {overview && (
         <>
           <dl className="stat-row" aria-label="저장소 현황">
-            <div><dt>PDF 문서</dt><dd>{data.overview.documents ?? 0}</dd></div>
-            <div><dt>인덱스 버전</dt><dd>{data.overview.indexes ?? 0}</dd></div>
-            <div><dt>실험</dt><dd>{data.overview.experiments ?? 0}</dd></div>
-            <div><dt>질문 실행</dt><dd>{data.overview.runs ?? 0}</dd></div>
+            <div><dt>PDF 문서</dt><dd>{overview.documents ?? 0}</dd></div>
+            <div><dt>인덱스 버전</dt><dd>{overview.indexes ?? 0}</dd></div>
+            <div><dt>실험</dt><dd>{overview.experiments ?? 0}</dd></div>
+            <div><dt>질문 실행</dt><dd>{overview.runs ?? 0}</dd></div>
           </dl>
-          <PipelineStatus overview={data.overview} indexes={data.indexes} latestRun={data.runs[0]} stages={data.stages} />
-          <div className="overview-grid">
-            <RecentRuns runs={data.runs} indexes={data.indexes} />
-            <div className="form-stack">
-              <ExperimentChart experiments={data.experiments} />
-              <JobQueue jobs={data.overview.jobs || []} counts={data.overview.job_counts || {}} />
-              <CacheBlock />
-            </div>
-          </div>
+          <PipelineStatus overview={overview} indexes={indexes} latestRun={latest} stages={trace.data} />
         </>
       )}
+      <div className="overview-grid">
+        <div className="form-stack">
+          {runs.data ? <RecentRuns runs={runs.data} indexes={indexes} />
+            : <Status error={runs.error} loading={runs.loading}>{runs.loading && "최근 질의를 불러오는 중"}</Status>}
+        </div>
+        <div className="form-stack">
+          {experiments.data ? <ExperimentChart experiments={experiments.data} />
+            : <Status error={experiments.error} loading={experiments.loading}>{experiments.loading && "실험을 불러오는 중"}</Status>}
+          {overview && <JobQueue jobs={overview.jobs || []} counts={overview.job_counts || {}} />}
+          {overview && <CacheBlock />}
+        </div>
+      </div>
       {building && <BuildIndexDialog onClose={() => setBuilding(false)} />}
-    </Loading>
+    </section>
   );
 }

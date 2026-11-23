@@ -20,6 +20,35 @@ def test_home_serves_the_web_app():
     assert client.get("/api/config/default").status_code == 200
 
 
+def test_api_only_host_does_not_serve_the_web_app():
+    from app.api.main import create_app
+
+    client = TestClient(create_app(serve_web=False))
+    home = client.get("/", follow_redirects=False)
+    assert home.status_code == 307 and home.headers["location"] == "/docs"
+    assert client.get("/assets/styles.css").status_code == 404
+    assert client.get("/docs").status_code == 200
+    assert client.get("/api/config/default").status_code == 200
+
+
+def test_web_assets_negotiate_gzip(monkeypatch, tmp_path):
+    from app.api import main
+
+    web = tmp_path / "web"
+    web.mkdir()
+    script = b"console.log('RAG Lab');\n" * 512
+    (web / "react-app.js").write_bytes(script)
+    monkeypatch.setattr(main, "ROOT", tmp_path)
+    client = TestClient(main.create_app())
+    compressed = client.get("/assets/react-app.js", headers={"Accept-Encoding": "gzip"})
+    assert compressed.headers["content-encoding"] == "gzip"
+    assert "Accept-Encoding" in compressed.headers["vary"]
+    assert compressed.content == script
+    plain = client.get("/assets/react-app.js", headers={"Accept-Encoding": "identity"})
+    assert "content-encoding" not in plain.headers
+    assert plain.content == script
+
+
 def test_build_job_status_then_query_with_context_without_generation(lab_env, test_cfg):
     from app.api.main import app
     from app.workers.worker import main as work
