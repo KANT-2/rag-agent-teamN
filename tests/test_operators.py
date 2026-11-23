@@ -209,20 +209,22 @@ def test_custom_prompt_operator(lab_env, test_cfg):
 def test_chunk_lab_preview_and_resolve_api(lab_env, test_cfg):
     from fastapi.testclient import TestClient
 
-    from app.api import web
     from app.api.main import app
+    from app.api.routes import documents
+    from app.api.routes.pipeline import ResolveRequest, resolve_config
 
     cfg = _parent_child(test_cfg)
-    res = web.preview_chunks(web.ChunkPreview(filename="sample_manual.pdf", page=2,
-                                              parse={"op": "pymupdf"}, chunking=cfg.chunking.model_dump()))
+    res = documents.preview_chunks(documents.ChunkPreview(filename="sample_manual.pdf", page=2, save=False,
+                                                          chunking=cfg.chunking.model_dump()), "local")
     assert res["levels"] == ["parent", "child"] and res["by_level"]["parent"] and res["by_level"]["child"]
     assert res["level_stats"]["child"]["with_parent"] == res["level_stats"]["child"]["count"]
 
-    ok = web.resolve_config(web.ResolveRequest(config=cfg.model_dump()))
+    ok = resolve_config(ResolveRequest(config=cfg.model_dump()))
     assert ok["ok"] and ok["index_status"] is None and ok["levels"] == ["parent", "child"]
     index_version = build_index(cfg).index_version
-    assert web.resolve_config(web.ResolveRequest(config=cfg.model_dump()))["index_status"] == "ready"
-    bad = web.resolve_config(web.ResolveRequest(config={**cfg.model_dump(), "post": [{"op": "expand_parent", "params": {"level": "nope"}}]}))
+    assert resolve_config(ResolveRequest(config=cfg.model_dump()))["index_status"] == "ready"
+    bad = resolve_config(ResolveRequest(config={**cfg.model_dump(),
+                                                "post": [{"op": "expand_parent", "params": {"level": "nope"}}]}))
     assert not bad["ok"] and "부모" in bad["errors"][0]
 
     request = {"config": test_cfg.model_dump(), "index_version": index_version, "quick": {"method": "bm25"}}

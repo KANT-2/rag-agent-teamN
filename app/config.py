@@ -271,6 +271,14 @@ class PipelineConfig(BaseModel):
         return yaml.safe_dump(self.model_dump(), allow_unicode=True, sort_keys=False)
 
 
+BASELINE_PATH = ROOT / "configs" / "baseline.yaml"
+
+
+def baseline_config() -> PipelineConfig:
+    """팀 기준 설정 (configs/baseline.yaml). 새 작업·실험·화면의 기본값."""
+    return PipelineConfig.from_yaml(BASELINE_PATH)
+
+
 def stable_hash(obj: Any, n: int = 12) -> str:
     blob = json.dumps(obj, sort_keys=True, ensure_ascii=False, default=str)
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:n]

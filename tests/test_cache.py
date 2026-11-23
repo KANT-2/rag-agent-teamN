@@ -238,7 +238,7 @@ def test_chunking_change_reuses_parse_cache_and_matching_texts(lab_env, test_cfg
 
 
 def test_cache_api_lists_and_clears(index, test_cfg):
-    from app.api import web
+    from app.api.routes import pipeline as web
     from app.pipeline.online import run_query
 
     run_query("토너 교체", test_cfg, index, "t")

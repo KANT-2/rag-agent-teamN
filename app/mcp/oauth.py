@@ -19,7 +19,7 @@ from mcp.server.auth.provider import (
 )
 from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 
-from app.api.auth import mcp_account_allowed
+from app.accounts import AccountPolicy
 from app.mcp import snapshots
 from app.storage import db
 
@@ -70,7 +70,7 @@ def _allowed_account(row: dict) -> bool:
         pin = db.get_conn().execute("SELECT owner FROM rag_mcp_snapshots WHERE snapshot_id=?",
                                     (row["snapshot_id"],)).fetchone()
         email = pin["owner"] if pin else None
-    return mcp_account_allowed(email, row["payload"].get("hosted_domain"))
+    return AccountPolicy.from_env().admits(email, row["payload"].get("hosted_domain"))
 
 
 def issue_approval(work_id: str, owner: str, snapshot_id: str, hosted_domain: str | None = None) -> dict:

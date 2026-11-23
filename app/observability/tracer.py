@@ -84,6 +84,7 @@ class Tracer:
         self.timings: dict[str, float] = {}
         self.cache: dict[str, dict[str, Any]] = {}  # 단계 이름 → {hit, key, saved_ms, saved_cost}
         self._last: dict[str | None, str] = {}      # 부모 단계 → 그 아래에서 마지막으로 끝난 단계 이름
+        self.work_id = work_id  # 개인 작업의 Trace 면 그 작업 (Trace·산출물을 주인만 본다)
         if work_id is not None:
             db.get_conn().execute("INSERT INTO work_traces (trace_id, work_id) VALUES (?, ?)", (self.trace_id, work_id))
 
@@ -99,7 +100,7 @@ class Tracer:
                 ref["summary"] = summary
             return ref, []
         path = f"traces/{self.trace_id}/{seq:02d}_{stage_name}.{kind}.json"
-        byte_count = write_json(path, payload)
+        byte_count = write_json(path, payload, work_id=self.work_id)
         return {"artifact": path, "bytes": byte_count, "summary": summary or {}}, [path]
 
     @contextmanager

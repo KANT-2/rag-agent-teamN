@@ -177,3 +177,19 @@ def parsed_pdf_rows(path: Path, pages: Sequence[DocumentPage], *,
                         record["errors"].append(f"figure_extraction: {exc}")
             yield record
         checkpoint()
+
+
+PAGE_IMAGE_DPI = 90
+
+
+def page_png(path: Path, page: int, dpi: int = PAGE_IMAGE_DPI) -> bytes:
+    """PDF 한 쪽(1부터)을 PNG 로 그린다. 쪽 번호가 범위를 벗어나면 KeyError."""
+    with pymupdf.open(path) as pdf:
+        if not 1 <= page <= len(pdf):
+            raise KeyError("PDF 페이지 범위를 벗어났습니다.")
+        return pdf[page - 1].get_pixmap(dpi=dpi).tobytes("png")
+
+
+def page_count(path: Path) -> int:
+    with pymupdf.open(path) as pdf:
+        return len(pdf)

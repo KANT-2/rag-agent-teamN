@@ -13,8 +13,8 @@ VERIFIER = "test-code-verifier-with-43-plus-characters-for-pkce"
 
 
 def test_frozen_results_over_authenticated_mcp(lab_env, monkeypatch):
+    from app.api.auth import current_owner
     from app.api.main import app
-    from app.api.workbench import current_owner
     from app.mcp.server import create_app
     from app.storage import db
 

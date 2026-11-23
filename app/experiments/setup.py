@@ -5,7 +5,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
-from app.config import ROOT, PipelineConfig, Step, get_settings
+from app.config import PipelineConfig, Step, baseline_config, get_settings
 from app.experiments import runner
 from app.observability.tracer import new_id
 from app.pipeline import stages
@@ -49,10 +49,6 @@ class Comparison(BaseModel):
     model: str = ""
 
 
-def baseline() -> PipelineConfig:
-    return PipelineConfig.from_yaml(ROOT / "configs" / "baseline.yaml")
-
-
 def _assemble(base: PipelineConfig, selections: dict[str, dict]) -> PipelineConfig:
     """저장된 단계 설정들(단계 → 설정)을 기준 설정에 적용한다."""
     data = stages.single_index_config(base, parse=selections.get("parse"), chunking=selections.get("chunking"),
@@ -80,7 +76,7 @@ def save_setting(req: StageSetting) -> dict:
         config = SearchSetting.model_validate(req.config).model_dump()
     elif req.stage == "answer":
         answer = AnswerSetting.model_validate(req.config)
-        cfg = _assemble(baseline(), {"answer": answer.model_dump()})
+        cfg = _assemble(baseline_config(), {"answer": answer.model_dump()})
         _check_answer_model(cfg)
         config = cfg.model_dump(include=set(ANSWER_FIELDS))
     else:
@@ -94,7 +90,7 @@ def save_setting(req: StageSetting) -> dict:
 
 def create_comparison(req: Comparison, owner: str, key: str | None) -> dict:
     by_id = {setting["setting_id"]: setting for setting in settings()}
-    base = baseline()
+    base = baseline_config()
     model = req.model.strip() or base.generation.params.get("model") or get_settings().openai_model
     generation = {"op": req.provider, "params": {**base.generation.params,
                                                  "model": model if req.provider == "openai" else "mock"}}
@@ -137,6 +133,17 @@ def create_comparison(req: Comparison, owner: str, key: str | None) -> dict:
             if not browser_key:
                 jobs.append(enqueue("run_experiment", {"experiment_id": exp_id}, owner))
     return {"experiments": experiments, "job_ids": jobs, "browser_key": browser_key}
+
+
+def comparison_pair(exp_id: str) -> list[str]:
+    """A/B 비교 실험 하나 → [A, B] 실험 ID. 개인 키로 실행하는 비교가 아니면 ValueError."""
+    experiment = runner.get_experiment(exp_id)
+    comparison = (experiment["notes"] or {}).get("comparison", {})
+    if not comparison.get("browser_key"):
+        raise ValueError("브라우저 키로 실행하는 비교 실험을 선택하세요.")
+    pair = [exp_id, comparison["peer"]]
+    runner.get_experiment(comparison["peer"])
+    return pair if comparison["position"] == 0 else pair[::-1]
 
 
 def run_with_key(experiments: list[str], key: str) -> None:

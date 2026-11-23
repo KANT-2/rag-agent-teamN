@@ -57,8 +57,8 @@ def library(owner: str, offset: int = 0, limit: int | None = None) -> dict:
 
 
 def pin(work_id: str, owner: str, req: PinRequest) -> dict:
-    work = workbench._work(work_id, owner)
-    workbench._check_revision(work, req.revision)
+    work = workbench.get_record(work_id, owner)
+    workbench.check_revision(work, req.revision)
     comparison = work["comparison"] or {}
     outputs = comparison.get("outputs", {}) if req.side == "baseline" else work["state"]["outputs"]
     if not outputs:
@@ -107,7 +107,7 @@ def _stage(snapshot: dict, stage: str) -> dict:
     attempt = snapshot["outputs"].get(stage)
     if attempt is None:
         raise KeyError("고정된 단계 결과가 없습니다.")
-    record = workbench._output(attempt, payload=True)
+    record = workbench.read_output(attempt, payload=True)
     if record is None:
         raise KeyError("저장된 단계 결과를 찾을 수 없습니다.")
     return record

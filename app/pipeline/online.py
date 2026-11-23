@@ -453,7 +453,7 @@ def run_query(question: str, cfg: PipelineConfig, index_version: str, created_by
                "cache_hits": sum(1 for c in tracer.cache.values() if c["hit"]),
                "cache_saved_ms": round(sum(c["saved_ms"] or 0 for c in tracer.cache.values() if c["hit"]), 1)}
     with db.transaction() as conn:
-        write_json(path, out)
+        write_json(path, out, work_id=tracer.work_id)
         conn.execute("UPDATE runs SET status=?, total_ms=?, result_path=?, summary=?, error=? WHERE run_id=?",
                      (status, out["total_ms"], path, db.dumps(summary), err, run_id))
     return out

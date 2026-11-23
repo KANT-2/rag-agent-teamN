@@ -65,9 +65,9 @@ def test_config_round_trips_and_rejects_out_of_range_values():
 
 
 def test_operator_schemas_expose_limits(lab_env):
-    from app.api import web
+    from app.api.routes.pipeline import operator_catalog
 
-    cat = web.operator_catalog()
+    cat = operator_catalog()
     ops = {(o["slot"], o["name"]): o for o in cat["operators"]}
     bm25 = ops[("retrieve", "bm25")]["schema"]["properties"]
     assert bm25["b"]["minimum"] == 0 and bm25["b"]["maximum"] == 1
@@ -77,7 +77,7 @@ def test_operator_schemas_expose_limits(lab_env):
 
 
 def test_vector_rows_map_back_to_chunks_and_source(lab_env, test_cfg):
-    from app.api import web
+    from app.api.routes import indexes
     from app.pipeline.index_store import load_index, rows_for_chunks, vector_provenance
     from app.pipeline.offline import build_index
     from app.pipeline.online import run_query
@@ -105,25 +105,25 @@ def test_vector_rows_map_back_to_chunks_and_source(lab_env, test_cfg):
         assert idx.leaf_units()[hit["vector_row"]].chunk_id == hit["chunk_id"]
         assert hit["char_start"] is not None and hit["char_end"] > hit["char_start"]
 
-    assert web.index_vector(iv, row)["vector_row"] == row
+    assert indexes.index_vector(iv, row, "local")["vector_row"] == row
     with pytest.raises(HTTPException) as out_of_range:
-        web.index_vector(iv, len(chunks))
+        indexes.index_vector(iv, len(chunks), "local")
     assert out_of_range.value.status_code == 416
-    listed = web.index_provenance(iv, [chunks[0]["chunk_id"], chunks[1]["chunk_id"]])
+    listed = indexes.index_provenance(iv, [chunks[0]["chunk_id"], chunks[1]["chunk_id"]], "local")
     assert [p["vector_row"] for p in listed] == [0, 1]
     with pytest.raises(HTTPException):
-        web.index_provenance(iv, ["no-such-chunk"])
+        indexes.index_provenance(iv, ["no-such-chunk"], "local")
 
 
 def test_page_api_and_chunk_lab_accept_parser_choice(lab_env):
-    from app.api import web
+    from app.api.routes import documents
 
-    filename = web.documents()[0]
-    page = web.document_page(filename, 2, parser="pdfplumber")
+    filename = documents.documents()[0]
+    page = documents.document_page(filename, 2, parser="pdfplumber")
     assert page["page"].section_title == "용지 걸림"
     chunking = {"levels": [{"name": "chunk", "steps": [{"op": "split_pages"}, {"op": "recursive"}]}]}
-    preview = web.preview_chunks(web.ChunkPreview(filename=filename, page=2, chunking=chunking,
-                                                  parse={"op": "pymupdf4llm"}))
+    preview = documents.preview_chunks(documents.ChunkPreview(filename=filename, page=2, chunking=chunking, save=False,
+                                                              parse={"op": "pymupdf4llm"}), "local")
     assert preview["chunks"] and all(c.method == "split_pages+recursive" for c in preview["chunks"])
 
 

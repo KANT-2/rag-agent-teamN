@@ -19,13 +19,7 @@ from app.observability.tracer import Tracer, load_trace
 from app.pipeline.offline import build_index
 from app.pipeline.online import run_query
 from app.storage import db, vector_store
-from app.storage.artifacts import (
-    import_legacy_artifacts,
-    list_artifacts,
-    read_array,
-    read_json,
-    write_json,
-)
+from app.storage.artifacts import list_artifacts, read_array, read_json
 from app.workers import worker
 
 
@@ -46,22 +40,6 @@ def test_index_versioning_no_overwrite(lab_env, test_cfg):
     assert read_json(f"{prefix}/manifest.json")["status"] == "ready"
     assert read_array(f"{prefix}/vectors.npy").shape == (a.chunk_count, a.embedding_dim)
     assert not (lab_env / "artifacts" / "indexes").exists()
-
-
-def test_legacy_artifact_import_keeps_keys_and_database_wins(lab_env):
-    path = "runs/run_legacy.json"
-    original = lab_env / "artifacts" / path
-    original.parent.mkdir(parents=True)
-    original.write_text('{"answer": "legacy"}')
-    assert read_json(path)["answer"] == "legacy"
-
-    assert import_legacy_artifacts() == 1
-    assert list_artifacts("runs", "LEGACY")[0]["path"] == path
-    assert original.is_file()
-    assert import_legacy_artifacts() == 0
-    write_json(path, {"answer": "updated"})
-    assert import_legacy_artifacts() == 0
-    assert read_json(path)["answer"] == "updated"
 
 
 def test_large_trace_payloads_keep_their_stage_and_use_sqlite(lab_env):

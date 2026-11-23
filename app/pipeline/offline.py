@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable
 
@@ -53,6 +54,17 @@ def find_pdf(filename: str) -> Path | None:
 
 def dataset_version(pdfs: list[Path]) -> str:
     return "ds_" + stable_hash({p.name: file_sha256(p) for p in pdfs}, 10)
+
+
+def current_dataset_version() -> str:
+    """지금 data/pdfs 의 dataset_version. 파일이 바뀌지 않았으면 해시를 다시 계산하지 않는다."""
+    stats = tuple((str(p), p.stat().st_mtime_ns, p.stat().st_size) for p in list_pdfs())
+    return _dataset_version_of(stats)
+
+
+@lru_cache(maxsize=4)
+def _dataset_version_of(files: tuple[tuple[str, int, int], ...]) -> str:
+    return dataset_version([Path(path) for path, _, _ in files])
 
 
 def get_index_row(iv: str) -> dict | None:
@@ -125,11 +137,12 @@ def parse_pdf_cached(pdf: Path, cfg: PipelineConfig, st: StageHandle) -> tuple[D
     return found.value
 
 
-def write_parsed(pdf: Path, document: Document, pages: list[DocumentPage], parse: Step, tag: str) -> str:
+def write_parsed(pdf: Path, document: Document, pages: list[DocumentPage], parse: Step, tag: str,
+                 work_id: str | None) -> str:
     """쪽마다 본문·링크·그림을 담은 파싱 산출물을 저장하고 그 키를 돌려준다."""
     out = f"parsed/{document.document_id}__{tag}.jsonl"
     write_jsonl(out, parsed_pdf_rows(pdf, pages, extract_links=parse.params.get("extract_links", True),
-                                     extract_images=parse.params.get("extract_images", True)))
+                                     extract_images=parse.params.get("extract_images", True)), work_id=work_id)
     return out
 
 
@@ -296,7 +309,7 @@ def build_index(cfg: PipelineConfig, created_by: str = "unknown", pdfs: list[Pat
             meta = _start_build(cfg, iv, ds, created_by, work_id)
             try:
                 manifest = _build(cfg, meta, pdfs, progress, openai_api_key, prepared, work_id, rebuilt=ready)
-                _finish_build(meta, manifest, build_key)
+                _finish_build(meta, manifest, build_key, work_id)
             except Exception as e:
                 db.get_conn().execute("UPDATE index_versions SET status='failed', error=? WHERE index_version=?",
                                       (f"{type(e).__name__}: {e}", iv))
@@ -335,7 +348,7 @@ def _build(cfg: PipelineConfig, meta: IndexVersion, pdfs: list[Path], progress: 
             progress(f"파싱: {pdf.name} ({cfg.parse.op})")
             with tracer.stage("pdf_parsing", input={"file": pdf.name}, config=cfg.parse, after=[]) as st:
                 document, pages = parse_pdf_cached(pdf, cfg, st)
-                out = write_parsed(pdf, document, pages, cfg.parse, iv)
+                out = write_parsed(pdf, document, pages, cfg.parse, iv, work_id)
                 st.artifacts.append(out)
                 st.summary = parse_summary(document, pages)
                 st.output = {"document": document.model_dump(), "artifact": out}
@@ -367,11 +380,11 @@ def _build(cfg: PipelineConfig, meta: IndexVersion, pdfs: list[Path], progress: 
 
         vecs = rows.matrix()
         prefix = f"indexes/{iv}"
-        write_jsonl(f"{prefix}/chunks.jsonl", units)
-        write_jsonl(f"{prefix}/repr.jsonl", repr_rows)
-        write_jsonl(f"{prefix}/docs.jsonl", docs)
-        write_jsonl(f"{prefix}/vector_manifest.jsonl", rows.manifest())
-        write_array(f"{prefix}/vectors.npy", vecs)
+        write_jsonl(f"{prefix}/chunks.jsonl", units, work_id=work_id)
+        write_jsonl(f"{prefix}/repr.jsonl", repr_rows, work_id=work_id)
+        write_jsonl(f"{prefix}/docs.jsonl", docs, work_id=work_id)
+        write_jsonl(f"{prefix}/vector_manifest.jsonl", rows.manifest(), work_id=work_id)
+        write_array(f"{prefix}/vectors.npy", vecs, work_id=work_id)
         if rows.units:
             progress("Qdrant 인덱싱")
             with tracer.stage("vector_indexing", input={"n": len(rows.units)},
@@ -396,10 +409,10 @@ def _build(cfg: PipelineConfig, meta: IndexVersion, pdfs: list[Path], progress: 
             "documents": sorted({u.source_file for u in units})}
 
 
-def _finish_build(meta: IndexVersion, manifest: dict, build_key: str) -> None:
+def _finish_build(meta: IndexVersion, manifest: dict, build_key: str, work_id: str | None) -> None:
     with db.transaction() as conn:
         checkpoint()
-        write_json(f"indexes/{meta.index_version}/manifest.json", manifest)
+        write_json(f"indexes/{meta.index_version}/manifest.json", manifest, work_id=work_id)
         conn.execute("UPDATE index_versions SET status='ready', chunk_count=?, embedding_dim=? WHERE index_version=?",
                      (meta.chunk_count, meta.embedding_dim, meta.index_version))
         conn.execute("INSERT INTO index_build_heads VALUES (?, ?) "

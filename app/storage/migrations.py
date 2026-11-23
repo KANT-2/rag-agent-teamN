@@ -9,9 +9,12 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from datetime import datetime, timezone
 from typing import Any, Callable
 
 import yaml
+
+from app.config import get_settings
 
 
 def _columns(conn: sqlite3.Connection, table: str) -> set[str]:
@@ -68,6 +71,10 @@ def _record_work_ownership(conn: sqlite3.Connection) -> None:
                  "WHERE work_id IS NOT NULL AND trace_id IS NOT NULL")
     conn.execute("INSERT OR IGNORE INTO work_traces SELECT r.trace_id, i.work_id FROM runs r "
                  "JOIN index_versions i USING (index_version) WHERE i.work_id IS NOT NULL")
+    _infer_artifact_owners(conn)
+
+
+def _infer_artifact_owners(conn: sqlite3.Connection) -> None:
     # 산출물 키 모양: traces/<trace_id>/…, indexes/<index_version>/…, parsed/…, runs/<run_id>.json
     conn.execute("""
         UPDATE artifacts AS a SET work_id=CASE category
@@ -193,7 +200,48 @@ def _upgrade_v1_configs(conn: sqlite3.Connection) -> None:
             conn.execute("UPDATE artifacts SET payload=?, byte_count=? WHERE path=?", (blob, len(blob), path))
 
 
-MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [_record_work_ownership, _upgrade_v1_configs]
+# ---------------------------------------------------------------------------
+# 3: 파일로 남아 있던 예전 산출물을 DB 로 옮기고, 단계 결과의 입력 참조를 채운다
+# ---------------------------------------------------------------------------
+_FILE_PATTERNS = ("parsed/*.jsonl", "indexes/*/chunks.jsonl", "indexes/*/manifest.json", "indexes/*/vectors.npy",
+                  "runs/*.json", "traces/*/*.json", "experiments/*/results.json")
+
+
+def _import_artifact_files(conn: sqlite3.Connection) -> None:
+    """artifacts/ 아래 파일을 artifacts 테이블로 복사한다 (같은 키가 이미 있으면 DB 쪽을 남긴다)."""
+    root = get_settings().artifact_dir.resolve()
+    for pattern in _FILE_PATTERNS:
+        for path in root.glob(pattern):
+            if not path.is_file():
+                continue
+            key = path.relative_to(root).as_posix()
+            updated = datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).isoformat()
+            payload = path.read_bytes()
+            conn.execute("INSERT INTO artifacts (path, category, format, byte_count, updated_at, payload) "
+                         "VALUES (?,?,?,?,?,?) ON CONFLICT(path) DO NOTHING",
+                         (key, key.split("/", 1)[0], path.suffix[1:], len(payload), updated, payload))
+    _infer_artifact_owners(conn)
+
+
+def _fill_output_inputs(conn: sqlite3.Connection) -> None:
+    """입력 참조(inputs)가 없는 예전 단계 결과: 실행 시점에 각 단계의 마지막 결과(없으면 비교 기준 A 결과)를 썼다."""
+    rows = conn.execute("SELECT o.attempt_id, o.work_id, o.started_at, w.comparison FROM rag_work_outputs o "
+                        "JOIN rag_work w USING (work_id) WHERE o.inputs IS NULL AND o.started_at IS NOT NULL")
+    for attempt_id, work_id, started_at, comparison in rows.fetchall():
+        inputs = dict((json.loads(comparison) if comparison else {}).get("outputs", {}))
+        earlier = conn.execute("SELECT attempt_id, stage FROM rag_work_outputs WHERE work_id=? AND completed_at<=? "
+                               "ORDER BY completed_at", (work_id, started_at))
+        inputs.update({stage: earlier_id for earlier_id, stage in earlier.fetchall()})
+        conn.execute("UPDATE rag_work_outputs SET inputs=? WHERE attempt_id=?", (json.dumps(inputs), attempt_id))
+
+
+def _import_files_and_inputs(conn: sqlite3.Connection) -> None:
+    _import_artifact_files(conn)
+    _fill_output_inputs(conn)
+
+
+MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [_record_work_ownership, _upgrade_v1_configs,
+                                                          _import_files_and_inputs]
 LATEST = len(MIGRATIONS)
 
 

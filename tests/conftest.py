@@ -100,6 +100,25 @@ def test_cfg():
     return PipelineConfig.model_validate(json.loads(json.dumps(TEST_CONFIG)))
 
 
+@pytest.fixture()
+def as_owner():
+    """with as_owner("someone"): 그 안의 API 요청은 그 사람이 보낸 것으로 본다."""
+    from contextlib import contextmanager
+
+    from app.api.auth import current_owner
+    from app.api.main import app
+
+    @contextmanager
+    def acting(owner: str):
+        app.dependency_overrides[current_owner] = lambda: owner
+        try:
+            yield
+        finally:
+            app.dependency_overrides.pop(current_owner, None)
+
+    return acting
+
+
 def write_dataset(lab_env, cases: list[dict], name: str = "smoke") -> None:
     """data/eval/<name>.jsonl 에 평가 문항을 쓴다."""
     rows = [{"gold_source_file": "sample_manual.pdf", "origin": "smoke", **case} for case in cases]

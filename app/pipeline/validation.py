@@ -9,10 +9,26 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from pydantic import ValidationError
+
 from app import operators
 
 if TYPE_CHECKING:
     from app.config import PipelineConfig, Step
+
+
+# check_pipeline 이 만드는 오류 메시지의 첫 낱말 (어디가 틀렸는지 이미 말하므로 위치를 덧붙이지 않는다)
+_PLACES = ("청킹", "인덱스", "검색", "후처리", "파싱", "질문", "문맥", "프롬프트", "답변", "검증")
+
+
+def readable_errors(exc: ValidationError) -> list[str]:
+    """설정 검사 오류 → 화면에 보여 줄 문장."""
+    out = []
+    for e in exc.errors(include_url=False):
+        msg = str(e["msg"]).removeprefix("Value error, ")
+        loc = ".".join(str(x) for x in e["loc"] if not str(x).startswith("function-"))
+        out.append(f"{loc}: {msg}" if loc and not msg.startswith(_PLACES) else msg)
+    return out
 
 
 def _fail(msg: str) -> None:

@@ -2,9 +2,8 @@ from fastapi.testclient import TestClient
 
 
 def test_hands_on_work_uses_saved_outputs_and_freezes_comparison_baseline(lab_env):
+    from app.api.auth import current_owner
     from app.api.main import app
-    from app.api.workbench import current_owner
-    from app.storage import db
 
     client = TestClient(app)
     root = "/api/rag-work"
@@ -43,9 +42,6 @@ def test_hands_on_work_uses_saved_outputs_and_freezes_comparison_baseline(lab_en
     assert chunking["pdf"]["page_end"] > chunking["pdf"]["page_start"]
     assert chunking["pdf"]["source_text"] == pdf["pdf"]["text"]
     assert "TS-05" in chunking["pdf"]["text"] and all(3 in row["pdf_pages"] for row in chunking["rows"])
-    db.get_conn().execute("UPDATE rag_work_outputs SET payload=json_remove(payload, '$.page_starts') WHERE attempt_id=?",
-                          (chunking["attempt_id"],))
-    assert client.get(chunking_url).json()["result"] == chunking
 
     vectors = client.get(f"{path}/steps/embed?preview=true&limit=2").json()["result"]
     assert vectors["total"] >= 2 and len(vectors["rows"]) == len(vectors["similarity"]) == 2

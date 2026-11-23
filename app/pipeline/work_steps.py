@@ -72,7 +72,7 @@ class StepExecution:
         with self.tracer.stage("pdf_parsing", input={"file": pdf.name}, config=self.cfg.parse) as trace:
             document, pages = parse_pdf_cached(pdf, self.cfg, trace)
             self.progress(f"추출한 {len(pages)}쪽의 산출물을 저장하는 중", 1, 2)
-            artifact = write_parsed(pdf, document, pages, self.cfg.parse, self.attempt_id)
+            artifact = write_parsed(pdf, document, pages, self.cfg.parse, self.attempt_id, self.work["work_id"])
             trace.artifacts.append(artifact)
             trace.summary = parse_summary(document, pages)
             trace.output = {"artifact": artifact}

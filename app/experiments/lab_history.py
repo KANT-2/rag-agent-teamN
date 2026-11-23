@@ -28,7 +28,7 @@ ARCHIVED_SEARCH = """
     AND json_extract(r.summary, '$.validation') IS NULL
     AND NOT EXISTS (SELECT 1 FROM lab_runs AS l WHERE l.result_path=r.result_path)
 """
-ARCHIVED_PDF = "category='parsed' AND work_id IS NULL AND instr(path, '__step_')=0"
+ARCHIVED_PDF = "category='parsed' AND work_id IS NULL"
 VISIBLE_PREVIEW = """
     NOT EXISTS (
         SELECT 1 FROM artifacts a JOIN rag_work w ON w.work_id=a.work_id
@@ -75,16 +75,6 @@ def list_runs(stage: LabStage, owner: str, offset: int, limit: int) -> dict:
     return {"records": rows[:limit], "has_more": len(rows) > limit}
 
 
-def _previous_attempts(work: dict, time: str) -> dict:
-    # Before input references were saved, the last successful attempt at the
-    # start of the run (or the frozen A result) supplied each dependency.
-    attempts = (work["comparison"] or {}).get("outputs", {}).copy()
-    earlier = db.query(f"SELECT o.attempt_id, {WORK_STAGE} AS step {WORK_JOIN} "
-                       "WHERE w.work_id=? AND o.completed_at<=? ORDER BY o.completed_at", (work["work_id"], time))
-    attempts.update({entry["step"]: entry["attempt_id"] for entry in earlier})
-    return attempts
-
-
 def _work_result(stage: LabStage, owner: str, record_id: str, pdf_page: int | None, offset: int, limit: int) -> dict:
     row = db.get_conn().execute(
         f"SELECT o.*, w.source_file, {WORK_STAGE} AS step "
@@ -95,13 +85,11 @@ def _work_result(stage: LabStage, owner: str, record_id: str, pdf_page: int | No
     if record is None:
         raise KeyError("실행 기록을 찾을 수 없습니다.")
     work_id, step = record.pop("work_id"), record.pop("step")
-    source_file, start_time = record.pop("source_file"), record["started_at"]
-    inputs = record.pop("inputs")
-    if inputs is None:
-        inputs = _previous_attempts(workbench._work(work_id, owner), start_time)
+    source_file = record.pop("source_file")
+    inputs = record.pop("inputs") or {}
     if step == "chunking" and pdf_page is None:
         pdf_page = min((page for chunk in record["payload"]["rows"] for page in chunk["pdf_pages"]), default=1)
-    result = workbench._result_page(record, step, inputs, offset, limit, True, pdf_page)
+    result = workbench.result_page(record, step, inputs, offset, limit, preview=True, pdf_page=pdf_page)
     return {"kind": "work", "step": step, "work_id": work_id, "source_file": source_file, "result": result}
 
 

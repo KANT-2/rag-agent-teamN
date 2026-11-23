@@ -21,7 +21,7 @@ from app.core.embedding.embedders import cosine_similarity_matrix
 from app.core.retrieval.bm25 import BM25Index
 from app.core.retrieval.tokenizer import tokenize_many
 from app.schemas.models import Chunk
-from app.storage import db, vector_store
+from app.storage import access, db, vector_store
 from app.storage.artifacts import read_array, read_jsonl
 
 JSON_COLS = ("pipeline",)
@@ -184,10 +184,10 @@ def list_indexes(status: str | None = "ready") -> list[dict]:
     return db.query(sql, (status,) if status else (), json_cols=JSON_COLS)
 
 
-def index_is_visible(index_version: str, owner: str | None = None) -> bool:
+def index_is_visible(index_version: str, owner: str) -> bool:
     return db.get_conn().execute(
-        "SELECT 1 FROM index_versions i LEFT JOIN rag_work w ON w.work_id=i.work_id "
-        "WHERE i.index_version=? AND (i.work_id IS NULL OR w.owner=?)", (index_version, owner),
+        f"SELECT 1 FROM index_versions i WHERE i.index_version=? AND {access.work_visible('i.work_id')}",
+        (index_version, owner),
     ).fetchone() is not None
 
 
