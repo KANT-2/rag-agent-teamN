@@ -129,7 +129,7 @@ Web의 **공식 제출**에서 단계별 RAG 작업을 고릅니다. 공식 모�
 **제출 확정**은 선택한 설정, 색인 버전과 배포 커밋을 고정합니다. Portal에 표시된 Base URL과 40자리 SHA를 입력하고 Preflight를 실행합니다. Portal 평가가 끝나면 Web에서 **평가 종료**를 선택할 수 있습니다.
 
 - 통합 서버는 Web과 함께 `GET /health`와 `POST /agent/invoke`를 제공합니다. `RAG_SUBMISSION_BASE_URL`은 Portal에서 접근할 통합 서버의 Base URL로 지정합니다. 컨테이너에서는 배포 코드의 SHA를 `GIT_COMMIT_SHA`로 전달합니다. Portal에서 Bearer를 선택한 경우 서버에 `RAG_RUNNER_BEARER_TOKEN`을 설정합니다.
-- 채점용 키는 실행 중인 서버 환경의 `RAG_GRADING_OPENAI_API_KEY`에 적용됩니다. 재시작 뒤에도 유지하려면 서버 환경에서 설정합니다.
+- Web에서 저장한 채점용 키는 SQLite 옆의 서버 전용 파일에 암호화해 보관합니다. 같은 영구 저장소로 재시작하면 키를 다시 사용할 수 있습니다. 저장된 키가 없으면 서버 환경의 `RAG_GRADING_OPENAI_API_KEY`를 사용합니다.
 
 ## 파이프라인 설정: 고정 골격 + 연산자
 

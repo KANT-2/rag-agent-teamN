@@ -1,10 +1,14 @@
+import os
+import subprocess
+import sys
+
 from fastapi import Request
 from fastapi.testclient import TestClient
 
 KEY_PATH = "/api/submissions/grading-key"
 
 
-def test_grading_key_updates_only_the_runner_environment_and_is_locked(lab_env, set_env, monkeypatch):
+def test_grading_key_survives_restart_and_is_locked(lab_env, set_env, monkeypatch):
     from app.api.main import create_app
     from app.config import get_settings
     from app.submission import grading_key, selection
@@ -18,12 +22,31 @@ def test_grading_key_updates_only_the_runner_environment_and_is_locked(lab_env, 
     assert client.put(KEY_PATH, content='{"key":"attempt"}').status_code == 415
     assert client.put(KEY_PATH, json={"key": "a" * 4097}).status_code == 413
 
+    set_env(RAG_GRADING_OPENAI_API_KEY="provisioned-test-key")
+    assert grading_key.grading_openai_key() == "provisioned-test-key"
     success = client.put(KEY_PATH, json={"key": "grading-test-key"})
     assert success.is_success and success.json() == {"configured": True}
     assert grading_key.grading_openai_key() == "grading-test-key"
     assert get_settings().openai_api_key == "lab-fake-key"
     assert "grading-test-key" not in client.get(KEY_PATH).text
-    assert b"grading-test-key" not in (lab_env / "artifacts" / "lab.sqlite3").read_bytes()
+    db_path = lab_env / "artifacts" / "lab.sqlite3"
+    stored_key = db_path.with_name(".lab.sqlite3.grading-openai-key")
+    assert b"grading-test-key" not in db_path.read_bytes()
+    assert b"grading-test-key" not in stored_key.read_bytes()
+    if os.name == "posix":
+        assert stored_key.stat().st_mode & 0o077 == 0
+
+    clean_env = os.environ.copy()
+    del clean_env["RAG_GRADING_OPENAI_API_KEY"]
+    subprocess.run([sys.executable, "-c", """
+from fastapi.testclient import TestClient
+from app.api.main import create_app
+from app.submission.grading_key import grading_openai_key
+
+client = TestClient(create_app(serve_web=False))
+assert client.get('/api/submissions/grading-key').json() == {'configured': True}
+assert grading_openai_key() == 'grading-test-key'
+"""], env=clean_env, check=True, timeout=20)
 
     monkeypatch.setattr(selection, "active_submission", lambda: {"submission_id": "sub-active"})
     response = client.put(KEY_PATH, json={"key": "replacement-test-key"})

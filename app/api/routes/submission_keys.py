@@ -34,7 +34,8 @@ async def _read_key(request: Request) -> str:
 
 @router.get("/grading-key")
 def get_grading_key_status() -> dict:
-    return {"configured": grading_key.grading_key_status()}
+    with http_errors():
+        return {"configured": grading_key.grading_key_status()}
 
 
 Key = Annotated[str, Depends(_read_key)]
