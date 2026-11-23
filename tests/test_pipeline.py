@@ -132,7 +132,8 @@ def _dataset(lab_env):
               "gold_pdf_pages": [2], "origin": "smoke"},
              {"question_id": "s2", "question": "TS-05 오류", "gold_source_file": "sample_manual.pdf",
               "gold_pdf_pages": [3], "origin": "smoke"}]
-    (lab_env / "data" / "eval" / "smoke.jsonl").write_text("\n".join(json.dumps(c, ensure_ascii=False) for c in cases))
+    (lab_env / "data" / "eval" / "smoke.jsonl").write_text("\n".join(json.dumps(c, ensure_ascii=False) for c in cases),
+                                                            encoding="utf-8")
 
 
 def test_experiment_runner_and_preservation(lab_env, test_cfg):
@@ -160,7 +161,7 @@ def test_experiment_runner_and_preservation(lab_env, test_cfg):
 def test_dataset_change_detected(lab_env, test_cfg):
     _dataset(lab_env)
     e = create_experiment("x", "a", test_cfg, "smoke")
-    with open(lab_env / "data" / "eval" / "smoke.jsonl", "a") as f:
+    with open(lab_env / "data" / "eval" / "smoke.jsonl", "a", encoding="utf-8") as f:
         f.write('\n{"question_id": "s3", "question": "q"}')
     with pytest.raises(RuntimeError, match="변경"):
         run_experiment(e)

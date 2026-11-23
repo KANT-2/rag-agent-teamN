@@ -256,7 +256,8 @@ def test_experiment_summary_reports_cache_hit_rates(lab_env, test_cfg):
 
     cases = [{"question_id": f"s{i}", "question": "MFC-B200DW 용지 걸림", "gold_source_file": "sample_manual.pdf",
               "gold_pdf_pages": [2], "origin": "smoke"} for i in (1, 2)]
-    (lab_env / "data" / "eval" / "smoke.jsonl").write_text("\n".join(json.dumps(c, ensure_ascii=False) for c in cases))
+    (lab_env / "data" / "eval" / "smoke.jsonl").write_text("\n".join(json.dumps(c, ensure_ascii=False) for c in cases),
+                                                            encoding="utf-8")
     summary = run_experiment(create_experiment("cache", "t", test_cfg, "smoke"))
     # 같은 질문 두 번: 두 번째 질문은 모든 단계가 캐시 적중
     assert summary["cache_enabled"] is True
