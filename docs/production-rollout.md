@@ -244,6 +244,35 @@ docker compose -p "$RAG_PREVIOUS_PROJECT" -f docker-compose.yml \
 
 배포 소스는 `artifacts/.releases/<40자리 SHA>`의 분리된 Git worktree에 고정합니다. 이 worktree에서 프런트엔드를 빌드하고 루트의 `.env`·Python 환경과 원본 PDF를 사용합니다. 새 스키마의 DB와 산출물은 `artifacts/prod-<날짜>-<SHA 앞 7자리>`에 함께 저장하고 API·Worker·MCP에 같은 절대 경로를 전달합니다. 기존 `artifacts/lab.sqlite3`와 기존 Qdrant 디렉터리는 그대로 보존합니다.
 
+### 기존 실요청과 사용자 인증 정보의 선별 이관
+
+현재 운영 저장소에 병합할 때는 `scripts.migrate_submission_history`를 사용합니다. 기본 실행은 계획만 출력합니다. 선택한 종료된 공식 제출의 성공 요청 수를 명시하고, 복제 DB에서 이관·검증한 뒤 API·Worker·MCP를 중지하고 운영에 적용합니다.
+
+```bash
+.venv/bin/python -m scripts.migrate_submission_history \
+  --source-backup artifacts/.deployments/20261123-a259f09/backup \
+  --target-db artifacts/prod-20261123-7a5df82/lab.sqlite3 \
+  --submission-id sub_20261123093616_45283afb --expected-runs 31 \
+  --report artifacts/.migrations/official-31/plan.json
+```
+
+`--apply --backup-dir <새 백업 경로>`를 추가하면 현재 DB와 암호화 키를 먼저 백업하고 하나의 DB 트랜잭션으로 병합합니다. 현재 존재하는 사용자 키는 우선하며, 과거 개인 OpenAI 키와 채점용 키는 기존 백업의 `.work-job-key`로 복호화한 뒤 현재 암호화 키로 다시 저장합니다. 개인 API 키의 해시·소유자·만료일과 Runner 인증 설정도 보존합니다. Google OAuth 계정은 이메일과 Google subject를 그대로 사용하며 `.env`의 로그인 설정을 유지합니다. 키 원문은 보고서나 로그에 기록하지 않습니다.
+
+카탈로그 예제 실험, 임시 질의, 개인 작업·단계 결과, 버전 작업, MCP 고정 결과와 캐시는 가져오지 않습니다. 종료된 제출의 설정 스냅샷은 요청 출처 기록으로 보존하며, 원래 개인 작업과 활성 평가 잠금은 복원하지 않습니다. 요청에 연결된 인덱스·문서·Trace·산출물만 가져오고 원본 백업은 변경하지 않습니다.
+
+운영 배포 때 만든 점검용 Mock 질의는 정확한 ID를 `--remove-smoke-run`에, 완료된 점검용 빌드 작업은 `--remove-build-job`에 각각 전달해 정리할 수 있습니다. 실제 요청이나 다른 사용자 작업을 가리키면 이관 전체를 롤백합니다. 현재 운영 데이터가 충돌하면 과거 이력으로 덮어쓰지 않고 중단하며, 같은 이관을 재실행해도 중복을 만들지 않습니다.
+
+API·Worker·MCP에 사용하는 동일한 `RAG_DB_PATH`·`RAG_ARTIFACT_DIR`·`RAG_DATA_DIR`를 지정해 검증합니다.
+
+```bash
+.venv/bin/python -m scripts.verify_submission_history \
+  --source-backup artifacts/.deployments/20261123-a259f09/backup \
+  --submission-id sub_20261123093616_45283afb --expected-runs 31 \
+  --restore-vectors --report artifacts/.migrations/official-31/verification.json
+```
+
+이 검사는 모든 요청·Trace의 현재 API 조회, 산출물 바이트 일치, 저장된 벡터의 형태와 청크 참조, 사용자 키 복호화를 확인합니다. 벡터는 저장된 배열에서 복원하며 외부 임베딩·LLM을 호출하지 않습니다. 복제본의 임시 웹 서버에는 `tests/e2e/migrated-history.cjs`를 실행해 31개 답변이 실제 화면에 표시되는지도 확인합니다.
+
 전환 전에 기존 앱 실행 정의, Worker 프로세스 식별자, 실행 SHA를 배포 기록에 저장합니다. 활성 제출과 대기·실행 중인 작업이 없는지 확인하고, 기존 쓰기 프로세스를 중지한 뒤 SQLite backup API와 자격 증명 파일 백업을 수행합니다. 새 릴리스는 먼저 별도 로컬 포트와 격리된 검증 DB에서 확인하고, 동일한 소스와 새 운영 DB로 관리형 앱과 Worker를 다시 시작합니다. 운영 앱의 로그인 검사를 우회하는 코드는 추가하지 않습니다.
 
 적용 후에는 Lab·MCP 상태, 실제 제공되는 번들과 릴리스 번들의 SHA-256 일치, 인증 없는 데이터 접근 거절, OAuth 리디렉션, API·Worker·MCP의 공통 DB와 코드 SHA를 확인합니다. 배포 기록과 검증 결과는 `artifacts/.deployments/`에 남깁니다. 복구가 필요하면 새 프로세스를 중지하고 기록한 기존 앱 정의와 이전 DB 경로로 다시 시작합니다.
