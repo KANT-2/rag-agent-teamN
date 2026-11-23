@@ -4,6 +4,7 @@ import pytest
 
 from app.config import OPENAI_API_BASE_URL
 from app.core.generation import providers
+from app.observability.provider_usage import collect_usage
 from app.observability.tracer import redact
 from app.operators.embed_ops import get_embedder
 
@@ -21,6 +22,11 @@ class FakePost:
 
 OK = {"choices": [{"message": {"content": "답 [C1]"}, "finish_reason": "stop"}],
       "usage": {"prompt_tokens": 120, "completion_tokens": 8}}
+LUNA_LENGTH = {
+    "model": "gpt-6-luna",
+    "choices": [{"message": {"content": None}, "finish_reason": "length"}],
+    "usage": {"prompt_tokens": 120, "completion_tokens": 800, "completion_tokens_details": {"reasoning_tokens": 800}},
+}
 
 
 @pytest.fixture()
@@ -48,6 +54,27 @@ def test_temperature_rejected_retry(provider, monkeypatch):
     r = provider.generate([{"role": "user", "content": "q"}], "m", 0.0, 10)
     assert "temperature" not in fake.calls[1]["json"]
     assert r.notes and "temperature" in r.notes[0]
+
+
+def test_luna_retries_reasoning_only_completion_and_counts_both_calls(provider, monkeypatch):
+    fake = FakePost([(200, LUNA_LENGTH), (200, {**OK, "model": "gpt-6-luna"})])
+    monkeypatch.setattr(providers.httpx, "post", fake)
+    with collect_usage("gpt-6-luna", "text-embedding-3-small") as usage:
+        result = provider.generate([{"role": "user", "content": "q"}], "gpt-6-luna", None, 800)
+    assert result.text == "답 [C1]" and result.notes
+    assert "reasoning_effort" not in fake.calls[0]["json"]
+    assert fake.calls[1]["json"]["reasoning_effort"] == "none"
+    assert all(call["json"]["max_completion_tokens"] == 800 for call in fake.calls)
+    assert usage.generation_calls == 2
+    assert (result.input_tokens, result.output_tokens) == (usage.input_tokens, usage.output_tokens) == (240, 808)
+
+
+def test_luna_does_not_report_empty_retry_as_an_answer(provider, monkeypatch):
+    fake = FakePost([(200, LUNA_LENGTH), (200, LUNA_LENGTH)])
+    monkeypatch.setattr(providers.httpx, "post", fake)
+    with pytest.raises(RuntimeError, match="출력 한도 800토큰"):
+        provider.generate([{"role": "user", "content": "q"}], "gpt-6-luna", None, 800)
+    assert len(fake.calls) == 2
 
 
 def test_api_error_raises(provider, monkeypatch):

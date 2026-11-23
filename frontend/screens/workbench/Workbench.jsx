@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "../../lib/api.js";
-import { useCompactLayout } from "../../lib/hooks.js";
+import { useAction, useAsync, useCompactLayout } from "../../lib/hooks.js";
 import { operators } from "../../lib/resources.js";
 import { navigate, parseHash, setRouteParams, useRoute } from "../../lib/router.js";
 import { STAGE_SETTING_LABELS, stageSettingSummary } from "../../lib/stage-settings.js";
@@ -10,7 +10,7 @@ import { SettingPicker, useSaveStageSetting } from "../../components/StageSettin
 import { LoadState } from "../../components/ui.jsx";
 import { McpConnections } from "./McpConnections.jsx";
 import { StageEditor } from "./StageEditor.jsx";
-import { PdfLink, WorkResultPanel, WORK_EVIDENCE_STAGES } from "./WorkResults.jsx";
+import { WorkResultPanel, WORK_EVIDENCE_STAGES } from "./WorkResults.jsx";
 import { fetchWorkResult, workHref, workJobActive, workJobText, workPath, WORK_PAGE_SIZE } from "./work-api.js";
 
 const POLL_INTERVAL = 1200;
@@ -242,14 +242,13 @@ function PdfNavigation({ pdf, move }) {
   );
 }
 
-function ResultPane({ work, stage, catalog, current, requestedOffset, loadingWork, jobStatus, compare, blocked }) {
+function ResultPane({ work, stage, next, current, requestedOffset, loadingWork, jobStatus, compare, blocked }) {
   const { detail, offset = 0, error = "", loading, retry } = current;
   const { result, baseline, matches_baseline: matches } = detail ?? {};
   const pdf = result?.pdf || baseline?.pdf;
   const total = Math.max(result?.total || 0, baseline?.total || 0);
   const loadingResult = (loadingWork || loading) && !jobStatus.submitting && !workJobActive(jobStatus.job);
   const loadingRows = loadingResult && total > WORK_PAGE_SIZE && requestedOffset !== offset;
-  const next = stage?.key !== "generation" && stage && catalog.workflow[catalog.workflow.indexOf(stage) + 1];
   const go = (page, start = 0) => {
     const href = workHref(work.work_id, stage.key, { page, offset: start });
     if (href === location.hash) {
@@ -269,12 +268,14 @@ function ResultPane({ work, stage, catalog, current, requestedOffset, loadingWor
         <h2 id="work-result-title">실행 결과</h2>
         <div className="actions">
           <a id="work-next" className="btn btn-primary btn-sm" href={next && workHref(workId, next.key)}
-            hidden={!result || !next}>다음 단계</a>
+            hidden={!result || !next}>다음</a>
           <button id="work-compare" className="btn btn-primary btn-sm" type="button" disabled={blocked}
-            hidden={!(result && !work.comparison)} onClick={compare}>이 결과로 비교 작업 만들기</button>
+            hidden={!(result && !work.comparison && !detail?.previous_answer)} onClick={compare}>이 결과로 비교 작업 만들기</button>
         </div>
       </div>
       <WorkJobStatus {...jobStatus} />
+      {detail?.empty_answer && detail.previous_answer &&
+        <p className="note">최근 실행에서 답변 본문을 받지 못했습니다. 아래에는 마지막으로 받은 답변을 표시합니다.</p>}
       {pdf?.page_count > 0 && <PdfNavigation pdf={pdf} move={go} />}
       {loadingResult && !loadingRows &&
         <Spinner id="work-result-loading">실행 결과를 불러오는 중입니다.</Spinner>}
@@ -283,7 +284,8 @@ function ResultPane({ work, stage, catalog, current, requestedOffset, loadingWor
       <div id="work-result" className={baseline ? "work-results-pair" : undefined} aria-busy={loading || undefined}>
         {detail && baseline && <WorkResultPanel stage={stage.key} result={baseline} label="A 기준" {...{ offset, source }} />}
         {detail && <WorkResultPanel stage={stage.key} result={result}
-          label={baseline ? "B 비교" : matches ? "A에서 가져온 결과" : ""} {...{ offset, source }} />}
+          label={detail.previous_answer ? "이전 답변" : baseline ? "B 비교" : matches ? "A에서 가져온 결과" : ""}
+          {...{ offset, source }} />}
       </div>
       {total > WORK_PAGE_SIZE && <div id="work-pagination" className="actions">
         <button id="work-prev-page" className="btn btn-sm" type="button" disabled={offset === 0}
@@ -297,8 +299,23 @@ function ResultPane({ work, stage, catalog, current, requestedOffset, loadingWor
   );
 }
 
-function StageForm({ work, stage, catalog, operatorCatalog, detail, settings, blocked, run, applyConfig,
-  question, onQuestionChange, error, setError }) {
+function LastAnswerResult({ work, stage, source }) {
+  const [open, setOpen] = useState(() => work.completed.includes(stage));
+  const state = useAsync((signal) => api(`${workPath(work.work_id, stage)}/last-answer`, { signal }),
+    [work.work_id, stage, work.revision], { enabled: open });
+  return <details className="details-block" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <summary>최근 답변 실행 결과</summary>
+    {open && <>
+      <LoadState loading={state.loading} error={state.error} retry={state.reload}>실행 결과를 불러오는 중입니다.</LoadState>
+      {state.data && (state.data.result
+        ? <WorkResultPanel stage={stage} result={state.data.result} offset={0} source={source} />
+        : <p className="empty">최근 답변에서 이 단계의 실행 결과가 없습니다.</p>)}
+    </>}
+  </details>;
+}
+
+function StageForm({ work, stage, catalog, operatorCatalog, detail, settings, blocked, run, goNext,
+  question, onQuestionChange, testQuestion, onTestQuestionChange, source, error, setError }) {
   const editor = useRef(null);
   const save = useSaveStageSetting();
   const [draft, setDraft] = useState(detail.config);
@@ -306,8 +323,20 @@ function StageForm({ work, stage, catalog, operatorCatalog, detail, settings, bl
   const [version, setVersion] = useState(0);
   const generation = stage.key === "generation";
   const query = stage.key === "query";
+  const validation = stage.key === "validation";
   const canRun = RUN_STAGES.has(stage.key);
   const ready = work.ready.includes(stage.key);
+  const hasIndex = work.completed.includes("embed");
+  const testReady = hasIndex && Boolean(testQuestion.trim());
+  const [test, testing] = useAction(async (config, input) => {
+    const result = await api(`${workPath(work.work_id, stage.key)}/preview`, {
+      method: "POST", body: { config, revision: detail.revision, question: input },
+      sendKey: input !== null && !["query", "bm25"].includes(stage.key),
+    });
+    return { result, config, input };
+  });
+  const tested = !testing.busy && !testing.error && testing.result?.config === draft
+    && (testing.result.input === null || testing.result.input === testQuestion.trim()) ? testing.result.result : null;
   const options = settings.filter((item) => item.stage === stage.key);
   const choices = [{ value: "", name: "이 작업의 설정" }, ...options.map((item) => ({
     value: item.setting_id, name: item.name, summary: stageSettingSummary(stage.key, item.config, operatorCatalog),
@@ -342,30 +371,44 @@ function StageForm({ work, stage, catalog, operatorCatalog, detail, settings, bl
   return (
     <form id="work-stage-form" className="form-stack" onSubmit={(event) => {
       event.preventDefault();
-      if (blocked || !ready || !canRun) return;
+      if (blocked || testing.busy || (canRun ? !ready : !testReady)) return;
       if (generation && !question.trim()) {
         setError("질문을 입력하세요.");
         event.currentTarget.elements.question.focus();
         return;
       }
       const config = readConfig();
-      if (config) run(config, detail.revision, generation ? question.trim() : undefined);
+      if (!config) return;
+      if (canRun) run(config, detail.revision, generation ? question.trim() : undefined);
+      else test(config, testQuestion.trim());
     }}>
-      {(query || generation) && <label className="field">질문
+      {generation && <label className="field">질문
         <textarea name="question" rows={3} maxLength={2000} value={question} disabled={blocked}
-          onChange={(event) => onQuestionChange(event.target.value)} required={generation} />
-        {query && <span className="field-note">입력한 질문은 답변 생성에서 사용합니다.</span>}
+          onChange={(event) => onQuestionChange(event.target.value)} required />
       </label>}
-      {generation && !ready && <p className="note">문서 임베딩·색인을 먼저 실행하세요.</p>}
+      {!canRun && !query && <label className="field">테스트 질문
+        <textarea name="test-question" rows={3} maxLength={2000} value={testQuestion} disabled={blocked || testing.busy}
+          onChange={(event) => onTestQuestionChange(event.target.value)} />
+      </label>}
+      {query && (testQuestion.trim() ? <p className="note">테스트 질문 · {testQuestion}</p>
+        : <p className="note"><a href={workHref(work.work_id, "query_embedding")}>질문 임베딩</a>에서 테스트 질문을 입력할 수 있습니다.</p>)}
+      {(generation || !canRun) && !hasIndex && <p className="note">실행하려면 문서 임베딩·색인을 먼저 완료하세요.</p>}
       <div className="actions">
         {canRun && <button id="work-run" className="btn btn-primary" type="submit" disabled={blocked || !ready}>
           {generation ? "답변 생성" : detail.result && !detail.matches_baseline ? "이 단계 다시 실행" : "이 단계 실행"}
         </button>}
-        <button className="btn" type="button" disabled={blocked} onClick={() => {
-          const config = readConfig();
-          if (config) applyConfig(config, detail.revision);
-        }}>이 작업에 설정 저장</button>
-        <button id="work-save" className="btn" type="button" disabled={blocked} onClick={() => {
+        {!canRun && <>
+          <button className="btn" type="submit" disabled={blocked || testing.busy || !testReady}>테스트 실행</button>
+          {validation && <button className="btn" type="button" disabled={blocked || testing.busy} onClick={() => {
+            const config = readConfig();
+            if (config) test(config, null);
+          }}>인용 검증 실행</button>}
+          <button id="work-next" className="btn btn-primary" type="button" disabled={blocked || testing.busy} onClick={() => {
+            const config = readConfig();
+            if (config) goNext(config, detail.revision);
+          }}>다음</button>
+        </>}
+        <button id="work-save" className="btn" type="button" disabled={blocked || testing.busy} onClick={() => {
           const config = readConfig();
           if (config) save({ stage: stage.key, config });
         }}>프리셋으로 저장</button>
@@ -374,7 +417,13 @@ function StageForm({ work, stage, catalog, operatorCatalog, detail, settings, bl
         value={preferred} onChange={(id) => load(options.find((setting) => setting.setting_id === id))} />}</div>
       <div id="work-editor" ref={editor}><StageEditor key={version} stage={stage} workflow={catalog}
         catalog={operatorCatalog} value={draft} onChange={setDraft} onError={setError} /></div>
-      {!canRun && <RawData summary="입력값 미리보기" data={query ? { question, ...draft } : draft} />}
+      {!canRun && <RawData summary="입력값 미리보기" data={draft} />}
+      {testing.busy && <Spinner>테스트를 실행하는 중입니다.</Spinner>}
+      {testing.error && <Status error={testing.error.message} />}
+      {tested && <>
+        <WorkResultPanel stage={stage.key} result={tested} label="테스트 결과" offset={0} source={source} />
+        {tested.total > tested.rows.length && <p className="small faint">전체 {tested.total}개 중 처음 {tested.rows.length}개를 표시합니다.</p>}
+      </>}
       <Status id="work-stage-status" error={error} />
     </form>
   );
@@ -391,12 +440,18 @@ function WorkDetail({ workId, catalog, params }) {
   const [cancelling, setCancelling] = useState(false);
   const [comparing, setComparing] = useState(false);
   const [draftQuestion, setDraftQuestion] = useState(null);
+  const [testQuestion, setTestQuestion] = useState("");
   const [stageError, setStageError] = useState("");
   const [jobError, setJobError] = useState("");
   const stageKey = params.get("stage") || parseHash().params.get("stage");
-  const defaultStage = work && catalog?.workflow.find((item) => RUN_STAGES.has(item.key) && !work.completed.includes(item.key));
+  const workflow = catalog ? [
+    ...catalog.workflow.filter((item) => item.key !== "generation"),
+    ...catalog.workflow.filter((item) => item.key === "generation"),
+  ] : [];
+  const defaultStage = work && workflow.find((item) => RUN_STAGES.has(item.key) && !work.completed.includes(item.key));
   const stage = work && catalog && (catalog.workflow.find((item) => item.key === stageKey)
     || defaultStage || catalog.workflow.find((item) => item.key === "generation"));
+  const next = stage && workflow[workflow.indexOf(stage) + 1];
   const showResults = !stage || RUN_STAGES.has(stage.key);
   const pageValue = Number(params.get("page"));
   const offsetValue = Number(params.get("offset"));
@@ -412,6 +467,7 @@ function WorkDetail({ workId, catalog, params }) {
   const hasResult = detail?.result || detail?.baseline;
   const visual = hasResult && (["parse", "chunking", "embed"].includes(stage.key) || WORK_EVIDENCE_STAGES.has(stage.key));
   const missing = detail?.inputs?.filter((input) => input.summary === null).map((input) => STAGE_SETTING_LABELS[input.stage]) ?? [];
+  const source = work && { filename: work.source_file, image: (page) => `/api${workPath(workId)}/pages/${page}/image` };
 
   useEffect(() => {
     const update = ({ detail: saved }) => {
@@ -446,7 +502,7 @@ function WorkDetail({ workId, catalog, params }) {
     try {
       const next = await api(`${workPath(workId, stage.key)}/start`, {
         method: "POST", body: { config, revision, question }, keepalive: true,
-        sendKey: !["parse", "chunking", "query", "bm25", "validation"].includes(stage.key),
+        sendKey: stage.key === "embed" || stage.key === "generation",
       });
       if (question !== undefined) setDraftQuestion(question);
       setWork((prior) => ({ ...prior, job: next }));
@@ -461,7 +517,7 @@ function WorkDetail({ workId, catalog, params }) {
     }
   }
 
-  async function applyConfig(config, revision) {
+  async function goNext(config, revision) {
     setApplying(true);
     setStageError("");
     try {
@@ -469,7 +525,11 @@ function WorkDetail({ workId, catalog, params }) {
         method: "PUT", body: { config, revision },
       });
       setWork(saved);
-      toast("이 작업의 설정을 저장했습니다.");
+      toast("설정 완료");
+      const route = parseHash();
+      if (next && route.view === "rag-work" && route.params.get("work") === workId && route.params.get("stage") === stage.key) {
+        navigate("rag-work", { work: workId, stage: next.key });
+      }
     } catch (failure) {
       if (failure.status === 409) {
         const latest = await api(workPath(workId)).catch(() => null);
@@ -524,20 +584,13 @@ function WorkDetail({ workId, catalog, params }) {
       </header>
       <Status id="work-status" error={error} />
       <article id="work-detail" className="form-stack" hidden={Boolean(error)}>
-        {work && <div className="work-question">
-          <p id="work-document" className="small faint">
-            <PdfLink file={work.source_file} page={1} text={work.source_file} />
-            {work.comparison && ` · A 기준: ${work.comparison.name}`}
-          </p>
-          {work.question && <p id="work-current-question">{work.question}</p>}
-        </div>}
         <nav aria-label="작업 단계">
           <ol id="work-steps" className="work-steps">
-            {catalog?.workflow.map((item) => (
+            {workflow.map((item) => (
               <li key={item.key}>
                 <a href={workHref(workId, item.key)} aria-current={item.key === stage?.key ? "step" : undefined}>
                   <span>{item.label}</span>
-                  <small>{!RUN_STAGES.has(item.key) ? "설정" :
+                  <small>{!RUN_STAGES.has(item.key) ? work?.configured?.includes(item.key) ? "설정 완료" : "설정 전" :
                     work?.completed.includes(item.key) ? "완료" : work?.ready.includes(item.key) ? "실행 가능" : "대기"}</small>
                 </a>
               </li>
@@ -553,8 +606,10 @@ function WorkDetail({ workId, catalog, params }) {
               단계 설정을 불러오는 중입니다.
             </LoadState>}
             {detail && operatorCatalog && <StageForm key={`${stage.key}:${detail.revision}`} {...{ work, stage, catalog, operatorCatalog, detail, settings,
-              blocked: blocked || detail.revision !== work.revision, run, applyConfig, question: draftQuestion ?? work.question,
-              onQuestionChange: setDraftQuestion, error: stageError, setError: setStageError }} />}
+              blocked: blocked || detail.revision !== work.revision, run, goNext, question: draftQuestion ?? work.question,
+              onQuestionChange: setDraftQuestion, testQuestion, onTestQuestionChange: setTestQuestion, source,
+              error: stageError, setError: setStageError }} />}
+            {!showResults && <LastAnswerResult key={stage.key} work={work} stage={stage.key} source={source} />}
             <div id="work-inputs">
               {detail?.inputs?.length > 0 && <div className="actions work-input-links">
                 <span className="small">받는 결과</span>
@@ -564,7 +619,7 @@ function WorkDetail({ workId, catalog, params }) {
               {missing.length > 0 && stage?.key !== "generation" && <p className="note">{missing.join(", ")} 단계부터 실행하세요.</p>}
             </div>
           </section>
-          {showResults && <ResultPane {...{ work, stage, catalog, current, compare, blocked }} requestedOffset={offset} loadingWork={!work || !catalog}
+          {showResults && <ResultPane {...{ work, stage, next, current, compare, blocked }} requestedOffset={offset} loadingWork={!work || !catalog}
             jobStatus={{ job: currentJob, submitting, cancelling, cancel, error: currentJob ? jobError : "" }} />}
         </div>
       </article>

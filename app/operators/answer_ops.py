@@ -93,7 +93,8 @@ def custom(question: str, records: list, p: CustomPromptParams, ctx) -> tuple[li
 class GenParams(BaseModel):
     model: str = Field("", title="LLM 모델", description="비우면 서버의 OPENAI_MODEL")
     temperature: float | None = Field(0.0, ge=0, le=2, title="temperature", description="비우면 요청에 넣지 않습니다(모델 기본값).")
-    max_output_tokens: int = Field(800, ge=1, le=32000, title="최대 출력 토큰")
+    max_output_tokens: int = Field(800, ge=1, le=32000, title="최대 출력 토큰",
+                                   description="모델의 추론 토큰과 답변 토큰을 합한 요청 한도입니다.")
 
     @field_validator("model", mode="before")
     @classmethod

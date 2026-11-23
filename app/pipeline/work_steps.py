@@ -120,8 +120,9 @@ class StepExecution:
     def query_embedding(self) -> tuple[dict, dict]:
         ctx = self.context()
         index = ctx.idx.primary_index()
+        step, text = ctx.query_embedding_input(index)
         vector = ctx.query_vector(index)
-        return ({"model": ctx.idx.indexes[index].embedder.op, "dimension": int(vector.size),
+        return ({"model": step.params.get("model") or step.op, "input_text": text, "dimension": int(vector.size),
                  "norm": round(float(np.linalg.norm(vector)), 4), "first_values": vector[:12].tolist()},
                 {"index": index, "rows": vector.tolist()})
 
@@ -140,7 +141,7 @@ class StepExecution:
         ctx.top_k = step.params.get("top_k") or online.DEFAULT_TOP_K
         after = ["query_embedding" if needs_embedding else "query_processing"]
         hits = online.run_retriever(ctx, step, _trace_name("retrieve", step.op), after)
-        return {"hits": len(hits), "method": kind}, {"rows": hits}
+        return {"hits": len(hits), "method": kind, "query_tokens": ctx.note.get("query_tokens")}, {"rows": hits}
 
     def hits(self, stage: str) -> list[SearchResult]:
         return [SearchResult.model_validate(row) for row in self.read(stage)["rows"]]
@@ -203,10 +204,11 @@ class StepExecution:
             ctx, "generate", self.cfg.generation, (messages,), name="llm_generation",
             after=["prompt_construction"], input_view={"messages": messages}, key_input=None,
             output_view=lambda value, _: {"answer": value["text"], "input_tokens": value["input_tokens"],
-                                          "output_tokens": value["output_tokens"]},
+                                          "output_tokens": value["output_tokens"], "notes": value.get("notes", [])},
         )
         return ({"answer": result["text"], "model": self.cfg.generation.params.get("model") or self.cfg.generation.op,
-                 "input_tokens": result["input_tokens"], "output_tokens": result["output_tokens"]},
+                 "input_tokens": result["input_tokens"], "output_tokens": result["output_tokens"],
+                 "notes": result.get("notes", [])},
                 {"answer": result["text"]})
 
     def validation(self) -> tuple[dict, dict]:

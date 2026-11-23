@@ -234,8 +234,10 @@ export function WorkResultPanel({ stage, result, label, offset, source }) {
       {label && <h3>{label}</h3>}
       {summary ? <div className="form-stack">
         <p className="small faint">{stageSettingSummary(stage, result.config, catalog)}</p>
-        {result.question && <div className="kv-row"><span>질문</span><span>{result.question}</span></div>}
+        {result.question && !result.query && <div className="kv-row"><span>질문</span><span>{result.question}</span></div>}
         {summary.answer && <p className="comparison-answer">{summary.answer}</p>}
+        {stage === "generation" && !summary.answer?.trim() &&
+          <p className="note">이 실행의 답변 본문이 비어 있습니다. 최대 출력 토큰을 조정한 뒤 다시 실행할 수 있습니다.</p>}
         {result.query && <div className="kv-box">
           <div className="kv-row"><span>원래 질문</span><span>{result.query.raw_question}</span></div>
           <div className="kv-row"><span>처리한 질문</span><span>{result.query.normalized}</span></div>
@@ -257,6 +259,13 @@ export function WorkResultPanel({ stage, result, label, offset, source }) {
           summary.validation_enabled === false || summary.skipped ? "사용 안 함" : null,
         ].filter(Boolean).join(" · ")}</p>
         {summary.notes?.length > 0 && <p className="note">{summary.notes.join(" · ")}</p>}
+        {summary.input_text && <div className="form-stack">
+          <strong>임베딩 입력 텍스트</strong>
+          <pre className="code-box">{summary.input_text}</pre>
+        </div>}
+        {summary.query_tokens?.length > 0 && <div className="kv-row">
+          <span>BM25 검색어</span><span>{summary.query_tokens.join(" · ")}</span>
+        </div>}
         <div className="actions">
           {summary.artifact && result.rows.length > 0 && <ArtifactLink path={summary.artifact} row={result.pdf?.artifact_row ?? offset + 1}
             label={summary.pages ? "PDF 추출물 보기" : "벡터 행 보기"} />}

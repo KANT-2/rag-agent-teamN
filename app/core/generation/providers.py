@@ -55,6 +55,22 @@ class OpenAIProvider:
         return post_with_retry(self.url, json=body, headers={"Authorization": f"Bearer {self.api_key}"},
                                timeout=self.timeout)
 
+    def _completion(self, body: dict[str, Any], notes: list[str]) -> dict:
+        r = self._post(body)
+        if r.status_code == 400 and "temperature" in body and "temperature" in r.text:
+            # 일부 모델(추론 모델 등)은 temperature 변경을 지원하지 않는다 → 제거 후 재시도하고 기록
+            body.pop("temperature")
+            notes.append("model rejected temperature; retried without it")
+            r = self._post(body)
+        if r.status_code in (401, 403):
+            raise RuntimeError(f"OpenAI API error {r.status_code}: 인증 또는 접근 권한을 확인하세요.")
+        if r.status_code >= 400:
+            detail = r.text.replace(self.api_key, "***")[:500]
+            raise RuntimeError(f"OpenAI API error {r.status_code}: {detail}")
+        data = r.json()
+        record_generation(body["model"], data.get("model"), data.get("usage") or {})
+        return data
+
     def generate(self, messages, model, temperature, max_output_tokens) -> LLMResponse:
         if not model:
             raise ValueError("LLM 모델명이 비어 있습니다. 설정의 generation.model 또는 OPENAI_MODEL 을 지정하세요.")
@@ -63,26 +79,29 @@ class OpenAIProvider:
             body["temperature"] = temperature
         notes: list[str] = []
         t0 = time.perf_counter()
-        r = self._post(body)
-        if r.status_code == 400 and "temperature" in body and "temperature" in r.text:
-            # 일부 모델(추론 모델 등)은 temperature 변경을 지원하지 않는다 → 제거 후 재시도하고 기록
-            body.pop("temperature")
-            notes.append("model rejected temperature; retried without it")
-            r = self._post(body)
-        latency = (time.perf_counter() - t0) * 1000
-        if r.status_code in (401, 403):
-            raise RuntimeError(f"OpenAI API error {r.status_code}: 인증 또는 접근 권한을 확인하세요.")
-        if r.status_code >= 400:
-            detail = r.text.replace(self.api_key, "***")[:500]
-            raise RuntimeError(f"OpenAI API error {r.status_code}: {detail}")
-        data = r.json()
+        data = self._completion(body, notes)
         choice = data["choices"][0]
+        text = choice["message"].get("content") or ""
         usage = data.get("usage") or {}
-        record_generation(model, data.get("model"), usage)
+        input_tokens, output_tokens = usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0)
+        if model == "gpt-6-luna" and choice.get("finish_reason") == "length" and not text.strip():
+            body["reasoning_effort"] = "none"
+            notes.append("첫 요청에서 출력 한도를 소진해 같은 한도로 추론 없이 한 번 더 실행했습니다.")
+            data = self._completion(body, notes)
+            choice = data["choices"][0]
+            text = choice["message"].get("content") or ""
+            usage = data.get("usage") or {}
+            input_tokens += usage.get("prompt_tokens", 0)
+            output_tokens += usage.get("completion_tokens", 0)
+        if not text.strip():
+            if choice.get("finish_reason") == "length":
+                raise RuntimeError(f"출력 한도 {max_output_tokens:,}토큰 안에서 답변을 생성하지 못했습니다. "
+                                   "최대 출력 토큰을 높여 다시 실행하세요.")
+            raise RuntimeError("모델이 답변 본문을 반환하지 않았습니다. 다시 실행해 주세요.")
         if choice.get("finish_reason") == "length":
             notes.append("finish_reason=length (max_output_tokens 부족)")
-        return LLMResponse(text=choice["message"].get("content") or "", input_tokens=usage.get("prompt_tokens", 0),
-                           output_tokens=usage.get("completion_tokens", 0), latency_ms=latency,
+        return LLMResponse(text=text, input_tokens=input_tokens, output_tokens=output_tokens,
+                           latency_ms=(time.perf_counter() - t0) * 1000,
                            request=body, raw=data, notes=notes)
 
 

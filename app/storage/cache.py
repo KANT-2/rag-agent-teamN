@@ -56,14 +56,15 @@ class Lookup:
 
 def cached(stage: str, mode: str, key_parts: tuple, compute: Callable[[], Any], *,
            cost_of: Callable[[Any], float | None] | None = None,
-           encode: Callable[[Any], Any] = lambda v: v, decode: Callable[[Any], Any] = lambda v: v) -> Lookup:
+           encode: Callable[[Any], Any] = lambda v: v, decode: Callable[[Any], Any] = lambda v: v,
+           accept: Callable[[Any], bool] | None = None) -> Lookup:
     """캐시 정책(mode)에 따라 저장된 값을 쓰거나 compute() 로 계산해 저장한다.
     encode/decode: 저장할 수 있는 모양(JSON·벡터)과 실제 값 사이의 변환."""
     if mode == "bypass":
         return Lookup(compute(), None, None)
     key = make_key(stage, *key_parts)
     if readable(mode):
-        entry = get(stage, key)
+        entry = get(stage, key, accept=accept)
         if entry is not None:
             return Lookup(decode(entry.value), True, key, entry.compute_ms, entry.cost_usd)
     t0 = time.perf_counter()
@@ -97,15 +98,18 @@ def _decode(kind: str, blob: bytes) -> Any:
     return json.loads(blob)
 
 
-def get(stage: str, key: str) -> CacheEntry | None:
+def get(stage: str, key: str, *, accept: Callable[[Any], bool] | None = None) -> CacheEntry | None:
     conn = db.get_conn()
     row = conn.execute("SELECT kind, value, compute_ms, cost_usd FROM cache_entries WHERE stage=? AND key=?",
                        (stage, key)).fetchone()
     if row is None:
         return None
+    value = _decode(row["kind"], row["value"])
+    if accept is not None and not accept(value):
+        return None
     conn.execute("UPDATE cache_entries SET hits=hits+1, last_hit_at=? WHERE stage=? AND key=?",
                  (utcnow().isoformat(), stage, key))
-    return CacheEntry(_decode(row["kind"], row["value"]), row["compute_ms"], row["cost_usd"])
+    return CacheEntry(value, row["compute_ms"], row["cost_usd"])
 
 
 def put(stage: str, key: str, value: Any, *, compute_ms: float | None = None, cost_usd: float | None = None) -> None:

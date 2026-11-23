@@ -223,6 +223,21 @@ def test_openai_generation_cache_distinguishes_execution_credentials(index, test
     assert calls == keys[:2]
 
 
+def test_empty_generated_answer_is_not_reused_from_cache(index, test_cfg):
+    from app.pipeline.online import run_query
+    from app.storage import cache
+
+    first = run_query("토너 교체", test_cfg, index)
+    key = first["cache"]["llm_generation"]["key"]
+    previous = cache.get("llm_generation", key).value
+    cache.put("llm_generation", key, {**previous, "v": {**previous["v"], "text": ""}})
+
+    recovered = run_query("토너 교체", test_cfg, index)
+    assert recovered["generation"]["answer"] == first["generation"]["answer"]
+    assert recovered["generation"]["cached"] is False
+    assert run_query("토너 교체", test_cfg, index)["generation"]["cached"] is True
+
+
 def test_chunking_change_reuses_parse_cache_and_matching_texts(lab_env, test_cfg):
     from app.pipeline import offline
 

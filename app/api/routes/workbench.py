@@ -3,10 +3,12 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Request, Response
+import httpx
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 
 from app.api.deps import OpenAIKey, Owner, http_errors
 from app.api.responses import pdf_image_response
+from app.cancellation import DeadlineExceeded
 from app.core.parsing.pdf_assets import page_png
 from app.experiments import workbench
 
@@ -67,6 +69,27 @@ def stage_config(work_id: str, stage: str, owner: Owner) -> dict:
 def apply_stage_config(work_id: str, stage: str, req: workbench.StageConfigRequest, owner: Owner) -> dict:
     with http_errors():
         return workbench.apply_stage_config(work_id, owner, stage, req)
+
+
+@router.post("/{work_id}/steps/{stage}/preview")
+def preview_stage(work_id: str, stage: str, req: workbench.StagePreviewRequest, owner: Owner, key: OpenAIKey) -> dict:
+    with http_errors():
+        try:
+            return workbench.preview_stage(work_id, owner, stage, req, key)
+        except (DeadlineExceeded, httpx.TimeoutException):
+            raise HTTPException(504, "테스트 시간이 초과되었습니다. 다시 실행해 주세요.") from None
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code in (401, 403):
+                raise HTTPException(422, "접속 설정의 작업용 OpenAI API 키와 모델 권한을 확인하세요.") from None
+            raise HTTPException(502, "모델 요청에 실패했습니다. 다시 실행해 주세요.") from None
+        except httpx.RequestError:
+            raise HTTPException(502, "모델 서버에 연결하지 못했습니다. 다시 실행해 주세요.") from None
+
+
+@router.get("/{work_id}/steps/{stage}/last-answer")
+def last_answer_stage(work_id: str, stage: str, owner: Owner) -> dict:
+    with http_errors():
+        return workbench.last_answer_stage(work_id, owner, stage)
 
 
 @router.post("/{work_id}/steps/{stage}/start", status_code=202)

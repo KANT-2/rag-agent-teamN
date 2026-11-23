@@ -1,10 +1,59 @@
 from fastapi.testclient import TestClient
 
 
+def test_stage_previews_use_the_test_question_without_mutating_work(lab_env):
+    from app.api.main import app
+    from app.storage import db
+
+    client = TestClient(app)
+    root = "/api/rag-work"
+    settings = {row["key"]: row["config"] for row in client.get(f"{root}/catalog").json()["workflow"]}
+    work = client.post(root, json={"source_file": "sample_manual.pdf"}).json()
+    path = f"{root}/{work['work_id']}"
+
+    def preview(stage, config, question="무선 LAN 설정"):
+        return client.post(f"{path}/steps/{stage}/preview", json={
+            "revision": work["revision"], "question": question, "config": config,
+        })
+
+    assert preview("bm25", settings["bm25"]).status_code == 409
+    for stage in ("parse", "chunking", "embed"):
+        response = client.post(f"{path}/steps/{stage}", json={"revision": work["revision"], "config": settings[stage]})
+        assert response.is_success, response.text
+        work = response.json()["work"]
+
+    conn = db.get_conn()
+    trace_count = conn.execute("SELECT COUNT(*) FROM work_traces").fetchone()[0]
+    embed = preview("query_embedding", {**settings["query_embedding"], "prefix": "질의: "}, "  무선 LAN 설정 ")
+    assert embed.is_success, embed.text
+    assert embed.json()["summary"]["input_text"] == "질의: 무선 LAN 설정"
+    assert embed.json()["summary"]["dimension"] == 256
+    assert embed.json()["query"]["raw_question"] == "무선 LAN 설정"
+
+    bm25 = preview("bm25", {"step": {"op": "bm25", "params": {"top_k": 1, "tokenizer": "whitespace"}}})
+    assert bm25.is_success, bm25.text
+    assert bm25.json()["summary"]["query_tokens"]
+    assert len(bm25.json()["rows"]) == 1 and bm25.json()["rows"][0]["pdf_pages"]
+
+    dense = preview("dense", {"step": {"op": "dense", "params": {"top_k": 1}}})
+    assert dense.is_success, dense.text
+    assert len(dense.json()["rows"]) == 1 and dense.json()["rows"][0]["retrieval_method"] == "dense"
+    assert preview("validation", settings["validation"]).is_success
+    assert client.get(path).json() == work
+    assert conn.execute("SELECT COUNT(*) FROM work_traces").fetchone()[0] == trace_count
+
+    config = client.get(f"{path}/steps/query/config").json()
+    assert config["config"] == settings["query"]
+    completed = client.put(f"{path}/steps/query/config", json=config)
+    assert completed.is_success and completed.json()["configured"] == ["query"]
+    assert completed.json()["completed"] == work["completed"]
+
+
 def test_generation_accepts_a_question_and_preserves_search_history(lab_env, monkeypatch):
     from app.api.main import app
     from app.experiments import search_catalog, workbench
     from app.pipeline.work_steps import StepExecution
+    from app.storage import db
 
     client = TestClient(app)
     root = "/api/rag-work"
@@ -71,6 +120,9 @@ def test_generation_accepts_a_question_and_preserves_search_history(lab_env, mon
     assert response.is_success
     work = response.json()["work"]
     assert all(saved()[stage] != current[stage] for stage in ("dense", "context", "prompt", "validation"))
+    previous_answer = client.get(f"{path}/steps/generation?preview=true").json()["result"]
+    previous_context = client.get(f"{path}/steps/context/last-answer").json()["result"]
+    assert previous_context["trace_id"] == previous_answer["trace_id"]
 
     def save_config(stage, config):
         response = client.put(f"{path}/steps/{stage}/config", json={"config": config, "revision": work["revision"]})
@@ -79,6 +131,17 @@ def test_generation_accepts_a_question_and_preserves_search_history(lab_env, mon
         return response.json()
 
     work = save_config("context", {"op": "budget", "params": {"top_k": 1}})
+    retained = client.get(f"{path}/steps/generation?preview=true").json()
+    assert retained["previous_answer"] and retained["result"]["trace_id"] == previous_answer["trace_id"]
+    assert client.get(f"{path}/steps/context/last-answer").json()["result"] == previous_context
+    with monkeypatch.context() as patch:
+        patch.setattr(StepExecution, "generation", fail_generation)
+        validation = client.post(f"{path}/steps/validation/preview", json={
+            "revision": work["revision"], "config": settings["validation"],
+        })
+    assert validation.is_success and validation.json()["question"] == new_question
+    assert "status" in validation.json()["summary"]
+    assert client.get(path).json() == work
     work = save_config("prompt", {
         "op": "custom", "params": {"system": "근거를 확인하세요.", "user_template": "{question}\n\n{context}"},
     })
@@ -105,6 +168,11 @@ def test_generation_accepts_a_question_and_preserves_search_history(lab_env, mon
     assert messages[0]["content"] == "근거를 확인하세요." and new_question in messages[1]["content"]
     assert trace_data("llm_generation", "input")["messages"] == messages
     assert "status" in trace_data("citation_validation", "output")
+    db.get_conn().execute("UPDATE rag_work_outputs SET summary=json_set(summary,'$.answer','') WHERE attempt_id=?",
+                          (result["attempt_id"],))
+    retained = client.get(f"{path}/steps/generation?preview=true").json()
+    assert retained["empty_answer"] and retained["previous_answer"]
+    assert retained["result"]["attempt_id"] == previous_answer["attempt_id"]
 
 
 def test_hands_on_work_uses_saved_outputs_and_freezes_comparison_baseline(lab_env):

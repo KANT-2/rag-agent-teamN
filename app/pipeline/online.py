@@ -87,7 +87,7 @@ class QueryContext:
         return self.cfg.mode
 
     # --- 질문 임베딩 ------------------------------------------------------
-    def _query_embedding(self, index: str) -> tuple[Step, str]:
+    def query_embedding_input(self, index: str) -> tuple[Step, str]:
         """(질문 임베딩에 쓸 임베딩 설정, 넣을 텍스트). 인덱스의 임베딩 연산자 + 질문 임베딩 설정."""
         step = self.idx.indexes[index].embedder
         if step is None:
@@ -102,7 +102,7 @@ class QueryContext:
 
     def query_embedding_key(self, index: str) -> str:
         """같은 질문 벡터인지 가리는 키 (임베딩 설정·질문 텍스트·OpenAI 범위)."""
-        step, text = self._query_embedding(index)
+        step, text = self.query_embedding_input(index)
         ek = embed_key(step.op, step.params)
         if step.op == "openai":
             ek = {**ek, "provider_scope": get_settings().openai_cache_scope(self.openai_api_key)}
@@ -119,7 +119,7 @@ class QueryContext:
             self.stage.after = [*(self.stage.after or []), "query_embedding"]
         if key in self._query_vectors:
             return self._query_vectors[key]
-        step, text = self._query_embedding(index)
+        step, text = self.query_embedding_input(index)
         with self.tracer.stage("query_embedding", input={"text": text, "index": index},
                                config=step, after=["query_processing"], operator=f"embed.{step.op}") as st:
             def compute() -> np.ndarray:
@@ -171,6 +171,11 @@ class QueryContext:
         return (" > ".join(hit.section_path) + "\n" + hit.text) if hit.section_path else hit.text
 
 
+def _has_answer(entry: dict) -> bool:
+    text = entry["v"].get("text")
+    return isinstance(text, str) and bool(text.strip())
+
+
 def call_op(ctx: QueryContext, slot: str, step: Step, args: tuple, *, name: str, after: list[str] | None,
             input_view: Any, key_input: Any, encode: Callable[[Any], Any] = lambda v: v,
             decode: Callable[[Any], Any] = lambda v: v,
@@ -191,7 +196,8 @@ def call_op(ctx: QueryContext, slot: str, step: Step, args: tuple, *, name: str,
         if op.cache:
             parts = op.cache_key(*args, p, ctx) if op.cache_key else (slot, step.op, step.params, key_input)
             found = cache.cached(op.cache, ctx.cfg.cache.mode_for(op.cache), parts, compute,
-                                 cost_of=lambda v: v["v"].get("cost_usd") if isinstance(v["v"], dict) else None)
+                                 cost_of=lambda v: v["v"].get("cost_usd") if isinstance(v["v"], dict) else None,
+                                 accept=_has_answer if slot == "generate" else None)
             st.mark_cache(found.hit, found.key, found.saved_ms, found.saved_cost)
             stored, hit = found.value, bool(found.hit)
         else:
