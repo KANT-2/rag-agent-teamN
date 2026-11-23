@@ -1,7 +1,6 @@
 """Pin saved output references and expose bounded, read-only views."""
 from __future__ import annotations
 
-import json
 import os
 import re
 from typing import Literal
@@ -9,8 +8,9 @@ from urllib.parse import quote
 
 from pydantic import BaseModel, Field
 
-from app.experiments import stages, workbench
+from app.experiments import workbench
 from app.observability.tracer import new_id
+from app.pipeline import stages
 from app.pipeline.index_store import vector_preview
 from app.schemas.models import utcnow
 from app.storage import db
@@ -57,8 +57,8 @@ def library(owner: str, offset: int = 0, limit: int | None = None) -> dict:
 
 
 def pin(work_id: str, owner: str, req: PinRequest) -> dict:
-    work = workbench._work(work_id, owner)
-    workbench._check_revision(work, req.revision)
+    work = workbench.get_record(work_id, owner)
+    workbench.check_revision(work, req.revision)
     comparison = work["comparison"] or {}
     outputs = comparison.get("outputs", {}) if req.side == "baseline" else work["state"]["outputs"]
     if not outputs:
@@ -107,7 +107,7 @@ def _stage(snapshot: dict, stage: str) -> dict:
     attempt = snapshot["outputs"].get(stage)
     if attempt is None:
         raise KeyError("고정된 단계 결과가 없습니다.")
-    record = workbench._output(attempt, payload=True)
+    record = workbench.read_output(attempt, payload=True)
     if record is None:
         raise KeyError("저장된 단계 결과를 찾을 수 없습니다.")
     return record
@@ -139,7 +139,7 @@ def _bounded(value, max_chars: int):
     return value
 
 
-def read_stage(snapshot_id: str, stage: str, offset: int, limit: int) -> dict:
+def read_stage(snapshot_id: str, stage: str, offset: int, limit: int, char_offset: int = 0) -> dict:
     snapshot = lookup(snapshot_id)
     record = _stage(snapshot, stage)
     payload = record["payload"]
@@ -158,10 +158,20 @@ def read_stage(snapshot_id: str, stage: str, offset: int, limit: int) -> dict:
         total, selected = len(rows), rows[offset:offset + limit]
         if stage == "context":
             detail["excluded_count"] = len(payload.get("excluded", []))
+    if stage == "prompt":
+        messages = []
+        for i, row in enumerate(selected):
+            start = char_offset if i == 0 else 0
+            content = row["content"]
+            end = start + 8000
+            messages.append({**row, "content": content[start:end], "message_offset": offset + i,
+                             "char_offset": start, "next_char_offset": end if end < len(content) else None})
+    else:
+        messages = [_bounded(row, 2500) for row in selected]
     result = {"stage": stage, "attempt_id": record["attempt_id"], "offset": offset, "total": total,
               "next_offset": offset + limit if offset + limit < total else None,
               "config": record["config"], "summary": record["summary"], **detail,
-              "rows": [_bounded(row, 8000 if stage == "prompt" else 2500) for row in selected]}
+              "rows": messages}
     return result
 
 
@@ -197,9 +207,9 @@ def search(snapshot_id: str, query: str) -> dict:
         if score:
             scores.append((score, i))
     results = []
-    for _, i in sorted(scores, key=lambda item: (-item[0], item[1]))[:10]:
+    for score, i in sorted(scores, key=lambda item: (-item[0], item[1]))[:10]:
         item = f"{stage}:{i}"
-        results.append({"id": item, "title": _title(snapshot, rows[i]), "url": _url(snapshot, item)})
+        results.append({"id": item, "title": _title(snapshot, rows[i]), "url": _url(snapshot, item), "score": score})
     return {"results": results}
 
 

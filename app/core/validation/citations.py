@@ -4,7 +4,8 @@
 1. 인용 존재: 답변의 [C#] 라벨이 실제 LLM 에 전달한 근거 목록에 있는가? (없는 라벨 = 환각 인용)
 2. 페이지 일치: 답변 본문에 "p.123" / "123페이지" 같은 페이지 표기가 있다면, 인용한 청크의 페이지 중 하나인가?
 3. 모델 적용성: 질문 대상 모델이 있다면, 인용한 청크의 적용 모델 목록에 포함되는가?
-4. 근거 부족 선언: [근거 부족] 마커 또는 "확인할 수 없" 표현.
+4. 근거 부족 선언: [근거 부족] 마커 또는 "확인할 수 없" 표현 (prompts.ABSTAIN_PHRASES).
+쪽 번호는 답변 전체에서 찾으므로 인용 하나가 아니라 보고서 전체의 pages_match 로 남는다.
 
 한계 (중요): 인용이 '존재'한다고 해서 답변 내용이 그 근거로 '뒷받침'된다는 뜻은 아니다.
 내용 수준의 Faithfulness 는 별도의 사람 평가 또는 LLM 평가로 판단해야 하며, 여기서는 하지 않는다.
@@ -13,7 +14,7 @@ from __future__ import annotations
 
 import re
 
-from app.core.generation.prompts import INSUFFICIENT_MARKER
+from app.core.generation.prompts import ABSTAIN_PHRASES
 from app.schemas.models import Citation, ContextRecord, ValidationReport
 
 LABEL_RE = re.compile(r"\[(C\d+)\]")
@@ -45,7 +46,8 @@ def validate(answer: str, labels: dict[str, str], context: list[ContextRecord],
                 cit.model_applicable = any(m in ctx.applicable_models for m in target_models)
         citations.append(cit)
 
-    # 페이지 표기 검사: 인쇄 페이지/PDF 페이지 중 어느 것과도 맞지 않으면 불일치
+    # 페이지 표기 검사: 인용한 근거의 인쇄 페이지·PDF 페이지 중 어느 것과도 맞지 않으면 불일치
+    pages_match = None
     if check_pages and mentioned_pages:
         valid_pages = set()
         for c in citations:
@@ -53,22 +55,21 @@ def validate(answer: str, labels: dict[str, str], context: list[ContextRecord],
             if ctx:
                 valid_pages |= set(ctx.pdf_pages) | {int(p) for p in ctx.printed_pages if p.isdigit()}
         bad = sorted(mentioned_pages - valid_pages)
-        for c in citations:
-            c.page_matches = not bad
+        pages_match = not bad
         if bad:
             notes.append(f"답변에 언급된 페이지 {bad} 가 인용 근거의 페이지와 일치하지 않음")
 
-    declared = INSUFFICIENT_MARKER in answer or "확인할 수 없" in answer
+    declared = any(phrase in answer for phrase in ABSTAIN_PHRASES)
     rep = ValidationReport(citations=citations, has_citations=bool(citations),
                            all_citations_exist=bool(citations) and all(c.exists_in_context for c in citations),
-                           declared_insufficient=declared, notes=notes)
+                           declared_insufficient=declared, pages_match=pages_match, notes=notes)
     flags = [c.model_applicable for c in citations if c.model_applicable is not None]
     rep.all_models_applicable = all(flags) if flags else None
 
     if citations and not rep.all_citations_exist:
         rep.status = "invalid_citation"
-    elif notes:
-        rep.status = "invalid_citation"
+    elif pages_match is False:
+        rep.status = "page_mismatch"
     elif rep.all_models_applicable is False:
         rep.status = "model_mismatch"
     elif declared:
@@ -87,3 +88,9 @@ def render_sources(report: ValidationReport) -> str:
         if c.exists_in_context:
             lines.append(f"- {c.source_file} · PDF {c.pdf_page}쪽 (인쇄 페이지 {c.printed_page}) · {c.chunk_id}")
     return "\n".join(lines)
+
+
+def answer_with_sources(answer: str, report: ValidationReport) -> str:
+    """사용자에게 보여 줄 최종 답변: LLM 답변 + 시스템이 붙인 출처 목록."""
+    sources = render_sources(report)
+    return answer + (f"\n\n**출처**\n{sources}" if sources else "")

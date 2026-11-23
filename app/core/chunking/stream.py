@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from app.core.parsing.models_detect import find_models, is_model_only_line
-from app.schemas.models import Document, DocumentPage
+from app.schemas.models import Document, DocumentPage, ModelScopeBasis
 
 FRONT_MATTER_TITLES = {"목차"}
 
@@ -27,7 +27,7 @@ class Segment:
     printed_page: str
     section_path: list[str]
     models: list[str]
-    basis: str  # explicit | document_default
+    basis: ModelScopeBasis
 
 
 @dataclass
@@ -76,7 +76,7 @@ def build_stream(document: Document, pages: list[DocumentPage], skip_front_matte
         lines = _join_wrapped_model_lines(page.text.split("\n"))
         seg_start = pos
         for ln in lines:
-            if is_model_only_line(ln) and not ln.lstrip().startswith(">>"):
+            if is_model_only_line(ln):
                 # 모델 블록 헤더 → 현재까지를 세그먼트로 닫고 새 범위 시작
                 if pos > seg_start:
                     segments.append(_seg(seg_start, pos, page, block_models, default_models))

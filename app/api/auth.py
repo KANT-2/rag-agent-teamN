@@ -1,4 +1,4 @@
-"""Optional Google OpenID Connect login for the browser and API."""
+"""선택 기능: 브라우저·API 의 Google OpenID Connect 로그인 (GOOGLE_OAUTH_ENABLED=1)."""
 from __future__ import annotations
 
 import os
@@ -13,14 +13,12 @@ from fastapi.responses import RedirectResponse
 from joserfc.errors import JoseError
 from starlette.middleware.sessions import SessionMiddleware
 
+from app.accounts import AccountPolicy
+
 CALLBACK_PATH = "/api/auth/google/callback"
 SESSION_USER = "google_user"
 DISCOVERY_URL = "https://accounts.google.com/.well-known/openid-configuration"
 REDIRECT_HEADERS = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
-
-
-def _env_list(name: str) -> frozenset[str]:
-    return frozenset(item.strip().casefold() for item in os.getenv(name, "").split(",") if item.strip())
 
 
 @dataclass(frozen=True)
@@ -41,8 +39,8 @@ class GoogleAuth:
         client_secret = os.getenv("GOOGLE_OAUTH_CLIENT_SECRET", "").strip()
         session_secret = os.getenv("GOOGLE_OAUTH_SESSION_SECRET", "").strip()
         redirect_uri = os.getenv("GOOGLE_OAUTH_REDIRECT_URI", "").strip()
-        allowed_emails = _env_list("GOOGLE_OAUTH_ALLOWED_EMAILS")
-        allowed_domains = _env_list("GOOGLE_OAUTH_HOSTED_DOMAINS")
+        policy = AccountPolicy.from_env()
+        allowed_emails, allowed_domains = policy.emails, policy.domains
         if not client_id or not client_secret or len(session_secret) < 32:
             raise RuntimeError("Google OAuth requires client credentials and a session secret of at least 32 characters.")
         if not (allowed_emails or allowed_domains):
@@ -56,11 +54,11 @@ class GoogleAuth:
                    allowed_emails, allowed_domains)
 
     def admits(self, claims) -> bool:
-        email = claims.get("email")
-        domain = claims.get("hd")
-        return bool(claims.get("email_verified") is True and isinstance(email, str)
-                    and (email.casefold() in self.allowed_emails
-                         or isinstance(domain, str) and domain.casefold() in self.allowed_domains))
+        """확인된 이메일이고 허용 목록(계정 또는 Workspace 도메인)에 있으면 참."""
+        email, domain = claims.get("email"), claims.get("hd")
+        policy = AccountPolicy(True, self.allowed_emails, self.allowed_domains)
+        return (claims.get("email_verified") is True and isinstance(email, str)
+                and policy.admits(email, domain if isinstance(domain, str) else None))
 
 
 def google_settings(request: Request | None) -> GoogleAuth | None:
@@ -75,8 +73,12 @@ def google_user(request: Request | None) -> dict | None:
     return user if settings and user and settings.admits(user) else None
 
 
+LOCAL_OWNER = "local"  # 로그인을 끈 로컬 실행에서의 주인 이름
+
+
 def current_owner(request: Request) -> str:
-    return (google_user(request) or {}).get("email", "local")
+    """요청한 사람: 로그인한 Google 계정 이메일, 로그인을 껐으면 LOCAL_OWNER."""
+    return (google_user(request) or {}).get("email", LOCAL_OWNER)
 
 
 def require_same_origin(request: Request, settings: GoogleAuth) -> None:

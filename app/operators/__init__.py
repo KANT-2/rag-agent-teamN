@@ -37,7 +37,8 @@ from __future__ import annotations
 import importlib
 import pkgutil
 from dataclasses import dataclass
-from typing import Any, Callable
+from threading import RLock
+from typing import Any, Callable, Literal
 
 from pydantic import BaseModel, ValidationError
 
@@ -57,6 +58,9 @@ SLOTS: dict[str, dict[str, str]] = {
 }
 
 
+ResultLevel = Literal["keep", "parent", "mixed"]
+
+
 class NoParams(BaseModel):
     pass
 
@@ -69,9 +73,15 @@ class Operator:
     params: type[BaseModel]
     fn: Callable[..., Any]
     description: str = ""
-    cache: str | None = None        # 캐시 정책 이름 (CacheConfig 필드). None 이면 캐시하지 않음
+    # 캐시 정책 이름 (CacheConfig 필드). None 이면 캐시하지 않음. 검색·후처리·생성 칸은 실행기가 호출 전체를
+    # 캐시하고, 인덱스 표현 칸(청크마다 결과가 따로)은 연산자가 ctx.cached(정책 이름, …) 로 직접 캐시한다.
+    cache: str | None = None
     trace_name: str | None = None   # Trace 단계 이름 (없으면 연산자 이름)
-    cache_key: Callable[..., Any] | None = None  # (입력, params) → 키 재료. 없으면 실행기가 만든다
+    cache_key: Callable[..., Any] | None = None  # (입력…, params, ctx) → 키 재료. 없으면 실행기가 만든다
+    # 설정 검사·화면이 연산자 이름 대신 보는 성질
+    needs_embedding: bool = False   # retrieve: 임베딩이 있는 인덱스에서만 쓸 수 있음
+    result_level: ResultLevel = "keep"  # post: 결과 계층을 그대로 둠 / 부모 계층으로 바꿈 / 여러 계층이 섞임
+    warmup: Callable[[Any, Any], None] | None = None  # (params, 인덱스) → 측정 전에 모델·통계를 미리 불러오기
 
     def parse(self, params: dict[str, Any] | None) -> BaseModel:
         return self.params.model_validate(params or {})
@@ -79,11 +89,14 @@ class Operator:
 
 _REGISTRY: dict[tuple[str, str], Operator] = {}
 _loaded = False
+_loading = False
+_registry_lock = RLock()
 
 
 def operator(slot: str, name: str, label: str, params: type[BaseModel] | None = None, description: str = "",
              cache: str | None = None, trace_name: str | None = None,
-             cache_key: Callable[..., Any] | None = None) -> Callable:
+             cache_key: Callable[..., Any] | None = None, *, needs_embedding: bool = False,
+             result_level: ResultLevel = "keep", warmup: Callable[[Any, Any], None] | None = None) -> Callable:
     if slot not in SLOTS:
         raise ValueError(f"알 수 없는 칸 {slot} (가능: {', '.join(SLOTS)})")
 
@@ -93,7 +106,7 @@ def operator(slot: str, name: str, label: str, params: type[BaseModel] | None = 
             raise ValueError(f"연산자 {slot}.{name} 가 이미 등록되어 있습니다")
         _REGISTRY[key] = Operator(slot, name, label, params or NoParams, fn,
                                   description or (fn.__doc__ or "").strip().split("\n")[0], cache, trace_name,
-                                  cache_key)
+                                  cache_key, needs_embedding, result_level, warmup)
         return fn
 
     return deco
@@ -101,13 +114,20 @@ def operator(slot: str, name: str, label: str, params: type[BaseModel] | None = 
 
 def _load_all() -> None:
     """이 패키지의 모든 모듈을 불러와 @operator 등록을 실행한다 (새 파일을 두기만 하면 등록된다)."""
-    global _loaded
+    global _loaded, _loading
     if _loaded:
         return
-    _loaded = True
-    for mod in pkgutil.iter_modules(__path__):
-        if not mod.name.startswith("_"):
-            importlib.import_module(f"{__name__}.{mod.name}")
+    with _registry_lock:
+        if _loaded or _loading:
+            return
+        _loading = True
+        try:
+            for mod in pkgutil.iter_modules(__path__):
+                if not mod.name.startswith("_"):
+                    importlib.import_module(f"{__name__}.{mod.name}")
+            _loaded = True
+        finally:
+            _loading = False
 
 
 def get(slot: str, name: str) -> Operator:
@@ -117,11 +137,6 @@ def get(slot: str, name: str) -> Operator:
     except KeyError:
         names = ", ".join(sorted(n for s, n in _REGISTRY if s == slot))
         raise KeyError(f"{SLOTS[slot]['label']}에 '{name}' 연산자가 없습니다 (가능: {names})") from None
-
-
-def names(slot: str) -> list[str]:
-    _load_all()
-    return sorted(n for s, n in _REGISTRY if s == slot)
 
 
 def normalize_params(slot: str, name: str, params: dict[str, Any] | None) -> dict[str, Any]:
@@ -149,5 +164,6 @@ def catalog() -> list[dict[str, Any]]:
     out = []
     for (slot, name), op in sorted(_REGISTRY.items()):
         out.append({"slot": slot, "name": name, "label": op.label, "description": op.description,
-                    "cache": op.cache, "schema": op.params.model_json_schema()})
+                    "cache": op.cache, "needs_embedding": op.needs_embedding, "result_level": op.result_level,
+                    "schema": op.params.model_json_schema()})
     return out

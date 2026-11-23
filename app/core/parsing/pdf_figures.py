@@ -30,9 +30,18 @@ class _FormBounds(PDFDevice):
 
 
 class PdfFigurePlacements:
+    """쪽마다 Form XObject(여러 조각으로 그린 삽화)가 놓인 영역. PDF 구조는 처음 물을 때 한 번 읽는다."""
+
     def __init__(self, source: BinaryIO):
-        self.pages = list(PDFPage.create_pages(PDFDocument(PDFParser(source))))
+        self.source = source
+        self._pages: list | None = None
         self.resources = PDFResourceManager()
+
+    @property
+    def pages(self) -> list:
+        if self._pages is None:
+            self._pages = list(PDFPage.create_pages(PDFDocument(PDFParser(self.source))))
+        return self._pages
 
     def bounds(self, page: pymupdf.Page, names: set[str]) -> Iterator[pymupdf.Rect]:
         source = self.pages[page.number]

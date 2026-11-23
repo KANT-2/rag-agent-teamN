@@ -1,0 +1,118 @@
+/** 내부 코드 → 화면 이름. 코드와 ID 는 화면에 그대로 쓰지 않고, 필요하면 툴팁(data-tip)으로만 보여 준다. */
+import { fmtTime, shortModel } from "./format.js";
+
+/** Trace 단계 이름 (연산자의 trace_name 포함) */
+export const STAGE_LABELS = {
+  rag_pipeline: "전체", query_processing: "질문 처리", query_embedding: "질문 임베딩",
+  dense_retrieval: "벡터 검색", bm25_retrieval: "BM25 검색", rrf_fusion: "결과 합치기", weighted_fusion: "점수 가중합",
+  reranking: "재정렬", context_assembly: "문맥 구성", prompt_construction: "프롬프트 작성", llm_generation: "답변 생성",
+  citation_validation: "인용 검증", workbench_step: "단계별 작업 실행", build_index: "인덱스 빌드",
+  pdf_parsing: "PDF 파싱", chunking: "청킹", embedding: "임베딩", vector_indexing: "벡터 색인", index_text: "색인 텍스트",
+  expand_parent: "부모로 확장", expand_section: "섹션으로 확장", expand_neighbors: "이웃으로 확장",
+  mmr: "다양성 재정렬", limit: "상위 N개", min_score: "점수 하한",
+};
+
+export const STATUS_LABELS = {
+  ok: "정상", error: "오류", running: "실행 중", done: "완료", failed: "실패", queued: "대기", created: "생성됨",
+  ready: "준비됨", building: "빌드 중", retired: "이전 형식", cancelled: "취소됨",
+  valid: "인용 정상", no_citation: "인용 없음", invalid_citation: "잘못된 인용", page_mismatch: "쪽 번호 불일치",
+  model_mismatch: "다른 모델 근거", insufficient_evidence: "근거 부족",
+};
+export const METHOD_LABELS = { dense: "벡터", bm25: "BM25", hybrid: "하이브리드", rrf: "하이브리드" };
+export const JOB_KIND_LABELS = { run_experiment: "실험 실행", build_index: "인덱스 빌드" };
+export const TRACE_TYPE_LABELS = { online: "질의", offline: "인덱스 빌드" };
+export const BASIS_LABELS = { explicit: "본문에 모델 명시", document_default: "문서 기본 모델", unknown: "근거 없음" };
+export const CACHE_STAGE_LABELS = {
+  pdf_parsing: "PDF 파싱", embedding: "청크 임베딩", index: "인덱스 재사용", query_embedding: "질문 임베딩",
+  retrieval: "검색 (검색기·융합)", reranking: "재정렬", llm_generation: "LLM 생성", summary: "LLM 요약 (인덱스)",
+};
+export const CACHE_MODE_LABELS = { read_write: "읽고 쓰기", read: "읽기만", write: "새로 계산해 덮어쓰기", bypass: "사용 안 함" };
+export const MODE_LABELS = { rag: "검색한 문맥으로 답변", llm_only: "검색 없이 답변", gold_context: "지정한 쪽으로 답변" };
+
+export const statusLabel = (code) => STATUS_LABELS[code] || code;
+export const methodLabel = (code) => METHOD_LABELS[code] || code;
+
+export function statusClass(status) {
+  if (["ok", "done", "valid", "ready", "success"].includes(status)) return "tag-ok";
+  if (["error", "failed", "invalid_citation", "page_mismatch", "invalid"].includes(status)) return "tag-err";
+  return "tag-warn";
+}
+
+/** 'coarse/dense_retrieval:toc' → 'coarse · 벡터 검색 (toc)', 'reranking#2' → '재정렬 2'.
+ *  opLabel(이름) 은 STAGE_LABELS 에 없는 새 연산자의 라벨을 연산자 목록에서 찾는다. */
+export function stageLabel(code, opLabel = null) {
+  if (!code) return "";
+  if (STAGE_LABELS[code]) return STAGE_LABELS[code];
+  const [prefix, rest] = code.includes("/") ? code.split(/\/(.*)/s) : [null, code];
+  const [baseRep, nth] = rest.split("#");
+  const [base, sub] = baseRep.split(":");
+  const label = `${STAGE_LABELS[base] || opLabel?.(base) || base}${sub ? ` (${sub})` : ""}${nth ? ` ${nth}` : ""}`;
+  return prefix ? `${prefix} · ${label}` : label;
+}
+
+/** 단계 이름 → 종류: 'fine/dense_retrieval:chunk' → 'dense_retrieval' */
+export const stageKind = (code) => (code || "").split("/").pop().split(/[:#]/)[0];
+
+/** 검색 단계 요약: 'coarse: 벡터 → fine: 벡터+BM25 (rrf)' */
+export function retrievalLabel(cfg) {
+  if (!Array.isArray(cfg?.retrieval)) return cfg?.retrieval?.method ? methodLabel(cfg.retrieval.method) : null;
+  const many = cfg.retrieval.length > 1;
+  return cfg.retrieval.map((st) => `${many ? `${st.name}: ` : ""}${st.retrievers.map((r) => methodLabel(r.op)).join("+")}`
+    + `${st.fuse ? ` (${st.fuse.op})` : ""}`).join(" → ");
+}
+
+export function postLabel(cfg) {
+  if (!Array.isArray(cfg?.post)) return null;
+  return cfg.post.length ? cfg.post.map((s) => stageLabel(s.op === "rerank" ? "reranking" : s.op)).join(" → ") : "없음";
+}
+
+/** 답변 생성 설정 {op, params} 또는 실행 결과 {provider, model} → 'Mock' / 모델 이름 */
+export function llmLabel(gen) {
+  if (!gen) return "-";
+  if ((gen.op || gen.provider) === "mock") return "Mock";
+  return gen.params?.model || gen.model || gen.op || gen.provider;
+}
+
+/** 인덱스 한 줄 이름: 'split_sections+… 600/100 · e5-small' (계층형이면 '계층 parent⊃child …').
+ *  같은 설정의 인덱스가 여럿이면 만든 시각을 붙여 구분한다. */
+export function indexLabel(index, all = []) {
+  if (!index) return "-";
+  const pipeline = index.pipeline;
+  const levels = pipeline?.chunking?.levels;
+  if (!levels?.length) return index.index_version;
+  const last = levels[levels.length - 1].steps.slice(-1)[0]?.params || {};
+  const embedder = pipeline.indexes?.find((ix) => ix.embedder)?.embedder;
+  const chunking = levels.length > 1 ? `계층 ${levels.map((l) => l.name).join("⊃")}` : levels[0].steps.map((s) => s.op).join("+");
+  const base = [`${chunking}${last.size ? ` ${last.size}${last.overlap ? `/${last.overlap}` : ""}` : ""}`,
+    embedder ? shortModel(embedder.params?.model || embedder.op) : "BM25 전용",
+    pipeline.indexes?.length > 1 ? `인덱스 ${pipeline.indexes.length}개` : null].filter(Boolean).join(" · ");
+  const twins = all.filter((other) => other !== index && JSON.stringify(other.pipeline) === JSON.stringify(pipeline));
+  return twins.length ? `${base} (${fmtTime(index.created_at)})` : base;
+}
+
+const PATH_WORDS = {
+  parse: "파싱", chunking: "청킹", indexes: "인덱스", query: "질문 처리", retrieval: "검색", post: "후처리",
+  context: "문맥", prompt: "프롬프트", generation: "답변 생성", validation: "검증", retrievers: "검색기", fuse: "융합",
+  represent: "색인 텍스트", embedder: "임베딩", top_k: "Top-K", scope: "범위", use_model_filter: "모델명 필터",
+  mode: "생성 모드", within: "자를 범위", level: "계층", skip_front_matter: "표지·목차 빼기", size: "크기", overlap: "겹침",
+  model: "모델", op: "연산자",
+};
+
+/** 설정 경로 'retrieval.fine.retrievers.0:dense.params.top_k' → '검색 · fine · 검색기 · dense · Top-K' */
+export function fieldPathLabel(path) {
+  return path.split(".").filter((seg) => !["levels", "steps", "params"].includes(seg))
+    .map((seg) => (seg.includes(":") ? seg.split(":")[1] : (PATH_WORDS[seg] || seg))).join(" · ");
+}
+
+function formatValue(value) {
+  if (typeof value === "boolean") return value ? "켬" : "끔";
+  if (value === null || value === undefined || value === "") return "없음";
+  if (Array.isArray(value)) return value.length ? value.join(" → ") : "없음";
+  return typeof value === "string" && value.includes("/") ? shortModel(value) : String(value);
+}
+
+/** 실험의 changed_fields {경로: [이전, 이후]} → ["검색 · search · 검색기: dense → bm25"] */
+export function changedFieldLines(changed) {
+  if (!changed || typeof changed !== "object") return [];
+  return Object.entries(changed).map(([field, [from, to]]) => `${fieldPathLabel(field)}: ${formatValue(from)} → ${formatValue(to)}`);
+}

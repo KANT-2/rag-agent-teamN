@@ -1,0 +1,44 @@
+"""대기 중인 단계 실행에 필요한 개인 API 키를 암호화해 DB 에 잠시 둔다.
+
+암호 키는 SQLite 파일 옆 .work-job-key 에 한 번 만들어 둔다 (같은 DB 를 쓰는 프로세스가 함께 쓴다).
+실행이 끝나거나 취소되면 작업 행의 credential 을 지운다.
+"""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+from cryptography.fernet import Fernet, InvalidToken
+
+from app.config import get_settings
+from app.storage import db
+
+
+def _cipher() -> Fernet:
+    path = get_settings().db_path.parent / ".work-job-key"
+    with db.operation_lock("credentials", "work-job-key", timeout=5) as acquired:
+        if not acquired:
+            raise RuntimeError("작업 인증 정보를 준비하지 못했습니다. 다시 시도하세요.")
+        if not path.exists():
+            with NamedTemporaryFile(dir=path.parent, prefix=".work-job-key-", delete=False) as stream:
+                temporary = Path(stream.name)
+                try:
+                    stream.write(Fernet.generate_key())
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                    temporary.replace(path)
+                finally:
+                    temporary.unlink(missing_ok=True)
+        return Fernet(path.read_bytes())
+
+
+def seal(key: str | None) -> str | None:
+    return _cipher().encrypt(key.encode()).decode() if key else None
+
+
+def unseal(token: str | None) -> str | None:
+    try:
+        return _cipher().decrypt(token.encode()).decode() if token else None
+    except InvalidToken as exc:
+        raise RuntimeError("작업의 개인 API 키를 읽을 수 없습니다. 키를 입력하고 다시 실행하세요.") from exc

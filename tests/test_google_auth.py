@@ -11,7 +11,8 @@ from joserfc import jwt
 from joserfc.jwk import RSAKey
 
 from app.api.auth import CALLBACK_PATH, GoogleAuth, configure_google
-from app.api.web import browser_access, public
+from app.api.deps import browser_access
+from app.api.routes import session
 
 ORIGIN = "https://lab.example.test"
 ISSUER = "https://accounts.google.com"
@@ -25,7 +26,7 @@ def oauth_client(monkeypatch):
                           ORIGIN, frozenset({ALLOWED}), frozenset())
     app = FastAPI()
     configure_google(app, settings)
-    app.include_router(public, prefix="/api")
+    app.include_router(session.router, prefix="/api")
 
     @app.api_route("/protected", methods=["GET", "POST"], dependencies=[Depends(browser_access)])
     def protected():

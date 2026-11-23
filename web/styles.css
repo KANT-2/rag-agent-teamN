@@ -291,6 +291,8 @@ textarea { min-height: 8rem; resize: vertical; font-family: var(--mono); font-si
 .work-row .btn { justify-self: start; }
 @media (max-width: 900px) {
   .work-columns { grid-template-columns: minmax(0, 1fr); }
+  .work-steps { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(8rem, 1fr); overflow-x: auto; }
+  #work-stage-title { scroll-margin-top: 24px; }
 }
 @media (max-width: 560px) {
   .work-results-pair { grid-template-columns: minmax(0, 1fr); }
@@ -530,7 +532,6 @@ button.wf-row:hover { background: var(--hover); }
 .error-box pre { margin: 0; font-size: 12px; white-space: pre-wrap; }
 
 /* ---------- 비교, 표 ---------- */
-.compare-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
 .compare-col { display: grid; gap: 10px; min-width: 0; align-content: start; }
 .slot { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 3px; color: #fff; font-size: 11px; font-weight: 700; background: var(--s1); margin-right: 6px; vertical-align: 1px; }
 .slot.b { background: var(--s2); }
@@ -614,7 +615,7 @@ button.wf-row:hover { background: var(--hover); }
   .sidebar-foot { grid-row: 1; grid-column: 2; margin: 0; display: flex; align-items: center; gap: 5px; padding: 0; }
   .key-state span:last-child { display: none; }
   .workspace-shell { padding: 18px 16px 48px; }
-  .split, .pg-layout, .pdf-lab-layout, .pdf-split-view, .io-grid, .compare-columns { grid-template-columns: minmax(0, 1fr); }
+  .split, .pg-layout, .pdf-split-view, .io-grid { grid-template-columns: minmax(0, 1fr); }
   .pg-layout { grid-template-areas: "query" "settings" "result"; grid-template-rows: auto; }
   .pg-settings-panel > summary { display: list-item; padding: 10px 14px; cursor: pointer; font-weight: 600; }
   .pg-settings-panel[open] > summary { border-bottom: 1px solid var(--rule); }
@@ -689,6 +690,7 @@ button.wf-row:hover { background: var(--hover); }
   position: sticky; bottom: 0; z-index: 1; background: var(--surface);
   display: flex; justify-content: flex-end; gap: 8px; padding: 12px 0; border-top: 1px solid var(--rule);
 }
+.modal > .modal-foot { padding-inline: 18px; }
 .modal-body > .modal-foot { margin-bottom: -18px; padding-bottom: 14px; }
 @media (max-width: 560px) {
   .modal .field-grid { grid-template-columns: minmax(0, 1fr); }
@@ -823,9 +825,6 @@ button.wf-row:hover { background: var(--hover); }
 .list-count { margin-top: 2px; }
 .more-btn { justify-self: center; }
 .file-list button.has-error::before { content: "× "; color: var(--crit-text); font-weight: 700; }
-.compact-form { gap: 8px; align-items: flex-end; }
-.compact-form > label { min-width: 0; }
-.compact-form select { width: auto; }
 
 /* 문항별 결과: 머리줄 고정, 높이 제한 */
 .results-scroll { max-height: 70vh; overflow: auto; border: 1px solid var(--rule); border-radius: 6px; }
@@ -839,9 +838,7 @@ button.wf-row:hover { background: var(--hover); }
 /* ---------- 안내·진행 ---------- */
 .note, .field-note { word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; }
 .field-note { font-size: 11.5px; color: var(--ink-2); margin-top: -4px; line-height: 1.45; }
-.cfg-field > .field-note, .pe-params > .field-note, .field-note.pe-desc {
-  min-width: 0; white-space: nowrap; overflow-x: auto; scrollbar-width: thin;
-}
+.cfg-field > .field-note, .pe-params > .field-note, .field-note.pe-desc { min-width: 0; }
 .field-note.warn { color: var(--warn-text); }
 .link-btn { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; color: var(--ink); font-weight: 600; }
 .link-btn:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
@@ -889,7 +886,7 @@ button.wf-row:hover { background: var(--hover); }
   overscroll-behavior: contain;
 }
 .comparison-setting-options.opens-above { top: auto; bottom: calc(100% + 4px); }
-#exp-comparison-panel > .modal-head, #exp-comparison-form > .modal-foot { z-index: 31; }
+#exp-comparison-panel > .modal-head, #exp-comparison-panel > .modal-foot { z-index: 31; }
 .comparison-setting-options .combo-opt { overflow-wrap: anywhere; }
 .comparison-setting-options .combo-opt.combo-active { outline: 1px solid var(--rule-strong); outline-offset: -1px; }
 @media (max-width: 900px) { .combo { flex-basis: 100%; } }

@@ -8,11 +8,18 @@ import time
 from urllib.parse import urlsplit
 
 from mcp.server.auth.provider import (
-    AccessToken, AuthorizationCode, AuthorizationParams, AuthorizeError, RefreshToken,
-    RegistrationError, TokenError, construct_redirect_uri,
+    AccessToken,
+    AuthorizationCode,
+    AuthorizationParams,
+    AuthorizeError,
+    RefreshToken,
+    RegistrationError,
+    TokenError,
+    construct_redirect_uri,
 )
 from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 
+from app.accounts import AccountPolicy
 from app.mcp import snapshots
 from app.storage import db
 
@@ -57,18 +64,27 @@ def _cleanup(conn) -> None:
     conn.execute("DELETE FROM rag_mcp_credentials WHERE expires_at BETWEEN 1 AND ?", (int(time.time()),))
 
 
-def issue_approval(work_id: str, owner: str, snapshot_id: str) -> dict:
+def _allowed_account(row: dict) -> bool:
+    email = row["payload"].get("owner")
+    if email is None and row["snapshot_id"] is not None:
+        pin = db.get_conn().execute("SELECT owner FROM rag_mcp_snapshots WHERE snapshot_id=?",
+                                    (row["snapshot_id"],)).fetchone()
+        email = pin["owner"] if pin else None
+    return AccountPolicy.from_env().admits(email, row["payload"].get("hosted_domain"))
+
+
+def issue_approval(work_id: str, owner: str, snapshot_id: str, hosted_domain: str | None = None) -> dict:
     with db.transaction() as conn:
         snapshots.lookup(snapshot_id, work_id, owner)
         _cleanup(conn)
-        code = _issue(conn, "approval", APPROVAL_SECONDS, snapshot_id)
+        code = _issue(conn, "approval", APPROVAL_SECONDS, snapshot_id, {"hosted_domain": hosted_domain})
     return {"code": code, "expires_in": APPROVAL_SECONDS}
 
 
-def issue_connection(owner: str) -> dict:
+def issue_connection(owner: str, hosted_domain: str | None = None) -> dict:
     with db.transaction() as conn:
         _cleanup(conn)
-        code = _issue(conn, "approval", APPROVAL_SECONDS, payload={"owner": owner})
+        code = _issue(conn, "approval", APPROVAL_SECONDS, payload={"owner": owner, "hosted_domain": hosted_domain})
     return {"code": code, "expires_in": APPROVAL_SECONDS}
 
 
@@ -129,7 +145,7 @@ class SnapshotOAuth:
         with db.transaction() as conn:
             waiting = _credential(conn, "pending", request)
             grant = _credential(conn, "approval", approval)
-            if waiting is None or grant is None:
+            if waiting is None or grant is None or not _allowed_account(grant):
                 return None
             params = AuthorizationParams.model_validate(waiting["payload"]["params"])
             conn.execute("DELETE FROM rag_mcp_credentials WHERE digest IN (?, ?)", (waiting["digest"], grant["digest"]))
@@ -138,12 +154,13 @@ class SnapshotOAuth:
                 "code_challenge": params.code_challenge, "redirect_uri": str(params.redirect_uri),
                 "redirect_uri_provided_explicitly": params.redirect_uri_provided_explicitly,
                 "owner": grant["payload"].get("owner"),
+                "hosted_domain": grant["payload"].get("hosted_domain"),
             })
         return construct_redirect_uri(str(params.redirect_uri), code=code, state=params.state, iss=self.issuer)
 
     async def load_authorization_code(self, client: OAuthClientInformationFull, code: str) -> AuthorizationCode | None:
         row = _credential(db.get_conn(), "code", code)
-        if not row or row["payload"]["client_id"] != client.client_id:
+        if not row or row["payload"]["client_id"] != client.client_id or not _allowed_account(row):
             return None
         return AuthorizationCode(code=code, expires_at=row["expires_at"], resource=self.resource,
                                  subject=row["snapshot_id"], **row["payload"])
@@ -151,7 +168,8 @@ class SnapshotOAuth:
     def _tokens(self, conn, client_id: str, row: dict, scopes: list[str], refresh: str | None = None) -> OAuthToken:
         snapshot_id = row["snapshot_id"]
         owner = row["payload"].get("owner")
-        payload = {"client_id": client_id, "scopes": scopes, "owner": owner}
+        payload = {"client_id": client_id, "scopes": scopes, "owner": owner,
+                   "hosted_domain": row["payload"].get("hosted_domain")}
         access = _issue(conn, "access", ACCESS_SECONDS, snapshot_id, payload)
         # A library connection remains refreshable until the user disconnects it.
         if refresh is None:
@@ -161,13 +179,13 @@ class SnapshotOAuth:
     async def exchange_authorization_code(self, client: OAuthClientInformationFull, code: AuthorizationCode) -> OAuthToken:
         with db.transaction() as conn:
             row = _credential(conn, "code", code.code, take=True)
-            if row is None or row["payload"]["client_id"] != client.client_id:
+            if row is None or row["payload"]["client_id"] != client.client_id or not _allowed_account(row):
                 raise TokenError("invalid_grant", "The authorization code expired or was already used.")
             return self._tokens(conn, client.client_id, row, code.scopes)
 
     async def load_refresh_token(self, client: OAuthClientInformationFull, token: str) -> RefreshToken | None:
         row = _credential(db.get_conn(), "refresh", token)
-        if not row or row["payload"]["client_id"] != client.client_id:
+        if not row or row["payload"]["client_id"] != client.client_id or not _allowed_account(row):
             return None
         return RefreshToken(token=token, expires_at=row["expires_at"] or None, subject=row["snapshot_id"], **row["payload"])
 
@@ -177,13 +195,13 @@ class SnapshotOAuth:
         google_client = all(urlsplit(str(uri)).netloc in GOOGLE_CALLBACK_HOSTS for uri in client.redirect_uris or [])
         with db.transaction() as conn:
             row = _credential(conn, "refresh", token.token, take=not google_client)
-            if row is None or row["payload"]["client_id"] != client.client_id:
+            if row is None or row["payload"]["client_id"] != client.client_id or not _allowed_account(row):
                 raise TokenError("invalid_grant", "Reconnect to refresh the snapshot access.")
             return self._tokens(conn, client.client_id, row, scopes, token.token if google_client else None)
 
     async def load_access_token(self, token: str) -> AccessToken | None:
         row = _credential(db.get_conn(), "access", token)
-        if row is None:
+        if row is None or not _allowed_account(row):
             return None
         return AccessToken(token=token, expires_at=row["expires_at"], resource=self.resource,
                            subject=row["snapshot_id"], claims={"owner": row["payload"].get("owner")}, **row["payload"])

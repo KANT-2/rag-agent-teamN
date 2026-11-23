@@ -24,7 +24,7 @@ python -m scripts.ask "MFC-L2800DW 토너 카트리지 교체 방법"           
 
 # 백엔드와 작업 큐 (각각 다른 터미널)
 uvicorn app.api.main:app --port 8000          # http://localhost:8000
-python -m app.workers.worker                  # 인덱스 빌드/배치 실험 처리
+python -m app.workers.worker                  # 단계 실행, 인덱스 빌드, 배치 실험 처리
 ```
 
 Qdrant: `QDRANT_URL` 이 없으면 `artifacts/qdrant_local/<index_version>/` 임베디드 모드로 동작합니다 (설치 불필요).
@@ -43,11 +43,12 @@ docker compose exec worker python -m scripts.build_index --user admin   # 최초
 | 서비스 | 역할 | 포트 |
 |---|---|---|
 | api | FastAPI · OpenAPI 문서 · 웹 프런트엔드 연결 | 8000 |
-| worker | SQLite 작업 큐 처리 (인덱스 빌드, 배치 실험) | – |
+| worker | SQLite 작업 큐 처리 (단계 실행, 인덱스 빌드, 배치 실험) | – |
 | qdrant | Vector Store (로컬호스트에만 바인딩) | 6333 |
 | caddy | `--profile https` 일 때 HTTPS (LAB_DOMAIN) | 80/443 |
 
 `./artifacts`, `./data`, `./scripts`, `./configs`는 호스트에 저장됩니다. API와 Worker가 같은 파일과 작업 큐를 사용합니다.
+단계 실행에 필요한 개인 API 키는 큐에서 암호화하며 작업이 끝나거나 취소되면 제거합니다. 같은 작업 스토리지의 `.work-job-key` 파일을 API와 Worker가 함께 사용합니다.
 
 로컬에서 만든 인덱스를 Compose에서 열면 인덱스 빌드 명령이나 첫 벡터 검색 시 저장된 청크와 벡터를 현재 Qdrant 서버에 복원합니다.
 기존 Qdrant 1.15 서버 볼륨을 유지하는 경우 `QDRANT_IMAGE`로 중간 마이너 버전의 최신 패치를 하나씩 적용한 후 기본 이미지 1.20으로 전환합니다. [Qdrant 업그레이드 문서](https://qdrant.tech/documentation/upgrades/)
@@ -168,7 +169,7 @@ def keep_top_section(hits, p, ctx):
   - 오프라인: `pdf_parsing`(PDF SHA256 + 파싱 설정), `embedding`(청크 텍스트 + 임베딩 설정, 텍스트마다), `index`(같은 `index_version` 재사용, `write`/`bypass`면 다시 빌드)
   - 온라인: `query_embedding`(질문 + 임베딩 연산자), `retrieval`(검색기·융합 연산자와 파라미터 + 질문 + 인덱스 + 범위·필터), `reranking`(재정렬 연산자 + 질문 + 후보), `llm_generation`(프롬프트 메시지 + 공급자·모델 + temperature + max_output_tokens), `summary`(인덱스 표현용 LLM 요약)
   - 검색 결과가 캐시에서 나오면 질문 임베딩은 계산하지도 않습니다.
-- `cache`는 실행 정책이라 `config_hash`와 `index_version`에 포함하지 않습니다. 캐시를 켜고 끄어도 같은 파이프라인으로 비교됩니다.
+- `cache`는 실행 정책이라 `config_hash`에 포함하지 않습니다. 인덱스를 재빌드하면 새 버전이 저장되고 기존 실행은 원래 버전을 계속 참조합니다.
 - 지연 시간·모델 비교처럼 순수 실행 시간이 필요하면 캐시를 끕니다: `python -m scripts.run_experiment ... --no-cache`, `python -m scripts.ask "..." --no-cache`, 웹의 '캐시 사용' 해제.
 - 단계 기록(`stage_traces`)에 `cache_hit`(NULL=안 씀, 0=미적중, 1=적중), `cache_key`, `cache_saved_ms`, `cache_saved_cost`가 남고, 실험 요약의 `cache`에 단계별 적중률·아낀 시간·비용이 들어갑니다.
 - 캐시는 `artifacts/lab.sqlite3`의 `cache_entries` 표에 저장합니다. `GET /api/cache`로 조회하고 `DELETE /api/cache?stage=<단계>`(없으면 전체)로 비웁니다. 웹 개요의 '캐시' 영역에서도 비울 수 있습니다.
@@ -176,7 +177,7 @@ def keep_top_section(hits, p, ctx):
 ## 산출물 저장 및 조회
 
 산출물은 `artifacts/lab.sqlite3`에 저장합니다. `/api/artifacts`에서 검색하고, PDF 파싱과 청크는 레코드 단위로, 벡터는 행 단위로 열거나 다운로드할 수 있습니다.
-`POST /api/artifacts/import`는 이전 버전의 파일을 SQLite에 복사합니다. 같은 저장 키로 다시 가져오면 DB 값을 사용합니다.
+이전 버전의 파일 산출물은 SQLite 스키마 마이그레이션에서 한 번 가져옵니다. 같은 저장 키가 이미 SQLite에 있으면 DB 값을 사용합니다.
 벡터 검색은 Qdrant에서 실행하고 인덱스 복원용 벡터 스냅샷은 SQLite에 저장합니다.
 
 ## 실험하는 법 (한 번에 하나의 변수)

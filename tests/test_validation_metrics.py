@@ -1,6 +1,5 @@
 import pytest
 
-from app.config import ContextConfig
 from app.core.generation.context import assemble_context
 from app.core.validation.citations import validate
 from app.evaluation import metrics
@@ -25,7 +24,7 @@ def test_invented_label_detected():
 
 def test_wrong_page_detected():
     rep = validate("자세한 내용은 99페이지 참조 [C1]", {"C1": "a"}, [ctx("a")])
-    assert rep.status == "invalid_citation"
+    assert rep.status == "page_mismatch" and rep.pages_match is False
     assert validate("5페이지 참조 [C1]", {"C1": "a"}, [ctx("a")]).status == "valid"   # 인쇄 페이지 OK
 
 
@@ -46,7 +45,7 @@ def test_context_assembly_dedupe_topk_budget():
     chunks = {r.chunk_id: Chunk(chunk_id=r.chunk_id, document_id="d", source_file="m.pdf", pdf_pages=[1],
                                 printed_pages=["1"], section_title="s", text=r.text, char_start=i, char_end=i + 1,
                                 token_count=1, chunk_index=i, method="fixed") for i, r in enumerate(res)}
-    sel, exc = assemble_context(res, chunks, ContextConfig(top_k=2, max_tokens=20, dedupe=True))
+    sel, exc = assemble_context(res, chunks, top_k=2, max_tokens=20, dedupe=True)
     assert [c.chunk_id for c in sel] == ["a", "d"]
     reasons = {e.chunk_id: e.reason for e in exc}
     assert reasons["b"].startswith("text_contained_in") and reasons["c"].startswith("token_budget")

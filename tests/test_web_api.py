@@ -4,23 +4,19 @@ import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
-from app.api import web
-from app.config import ChunkConfig, EmbedConfig
+from app.api.routes import artifacts, documents, experiments, runs
 from app.pipeline.offline import build_index
 
+OWNER = "local"
 
-def test_server_file_editor_is_removed():
+
+def test_home_serves_the_web_app():
     from app.api.main import app
 
     client = TestClient(app)
     home = client.get("/")
     assert home.status_code == 200
     assert 'id="app-root"' in home.text and '/assets/react-app.js' in home.text
-    assert 'data-view="workspace"' not in home.text
-    assert client.get("/api/workspace/files").status_code == 404
-    assert client.get("/api/workspace/file", params={"path": "configs/baseline.yaml"}).status_code == 404
-    assert client.put("/api/workspace/file", params={"path": "configs/baseline.yaml"},
-                      json={"text": "name: sample", "revision": ""}).status_code == 404
     assert client.get("/api/config/default").status_code == 200
 
 
@@ -56,7 +52,7 @@ def test_saved_stages_create_an_answer_comparison_for_direct_questions(lab_env, 
     from app.storage import db
     from app.workers.worker import main as work
 
-    monkeypatch.setattr(setup, "baseline", lambda: test_cfg)
+    monkeypatch.setattr(setup, "baseline_config", lambda: test_cfg)
     client = TestClient(app)
 
     def save(stage, name, config):
@@ -95,9 +91,9 @@ def test_saved_stages_create_an_answer_comparison_for_direct_questions(lab_env, 
     token = "isolated-comparison-test-token"
     keys = []
 
-    def provider(name, *, openai_api_key=None):
+    def provider(name, *, api_key=None, base_url=""):
         assert name == "openai"
-        keys.append(openai_api_key)
+        keys.append(api_key)
         return MockProvider()
 
     monkeypatch.setattr(answer_ops, "get_provider", provider)
@@ -116,36 +112,36 @@ def test_saved_stages_create_an_answer_comparison_for_direct_questions(lab_env, 
 
 def test_web_reads_artifacts_and_lab_data(lab_env, test_cfg):
     index = build_index(test_cfg)
-    assert web.overview()["documents"] == 1
+    assert experiments.overview()["documents"] == 1
     # manifest, chunks, vectors, vector_manifest, repr(인덱스별 색인 텍스트), docs(문서 원문)
-    assert len(web.artifacts("indexes", limit=50, offset=0)) == 6
+    assert len(artifacts.artifacts("indexes", OWNER, limit=50, offset=0)) == 6
     vectors = f"indexes/{index.index_version}/vectors.npy"
-    artifact = web.artifact_item(vectors, row=1)
+    artifact = artifacts.artifact_item(vectors, OWNER, row=1)
     assert artifact["shape"] == [index.chunk_count, index.embedding_dim]
     assert len(artifact["data"]) == index.embedding_dim
-    assert web.artifact_download(vectors).body.startswith(b"\x93NUMPY")
+    assert artifacts.artifact_download(vectors, OWNER).body.startswith(b"\x93NUMPY")
     with pytest.raises(HTTPException) as out_of_range:
-        web.artifact_item(vectors, row=index.chunk_count + 1)
+        artifacts.artifact_item(vectors, OWNER, row=index.chunk_count + 1)
     assert out_of_range.value.status_code == 416
 
-    filename = web.documents()[0]
-    doc = web.document_page(filename, 2)
+    filename = documents.documents()[0]
+    doc = documents.document_page(filename, 2)
     assert doc["page"].pdf_page == 2
     assert base64.b64decode(doc["image"].split(",", 1)[1]).startswith(b"\x89PNG")
-    chunks = web.preview_chunks(web.ChunkPreview(filename=filename, chunk=ChunkConfig(), page=2))
+    chunks = documents.preview_chunks(documents.ChunkPreview(filename=filename, chunking=test_cfg.chunking.model_dump(),
+                                                             page=2, save=False), OWNER)
     assert chunks["chunks"]
-    embedding = web.preview_embeddings(web.EmbeddingPreview(texts=["토너", "드럼"], embed=EmbedConfig(provider="hash")),
-                                       None)
+    embedding = documents.preview_embeddings(documents.EmbeddingPreview(texts=["토너", "드럼"], embed={"op": "hash"},
+                                                                        save=False), None, OWNER)
     assert len(embedding["similarity"]) == 2
-    ranked = web.preview_embeddings(web.EmbeddingPreview(texts=["토너 교체", "무선 연결"], query="토너 교체",
-                                                           embed=EmbedConfig(provider="hash")), None)
+    ranked = documents.preview_embeddings(documents.EmbeddingPreview(texts=["토너 교체", "무선 연결"], query="토너 교체",
+                                                                     embed={"op": "hash"}, save=False), None, OWNER)
     assert ranked["query_similarity"][0] > ranked["query_similarity"][1]
 
 
 def test_run_and_trace_lists_filter_by_source_search_and_page(lab_env, test_cfg):
     from fastapi import Response
 
-    from app.api import main
     from app.pipeline.online import run_query
     from app.storage import db
 
@@ -155,26 +151,26 @@ def test_run_and_trace_lists_filter_by_source_search_and_page(lab_env, test_cfg)
     db.get_conn().execute("UPDATE runs SET experiment_id='exp_x' WHERE run_id=?", (batch["run_id"],))
 
     response = Response()
-    assert [r["run_id"] for r in main.runs(response, source="manual")] == [manual["run_id"]]
+    assert [r["run_id"] for r in runs.runs(response, OWNER, source="manual")] == [manual["run_id"]]
     assert response.headers["X-Total-Count"] == "1"
-    assert [r["run_id"] for r in main.runs(Response(), source="experiment")] == [batch["run_id"]]
-    assert [r["run_id"] for r in main.runs(Response(), search="토너")] == [batch["run_id"]]
+    assert [r["run_id"] for r in runs.runs(Response(), OWNER, source="experiment")] == [batch["run_id"]]
+    assert [r["run_id"] for r in runs.runs(Response(), OWNER, search="토너")] == [batch["run_id"]]
     page = Response()
-    assert len(main.runs(page, limit=1, offset=1)) == 1 and page.headers["X-Total-Count"] == "2"
+    assert len(runs.runs(page, OWNER, limit=1, offset=1)) == 1 and page.headers["X-Total-Count"] == "2"
 
-    listed = web.traces(Response(), source="manual")
+    listed = runs.traces(Response(), OWNER, source="manual")
     assert [t["trace_id"] for t in listed] == [manual["trace_id"]]
     assert listed[0]["question"] == "MFC-B200DW 용지 걸림" and listed[0]["total_ms"] > 0 and listed[0]["has_error"] == 0
-    assert [t["trace_id"] for t in web.traces(Response(), source="experiment")] == [batch["trace_id"]]
-    assert [t["stage_type"] for t in web.traces(Response(), source="index")] == ["offline"]
-    assert web.traces(Response(), errors_only=True) == []
+    assert [t["trace_id"] for t in runs.traces(Response(), OWNER, source="experiment")] == [batch["trace_id"]]
+    assert [t["stage_type"] for t in runs.traces(Response(), OWNER, source="index")] == ["offline"]
+    assert runs.traces(Response(), OWNER, errors_only=True) == []
     total = Response()
-    web.traces(total, limit=1)
+    runs.traces(total, OWNER, limit=1)
     assert total.headers["X-Total-Count"] == "3"
-    assert "job_counts" in web.overview()
+    assert "job_counts" in experiments.overview()
 
 
-def test_root_routes_require_same_google_session_as_api(monkeypatch):
+def test_api_requires_the_google_session(monkeypatch):
     from app.api.auth import CALLBACK_PATH, GoogleAuth
     from app.api.main import app
 
@@ -183,36 +179,34 @@ def test_root_routes_require_same_google_session_as_api(monkeypatch):
                           origin, frozenset({"member@example.test"}), frozenset())
     monkeypatch.setattr(app.state, "google_auth", settings, raising=False)
     client = TestClient(app)
-    assert client.get("/runs").status_code == 401
     assert client.get("/api/runs").status_code == 401
+    assert client.get("/api/session").status_code == 200
+    assert client.get("/runs").status_code == 404  # API 는 /api 아래에만 있다
 
 
 def test_experiment_config(lab_env, test_cfg):
-    from app.api import main
-    from app.experiments.runner import create_experiment
-
     import json
+
+    from app.experiments.runner import create_experiment
 
     case = {"question_id": "q1", "question": "토너 교체", "gold_source_file": "sample_manual.pdf",
             "gold_pdf_pages": [5], "origin": "smoke"}
     (lab_env / "data" / "eval" / "smoke.jsonl").write_text(json.dumps(case, ensure_ascii=False), encoding="utf-8")
     exp_id = create_experiment("cfg", "t", test_cfg, "smoke")
-    assert main.experiment_config(exp_id)["chunking"]["levels"][0]["steps"][-1]["params"]["size"] == 200
+    assert experiments.experiment_config(exp_id)["chunking"]["levels"][0]["steps"][-1]["params"]["size"] == 200
     with pytest.raises(HTTPException):
-        main.experiment_config("exp_missing")
+        experiments.experiment_config("exp_missing")
 
 
-def test_llm_models_use_the_execution_key_and_list_endpoint(lab_env, monkeypatch):
+def test_llm_models_use_the_execution_key_and_list_endpoint(lab_env, monkeypatch, set_env):
     import httpx
-    from app.api.main import app
-    from app.config import get_settings
-    from app.core.generation.providers import MODEL_LIST_TTL
-    from app.storage import db
 
-    monkeypatch.setenv("OPENAI_BASE_URL", "https://compat.example.test/v1")
-    monkeypatch.setenv("OPENAI_API_KEY", "server-key-for-test")
-    monkeypatch.setenv("OPENAI_MODEL", "configured-default")
-    get_settings.cache_clear()
+    from app.api.main import app
+    from app.storage import db
+    from app.storage.model_catalog import MODEL_LIST_TTL
+
+    set_env(OPENAI_BASE_URL="https://compat.example.test/v1", OPENAI_API_KEY="server-key-for-test",
+            OPENAI_MODEL="configured-default")
     calls = []
     available_model = "gpt-account-test"
 
@@ -241,8 +235,7 @@ def test_llm_models_use_the_execution_key_and_list_endpoint(lab_env, monkeypatch
     assert calls == [("https://api.openai.com/v1/models", "Bearer browser-key-for-test"),
                      ("https://compat.example.test/v1/models", "Bearer server-key-for-test"),
                      ("https://api.openai.com/v1/models", "Bearer denied-key-for-test")]
-    monkeypatch.setenv("OPENAI_API_KEY", "")
-    get_settings.cache_clear()
+    set_env(OPENAI_API_KEY="")
     assert client.get(url).json()["status"] == "key_required"
     assert len(calls) == 3
 

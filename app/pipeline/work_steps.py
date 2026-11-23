@@ -1,4 +1,7 @@
-"""Run one RAG step using the current outputs of a hands-on work session."""
+"""단계별 RAG 작업: 작업에 저장된 앞 단계 결과를 읽어 한 단계만 실행한다.
+
+단계 정의(이름·앞 단계)는 app/pipeline/stages.py, 실제 연산은 offline·online 파이프라인과 같은 함수를 쓴다.
+"""
 from __future__ import annotations
 
 from pathlib import Path
@@ -6,50 +9,51 @@ from typing import Callable
 
 import numpy as np
 
-from app.config import PipelineConfig, Step, get_settings
-from app.core.chunking.levels import build_levels, level_stats
-from app.core.chunking.stream import build_stream
-from app.core.parsing.pdf_assets import parsed_pdf_rows
-from app.core.validation.citations import render_sources
-from app.experiments import stages
+from app import operators
+from app.config import PipelineConfig, Step
+from app.core.validation.citations import answer_with_sources
 from app.observability.tracer import Tracer
-from app.pipeline import online
+from app.pipeline import online, stages
+from app.pipeline.chunk_levels import level_stats
 from app.pipeline.index_store import load_index
-from app.pipeline.offline import PreparedChunks, build_index, dataset_version, parse_cached
-from app.pipeline.presets import default_online
-from app.schemas.models import Chunk, ContextRecord, Document, DocumentPage, SearchQuery, SearchResult
-from app.storage.artifacts import write_jsonl
-
-
-DEPENDENCIES = {
-    "parse": (), "chunking": ("parse",), "embed": ("chunking",), "query": ("embed",),
-    "query_embedding": ("query",), "dense": ("query_embedding",), "bm25": ("query",),
-    "fusion": ("dense", "bm25"), "rerank": ("fusion",), "context": ("rerank",),
-    "prompt": ("context",), "generation": ("prompt",), "validation": ("generation",),
-}
+from app.pipeline.offline import (
+    PreparedChunks,
+    build_index,
+    chunk_document,
+    dataset_version,
+    find_pdf,
+    parse_pdf_cached,
+    parse_summary,
+    write_parsed,
+)
+from app.schemas.models import (
+    Chunk,
+    ContextRecord,
+    Document,
+    DocumentPage,
+    SearchQuery,
+    SearchResult,
+)
 
 
 def pipeline_config(base: PipelineConfig, configs: dict) -> PipelineConfig:
-    data = base.model_dump()
-    data.update(mode="rag", parse=configs["parse"], chunking=configs["chunking"])
-    index = data["indexes"][-1]
-    index["level"] = data["chunking"]["levels"][-1]["name"]
-    index["embedder"] = configs["embed"]
-    data["indexes"] = [index]
-    data.update(default_online(data))
-    # Each searcher is edited and executed independently.
-    online_settings = {key: configs[key] for key in stages.ONLINE if key not in ("dense", "bm25", "fusion")}
+    """작업의 단계 설정 → 파이프라인 설정. 검색기·합치기(dense·bm25·fusion)는 단계마다 따로 실행하므로 넣지 않는다."""
+    data = stages.single_index_config(base, parse=configs["parse"], chunking=configs["chunking"],
+                                      embedder=configs["embed"])
+    online_settings = {key: configs[key] for key in stages.ONLINE if key not in stages.RETRIEVAL}
     return PipelineConfig.model_validate(stages.apply(data, online_settings))
 
 
 def source_pdf(work: dict) -> Path:
-    pdf = get_settings().pdf_dir / work["source_file"]
-    if not pdf.is_file() or dataset_version([pdf]) != work["source_version"]:
+    pdf = find_pdf(work["source_file"])
+    if pdf is None or dataset_version([pdf]) != work["source_version"]:
         raise ValueError("원본 PDF가 바뀌었습니다. 새 작업에서 다시 시작하세요.")
     return pdf
 
 
 class StepExecution:
+    """작업 하나의 한 단계 실행. read(stage) 는 그 단계의 저장된 결과(payload)를 돌려준다."""
+
     def __init__(self, cfg: PipelineConfig, configs: dict, work: dict, read: Callable[[str], dict],
                  tracer: Tracer, key: str | None, attempt_id: str,
                  progress: Callable[[str, int | None, int | None], None]):
@@ -66,13 +70,11 @@ class StepExecution:
         pdf = source_pdf(self.work)
         self.progress("PDF에서 본문과 표를 추출하는 중", 0, 2)
         with self.tracer.stage("pdf_parsing", input={"file": pdf.name}, config=self.cfg.parse) as trace:
-            document, pages = parse_cached(pdf, self.cfg, trace)
+            document, pages = parse_pdf_cached(pdf, self.cfg, trace)
             self.progress(f"추출한 {len(pages)}쪽의 산출물을 저장하는 중", 1, 2)
-            artifact = f"parsed/{document.document_id}__{self.attempt_id}.jsonl"
-            options = {key: self.cfg.parse.params.get(key, True) for key in ("extract_links", "extract_images")}
-            write_jsonl(artifact, parsed_pdf_rows(pdf, pages, **options))
+            artifact = write_parsed(pdf, document, pages, self.cfg.parse, self.attempt_id, self.work["work_id"])
             trace.artifacts.append(artifact)
-            trace.summary = {"pages": len(pages), "failed_pages": [p.pdf_page for p in pages if p.errors]}
+            trace.summary = parse_summary(document, pages)
             trace.output = {"artifact": artifact}
         return ({**trace.summary, "artifact": artifact}, {"document": document.model_dump(), "rows": pages})
 
@@ -80,9 +82,7 @@ class StepExecution:
         result = self.read("parse")
         document = Document.model_validate(result["document"])
         pages = [DocumentPage.model_validate(row) for row in result["rows"]]
-        stream = build_stream(document, pages, skip_front_matter=self.cfg.chunking.skip_front_matter)
-        legacy = self.cfg.legacy_index()
-        units = build_levels(stream, self.cfg.chunking, legacy.chunk if legacy else None)
+        stream, units = chunk_document(document, pages, self.cfg)
         return ({"chunks": len(units), "levels": level_stats(units)},
                 {"rows": units, "page_starts": stream.page_starts,
                  "document": {"document_id": document.document_id,
@@ -97,7 +97,7 @@ class StepExecution:
         if not any(unit.level == self.cfg.indexes[-1].level for unit in prepared.units):
             raise ValueError("색인에 쓸 청크가 없습니다. 청킹 설정을 바꿔 다시 실행하세요.")
         index = build_index(self.cfg, self.work["owner"], [pdf], progress=lambda message: self.progress(message, None, None),
-                            openai_api_key=self.key, prepared=prepared)
+                            openai_api_key=self.key, prepared=prepared, work_id=self.work["work_id"])
         prefix = f"indexes/{index.index_version}"
         return ({"index_version": index.index_version, "chunks": index.chunk_count, "vector_dimension": index.embedding_dim,
                  "artifact": f"{prefix}/vectors.npy"},
@@ -132,12 +132,12 @@ class StepExecution:
         ctx = self.context()
         ctx.model_filter = ctx.query.model_filter
         index = ctx.idx.primary_index()
-        if kind == "dense":
+        if operators.get("retrieve", chosen["op"]).needs_embedding:
             vectors = self.read("query_embedding")
-            ctx.query_vectors[index] = np.asarray(vectors["rows"], dtype=np.float32)
+            ctx.set_query_vector(index, np.asarray(vectors["rows"], dtype=np.float32))
         step = Step(op=chosen["op"], params={**chosen["params"], "index": index})
-        ctx.top_k = step.params.get("top_k") or 10
-        hits = online.run_retriever(ctx, step, f"{kind}_retrieval", [])
+        ctx.top_k = step.params.get("top_k") or online.DEFAULT_TOP_K
+        hits = online.run_retriever(ctx, step, _trace_name("retrieve", step.op), [])
         return {"hits": len(hits), "method": kind}, {"rows": hits}
 
     def hits(self, stage: str) -> list[SearchResult]:
@@ -153,12 +153,16 @@ class StepExecution:
         lists = {key: self.hits(key) for key in active}
         ctx.weights = {key: step["params"].get("weight", 1.0) for key, step in active.items()}
         step = Step.model_validate(config["step"])
-        results = online.run_fusion(ctx, step, lists, "result_fusion", []) if len(lists) > 1 else next(iter(lists.values()))[:ctx.top_k]
+        if len(lists) > 1:
+            results = online.run_fusion(ctx, step, lists, _trace_name("fuse", step.op), [])
+        else:
+            results = next(iter(lists.values()))[:ctx.top_k]
         return ({"hits": len(results), "method": step.op if len(lists) > 1 else next(iter(lists)),
                  "inputs": {key: len(hits) for key, hits in lists.items()}}, {"rows": results})
 
     def rerank(self) -> tuple[dict, dict]:
-        results, _ = online.run_post(self.context(), self.hits("fusion"), "result_fusion")
+        fusion = Step.model_validate(self.configs["fusion"]["step"])
+        results, _ = online.run_post(self.context(), self.hits("fusion"), _trace_name("fuse", fusion.op))
         return {"hits": len(results), "skipped": not self.cfg.post}, {"rows": results}
 
     def assemble_context(self) -> tuple[dict, dict]:
@@ -191,15 +195,23 @@ class StepExecution:
     def validation(self) -> tuple[dict, dict]:
         ctx = self.context()
         answer = self.read("generation")["answer"]
-        report = online._validate(ctx, answer, self.read("prompt")["labels"], self.records())
-        sources = render_sources(report)
+        report = online.validate_answer(ctx, answer, self.read("prompt")["labels"], self.records())
         return ({"status": report.status, "validation_enabled": bool(self.cfg.validation),
-                 "answer": answer + (f"\n\n**출처**\n{sources}" if sources else ""), "notes": report.notes},
+                 "answer": answer_with_sources(answer, report), "notes": report.notes},
                 {"rows": report.citations})
 
     def run(self, stage: str) -> tuple[dict, dict]:
-        if stage in ("dense", "bm25"):
-            return self.retrieve(stage)
-        if stage == "context":
-            return self.assemble_context()
-        return getattr(self, stage)()
+        """(요약, 저장할 결과). 단계 key 마다 실행 함수가 하나씩 있다."""
+        runners: dict[str, Callable[[], tuple[dict, dict]]] = {
+            "parse": self.parse, "chunking": self.chunking, "embed": self.embed, "query": self.query,
+            "query_embedding": self.query_embedding, "dense": lambda: self.retrieve("dense"),
+            "bm25": lambda: self.retrieve("bm25"), "fusion": self.fusion, "rerank": self.rerank,
+            "context": self.assemble_context, "prompt": self.prompt, "generation": self.generation,
+            "validation": self.validation,
+        }
+        assert set(runners) == set(stages.BY_KEY), "stages.WORKFLOW 와 실행 함수가 어긋났습니다"
+        return runners[stage]()
+
+
+def _trace_name(slot: str, op: str) -> str:
+    return operators.get(slot, op).trace_name or op

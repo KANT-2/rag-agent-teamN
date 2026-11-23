@@ -1,59 +1,47 @@
-# 부모-자식: 섹션 안 3000자 부모와 400자 자식. 자식으로 찾고(벡터+BM25, RRF) 부모를 문맥으로 넘긴다.
-# 웹의 '구조 프리셋'과 같은 구성입니다. python -m scripts.run_experiment --config 로 실행할 수 있습니다.
-version: 2
+# 부모-자식 (작게 찾고 크게 넘기기): 섹션 안 3000자 부모와 400자 자식을 만들고, 자식으로 찾은 뒤 부모를 문맥으로 넘깁니다.
+# 웹의 '구조 프리셋'과 같은 구성입니다 (scripts/export_presets.py 로 만든 파일 — 직접 고치지 마세요).
+#   python -m scripts.run_experiment --config configs/examples/parent_child.yaml --dataset smoke --name …
 name: parent_child
-mode: rag
 parse:
   op: pymupdf
   params:
     extract_tables: false
     strip_breadcrumb: true
+    extract_links: true
+    extract_images: true
 chunking:
-  skip_front_matter: true
   levels:
   - name: parent
-    within: null
     steps:
     - op: split_sections
       params:
-        level: 0
+        depth: 0
     - op: recursive
       params:
         size: 3000
         overlap: 0
         unit: chars
         separators:
-        - '
-
-
-          '
-        - '
-
-          '
-        - '. '
-        - ' '
+        - "\n\n"
+        - "\n"
+        - ". "
+        - " "
         - ''
         regex: false
   - name: child
     within: parent
     steps:
     - op: split_model_blocks
-      params: {}
     - op: recursive
       params:
         size: 400
         overlap: 80
         unit: chars
         separators:
-        - '
-
-
-          '
-        - '
-
-          '
-        - '. '
-        - ' '
+        - "\n\n"
+        - "\n"
+        - ". "
+        - " "
         - ''
         regex: false
     - op: merge_small
@@ -68,7 +56,7 @@ indexes:
     op: text
     params:
       section_path: true
-      title_depth: 0
+      path_tail: 0
       models: false
       max_chars: 0
   embedder:
@@ -77,17 +65,15 @@ indexes:
       batch_size: 32
       normalize: true
       model: intfloat/multilingual-e5-small
-      query_prefix: 'query: '
-      passage_prefix: 'passage: '
+      query_prefix: "query: "
+      passage_prefix: "passage: "
 query:
 - op: normalize
   params:
     lowercase: false
 - op: detect_models
-  params: {}
 retrieval:
-- name: search
-  retrievers:
+- retrievers:
   - op: dense
     params:
       index: child
@@ -107,9 +93,6 @@ retrieval:
     op: rrf
     params:
       k: 60
-  top_k: 10
-  scope: null
-  use_model_filter: true
 post:
 - op: expand_parent
   params:
@@ -131,16 +114,3 @@ generation:
     model: ''
     temperature: 0.0
     max_output_tokens: 800
-validation:
-- op: citations
-  params: {}
-cache:
-  enabled: true
-  pdf_parsing: read_write
-  embedding: read_write
-  index: read_write
-  query_embedding: read_write
-  retrieval: read_write
-  reranking: read_write
-  llm_generation: read_write
-  summary: read_write

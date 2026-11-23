@@ -1,15 +1,11 @@
-"""Chunking 알고리즘 (직접 구현).
+"""청킹 기본 연산 (직접 구현). 청킹 연산자(app/operators/chunk_ops.py)가 이 함수들을 조합한다.
 
-모든 청커는 (start, end) 문자 오프셋 구간 목록을 반환하고, 공통 함수 spans_to_chunks() 가
-오프셋을 이용해 페이지/섹션/적용 모델 메타데이터를 붙인다.
+모든 함수는 (start, end) 문자 오프셋 구간을 다루고, spans_to_units() 가 오프셋으로
+페이지/섹션/적용 모델 메타데이터를 붙여 Chunk 로 만든다.
 
-1) fixed     : chunk_size 문자마다 자른다. stride = chunk_size - overlap.
-               단순하지만 문장/절차 단계 중간에서 잘릴 수 있다.
-2) recursive : 큰 구분자("\\n\\n") 부터 작은 구분자(" ", "") 순으로 시도하며 chunk_size 이하 조각으로 나눈 뒤,
-               인접 조각을 chunk_size 까지 다시 합친다. 겹침은 이전 청크 끝의 조각들로 채운다.
-3) section   : 매뉴얼 섹션(TOC 항목) 경계를 절대 넘지 않는다. 섹션이 chunk_size 보다 크면
-               섹션 내부에서 recursive 분할을 적용한다. 모델 블록 경계에서도 먼저 나눈다.
-4) page      : PDF 한 쪽을 한 청크로 삼는다(비교 기준선). 쪽이 chunk_size 보다 크면 그 쪽 안에서 recursive 분할.
+- fixed_spans / token_fixed_spans : size 마다 자른다 (stride = size - overlap). 문장 중간에서 잘릴 수 있다.
+- recursive_unit_spans            : 큰 구분자("\\n\\n")부터 작은 구분자(" ", "") 순으로 size 이하 조각으로 나눈 뒤,
+                                    인접 조각을 size 까지 다시 합친다. 겹침은 이전 청크 끝의 조각들로 채운다.
 
 토큰 수: approx_token_count() 는 '단어/기호 단위' 근사치이다 (실제 LLM 토크나이저와 다름).
 """
@@ -18,10 +14,9 @@ from __future__ import annotations
 import re
 from typing import Callable
 
-from app.config import ChunkConfig
 from app.core.chunking.stream import DocStream, segments_for_span
 from app.core.parsing.models_detect import is_model_only_line
-from app.schemas.models import Chunk
+from app.schemas.models import MODEL_SCOPE_BASES, Chunk
 
 _TOKEN_RE = re.compile(r"[A-Za-z0-9]+|[가-힣]+|[^\sA-Za-z0-9가-힣]")
 
@@ -61,14 +56,9 @@ def unit_fixed_spans(text: str, start: int, end: int, size: int, overlap: int, u
     return token_fixed_spans(text, start, end, size, overlap) if unit == "tokens" else fixed_spans(start, end, size, overlap)
 
 
-# ---------------------------------------------------------------------------
-# 1) Fixed-size
-# ---------------------------------------------------------------------------
 def fixed_spans(start: int, end: int, size: int, overlap: int) -> list[tuple[int, int]]:
-    if size <= 0:
-        raise ValueError("chunk_size must be > 0")
-    if not 0 <= overlap < size:
-        raise ValueError("0 <= overlap < chunk_size 이어야 합니다")
+    if size <= 0 or not 0 <= overlap < size:
+        raise ValueError("0 <= overlap < size 이어야 합니다")
     stride = size - overlap
     spans = []
     s = start
@@ -81,9 +71,6 @@ def fixed_spans(start: int, end: int, size: int, overlap: int) -> list[tuple[int
     return spans
 
 
-# ---------------------------------------------------------------------------
-# 2) Recursive
-# ---------------------------------------------------------------------------
 def _cuts(text: str, start: int, end: int, sep: str, regex: bool) -> list[int]:
     """구분자 뒤(구분자는 앞 조각에 포함) 자를 위치들. 정규식이 폭 0 이면 일치 위치 앞에서 자른다."""
     if not regex:
@@ -146,83 +133,11 @@ def _merge_pieces(pieces: list[tuple[int, int]], size: int, overlap: int,
     return spans
 
 
-def recursive_spans(text: str, start: int, end: int, cfg: ChunkConfig) -> list[tuple[int, int]]:
-    pieces = _split_pieces(text, start, end, list(cfg.separators), cfg.chunk_size)
-    return _merge_pieces(pieces, cfg.chunk_size, cfg.chunk_overlap)
-
-
 def recursive_unit_spans(text: str, start: int, end: int, size: int, overlap: int, separators: list[str],
                          unit: str = "chars", regex: bool = False) -> list[tuple[int, int]]:
     length = length_fn(text, unit)
     pieces = _split_pieces(text, start, end, list(separators), size, length, regex, unit)
     return _merge_pieces(pieces, size, overlap, length)
-
-
-# ---------------------------------------------------------------------------
-# 3) Section-based
-# ---------------------------------------------------------------------------
-def section_spans(stream: DocStream, cfg: ChunkConfig) -> list[tuple[int, int]]:
-    bounds = sorted(set(stream.section_starts + [len(stream.text)]))
-    spans: list[tuple[int, int]] = []
-    for s, e in zip(bounds, bounds[1:]):
-        # 섹션 내부의 모델 블록 경계(명시적 모델 범위가 바뀌는 지점)에서 먼저 나눈다
-        cuts = [s]
-        prev = None
-        for seg in stream.segments:
-            if s <= seg.start < e:
-                key = (tuple(seg.models), seg.basis)
-                if prev is not None and key != prev and seg.start > cuts[-1]:
-                    cuts.append(seg.start)
-                prev = key
-        cuts.append(e)
-        for bs, be in zip(cuts, cuts[1:]):
-            spans.extend(recursive_spans(stream.text, bs, be, cfg))
-    return spans
-
-
-# ---------------------------------------------------------------------------
-# 4) Page-based
-# ---------------------------------------------------------------------------
-def page_spans(stream: DocStream, cfg: ChunkConfig) -> list[tuple[int, int]]:
-    starts = sorted(stream.page_starts.values())
-    bounds = starts + [len(stream.text)]
-    spans: list[tuple[int, int]] = []
-    for s, e in zip(bounds, bounds[1:]):
-        if e <= s:
-            continue
-        spans.extend([(s, e)] if e - s <= cfg.chunk_size else recursive_spans(stream.text, s, e, cfg))
-    return spans
-
-
-# ---------------------------------------------------------------------------
-# 공통: 오프셋 → Chunk
-# ---------------------------------------------------------------------------
-def chunk_stream(stream: DocStream, cfg: ChunkConfig) -> list[Chunk]:
-    """v1 ChunkConfig 로 자르기 (예전 호출부 호환). 실제 파이프라인은 levels.build_levels 를 쓴다."""
-    return legacy_chunk_stream(stream, cfg)
-
-
-def legacy_chunk_stream(stream: DocStream, cfg: ChunkConfig) -> list[Chunk]:
-    text = stream.text
-    if cfg.method == "fixed":
-        spans = fixed_spans(0, len(text), cfg.chunk_size, cfg.chunk_overlap)
-    elif cfg.method == "recursive":
-        spans = recursive_spans(text, 0, len(text), cfg)
-    elif cfg.method == "section":
-        spans = section_spans(stream, cfg)
-    elif cfg.method == "page":
-        spans = page_spans(stream, cfg)
-    else:
-        raise ValueError(f"unknown chunking method: {cfg.method}")
-    return spans_to_chunks(stream, spans, cfg)
-
-
-def legacy_tag(cfg: ChunkConfig) -> str:
-    return f"{cfg.method[:3]}{cfg.chunk_size}o{cfg.chunk_overlap}"  # page → "pag"
-
-
-def spans_to_chunks(stream: DocStream, spans: list[tuple[int, int]], cfg: ChunkConfig) -> list[Chunk]:
-    return spans_to_units(stream, [(s, e, None) for s, e in spans], legacy_tag(cfg), cfg.method)
 
 
 def spans_to_units(stream: DocStream, spans: list[tuple[int, int, str | None]], tag: str, method: str,
@@ -267,13 +182,6 @@ def _has_content(body: str) -> bool:
     return len("".join(rest).strip()) >= 5
 
 
-def search_text(chunk: Chunk, cfg: ChunkConfig) -> str:
-    """임베딩/BM25 에 들어가는 텍스트. 섹션 경로를 앞에 붙이면 '어떤 주제의 내용인지' 정보가 추가된다."""
-    if cfg.prepend_section_title and chunk.section_path:
-        return " > ".join(chunk.section_path) + "\n" + chunk.text
-    return chunk.text
-
-
 def chunk_stats(chunks: list[Chunk]) -> dict:
     if not chunks:
         return {"count": 0}
@@ -283,5 +191,5 @@ def chunk_stats(chunks: list[Chunk]) -> dict:
         "count": len(chunks), "chars_avg": round(sum(lens) / len(lens), 1), "chars_min": min(lens),
         "chars_max": max(lens), "tokens_avg": round(sum(toks) / len(toks), 1),
         "model_scope": {b: sum(1 for c in chunks if c.model_scope_basis == b)
-                        for b in ("explicit", "document_default", "unknown")},
+                        for b in MODEL_SCOPE_BASES},
     }

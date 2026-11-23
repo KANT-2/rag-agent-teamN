@@ -1,31 +1,23 @@
-"""SQLite 산출물 저장소. 기존 실행 기록의 상대 경로를 저장 키로 사용한다."""
+"""SQLite 산출물 저장소 (artifacts 테이블). 키는 '<분류>/<…>.<json|jsonl|npy>' 모양의 상대 경로다."""
 from __future__ import annotations
 
 import io
 import json
-from sqlite3 import Blob
 from datetime import datetime, timezone
 from itertools import islice
 from pathlib import Path
+from sqlite3 import Blob
 from typing import Any, Iterable
 
 import numpy as np
 from pydantic import BaseModel
 
 from app.config import get_settings
-from app.storage import db
+from app.storage import access, db
 
-LEGACY_PATTERNS = (
-    "parsed/*.jsonl",
-    "indexes/*/chunks.jsonl",
-    "indexes/*/manifest.json",
-    "indexes/*/vectors.npy",
-    "indexes/*/bm25.json",
-    "runs/*.json",
-    "traces/*/*.json",
-    "experiments/*/results.json",
-)
-CATEGORIES = {pattern.split("/", 1)[0] for pattern in LEGACY_PATTERNS}
+# 산출물 키 = '<분류>/…'. 분류마다 쓰는 곳: parsed(파싱), indexes(인덱스 빌드), runs(질의 실행),
+# traces(큰 Trace 입력·출력), experiments(실험 결과)
+CATEGORIES = ("parsed", "indexes", "runs", "traces", "experiments")
 FORMATS = {"json", "jsonl", "npy"}
 
 
@@ -38,91 +30,58 @@ def _key(path: str | Path) -> str:
     return p.as_posix()
 
 
-def _save(key: str, payload: bytes, updated_at: str, *, overwrite: bool = True) -> int:
-    category, _ = key.split("/", 1)
-    format_name = Path(key).suffix[1:]
-    on_conflict = ("DO UPDATE SET byte_count=excluded.byte_count, updated_at=excluded.updated_at, payload=excluded.payload"
-                   if overwrite else "DO NOTHING")
-    return db.get_conn().execute(
-        "INSERT INTO artifacts (path, category, format, byte_count, updated_at, payload) VALUES (?,?,?,?,?,?) "
-        f"ON CONFLICT(path) {on_conflict}",
-        (key, category, format_name, len(payload), updated_at, payload),
-    ).rowcount
-
-
-def _write(path: str | Path, payload: bytes) -> None:
-    _save(_key(path), payload, datetime.now(timezone.utc).isoformat())
+def _write(path: str | Path, payload: bytes, work_id: str | None) -> None:
+    """저장(같은 키면 덮어씀). work_id: 개인 작업의 산출물이면 그 작업 (주인만 볼 수 있다)."""
+    key = _key(path)
+    db.get_conn().execute(
+        "INSERT INTO artifacts (path, category, format, byte_count, updated_at, payload, work_id) VALUES (?,?,?,?,?,?,?) "
+        "ON CONFLICT(path) DO UPDATE SET byte_count=excluded.byte_count, updated_at=excluded.updated_at, "
+        "payload=excluded.payload, work_id=excluded.work_id",
+        (key, key.split("/", 1)[0], Path(key).suffix[1:], len(payload), datetime.now(timezone.utc).isoformat(),
+         payload, work_id))
 
 
 def read_bytes(path: str | Path) -> bytes:
-    key = _key(path)
-    row = db.get_conn().execute("SELECT payload FROM artifacts WHERE path=?", (key,)).fetchone()
-    if row is not None:
-        return row["payload"]
-    root = get_settings().artifact_dir.resolve()
-    legacy_path = (root / key).resolve()
-    if not legacy_path.is_relative_to(root):
-        raise ValueError(f"잘못된 산출물 경로: {path}")
-    return legacy_path.read_bytes()
+    row = db.get_conn().execute("SELECT payload FROM artifacts WHERE path=?", (_key(path),)).fetchone()
+    if row is None:
+        raise FileNotFoundError(f"산출물이 없습니다: {path}")
+    return row["payload"]
 
 
-def artifact_exists(path: str | Path) -> bool:
-    key = _key(path)
-    if db.get_conn().execute("SELECT 1 FROM artifacts WHERE path=?", (key,)).fetchone():
-        return True
-    root = get_settings().artifact_dir.resolve()
-    return (root / key).resolve().is_file()
-
-
-def list_artifacts(category: str, search: str = "", *, limit: int = 50, offset: int = 0) -> list[dict[str, Any]]:
+def list_artifacts(category: str, owner: str, search: str = "", *, limit: int = 50,
+                   offset: int = 0) -> list[dict[str, Any]]:
     return db.query(
-        "SELECT path, format, byte_count, updated_at FROM artifacts "
-        "WHERE category=? AND instr(lower(path), lower(?)) > 0 "
-        "ORDER BY updated_at DESC, path LIMIT ? OFFSET ?",
-        (category, search, limit, offset),
+        "SELECT a.path, a.format, a.byte_count, a.updated_at FROM artifacts a "
+        f"WHERE a.category=? AND instr(lower(a.path), lower(?)) > 0 AND {access.work_visible('a.work_id')} "
+        "ORDER BY a.updated_at DESC, a.path LIMIT ? OFFSET ?",
+        (category, search, owner, limit, offset),
     )
 
 
-def import_legacy_artifacts() -> int:
-    """기존 파일의 내용을 복사한다. 동일한 키가 DB에 있으면 그 값을 유지한다."""
-    root = get_settings().artifact_dir.resolve()
-    count = 0
-    conn = db.get_conn()
-    for pattern in LEGACY_PATTERNS:
-        for path in root.glob(pattern):
-            if not path.resolve().is_relative_to(root) or not path.is_file():
-                continue
-            key = path.relative_to(root).as_posix()
-            if conn.execute("SELECT 1 FROM artifacts WHERE path=?", (key,)).fetchone():
-                continue
-            try:
-                updated = datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).isoformat()
-                payload = path.read_bytes()
-            except FileNotFoundError:
-                continue
-            count += _save(key, payload, updated, overwrite=False)
-    return count
+def artifact_visible(path: str, owner: str) -> bool:
+    return db.get_conn().execute(f"SELECT 1 FROM artifacts a WHERE a.path=? AND {access.work_visible('a.work_id')}",
+                                 (path, owner)).fetchone() is not None
 
 
 def _to_jsonable(obj: Any) -> Any:
     return obj.model_dump(mode="json") if isinstance(obj, BaseModel) else obj
 
 
-def write_json(path: str | Path, obj: Any) -> int:
+def write_json(path: str | Path, obj: Any, *, work_id: str | None = None) -> int:
     payload = json.dumps(_to_jsonable(obj), ensure_ascii=False, indent=2, default=str).encode()
-    _write(path, payload)
+    _write(path, payload, work_id)
     return len(payload)
 
 
-def write_jsonl(path: str | Path, rows: Iterable[Any]) -> None:
+def write_jsonl(path: str | Path, rows: Iterable[Any], *, work_id: str | None = None) -> None:
     lines = (json.dumps(_to_jsonable(row), ensure_ascii=False, default=str) for row in rows)
-    _write(path, "".join(f"{line}\n" for line in lines).encode())
+    _write(path, "".join(f"{line}\n" for line in lines).encode(), work_id)
 
 
-def write_array(path: str | Path, array: np.ndarray) -> None:
+def write_array(path: str | Path, array: np.ndarray, *, work_id: str | None = None) -> None:
     buffer = io.BytesIO()
     np.save(buffer, array, allow_pickle=False)
-    _write(path, buffer.getvalue())
+    _write(path, buffer.getvalue(), work_id)
 
 
 def read_json(path: str | Path) -> Any:
@@ -152,16 +111,14 @@ class _BlobReader(io.RawIOBase):
 
 
 def read_jsonl_row(path: str | Path, row: int) -> dict[str, Any] | None:
-    key = _key(path)
+    """JSONL 산출물의 row 번째 줄만 읽는다 (큰 파싱 결과를 통째로 읽지 않게)."""
     conn = db.get_conn()
-    entry = conn.execute("SELECT rowid FROM artifacts WHERE path=?", (key,)).fetchone()
+    entry = conn.execute("SELECT rowid FROM artifacts WHERE path=?", (_key(path),)).fetchone()
     if entry is None:
-        with io.BytesIO(read_bytes(key)) as buffer:
+        raise FileNotFoundError(f"산출물이 없습니다: {path}")
+    with conn.blobopen("artifacts", "payload", entry["rowid"], readonly=True) as blob:
+        with io.BufferedReader(_BlobReader(blob)) as buffer:
             line = next(islice((line for line in buffer if line.strip()), row, None), None)
-    else:
-        with conn.blobopen("artifacts", "payload", entry["rowid"], readonly=True) as blob:
-            with io.BufferedReader(_BlobReader(blob)) as buffer:
-                line = next(islice((line for line in buffer if line.strip()), row, None), None)
     return json.loads(line) if line is not None else None
 
 

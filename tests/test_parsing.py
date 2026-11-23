@@ -2,16 +2,21 @@ from base64 import b64decode
 
 import pymupdf
 
-from app.api.web import document_page
-from app.config import ParseConfig
-from app.core.parsing.models_detect import find_models, find_models_in_query, is_model_only_line, normalize_model
+from app.config import Step
+from app.core.parsing.models_detect import (
+    find_models,
+    find_models_in_query,
+    is_model_only_line,
+    normalize_model,
+)
 from app.core.parsing.pymupdf_parser import parse_pdf
 from app.pipeline.offline import build_index
+from app.pipeline.previews import document_page
 from app.storage.artifacts import list_artifacts, read_jsonl
 
 
 def test_parse_sample(lab_env):
-    doc, pages = parse_pdf(lab_env / "data" / "pdfs" / "sample_manual.pdf", ParseConfig())
+    doc, pages = parse_pdf(lab_env / "data" / "pdfs" / "sample_manual.pdf")
     assert doc.document_models == ["MFC-A100DW", "MFC-B200DW"]
     p2 = pages[1]
     assert p2.pdf_page == 2 and p2.printed_page == "1"           # PDF 페이지 ≠ 인쇄 페이지
@@ -24,7 +29,7 @@ def test_parse_sample(lab_env):
 
 
 def test_breadcrumb_kept_when_disabled(lab_env):
-    _, pages = parse_pdf(lab_env / "data" / "pdfs" / "sample_manual.pdf", ParseConfig(strip_breadcrumb=False))
+    _, pages = parse_pdf(lab_env / "data" / "pdfs" / "sample_manual.pdf", strip_breadcrumb=False)
     assert pages[1].text.startswith("Home")
 
 
@@ -55,7 +60,7 @@ def test_parsed_artifact_retains_internal_link_and_image(lab_env, test_cfg):
 
     test_cfg.chunking.skip_front_matter = False
     build_index(test_cfg, pdfs=[path])
-    rows = read_jsonl(list_artifacts("parsed")[0]["path"])
+    rows = read_jsonl(list_artifacts("parsed", "local")[0]["path"])
     page = rows[0]
     assert page["links"][0]["text"] == "Go to troubleshooting"
     assert page["links"][0]["target_page"] == rows[1]["pdf_page"] == 2
@@ -69,19 +74,19 @@ def test_parsed_artifact_retains_internal_link_and_image(lab_env, test_cfg):
     icon, = [image for image in page["images"] if "table_cell" in image]
     assert icon["table_cell"]["description"] == "Electrical hazard"
     assert icon["table_cell"]["column"] == 1
-    preview = document_page(path.name, 1, extract_images=True)
+    preview = document_page(path, 1, Step(op="pymupdf"))
     assert preview["images"][-1] == icon
-    assert "images" not in document_page(path.name, 1)
+    assert "images" not in document_page(path, 1, Step(op="pymupdf", params={"extract_images": False}))
 
     for disabled in (("extract_links",), ("extract_images",), ("extract_links", "extract_images")):
         config = test_cfg.model_dump()
         config["parse"]["params"].update(dict.fromkeys(disabled, False))
         build_index(type(test_cfg).model_validate(config), pdfs=[path])
-        current = read_jsonl(list_artifacts("parsed")[0]["path"])[0]
+        current = read_jsonl(list_artifacts("parsed", "local")[0]["path"])[0]
         assert bool(current["links"]) == ("extract_links" not in disabled)
         assert bool(current["images"]) == ("extract_images" not in disabled)
         assert current["text"] == page["text"]
-    assert len(list_artifacts("parsed")) == 4
+    assert len(list_artifacts("parsed", "local")) == 4
 
 
 def test_model_detection():
@@ -106,7 +111,7 @@ def test_pdf_preview_renders_a_grouped_figure_once_with_crop_and_rotation(lab_en
         page.set_rotation(90)
         doc.save(path)
 
-    preview = document_page(path.name, 1, extract_images=True)
+    preview = document_page(path, 1, Step(op="pymupdf"))
     figure, = preview["images"]
     assert figure["kind"] == "figure"
     assert figure["bbox"] == [53, 40, 133, 100]

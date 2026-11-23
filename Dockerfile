@@ -19,8 +19,8 @@ COPY web ./web
 COPY --from=web-build /src/web/react-app.js ./web/
 COPY configs ./configs
 COPY scripts ./scripts
-COPY tests ./tests
-COPY pytest.ini .
 
 # data/ 와 artifacts/ 는 볼륨으로 마운트 (이미지에 포함하지 않음)
 EXPOSE 8000
+# docker-compose.yml 이 서비스마다(api, worker, mcp) 명령을 바꾼다
+CMD ["uvicorn", "app.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

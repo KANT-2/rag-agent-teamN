@@ -15,22 +15,30 @@ normalize=True 이면 L2 정규화 → 내적 = 코사인 유사도.
 from __future__ import annotations
 
 import hashlib
-import time
 from functools import lru_cache
 from typing import Protocol
 
-import httpx
 import numpy as np
 
 from app.cancellation import checkpoint
-from app.config import (
-    OPENAI_API_BASE_URL, OPENAI_EMBEDDING_REQUEST_TOKENS, OPENAI_FIXED_EMBEDDING_MODEL, EmbedConfig, get_settings,
-)
+from app.core.http import post_with_retry
+
+OPENAI_EMBEDDING_DIMENSIONS = {
+    "text-embedding-3-small": 1536,
+    "text-embedding-3-large": 3072,
+    "text-embedding-ada-002": 1536,
+}
+OPENAI_FIXED_EMBEDDING_MODEL = "text-embedding-ada-002"  # dimensions 파라미터를 받지 않는 모델
+OPENAI_EMBEDDING_BATCH_MAX = 2048
+# 한 요청에 넣을 입력의 UTF-8 바이트 상한. 토크나이저 없이 토큰 수(≤ 바이트 수)를 넉넉히 묶는다.
+OPENAI_EMBEDDING_REQUEST_BYTES = 300_000
+HASH_EMBEDDING_DIM_MAX = 8192
+HASH_EMBEDDING_DIM_DEFAULT = 256
 
 
 class Embedder(Protocol):
     name: str
-    dim: int
+    dim: int | None  # OpenAI 는 차원을 비우면 첫 응답 뒤에 알게 된다
 
     def embed_passages(self, texts: list[str]) -> np.ndarray: ...
     def embed_query(self, text: str) -> np.ndarray: ...
@@ -45,9 +53,9 @@ class HashEmbedder:
     """문자 2~3-gram 을 해시해 고정 차원 벡터에 더한다 (feature hashing).
     키워드가 겹치면 유사도가 올라가지만, 동의어/의미는 이해하지 못한다 → Dense 모델과 비교 학습용."""
 
-    def __init__(self, cfg: EmbedConfig):
-        self.cfg = cfg
-        self.dim = cfg.dim or 256
+    def __init__(self, dim: int | None = None, normalize: bool = True):
+        self.dim = dim or HASH_EMBEDDING_DIM_DEFAULT
+        self.normalize = normalize
         self.name = f"hash-{self.dim}"
 
     def _vec(self, text: str) -> np.ndarray:
@@ -62,110 +70,86 @@ class HashEmbedder:
 
     def embed_passages(self, texts: list[str]) -> np.ndarray:
         m = np.stack([self._vec(t) for t in texts]) if texts else np.zeros((0, self.dim), np.float32)
-        return l2_normalize(m) if self.cfg.normalize else m
+        return l2_normalize(m) if self.normalize else m
 
     def embed_query(self, text: str) -> np.ndarray:
         return self.embed_passages([text])[0]
 
 
 class SentenceTransformerEmbedder:
-    def __init__(self, cfg: EmbedConfig):
-        from sentence_transformers import SentenceTransformer  # 무거운 import 는 사용 시점에
-
-        self.cfg = cfg
-        self.model = _load_st(cfg.model)
+    def __init__(self, model: str, *, query_prefix: str = "", passage_prefix: str = "", batch_size: int = 32,
+                 normalize: bool = True):
+        self.model = _load_st(model)
         self.dim = int(self.model.get_sentence_embedding_dimension())
-        self.name = cfg.model
+        self.name = model
+        self.query_prefix, self.passage_prefix = query_prefix, passage_prefix
+        self.batch_size, self.normalize = batch_size, normalize
 
     def embed_passages(self, texts: list[str]) -> np.ndarray:
-        return self.model.encode([self.cfg.passage_prefix + t for t in texts], batch_size=self.cfg.batch_size,
-                                 normalize_embeddings=self.cfg.normalize, convert_to_numpy=True,
+        return self.model.encode([self.passage_prefix + t for t in texts], batch_size=self.batch_size,
+                                 normalize_embeddings=self.normalize, convert_to_numpy=True,
                                  show_progress_bar=False).astype(np.float32)
 
     def embed_query(self, text: str) -> np.ndarray:
-        return self.model.encode([self.cfg.query_prefix + text], normalize_embeddings=self.cfg.normalize,
+        return self.model.encode([self.query_prefix + text], normalize_embeddings=self.normalize,
                                  convert_to_numpy=True, show_progress_bar=False)[0].astype(np.float32)
 
 
 @lru_cache(maxsize=4)
 def _load_st(model_name: str):
-    from sentence_transformers import SentenceTransformer
+    from sentence_transformers import (
+        SentenceTransformer,  # 무거운 import 는 사용 시점에
+    )
 
     return SentenceTransformer(model_name, device=None)
 
 
 class OpenAIEmbedder:
-    """POST {base_url}/embeddings  body={"model", "input": [..], "dimensions"?}"""
+    """POST {base_url}/embeddings  body={"model", "input": [..], "dimensions"?}
 
-    def __init__(self, cfg: EmbedConfig, *, openai_api_key: str | None = None):
-        s = get_settings()
-        api_key = openai_api_key or s.openai_api_key
+    dim 을 비우면 첫 응답에서 차원을 알게 된다. 그 전에 dim 을 물으면 None 이다."""
+
+    def __init__(self, model: str, *, api_key: str | None, base_url: str, dim: int | None = None,
+                 batch_size: int = 32, normalize: bool = True):
         if not api_key:
-            raise RuntimeError("OPENAI_API_KEY 가 설정되지 않았습니다 (.env)")
-        self.cfg = cfg
-        self.name = cfg.model
-        base_url = OPENAI_API_BASE_URL if openai_api_key else s.openai_base_url
+            raise RuntimeError("OpenAI API 키가 없습니다. 접속 설정에서 키를 넣거나 서버의 OPENAI_API_KEY 를 설정하세요.")
         self._url = base_url.rstrip("/") + "/embeddings"
         self._headers = {"Authorization": f"Bearer {api_key}"}
-        self._dim = cfg.dim
+        self.name = model
+        self.dim = dim
+        self._requested_dim = dim if model != OPENAI_FIXED_EMBEDDING_MODEL else None
+        self.batch_size, self.normalize = batch_size, normalize
         self.usage_tokens = 0
 
-    @property
-    def dim(self) -> int:
-        if self._dim is None:
-            return self._call(["dim probe"]).shape[1]
-        return self._dim
-
     def _call(self, texts: list[str]) -> np.ndarray:
-        body: dict = {"model": self.cfg.model, "input": texts}
-        if self.cfg.dim and self.cfg.model != OPENAI_FIXED_EMBEDDING_MODEL:
-            body["dimensions"] = self.cfg.dim
-        for attempt in range(5):
-            checkpoint()
-            r = httpx.post(self._url, json=body, headers=self._headers, timeout=60)
-            checkpoint()
-            if r.status_code in (429, 500, 502, 503) and attempt < 4:
-                time.sleep(2 ** attempt)
-                continue
-            r.raise_for_status()
-            break
-        data = r.json()
+        body: dict = {"model": self.name, "input": texts}
+        if self._requested_dim:
+            body["dimensions"] = self._requested_dim
+        response = post_with_retry(self._url, json=body, headers=self._headers, timeout=60, attempts=5)
+        response.raise_for_status()
+        data = response.json()
         self.usage_tokens += data.get("usage", {}).get("total_tokens", 0)
         m = np.array([d["embedding"] for d in sorted(data["data"], key=lambda d: d["index"])], dtype=np.float32)
-        self._dim = m.shape[1]
-        return l2_normalize(m) if self.cfg.normalize else m
+        self.dim = m.shape[1]
+        return l2_normalize(m) if self.normalize else m
 
     def embed_passages(self, texts: list[str]) -> np.ndarray:
         parts = []
-        batch = []
+        batch: list[str] = []
         size = 0
         for text in texts:
-            # UTF-8 length bounds the token count without downloading a tokenizer.
             length = len(text.encode("utf-8"))
-            if batch and (len(batch) >= self.cfg.batch_size or size + length > OPENAI_EMBEDDING_REQUEST_TOKENS):
+            if batch and (len(batch) >= self.batch_size or size + length > OPENAI_EMBEDDING_REQUEST_BYTES):
                 parts.append(self._call(batch))
                 batch, size = [], 0
             batch.append(text)
             size += length
         if batch:
             parts.append(self._call(batch))
-        return np.concatenate(parts) if parts else np.zeros((0, self.dim), np.float32)
+        return np.concatenate(parts) if parts else np.zeros((0, self.dim or 0), np.float32)
 
     def embed_query(self, text: str) -> np.ndarray:
         return self._call([text])[0]
-
-
-_CACHE: dict[str, Embedder] = {}
-
-
-def get_embedder(cfg: EmbedConfig, *, openai_api_key: str | None = None) -> Embedder:
-    if cfg.provider == "openai":
-        return OpenAIEmbedder(cfg, openai_api_key=openai_api_key)
-    key = cfg.model_dump_json()
-    if key not in _CACHE:
-        cls = {"hash": HashEmbedder, "sentence_transformers": SentenceTransformerEmbedder}[cfg.provider]
-        _CACHE[key] = cls(cfg)
-    return _CACHE[key]
 
 
 def cosine_similarity_matrix(a: np.ndarray, b: np.ndarray) -> np.ndarray:

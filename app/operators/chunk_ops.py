@@ -2,14 +2,7 @@
 
 청킹 계층 하나 = 연산자 목록. 첫 연산자는 문서 전체 구간(또는 부모 청크 구간들)을 받고,
 각 연산자는 구간을 더 잘게 나누거나(경계·분할) 합친다(병합). 구간은 절대 서로의 경계를 넘지 않는다.
-즉 "경계로 자르기"를 먼저 두면 그 뒤의 크기 분할은 경계 안에서만 일어난다.
-
-v1 방식과의 대응
-    fixed     = [fixed]
-    recursive = [recursive]
-    section   = [split_sections, split_model_blocks, recursive]
-    page      = [split_pages, recursive]
-"""
+즉 "경계로 자르기"를 먼저 두면 그 뒤의 크기 분할은 경계 안에서만 일어난다."""
 from __future__ import annotations
 
 import re
@@ -56,18 +49,18 @@ def _cut(spans: list[Span], points: list[int]) -> list[Span]:
 # ---------------------------------------------------------------------------
 # 경계로 자르기
 # ---------------------------------------------------------------------------
-class SectionParams(BaseModel):
-    level: int = Field(0, ge=0, le=6, title="목차 깊이",
+class SectionSplitParams(BaseModel):
+    depth: int = Field(0, ge=0, le=6, title="목차 깊이",
                        description="0이면 가장 깊은 섹션마다 나눕니다. 1은 최상위 장, 2는 그 아래 절을 기준으로 합니다. "
                                    "그보다 큰 값은 더 깊은 목차를 따릅니다.")
 
 
-@operator("chunk", "split_sections", "섹션(목차) 경계로 자르기", SectionParams,
+@operator("chunk", "split_sections", "섹션(목차) 경계로 자르기", SectionSplitParams,
           "목차 섹션이 바뀌는 곳에서 자릅니다. 깊이를 정하면 그 깊이까지만 봅니다.")
-def split_sections(spans: list[Span], p: SectionParams, ctx: ChunkContext) -> list[Span]:
+def split_sections(spans: list[Span], p: SectionSplitParams, ctx: ChunkContext) -> list[Span]:
     points, prev = [], None
     for start, path in zip(ctx.stream.section_starts, ctx.stream.section_paths or [[]] * len(ctx.stream.section_starts)):
-        key = tuple(path[:p.level]) if p.level else tuple(path)
+        key = tuple(path[:p.depth]) if p.depth else tuple(path)
         if key != prev:
             points.append(start)
             prev = key

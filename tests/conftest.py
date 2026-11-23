@@ -6,8 +6,14 @@
 """
 from __future__ import annotations
 
-import pytest
-import pymupdf
+import json
+import os
+
+# 개발자의 .env(Google 로그인·API 키 등)를 읽지 않는다. app.config 를 import 하기 전에 정해야 한다.
+os.environ["RAG_SKIP_DOTENV"] = "1"
+
+import pymupdf  # noqa: E402
+import pytest  # noqa: E402
 
 PAGES = [
     # (breadcrumb or None, lines, printed label)
@@ -44,28 +50,46 @@ def make_sample_pdf(path) -> None:
 
 
 @pytest.fixture()
-def lab_env(tmp_path, monkeypatch):
-    """임시 데이터/아티팩트 디렉터리 + 샘플 PDF."""
+def set_env(monkeypatch):
+    """환경변수를 바꾸고 설정 캐시를 비운다: set_env(OPENAI_MODEL="x", OPENAI_API_KEY=None)."""
     from app import config
+
+    def apply(**values: str | None) -> None:
+        for name, value in values.items():
+            if value is None:
+                monkeypatch.delenv(name, raising=False)
+            else:
+                monkeypatch.setenv(name, value)
+        config.get_settings.cache_clear()
+
+    yield apply
+    config.get_settings.cache_clear()
+
+
+@pytest.fixture()
+def lab_env(tmp_path, set_env):
+    """임시 데이터/아티팩트 디렉터리 + 샘플 PDF."""
     from app.pipeline import index_store
 
     data = tmp_path / "data"
     (data / "pdfs").mkdir(parents=True)
     (data / "eval").mkdir()
     make_sample_pdf(data / "pdfs" / "sample_manual.pdf")
-    monkeypatch.setenv("RAG_DATA_DIR", str(data))
-    monkeypatch.setenv("RAG_ARTIFACT_DIR", str(tmp_path / "artifacts"))
-    monkeypatch.setenv("RAG_DB_PATH", str(tmp_path / "artifacts" / "lab.sqlite3"))
-    monkeypatch.delenv("QDRANT_URL", raising=False)
-    config.get_settings.cache_clear()
-    index_store.load_index.cache_clear()
-    index_store.load_bm25.cache_clear()
-    index_store._tokens.cache_clear()
+    set_env(RAG_DATA_DIR=str(data), RAG_ARTIFACT_DIR=str(tmp_path / "artifacts"),
+            RAG_DB_PATH=str(tmp_path / "artifacts" / "lab.sqlite3"), QDRANT_URL=None)
+    index_store.clear_caches()
     yield tmp_path
-    config.get_settings.cache_clear()
-    index_store.load_index.cache_clear()
-    index_store.load_bm25.cache_clear()
-    index_store._tokens.cache_clear()
+    index_store.clear_caches()
+
+
+TEST_CONFIG = {
+    "chunking": {"levels": [{"name": "chunk", "steps": [
+        {"op": "split_sections"}, {"op": "split_model_blocks"},
+        {"op": "recursive", "params": {"size": 200, "overlap": 20}}]}]},
+    "indexes": [{"name": "chunk", "level": "chunk", "embedder": {"op": "hash", "params": {"dim": 64}}}],
+    "retrieval": [{"name": "search", "retrievers": [{"op": "dense", "params": {"index": "chunk"}}], "top_k": 5}],
+    "generation": {"op": "mock", "params": {"model": "mock"}},
+}
 
 
 @pytest.fixture()
@@ -73,16 +97,37 @@ def test_cfg():
     """외부 모델/API 없이 동작하는 설정 (hash 임베딩 + mock LLM)."""
     from app.config import PipelineConfig
 
-    return PipelineConfig.model_validate({
-        "embed": {"provider": "hash", "model": "hash", "dim": 64},
-        "generation": {"provider": "mock", "model": "mock"},
-        "chunk": {"chunk_size": 200, "chunk_overlap": 20},
-        "retrieval": {"top_k": 5},
-    })
+    return PipelineConfig.model_validate(json.loads(json.dumps(TEST_CONFIG)))
+
+
+@pytest.fixture()
+def as_owner():
+    """with as_owner("someone"): 그 안의 API 요청은 그 사람이 보낸 것으로 본다."""
+    from contextlib import contextmanager
+
+    from app.api.auth import current_owner
+    from app.api.main import app
+
+    @contextmanager
+    def acting(owner: str):
+        app.dependency_overrides[current_owner] = lambda: owner
+        try:
+            yield
+        finally:
+            app.dependency_overrides.pop(current_owner, None)
+
+    return acting
+
+
+def write_dataset(lab_env, cases: list[dict], name: str = "smoke") -> None:
+    """data/eval/<name>.jsonl 에 평가 문항을 쓴다."""
+    rows = [{"gold_source_file": "sample_manual.pdf", "origin": "smoke", **case} for case in cases]
+    (lab_env / "data" / "eval" / f"{name}.jsonl").write_text(
+        "\n".join(json.dumps(row, ensure_ascii=False) for row in rows), encoding="utf-8")
 
 
 def set_chunk(cfg, **params):
-    """테스트용: 한 계층 설정의 마지막 크기 분할 단계 값을 바꾼다 (v1 의 chunk_size 등)."""
+    """테스트용: 한 계층 설정의 마지막 크기 분할 단계 값을 바꾼다 (size, overlap 등)."""
     cfg.chunking.levels[0].steps[-1].params.update(params)
     return cfg
 

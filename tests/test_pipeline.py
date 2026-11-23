@@ -4,17 +4,23 @@ import threading
 from contextlib import contextmanager
 
 import pytest
+from conftest import set_chunk, set_method
 from qdrant_client import QdrantClient
 
 from app.evaluation.dataset import load_dataset
-from app.experiments.runner import create_experiment, experiment_results, get_experiment, run_experiment, set_answer_judgement
+from app.experiments.runner import (
+    create_experiment,
+    experiment_results,
+    get_experiment,
+    run_experiment,
+    set_answer_judgement,
+)
 from app.observability.tracer import Tracer, load_trace
 from app.pipeline.offline import build_index
 from app.pipeline.online import run_query
 from app.storage import db, vector_store
-from app.storage.artifacts import import_legacy_artifacts, list_artifacts, read_array, read_json, write_json
+from app.storage.artifacts import list_artifacts, read_array, read_json
 from app.workers import worker
-from conftest import set_chunk, set_method
 
 
 def test_index_versioning_no_overwrite(lab_env, test_cfg):
@@ -34,22 +40,6 @@ def test_index_versioning_no_overwrite(lab_env, test_cfg):
     assert read_json(f"{prefix}/manifest.json")["status"] == "ready"
     assert read_array(f"{prefix}/vectors.npy").shape == (a.chunk_count, a.embedding_dim)
     assert not (lab_env / "artifacts" / "indexes").exists()
-
-
-def test_legacy_artifact_import_keeps_keys_and_database_wins(lab_env):
-    path = "runs/run_legacy.json"
-    original = lab_env / "artifacts" / path
-    original.parent.mkdir(parents=True)
-    original.write_text('{"answer": "legacy"}')
-    assert read_json(path)["answer"] == "legacy"
-
-    assert import_legacy_artifacts() == 1
-    assert list_artifacts("runs", "LEGACY")[0]["path"] == path
-    assert original.is_file()
-    assert import_legacy_artifacts() == 0
-    write_json(path, {"answer": "updated"})
-    assert import_legacy_artifacts() == 0
-    assert read_json(path)["answer"] == "updated"
 
 
 def test_large_trace_payloads_keep_their_stage_and_use_sqlite(lab_env):
@@ -83,7 +73,7 @@ def test_index_restored_in_an_empty_vector_store(lab_env, test_cfg, monkeypatch,
         pytest.fail("기존 인덱스를 복원할 때 임베딩을 다시 만들었습니다")
 
     monkeypatch.setattr(vector_store, "client_for", other_store)
-    monkeypatch.setattr("app.pipeline.offline._embed_cached", unexpected_embedding)
+    monkeypatch.setattr("app.pipeline.offline.embed_passages_cached", unexpected_embedding)
     if entry_point == "build":
         assert build_index(test_cfg, "t") == initial
     elif entry_point == "experiment":
@@ -175,6 +165,29 @@ def test_dataset_change_detected(lab_env, test_cfg):
     with pytest.raises(RuntimeError, match="변경"):
         run_experiment(e)
     assert get_experiment(e)["status"] == "failed"
+
+
+def test_experiment_retry_keeps_reports_on_one_attempt(lab_env, test_cfg, monkeypatch):
+    from app.experiments import runner
+
+    exp_id = create_experiment("retry", "alice", test_cfg, "직접 입력", questions=["용지 걸림"])
+
+    def interrupt(_):
+        raise RuntimeError("interrupted after saving runs")
+
+    with monkeypatch.context() as context:
+        context.setattr(runner.metrics, "aggregate", interrupt)
+        with pytest.raises(RuntimeError, match="interrupted"):
+            run_experiment(exp_id)
+    old = experiment_results(exp_id)[0]["run_id"]
+
+    summary = run_experiment(exp_id)
+    result, = experiment_results(exp_id)
+    assert result["run_id"] != old
+    assert summary["n_questions"] == summary["cache"]["llm_generation"]["lookups"] == 1
+    assert db.get_conn().execute("SELECT COUNT(*) FROM eval_results WHERE experiment_id=?", (exp_id,)).fetchone()[0] == 2
+    with pytest.raises(KeyError):
+        set_answer_judgement(exp_id, old, True)
 
 
 def test_concurrent_workers_do_not_double_claim(lab_env):
