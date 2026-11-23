@@ -27,4 +27,4 @@ Authlib==1.9.9
 joserfc==1.8.0          # Google 로그인 토큰 오류 처리 (app/api/auth.py 가 직접 import)
 cryptography==50.0.2    # 단계 실행 대기 중인 개인 API 키 암호화 (app/storage/credentials.py)
 itsdangerous==2.2.0
-mcp==1.29.1
+mcp==1.30.0
