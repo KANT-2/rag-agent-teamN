@@ -56,7 +56,7 @@ function mountStageEditor(target, stage, catalog, value) {
       return;
     }
     target.replaceChildren(h("label", { class: "field" }, "기법", select),
-      ...(info?.description ? [h("p", { class: "field-note", text: info.description })] : []),
+      ...(info?.description ? [h("p", { class: "field-note pe-desc", text: info.description })] : []),
       ...(schema ? [custom(schema, step.params ||= {}, openaiModelKind(stage.slot, step.op))].filter(Boolean) : []),
       ...(stage.kind === "fusion" ? [custom(stage.schema, config)] : []));
   };

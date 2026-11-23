@@ -7,6 +7,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, R
 from app.api.auth import current_owner
 from app.api.web import OpenAIKey, pdf_page_png
 from app.experiments import workbench
+from app.mcp import oauth, snapshots
 
 router = APIRouter(prefix="/rag-work")
 
@@ -33,6 +34,30 @@ def catalog() -> dict:
 @router.get("")
 def list_work(owner: Owner) -> list[dict]:
     return workbench.list_work(owner)
+
+
+@router.get("/mcp/snapshots")
+def mcp_library(owner: Owner, response: Response) -> dict:
+    response.headers["Cache-Control"] = "private, no-store"
+    return snapshots.library(owner)
+
+
+@router.post("/mcp/prompts")
+def mcp_prompts(req: snapshots.PromptCopyRequest, owner: Owner, response: Response) -> dict:
+    response.headers["Cache-Control"] = "private, no-store"
+    return perform(snapshots.copy_prompts, owner, req)
+
+
+@router.post("/mcp/connection")
+def create_mcp_connection(owner: Owner, response: Response) -> dict:
+    response.headers["Cache-Control"] = "no-store"
+    return oauth.issue_connection(owner)
+
+
+@router.delete("/mcp/connection", status_code=204)
+def revoke_mcp_library_connections(owner: Owner) -> Response:
+    oauth.revoke_connections(owner)
+    return Response(status_code=204)
 
 
 @router.post("")
@@ -80,3 +105,32 @@ def cancel(work_id: str, job_id: str, owner: Owner) -> dict:
 @router.post("/{work_id}/comparison")
 def compare(work_id: str, req: workbench.ComparisonRequest, owner: Owner) -> dict:
     return perform(workbench.compare, work_id, owner, req)
+
+
+@router.get("/{work_id}/mcp-snapshots")
+def mcp_snapshots(work_id: str, owner: Owner) -> dict:
+    return perform(snapshots.list_pinned, work_id, owner)
+
+
+@router.post("/{work_id}/mcp-snapshots", status_code=201)
+def pin_mcp_snapshot(work_id: str, owner: Owner, req: snapshots.PinRequest) -> dict:
+    return perform(snapshots.pin, work_id, owner, req)
+
+
+@router.post("/{work_id}/mcp-snapshots/{snapshot_id}/approval")
+def mcp_snapshot_approval(work_id: str, snapshot_id: str, owner: Owner, response: Response) -> dict:
+    response.headers["Cache-Control"] = "no-store"
+    return perform(oauth.issue_approval, work_id, owner, snapshot_id)
+
+
+@router.get("/{work_id}/mcp-snapshots/{snapshot_id}/evidence/{item}")
+def mcp_snapshot_evidence(work_id: str, snapshot_id: str, item: str, owner: Owner, response: Response) -> dict:
+    response.headers["Cache-Control"] = "private, no-store"
+    perform(snapshots.lookup, snapshot_id, work_id, owner)
+    return perform(snapshots.fetch, snapshot_id, item)
+
+
+@router.delete("/{work_id}/mcp-snapshots/{snapshot_id}/connections", status_code=204)
+def revoke_mcp_connections(work_id: str, snapshot_id: str, owner: Owner) -> Response:
+    perform(snapshots.revoke, work_id, owner, snapshot_id)
+    return Response(status_code=204)

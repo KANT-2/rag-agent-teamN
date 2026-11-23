@@ -21,7 +21,7 @@ class BudgetParams(ContextConfig):
     top_k: int = Field(5, ge=1, le=50, title="문맥 청크 수")
     max_tokens: int = Field(3000, ge=1, le=100000, title="문맥 최대 토큰")
     order: Literal["relevance", "document"] = Field("relevance", title="문맥 순서",
-                                                    description="relevance = 검색 순위, document = 원문 순서")
+                                                    description="relevance는 검색 순위, document는 원문 순서를 따릅니다.")
     dedupe: bool = Field(True, title="중복 제거", description="같은 청크, 또는 다른 청크에 통째로 들어 있는 청크를 뺍니다.")
 
 

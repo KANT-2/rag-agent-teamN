@@ -79,12 +79,32 @@ def test_hands_on_work_uses_saved_outputs_and_freezes_comparison_baseline(lab_en
     assert result["result"]["summary"]["answer"]
     assert client.get(f"{path}/steps/validation").json()["result"]["attempt_id"] == validation["attempt_id"]
 
+    first = client.post(f"{path}/mcp-snapshots", json={"revision": work["revision"]}).json()
+    prompt_config = {"op": "custom", "params": {"system": "두 번째 고정 프롬프트", "user_template": "{context}\n{question}"}}
+    other = execute(other, "prompt", prompt_config)["work"]
+    second = client.post(f"{other_path}/mcp-snapshots", json={"revision": other["revision"]}).json()
+    prompts = f"{root}/mcp/prompts"
+    selection = {"snapshot_ids": [first["snapshot_id"], second["snapshot_id"], first["snapshot_id"]]}
+    copied = client.post(prompts, json=selection)
+    assert copied.is_success, copied.text
+    assert copied.headers["Cache-Control"] == "private, no-store"
+    text = copied.json()["text"]
+    first_heading = f"## {first['name']} · 현재 결과 · 버전 {first['revision']}\n"
+    second_heading = f"## {second['name']} · 현재 결과 · 버전 {second['revision']}\n"
+    assert text.startswith(first_heading) and text.count(first_heading) == 1
+    blocks = text.split(f"\n\n---\n\n{second_heading}")
+    assert len(blocks) == 2 and "두 번째 고정 프롬프트" in blocks[1]
+    for block, pin in zip(blocks, (first, second)):
+        saved = client.get(f"{root}/{pin['work_id']}/steps/prompt").json()["result"]["rows"]
+        assert all(message["content"] in block for message in saved)
+
     app.dependency_overrides[current_owner] = lambda: "another-member"
     try:
         assert client.get(root).json() == []
         assert client.get(path).status_code == 404
         assert client.get(f"{other_path}/steps/validation").status_code == 404
         assert client.get(f"{path}/pages/3/image").status_code == 404
+        assert client.post(prompts, json=selection).status_code == 404
     finally:
         app.dependency_overrides.pop(current_owner)
 

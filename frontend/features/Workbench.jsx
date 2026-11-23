@@ -3,6 +3,7 @@ import { apiRequest, compactLayout, navigate, parseHash, setRouteParams } from "
 import { openNamedStageSetting, stageSettingSummary, STAGE_SETTING_LABELS } from "./data.js";
 import { comparisonSettingPicker } from "./experiments.js";
 import { ensureOperators } from "./pipeline.js";
+import { McpConnections } from "./McpConnections.jsx";
 import { mountStageEditor } from "./stage-editor.js";
 import { PdfLink, WorkResultPanel, WORK_EVIDENCE_STAGES } from "./WorkResults.jsx";
 import { fetchWorkResult, workHref, workJobActive, workJobText, workPath, WORK_PAGE_SIZE } from "./work-api.js";
@@ -432,7 +433,10 @@ function WorkDetail({ workId, catalog, params }) {
     <>
       <header className="page-head">
         <h1 id="work-title" tabIndex={-1}>{work?.name || "단계별 RAG 작업"}</h1>
-        <a id="work-back" className="btn" href="#rag-work">내 작업 목록</a>
+        <div className="actions">
+          {work && <McpConnections work={work} />}
+          <a id="work-back" className="btn" href="#rag-work">내 작업 목록</a>
+        </div>
       </header>
       <Status id="work-status" error={error} />
       <article id="work-detail" className="form-stack" hidden={Boolean(error)}>

@@ -88,6 +88,37 @@ CREATE TABLE IF NOT EXISTS rag_work_outputs (
     inputs TEXT
 );
 
+CREATE TABLE IF NOT EXISTS rag_mcp_snapshots (
+    snapshot_id TEXT PRIMARY KEY,
+    work_id TEXT NOT NULL,
+    owner TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    side TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    name TEXT NOT NULL,
+    source_file TEXT NOT NULL,
+    question TEXT NOT NULL,
+    outputs TEXT NOT NULL,
+    UNIQUE(work_id, revision, side)
+);
+CREATE INDEX IF NOT EXISTS ix_rag_mcp_work ON rag_mcp_snapshots(work_id, owner, created_at DESC);
+CREATE INDEX IF NOT EXISTS ix_rag_mcp_owner ON rag_mcp_snapshots(owner, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS rag_mcp_clients (
+    client_id TEXT PRIMARY KEY,
+    info TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS rag_mcp_credentials (
+    digest TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    snapshot_id TEXT,
+    expires_at INTEGER NOT NULL,
+    payload TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_rag_mcp_credentials_snapshot ON rag_mcp_credentials(snapshot_id);
+CREATE INDEX IF NOT EXISTS ix_rag_mcp_credentials_expiry ON rag_mcp_credentials(expires_at);
+
 CREATE TABLE IF NOT EXISTS lab_runs (
     record_id TEXT PRIMARY KEY,
     stage TEXT NOT NULL,

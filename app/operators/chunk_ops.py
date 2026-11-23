@@ -58,7 +58,8 @@ def _cut(spans: list[Span], points: list[int]) -> list[Span]:
 # ---------------------------------------------------------------------------
 class SectionParams(BaseModel):
     level: int = Field(0, ge=0, le=6, title="목차 깊이",
-                       description="0 = 가장 깊은 섹션마다, 1 = 최상위 장마다, 2 = 그 아래 절마다 …")
+                       description="0이면 가장 깊은 섹션마다 나눕니다. 1은 최상위 장, 2는 그 아래 절을 기준으로 합니다. "
+                                   "그보다 큰 값은 더 깊은 목차를 따릅니다.")
 
 
 @operator("chunk", "split_sections", "섹션(목차) 경계로 자르기", SectionParams,
@@ -122,7 +123,7 @@ def split_regex(spans: list[Span], p: RegexParams, ctx: ChunkContext) -> list[Sp
 class SizeParams(BaseModel):
     size: int = Field(600, ge=1, le=20000, title="크기", description="청크 최대 크기 (단위 기준)")
     overlap: int = Field(100, ge=0, title="겹침", description="이웃 청크와 겹칠 양. 크기보다 작아야 합니다.")
-    unit: Unit = Field("chars", title="단위", description="chars = 문자 수, tokens = 단어·기호 근사 토큰 수")
+    unit: Unit = Field("chars", title="단위", description="chars는 문자 수, tokens는 단어와 기호로 추정한 토큰 수입니다.")
 
     @model_validator(mode="after")
     def _overlap(self):
@@ -183,7 +184,7 @@ def sentences(spans: list[Span], p: SentenceParams, ctx: ChunkContext) -> list[S
 # ---------------------------------------------------------------------------
 class MergeParams(BaseModel):
     min_size: int = Field(80, ge=1, le=20000, title="최소 크기", description="이보다 작은 청크는 바로 앞(없으면 뒤) 청크에 붙입니다.")
-    max_size: int = Field(0, ge=0, le=40000, title="합친 뒤 최대 크기", description="0 = 제한 없음. 넘으면 합치지 않습니다.")
+    max_size: int = Field(0, ge=0, le=40000, title="합친 뒤 최대 크기", description="0이면 크기를 제한하지 않습니다. 제한을 넘으면 합치지 않습니다.")
     unit: Unit = Field("chars", title="단위")
 
 

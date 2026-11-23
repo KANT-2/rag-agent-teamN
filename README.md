@@ -54,6 +54,30 @@ docker compose exec worker python -m scripts.build_index --user admin   # 최초
 
 ## LLM (OpenAI)
 
+### 구독형 클라이언트에서 고정 결과 사용
+
+단계별 RAG 작업에서 **MCP 연결 → 결과 고정**을 누르면 그 시점에 완료한 단계가 저장됩니다. 프롬프트 작성까지 끝낸 고정 결과를 여러 개 선택하고 **프롬프트 복사**를 누르면 Gemini, ChatGPT, Claude 등 원하는 채팅에 한 번에 붙여넣을 수 있습니다.
+
+1. Lab에서 **MCP 주소**를 복사해 클라이언트에 등록합니다.
+   - ChatGPT 웹에서 **플러그인 → Add custom MCP server**로 들어가 주소를 입력하고 OAuth 자동 등록(DCR)을 선택합니다. 개인 Pro는 읽기 연결을 지원하며, Business 및 Enterprise/Edu는 워크스페이스 권한이 적용됩니다. [ChatGPT 맞춤 MCP 안내](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)
+   - Codex CLI에서 `codex mcp add brother-rag --url <MCP 주소>`로 등록합니다. 이어서 `codex mcp login brother-rag`를 실행합니다. [Codex MCP 안내](https://developers.openai.com/codex/mcp)
+   - Claude에서 **Customize → Connectors → Add custom connector**를 열어 같은 주소를 넣고, OAuth 클라이언트를 **Register automatically**로 설정합니다. [Claude 맞춤 커넥터 안내](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
+   - Gemini 웹에서 **Settings → Connected Apps → Add a custom app**에 같은 주소를 입력합니다. 현재 미국의 성인 개인 계정에서 활동 기록과 영어 설정이 필요합니다. [Gemini 커스텀 앱 안내](https://support.google.com/gemini/answer/17209137?co=GENIE.Platform%3DDesktop&hl=en-PR)
+2. 클라이언트의 연결 화면이 열리면 Lab에서 **승인 코드 발급**을 눌러 일회용 코드를 입력합니다. 클라이언트마다 한 번 승인하면 기존 고정 결과와 이후 추가한 고정 결과를 읽을 수 있습니다. 예전에 결과 하나만 연결했다면 전체 고정 결과를 사용하기 위해 한 번 다시 승인합니다.
+3. Lab의 **연결 해제**로 내 MCP 연결과 승인 코드를 폐기할 수 있습니다.
+
+#### MCP 서버 운영
+
+Lab의 `.env`에서 `RAG_MCP_PUBLIC_URL`과 `RAG_MCP_LAB_URL`에 각각 MCP와 Lab의 HTTPS 주소를 지정합니다. 두 값에는 경로를 포함하지 않습니다. MCP는 Lab과 같은 SQLite DB를 사용합니다.
+
+```bash
+.venv/bin/uvicorn app.mcp.server:create_app --factory --host 127.0.0.1 --port 8504 --no-access-log
+# Docker Compose에서 실행
+docker compose --profile mcp up -d --build mcp
+```
+
+웹 클라이언트에서 연결하려면 MCP 전용 호스트를 표준 HTTPS 포트로 포워딩하세요. 이 호스트의 `/mcp`와 OAuth 경로는 모두 MCP 서비스(8504)로 전달합니다. 승인한 클라이언트에는 승인자의 고정 결과에 대한 읽기 권한이 부여됩니다.
+
 - 즉시 실행하는 질의, 검색, 임베딩 요청에는 `X-OpenAI-Api-Key` 헤더로 개인 키를 전달할 수 있습니다.
 - CLI, 배치 실험, 인덱스 빌드는 서버의 `OPENAI_API_KEY`를 사용합니다.
 - `OpenAIProvider`는 Chat Completions API를 httpx로 호출합니다. API 키는 요청 헤더로 전송하고 요청 본문, 답변, 사용량을 Trace에 기록합니다.

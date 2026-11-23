@@ -35,6 +35,12 @@ services:
     <<: *lab
     command: python -m app.workers.worker
 
+  mcp:
+    <<: *lab
+    profiles: ["mcp"]
+    command: uvicorn app.mcp.server:create_app --factory --host 0.0.0.0 --port 8504 --no-access-log
+    ports: ["127.0.0.1:8504:8504"]
+
   caddy:
     image: caddy:2
     profiles: ["https"]

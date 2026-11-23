@@ -125,6 +125,7 @@ function paramForm(schema, params, refs, onChange, modelKind = null, embeddingMo
     const k = paramKind(prop);
     const id = peId(key);
     const label = prop.title && prop.title.toLowerCase() !== key.replace(/_/g, " ") ? prop.title : key;
+    const hint = prop.description ? h("span", { class: "field-note", id: `${id}-hint`, text: prop.description }) : null;
     const v = params[key] ?? prop.default;
     let input;
     const commit = (value) => {
@@ -133,11 +134,10 @@ function paramForm(schema, params, refs, onChange, modelKind = null, embeddingMo
       onChange(false);
     };
     if (k.kind === "bool") {
-      input = h("input", { id, type: "checkbox" });
+      input = h("input", { id, type: "checkbox", "aria-describedby": hint?.id });
       input.checked = Boolean(v);
       input.addEventListener("change", () => commit(input.checked));
-      return h("div", { class: "cfg-field cfg-bool" }, h("label", { class: "checkbox-label", for: id }, input, label),
-        prop.description ? h("span", { class: "field-note", text: prop.description }) : null);
+      return h("div", { class: "cfg-field cfg-bool" }, h("label", { class: "checkbox-label", for: id }, input, label), hint);
     }
     if (k.kind === "select" || k.kind === "ref") {
       const options = k.kind === "ref" ? (refs[k.ref] || []) : k.options;
@@ -197,11 +197,12 @@ function paramForm(schema, params, refs, onChange, modelKind = null, embeddingMo
     }
     const range = k.kind === "number" && !(dimensions && key === "dim")
       ? k.max != null ? ` (${k.min ?? ""}~${k.max})` : k.min != null ? ` (${k.min} 이상)` : "" : "";
+    if (hint) input.setAttribute("aria-describedby", hint.id);
     return h("div", { class: `cfg-field ${["lines", "textarea"].includes(k.kind) ? "cfg-wide" : ""}` },
       h("label", { for: id, class: "cfg-label" }, `${label}${range}`), input,
       key === "model" && modelKind ? h("span", { class: "field-note", "data-model-catalog-note": modelKind,
         text: modelCatalogMessage(modelCatalog.data, modelKind), hidden: !modelCatalogMessage(modelCatalog.data, modelKind) }) : null,
-      prop.description ? h("span", { class: "field-note", text: prop.description }) : null);
+      hint);
   });
   const form = h("div", { class: "cfg-grid pe-params" }, ...rows,
     dimensions ? h("p", { class: "field-note cfg-wide", "data-embedding-dimension-note": "" }) : null);

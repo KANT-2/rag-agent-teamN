@@ -29,7 +29,7 @@ class RerankParams(BaseModel):
                        description="GPU 서버면 BAAI/bge-reranker-v2-m3")
     top_k: int | None = Field(None, ge=1, le=500, title="남길 개수", description="비우면 모두 남깁니다.")
     text: Literal["index", "body"] = Field("index", title="비교할 텍스트",
-                                           description="index = 색인한 텍스트(섹션 경로 포함), body = 본문만")
+                                           description="index는 섹션 경로가 포함된 색인 텍스트를, body는 본문만 사용합니다.")
 
 
 @operator("post", "rerank", "Cross-encoder 재정렬", RerankParams,
@@ -94,8 +94,9 @@ def _span_result(ctx, base: SearchResult, doc_id: str, start: int, end: int, uni
 
 
 class SectionParams(BaseModel):
-    depth: int = Field(0, ge=0, le=6, title="섹션 깊이", description="0 = 결과가 속한 가장 깊은 섹션, n = 위에서 n단계 섹션")
-    max_chars: int = Field(8000, ge=0, le=100000, title="최대 글자 수", description="0 = 자르지 않음")
+    depth: int = Field(0, ge=0, le=6, title="섹션 깊이",
+                       description="0이면 결과가 속한 가장 깊은 섹션으로 확장합니다. 1부터는 목차의 위에서부터 깊이를 셉니다.")
+    max_chars: int = Field(8000, ge=0, le=100000, title="최대 글자 수", description="0이면 자르지 않습니다.")
 
 
 @operator("post", "expand_section", "섹션 전체로 확장", SectionParams,
@@ -125,7 +126,7 @@ def expand_section(hits: list[SearchResult], p: SectionParams, ctx) -> list[Sear
 class NeighborParams(BaseModel):
     window: int = Field(1, ge=1, le=10, title="앞뒤 청크 수")
     same_section: bool = Field(True, title="같은 섹션 안에서만")
-    max_chars: int = Field(0, ge=0, le=100000, title="최대 글자 수", description="0 = 자르지 않음")
+    max_chars: int = Field(0, ge=0, le=100000, title="최대 글자 수", description="0이면 자르지 않습니다.")
 
 
 @operator("post", "expand_neighbors", "이웃 청크로 확장", NeighborParams,
@@ -164,7 +165,7 @@ def expand_neighbors(hits: list[SearchResult], p: NeighborParams, ctx) -> list[S
 # 정리
 # ---------------------------------------------------------------------------
 class MMRParams(BaseModel):
-    lambda_: float = Field(0.7, ge=0, le=1, title="관련도 비중 λ", description="1 = 관련도만, 0 = 다양성만")
+    lambda_: float = Field(0.7, ge=0, le=1, title="관련도 비중 λ", description="1이면 관련도만, 0이면 다양성만 고려합니다.")
     top_k: int | None = Field(None, ge=1, le=500, title="남길 개수", description="비우면 모두 (순서만 바꿈)")
 
 

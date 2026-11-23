@@ -28,9 +28,9 @@ def _prefix(c: Chunk, section_path: bool, depth: int, models: bool) -> str:
 
 class TextParams(BaseModel):
     section_path: bool = Field(True, title="섹션 경로 붙이기", description="'장 > 절 > 항' 을 본문 앞에 붙입니다.")
-    title_depth: int = Field(0, ge=0, le=6, title="경로 깊이", description="0 = 전체 경로, n = 마지막 n 단계만")
+    title_depth: int = Field(0, ge=0, le=6, title="경로 깊이", description="0이면 전체 경로를 넣습니다. 1 이상이면 경로 끝에서 입력한 깊이만큼 넣습니다.")
     models: bool = Field(False, title="적용 모델 붙이기", description="'적용 모델: …' 줄을 앞에 붙입니다 (모델명 질문에 유리).")
-    max_chars: int = Field(0, ge=0, le=100000, title="최대 글자 수", description="0 = 자르지 않음")
+    max_chars: int = Field(0, ge=0, le=100000, title="최대 글자 수", description="0이면 자르지 않습니다.")
 
 
 @operator("represent", "text", "본문 (+섹션 경로)", TextParams, "청크 본문을 그대로 색인합니다.")
@@ -44,7 +44,7 @@ def text(units: list[Chunk], p: TextParams, ctx: Any = None) -> list[str]:
 
 
 class TitleParams(BaseModel):
-    title_depth: int = Field(0, ge=0, le=6, title="경로 깊이", description="0 = 전체 경로")
+    title_depth: int = Field(0, ge=0, le=6, title="경로 깊이", description="0이면 전체 경로를 넣습니다. 1 이상이면 경로 끝에서 입력한 깊이만큼 넣습니다.")
     models: bool = Field(False, title="적용 모델 붙이기")
 
 

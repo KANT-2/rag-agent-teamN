@@ -683,6 +683,7 @@ button.wf-row:hover { background: var(--hover); }
 .artifact-preview-summary p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .modal-section { display: grid; gap: 6px; }
 .modal-section + .modal-section { padding-top: 14px; border-top: 1px solid var(--rule); }
+.mcp-prompt-list { max-height: 24dvh; overflow-y: auto; }
 .modal .field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .modal-foot {
   position: sticky; bottom: 0; z-index: 1; background: var(--surface);
@@ -836,7 +837,11 @@ button.wf-row:hover { background: var(--hover); }
 .results-table th[aria-sort="descending"] .sort-btn::after { content: " ▼"; font-size: 9px; }
 
 /* ---------- 안내·진행 ---------- */
-.field-note { font-size: 11.5px; color: var(--ink-2); margin-top: -4px; line-height: 1.45; overflow-wrap: anywhere; }
+.note, .field-note { word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; }
+.field-note { font-size: 11.5px; color: var(--ink-2); margin-top: -4px; line-height: 1.45; }
+.cfg-field > .field-note, .pe-params > .field-note, .field-note.pe-desc {
+  min-width: 0; white-space: nowrap; overflow-x: auto; scrollbar-width: thin;
+}
 .field-note.warn { color: var(--warn-text); }
 .link-btn { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; color: var(--ink); font-weight: 600; }
 .link-btn:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
@@ -923,6 +928,7 @@ details.cfg-section[open] > summary { margin-bottom: 8px; }
 .narrow-form .cfg-grid, .pg-settings .cfg-grid { grid-template-columns: minmax(0, 1fr); }
 .narrow-form .cfg-section { padding: 8px; }
 .cfg-field { display: grid; gap: 3px; font-size: 12px; color: var(--ink-2); min-width: 0; align-content: start; }
+.cfg-field > .field-note { margin-top: 0; }
 .cfg-field.cfg-wide { grid-column: 1 / -1; }
 .cfg-bool { align-content: center; }
 .cfg-label { color: var(--ink-2); }
