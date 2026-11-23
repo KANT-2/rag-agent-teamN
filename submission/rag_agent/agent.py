@@ -25,7 +25,9 @@ from .retrieval import chunk, retrieve, retrieve_cross
 OUT_OF_SCOPE_ANSWER = "질문한 모델은 이 설명서의 지원 대상(10개 모델)이 아니어서 확인할 수 없습니다."
 
 
-def _usage(gen_calls: list[dict], emb: dict | None) -> dict:
+def _usage(gen_calls: list[dict], cache_hit: bool = False) -> dict:
+    """규격 v2 usage. 생성 LLM 호출 토큰을 모두 더한다 (12절). 임베딩 토큰은 넣지 않는다 (14절, 로그 meta 에만).
+    cache_hit=True 는 캐시로 답해서 LLM·임베딩 API 를 전혀 부르지 않았을 때만 (13절, 이때 토큰 0)."""
     inp = sum(u["input_tokens"] for u in gen_calls)
     out = sum(u["output_tokens"] for u in gen_calls)
     return {
@@ -34,7 +36,7 @@ def _usage(gen_calls: list[dict], emb: dict | None) -> dict:
         "output_tokens": out,
         "total_tokens": inp + out,
         "embedding_model": EMBEDDING_MODEL,
-        "embedding_input_tokens": emb["input_tokens"] if emb else 0,
+        "cache_hit": cache_hit,
     }
 
 
@@ -55,7 +57,7 @@ def answer_question(question: str, mode: str | None = None) -> dict:
         hit = cache.get(question)
         if hit is not None:
             ms = round((time.perf_counter() - t0) * 1000)
-            return {**hit, "usage": _usage([], None), "meta": {"cache": "hit", "timings_ms": {"total": ms}}}
+            return {**hit, "usage": _usage([], cache_hit=True), "meta": {"cache": "hit", "timings_ms": {"total": ms}}}
         result = _answer(question, mode)
         result["meta"]["cache"] = "miss"
         if result["meta"].get("stage") is None:  # 정상적으로 생성된 답만 저장
@@ -71,15 +73,16 @@ def _answer(question: str, mode: str | None = None) -> dict:
     meta: dict = {"mode": mode, "target_models": found.targets, "other_models": found.others, "timings_ms": {}}
 
     if not question.strip():
-        return {"answer": ABSTAIN_ANSWER, "evidence": [], "abstained": True, "usage": _usage([], None), "meta": meta}
+        return {"answer": ABSTAIN_ANSWER, "evidence": [], "abstained": True, "usage": _usage([]), "meta": meta}
     if not found.targets and found.others:
         meta["stage"] = "out_of_scope_model"
-        return {"answer": OUT_OF_SCOPE_ANSWER, "evidence": [], "abstained": True, "usage": _usage([], None), "meta": meta}
+        return {"answer": OUT_OF_SCOPE_ANSWER, "evidence": [], "abstained": True, "usage": _usage([]), "meta": meta}
 
     # 1) 검색
     qvec, emb_usage = embed_query(question)
     result = retrieve(question, qvec, found.targets, mode="vector" if mode == "vector" else "hybrid")
     meta["timings_ms"]["embed"] = emb_usage["ms"]
+    meta["embedding_input_tokens"] = emb_usage["input_tokens"]  # 응답 usage 에는 안 넣음 (규격 14절)
     meta["retrieval"] = result.trace
     hits = [h.idx for h in result.hits]
     gen_calls: list[dict] = []
@@ -109,7 +112,7 @@ def _answer(question: str, mode: str | None = None) -> dict:
             "evidence": [],
             "abstained": True,
             "retrieved_chunk_ids": retrieved_ids,
-            "usage": _usage(gen_calls, emb_usage),
+            "usage": _usage(gen_calls),
             "meta": meta,
         }
 
@@ -143,6 +146,6 @@ def _answer(question: str, mode: str | None = None) -> dict:
         "evidence": evidence,
         "abstained": abstained,
         "retrieved_chunk_ids": retrieved_ids,
-        "usage": _usage(gen_calls, emb_usage),
+        "usage": _usage(gen_calls),
         "meta": meta,
     }

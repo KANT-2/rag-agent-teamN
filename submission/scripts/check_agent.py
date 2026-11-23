@@ -160,6 +160,13 @@ def validate_invoke(status, ctype: str, raw: bytes, elapsed: float) -> tuple[lis
             warnings.append(f"usage.model 이 공식 모델 gpt-6-luna 가 아님 ({usage.get('model')})")
         if usage.get("embedding_model") not in (None, "text-embedding-3-small"):
             warnings.append(f"usage.embedding_model 이 공식 모델 text-embedding-3-small 이 아님 ({usage.get('embedding_model')})")
+        # 규격 13절 + 11/24 Day-2 공지: cache_hit 는 true/false (문자열 "true"·null 은 인정 안 됨)
+        if "cache_hit" not in usage:
+            warnings.append("usage.cache_hit 가 없음 (규격상 선택이지만 11/24 Day-2 공지는 반환 요청)")
+        elif not isinstance(usage["cache_hit"], bool):
+            problems.append(f"usage.cache_hit 가 true/false 가 아님 ({usage['cache_hit']!r})")
+        elif usage["cache_hit"] and usage.get("total_tokens"):
+            problems.append("usage.cache_hit 가 true 인데 토큰이 0이 아님 (캐시 적중은 LLM 을 부르지 않았을 때만)")
 
     if "abstained" in data and not isinstance(data["abstained"], bool):
         problems.append("abstained 가 true/false 가 아님")

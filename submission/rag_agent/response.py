@@ -40,22 +40,26 @@ def _clean_str(value: Any, limit: int = 200) -> str | None:
     return None
 
 
-_USAGE_INT_KEYS = ("input_tokens", "output_tokens", "total_tokens", "embedding_input_tokens")
+_USAGE_INT_KEYS = ("input_tokens", "output_tokens", "total_tokens")
 
 
 def _clean_usage(value: Any) -> dict:
-    """규격 v2 의 usage (11/24 09:00부터 필수). 모델 이름과 토큰 수만 넣고 비밀 값은 절대 넣지 않는다."""
+    """규격 v2 의 usage (11/24 09:00부터 필수). 모델 이름과 토큰 수만 넣고 비밀 값은 절대 넣지 않는다.
+
+    - 임베딩 토큰은 넣지 않는다 (규격 14절: embedding_model 에 모델 ID만).
+    - cache_hit 는 항상 true/false (13절, 11/24 Day-2 공지). true 는 캐시로 답해 토큰이 0일 때만.
+    """
     value = value if isinstance(value, dict) else {}
-    usage: dict = {
-        "model": value.get("model") if isinstance(value.get("model"), str) else GENERATION_MODEL,
-        "embedding_model": value.get("embedding_model")
-        if isinstance(value.get("embedding_model"), str)
-        else EMBEDDING_MODEL,
-    }
+    usage: dict = {"model": value.get("model") if isinstance(value.get("model"), str) else GENERATION_MODEL}
     for key in _USAGE_INT_KEYS:
         v = value.get(key)
         usage[key] = v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else 0
     usage["total_tokens"] = max(usage["total_tokens"], usage["input_tokens"] + usage["output_tokens"])
+    usage["embedding_model"] = (
+        value.get("embedding_model") if isinstance(value.get("embedding_model"), str) else EMBEDDING_MODEL
+    )
+    # LLM 을 실제로 불렀다면(토큰 > 0) 캐시 적중으로 보고하지 않는다 ("API 호출했는데 토큰 0" 금지의 반대쪽 안전장치)
+    usage["cache_hit"] = value.get("cache_hit") is True and usage["total_tokens"] == 0
     return usage
 
 
