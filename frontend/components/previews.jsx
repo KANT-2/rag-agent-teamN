@@ -106,7 +106,8 @@ export function ProvenanceLine({ hit, indexVersion, pdfSource }) {
       </span>
       <span className="prov-links">
         {hit.source_file && page && (pdfSource
-          ? <a className="prov-link" href={href("pdf", { kind: pdfSource.kind, version: pdfSource.record_id, page })}>PDF {page}쪽 보기</a>
+          ? <a className="prov-link" href={href("pdf", { kind: pdfSource.kind, version: pdfSource.record_id, page,
+            doc: pdfSource.kind === "work" ? hit.source_file : null })}>PDF {page}쪽 보기</a>
           : <PdfLink file={hit.source_file} page={page} passage={hit.text} />)}
         {indexVersion && hit.vector_row != null && <VectorLink indexVersion={indexVersion} row={hit.vector_row} />}
       </span>

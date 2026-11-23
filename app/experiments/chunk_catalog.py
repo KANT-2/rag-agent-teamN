@@ -8,6 +8,7 @@ from app.config import ChunkingSpec
 from app.core.chunking.stream import build_stream
 from app.experiments import data_versions, lab_history
 from app.experiments.pdf_catalog import PdfStatus, _parser_label, _utc
+from app.pipeline.work_steps import output_documents
 from app.storage import db
 from app.storage.artifacts import read_json, read_jsonl, read_jsonl_row
 
@@ -22,7 +23,8 @@ def _private_versions(owner: str) -> list[dict]:
                COALESCE(json_extract(lab_runs.inputs, '$.parents[0]'),
                         json_extract(j.request, '$.source')) AS source,
                COALESCE(json_extract(lab_runs.inputs, '$.chunk_count'),
-                        json_array_length(lab_runs.payload, '$.rows')) AS chunk_count
+                        json_array_length(lab_runs.payload, '$.rows')) AS chunk_count,
+               NULL AS documents
           FROM data_version_jobs j
           LEFT JOIN lab_runs ON lab_runs.record_id=j.job_id AND lab_runs.owner=j.owner AND lab_runs.stage=j.stage
                             AND {lab_history.VISIBLE_PREVIEW}
@@ -31,7 +33,7 @@ def _private_versions(owner: str) -> list[dict]:
         SELECT 'version', record_id, label, created_at, 'done', NULL, NULL,
                json_extract(inputs, '$.settings.parse'), json_extract(inputs, '$.settings.chunking'),
                json_extract(inputs, '$.parents[0]'),
-               COALESCE(json_extract(inputs, '$.chunk_count'), json_array_length(payload, '$.rows'))
+               COALESCE(json_extract(inputs, '$.chunk_count'), json_array_length(payload, '$.rows')), NULL
           FROM lab_runs
          WHERE stage='chunking' AND owner=? AND {lab_history.DOCUMENT_VERSION} AND {lab_history.VISIBLE_PREVIEW}
                AND NOT EXISTS (SELECT 1 FROM data_version_jobs j WHERE j.job_id=lab_runs.record_id)
@@ -40,10 +42,11 @@ def _private_versions(owner: str) -> list[dict]:
                NULL, o.config,
                CASE WHEN json_extract(o.inputs, '$.parse') IS NOT NULL
                     THEN json_object('kind', 'work', 'record_id', json_extract(o.inputs, '$.parse')) END,
-               COALESCE(json_extract(o.summary, '$.chunks'), json_array_length(o.payload, '$.rows'))
+               COALESCE(json_extract(o.summary, '$.chunks'), json_array_length(o.payload, '$.rows')),
+               json_extract(o.summary, '$.documents')
           FROM rag_work_outputs o JOIN rag_work w USING (work_id)
          WHERE w.owner=? AND o.stage='chunking' AND o.completed_at IS NOT NULL
-        """, (owner, owner, owner), ("progress", "parse", "chunking", "source"))
+        """, (owner, owner, owner), ("progress", "parse", "chunking", "source", "documents"))
 
 
 def _archive_metadata(record_id: str) -> dict:
@@ -78,7 +81,9 @@ def _source_metadata(source: dict, owner: str) -> dict:
         )
     else:
         return {}
-    return rows[0] if rows else {}
+    if not rows:
+        return {}
+    return {**rows[0], "filename": source.get("filename") or rows[0]["filename"]}
 
 
 def _archive_refs(version: str) -> list[dict]:
@@ -134,7 +139,7 @@ def _shared_versions() -> list[dict]:
 
 
 def _ref(source: dict | None) -> dict | None:
-    return {"kind": source["kind"], "record_id": source["record_id"]} if source else None
+    return data_versions.VersionRef.model_validate(source).model_dump() if source else None
 
 
 def _parse_version(source: dict | None) -> str | None:
@@ -156,9 +161,10 @@ def _present(row: dict) -> dict:
     parser = (row.get("parse") or {}).get("op")
     layers = (row["chunking"] or {}).get("levels", [])
     methods = [[step["op"] for step in layer["steps"]] for layer in layers]
+    documents = row.get("documents") or ([row["filename"]] if row["filename"] else [])
     return {
         "kind": row["kind"], "record_id": row["record_id"], "version": row["record_id"],
-        "filename": row["filename"], "documents": row.get("documents", [row["filename"]] if row["filename"] else []),
+        "filename": ", ".join(documents) or None, "documents": documents,
         "parse_version": row.get("parse_version", _parse_version(row["source"])),
         "parser": parser, "parser_label": _parser_label(parser) if parser else None,
         "method": " / ".join(" → ".join(_method_label(op) for op in layer) for layer in methods) or None,
@@ -175,7 +181,7 @@ def _catalog(owner: str) -> list[dict]:
         source = row["source"]
         if source is None or (row["filename"] and row["parse"]):
             continue
-        key = (source["kind"], source["record_id"])
+        key = (source["kind"], source["record_id"], source.get("filename"))
         if key not in metadata:
             metadata[key] = _source_metadata(source, owner)
         row["filename"] = row["filename"] or metadata[key].get("filename")
@@ -226,8 +232,17 @@ def list_versions(owner: str, *, offset: int, limit: int, search: str = "", pars
 def same_settings(req: data_versions.ChunkVersion, owner: str) -> dict:
     wanted = data_versions.chunk_config(req.chunking).chunking
     source = req.source.model_dump()
+    if source["kind"] == "work" and "filename" not in source:
+        primary = _source_metadata(source, owner).get("filename")
+        if primary:
+            source["filename"] = primary
     for row in _catalog(owner):
-        if row["status"] != "done" or row["source"] != source or not row["chunking"]:
+        if row["status"] != "done" or not row["chunking"]:
+            continue
+        saved_source = row["source"]
+        if saved_source and saved_source["kind"] == "work" and len(row["documents"]) == 1:
+            saved_source = {"filename": row["documents"][0], **saved_source}
+        if saved_source != source:
             continue
         try:
             saved = data_versions.chunk_config(ChunkingSpec.model_validate(row["chunking"])).chunking
@@ -304,14 +319,21 @@ def detail(owner: str, source: data_versions.VersionRef, filename: str | None, o
         stream = payload.get("source_text")
     elif source.kind == "work":
         record = lab_history.work_output("chunking", owner, record_id)
+        payload = record["payload"]
+        output = output_documents(payload)
+        documents = [doc["source_file"] for doc in output]
+        selected = filename or documents[0]
+        if selected not in documents:
+            raise KeyError("청킹 버전에서 문서를 찾을 수 없습니다.")
         parent_id = (record["inputs"] or {}).get("parse")
         parents = [{"stage": "pdf", "kind": "work", "record_id": parent_id}] if parent_id else []
+        if parents and len(documents) > 1:
+            parents[0]["filename"] = selected
         parse = _source_metadata(parents[0], owner).get("parse") if parents else None
         settings = {"parse": parse, "chunking": record["config"]}
-        payload = record["payload"]
-        document = payload.get("document") or {}
-        selected = document.get("source_file") or record["source_file"]
-        stream = document.get("text")
+        stream = next(doc.get("text") for doc in output if doc["source_file"] == selected)
+        rows = [row for row in payload["rows"] if row["source_file"] == selected]
+        return _result(owner, selected, documents, settings, parents, stream, rows, offset, limit, include_text)
     else:
         raise KeyError("청킹 버전을 찾을 수 없습니다.")
     if filename is not None and filename != selected:

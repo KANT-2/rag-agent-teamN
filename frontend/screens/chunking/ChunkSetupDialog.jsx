@@ -39,9 +39,10 @@ function ParseVersionPicker({ selected, onSelect }) {
     <LoadState loading={list.loading} error={list.error} retry={list.reload}>완료된 파싱 버전을 불러오는 중입니다.</LoadState>
     {list.data && !list.loading && !list.error && !records.length && <Empty>선택할 파싱 버전이 없습니다.</Empty>}
     {!list.loading && records.length > 0 && <ul className="rows version-picker-options">
-      {records.map((record) => <li key={`${record.kind}-${record.record_id}`}>
+      {records.map((record) => <li key={`${record.kind}-${record.record_id}-${record.filename}`}>
         <label className="chunk-source-option">
-          <input type="radio" name="chunk-source" checked={record.kind === selected?.kind && record.record_id === selected?.record_id}
+          <input type="radio" name="chunk-source" checked={record.kind === selected?.kind && record.record_id === selected?.record_id
+            && record.filename === selected?.filename}
             onChange={() => onSelect(record)} />
           <span><strong>{record.filename}</strong><code>{record.version}</code>
             <span className="small faint">{[record.parser_label, record.page_count != null && `${record.page_count}쪽`,
@@ -57,8 +58,8 @@ function ParseVersionPicker({ selected, onSelect }) {
 export function ChunkSetupDialog({ initial, onClose, onQueued, onOpenVersion }) {
   const base = defaultConfig.use();
   const catalog = operators.use();
-  const [source, setSource] = useState(() => initial.source && {
-    ...initial.source, filename: initial.filename, version: initial.parse_version,
+  const [source, setSource] = useState(() => initial.source && !(initial.documents?.length > 1) && {
+    ...initial.source, filename: initial.source.filename || initial.filename, version: initial.parse_version,
   });
   const [mode, setMode] = useState(initial.chunking ? "direct" : "preset");
   const [presetKey, setPresetKey] = useState("");
@@ -83,6 +84,7 @@ export function ChunkSetupDialog({ initial, onClose, onQueued, onOpenVersion }) 
     [draft, initial.chunking, base.data]);
   const chunking = editing ? config?.chunking : preset?.chunking;
   const sourceRef = source && { kind: source.kind, record_id: source.record_id };
+  if (source?.kind === "work" && source.filename) sourceRef.filename = source.filename;
   const matches = useAsync(async (signal) => {
     await new Promise((resolve) => setTimeout(resolve, 220));
     signal.throwIfAborted();

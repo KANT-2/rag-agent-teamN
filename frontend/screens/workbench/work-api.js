@@ -3,12 +3,16 @@ import { api, qs } from "../../lib/api.js";
 
 export const WORK_PAGE_SIZE = 8;
 
-export function workHref(workId, stage = null, { page = null, offset = 0 } = {}) {
-  return `#rag-work${qs({ work: workId, stage, page, offset: offset || null })}`;
+export function workHref(workId, stage = null, { page = null, offset = 0, filename = null } = {}) {
+  return `#rag-work${qs({ work: workId, stage, filename, page, offset: offset || null })}`;
 }
 
 export function workPath(workId, stage = null) {
   return `/rag-work/${encodeURIComponent(workId)}${stage ? `/steps/${encodeURIComponent(stage)}` : ""}`;
+}
+
+export function workPageImage(workId, page, filename) {
+  return `/api${workPath(workId)}/pages/${page}/image${qs({ filename })}`;
 }
 
 export function workJobActive(job) {
@@ -24,10 +28,10 @@ export function workJobText(job) {
   return `${stage} · ${job.progress.message}`;
 }
 
-export async function fetchWorkResult(workId, stage, offset, page, signal) {
+export async function fetchWorkResult(workId, stage, offset, page, filename, signal) {
   const limit = stage === "parse" ? 1 : WORK_PAGE_SIZE;
   const get = (from) => api(`${workPath(workId, stage)}${qs({
-    preview: true, pdf_page: page, offset: from, limit,
+    preview: true, pdf_page: page, filename, offset: from, limit,
   })}`, { signal });
   let detail = await get(offset);
   const total = Math.max(detail.result?.total || 0, detail.baseline?.total || 0);

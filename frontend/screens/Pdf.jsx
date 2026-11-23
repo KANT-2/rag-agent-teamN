@@ -18,7 +18,7 @@ function VersionTable({ records, onOpen, onRetry }) {
       </tr></thead>
       <tbody>{records.map((record) => {
         const ready = record.status === "done";
-        return <tr key={`${record.kind}-${record.record_id}`} className={ready ? "version-catalog-ready" : undefined}
+        return <tr key={`${record.kind}-${record.record_id}-${record.filename}`} className={ready ? "version-catalog-ready" : undefined}
           onClick={ready ? (event) => { if (!event.target.closest("button")) onOpen(record); } : undefined}>
           <td>{ready ? <button className="link-btn" type="button" onClick={() => onOpen(record)}>
             {record.filename}</button> : record.filename}</td>
@@ -54,7 +54,7 @@ export function Pdf({ active }) {
 
   function openVersion(record) {
     setCreating(null);
-    setRouteParams({ version: record.record_id, kind: record.kind, doc: null, page: null });
+    setRouteParams({ version: record.record_id, kind: record.kind, doc: record.kind === "work" ? record.filename : null, page: null });
   }
 
   function closeResult() {
@@ -73,9 +73,10 @@ export function Pdf({ active }) {
   }
 
   const records = list.data?.records || [];
+  const matched = records.find((record) => record.record_id === recordId && record.kind === kind
+    && (!linkedDocument || record.filename === linkedDocument));
   const selected = recordId && VERSION_KINDS.has(kind)
-    ? { ...(records.find((record) => record.record_id === recordId && record.kind === kind) || {}),
-      record_id: recordId, kind, page: initialPage }
+    ? { ...matched, record_id: recordId, kind, page: initialPage, filename: linkedDocument || matched?.filename }
     : null;
   const total = list.data?.total || 0;
 

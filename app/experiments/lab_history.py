@@ -95,15 +95,16 @@ def work_output(stage: LabStage, owner: str, record_id: str) -> dict:
     return record
 
 
-def _work_result(stage: LabStage, owner: str, record_id: str, pdf_page: int | None, offset: int, limit: int) -> dict:
+def _work_result(stage: LabStage, owner: str, record_id: str, pdf_page: int | None, offset: int, limit: int,
+                 filename: str | None) -> dict:
     record = work_output(stage, owner, record_id)
     work_id, step = record.pop("work_id"), record.pop("step")
     source_file = record.pop("source_file")
     question = record.pop("question")
     inputs = record.pop("inputs") or {}
-    if step == "chunking" and pdf_page is None:
-        pdf_page = min((page for chunk in record["payload"]["rows"] for page in chunk["pdf_pages"]), default=1)
-    result = workbench.result_page(record, step, inputs, offset, limit, preview=True, pdf_page=pdf_page)
+    result = workbench.result_page(record, step, inputs, offset, limit, preview=True, pdf_page=pdf_page, filename=filename)
+    if "pdf" in result:
+        source_file = result["pdf"]["filename"]
     parent = {"chunking": ("pdf", "parse"), "embed": ("chunking", "chunking"),
               "bm25": ("chunking", "chunking"), "dense": ("embedding", "embed")}.get(step)
     parents = []
@@ -127,9 +128,9 @@ def saved_output(stage: LabStage, owner: str, record_id: str, *, version: bool =
 
 
 def read_run(stage: LabStage, owner: str, kind: HistoryKind, record_id: str,
-             pdf_page: int | None, offset: int, limit: int) -> dict:
+             pdf_page: int | None, offset: int, limit: int, *, filename: str | None = None) -> dict:
     if kind == "work":
-        return _work_result(stage, owner, record_id, pdf_page, offset, limit)
+        return _work_result(stage, owner, record_id, pdf_page, offset, limit, filename)
     if kind == "preview":
         record = saved_output(stage, owner, record_id)
         inputs = record["inputs"]

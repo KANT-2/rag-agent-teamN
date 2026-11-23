@@ -5,7 +5,6 @@ import { FeedbackProvider, useToast } from "./components/feedback.jsx";
 import { PreviewProvider } from "./components/previews.jsx";
 import { StageSettingsProvider } from "./components/StageSettings.jsx";
 import { Tooltip } from "./components/Tooltip.jsx";
-import { AccessDialog } from "./screens/AccessDialog.jsx";
 import { Artifacts } from "./screens/Artifacts.jsx";
 import { Chunking } from "./screens/Chunking.jsx";
 import { Embedding } from "./screens/Embedding.jsx";
@@ -13,13 +12,14 @@ import { Experiments } from "./screens/Experiments.jsx";
 import { Home } from "./screens/Home.jsx";
 import { Pdf } from "./screens/Pdf.jsx";
 import { Retrieval } from "./screens/Retrieval.jsx";
+import { Settings } from "./screens/Settings.jsx";
 import { Submission } from "./screens/Submission.jsx";
 import { Traces } from "./screens/Traces.jsx";
 import { Workbench } from "./screens/workbench/Workbench.jsx";
 import { api, session, useWorkingOpenAIKey, useSession } from "./lib/api.js";
 import { jobProgress, onJobFinished, pollJobs, useJobs } from "./lib/jobs.js";
 import { JOB_KIND_LABELS, statusLabel } from "./lib/labels.js";
-import { useRoute } from "./lib/router.js";
+import { href, useRoute } from "./lib/router.js";
 import { applyTheme, savedTheme } from "./lib/theme.js";
 
 const NAV = [
@@ -29,7 +29,8 @@ const NAV = [
 ];
 
 const SCREENS = { home: Home, "rag-work": Workbench, traces: Traces, experiments: Experiments,
-  submission: Submission, artifacts: Artifacts, pdf: Pdf, chunking: Chunking, embedding: Embedding, retrieval: Retrieval };
+  submission: Submission, artifacts: Artifacts, pdf: Pdf, chunking: Chunking, embedding: Embedding, retrieval: Retrieval,
+  settings: Settings };
 
 const AUTH_ERRORS = {
   failed: "Google 로그인 응답을 확인하지 못했습니다. 다시 시도하세요.",
@@ -60,11 +61,11 @@ function StatusPill({ label, ready, warn = false }) {
   );
 }
 
-function Sidebar({ active, onAccess }) {
+function Sidebar({ active }) {
   const sess = useSession();
   const key = useWorkingOpenAIKey();
-  const openai = key ? (sess.google_enabled ? "OpenAI 개인 키 저장됨" : "OpenAI 키 있음 (이 탭)")
-    : sess.server_openai ? "OpenAI 서버 키 사용" : "OpenAI 키 없음";
+  const personalKeySaved = sess.google_enabled && key;
+  const openai = key ? "OpenAI 키 있음 (이 탭)" : sess.server_openai ? "OpenAI 서버 키 사용" : "OpenAI 키 없음";
   return (
     <aside className="sidebar">
       <a className="brand" href="#home">
@@ -83,12 +84,11 @@ function Sidebar({ active, onAccess }) {
       </nav>
       <div className="sidebar-foot">
         <JobBadge />
-        {sess.authentication_required && (
-          <StatusPill label={sess.google_user ? "Google 로그인 연결됨" : "Google 로그인 필요"}
-                      ready={Boolean(sess.google_user)} warn={!sess.google_user} />
+        {sess.authentication_required && !sess.google_user && <StatusPill label="Google 로그인 필요" warn />}
+        {!personalKeySaved && (
+          <StatusPill label={openai} ready={Boolean(key || sess.server_openai)} />
         )}
-        <StatusPill label={openai} ready={Boolean(key || sess.server_openai)} />
-        <button type="button" className="btn btn-quiet btn-sm" onClick={onAccess}>접속 설정</button>
+        <a className="btn btn-quiet btn-sm sidebar-settings" href="#settings" aria-current={active === "settings" ? "page" : undefined}>설정</a>
       </div>
     </aside>
   );
@@ -98,13 +98,13 @@ function App() {
   const { view } = useRoute();
   const sess = useSession();
   const toast = useToast();
-  const [accessOpen, setAccessOpen] = useState(false);
-  // 한 번 연 화면은 숨겨 두기만 한다 → 다른 화면에 다녀와도 입력·결과가 그대로 남는다
-  const [visited, setVisited] = useState(() => new Set([view]));
-  if (!visited.has(view)) setVisited(new Set([...visited, view]));
   const [authError, setAuthError] = useState(null);
   const main = useRef(null);
   const allowed = sess.loaded && !(sess.authentication_required && !sess.google_user);
+  const screen = sess.loaded && !allowed ? "settings" : view;
+  // 한 번 연 화면은 숨겨 두기만 한다 → 다른 화면에 다녀와도 입력·결과가 그대로 남는다
+  const [visited, setVisited] = useState(() => new Set([screen]));
+  if (!visited.has(screen)) setVisited(new Set([...visited, screen]));
 
   useEffect(() => {
     applyTheme(savedTheme());
@@ -117,19 +117,22 @@ function App() {
         setAuthError(AUTH_ERRORS[failure] || AUTH_ERRORS.failed);
         url.searchParams.delete("auth");
         history.replaceState(null, "", url);
+        location.replace(href("settings"));
       }
-      if (failure || (data.authentication_required && !data.google_user)) setAccessOpen(true);
     }).catch(() => session.set((s) => ({ ...s, loaded: true })));
   }, [toast]);
 
   useEffect(() => {
     if (allowed) pollJobs();
-    else if (sess.loaded) setAccessOpen(true);
-  }, [allowed, sess.loaded]);
+  }, [allowed]);
 
   useEffect(() => {
-    if (allowed) main.current?.querySelector("[data-screen-active] h1")?.focus({ preventScroll: true });
-  }, [allowed, view]);
+    if (screen !== view) location.replace(href(screen));
+  }, [screen, view]);
+
+  useEffect(() => {
+    if (sess.loaded) main.current?.querySelector("[data-screen-active] h1")?.focus({ preventScroll: true });
+  }, [sess.loaded, screen]);
 
   return (
     <>
@@ -137,17 +140,20 @@ function App() {
         본문으로 건너뛰기
       </a>
       <div className="app">
-        <Sidebar active={allowed ? view : null} onAccess={() => setAccessOpen(true)} />
+        <Sidebar active={sess.loaded ? screen : null} />
         <div className="main-col">
           <main id="main-content" ref={main} className="workspace-shell" tabIndex={-1}>
-            {allowed && [...visited].map((name) => {
+            {sess.loaded && [...visited].map((name) => {
+              if (!allowed && name !== "settings") return null;
               const Screen = SCREENS[name];
-              return <div key={name} hidden={name !== view} data-screen-active={name === view ? "" : undefined}><Screen active={name === view} onAccess={() => setAccessOpen(true)} /></div>;
+              const active = name === screen;
+              return <div key={name} hidden={!active} data-screen-active={active ? "" : undefined}>
+                <Screen active={active} authError={name === "settings" ? authError : undefined} />
+              </div>;
             })}
           </main>
         </div>
       </div>
-      <AccessDialog open={accessOpen} onClose={() => setAccessOpen(false)} authError={authError} />
     </>
   );
 }

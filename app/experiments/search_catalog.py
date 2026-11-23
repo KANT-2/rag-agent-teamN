@@ -1,6 +1,7 @@
 """검색 실행 목록, 동일 요청 확인, 저장된 결과와 입력 버전."""
 from __future__ import annotations
 
+import json
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
@@ -138,10 +139,11 @@ def _version_metadata(owner: str, stage: str, record_id: str) -> dict:
 
 def _work_pdf(owner: str, record_id: str) -> dict | None:
     row = db.get_conn().execute("""
-        SELECT w.source_file, p.attempt_id
+        SELECT pw.source_file, p.attempt_id, json_extract(p.summary, '$.documents') AS documents
           FROM rag_work_outputs o JOIN rag_work w ON w.work_id=o.work_id
-          JOIN rag_work_outputs p ON p.work_id=o.work_id AND p.stage='parse' AND p.completed_at IS NOT NULL
+          JOIN rag_work_outputs p ON p.stage='parse' AND p.completed_at IS NOT NULL
            AND p.attempt_id=CASE WHEN o.stage='parse' THEN o.attempt_id ELSE json_extract(o.inputs, '$.parse') END
+          JOIN rag_work pw ON pw.work_id=p.work_id AND pw.owner=w.owner
          WHERE w.owner=? AND o.attempt_id=?
         """, (owner, record_id)).fetchone()
     return dict(row) if row else None
@@ -168,9 +170,11 @@ def _pdf_sources(owner: str, source: dict | None, hits: list[dict]) -> dict:
         return _archive_sources(data_versions._archive_paths(record_id), hits)
     if kind == "work":
         work = _work_pdf(owner, record_id)
-        if work and work["source_file"] in filenames:
-            return {work["source_file"]: {"kind": "work", "record_id": work["attempt_id"]}}
-        return {}
+        if not work:
+            return {}
+        documents = json.loads(work["documents"]) if work["documents"] else [work["source_file"]]
+        return {name: {"kind": "work", "record_id": work["attempt_id"]}
+                for name in documents if name in filenames and name == source.get("filename", name)}
     if kind == "version" and source.get("stage") == "chunking":
         meta = _version_metadata(owner, "chunking", record_id)
         parent = next((item for item in meta.get("parents") or [] if item.get("stage") == "pdf"), None)

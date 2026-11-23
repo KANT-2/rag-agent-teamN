@@ -32,7 +32,7 @@ from app.config import (
 from app.core.chunking.chunkers import chunk_stats
 from app.core.chunking.stream import DocStream, build_stream
 from app.core.parsing.pdf_assets import parsed_pdf_rows
-from app.core.parsing.pymupdf_parser import file_sha256
+from app.core.parsing.pymupdf_parser import document_id_for, file_sha256
 from app.observability.tracer import StageHandle, Tracer, new_id
 from app.operators.embed_ops import embed_key
 from app.pipeline.chunk_levels import build_levels, level_stats
@@ -60,18 +60,21 @@ def require_pdf(filename: str) -> Path:
 
 
 def dataset_version(pdfs: list[Path]) -> str:
-    return "ds_" + stable_hash({p.name: file_sha256(p) for p in pdfs}, 10)
+    files = []
+    for path in sorted(pdfs):
+        stat = path.stat()
+        files.append((path, stat.st_mtime_ns, stat.st_size, stat.st_ctime_ns))
+    return _dataset_version_of(tuple(files))
 
 
 def current_dataset_version() -> str:
     """지금 data/pdfs 의 dataset_version. 파일이 바뀌지 않았으면 해시를 다시 계산하지 않는다."""
-    stats = tuple((str(p), p.stat().st_mtime_ns, p.stat().st_size) for p in list_pdfs())
-    return _dataset_version_of(stats)
+    return dataset_version(list_pdfs())
 
 
-@lru_cache(maxsize=4)
-def _dataset_version_of(files: tuple[tuple[str, int, int], ...]) -> str:
-    return dataset_version([Path(path) for path, _, _ in files])
+@lru_cache(maxsize=32)
+def _dataset_version_of(files: tuple[tuple[Path, int, int, int], ...]) -> str:
+    return "ds_" + stable_hash({path.name: file_sha256(path) for path, *_ in files}, 10)
 
 
 def get_index_row(iv: str) -> dict | None:
@@ -125,7 +128,7 @@ class PreparedChunks:
     attempt_id: str
     source_version: str
     units: list[Chunk]
-    document: dict[str, Any]
+    documents: list[dict[str, Any]]
 
 
 # ---------------------------------------------------------------------------
@@ -141,7 +144,12 @@ def parse_pdf_cached(pdf: Path, cfg: PipelineConfig, st: StageHandle) -> tuple[D
         decode=lambda v: (Document.model_validate(v["document"]), [DocumentPage.model_validate(p) for p in v["pages"]]))
     mark(st, found)
     checkpoint()
-    return found.value
+    document, pages = found.value
+    if document.source_file != pdf.name:
+        source = {"source_file": pdf.name, "document_id": document_id_for(pdf)}
+        document = document.model_copy(update=source)
+        pages = [page.model_copy(update=source) for page in pages]
+    return document, pages
 
 
 def write_parsed(pdf: Path, document: Document, pages: list[DocumentPage], parse: Step, tag: str,
@@ -291,7 +299,7 @@ def build_index(cfg: PipelineConfig, created_by: str = "unknown", pdfs: list[Pat
     ds = dataset_version(pdfs)
     build_key = index_version_id(cfg, ds)
     if prepared is not None:
-        if len(pdfs) != 1 or prepared.source_version != ds:
+        if prepared.source_version != ds:
             raise ValueError("PDF가 바뀌었습니다. 새 작업에서 다시 시작하세요.")
         build_key = f"idx_{stable_hash((build_key, prepared.attempt_id, work_id), 16)}"
     with db.operation_lock("index_build_heads", build_key) as acquired:
@@ -350,7 +358,7 @@ def _build(cfg: PipelineConfig, meta: IndexVersion, pdfs: list[Path], progress: 
     with tracer.stage("build_index", input={"pdfs": [p.name for p in pdfs], "index_version": iv},
                       config=cfg.index_part()) as root:
         units = list(prepared.units) if prepared else []
-        docs = [prepared.document] if prepared else []
+        docs = list(prepared.documents) if prepared else []
         for pdf in ([] if prepared else pdfs):
             progress(f"파싱: {pdf.name} ({cfg.parse.op})")
             with tracer.stage("pdf_parsing", input={"file": pdf.name}, config=cfg.parse, after=[]) as st:

@@ -99,10 +99,10 @@ def preview_retrieval(req: RetrievalPreview, key: str | None, owner: str) -> dic
 
 
 def lab_run(stage: lab_history.LabStage, kind: lab_history.HistoryKind, record_id: str, owner: str,
-            pdf_page: int | None, offset: int, limit: int) -> dict:
+            pdf_page: int | None, offset: int, limit: int, filename: str | None = None) -> dict:
     if stage == "retrieval":
         return lab_history.read_run(stage, owner, kind, record_id, pdf_page, offset, limit)
-    source = data_versions.VersionRef(kind=kind, record_id=record_id)
+    source = data_versions.VersionRef(kind=kind, record_id=record_id, filename=filename)
     result = data_versions.detail(stage, owner, source, pdf_page, offset, limit)
     if stage == "pdf" and kind == "archive" and "page_count" not in result:
         path = find_pdf(result["source_file"])

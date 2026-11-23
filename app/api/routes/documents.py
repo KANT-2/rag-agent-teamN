@@ -96,9 +96,9 @@ def lab_runs(stage: lab_history.LabStage, owner: Owner, offset: int = Query(0, g
 @router.get("/labs/history/{stage}/result")
 def lab_run(stage: lab_history.LabStage, kind: lab_history.HistoryKind, record_id: str, owner: Owner,
             pdf_page: int | None = Query(None, ge=1), offset: int = Query(0, ge=0),
-            limit: int = Query(8, ge=1, le=50)) -> dict:
+            limit: int = Query(8, ge=1, le=50), filename: str | None = None) -> dict:
     with http_errors("실행 기록을 찾을 수 없습니다."):
-        return labs.lab_run(stage, kind, record_id, owner, pdf_page, offset, limit)
+        return labs.lab_run(stage, kind, record_id, owner, pdf_page, offset, limit, filename)
 
 
 @router.post("/data/versions/pdf", status_code=202)

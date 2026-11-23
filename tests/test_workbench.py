@@ -1,6 +1,89 @@
 from fastapi.testclient import TestClient
 
 
+def test_work_uses_multiple_pdfs_and_preserves_document_provenance(lab_env):
+    from shutil import copyfile
+
+    import pymupdf
+
+    from app.api.main import app
+    from app.experiments import version_jobs
+    from app.storage.artifacts import read_jsonl
+
+    first, second = "sample_manual.pdf", "second_manual.pdf"
+    pdf_dir = lab_env / "data" / "pdfs"
+    with pymupdf.open(pdf_dir / first) as doc:
+        doc.delete_pages(3, 4)
+        doc[2].insert_text((50, 250), "secondmanual battery calibration", fontsize=10)
+        doc.save(pdf_dir / second)
+
+    client = TestClient(app)
+    root = "/api/rag-work"
+    settings = {row["key"]: row["config"] for row in client.get(f"{root}/catalog").json()["workflow"]}
+    assert client.post(root, json={"source_files": []}).status_code == 422
+    assert client.post(root, json={"source_files": [first, "missing.pdf"]}).status_code == 404
+    created = client.post(root, json={"source_files": [first, second], "question": "무선 LAN secondmanual"})
+    assert created.is_success, created.text
+    work = created.json()
+    assert work["source_files"] == [first, second]
+    path = f"{root}/{work['work_id']}"
+    settings["bm25"]["step"]["params"].update(top_k=20, tokenizer="whitespace")
+    for stage in ("parse", "chunking", "embed", "query", "bm25"):
+        response = client.post(f"{path}/steps/{stage}", json={"revision": work["revision"], "config": settings[stage]})
+        assert response.is_success, response.text
+        work = response.json()["work"]
+
+    def result(stage, filename=second):
+        response = client.get(f"{path}/steps/{stage}", params={"preview": True, "pdf_page": 3, "filename": filename})
+        assert response.is_success, response.text
+        return response.json()["result"]
+
+    parsed, parsed_first = result("parse"), result("parse", first)
+    assert parsed["pdf"]["page_count"] == 3 and parsed_first["pdf"]["page_count"] == 5
+    assert "secondmanual" in parsed["rows"][0]["text"] and "secondmanual" not in parsed_first["rows"][0]["text"]
+    assert parsed["pdf"]["artifact"] != parsed_first["pdf"]["artifact"]
+    image = f"{path}/pages/3/image"
+    assert client.get(image, params={"filename": second}).content != client.get(image, params={"filename": first}).content
+    assert client.get(image, params={"filename": "missing.pdf"}).status_code == 404
+
+    parse_id = parsed["attempt_id"]
+    catalog = client.get("/api/data/versions/pdf").json()["records"]
+    assert {row["filename"]: row["page_count"] for row in catalog if row["record_id"] == parse_id} == {first: 5, second: 3}
+    params = {"kind": "work", "record_id": parse_id, "filename": second}
+    history = client.get("/api/labs/history/pdf/result", params={**params, "pdf_page": 3}).json()
+    assert history["source_file"] == second and history["result"]["rows"] == parsed["rows"]
+
+    chunked = result("chunking")
+    assert chunked["pdf"]["filename"] == second and chunked["rows"]
+    assert all(row["source_file"] == second for row in chunked["rows"])
+    chunks = client.get("/api/data/versions/chunking/result",
+                        params={**params, "record_id": chunked["attempt_id"]}).json()
+    assert chunks["documents"] == [first, second] and chunks["parents"][0]["filename"] == second
+    same = client.post("/api/data/versions/chunking/matches", json={"source": params, "chunking": settings["chunking"]})
+    assert same.is_success and same.json()["selected"] is None
+    queued = client.post("/api/data/versions/chunking", json={"source": params, "chunking": settings["chunking"]})
+    assert queued.is_success and version_jobs.run_next()
+    single = client.get("/api/data/versions/chunking/result",
+                        params={"kind": "version", "record_id": queued.json()["job_id"]}).json()
+    assert single["documents"] == [second] and single["parents"][0]["filename"] == second
+
+    index = result("embed")["summary"]["index_version"]
+    assert {row["source_file"] for row in read_jsonl(f"indexes/{index}/vector_manifest.jsonl")} == {first, second}
+    bm25 = result("bm25")
+    assert {row["source_file"] for row in bm25["rows"]} == {first, second}
+    searched = client.get("/api/data/versions/search/result", params={"kind": "work", "record_id": bm25["attempt_id"]})
+    assert searched.is_success, searched.text
+    assert searched.json()["pdf_sources"] == {name: {"kind": "work", "record_id": parse_id} for name in (first, second)}
+
+    alias = "copy_manual.pdf"
+    copyfile(pdf_dir / first, pdf_dir / alias)
+    another = client.post(root, json={"source_files": [first, alias]}).json()
+    path = f"{root}/{another['work_id']}"
+    parsed_copy = client.post(f"{path}/steps/parse", json={"revision": 0, "config": settings["parse"]})
+    assert parsed_copy.is_success, parsed_copy.text
+    assert result("parse", alias)["rows"][0]["source_file"] == alias
+
+
 def test_stage_previews_use_the_test_question_without_mutating_work(lab_env):
     from app.api.main import app
     from app.storage import db

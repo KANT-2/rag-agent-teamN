@@ -192,7 +192,7 @@ def _url(snapshot: dict, item: str) -> str:
 
 
 def _title(snapshot: dict, row: dict) -> str:
-    text = row.get("section_title") or snapshot["source_file"]
+    text = row.get("section_title") or row.get("source_file") or snapshot["source_file"]
     pages = row.get("pdf_pages") or ([row["pdf_page"]] if row.get("pdf_page") else [])
     return f"{text} · PDF {', '.join(map(str, pages))}쪽" if pages else text
 

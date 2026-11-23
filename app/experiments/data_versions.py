@@ -22,6 +22,7 @@ from app.operators.parse_ops import ParseContext
 from app.pipeline.index_store import load_index, vector_preview
 from app.pipeline.offline import chunk_document, get_index_row, require_pdf
 from app.pipeline.online import to_result
+from app.pipeline.work_steps import output_documents
 from app.schemas.models import Chunk, Document, DocumentPage
 from app.storage import db
 from app.storage.artifacts import read_json, read_jsonl
@@ -33,6 +34,7 @@ SearchStage = Literal["chunking", "embedding"]
 class VersionRef(BaseModel):
     kind: lab_history.HistoryKind
     record_id: str
+    filename: str | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class ChunkSource(BaseModel):
@@ -183,7 +185,13 @@ def _parsed(source: VersionRef, owner: str) -> tuple[Document, list[DocumentPage
         payload, parse = record["payload"], record["inputs"]["settings"]["parse"]
     else:
         raise ValueError("문서 전체를 저장한 파싱 버전을 선택하세요.")
-    return Document.model_validate(payload["document"]), [DocumentPage.model_validate(row) for row in payload["rows"]], parse
+    documents = output_documents(payload)
+    filename = source.filename or documents[0]["source_file"]
+    document = next((doc for doc in documents if doc["source_file"] == filename), None)
+    if document is None:
+        raise KeyError("파싱 버전에서 문서를 찾을 수 없습니다.")
+    pages = [DocumentPage.model_validate(row) for row in payload["rows"] if row["source_file"] == filename]
+    return Document.model_validate(document), pages, parse
 
 
 def chunk_config(chunking: ChunkingSpec) -> PipelineConfig:
@@ -209,7 +217,7 @@ def create_chunk(req: ChunkVersion, owner: str, *, record_id: str | None = None,
         progress("버전 저장 중", 2, CHUNK_PHASES)
     result = _save("chunking", owner, document.source_file, {"parse": parse, "chunking": config.chunking.model_dump()},
                    {"source_file": document.source_file, "source_text": stream.text, "rows": chunks},
-                   [_ref("pdf", req.source.kind, req.source.record_id)], record_id)
+                   [{"stage": "pdf", **req.source.model_dump()}], record_id)
     if progress:
         progress("완료", CHUNK_PHASES, CHUNK_PHASES)
     return result
@@ -337,7 +345,8 @@ def detail(stage: DataStage, owner: str, source: VersionRef, pdf_page: int | Non
                     for row in range(offset, min(offset + limit, len(chunks)))]
             result = {"rows": rows, "total": len(chunks), "similarity": cosine_similarity_matrix(visible, visible).tolist()}
         return {"kind": "version", "settings": inputs["settings"], "parents": inputs["parents"], "result": result}
-    response = lab_history.read_run(stage, owner, source.kind, source.record_id, pdf_page, offset, limit)
+    response = lab_history.read_run(stage, owner, source.kind, source.record_id, pdf_page, offset, limit,
+                                    filename=source.filename)
     if source.kind == "archive" and stage == "pdf":
         index = archive_pdf_index(source.record_id)
         if index:

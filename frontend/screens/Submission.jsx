@@ -64,10 +64,10 @@ function GradingKey({ state, onSaved }) {
 function CandidateSettings({ candidate }) {
   const { data: catalog } = operators.use();
   const ops = operatorIndex(catalog);
-  const { config, source_file: filename, revision } = candidate;
+  const { config, source_file: filename, source_files: filenames, revision } = candidate;
   return <section className="block" aria-label="작업 설정">
     <div className="block-head"><h2>작업 설정</h2><span className="small faint">버전 {revision}</span></div>
-    <KvList rows={[["원본 문서", filename], ...["parse", "chunking", "retrieval"].map((key, index) =>
+    <KvList rows={[["원본 문서", filenames?.join(", ") || filename], ...["parse", "chunking", "retrieval"].map((key, index) =>
       [["파싱", "청킹", "검색"][index], config && partSummary(ops, key, config)])]} />
     {config && <RawData summary="전체 작업 설정" data={config} />}
   </section>;
@@ -101,7 +101,7 @@ function BuildStatus({ job }) {
   </div>;
 }
 
-function Candidate({ workId, keyConfigured, keyRevision, onChanged, onAccess }) {
+function Candidate({ workId, keyConfigured, keyRevision, onChanged }) {
   const confirm = useConfirm();
   const toast = useToast();
   const labKey = useWorkingOpenAIKey();
@@ -174,7 +174,7 @@ function Candidate({ workId, keyConfigured, keyRevision, onChanged, onAccess }) 
         {currentJob && <BuildStatus job={currentJob} />}
         {trackedId && <LoadState loading={job.loading && !tracked} error={job.error} retry={job.reload}>빌드 상태를 확인하는 중입니다.</LoadState>}
         {candidate.can_build_index && !hasIndexCredentials && !trackedId && <p className="note">
-          인덱스 빌드용 OpenAI 키를 <button className="link-btn" type="button" onClick={onAccess}>접속 설정</button>에서 입력하세요.
+          인덱스 빌드용 OpenAI 키를 <a href="#settings">설정</a>에서 입력하세요.
         </p>}
         <Status error={building.error || submitting.error} />
         <div className="actions">
@@ -289,7 +289,7 @@ function ActiveSubmission({ record, onChanged }) {
   </section>;
 }
 
-export function Submission({ active, onAccess }) {
+export function Submission({ active }) {
   const [selection, setSelection] = useState("");
   const [keyRevision, setKeyRevision] = useState(0);
   const catalog = useAsync((signal) => api(PATH, { signal }), [], { enabled: active, keep: false });
@@ -321,7 +321,7 @@ export function Submission({ active, onAccess }) {
       </div>
       <GradingKey state={key} onSaved={() => setKeyRevision((value) => value + 1)} />
       {current && <Candidate key={current.work_id} workId={current.work_id} keyConfigured={key.data?.configured}
-        keyRevision={keyRevision} onChanged={catalog.reload} onAccess={onAccess} />}
+        keyRevision={keyRevision} onChanged={catalog.reload} />}
     </>)}
   </section>;
 }

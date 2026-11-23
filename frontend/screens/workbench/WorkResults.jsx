@@ -160,8 +160,9 @@ function Evidence({ rows, embed = false, source }) {
     <div className="form-stack">
       <label className="field">원본에서 확인할 근거
         <select value={entries[selected] ? selected : 0} onChange={(event) => select(Number(event.target.value))}>
-          {entries.map(({ row, page, ordinal }, index) => <option key={index} value={index}>
-            {embed ? `벡터 ${row.vector_row}행` : row.rank ? `${row.rank}위` : `근거 ${ordinal}`} · PDF {page}쪽
+          {entries.map(({ row, chunk, page, ordinal }, index) => <option key={index} value={index}>
+            {embed ? `벡터 ${row.vector_row}행` : row.rank ? `${row.rank}위` : `근거 ${ordinal}`}
+            {!source.filename && chunk.source_file ? ` · ${chunk.source_file}` : ""} · PDF {page}쪽
           </option>)}
         </select>
       </label>
@@ -228,6 +229,7 @@ export function WorkResultBody({ stage, result, offset = 0, source }) {
 
 export function WorkResultPanel({ stage, result, label, offset, source }) {
   const summary = result?.summary;
+  const artifact = result?.pdf?.artifact || summary?.artifact;
   const { data: catalog } = operators.use();
   return (
     <article className={label ? "work-arm" : undefined}>
@@ -243,7 +245,7 @@ export function WorkResultPanel({ stage, result, label, offset, source }) {
           <div className="kv-row"><span>처리한 질문</span><span>{result.query.normalized}</span></div>
         </div>}
         <p className="small faint">{[
-          summary.pages != null ? `PDF ${summary.pages}쪽` : null,
+          summary.pages != null ? `PDF ${result.pdf?.page_count ?? summary.pages}쪽` : null,
           result.pdf?.printed_page ? `인쇄 ${result.pdf.printed_page}쪽` : null,
           result.pdf?.section_title,
           summary.chunks != null ? `${summary.chunks}개 청크` : null,
@@ -267,7 +269,7 @@ export function WorkResultPanel({ stage, result, label, offset, source }) {
           <span>BM25 검색어</span><span>{summary.query_tokens.join(" · ")}</span>
         </div>}
         <div className="actions">
-          {summary.artifact && result.rows.length > 0 && <ArtifactLink path={summary.artifact} row={result.pdf?.artifact_row ?? offset + 1}
+          {artifact && result.rows.length > 0 && <ArtifactLink path={artifact} row={result.pdf?.artifact_row ?? offset + 1}
             label={summary.pages ? "PDF 추출물 보기" : "벡터 행 보기"} />}
           {result.trace_id && <a className="btn btn-sm" href={`#traces${qs({ trace: result.trace_id })}`}>Trace 보기</a>}
         </div>

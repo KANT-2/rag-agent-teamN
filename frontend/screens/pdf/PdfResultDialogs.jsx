@@ -5,7 +5,7 @@ import { useAsync } from "../../lib/hooks.js";
 import { useOperatorLabels } from "../../lib/resources.js";
 import { navigate } from "../../lib/router.js";
 import { ParsedPage, PdfImage } from "../workbench/WorkResults.jsx";
-import { workPath } from "../workbench/work-api.js";
+import { workPageImage } from "../workbench/work-api.js";
 
 function positivePage(value) {
   const page = Number(value);
@@ -43,7 +43,7 @@ function VersionPage({ response, selection, goTo }) {
   const pageRow = row && { ...row, images: result.images || row.images, links: result.links || row.links };
   const source = {
     filename,
-    image: (number) => result.image || (workId ? `/api${workPath(workId)}/pages/${number}/image`
+    image: (number) => result.image || (workId ? workPageImage(workId, number, filename)
       : `/api${documentPagePath(filename, number)}/image${qs({ sha256 })}`),
     goTo: preview ? (number) => navigate("pdf", { doc: filename, page: number }) : goTo,
   };
@@ -60,16 +60,17 @@ function VersionPage({ response, selection, goTo }) {
         <pre className="code-box">{JSON.stringify(parse, null, 2)}</pre>
       </details>}
       <PageNavigation page={page} total={total} goTo={goTo} />
-      <ParsedPage key={page} result={{ pdf, rows: pageRow ? [pageRow] : [] }} source={source} scrollContent />
+      <ParsedPage key={`${filename}:${page}`} result={{ pdf, rows: pageRow ? [pageRow] : [] }} source={source} scrollContent />
     </div>
   );
 }
 
 export function PdfVersionDialog({ selection, onPage, onClose }) {
   const page = selection.kind === "preview" ? null : Math.min(positivePage(selection.page), selection.page_count || Infinity);
+  const filename = selection.kind === "work" ? selection.filename : null;
   const result = useAsync((signal) => api("/labs/history/pdf/result", {
-    signal, query: { kind: selection.kind, record_id: selection.record_id, pdf_page: page, limit: 1 },
-  }), [selection.kind, selection.record_id, page]);
+    signal, query: { kind: selection.kind, record_id: selection.record_id, pdf_page: page, filename, limit: 1 },
+  }), [selection.kind, selection.record_id, page, filename]);
 
   return (
     <Modal id="pdf-version-result" open onClose={onClose} title="파싱 결과">

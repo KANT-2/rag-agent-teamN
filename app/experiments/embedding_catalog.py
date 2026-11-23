@@ -50,15 +50,16 @@ def _saved_rows(owner: str, record_id: str | None = None) -> list[dict]:
 def _chunk_documents(owner: str) -> dict[tuple[str, str], list[str]]:
     rows = db.query(f"""
         SELECT CASE WHEN {lab_history.DOCUMENT_VERSION} THEN 'version' ELSE 'preview' END AS kind,
-               record_id, COALESCE(json_extract(inputs, '$.filename'), label) AS filename
+               record_id, COALESCE(json_extract(inputs, '$.filename'), label) AS filename, NULL AS documents
           FROM lab_runs
          WHERE owner=? AND stage='chunking' AND {lab_history.VISIBLE_PREVIEW}
         UNION ALL
-        SELECT 'work', o.attempt_id, w.source_file
+        SELECT 'work', o.attempt_id, w.source_file, json_extract(o.summary, '$.documents')
           FROM rag_work_outputs o JOIN rag_work w USING(work_id)
          WHERE w.owner=? AND o.stage='chunking'
-        """, (owner, owner))
-    return {(row["kind"], row["record_id"]): [row["filename"]] for row in rows if row["filename"]}
+        """, (owner, owner), ("documents",))
+    return {(row["kind"], row["record_id"]): row["documents"] or [row["filename"]]
+            for row in rows if row["documents"] or row["filename"]}
 
 
 @lru_cache(maxsize=128)
@@ -134,7 +135,7 @@ def _catalog(owner: str, record_id: str | None = None) -> list[dict]:
         counts = [value["n"] for value in indexes.values() if value.get("n") is not None]
         chunk_version = row["chunk_version"]
         source = {"kind": row["kind"], "record_id": chunk_version} if chunk_version else None
-        documents = [row["source_file"]] if row["source_file"] else (manifest.get("documents") or [])
+        documents = manifest.get("documents") or ([row["source_file"]] if row["source_file"] else [])
         records.append({
             "kind": row["kind"], "record_id": row["record_id"], "version": row["record_id"], "source": source,
             "sources": [source] if source else [], "documents": documents, "filename": ", ".join(documents),

@@ -39,17 +39,17 @@ def get_work(work_id: str, owner: Owner) -> dict:
 
 
 @router.get("/{work_id}/pages/{page}/image", response_class=Response)
-def source_page(work_id: str, page: int, owner: Owner, request: Request) -> Response:
+def source_page(work_id: str, page: int, owner: Owner, request: Request, filename: str | None = None) -> Response:
     with http_errors():
-        return pdf_image_response(request, page_png(workbench.get_work_pdf(work_id, owner), page))
+        return pdf_image_response(request, page_png(workbench.get_work_pdf(work_id, owner, filename), page))
 
 
 @router.get("/{work_id}/steps/{stage}")
 def detail(work_id: str, stage: str, owner: Owner,
            offset: Annotated[int, Query(ge=0)] = 0, limit: Annotated[int, Query(ge=1, le=50)] = 8,
-           preview: bool = False, pdf_page: Annotated[int | None, Query(ge=1)] = None) -> dict:
+           preview: bool = False, pdf_page: Annotated[int | None, Query(ge=1)] = None, filename: str | None = None) -> dict:
     with http_errors():
-        return workbench.detail(work_id, owner, stage, offset, limit, preview, pdf_page)
+        return workbench.detail(work_id, owner, stage, offset, limit, preview, pdf_page, filename)
 
 
 @router.post("/{work_id}/steps/{stage}")

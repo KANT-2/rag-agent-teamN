@@ -32,9 +32,11 @@ def _private_versions(owner: str) -> list[dict]:
          WHERE l.stage='pdf' AND l.owner=? AND json_extract(l.inputs, '$.scope')='version'
                AND NOT EXISTS (SELECT 1 FROM data_version_jobs j WHERE j.job_id=l.record_id)
         UNION ALL
-        SELECT 'work', o.attempt_id, w.source_file, COALESCE(o.started_at, o.completed_at), 'done', NULL, NULL,
-               o.config, COALESCE(json_extract(o.summary, '$.pages'), json_extract(o.payload, '$.document.page_count'))
+        SELECT 'work', o.attempt_id, COALESCE(d.key, w.source_file), COALESCE(o.started_at, o.completed_at), 'done', NULL, NULL,
+               o.config, COALESCE(json_extract(d.value, '$.pages'), json_extract(o.summary, '$.pages'),
+                                  json_extract(o.payload, '$.document.page_count'))
           FROM rag_work_outputs o JOIN rag_work w USING (work_id)
+          LEFT JOIN json_each(o.summary, '$.documents') d ON TRUE
          WHERE w.owner=? AND o.stage='parse' AND o.completed_at IS NOT NULL
         """, (owner, owner, owner), ("progress", "parse"))
 

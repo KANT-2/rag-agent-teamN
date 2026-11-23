@@ -21,7 +21,7 @@ from app.observability.tracer import Tracer, new_id
 from app.pipeline import stages
 from app.pipeline.index_store import vector_preview
 from app.pipeline.offline import dataset_version, list_pdfs
-from app.pipeline.work_steps import StepExecution, pipeline_config, source_pdf
+from app.pipeline.work_steps import StepExecution, output_documents, pipeline_config, source_pdf, work_source_files
 from app.schemas.models import ContextRecord, utcnow
 from app.storage import credentials, db
 from app.storage.artifacts import read_jsonl_row
@@ -32,7 +32,8 @@ Title = Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]
 
 
 class WorkRequest(BaseModel):
-    source_file: str
+    source_file: str | None = None
+    source_files: list[str] | None = None
     question: QuestionText | None = None
     name: Title = ""
 
@@ -88,6 +89,7 @@ def _overview(work: dict) -> dict:
     outputs = work["state"]["outputs"]
     result = {key: work[key] for key in ("work_id", "name", "source_file", "question", "updated_at", "revision")}
     result.update(
+        source_files=work_source_files(work),
         completed=list(outputs),
         configured=work["state"].get("configured", []),
         ready=[s.key for s in stages.WORKFLOW if all(dep in outputs for dep in _run_inputs(s.key))],
@@ -106,8 +108,8 @@ def get_work(work_id: str, owner: str) -> dict:
     return _overview(get_record(work_id, owner))
 
 
-def get_work_pdf(work_id: str, owner: str) -> Path:
-    return source_pdf(get_record(work_id, owner))
+def get_work_pdf(work_id: str, owner: str, filename: str | None = None) -> Path:
+    return source_pdf(get_record(work_id, owner), filename)
 
 
 def _insert(owner: str, name: str, source_file: str, source_version: str, question: str,
@@ -123,14 +125,22 @@ def _insert(owner: str, name: str, source_file: str, source_version: str, questi
 
 
 def create(req: WorkRequest, owner: str) -> dict:
-    pdf = next((path for path in list_pdfs() if path.name == req.source_file), None)
-    if pdf is None:
-        raise KeyError("PDF를 찾을 수 없습니다.")
+    names = req.source_files if req.source_files is not None else [req.source_file] if req.source_file else []
+    filenames = list(dict.fromkeys(names))
+    if not filenames:
+        raise ValueError("PDF를 한 개 이상 선택하세요.")
+    available = {path.name: path for path in list_pdfs()}
+    pdfs = []
+    for name in filenames:
+        if name not in available:
+            raise KeyError("선택한 PDF를 찾을 수 없습니다.")
+        pdfs.append(available[name])
     base = baseline_config()
     state = {"configs": {item["key"]: item["config"] for item in stages.templates(base)},
-             "outputs": {}, "base": base.model_dump()}
+             "outputs": {}, "base": base.model_dump(), "source_files": filenames}
     question = req.question or ""
-    return _insert(owner, req.name or question[:100] or pdf.name, pdf.name, dataset_version([pdf]), question, state)
+    default_name = filenames[0] if len(filenames) == 1 else f"{filenames[0]} 외 {len(filenames) - 1}개"
+    return _insert(owner, req.name or question[:100] or default_name, filenames[0], dataset_version(pdfs), question, state)
 
 
 def check_revision(work: dict, revision: int) -> None:
@@ -149,17 +159,28 @@ def compare(work_id: str, owner: str, req: ComparisonRequest) -> dict:
                    work["source_version"], work["question"], work["state"], baseline)
 
 
-def _pdf_result(stage: str, record: dict, payload: dict, outputs: dict, page: int) -> tuple[dict, list]:
+def _pdf_result(stage: str, record: dict, payload: dict, outputs: dict, page: int | None,
+                filename: str | None) -> tuple[dict, list]:
     parsed = payload if stage == "parse" else read_output(outputs["parse"], payload=True)["payload"]
-    page_count = parsed["document"]["page_count"]
+    documents = output_documents(parsed)
+    filename = filename or documents[0]["source_file"]
+    document = next((doc for doc in documents if doc["source_file"] == filename), None)
+    if document is None:
+        raise KeyError("실행 결과에서 PDF를 찾을 수 없습니다.")
+    page_count = document["page_count"]
+    chunks = [row for row in payload["rows"] if row["source_file"] == filename] if stage == "chunking" else []
+    if page is None:
+        page = min((number for row in chunks for number in row["pdf_pages"]), default=1)
     page = min(page, max(1, page_count))
-    position, source = next(((i, row) for i, row in enumerate(parsed["rows"]) if row["pdf_page"] == page), (None, {}))
-    pdf = {"page": page, "page_count": page_count, "printed_page": source.get("printed_page"),
+    doc_pages = (row for row in parsed["rows"] if row["source_file"] == filename)
+    position, source = next(((i, row) for i, row in enumerate(doc_pages) if row["pdf_page"] == page), (None, {}))
+    pdf = {"filename": filename, "page": page, "page_count": page_count, "printed_page": source.get("printed_page"),
            "section_title": source.get("section_title"), "text": source.get("text")}
     if stage == "parse":
-        artifact = record["summary"].get("artifact")
+        summary = record["summary"]
+        artifact = summary.get("documents", {}).get(filename, {}).get("artifact") or summary.get("artifact")
         if artifact and position is not None:
-            pdf["artifact_row"] = position + 1
+            pdf.update(artifact=artifact, artifact_row=position + 1)
             try:
                 saved = read_jsonl_row(artifact, position)
             except FileNotFoundError:
@@ -168,17 +189,18 @@ def _pdf_result(stage: str, record: dict, payload: dict, outputs: dict, page: in
                 source = {**source, **saved}
         return pdf, [source] if source else []
 
-    by_page = {int(number): start for number, start in payload.get("page_starts", {}).items()}
+    chunked = next(doc for doc in output_documents(payload) if doc["source_file"] == filename)
+    by_page = {int(number): start for number, start in chunked.get("page_starts", payload.get("page_starts", {})).items()}
     start = by_page.get(page)
-    text = payload["document"]["text"]
+    text = chunked["text"]
     end = min((offset for number, offset in by_page.items() if number > page), default=len(text))
     if start is not None:
         pdf.update(source_text=pdf["text"], text=text[start:end], page_start=start, page_end=end)
-    return pdf, [row for row in payload["rows"] if page in row["pdf_pages"]]
+    return pdf, [row for row in chunks if page in row["pdf_pages"]]
 
 
 def result_page(record: dict | None, stage: str, outputs: dict, offset: int, limit: int, *,
-                preview: bool, pdf_page: int | None) -> dict | None:
+                preview: bool, pdf_page: int | None, filename: str | None = None) -> dict | None:
     """저장된 단계 결과 한 쪽(offset..offset+limit). preview 면 화면용 자료(PDF 쪽·벡터 미리보기 등)를 붙인다.
     outputs: 이 결과를 만들 때 쓴 앞 단계 결과 ID (단계 → attempt_id)."""
     if record is None:
@@ -187,7 +209,7 @@ def result_page(record: dict | None, stage: str, outputs: dict, offset: int, lim
     record.pop("inputs", None)
     rows = payload.get("rows", [])
     if preview and stage in ("parse", "chunking"):
-        record["pdf"], rows = _pdf_result(stage, record, payload, outputs, pdf_page or 1)
+        record["pdf"], rows = _pdf_result(stage, record, payload, outputs, pdf_page, filename)
     elif preview and stage == "embed":
         return {**record, **vector_preview(payload["index_version"], offset, limit)}
     elif preview and stage == "query":
@@ -242,7 +264,7 @@ def last_answer_stage(work_id: str, owner: str, stage: str) -> dict:
 
 
 def detail(work_id: str, owner: str, stage: str, offset: int, limit: int,
-           preview: bool = False, pdf_page: int | None = None) -> dict:
+           preview: bool = False, pdf_page: int | None = None, filename: str | None = None) -> dict:
     if stage not in stages.BY_KEY:
         raise KeyError("단계를 찾을 수 없습니다.")
     work = get_record(work_id, owner)
@@ -256,19 +278,21 @@ def detail(work_id: str, owner: str, stage: str, offset: int, limit: int,
         current = _latest_generation(work_id) or current
     result_outputs = current["inputs"] if current and stage == "generation" else outputs
     frozen = read_output(baseline_id, payload=True) if baseline_id and baseline_id != current_id else None
-    if preview and stage == "chunking" and pdf_page is None:
-        primary = current or frozen
-        if primary is not None:
-            pdf_page = min((page for row in primary["payload"]["rows"] for page in row["pdf_pages"]), default=1)
+    if preview and stage == "chunking" and pdf_page is None and (current or frozen):
+        chosen = filename or work_source_files(work)[0]
+        pdf_page = min((number for row in (current or frozen)["payload"]["rows"]
+                        if row["source_file"] == chosen for number in row["pdf_pages"]), default=1)
     return {
         "stage": stage, "revision": work["revision"], "config": state["configs"][stage],
         "invalidates": _invalidate(dict(outputs), stage),
         "inputs": [{"stage": parent, "summary": read_output(outputs[parent])["summary"] if parent in outputs else None}
                    for parent in _run_inputs(stage)],
-        "result": result_page(current, stage, result_outputs, offset, limit, preview=preview, pdf_page=pdf_page),
+        "result": result_page(current, stage, result_outputs, offset, limit, preview=preview, pdf_page=pdf_page,
+                              filename=filename),
         "previous_answer": stage == "generation" and current is not None and current["attempt_id"] != current_id,
         "empty_answer": empty_answer,
-        "baseline": result_page(frozen, stage, baseline, offset, limit, preview=preview, pdf_page=pdf_page),
+        "baseline": result_page(frozen, stage, baseline, offset, limit, preview=preview, pdf_page=pdf_page,
+                                filename=filename),
         "matches_baseline": baseline_id is not None and baseline_id == current_id,
     }
 

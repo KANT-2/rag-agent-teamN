@@ -1,14 +1,12 @@
-/** 접속 설정: Google 로그인, 작업용 OpenAI 키, 모델 목록 갱신, 화면 테마. */
 import { useState } from "react";
 
-import { Modal } from "../components/Modal.jsx";
 import { Button, Status } from "../components/ui.jsx";
 import { api, setOpenAIKey, setPersonalOpenAIConfigured, useOpenAIKey, useSession } from "../lib/api.js";
 import { useAction } from "../lib/hooks.js";
 import { catalogFreshness, loadModels, useModels } from "../lib/models.js";
 import { savedTheme, setTheme } from "../lib/theme.js";
 
-export function AccessDialog({ open, onClose, authError }) {
+export function Settings({ active, authError }) {
   const sess = useSession();
   const tabKey = useOpenAIKey();
   const [draft, setDraft] = useState("");
@@ -16,7 +14,7 @@ export function AccessDialog({ open, onClose, authError }) {
   const [theme, setThemeChoice] = useState(savedTheme);
   const canUseApi = sess.loaded && (!sess.google_enabled || Boolean(sess.google_user));
   const configured = sess.google_enabled ? sess.personal_openai : Boolean(tabKey);
-  const models = useModels(open && canUseApi);
+  const models = useModels(active && canUseApi);
   const [logout, logoutState] = useAction(async () => {
     await api("/auth/logout", { method: "POST", as: "none" });
     setOpenAIKey("");
@@ -46,14 +44,15 @@ export function AccessDialog({ open, onClose, authError }) {
     setKeyNote("저장된 작업용 OpenAI 키를 지웠습니다.");
   });
   const keyBusy = saving.busy || removing.busy;
+  if (!active) return null;
 
   return (
-    <Modal open={open} onClose={onClose} title="접속 설정" size="sm"
-           initialFocus={sess.google_enabled ? (sess.google_user ? "#google-logout" : "#google-login") : "#openai-key"}>
+    <section id="view-settings" className="view-section">
+      <header className="page-head"><h1 tabIndex={-1}>설정</h1></header>
       {sess.google_enabled && (
-        <section className="modal-section">
-          <h3>Google 로그인</h3>
-          <div className="query-bar">
+        <section className="block" aria-labelledby="settings-google">
+          <h2 id="settings-google">Google 로그인</h2>
+          <div className="actions">
             {sess.google_user
               ? <Button id="google-logout" className="btn btn-quiet" busy={logoutState.busy} onClick={logout}>로그아웃</Button>
               : <a id="google-login" className="btn btn-primary" href="/api/auth/google/login">Google로 로그인</a>}
@@ -61,21 +60,23 @@ export function AccessDialog({ open, onClose, authError }) {
           <Status error={logoutState.error || (authError ? new Error(authError) : null)}>{sess.google_user}</Status>
         </section>
       )}
-      <section className="modal-section">
-        <h3>작업용 OpenAI API 키</h3>
+      <section className="block" aria-labelledby="settings-openai-key">
+        <h2 id="settings-openai-key">작업용 OpenAI API 키</h2>
         <p className="note">{sess.google_enabled
           ? "계정에 암호화해 저장합니다. 다음에 로그인하면 임베딩과 답변 생성에 사용할 수 있습니다."
           : "현재 탭의 임베딩과 답변 생성에 사용합니다."}
           {configured && " 저장된 키가 있습니다."}</p>
-        {canUseApi && <form className="query-bar" onSubmit={(event) => {
+        {canUseApi && <form className="inline-form" onSubmit={(event) => {
           event.preventDefault();
           const key = draft.trim();
           if (key) saveKey(key);
         }}>
-          <label htmlFor="openai-key" className="sr-only">OpenAI API 키</label>
-          <input id="openai-key" type="password" placeholder="sk-…" autoComplete="off" value={draft}
-                 disabled={keyBusy} maxLength={512} required
-                 onChange={(e) => setDraft(e.target.value)} />
+          <label className="grow">
+            <span className="sr-only">OpenAI API 키</span>
+            <input id="openai-key" type="password" placeholder="sk-…" autoComplete="off" value={draft}
+                   disabled={keyBusy} maxLength={512} required
+                   onChange={(e) => setDraft(e.target.value)} />
+          </label>
           <Button type="submit" className="btn btn-primary" busy={saving.busy} disabled={removing.busy}>
             {configured ? "키 변경" : "저장"}
           </Button>
@@ -86,8 +87,8 @@ export function AccessDialog({ open, onClose, authError }) {
         <Status error={saving.error || removing.error}>{keyNote}</Status>
       </section>
       {canUseApi && (
-        <section className="modal-section">
-          <h3>OpenAI 모델 목록</h3>
+        <section className="block" aria-labelledby="settings-openai-models">
+          <h2 id="settings-openai-models">OpenAI 모델 목록</h2>
           <div className="actions">
             <button type="button" className="btn" onClick={() => loadModels({ refresh: true })}>모델 목록 갱신</button>
           </div>
@@ -96,8 +97,8 @@ export function AccessDialog({ open, onClose, authError }) {
           </Status>
         </section>
       )}
-      <section className="modal-section">
-        <h3>화면 테마</h3>
+      <section className="block" aria-labelledby="settings-theme">
+        <h2 id="settings-theme">화면 테마</h2>
         <label className="field">색상 모드
           <select value={theme} onChange={(e) => { setThemeChoice(e.target.value); setTheme(e.target.value); }}>
             <option value="system">시스템 설정 따르기</option>
@@ -106,6 +107,6 @@ export function AccessDialog({ open, onClose, authError }) {
           </select>
         </label>
       </section>
-    </Modal>
+    </section>
   );
 }

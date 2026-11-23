@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { qs } from "./api.js";
 
 export const VIEWS = ["home", "rag-work", "traces", "experiments", "submission", "artifacts",
-  "pdf", "chunking", "embedding", "retrieval"];
+  "pdf", "chunking", "embedding", "retrieval", "settings"];
 const ROUTE_CHANGED = "route-changed";
 
 function subscribe(listener) {

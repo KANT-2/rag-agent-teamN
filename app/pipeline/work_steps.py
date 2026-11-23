@@ -21,7 +21,7 @@ from app.pipeline.offline import (
     build_index,
     chunk_document,
     dataset_version,
-    find_pdf,
+    list_pdfs,
     parse_pdf_cached,
     parse_summary,
     write_parsed,
@@ -44,11 +44,31 @@ def pipeline_config(base: PipelineConfig, configs: dict) -> PipelineConfig:
     return PipelineConfig.model_validate(stages.apply(data, online_settings))
 
 
-def source_pdf(work: dict) -> Path:
-    pdf = find_pdf(work["source_file"])
-    if pdf is None or dataset_version([pdf]) != work["source_version"]:
+def work_source_files(work: dict) -> list[str]:
+    return work["state"].get("source_files") or [work["source_file"]]
+
+
+def source_pdfs(work: dict) -> list[Path]:
+    filenames = work_source_files(work)
+    available = {path.name: path for path in list_pdfs()}
+    pdfs = [available[name] for name in filenames if name in available]
+    if len(pdfs) != len(filenames) or dataset_version(pdfs) != work["source_version"]:
         raise ValueError("원본 PDF가 바뀌었습니다. 새 작업에서 다시 시작하세요.")
-    return pdf
+    return pdfs
+
+
+def source_pdf(work: dict, filename: str | None = None) -> Path:
+    pdfs = source_pdfs(work)
+    if filename is None:
+        return pdfs[0]
+    for pdf in pdfs:
+        if pdf.name == filename:
+            return pdf
+    raise KeyError("작업에 포함된 PDF를 찾을 수 없습니다.")
+
+
+def output_documents(payload: dict) -> list[dict]:
+    return payload.get("documents") or [payload["document"]]
 
 
 class StepExecution:
@@ -67,36 +87,53 @@ class StepExecution:
         self.progress = progress
 
     def parse(self) -> tuple[dict, dict]:
-        pdf = source_pdf(self.work)
-        self.progress("PDF에서 본문과 표를 추출하는 중", 0, 2)
-        with self.tracer.stage("pdf_parsing", input={"file": pdf.name}, config=self.cfg.parse) as trace:
-            document, pages = parse_pdf_cached(pdf, self.cfg, trace)
-            self.progress(f"추출한 {len(pages)}쪽의 산출물을 저장하는 중", 1, 2)
-            artifact = write_parsed(pdf, document, pages, self.cfg.parse, self.attempt_id, self.work["work_id"])
-            trace.artifacts.append(artifact)
-            trace.summary = parse_summary(document, pages)
-            trace.output = {"artifact": artifact}
-        return ({**trace.summary, "artifact": artifact}, {"document": document.model_dump(), "rows": pages})
+        pdfs = source_pdfs(self.work)
+        documents, rows, summaries = [], [], {}
+        for i, pdf in enumerate(pdfs):
+            self.progress(f"{pdf.name}의 본문과 표를 추출하는 중", i, len(pdfs))
+            with self.tracer.stage("pdf_parsing", input={"file": pdf.name}, config=self.cfg.parse) as trace:
+                document, pages = parse_pdf_cached(pdf, self.cfg, trace)
+                self.progress(f"{pdf.name}의 추출 결과 {len(pages)}쪽을 저장하는 중", i, len(pdfs))
+                artifact = write_parsed(pdf, document, pages, self.cfg.parse, self.attempt_id, self.work["work_id"])
+                trace.artifacts.append(artifact)
+                trace.summary = parse_summary(document, pages)
+                trace.output = {"artifact": artifact}
+            documents.append(document.model_dump())
+            rows.extend(pages)
+            summaries[pdf.name] = {**trace.summary, "artifact": artifact}
+        if len(documents) == 1:
+            return next(iter(summaries.values())), {"document": documents[0], "rows": rows}
+        return {"pages": len(rows), "documents": summaries}, {"documents": documents, "rows": rows}
 
     def chunking(self) -> tuple[dict, dict]:
         result = self.read("parse")
-        document = Document.model_validate(result["document"])
-        pages = [DocumentPage.model_validate(row) for row in result["rows"]]
-        stream, units = chunk_document(document, pages, self.cfg)
-        return ({"chunks": len(units), "levels": level_stats(units)},
-                {"rows": units, "page_starts": stream.page_starts,
-                 "document": {"document_id": document.document_id,
-                                           "source_file": document.source_file, "text": stream.text}})
+        documents, units = [], []
+        by_file = {}
+        for row in result["rows"]:
+            by_file.setdefault(row["source_file"], []).append(DocumentPage.model_validate(row))
+        for source in output_documents(result):
+            document = Document.model_validate(source)
+            stream, chunks = chunk_document(document, by_file.get(document.source_file, []), self.cfg)
+            units.extend(chunks)
+            documents.append({"document_id": document.document_id, "source_file": document.source_file,
+                              "text": stream.text, "page_starts": stream.page_starts})
+        summary = {"chunks": len(units), "levels": level_stats(units),
+                   "documents": [doc["source_file"] for doc in documents]}
+        return summary, {"rows": units, "documents": documents}
 
     def embed(self) -> tuple[dict, dict]:
-        pdf = source_pdf(self.work)
+        pdfs = source_pdfs(self.work)
         data = self.read("chunking")
         output_id = self.work["state"]["outputs"]["chunking"]
         prepared = PreparedChunks(output_id, self.work["source_version"],
-                                  [Chunk.model_validate(row) for row in data["rows"]], data["document"])
-        if not any(unit.level == self.cfg.indexes[-1].level for unit in prepared.units):
-            raise ValueError("색인에 쓸 청크가 없습니다. 청킹 설정을 바꿔 다시 실행하세요.")
-        index = build_index(self.cfg, self.work["owner"], [pdf], progress=lambda message: self.progress(message, None, None),
+                                  [Chunk.model_validate(row) for row in data["rows"]],
+                                  [{key: doc[key] for key in ("document_id", "source_file", "text")}
+                                   for doc in output_documents(data)])
+        indexed = {unit.source_file for unit in prepared.units if unit.level == self.cfg.indexes[-1].level}
+        missing = [pdf.name for pdf in pdfs if pdf.name not in indexed]
+        if missing:
+            raise ValueError(f"색인에 쓸 청크가 없는 PDF가 있습니다. {', '.join(missing)}의 청킹 설정을 확인하세요.")
+        index = build_index(self.cfg, self.work["owner"], pdfs, progress=lambda message: self.progress(message, None, None),
                             openai_api_key=self.key, prepared=prepared, work_id=self.work["work_id"])
         prefix = f"indexes/{index.index_version}"
         return ({"index_version": index.index_version, "chunks": index.chunk_count, "vector_dimension": index.embedding_dim,

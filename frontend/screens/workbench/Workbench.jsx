@@ -11,7 +11,7 @@ import { LoadState } from "../../components/ui.jsx";
 import { McpConnections } from "./McpConnections.jsx";
 import { StageEditor } from "./StageEditor.jsx";
 import { WorkResultPanel, WORK_EVIDENCE_STAGES } from "./WorkResults.jsx";
-import { fetchWorkResult, workHref, workJobActive, workJobText, workPath, WORK_PAGE_SIZE } from "./work-api.js";
+import { fetchWorkResult, workHref, workJobActive, workJobText, workPageImage, workPath, WORK_PAGE_SIZE } from "./work-api.js";
 
 const POLL_INTERVAL = 1200;
 const RUN_STAGES = new Set(["parse", "chunking", "embed", "generation"]);
@@ -63,10 +63,15 @@ function WorkList({ catalog }) {
   async function create(event) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
+    const source_files = fields.getAll("source_files");
+    if (!source_files.length) {
+      setSubmitError("PDF를 한 개 이상 선택하세요.");
+      return;
+    }
     setBusy(true);
     setSubmitError("");
     try {
-      const work = await api("/rag-work", { method: "POST", body: Object.fromEntries(fields) });
+      const work = await api("/rag-work", { method: "POST", body: { source_files, name: fields.get("name") } });
       if (parseHash().view === "rag-work" && !parseHash().params.has("work")) {
         navigate("rag-work", { work: work.work_id, stage: "parse" });
       }
@@ -84,11 +89,12 @@ function WorkList({ catalog }) {
         <section className="block">
           <h2>새 작업</h2>
           <form id="work-create" className="form-stack" onSubmit={create}>
-            <label className="field">PDF
-              <select id="work-source" name="source_file" required>
-                {documents.map((name) => <option key={name} value={name}>{name}</option>)}
-              </select>
-            </label>
+            <fieldset id="work-source" className="form-stack">
+              <legend>사용할 PDF</legend>
+              {documents.map((name) => <label key={name} className="checkbox-label">
+                <input name="source_files" type="checkbox" value={name} defaultChecked /> {name}
+              </label>)}
+            </fieldset>
             <label className="field">작업 이름
               <input id="work-name" name="name" maxLength={120} placeholder="비우면 PDF 이름을 사용" />
             </label>
@@ -107,7 +113,7 @@ function WorkList({ catalog }) {
               <li key={work.work_id}>
                 <a href={workHref(work.work_id)} className="work-list-link">
                   <strong>{work.name}</strong>
-                  <span className="small faint">{work.source_file} · {work.completed.length}/{catalog?.workflow.length} 단계</span>
+                  <span className="small faint">{(work.source_files || [work.source_file]).join(", ")} · {work.completed.length}/{catalog?.workflow.length} 단계</span>
                   {work.job && <span className="small">{workJobText(work.job)}{workJobActive(work.job) &&
                     <span className="work-job-dots" aria-hidden="true" />}</span>}
                   {work.comparison && <span className="small faint">A 기준 · {work.comparison.name}</span>}
@@ -166,24 +172,24 @@ function useWork(workId) {
   return { work, setWork, settings, setSettings, error, settingsError, operatorError: operatorFailure?.message, operatorCatalog };
 }
 
-function useWorkResult(work, stage, page, offset, showResults) {
+function useWorkResult(work, stage, page, offset, filename, showResults) {
   const [response, setResponse] = useState(null);
   const [retry, setRetry] = useState(0);
   const identity = stage && JSON.stringify([work.work_id, stage.key]);
-  const query = identity && JSON.stringify([identity, work.revision, page, offset, retry]);
+  const query = identity && JSON.stringify([identity, work.revision, page, offset, filename, retry]);
   useEffect(() => {
     if (!query) return;
     const controller = new AbortController();
     const requestedRoute = location.hash;
     setResponse((prior) => prior?.identity === identity ? { ...prior, error: "" } : null);
-    const request = showResults ? fetchWorkResult(work.work_id, stage.key, offset, page, controller.signal)
+    const request = showResults ? fetchWorkResult(work.work_id, stage.key, offset, page, filename, controller.signal)
       : api(`${workPath(work.work_id, stage.key)}/config`, { signal: controller.signal }).then((detail) => ({ detail }));
     request
       .then((data) => {
         if (controller.signal.aborted) return;
         if (location.hash !== requestedRoute) return;
         const pdf = data.detail.result?.pdf || data.detail.baseline?.pdf;
-        setRouteParams({ stage: stage.key, page: pdf?.page, offset: data.offset || null });
+        setRouteParams({ stage: stage.key, filename, page: page == null ? null : pdf?.page, offset: data.offset || null });
         setResponse({ ...data, identity, query, error: "" });
       })
       .catch((failure) => {
@@ -224,15 +230,20 @@ function WorkJobStatus({ job, submitting, cancelling, cancel, error }) {
   );
 }
 
-function PdfNavigation({ pdf, move }) {
+function PdfNavigation({ pdf, move, documents }) {
   return (
     <form id="work-pdf-navigation" className="actions work-pdf-navigation" onSubmit={(event) => {
       event.preventDefault();
       move(event.currentTarget.elements.namedItem("page").valueAsNumber);
     }}>
+      {documents.length > 1 && <label>문서
+        <select value={pdf.filename} onChange={(event) => move(null, 0, event.target.value)}>
+          {documents.map((filename) => <option key={filename} value={filename}>{filename}</option>)}
+        </select>
+      </label>}
       <button id="work-pdf-prev" className="btn btn-sm" type="button" disabled={pdf.page <= 1}
         onClick={() => move(pdf.page - 1)}>이전 쪽</button>
-      <label>PDF <input id="work-pdf-page" key={pdf.page} name="page" type="number" min={1} max={pdf.page_count}
+      <label>PDF <input id="work-pdf-page" key={`${pdf.filename}:${pdf.page}`} name="page" type="number" min={1} max={pdf.page_count}
         defaultValue={pdf.page} step={1} required /></label>
       <span id="work-pdf-total" className="small faint">/ {pdf.page_count}쪽</span>
       <button className="btn btn-sm" type="submit">이동</button>
@@ -246,19 +257,20 @@ function ResultPane({ work, stage, next, current, requestedOffset, loadingWork, 
   const { detail, offset = 0, error = "", loading, retry } = current;
   const { result, baseline, matches_baseline: matches } = detail ?? {};
   const pdf = result?.pdf || baseline?.pdf;
+  const documents = work?.source_files || (work ? [work.source_file] : []);
   const total = Math.max(result?.total || 0, baseline?.total || 0);
   const loadingResult = (loadingWork || loading) && !jobStatus.submitting && !workJobActive(jobStatus.job);
   const loadingRows = loadingResult && total > WORK_PAGE_SIZE && requestedOffset !== offset;
-  const go = (page, start = 0) => {
-    const href = workHref(work.work_id, stage.key, { page, offset: start });
+  const go = (page, start = 0, filename = pdf?.filename) => {
+    const href = workHref(work.work_id, stage.key, { page, offset: start, filename });
     if (href === location.hash) {
       if (error) retry();
     } else location.hash = href;
   };
   const workId = work?.work_id;
   const source = {
-    filename: work?.source_file,
-    image: (page) => `/api${workPath(workId)}/pages/${page}/image`,
+    filename: pdf?.filename,
+    image: (page, filename = pdf?.filename) => workPageImage(workId, page, filename),
     goTo: go,
   };
 
@@ -276,7 +288,7 @@ function ResultPane({ work, stage, next, current, requestedOffset, loadingWork, 
       <WorkJobStatus {...jobStatus} />
       {detail?.empty_answer && detail.previous_answer &&
         <p className="note">최근 실행에서 답변 본문을 받지 못했습니다. 아래에는 마지막으로 받은 답변을 표시합니다.</p>}
-      {pdf?.page_count > 0 && <PdfNavigation pdf={pdf} move={go} />}
+      {pdf?.page_count > 0 && <PdfNavigation pdf={pdf} move={go} documents={documents} />}
       {loadingResult && !loadingRows &&
         <Spinner id="work-result-loading">실행 결과를 불러오는 중입니다.</Spinner>}
       <Status id="work-result-status" error={error} />
@@ -455,10 +467,13 @@ function WorkDetail({ workId, catalog, params }) {
   const showResults = !stage || RUN_STAGES.has(stage.key);
   const pageValue = Number(params.get("page"));
   const offsetValue = Number(params.get("offset"));
-  const page = Number.isSafeInteger(pageValue) && pageValue > 0 && ["parse", "chunking"].includes(stage?.key) ? pageValue : null;
+  const documentStage = ["parse", "chunking"].includes(stage?.key);
+  const requestedFile = params.get("filename");
+  const filename = documentStage && work?.source_files?.includes(requestedFile) ? requestedFile : null;
+  const page = Number.isSafeInteger(pageValue) && pageValue > 0 && documentStage ? pageValue : null;
   const offset = showResults && Number.isSafeInteger(offsetValue) && offsetValue > 0 && stage?.key !== "parse"
     ? Math.floor(offsetValue / WORK_PAGE_SIZE) * WORK_PAGE_SIZE : 0;
-  const current = useWorkResult(work, stage, page, offset, showResults);
+  const current = useWorkResult(work, stage, page, offset, filename, showResults);
   const { detail } = current;
   const job = work?.job;
   const active = workJobActive(job);
@@ -467,7 +482,7 @@ function WorkDetail({ workId, catalog, params }) {
   const hasResult = detail?.result || detail?.baseline;
   const visual = hasResult && (["parse", "chunking", "embed"].includes(stage.key) || WORK_EVIDENCE_STAGES.has(stage.key));
   const missing = detail?.inputs?.filter((input) => input.summary === null).map((input) => STAGE_SETTING_LABELS[input.stage]) ?? [];
-  const source = work && { filename: work.source_file, image: (page) => `/api${workPath(workId)}/pages/${page}/image` };
+  const source = work && { image: (page, filename) => workPageImage(workId, page, filename) };
 
   useEffect(() => {
     const update = ({ detail: saved }) => {
