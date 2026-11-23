@@ -34,13 +34,15 @@ export function navigate(view, params = {}) {
 }
 
 /** 지금 화면의 선택을 주소에 남긴다 (새로고침·링크 공유용). 기록(뒤로 가기)은 늘리지 않는다. */
-export function setRouteParams(updates) {
+export function setRouteParams(updates, { notify = true } = {}) {
   const { view, params } = parseHash();
   for (const [key, value] of Object.entries(updates)) {
     if (value === null || value === undefined || value === "" || value === false) params.delete(key);
     else params.set(key, String(value));
   }
   const query = params.toString();
-  history.replaceState(null, "", `#${view}${query ? `?${query}` : ""}`);
-  window.dispatchEvent(new Event(ROUTE_CHANGED));
+  const hash = `#${view}${query ? `?${query}` : ""}`;
+  if (hash === location.hash) return;
+  history.replaceState(null, "", hash);
+  if (notify) window.dispatchEvent(new Event(ROUTE_CHANGED));
 }

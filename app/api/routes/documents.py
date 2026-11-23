@@ -64,17 +64,18 @@ class PdfPreview(BaseModel):
     save: bool = True
     include_image: bool = True
     include_metadata: bool = True
+    include_links: bool = True
 
 
 @router.post("/labs/pdf")
 def preview_pdf(req: PdfPreview, owner: Owner) -> dict:
     with http_errors():
-        result = previews.document_page(_pdf(req.filename), req.page, req.parse, include_links=True,
+        result = previews.document_page(_pdf(req.filename), req.page, req.parse, include_links=req.save or req.include_links,
                                         include_image=req.save or req.include_image,
                                         include_metadata=req.save or req.include_metadata)
     if req.save:
         result["history_id"] = lab_history.save("pdf", owner, f"{req.filename} · PDF {req.page}쪽",
-                                                req.model_dump(exclude={"save", "include_image", "include_metadata"}), result)
+                                                req.model_dump(exclude={"save", "include_image", "include_metadata", "include_links"}), result)
     return result
 
 

@@ -62,16 +62,17 @@ def test_pdf_preview_can_load_text_and_image_independently(lab_env):
     options = {
         "filename": "sample_manual.pdf", "page": 2, "save": False,
         "parse": {"op": "pymupdf", "params": {"extract_images": False}},
-        "include_image": False, "include_metadata": False,
+        "include_image": False, "include_metadata": False, "include_links": False,
     }
     preview = client.post("/api/labs/pdf", json=options)
     assert preview.status_code == 200
     assert preview.json()["page"]["pdf_page"] == 2
-    assert not {"document", "toc", "image", "history_id"} & preview.json().keys()
+    assert set(preview.json()) == {"page"}
     citation = client.get(f"{doc_path}/pages/2", params={"include_image": False, "include_metadata": False})
     assert citation.status_code == 200 and set(citation.json()) == {"page"}
     saved = client.post("/api/labs/pdf", json={**options, "save": True})
     assert saved.status_code == 200 and saved.json()["image"].startswith("data:image/png;base64,")
+    assert "links" in saved.json()
     assert saved.json()["history_id"]
 
     image_path = f"{doc_path}/pages/2/image"

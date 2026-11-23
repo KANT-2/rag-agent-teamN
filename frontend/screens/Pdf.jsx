@@ -11,6 +11,29 @@ import { DocumentSelect, LabHeader, SaveSettingButton } from "./labs/LabControls
 import { openLabHistory } from "./labs/LabHistory.jsx";
 
 const VIEWPORT_MARGIN = 160;
+const MAX_PREVIEWS_IN_FLIGHT = 3;
+
+function createPreviewQueue() {
+  const waiting = [];
+  let running = 0;
+  function advance() {
+    while (running < MAX_PREVIEWS_IN_FLIGHT && waiting.length) waiting.shift()();
+  }
+  return (load, signal) => new Promise((resolve, reject) => {
+    waiting.push(() => {
+      if (signal.aborted) {
+        reject(signal.reason);
+        return;
+      }
+      running += 1;
+      Promise.resolve().then(load).then(resolve, reject).finally(() => {
+        running -= 1;
+        advance();
+      });
+    });
+    advance();
+  });
+}
 
 function PageImage({ filename, page }) {
   const [status, setStatus] = useState("loading");
@@ -22,10 +45,12 @@ function PageImage({ filename, page }) {
   </div>;
 }
 
-function PdfPageContent({ filename, page, parse, showText }) {
-  const load = useAsync((signal) => api("/labs/pdf", { method: "POST", signal,
-    body: { filename, page, parse, save: false, include_image: false, include_metadata: false },
-  }), [filename, page, parse], { enabled: Boolean(showText && parse), keep: true });
+function PdfPageContent({ filename, page, parse, showText, visible, enqueuePreview }) {
+  const [requestedParse, setRequestedParse] = useState(null);
+  if (visible && showText && parse && requestedParse !== parse) setRequestedParse(parse);
+  const load = useAsync((signal) => enqueuePreview(() => api("/labs/pdf", { method: "POST", signal,
+    body: { filename, page, parse: requestedParse, save: false, include_image: false, include_metadata: false, include_links: false },
+  }), signal), [filename, page, requestedParse], { enabled: Boolean(requestedParse && requestedParse === parse), keep: false });
   const info = load.data?.page;
   const images = load.data?.images || [];
   return <>
@@ -48,9 +73,11 @@ function PdfPageContent({ filename, page, parse, showText }) {
   </>;
 }
 
-const PdfPage = memo(function PdfPage({ page, visible, filename, parse, showText }) {
+const PdfPage = memo(function PdfPage({ page, visible, filename, parse, showText, enqueuePreview }) {
+  const [visited, setVisited] = useState(visible);
+  if (visible && !visited) setVisited(true);
   return <section className="pdf-page" data-page={page} aria-label={`${page}쪽`}>
-    {visible ? <PdfPageContent {...{ filename, page, parse, showText }} /> : <>
+    {visited ? <PdfPageContent {...{ filename, page, parse, showText, visible, enqueuePreview }} /> : <>
       <div className="pdf-page-head" />
       <div className="pdf-page-body"><div className="pdf-img-wrap" />{showText && <div className="pdf-text" />}</div>
     </>}
@@ -105,6 +132,7 @@ function PdfToc({ raw, title, page, open, setOpen, move }) {
 function PdfViewer({ filename, parse, document, targetPage, showText, active, onPage, tocOpen, setTocOpen, controller }) {
   const scroller = useRef(null);
   const [visible, setVisible] = useState(() => new Set([targetPage]));
+  const [enqueuePreview] = useState(createPreviewQueue);
   const frame = useRef(0);
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const total = document.page_count;
@@ -132,6 +160,7 @@ function PdfViewer({ filename, parse, document, targetPage, showText, active, on
     const root = scroller.current;
     const observer = new IntersectionObserver((entries) => {
       setVisible((prior) => {
+        if (entries.every(({ target, isIntersecting }) => prior.has(Number(target.dataset.page)) === isIntersecting)) return prior;
         const next = new Set(prior);
         for (const item of entries) {
           const page = Number(item.target.dataset.page);
@@ -158,16 +187,18 @@ function PdfViewer({ filename, parse, document, targetPage, showText, active, on
         if (getPage(middle).offsetTop <= marker) lo = middle;
         else hi = middle - 1;
       }
-      onPage(lo);
+      onPage(lo, false);
     });
   };
+  const rows = useMemo(() => pages.map((page) => <PdfPage key={page} page={page}
+    filename={filename} parse={parse} visible={active && visible.has(page)} showText={showText}
+    enqueuePreview={enqueuePreview} />), [pages, filename, parse, active, visible, showText, enqueuePreview]);
   return <div id="pdf-result" className={showText ? "pdf-viewer" : "pdf-viewer no-text"}>
     <PdfToc raw={document.toc || []} title={document.title || filename} open={tocOpen} setOpen={setTocOpen}
       page={current} move={(page, smooth) => { onPage(page); move(page, smooth); }} />
     <div ref={scroller} id="pdf-scroll" className="pdf-scroll" tabIndex={0}
       style={{ "--ratio": ratio }} aria-label="PDF 페이지 (스크롤)" onScroll={updatePage}>
-      {pages.map((page) => <PdfPage key={page} page={page}
-        filename={filename} parse={parse} visible={active && visible.has(page)} showText={showText} />)}
+      {rows}
     </div>
   </div>;
 }
@@ -221,11 +252,11 @@ export function Pdf({ active }) {
     const result = await api("/labs/pdf", { method: "POST", body: { filename, page: Number(inputPage), parse, save: true } });
     if (parseHash().view === "pdf") openLabHistory("pdf", result.history_id);
   });
-  const update = (value) => {
+  const update = (value, notify = true) => {
     setPage(value);
     setInputPage(String(value));
     if (parseHash().view !== "pdf") return;
-    setRouteParams({ doc: filename, page: value });
+    setRouteParams({ doc: filename, page: value }, { notify });
     ownRoute.current = location.hash;
     requested.current = value;
   };
@@ -284,7 +315,7 @@ export function Pdf({ active }) {
         {first.loading ? "문서를 여는 중" : !filename && "등록된 PDF가 없습니다."}
       </Status>
       {total > 0 && <PdfViewer key={filename} document={first.data} filename={filename} parse={parse} targetPage={page} active={active}
-        showText={showText} tocOpen={tocOpen} setTocOpen={setTocOpen} onPage={(value) => { if (value !== page) update(value); }} controller={scroll} />}
+        showText={showText} tocOpen={tocOpen} setTocOpen={setTocOpen} onPage={(value, notify) => { if (value !== page) update(value, notify); }} controller={scroll} />}
     </section>
   </section>;
 }
