@@ -297,14 +297,15 @@ function ResultPane({ work, stage, catalog, current, requestedOffset, loadingWor
   );
 }
 
-function StageForm({ work, stage, catalog, operatorCatalog, detail, settings, blocked, run, applyConfig, error, setError }) {
+function StageForm({ work, stage, catalog, operatorCatalog, detail, settings, blocked, run, applyConfig,
+  question, onQuestionChange, error, setError }) {
   const editor = useRef(null);
   const save = useSaveStageSetting();
   const [draft, setDraft] = useState(detail.config);
-  const [question, setQuestion] = useState(work.question);
   const [preferred, setPreferred] = useState("");
   const [version, setVersion] = useState(0);
   const generation = stage.key === "generation";
+  const query = stage.key === "query";
   const canRun = RUN_STAGES.has(stage.key);
   const ready = work.ready.includes(stage.key);
   const options = settings.filter((item) => item.stage === stage.key);
@@ -350,9 +351,10 @@ function StageForm({ work, stage, catalog, operatorCatalog, detail, settings, bl
       const config = readConfig();
       if (config) run(config, detail.revision, generation ? question.trim() : undefined);
     }}>
-      {generation && <label className="field">질문
+      {(query || generation) && <label className="field">질문
         <textarea name="question" rows={3} maxLength={2000} value={question} disabled={blocked}
-          onChange={(event) => setQuestion(event.target.value)} required />
+          onChange={(event) => onQuestionChange(event.target.value)} required={generation} />
+        {query && <span className="field-note">입력한 질문은 답변 생성에서 사용합니다.</span>}
       </label>}
       {generation && !ready && <p className="note">문서 임베딩·색인을 먼저 실행하세요.</p>}
       <div className="actions">
@@ -372,7 +374,7 @@ function StageForm({ work, stage, catalog, operatorCatalog, detail, settings, bl
         value={preferred} onChange={(id) => load(options.find((setting) => setting.setting_id === id))} />}</div>
       <div id="work-editor" ref={editor}><StageEditor key={version} stage={stage} workflow={catalog}
         catalog={operatorCatalog} value={draft} onChange={setDraft} onError={setError} /></div>
-      {!canRun && <RawData summary="입력값 미리보기" data={draft} />}
+      {!canRun && <RawData summary="입력값 미리보기" data={query ? { question, ...draft } : draft} />}
       <Status id="work-stage-status" error={error} />
     </form>
   );
@@ -388,6 +390,7 @@ function WorkDetail({ workId, catalog, params }) {
   const [submitting, setSubmitting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [comparing, setComparing] = useState(false);
+  const [draftQuestion, setDraftQuestion] = useState(null);
   const [stageError, setStageError] = useState("");
   const [jobError, setJobError] = useState("");
   const stageKey = params.get("stage") || parseHash().params.get("stage");
@@ -445,6 +448,7 @@ function WorkDetail({ workId, catalog, params }) {
         method: "POST", body: { config, revision, question }, keepalive: true,
         sendKey: !["parse", "chunking", "query", "bm25", "validation"].includes(stage.key),
       });
+      if (question !== undefined) setDraftQuestion(question);
       setWork((prior) => ({ ...prior, job: next }));
     } catch (failure) {
       if (failure.status === 409) {
@@ -549,7 +553,8 @@ function WorkDetail({ workId, catalog, params }) {
               단계 설정을 불러오는 중입니다.
             </LoadState>}
             {detail && operatorCatalog && <StageForm key={`${stage.key}:${detail.revision}`} {...{ work, stage, catalog, operatorCatalog, detail, settings,
-              blocked: blocked || detail.revision !== work.revision, run, applyConfig, error: stageError, setError: setStageError }} />}
+              blocked: blocked || detail.revision !== work.revision, run, applyConfig, question: draftQuestion ?? work.question,
+              onQuestionChange: setDraftQuestion, error: stageError, setError: setStageError }} />}
             <div id="work-inputs">
               {detail?.inputs?.length > 0 && <div className="actions work-input-links">
                 <span className="small">받는 결과</span>
