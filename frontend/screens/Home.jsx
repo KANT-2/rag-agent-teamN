@@ -3,7 +3,7 @@ import { useState } from "react";
 
 import { ColumnChart, PairBar } from "../components/charts.jsx";
 import { useConfirm, useToast } from "../components/feedback.jsx";
-import { Empty, Row, Status, Tag } from "../components/ui.jsx";
+import { Empty, LoadState, Row, Status, Tag } from "../components/ui.jsx";
 import { api } from "../lib/api.js";
 import { fmtCount, fmtMs, fmtRatio, fmtShort, fmtTime, sizeLabel } from "../lib/format.js";
 import { useAsync } from "../lib/hooks.js";
@@ -148,7 +148,9 @@ export function JobRow({ job }) {
   );
 }
 
-function JobQueue({ jobs, counts }) {
+function JobQueue({ request }) {
+  const jobs = request.data?.jobs || [];
+  const counts = request.data?.job_counts || {};
   const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
   const order = ["running", "queued", "failed", "done"].filter((k) => counts[k]);
   const active = jobs.filter((j) => j.status === "running" || j.status === "queued");
@@ -159,6 +161,9 @@ function JobQueue({ jobs, counts }) {
         <h2>작업 큐</h2>
         <span className="mono small faint">{total ? `전체 ${fmtCount(total)}건` : ""}</span>
       </div>
+      <LoadState loading={request.loading && !total} error={request.error} retry={request.reload}>
+        작업을 불러오는 중입니다.
+      </LoadState>
       {total ? (
         <div className="form-stack">
           <div className="stack-bar" role="img" aria-label={order.map((k) => `${statusLabel(k)} ${counts[k]}`).join(", ")}>
@@ -168,7 +173,7 @@ function JobQueue({ jobs, counts }) {
             {order.map((k) => <span key={k}><i style={{ background: JOB_COLORS[k] }} />{statusLabel(k)} {fmtCount(counts[k])}</span>)}
           </div>
         </div>
-      ) : <Empty>대기 중인 작업이 없습니다.</Empty>}
+      ) : request.data && !request.loading && !request.error && <Empty>대기 중인 작업이 없습니다.</Empty>}
       <ul className="rows compact">{[...active, ...rest].slice(0, 4).map((job) => <JobRow key={job.job_id} job={job} />)}</ul>
     </section>
   );
@@ -218,7 +223,8 @@ function CacheBlock() {
 export function Home({ active }) {
   const { finished } = useJobs();
   const [building, setBuilding] = useState(false);
-  const { data: overview, error, loading, reload } = useAsync((signal) => api("/overview", { signal }), [finished], { enabled: active });
+  const overviewRequest = useAsync((signal) => api("/overview", { signal }), [finished], { enabled: active });
+  const { data: overview, reload } = overviewRequest;
   const { data: indexes = [] } = indexList.use();
   const experiments = experimentList.use();
   const runs = useAsync((signal) => api("/runs", { query: { limit: 24, source: "manual" }, signal }),
@@ -244,7 +250,6 @@ export function Home({ active }) {
           <button type="button" className="btn" onClick={refresh}>새로고침</button>
         </div>
       </header>
-      {(!overview || error) && <Status error={error} loading={loading}>{loading && "불러오는 중"}</Status>}
       {overview && (
         <>
           <dl className="stat-row" aria-label="저장소 현황">
@@ -264,7 +269,7 @@ export function Home({ active }) {
         <div className="form-stack">
           {experiments.data ? <ExperimentChart experiments={experiments.data} />
             : <Status error={experiments.error} loading={experiments.loading}>{experiments.loading && "실험을 불러오는 중"}</Status>}
-          {overview && <JobQueue jobs={overview.jobs || []} counts={overview.job_counts || {}} />}
+          <JobQueue request={overviewRequest} />
           {overview && <CacheBlock />}
         </div>
       </div>

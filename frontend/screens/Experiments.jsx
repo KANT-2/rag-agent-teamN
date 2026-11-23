@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Empty, Loading, Row, SelectableList, Status } from "../components/ui.jsx";
+import { Button, Empty, Loading, LoadState, Row, SelectableList, Status } from "../components/ui.jsx";
 import { api } from "../lib/api.js";
 import { fmtRatio, fmtTime } from "../lib/format.js";
 import { useAsync, useCompactLayout } from "../lib/hooks.js";
@@ -14,21 +14,25 @@ const PAGE_SIZE = 50;
 const NO_COMPARISON = "none";
 const comparisonParam = (params) => params.get("cmp") === NO_COMPARISON ? "" : params.get("cmp");
 
-function JobQueue({ jobs }) {
-  return <>
+function JobQueue({ jobs, request }) {
+  return <section aria-label="작업 큐">
     <h2 className="sub-label list-sub">작업 큐</h2>
+    <LoadState loading={request.loading && !jobs.length} error={request.error} retry={request.reload}>
+      작업을 불러오는 중입니다.
+    </LoadState>
     {jobs.length > 0 ? <ul id="exp-jobs-list" className="rows compact">{jobs.map((job) => {
       const progress = job.status === "running" && jobProgress(job.progress);
       return <Row key={job.job_id} title={JOB_KIND_LABELS[job.kind] || job.kind} tip={job.job_id} status={job.status}
         meta={[fmtTime(job.created_at), job.error || job.progress].filter(Boolean).join(" · ")}
         bar={progress ? { pct: progress.done / progress.total * 100, tip: `${progress.done}/${progress.total} 진행` } : null} />;
-    })}</ul> : <Empty>작업이 없습니다.</Empty>}
-  </>;
+    })}</ul> : request.data && !request.loading && !request.error && <Empty>작업이 없습니다.</Empty>}
+  </section>;
 }
 
 export function Experiments({ active }) {
   const { params } = useRoute();
-  const { data: all = [], error: listError, loading: listing } = experiments.use();
+  const experimentList = experiments.use();
+  const all = experimentList.data || [];
   const { data: availableIndexes = [] } = indexes.use();
   const { finished, active: activeJobs } = useJobs();
   const jobs = useAsync((signal) => api("/jobs", { signal, query: { limit: 12 } }),
@@ -115,7 +119,6 @@ export function Experiments({ active }) {
       <Button id="exp-toggle-dataset" onClick={() => setDialog({ kind: "dataset" })}>새 데이터셋 실험</Button>
       <Button id="exp-toggle-create" className="btn btn-primary" onClick={() => setDialog({ kind: "comparison" })}>새 비교 실험</Button>
     </div></header>
-    <Status id="exp-status" error={listError || jobs.error} loading={listing}>{listing && "실험을 불러오는 중입니다."}</Status>
     <div className="split">
       <section className="list-pane" aria-label="실험 목록">
         <form className="filter keep" role="search" onSubmit={(e) => e.preventDefault()}>
@@ -134,7 +137,11 @@ export function Experiments({ active }) {
             </select>
           </div>
         </form>
-        <p className="small faint list-count">{filtered.length}개 실험</p>
+        <div id="exp-status">
+          <LoadState loading={!experimentList.data && (experimentList.loading || !experimentList.error)}
+            error={experimentList.error} retry={experiments.reload}>실험을 불러오는 중입니다.</LoadState>
+        </div>
+        {experimentList.data && <p className="small faint list-count">{filtered.length}개 실험</p>}
         <SelectableList label="실험 목록" current={id} onSelect={(key) => choose(key, null, true)}
           items={visible.map((exp) => ({
             key: exp.experiment_id, label: exp.name, error: exp.status === "failed",
@@ -142,7 +149,7 @@ export function Experiments({ active }) {
             bar: exp.summary?.["hit@5"] != null ? { pct: exp.summary["hit@5"] * 100, text: fmtRatio(exp.summary["hit@5"]), tip: "Hit@5" } : null,
           }))} />
         {visible.length < filtered.length && <Button className="btn btn-quiet btn-sm more-btn" onClick={() => setLimit(limit + PAGE_SIZE)}>더 보기</Button>}
-        <JobQueue jobs={recentJobs} />
+        <JobQueue jobs={recentJobs} request={jobs} />
       </section>
       <Loading as="section" className="detail-pane" busy={detail.loading && !data}>
         <div className="detail-head with-aside">
