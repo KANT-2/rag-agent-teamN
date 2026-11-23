@@ -130,6 +130,14 @@ CREATE TABLE IF NOT EXISTS rag_mcp_credentials (
     payload TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS api_keys (
+    owner TEXT PRIMARY KEY,
+    digest TEXT NOT NULL UNIQUE,
+    fingerprint TEXT NOT NULL,
+    hosted_domain TEXT,
+    created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS lab_runs (
     record_id TEXT PRIMARY KEY,
     stage TEXT NOT NULL,

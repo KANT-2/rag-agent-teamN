@@ -11,6 +11,7 @@ from fastapi import Depends, FastAPI
 from app.api.auth import GoogleAuth, configure_google
 from app.api.deps import browser_access
 from app.api.routes import (
+    api_keys,
     artifacts,
     documents,
     experiments,
@@ -34,7 +35,8 @@ def create_app(*, serve_web: bool = True) -> FastAPI:
     configure_google(app, GoogleAuth.from_env())
 
     app.include_router(session.router, prefix="/api")
-    for module in (pipeline, documents, indexes, runs, experiments, artifacts, workbench, mcp):
+    # browser_access: Google 로그인 세션 또는 개인 API 키(Authorization: Bearer)가 있어야 한다.
+    for module in (pipeline, documents, indexes, runs, experiments, artifacts, workbench, mcp, api_keys):
         app.include_router(module.router, prefix="/api", dependencies=[Depends(browser_access)])
     app.add_api_route("/api/health", health)
 
