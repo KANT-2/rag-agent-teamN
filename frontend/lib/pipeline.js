@@ -18,7 +18,6 @@ export const PARTS = {
   validation: { label: "검증", slot: "validate", kind: "list" },
 };
 export const OFFLINE_PARTS = ["parse", "chunking", "indexes"];
-export const ONLINE_PARTS = ["query", "retrieval", "post", "context", "prompt", "generation", "validation"];
 export const NAME_PATTERN = "^[a-z][a-z0-9_]{0,23}$";
 
 /** 연산자 목록 도우미: ops.forSlot("post"), ops.info("embed", "openai"), ops.label("post", "mmr") */

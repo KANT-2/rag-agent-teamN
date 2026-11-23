@@ -13,7 +13,6 @@ import { Embedding } from "./screens/Embedding.jsx";
 import { Experiments } from "./screens/Experiments.jsx";
 import { Home } from "./screens/Home.jsx";
 import { Pdf } from "./screens/Pdf.jsx";
-import { Playground } from "./screens/Playground.jsx";
 import { Retrieval } from "./screens/Retrieval.jsx";
 import { Traces } from "./screens/Traces.jsx";
 import { Workbench } from "./screens/workbench/Workbench.jsx";
@@ -24,12 +23,12 @@ import { useRoute } from "./lib/router.js";
 import { applyTheme, savedTheme } from "./lib/theme.js";
 
 const NAV = [
-  { label: "실행", links: [["home", "개요"], ["rag-work", "단계별 RAG 작업"], ["playground", "질의 실행"],
+  { label: "실행", links: [["home", "개요"], ["rag-work", "단계별 RAG 작업"],
     ["traces", "Trace"], ["experiments", "실험"]] },
   { label: "데이터", links: [["pdf", "PDF 분석"], ["chunking", "청킹"], ["embedding", "임베딩"], ["retrieval", "검색"]] },
 ];
 
-const SCREENS = { home: Home, "rag-work": Workbench, playground: Playground, traces: Traces, experiments: Experiments,
+const SCREENS = { home: Home, "rag-work": Workbench, traces: Traces, experiments: Experiments,
   artifacts: Artifacts, pdf: Pdf, chunking: Chunking, embedding: Embedding, retrieval: Retrieval };
 
 const AUTH_ERRORS = {

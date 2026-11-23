@@ -20,7 +20,7 @@ Brother RAG Research Lab은 Brother 프린터 매뉴얼의 검색과 답변 생�
 
 `frontend/`의 React 코드를 `npm run build`로 빌드합니다. FastAPI는 `web/`의 HTML, 스타일시트, React 번들을 제공하며 앱은 `#pdf?doc=…&page=…` 같은 해시 경로를 사용합니다. `frontend/screens/`에서 화면 상태를 관리하고, `frontend/components/`에서 편집기와 미리보기를 공유합니다. HTTP 호출은 `frontend/lib/api.js`를 통합니다. 단계별 작업에서 PDF 쪽과 결과 행을 이동하면 해당 결과만 요청하고, 브라우저의 뒤로·앞으로 가기로 같은 위치를 다시 열 수 있습니다.
 
-내비게이션에서 개요, 단계별 RAG 작업, 질의 실행, Trace, 실험, PDF 분석, 청킹, 임베딩, 검색을 열 수 있습니다. 원본 산출물과 벡터 행은 Trace와 검색 결과의 링크에서 엽니다. 모든 화면은 반응형 레이아웃과 키보드 접근성을 갖추고 빈 목록, 로딩, 오류, 저장 성공 상태를 명확히 표현해야 합니다. 실제 API를 호출해 데이터를 표시하며, 임의의 더미 실험 결과를 하드코딩하지 않습니다.
+내비게이션에서 개요, 단계별 RAG 작업, Trace, 실험, PDF 분석, 청킹, 임베딩, 검색을 열 수 있습니다. 개요에서 최근 질의를 확인하고, 검색 탭에서 인덱스 빌드를 요청합니다. 원본 산출물과 벡터 행은 Trace와 검색 결과의 링크에서 엽니다. 모든 화면은 반응형 레이아웃과 키보드 접근성을 갖추고 빈 목록, 로딩, 오류, 저장 성공 상태를 명확히 표현해야 합니다. 실제 API를 호출해 데이터를 표시하며, 임의의 더미 실험 결과를 하드코딩하지 않습니다.
 
 ## 인증과 API 키 처리
 
@@ -37,11 +37,11 @@ Brother RAG Research Lab은 Brother 프린터 매뉴얼의 검색과 답변 생�
   - `GET /api/artifacts/item?path=&row=1`: `path`, `format`, `data`, `rows`, `shape`, `dtype`를 반환합니다. JSONL과 NPY의 행 번호(`row`)는 1부터 시작합니다.
   - `GET /api/artifacts/download?path=`: 원본 산출물 파일을 다운로드합니다.
 
-### Playground / Trace / 실험
-- **Playground**: `GET /api/indexes`, `GET /api/config/default`, `POST /api/query`를 사용합니다.
+### 질의 API / Trace / 실험
+- **질의 API**: `GET /api/indexes`, `GET /api/config/default`로 실행 설정을 확인하고 `POST /api/query`로 질의합니다.
   - `POST /api/query` 요청 본문에는 `question`, `index_version`, `config`, `generate`와 선택 필드인 `gold_pages` 배열(`[[filename, page]]`)을 전달합니다.
   - `config.mode`는 `rag`, `llm_only`, `gold_context` 중 하나를 사용합니다.
-  - 응답에서 답변, 검색 결과, 문맥, 전체 프롬프트, 인용 검증 결과, 소요 시간, `trace_id`를 받아 화면에 표시합니다.
+  - 응답에는 답변, 검색 결과, 문맥, 전체 프롬프트, 인용 검증 결과, 소요 시간, `trace_id`가 포함됩니다.
 - **Trace**: `GET /api/traces`로 최근 질문·인덱스 빌드·검색 Trace 목록을 조회하고, `GET /api/runs`, `GET /api/runs/{run_id}`, `GET /api/traces/{trace_id}`로 실행 기록과 단계별 상세 내역을 봅니다. 입력·출력의 `artifact` 키는 산출물 API를 통해 엽니다.
 - **실험**: `GET /api/datasets`, `GET /api/experiments`, `GET /api/jobs`, `GET /api/experiments/{experiment_id}`로 목록과 비교 데이터를 조회합니다.
   - `POST /api/experiments`: `name`, `owner`, `dataset`, `config`, `purpose`, `hypothesis`, `parent_experiment_id`, `repeats`, `generate`, `enqueue`를 전달해 새 실험을 생성합니다.

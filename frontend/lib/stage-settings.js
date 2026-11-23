@@ -8,7 +8,7 @@ export const STAGE_SETTING_LABELS = {
   generation: "답변 생성", validation: "인용 검증",
 };
 export const STAGE_SETTING_ROUTES = {
-  parse: "#pdf", chunking: "#chunking", embed: "#embedding", retrieval: "#retrieval", answer: "#playground",
+  parse: "#pdf", chunking: "#chunking", embed: "#embedding", retrieval: "#retrieval",
 };
 
 export function stageSettingSummary(stage, config, catalog) {

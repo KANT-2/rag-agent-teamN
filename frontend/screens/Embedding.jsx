@@ -8,7 +8,6 @@ import { watchJob } from "../lib/jobs.js";
 import { catalogMessage, useModels } from "../lib/models.js";
 import { operatorIndex, partSummary } from "../lib/pipeline.js";
 import { defaultConfig, indexes, operators } from "../lib/resources.js";
-import { href } from "../lib/router.js";
 import { useStore } from "../lib/store.js";
 import { LabHeader, SaveSettingButton } from "./labs/LabControls.jsx";
 import { selectedChunks } from "./labs/embedding-selection.js";
@@ -77,7 +76,7 @@ function LiveSearchPanel({ config, run, reference, ops }) {
         && chunk.char_start === hit.char_start && chunk.char_end === hit.char_end;
     })).map((hit) => hit.chunk_id));
     setStatus(`인덱스 ${version}`);
-    return { output, selected, version };
+    return { output, selected };
   });
   return <section id="embed-live" className="block" aria-labelledby="embed-live-title">
     <h2 id="embed-live-title">이 설정으로 실제 검색</h2>
@@ -89,7 +88,6 @@ function LiveSearchPanel({ config, run, reference, ops }) {
       {result && !busy && <>
         {result.output.run_id && <ArtifactLink path={`runs/${result.output.run_id}.json`} label="검색 산출물 보기"
           title="실제 검색 결과" selected={result.selected} />}
-        <a className="btn" href={href("playground", { index: result.version, q: run.question })}>같은 질문으로 답변하기</a>
       </>}
     </div>
     <Status id="embed-live-status" error={error} loading={busy}>{status}</Status>

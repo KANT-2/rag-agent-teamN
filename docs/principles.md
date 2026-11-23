@@ -10,7 +10,7 @@ LLM은 학습 데이터에 포함되지 않았거나 희미하게 기억하는 �
 2. 명확한 출처(페이지·문단) 제시
 3. 문서에 근거가 없을 때 억지로 지어내지 않고 "확인 불가"로 응답
 
-Playground에서 `llm_only`, `rag`, `gold_context` 모드를 비교해 보면 문제 원인을 쉽게 분리할 수 있습니다. `gold_context`에서는 맞는데 `rag`에서 틀린다면 **검색이 정답을 놓친 것**이고, `gold_context`에서도 틀린다면 **생성(프롬프트 또는 모델) 단계의 문제**입니다.
+질의 API에서 `llm_only`, `rag`, `gold_context` 모드를 비교해 보면 문제 원인을 쉽게 분리할 수 있습니다. `gold_context`에서는 맞는데 `rag`에서 틀린다면 **검색이 정답을 놓친 것**이고, `gold_context`에서도 틀린다면 **생성(프롬프트 또는 모델) 단계의 문제**입니다.
 
 ---
 
@@ -88,7 +88,7 @@ $$\text{RRF}(d)=\sum_{r\in\{\text{dense},\text{bm25}\}}\frac{w_r}{k+\text{rank}_
 
 ## 8. Context Assembly (`core/generation/context.py`)
 
-검색된 청크에서 중복(동일 ID 또는 다른 청크에 완전히 포함된 본문)을 제거한 뒤, `top_k`와 토큰 예산에 맞춰 선택하고 관련도 또는 원문 순서대로 정렬합니다. 이때 제외된 청크와 그 이유를 모두 기록합니다. LLM에 실제로 전달된 최종 문맥은 Playground의 "전체 프롬프트" 탭이나 Trace의 `prompt_construction` 단계에서 확인할 수 있습니다.
+검색된 청크에서 중복(동일 ID 또는 다른 청크에 완전히 포함된 본문)을 제거한 뒤, `top_k`와 토큰 예산에 맞춰 선택하고 관련도 또는 원문 순서대로 정렬합니다. 이때 제외된 청크와 그 이유를 모두 기록합니다. LLM에 실제로 전달된 최종 문맥은 Trace의 `prompt_construction` 단계에서 확인할 수 있습니다.
 
 ## 9. Generation (`core/generation/`)
 
