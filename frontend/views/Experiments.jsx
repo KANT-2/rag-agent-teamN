@@ -6,7 +6,6 @@ export function Experiments({ hidden }) {
       <header className="page-head">
         <h1 tabIndex="-1">실험</h1>
         <div className="actions">
-          <a href="#rag-work" className="btn">단계별 RAG 작업</a>
           <button id="exp-refresh" onClick={handleExpRefreshClick} type="button" className="btn btn-quiet">새로고침</button>
           <button id="exp-toggle-dataset" onClick={handleExpToggleDatasetClick} type="button" className="btn">새 데이터셋 실험</button>
           <button id="exp-toggle-create" onClick={handleExpToggleCreateClick} type="button" className="btn btn-primary">새 비교 실험</button>

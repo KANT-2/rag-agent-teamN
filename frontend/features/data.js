@@ -27,7 +27,7 @@ async function initLab(view, params) {
     }
     populateDocSelect("pdf-doc-select", docs);
     if (!docs.length) {
-      setStatus("pdf-status", "data/pdfs/에 등록된 PDF 문서가 없습니다.");
+      setStatus("pdf-status", "등록된 PDF가 없습니다.");
       return;
     }
     const wantDoc = params.get("doc");
@@ -448,7 +448,7 @@ async function runChunkingLab(event) {
     el("chunk-cfg-details").open = true;
     return;
   }
-  setStatus("chunk-status", "청킹 결과를 계산하는 중입니다...", "loading");
+  setStatus("chunk-status", "나누는 중…", "loading");
   const pipeline = {
     parse: { op: el("chunk-parser").value, params: {} },
     chunking: check?.config?.chunking || state.chunkEditor.get().chunking,
@@ -528,7 +528,6 @@ function showEmbeddingModelInput() {
   const custom = el("embed-model").value === "custom";
   el("embed-custom-label").hidden = !custom;
   el("embed-custom-model").required = custom;
-  el("embed-hash-note").hidden = el("embed-provider").value !== "hash";
   renderEmbeddingParameters();
 }
 
@@ -587,7 +586,7 @@ function renderEmbeddingChunks() {
 
 function addEmbeddingChunk(chunk, label, pipeline) {
   if (!embeddingChunks.has(chunk.chunk_id) && embeddingChunks.size >= 32) {
-    setStatus("chunk-status", "임베딩 화면에서 청크를 제거한 뒤 다시 추가하세요. 최대 32개까지 비교할 수 있습니다.", "error");
+    setStatus("chunk-status", "청크는 32개까지 비교할 수 있습니다.", "error");
     return;
   }
   embeddingChunks.delete(chunk.chunk_id);
@@ -619,12 +618,12 @@ async function runEmbeddingLab(event) {
     ...el("embed-texts").value.split("\n").map((s) => s.trim()).filter(Boolean).map((text) => ({ text }))];
   const texts = candidates.map((item) => item.text);
   if (!texts.length || texts.length > 32 || texts.some((text) => Array.from(text).length > 4000)) {
-    setStatus("embed-status", "텍스트를 1~32개 추가하세요. 각 항목은 최대 4,000자입니다.", "error");
+    setStatus("embed-status", "텍스트는 1~32개, 각 4,000자 이하입니다.", "error");
     return;
   }
   const query = el("embed-query").value.trim();
   el("embed-result").hidden = true;
-  setStatus("embed-status", "임베딩과 코사인 유사도를 계산하는 중입니다...", "loading");
+  setStatus("embed-status", "계산하는 중…", "loading");
   try {
     const embed = currentEmbedding();
     const res = await apiRequest("/labs/embedding", {
@@ -708,8 +707,8 @@ function showEmbeddingSearch(question, embed, candidates) {
   embeddingSearch = { question, config, selected: selected.filter((item) => item.setup === reference.setup) };
   el("embed-live-settings").textContent = [opLabel("parse", config.parse.op), `색인 대상 ${reference.chunk.level}`, partSummary("chunking", config),
     `${opLabel("embed", provider)} · ${params.model}`].join(" · ");
-  el("embed-live-scope").textContent = "마지막으로 가져온 청크의 설정으로 등록된 PDF 전체를 검색합니다. 같은 인덱스가 있으면 재사용합니다."
-    + (provider === "openai" ? " 인덱스를 새로 빌드할 때는 서버의 OpenAI 키를 사용합니다." : "");
+  el("embed-live-scope").textContent = provider === "openai" ? "인덱스를 새로 빌드하면 서버의 OpenAI 키를 씁니다." : "";
+  el("embed-live-scope").hidden = !el("embed-live-scope").textContent;
   el("embed-live-summary").hidden = true;
   el("embed-live-answer").hidden = true;
   el("embed-live-artifact").hidden = true;
@@ -733,7 +732,7 @@ async function searchFromEmbedding() {
     const user = el("pg-user").value.trim() || "web";
     const indexVersion = await getEmbeddingIndex(run, resolved, user);
     if (run !== embeddingSearch || !indexVersion) return;
-    setStatus("embed-live-status", "선택한 모델과 청킹 설정으로 문서 전체를 검색하는 중입니다.");
+    setStatus("embed-live-status", "검색하는 중…");
     const result = await apiRequest("/query", { method: "POST", sendOpenAI: true,
       body: { question: run.question, index_version: indexVersion, config: resolved.config, user,
         generate: false, include_context: true } });
@@ -771,7 +770,7 @@ async function getEmbeddingIndex(run, resolved, user) {
       const indexes = await apiRequest("/indexes");
       const index = indexes.find((item) => item.index_version === version);
       if (index?.status === "ready") return version;
-      if (index?.status !== "building") throw new Error("인덱스 빌드가 중단되었습니다. 다시 검색을 눌러 주세요.");
+      if (index?.status !== "building") throw new Error("인덱스 빌드가 중단되었습니다.");
       setStatus("embed-live-status", "같은 설정의 인덱스 빌드가 진행 중입니다.");
     }
     await new Promise((resolve) => setTimeout(resolve, 2200));
@@ -807,7 +806,7 @@ async function runRetrievalLab(event) {
     setStatus("ret-status", "질문과 인덱스 버전을 확인하세요.", "error");
     return;
   }
-  setStatus("ret-status", "검색을 실행하는 중입니다...", "loading");
+  setStatus("ret-status", "검색하는 중…", "loading");
   try {
     const cfg = structuredClone(state.defaultConfig || await apiRequest("/config/default"));
     const quick = currentSearchSetting();

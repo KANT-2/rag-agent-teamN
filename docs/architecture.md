@@ -10,7 +10,7 @@
 | **Storage** | `app/storage/` | SQLite(WAL 모드)로 메타데이터와 산출물을 저장하고, Qdrant로 벡터 검색을 수행합니다. |
 | **Worker** | `app/workers/worker.py` | SQLite `jobs` 테이블을 큐로 사용해 긴 작업을 UI 요청과 분리해 처리합니다. |
 | **API** | `app/api/main.py` | Pipeline과 Runner 기능을 HTTP 엔드포인트로 노출합니다. |
-| **UI** | `app/ui/` | 화면 표시와 설정 입력만 담당합니다. 짧은 상호작용(단일 검색 등)은 Core를 직접 호출하고, 긴 작업은 큐에 등록합니다. |
+| **Web** | `frontend/`, `web/` | React 화면입니다. 모든 기능을 `/api`로 호출하고, 긴 작업은 큐에 등록합니다. |
 
 웹 UI를 통하지 않고도 `scripts/ask.py`, `scripts/build_index.py`, `scripts/run_experiment.py` 스크립트를 통해 동일한 파이프라인을 실행할 수 있습니다.
 

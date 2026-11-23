@@ -672,7 +672,6 @@ function markListSelected(listId, key) {
   }
 }
 
-/* ---------------- Auth & Keys UI ---------------- */
 /* ---------------- 모달 (<dialog>) ---------------- */
 function openModal(id, focusId = null) {
   const dialog = el(id);
@@ -743,6 +742,7 @@ function syncAuthUI() {
   el("google-login").hidden = Boolean(googleUser);
   el("google-logout").hidden = !googleUser;
   if (googleUser) setStatus("google-auth-status", googleUser);
+  for (const field of document.querySelectorAll("[data-owner-field]")) field.hidden = Boolean(googleUser);
   const pill = el("auth-pill");
   pill.hidden = !sessionState.authentication_required;
   const dot = el("auth-dot");

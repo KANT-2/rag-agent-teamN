@@ -9,7 +9,6 @@ export function Playground({ hidden }) {
       <header className="page-head">
         <h1 tabIndex="-1">질의 실행</h1>
         <div className="actions">
-          <a href="#rag-work" className="btn">단계별 RAG 작업</a>
           <button id="pg-refresh-meta" onClick={handlePgRefreshMetaClick} type="button" className="btn btn-quiet">설정 다시 불러오기</button>
           <button id="pg-open-build" onClick={openBuildDialog} type="button" className="btn">인덱스 빌드…</button>
         </div>
@@ -59,9 +58,9 @@ export function Playground({ hidden }) {
             <fieldset id="pg-gen-fields" className="pg-gen-fields">
               <label>생성 모드
                 <select id="pg-mode" onChange={handlePgModeChange}>
-                  <option value="rag">검색한 문맥으로 답변 (rag)</option>
-                  <option value="llm_only">검색 없이 답변 (llm_only)</option>
-                  <option value="gold_context">지정한 쪽으로 답변 (gold_context)</option>
+                  <option value="rag">검색한 문맥으로 답변</option>
+                  <option value="llm_only">검색 없이 답변</option>
+                  <option value="gold_context">지정한 쪽으로 답변</option>
                 </select>
               </label>
               <div id="pg-gold-wrap" className="gold-picker" hidden>
@@ -81,33 +80,31 @@ export function Playground({ hidden }) {
                   <option value="openai">OpenAI</option>
                 </select>
               </label>
-              <p id="pg-openai-note" className="field-note warn" hidden>이 탭에 OpenAI 키가 없습니다. 서버에 키가 없으면 실행이 실패합니다. <button type="button" className="link-btn" data-open-access onClick={openKeySettings}>키 입력</button></p>
+              <p id="pg-openai-note" className="field-note warn" hidden>이 탭에 OpenAI 키가 없습니다. <button type="button" className="link-btn" data-open-access onClick={openKeySettings}>키 입력</button></p>
               <label>모델명
                 <input id="pg-model" onFocus={handlePgModelFocus} type="text" placeholder="서버 기본값" autoComplete="off" />
               </label>
               <p id="pg-model-note" className="field-note" hidden></p>
               <button type="button" className="btn btn-sm" data-save-stage="answer" onClick={() => openStageSetting("answer")}>답변 설정 저장</button>
             </fieldset>
-            <label>실행자
+            <label data-owner-field>실행자
               <input id="pg-user" type="text" defaultValue="web" />
             </label>
             <div className="adv-pipeline">
               <button id="pg-pipeline-open" onClick={openPlaygroundPipeline} type="button" className="btn btn-sm">검색·생성 단계 편집…</button>
-              <p id="pg-quick-note" className="field-note">왼쪽 빠른 설정(방식·Top-K·Rerank·필터)이 마지막 검색 단계에 덮어쓰기됩니다.</p>
+              <p id="pg-quick-note" className="field-note"></p>
               <p id="pg-adv-summary" className="field-note"></p>
             </div>
           </form>
         </details>
 
-        {/* 실행 결과 */}
         <div className="pg-main">
           <div id="pg-pending" className="pending keep" role="status" hidden>
             <span>실행 중 · <span id="pg-elapsed">0</span>초 지남</span>
-            <span className="faint">첫 실행은 모델을 불러오느라 10~20초 걸릴 수 있습니다.</span>
             <button id="pg-cancel" onClick={handlePgCancelClick} type="button" className="btn btn-quiet btn-sm">취소</button>
           </div>
 
-          <p id="pg-empty" className="empty">질문을 입력하고 실행하면 답변, 인용, 검색 결과, 단계별 시간이 여기에 나옵니다.</p>
+          <p id="pg-empty" className="empty">실행 결과 없음</p>
 
           <div id="pg-result" className="result-stack" hidden>
             <section className="answer-section">

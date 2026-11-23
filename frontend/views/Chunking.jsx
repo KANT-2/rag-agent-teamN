@@ -10,10 +10,6 @@ export function Chunking({ hidden }) {
         <button type="button" className="btn" data-lab-history="chunking" onClick={() => openLabHistory("chunking")} aria-haspopup="dialog">이전 실행</button>
       </header>
       <section id="lab-chunking" className="lab-pane">
-        <header className="lab-intro">
-          <h2>검색에 쓸 문서 조각 만들기</h2>
-          <p>PDF 쪽을 나눈 다음 청크를 임베딩 화면으로 보내세요. 그때의 청킹 설정으로 문서 전체를 색인해 같은 청크가 실제 검색에서 몇 위에 나오는지 볼 수 있습니다.</p>
-        </header>
         <form id="chunk-form" onSubmit={handleChunkFormSubmit} className="inline-form toolbar keep">
           <label>문서
             <select id="chunk-doc-select"></select>

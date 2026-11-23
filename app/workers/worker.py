@@ -1,7 +1,7 @@
 """SQLite 기반 작업 큐 Worker (단일 프로세스).
 
 UI/API 는 jobs 테이블에 작업을 넣기만 하고(enqueue), 이 Worker 가 하나씩 꺼내 실행한다.
-→ 인덱스 빌드/배치 실험 같은 긴 작업이 Streamlit 세션을 막지 않는다.
+→ 인덱스 빌드/배치 실험 같은 긴 작업이 API 요청을 막지 않는다.
 
 작업 선점: BEGIN IMMEDIATE 트랜잭션 안에서 queued → running 으로 바꾸므로 Worker 를 여러 개 띄워도
 같은 작업을 두 번 실행하지 않는다.

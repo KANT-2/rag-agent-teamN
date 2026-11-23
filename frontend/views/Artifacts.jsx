@@ -36,7 +36,7 @@ export function Artifacts({ hidden }) {
         </section>
 
         <section className="detail-pane" aria-label="산출물 내용">
-          <p id="artifact-detail-status" className="status-text" role="status">왼쪽 목록에서 산출물을 고르세요.</p>
+          <p id="artifact-detail-status" className="status-text" role="status">산출물을 고르세요.</p>
           <div id="artifact-detail" hidden>
             <div className="detail-head with-aside">
               <div>

@@ -36,7 +36,7 @@ async function refreshExperiments() {
       populateExperimentCompare(target, params.get("cmp"));
       await openExperimentDetail(target);
     }
-    setStatus("exp-status", exps.length ? "" : "실험이 아직 없습니다. 새 비교 실험에서 저장한 설정을 고르세요.");
+    setStatus("exp-status", exps.length ? "" : "실험이 없습니다.");
   } catch (err) {
     setStatus("exp-status", err.message, "error");
   }
@@ -180,7 +180,7 @@ function renderExperimentSummary(exp, cmp) {
     ? pairBar({ label, a: A[k], b: B[k], max: 1, extra: deltaSpan(A[k], B[k], lowerBetter),
       tip: `${label}${lowerBetter ? " (낮을수록 좋음)" : ""}\n${exp.name}: ${fmtRatio(A[k])}\n${cmp.name}: ${fmtRatio(B[k])}` })
     : hbar({ label, value: A[k] ?? 0, max: 1, text: fmtRatio(A[k]), tip: `${label}${lowerBetter ? " (낮을수록 좋음)" : ""}: ${fmtRatio(A[k])}` })))
-    : [h("div", { class: "chart-empty", text: "아직 지표가 없습니다. 실험이 끝나면 채워집니다." })]));
+    : [h("div", { class: "chart-empty", text: "아직 지표가 없습니다." })]));
 
   const lat = LATENCY_METRICS.filter(([k]) => A[k] != null || (B && B[k] != null));
   const latMax = Math.max(1, ...lat.flatMap(([k]) => [A[k] || 0, B?.[k] || 0]));
@@ -208,13 +208,13 @@ function renderExperimentCache(exp, cmp) {
   box.replaceChildren(
     h("div", { class: "block-head" },
       h("h3", { text: "캐시" }),
-      h("span", { class: "small faint", text: A.cache_enabled === false ? "캐시를 끄고 실행 (순수 실행 시간)"
+      h("span", { class: "small faint", text: A.cache_enabled === false ? "캐시 끔"
         : `적중 ${hits}건 · 약 ${fmtShort(saved)} 절약${cost ? ` · $${cost.toFixed(4)} 절약` : ""}${cmp ? ` · 비교 실험: ${describe(cmp.summary)}` : ""}` })),
     ...(stages.length ? [h("div", { class: "hbars" }, ...stages.map(([name, c]) => hbar({
       label: stageLabel(name), value: c.hit_rate || 0, max: 1, text: `${c.hits}/${c.lookups}`,
       tip: `${stageLabel(name)} 캐시 적중률 ${Math.round((c.hit_rate || 0) * 100)}%\n약 ${fmtMs(c.saved_ms)} 절약`,
     })))] : []),
-    ...(hits ? [h("p", { class: "notice", text: "이 실험의 지연 시간에는 캐시 적중이 섞여 있습니다. 순수 지연 시간을 비교하려면 캐시를 끄고(--no-cache 또는 '캐시 사용' 해제) 다시 실행하세요." })] : []),
+    ...(hits ? [h("p", { class: "notice", text: "지연 시간에 캐시 적중이 섞여 있습니다. 순수 지연 시간은 캐시를 끄고 실행해야 나옵니다." })] : []),
   );
   box.hidden = false;
 }

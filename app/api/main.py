@@ -87,9 +87,14 @@ def indexes() -> list[dict]:
 
 
 @router.post("/indexes")
-def build(req: BuildRequest) -> dict:
+def build(req: BuildRequest, request: Request) -> dict:
     cfg = _pipeline_config(req.config)
-    return {"job_id": enqueue("build_index", {"config_yaml": cfg.to_yaml()}, req.user)}
+    return {"job_id": enqueue("build_index", {"config_yaml": cfg.to_yaml()}, _actor(request, req.user))}
+
+
+def _actor(request: Request, typed: str) -> str:
+    """로그인했으면 계정 이메일, 아니면 화면에 입력한 이름."""
+    return (google_user(request) or {}).get("email") or typed
 
 
 def _bound_config(req: QueryRequest) -> tuple[PipelineConfig, list[str]]:
@@ -112,9 +117,9 @@ def _bound_config(req: QueryRequest) -> tuple[PipelineConfig, list[str]]:
 
 
 @router.post("/query")
-def query(req: QueryRequest, key: OpenAIKey) -> dict:
+def query(req: QueryRequest, key: OpenAIKey, request: Request) -> dict:
     cfg, notes = _bound_config(req)
-    out = run_query(req.question, cfg, req.index_version, req.user,
+    out = run_query(req.question, cfg, req.index_version, _actor(request, req.user),
                     generate=req.generate, gold_pages=req.gold_pages, openai_api_key=key,
                     include_context=req.include_context)
     return {**out, "config_notes": notes}
@@ -123,7 +128,7 @@ def query(req: QueryRequest, key: OpenAIKey) -> dict:
 @web.post("/labs/retrieval")
 def preview_retrieval(req: QueryRequest, key: OpenAIKey, request: Request) -> dict:
     cfg, notes = _bound_config(req)
-    out = run_query(req.question, cfg, req.index_version, req.user, generate=False, openai_api_key=key)
+    out = run_query(req.question, cfg, req.index_version, _actor(request, req.user), generate=False, openai_api_key=key)
     if not out.get("error"):
         out["history_id"] = lab_history.save("retrieval", current_owner(request), req.question,
                                              {"question": req.question, "index_version": req.index_version, "quick": req.quick},
@@ -230,14 +235,15 @@ def continue_comparison(exp_id: str, tasks: BackgroundTasks, key: OpenAIKey) -> 
 
 
 @router.post("/experiments")
-def create_experiment(req: ExperimentRequest) -> dict:
+def create_experiment(req: ExperimentRequest, request: Request) -> dict:
+    owner = _actor(request, req.owner)
     try:
-        exp_id = runner.create_experiment(req.name, req.owner, _pipeline_config(req.config, req.quick), req.dataset,
+        exp_id = runner.create_experiment(req.name, owner, _pipeline_config(req.config, req.quick), req.dataset,
                                           req.purpose, req.hypothesis, req.parent_experiment_id, req.repeats,
                                           req.generate)
     except (KeyError, FileNotFoundError) as exc:
         raise HTTPException(404, "평가 데이터셋 또는 기준 실험을 찾을 수 없습니다.") from exc
-    job_id = enqueue("run_experiment", {"experiment_id": exp_id}, req.owner) if req.enqueue else None
+    job_id = enqueue("run_experiment", {"experiment_id": exp_id}, owner) if req.enqueue else None
     return {"experiment_id": exp_id, "job_id": job_id}
 
 

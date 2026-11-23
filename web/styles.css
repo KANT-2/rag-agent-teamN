@@ -218,9 +218,6 @@ textarea { min-height: 8rem; resize: vertical; font-family: var(--mono); font-si
 .tab-btn:hover { color: var(--ink); }
 .tab-btn[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
 .lab-pane { display: grid; gap: 16px; }
-.lab-intro { display: grid; gap: 6px; max-width: 72ch; }
-.lab-intro h2 { font-size: 18px; }
-.lab-intro p { color: var(--ink-2); font-size: 13px; }
 .chunk-embed-action { justify-self: start; margin-top: 6px; }
 .embedding-selection { display: grid; gap: 5px; padding: 0; margin: 6px 0 0; list-style: none; }
 .embedding-selection li { display: flex; align-items: start; justify-content: space-between; gap: 8px; padding: 7px 9px; border: 1px solid var(--rule); }

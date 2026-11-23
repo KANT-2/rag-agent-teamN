@@ -194,7 +194,7 @@ function vectorSourceFacts(prov) {
   const c = prov.chunk;
   return h("dl", { class: "facts" },
     ...[
-      ["벡터 행", `${prov.vector_row} (0부터) · ${prov.dim}차원 · 노름 ${prov.norm}`],
+      ["벡터 행", `${prov.vector_row} (0부터) · ${prov.dim}차원 · 벡터 크기 ${prov.norm}`],
       ["청크", c.chunk_id],
       ["문서", c.source_file],
       ["PDF 쪽", `${c.pdf_pages.join(", ")} (인쇄 ${c.printed_pages.join(", ") || "-"})`],

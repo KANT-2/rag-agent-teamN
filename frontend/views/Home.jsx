@@ -60,12 +60,12 @@ export function Home({ hidden }) {
       <div className="overview-grid">
         <section className="block" aria-label="최근 질문 실행">
           <div className="block-head">
-            <h2>직접 실행한 질의 · 소요 시간</h2>
+            <h2>최근 질의</h2>
             <a href="#traces" className="small">Trace 전체</a>
           </div>
           <div id="home-runs-chart" className="chart"></div>
-          <div id="home-runs-caption" className="chart-caption" aria-hidden="true"><span>← 이전 실행</span><span>막대를 누르면 Trace가 열립니다</span><span>최근 →</span></div>
-          <p id="home-runs-empty" className="empty" hidden>아직 실행 기록이 없습니다. 질의 실행 화면에서 질문을 보내 보세요.</p>
+          <div id="home-runs-caption" className="chart-caption" aria-hidden="true"><span>← 이전</span><span>최근 →</span></div>
+          <p id="home-runs-empty" className="empty" hidden>아직 실행한 질의가 없습니다.</p>
           <ul id="home-runs-list" className="rows compact"></ul>
         </section>
 
@@ -79,7 +79,7 @@ export function Home({ hidden }) {
             </div>
             <div id="home-exp-legend" className="legend">
               <span><i></i>Hit@5</span><span><i className="b"></i>MRR@10</span>
-              <span className="faint">Hit@5 높은 순 상위 8개 · 같은 데이터셋끼리만 비교</span>
+              <span className="faint">상위 8개</span>
             </div>
             <div id="home-exp-chart" className="hbars"></div>
           </section>

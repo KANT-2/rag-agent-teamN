@@ -248,7 +248,7 @@ async function openTraceDetailNow(traceId) {
   state.selectedTraceId = traceId;
   markListSelected("trace-list", traceId);
   setRouteParams({ trace: traceId });
-  setStatus("trace-detail-status", "단계 Trace를 불러오는 중입니다...", "loading");
+  setStatus("trace-detail-status", "불러오는 중…", "loading");
   el("trace-detail").hidden = true;
   try {
     const stages = await apiRequest(`/traces/${encodeURIComponent(traceId)}`);
@@ -268,7 +268,7 @@ async function openTraceDetailNow(traceId) {
     const cacheText = cacheUsed.length
       ? ` · 캐시 적중 ${cacheHits.length}/${cacheUsed.length}단계${cacheHits.length ? ` (약 ${fmtShort(cacheHits.reduce((n, st) => n + (st.cache_saved_ms || 0), 0))} 절약)` : ""}`
       : "";
-    el("trace-detail-meta").textContent = `${stages.length}단계 · 전체 ${fmtMs(wall)} · ${fmtTime(stages[0].start_time)}${cacheText} · 단계를 누르면 입출력이 열립니다`;
+    el("trace-detail-meta").textContent = `${stages.length}단계 · 전체 ${fmtMs(wall)} · ${fmtTime(stages[0].start_time)}${cacheText}`;
 
     const t0 = Math.min(...stages.map((st) => Date.parse(st.start_time)));
     const depthOf = (st) => {
@@ -734,7 +734,7 @@ async function renderStageView(st) {
     const expanded = (results || []).some((r) => r.expanded_from?.length);
     const cards = await chunkCards(results, { iv });
     parts.push(facts, viewSection(`결과 청크 (${(results || []).length}건)`, listOf(cards, [
-      iv ? `인덱스 ${indexLabel(iv)}` : "", expanded ? "확장된 결과는 '원래 결과'에 확장 전 청크가 있습니다" : "", "카드를 누르면 본문을 펼칩니다",
+      iv ? `인덱스 ${indexLabel(iv)}` : "", expanded ? "확장 전 청크는 '원래 결과'에 있습니다" : "",
     ].filter(Boolean).join(" · "))));
   } else if (name === "context_assembly") {
     const included = await chunkCards(outp.included, { iv, full: true });
@@ -764,7 +764,7 @@ async function renderStageView(st) {
         ["메모", outp.notes],
       ]),
       messages ? h("details", { class: "details-block", open: true },
-        h("summary", { text: `LLM에 들어간 프롬프트 (${messages.length}개 메시지)${inp.messages ? "" : " · 프롬프트 단계 기록에서 가져옴"}` }),
+        h("summary", { text: `프롬프트 (${messages.length}개 메시지)` }),
         messagesView(messages)) : null);
   } else if (name === "citation_validation") {
     const cites = (outp.citations || []).map((c) => h("li", { class: "row no-rank" }, h("div", { class: "row-main" },
@@ -801,7 +801,7 @@ async function renderStageView(st) {
   if (token !== state.stageViewReq) return;
   if (input.error || output.error) parts.unshift(h("p", { class: "notice", text: `산출물을 불러오지 못했습니다: ${input.error || output.error}` }));
   const shown = parts.flat().filter(Boolean);
-  box.replaceChildren(...(shown.length ? shown : [h("p", { class: "small faint", text: "이 단계에는 따로 보여 줄 내용이 없습니다. 아래 원시 데이터를 확인하세요." })]));
+  box.replaceChildren(...(shown.length ? shown : [h("p", { class: "small faint", text: "요약할 내용이 없습니다. 원시 데이터를 보세요." })]));
 }
 
 async function loadRunComparison() {
@@ -811,7 +811,7 @@ async function loadRunComparison() {
     setStatus("cmp-status", "비교할 두 실행을 선택하세요.", "error");
     return;
   }
-  setStatus("cmp-status", "두 실행 상세 데이터를 불러오는 중입니다...", "loading");
+  setStatus("cmp-status", "불러오는 중…", "loading");
   try {
     const [a, b] = await Promise.all([
       apiRequest(`/runs/${encodeURIComponent(idA)}`),
@@ -872,7 +872,7 @@ function renderCompareTable(a, b) {
     const differ = !same(f.label === "인덱스" ? f.key : f.value, f.label === "인덱스" ? g.key : g.value);
     const show = (x) => (f.hidden ? "다름" : (x.value ?? "-"));
     return h("tr", {},
-      h("th", { text: f.label, "data-tip": f.hidden ? "보이는 항목 말고도 설정이 다릅니다. 각 실행의 Trace에서 설정 스냅샷을 확인하세요." : null }),
+      h("th", { text: f.label, "data-tip": f.hidden ? "표에 없는 설정도 다릅니다. Trace의 설정 스냅샷을 보세요." : null }),
       h("td", { class: differ ? "diff" : "", text: show(f), "data-tip": f.key || (f.hidden ? f.value : null) }),
       h("td", { class: differ ? "diff" : "", text: show(g), "data-tip": g.key || (g.hidden ? g.value : null) }));
   }));

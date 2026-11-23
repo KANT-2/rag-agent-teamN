@@ -285,7 +285,7 @@ export function WorkResultPanel({ stage, result, label, offset, source }) {
           {result.trace_id && <a className="btn btn-sm" href={`#traces?${qs({ trace: result.trace_id })}`}>Trace 보기</a>}
         </div>
         <WorkResultBody stage={stage} result={result} offset={offset} source={source} />
-      </div> : <p className="empty">이 단계를 실행하면 결과가 여기에 표시됩니다.</p>}
+      </div> : <p className="empty">아직 실행하지 않았습니다.</p>}
     </article>
   );
 }

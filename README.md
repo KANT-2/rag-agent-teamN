@@ -74,7 +74,7 @@ docker compose exec worker python -m scripts.build_index --user admin   # 최초
 
 `GOOGLE_OAUTH_ENABLED=1`로 켭니다. `.env.example`의 Google OAuth 항목에 승인된 웹 클라이언트, 앱 전용 세션 서명 키, 접근을 허용할 계정 목록을 설정합니다. Google Cloud의 웹 클라이언트에 배포마다 실제 HTTPS 주소의 `/api/auth/google/callback`을 등록하고 그 주소를 `GOOGLE_OAUTH_REDIRECT_URI`와 일치시킵니다.
 
-웹에서 Google로 로그인하면 해당 호스트의 세션으로 웹 API와 루트 API를 사용할 수 있습니다. 웹과 API 호스트를 따로 운영한다면 호스트별로 로그인합니다. 세션 쿠키를 사용하는 쓰기 요청의 `Origin`은 해당 배포 주소와 같아야 합니다. OAuth를 끈 FastAPI와 Streamlit은 로컬에서 실행합니다. [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
+웹에서 Google로 로그인하면 해당 호스트의 세션으로 웹 API와 루트 API를 사용할 수 있습니다. 웹과 API 호스트를 따로 운영한다면 호스트별로 로그인합니다. 세션 쿠키를 사용하는 쓰기 요청의 `Origin`은 해당 배포 주소와 같아야 합니다. OAuth를 끈 FastAPI는 로컬에서 실행합니다. [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
 
 ## 파이프라인 설정: 고정 골격 + 연산자
 
@@ -181,7 +181,6 @@ python -m scripts.run_experiment --dataset smoke --name hybrid --owner 홍길동
 ```bash
 pytest                                   # 단위 + 파이프라인 (API 키/모델 다운로드 불필요, 샘플 PDF 사용)
 pytest -m integration tests/integration/test_real_pdfs.py  # 실제 PDF 파싱
-pytest -m integration tests/integration/test_ui_pages.py   # Streamlit이 설치된 환경에서 검색·답변 등 검증
 ```
 
 ## 디렉터리

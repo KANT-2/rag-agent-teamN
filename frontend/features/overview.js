@@ -163,7 +163,7 @@ function renderCacheBlock(data) {
 
 async function clearCache(stage, label, entries) {
   const what = stage ? `'${label}' 캐시 ${entries.toLocaleString("ko")}개` : "모든 캐시";
-  const ok = await confirmDialog("캐시 비우기", `${what}를 비울까요? 인덱스·실행 기록·산출물은 지우지 않습니다. 다음 실행은 해당 단계를 다시 계산합니다.`, "비우기");
+  const ok = await confirmDialog("캐시 비우기", `${what}를 비울까요? 인덱스·실행 기록·산출물은 그대로 둡니다.`, "비우기");
   if (!ok) return;
   try {
     const res = await apiRequest(`/cache${stage ? `?${qs({ stage })}` : ""}`, { method: "DELETE" });
@@ -203,10 +203,10 @@ const CACHE_STAGE_LABELS = {
 const CACHEABLE_STAGES = new Set(["pdf_parsing", "embedding", "query_embedding", "dense_retrieval", "bm25_retrieval",
   "rrf_fusion", "weighted_fusion", "reranking", "llm_generation"]);
 const BUILD_CACHE_FIELDS = {
-  enabled: { label: "캐시 사용", help: "끄면 모든 단계를 다시 계산합니다. 설정 해시는 바뀌지 않습니다." },
+  enabled: { label: "캐시 사용", help: "끄면 모든 단계를 다시 계산합니다." },
   pdf_parsing: { label: "PDF 파싱", help: "PDF 내용과 파싱 설정이 같으면 재사용합니다." },
   embedding: { label: "청크 임베딩", help: "텍스트와 임베딩 설정이 같은 벡터를 재사용합니다." },
-  index: { label: "인덱스 재사용", help: "새로 계산하거나 캐시를 끄면 같은 인덱스를 다시 빌드합니다." },
+  index: { label: "인덱스 재사용", help: "같은 설정의 인덱스가 있으면 그대로 씁니다." },
   summary: { label: CACHE_STAGE_LABELS.summary },
 };
 let configSchema = null;

@@ -37,7 +37,7 @@ export function Dialogs() {
           </section>
           <section className="modal-section">
             <h3>OpenAI API 키</h3>
-            <p className="note">모델 목록 조회와 질의·임베딩·검색에 씁니다. 키는 이 탭에 저장됩니다.</p>
+            <p className="note">이 탭에만 저장됩니다.</p>
             <form id="openai-form" onSubmit={handleOpenaiFormSubmit} className="query-bar">
               <label htmlFor="openai-key" className="sr-only">OpenAI API 키</label>
               <input id="openai-key" type="password" placeholder="sk-…" autoComplete="off" />
@@ -48,7 +48,6 @@ export function Dialogs() {
           </section>
           <section className="modal-section">
             <h3>OpenAI 모델 목록</h3>
-            <p className="note">현재 API 키의 목록을 24시간 동안 재사용합니다.</p>
             <div className="actions">
               <button id="openai-model-refresh" onClick={handleOpenaiModelRefreshClick} type="button" className="btn">모델 목록 갱신</button>
             </div>
@@ -90,7 +89,7 @@ export function Dialogs() {
           <div className="field-grid">
             <label className="field span-2">실험 이름 <input id="exp-ds-name" type="text" required placeholder="예: hybrid-rerank-v1" /></label>
             <label className="field">데이터셋 <select id="exp-ds-dataset" required></select></label>
-            <label className="field">담당자 <input id="exp-ds-owner" type="text" defaultValue="web" required /></label>
+            <label className="field" data-owner-field>담당자 <input id="exp-ds-owner" type="text" defaultValue="web" required /></label>
             <label className="field span-2">기준 실험 (설정 복제)
               <select id="exp-ds-parent" onChange={loadDatasetExperimentConfig}>
                 <option value="">기본 설정 (baseline)</option>
@@ -130,7 +129,6 @@ export function Dialogs() {
         <form id="pg-build-form" onChange={saveFormPreference} onSubmit={submitIndexBuild} className="modal-body" noValidate>
           <div className="pe-toolbar">
             <label>구조 프리셋 <select id="build-preset"></select></label>
-            <span className="field-note">파싱 → 청킹 계층 → 인덱스(색인 텍스트·임베딩). 칸을 열어 기법을 고르고 순서·값을 바꿉니다.</span>
           </div>
           <div id="build-pipeline"></div>
           <details className="options">
@@ -138,10 +136,9 @@ export function Dialogs() {
             <div id="build-config" className="cfg-form"></div>
           </details>
           <p id="build-match" className="field-note"></p>
-          <label className="field">요청자
+          <label className="field" data-owner-field>요청자
             <input id="pg-b-user" type="text" defaultValue="web" />
           </label>
-          <p className="note">빌드는 작업 큐에서 실행됩니다. 진행 상황은 개요의 작업 큐에서 볼 수 있습니다.</p>
           <p id="pg-build-status" className="status-text" role="status"></p>
           <footer className="modal-foot">
             <button type="button" className="btn btn-quiet" data-close>취소</button>
@@ -200,7 +197,7 @@ export function Dialogs() {
         <header className="modal-head">
           <div>
             <h2 id="pg-pipeline-title">검색·생성 단계</h2>
-            <p className="small faint">인덱스 부분(파싱·청킹·인덱스)은 고른 인덱스를 따릅니다. 바꾸려면 새 인덱스를 빌드하세요.</p>
+            <p className="small faint">파싱·청킹·인덱스는 고른 인덱스 설정을 따릅니다.</p>
           </div>
           <button type="button" className="btn btn-quiet btn-sm" data-close aria-label="닫기">×</button>
         </header>

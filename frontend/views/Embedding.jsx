@@ -11,17 +11,13 @@ export function Embedding({ hidden }) {
         <button type="button" className="btn" data-lab-history="embedding" onClick={() => openLabHistory("embedding")} aria-haspopup="dialog">이전 실행</button>
       </header>
       <section id="lab-embedding" className="lab-pane">
-        <header className="lab-intro">
-          <h2>어떤 청크가 질문과 가장 가까운지 비교</h2>
-          <p>질문과 청크를 벡터로 바꿔 가까운 순서를 비교합니다. 청킹 화면에서 가져온 조각이 있으면 같은 모델로 문서 전체를 검색할 수 있습니다.</p>
-        </header>
         <form id="embed-form" onInput={clearEmbeddingSearch} onSubmit={handleEmbedFormSubmit} className="form-stack keep">
           <div className="inline-form toolbar">
             <label>공급자
               <select id="embed-provider" onChange={handleEmbedProviderChange}>
-                <option value="sentence_transformers">로컬 모델 (sentence_transformers)</option>
-                <option value="hash">해시 · 테스트용, 의미 없음 (hash)</option>
-                <option value="openai">OpenAI API (openai)</option>
+                <option value="sentence_transformers">로컬 (sentence-transformers)</option>
+                <option value="hash">해시 (테스트용)</option>
+                <option value="openai">OpenAI</option>
               </select>
             </label>
             <label className="grow">모델
@@ -33,9 +29,8 @@ export function Embedding({ hidden }) {
             <button type="submit" className="btn btn-primary">비교하기</button>
             <button type="button" className="btn" data-save-stage="embed" onClick={() => openStageSetting("embed")}>임베딩 설정 저장</button>
           </div>
-          <p id="embed-openai-note" className="field-note warn" hidden>이 탭에 OpenAI 키가 없습니다. 서버에 키가 없으면 계산이 실패합니다. <button type="button" className="link-btn" data-open-access onClick={openKeySettings}>키 입력</button></p>
+          <p id="embed-openai-note" className="field-note warn" hidden>이 탭에 OpenAI 키가 없습니다. <button type="button" className="link-btn" data-open-access onClick={openKeySettings}>키 입력</button></p>
           <p id="embed-model-note" className="field-note" role="status" hidden></p>
-          <p id="embed-hash-note" className="field-note" hidden>해시는 글자가 얼마나 겹치는지 확인하는 테스트용입니다.</p>
           <div id="embed-parameters"></div>
           <label className="field"><span>비교 기준 질문 <span className="faint">· 선택</span></span>
             <input id="embed-query" type="text" maxLength="4000" placeholder="토너 카트리지는 어떻게 교체하나요?" />

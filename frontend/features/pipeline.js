@@ -371,14 +371,14 @@ function buildPipelineEditor(container, { parts, onChange = null, lockedParts = 
     return [
       h("label", { class: "checkbox-label", for: skipId }, skip, "표지·목차 쪽 빼기"),
       h("ol", { class: "pe-cards" }, ...cards),
-      h("button", { type: "button", class: "btn btn-quiet btn-sm", text: "＋ 하위 계층 추가 (부모 안에서 더 잘게)",
+      h("button", { type: "button", class: "btn btn-quiet btn-sm", text: "＋ 하위 계층 추가",
         onclick: () => {
           const parent = levels[levels.length - 1].name;
           levels.push({ name: uniqueName(levels.map((l) => l.name), "child"), within: parent,
             steps: [{ op: "recursive", params: { ...schemaDefaults(opInfo("chunk", "recursive")?.schema), size: 400, overlap: 80 } }] });
           changed(true);
         } }),
-      h("p", { class: "field-note", text: "계층이 둘 이상이면 아래 계층의 청크는 부모 청크 안에서만 잘리고, 부모·자식 계보(parent_id ↔ child_ids)가 남습니다. 어느 계층을 색인할지는 '인덱스'에서 정합니다." }),
+      h("p", { class: "field-note", text: "하위 계층은 부모 청크 안에서만 자릅니다." }),
     ];
   }
 
@@ -409,7 +409,7 @@ function buildPipelineEditor(container, { parts, onChange = null, lockedParts = 
             level: levelNames[0], represent: { op: "lead", params: {} }, embedder: firstEmb ? structuredClone(firstEmb) : null });
           changed(true);
         } }),
-      h("p", { class: "field-note", text: "한 인덱스 버전 안에 여러 인덱스를 둘 수 있습니다 (예: 부모 계층은 요약으로, 자식 계층은 본문으로). 벡터 차원은 모든 인덱스가 같아야 합니다." })];
+      h("p", { class: "field-note", text: "인덱스끼리 벡터 차원이 같아야 합니다." })];
   }
 
   function renderStages() {
@@ -448,7 +448,7 @@ function buildPipelineEditor(container, { parts, onChange = null, lockedParts = 
           stepEditor("fuse", st.fuse, { allowNone: !fuseNeeded, noneLabel: "없음", onOpChange: (s) => { st.fuse = s; } })) : null);
     });
     return [h("ol", { class: "pe-cards" }, ...cards),
-      h("button", { type: "button", class: "btn btn-quiet btn-sm", text: "＋ 검색 단계 추가 (앞 단계 결과 안에서 다시 찾기)",
+      h("button", { type: "button", class: "btn btn-quiet btn-sm", text: "＋ 검색 단계 추가",
         onclick: () => {
           const prev = stages[stages.length - 1];
           const levelOrder = cfg.chunking.levels.map((l) => l.name);
@@ -457,7 +457,7 @@ function buildPipelineEditor(container, { parts, onChange = null, lockedParts = 
             retrievers: [{ op: leafIx?.embedder ? "dense" : "bm25", params: { index: leafIx?.name || idxNames[0] } }] });
           changed(true);
         } }),
-      h("p", { class: "field-note", text: "단계가 둘 이상이면 뒤 단계는 '범위'로 고른 앞 단계의 결과(또는 그 부모·자식 청크) 안에서만 찾습니다. 예: 목차 인덱스로 섹션 3개를 고른 뒤 그 안의 작은 청크에서 찾기 (toc_routed)." })];
+      h("p", { class: "field-note", text: "뒤 단계는 '범위'로 고른 앞 단계 결과 안에서만 찾습니다." })];
   }
 
   function renderPart(key) {

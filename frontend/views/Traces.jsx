@@ -41,7 +41,7 @@ export function Traces({ hidden }) {
         </section>
 
         <section className="detail-pane">
-          <p id="trace-detail-status" className="status-text" role="status">왼쪽 목록에서 Trace를 고르세요.</p>
+          <p id="trace-detail-status" className="status-text" role="status">Trace를 고르세요.</p>
           <div id="trace-detail" hidden>
             <div className="detail-head">
               <h2 id="trace-detail-title" tabIndex="-1"></h2>
@@ -79,7 +79,7 @@ export function Traces({ hidden }) {
               </div>
               <div id="stage-view" className="stage-view" aria-live="polite"></div>
               <details className="details-block" id="stage-raw">
-                <summary>원시 데이터 (입력·출력·설정 JSON)</summary>
+                <summary>원시 데이터</summary>
                 <div className="io-grid">
                   <div>
                     <h4 className="sub-label">입력</h4>

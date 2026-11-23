@@ -47,7 +47,7 @@ async function initPlayground(force = false) {
     if (!state.pgEditor) {
       state.pgEditor = buildPipelineEditor(el("pg-pipeline"), {
         parts: [...OFFLINE_PARTS, ...ONLINE_PARTS], lockedParts: OFFLINE_PARTS, open: ["retrieval", "post"],
-        lockNote: "고른 인덱스를 따릅니다. 바꾸려면 '새 인덱스 빌드'로 다른 인덱스를 만드세요.",
+        lockNote: "고른 인덱스를 따릅니다.",
       });
     }
     await bindPlaygroundConfig(queryConfig);
@@ -56,13 +56,12 @@ async function initPlayground(force = false) {
     updateIndexNote();
     syncPlaygroundModels();
 
-    // 고를 수 있는 인덱스가 없으면 바로 빌드로 이어 준다
     const ready = indexes.some((i) => i.status === "ready");
     const building = indexes.some((i) => i.status === "building");
     el("pg-noindex").hidden = ready;
     el("pg-noindex-text").textContent = building
-      ? "인덱스를 빌드하는 중입니다. 끝나면 알림이 뜨고 여기서 바로 고를 수 있습니다."
-      : "준비된 인덱스가 없습니다. 질의를 실행하려면 먼저 인덱스를 빌드하세요.";
+      ? "인덱스를 빌드하는 중입니다."
+      : "준비된 인덱스가 없습니다.";
     setStatus("pg-status");
   } catch (err) {
     setStatus("pg-status", err.message, "error");
@@ -154,13 +153,9 @@ function updateAdvancedSummary() {
     ...(state.pgConfigNotes || [])].join(" · ");
   const note = el("pg-quick-note");
   if (note) {
-    const multi = cfg.retrieval.length > 1;
-    const custom = quickMethod(cfg) === "custom";
-    note.textContent = custom
-      ? "단계 편집기 검색 방식을 유지하며, 왼쪽 Top-K·Rerank·필터만 마지막 단계에 적용됩니다."
-      : multi
-        ? `다단계 검색(${cfg.retrieval.length}단계) 중 마지막 단계에 왼쪽 빠른 설정이 덮어쓰기됩니다.`
-        : "왼쪽 빠른 설정(방식·Top-K·Rerank·필터)이 검색 단계에 덮어쓰기됩니다.";
+    note.textContent = quickMethod(cfg) === "custom" ? "Top-K·Rerank·필터는 마지막 검색 단계에만 적용됩니다."
+      : cfg.retrieval.length > 1 ? `빠른 설정은 ${cfg.retrieval.length}개 검색 단계 중 마지막 단계에만 적용됩니다.` : "";
+    note.hidden = !note.textContent;
   }
 }
 
@@ -184,7 +179,7 @@ async function applyPlaygroundPipeline() {
   syncQuickFromConfig(res.config);
   updateAdvancedSummary();
   closeModal("pg-pipeline-panel");
-  setStatus("pg-status", "검색·생성 단계를 적용했습니다. 왼쪽 빠른 조정도 그 설정에 맞췄습니다.");
+  setStatus("pg-status", "검색·생성 단계를 적용했습니다.");
 }
 
 function updateIndexNote() {
@@ -209,12 +204,12 @@ function updateOpenAINotes() {
 const modelCatalog = { data: null, until: 0, pending: null, controller: null };
 
 function modelCatalogMessage(data, kind) {
-  if (!data) return "OpenAI 모델 목록을 불러오는 중입니다.";
+  if (!data) return "모델 목록을 불러오는 중…";
   if (data.status === "key_required") return "OpenAI API 키를 등록하면 모델을 고를 수 있습니다.";
   if (data.status === "denied") return "현재 OpenAI 키로 모델 목록에 접근할 수 없습니다.";
-  if (data.status !== "ok") return "OpenAI 모델 목록을 불러오지 못했습니다. 모델명을 직접 입력할 수 있습니다.";
+  if (data.status !== "ok") return "모델 목록을 불러오지 못했습니다. 모델명을 직접 입력하세요.";
   const options = kind === "embedding" ? data.embedding_options : data.options;
-  return options.length ? "" : "이 키로 조회된 모델이 없습니다. 모델명을 직접 입력할 수 있습니다.";
+  return options.length ? "" : "조회된 모델이 없습니다. 모델명을 직접 입력하세요.";
 }
 
 function renderModelCatalogNotes() {
@@ -334,7 +329,7 @@ async function runPlaygroundQuery(event) {
   let goldPages = null;
   if (el("pg-mode").value === "gold_context") {
     if (!state.goldPages.length) {
-      setStatus("pg-status", "'지정한 쪽으로 답변'을 쓰려면 답변에 쓸 쪽을 하나 이상 추가하세요.", "error");
+      setStatus("pg-status", "답변에 쓸 쪽을 추가하세요.", "error");
       el("pg-gold-page").focus();
       return;
     }
@@ -346,7 +341,7 @@ async function runPlaygroundQuery(event) {
   const topk = Number(el("pg-topk").value);
   const ctxTopk = Number(el("pg-ctx-topk").value);
   if (!Number.isInteger(topk) || topk < 1 || topk > 500 || !Number.isInteger(ctxTopk) || ctxTopk < 1 || ctxTopk > 50) {
-    setStatus("pg-status", "Top-K 는 1~500, 문맥 Top-K 는 1~50 사이 정수로 입력하세요.", "error");
+    setStatus("pg-status", "Top-K는 1~500, 문맥 Top-K는 1~50 사이 정수입니다.", "error");
     return;
   }
   const method = el("pg-method").value;
@@ -358,8 +353,7 @@ async function runPlaygroundQuery(event) {
 
   if (compactLayout.matches) el("pg-settings-panel").open = false;
   el("pg-submit").disabled = true;
-  setStatus("pg-status", "RAG 파이프라인을 실행하는 중입니다...", "loading");
-  // 오래 걸리는 질의: 경과 시간과 취소 버튼
+  setStatus("pg-status");
   const controller = new AbortController();
   state.queryAbort = controller;
   const started = Date.now();
@@ -380,10 +374,9 @@ async function runPlaygroundQuery(event) {
     const result = await apiRequest("/query", { method: "POST", body: payload, sendOpenAI: true, signal: controller.signal });
     state.lastQueryResult = result;
     renderPlaygroundResult(result);
-    const notes = result.config_notes?.length ? ` ${result.config_notes.join(" ")}` : "";
-    setStatus("pg-status", result.error ? `실행 오류: ${result.error}` : `실행이 완료되었습니다 (${fmtMs(Date.now() - started)}).${notes}`, result.error ? "error" : "");
+    setStatus("pg-status", result.error ? `실행 오류: ${result.error}` : (result.config_notes || []).join(" "), result.error ? "error" : "");
   } catch (err) {
-    if (err.name === "AbortError") setStatus("pg-status", "화면에서 실행을 취소했습니다. 서버는 끝까지 처리할 수 있으며, 끝나면 Trace에 남습니다.");
+    if (err.name === "AbortError") setStatus("pg-status", "취소했습니다. 서버에서 끝난 실행은 Trace에 남습니다.");
     else setStatus("pg-status", err.message, "error");
   } finally {
     clearInterval(timer);
@@ -414,9 +407,8 @@ function renderPlaygroundResult(res) {
 
   el("pg-answer").textContent = res.error
     ? `오류: ${res.error}`
-    : (res.final_answer || res.generation?.answer || "(답변 생성을 끈 실행입니다. 검색 결과만 있습니다.)");
+    : (res.final_answer || res.generation?.answer || "(답변 생성 안 함)");
 
-  // 인용 검증
   const valBox = el("pg-validation-box");
   const citeChips = el("pg-citations-list");
   valBox.replaceChildren();
@@ -432,20 +424,18 @@ function renderPlaygroundResult(res) {
         type: "button",
         class: `cite-chip ${c.exists_in_context ? "" : "invalid"}`,
         text: c.source_file ? `${c.source_file} p.${c.pdf_page ?? "?"}` : "출처 정보 없음",
-        "data-tip": c.exists_in_context ? "검색해 넣은 문맥 안에 있는 인용" : "문맥에 없는 인용 — 지어낸 출처일 수 있습니다",
+        "data-tip": c.exists_in_context ? "검색해 넣은 문맥 안에 있는 인용" : "문맥에 없는 인용",
       });
       btn.addEventListener("click", () => openPlaygroundCitation(c, ctxMap.get(c.chunk_id)));
       citeChips.append(btn);
     }
   }
 
-  // 검색 결과: 점수 막대
   const hits = res.retrieval || [];
   const maxScore = Math.max(0, ...hits.map((hh) => Number(hh.score) || 0));
   el("pg-ret-count").textContent = String(hits.length);
   el("pg-ret-list").replaceChildren(...hits.map((hh) => hitRow(hh, maxScore, mixedMethods(hits), res.index_version)));
 
-  // 단계별 시간: 워터폴
   renderWaterfall(el("pg-timings"), timingsToStages(res.stage_timings_ms, res.cache));
 
   el("pg-ctx-count").textContent = String((res.context || []).length);
@@ -470,7 +460,7 @@ async function openPlaygroundCitation(citation, ctxRecord) {
   setStatus("pg-cite-status");
 
   if (!citation.source_file || !citation.pdf_page) {
-    setStatus("pg-cite-status", "PDF 파일명 또는 페이지 정보가 없어 원본 페이지를 열 수 없습니다.", "error");
+    setStatus("pg-cite-status", "출처 쪽 정보가 없습니다.", "error");
     return;
   }
   await whileLoading(el("pg-citation-preview").querySelector(".modal-body"), async () => {
@@ -546,17 +536,15 @@ async function prepareBuildForm() {
 function updateBuildMatch(res) {
   if (!res) return;
   if (!res.ok) {
-    el("build-match").textContent = "설정을 고치면 같은 설정의 인덱스가 있는지 알려 드립니다.";
+    el("build-match").textContent = "";
     return;
   }
   const cache = state.buildForm?.get();
   const rebuild = res.index_status === "ready" && (cache?.enabled === false || ["write", "bypass"].includes(cache?.index));
   const label = res.index_version ? indexLabel(res.index_version) : "";
   el("build-match").textContent = res.index_status === "ready"
-    ? (rebuild ? `같은 설정의 인덱스(${label})가 있지만, 캐시 정책에 따라 다시 빌드합니다.`
-      : `같은 설정의 인덱스가 이미 있습니다 (${label}). 빌드하면 새로 만들지 않고 그대로 씁니다.`)
-    : res.index_status === "building" ? "같은 설정의 인덱스를 지금 빌드하는 중입니다."
-      : `이 설정의 인덱스는 아직 없습니다. 새로 빌드합니다${res.legacy ? "" : " (계층·인덱스 구성이 예전 형식과 달라 새 형식으로 저장)"}.`;
+    ? (rebuild ? `같은 설정의 인덱스(${label})를 다시 빌드합니다.` : `같은 설정의 인덱스(${label})를 그대로 씁니다.`)
+    : res.index_status === "building" ? "같은 설정의 인덱스를 빌드하는 중입니다." : "새 인덱스를 빌드합니다.";
 }
 
 async function submitIndexBuild(event) {
@@ -568,14 +556,14 @@ async function submitIndexBuild(event) {
   }
   const cfg = structuredClone(res.config);  // 검색 단계는 서버가 이 인덱스 구조에 맞춘 기본값 (빌드에는 쓰이지 않음)
   cfg.cache = { ...cfg.cache, ...state.buildForm.get() };
-  setStatus("pg-build-status", "인덱스 빌드 작업을 대기열에 등록하는 중입니다...", "loading");
+  setStatus("pg-build-status", "등록하는 중…", "loading");
   try {
     const res = await apiRequest("/indexes", {
       method: "POST",
       body: { config: cfg, user: el("pg-b-user").value.trim() || "web" },
     });
     closeModal("pg-build-panel");
-    setStatus("pg-status", "인덱스 빌드를 대기열에 추가했습니다. 끝나면 알림이 뜨고 인덱스 목록이 저절로 갱신됩니다.");
+    setStatus("pg-status", "인덱스 빌드를 대기열에 추가했습니다.");
     el("pg-status").setAttribute("data-tip", res.job_id || "");
     watchJob(res.job_id);
   } catch (err) {

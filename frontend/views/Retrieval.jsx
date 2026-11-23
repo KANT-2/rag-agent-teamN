@@ -13,7 +13,7 @@ export function Retrieval({ hidden }) {
         <form id="ret-form" onSubmit={handleRetFormSubmit} className="form-stack keep">
           <div className="query-bar">
             <label htmlFor="ret-question" className="sr-only">질문</label>
-            <input id="ret-question" type="text" placeholder="검색만 실행합니다 (답변 생성 없음)" required />
+            <input id="ret-question" type="text" placeholder="예: 토너 교체 방법" required />
             <button type="submit" className="btn btn-primary">검색</button>
           </div>
           <div className="inline-form">

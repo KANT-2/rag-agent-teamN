@@ -439,7 +439,7 @@ function WorkDetail({ workId, catalog, params }) {
         {work && <div className="work-question">
           <p id="work-document" className="small faint">
             <PdfLink file={work.source_file} page={1} text={work.source_file} />
-            {work.comparison && ` · A 기준: ${work.comparison.name} · 비교할 단계를 골라 설정을 바꾸고 실행하세요.`}
+            {work.comparison && ` · A 기준: ${work.comparison.name}`}
           </p>
           <p id="work-current-question">{work.question}</p>
         </div>}
