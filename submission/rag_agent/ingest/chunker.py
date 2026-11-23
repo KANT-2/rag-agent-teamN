@@ -115,6 +115,19 @@ def _paragraphs(rows: list[Row]) -> list[Para]:
             and 0 < r.y - prev.y_last <= 13.5
             and not _ITEM_START.match(r.text)
         )
+        # 모델 소제목이 두 줄로 넘어간 경우 (예: "DCP-T530DW/…/DCP-T735DW/" + "DCP-T830DW/DCP-T835DW")
+        # 한 줄로 합친다. 안 합치면 둘째 줄만 소제목이 되어 첫 줄 모델(대상 3종)이 빠진다. (11/23 원문 대조로 발견)
+        heading_wrap = (
+            prev is not None
+            and 12.2 <= r.size < 13.8
+            and 12.2 <= prev.size < 13.8
+            and prev.text.rstrip().endswith("/")
+            and 0 < r.y - prev.y_last <= 20
+        )
+        if heading_wrap:
+            prev.text = prev.text.rstrip() + r.text.strip()
+            prev.y_last = r.y
+            continue
         if continues:
             prev.text = _join(prev.text, r.text)
             prev.y_last = r.y
