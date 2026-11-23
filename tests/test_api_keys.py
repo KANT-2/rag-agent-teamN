@@ -104,6 +104,21 @@ def test_main_app_serves_api_key_routes(lab_env, set_env):
         assert client.get("/api/api-key", headers=bearer(key)).status_code == 403
 
 
+def test_key_cannot_issue_mcp_credentials(lab_env, set_env):
+    # API 키로 MCP 연결·승인 코드를 만들 수 없다 (키를 폐기해도 그 연결이 남는 것을 막는다).
+    from fastapi.testclient import TestClient
+
+    from app.api.main import create_app
+
+    set_env(GOOGLE_OAUTH_ENABLED=None)
+    with TestClient(create_app(serve_web=False)) as client:
+        key = client.post("/api/api-key").json()["key"]
+        assert client.post("/api/rag-work/mcp/connection", headers=bearer(key)).status_code == 403
+        assert client.post("/api/rag-work/w1/mcp-snapshots/s1/approval", headers=bearer(key)).status_code == 403
+        assert client.post("/api/rag-work/mcp/connection").status_code == 200  # 브라우저(키 없이)는 그대로 된다
+        assert client.get("/api/rag-work/mcp/snapshots", headers=bearer(key)).status_code == 200  # 읽기는 키로도 된다
+
+
 def test_key_stops_when_account_is_no_longer_allowed(lab):
     client, login = lab
     login()

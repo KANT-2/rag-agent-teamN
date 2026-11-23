@@ -17,10 +17,15 @@ function ApiKeySection({ open }) {
   const [issued, setIssued] = useState("");
   const [note, setNote] = useState("");
 
+  const [loadError, setLoadError] = useState(null);
+
   useEffect(() => {
     if (!open) { setIssued(""); setNote(""); return undefined; }
     const controller = new AbortController();
-    api("/api-key", { signal: controller.signal }).then(setInfo).catch(() => {});
+    setLoadError(null);
+    api("/api-key", { signal: controller.signal }).then(setInfo).catch((error) => {
+      if (!controller.signal.aborted) setLoadError(error);
+    });
     return () => controller.abort();
   }, [open]);
 
@@ -56,7 +61,11 @@ function ApiKeySection({ open }) {
         다른 사람이나 프로그램이 이 랩의 API 를 부를 때 쓰는 열쇠입니다 (OpenAI 키와 다릅니다).
         요청 머리말에 <code>Authorization: Bearer 키</code> 를 넣으면 내 계정으로 처리됩니다.
       </p>
-      <Status>{info?.exists ? `발급됨 · 구별 표시 ${info.fingerprint} · ${fmtTime(info.created_at)}` : "아직 발급하지 않았습니다."}</Status>
+      <Status error={loadError}>
+        {loadError ? "API 키 상태를 불러오지 못했습니다."
+          : info === null ? "불러오는 중…"
+          : info.exists ? `발급됨 · 구별 표시 ${info.fingerprint} · ${fmtTime(info.created_at)}` : "아직 발급하지 않았습니다."}
+      </Status>
       {issued && (
         <div className="field">
           <label htmlFor="issued-api-key">새 API 키 (이 창을 닫으면 다시 볼 수 없습니다)</label>
