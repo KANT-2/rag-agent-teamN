@@ -213,8 +213,8 @@ def search(snapshot_id: str, query: str) -> dict:
     return {"results": results}
 
 
-def fetch(snapshot_id: str, item: str) -> dict:
-    snapshot = lookup(snapshot_id)
+def fetch(snapshot_id: str, item: str, *, work_id: str | None = None, owner: str | None = None) -> dict:
+    snapshot = lookup(snapshot_id, work_id, owner)
     match = re.fullmatch(r"([a-z_]+):([0-9]{1,8})", item)
     if not match or match[1] not in EVIDENCE_STAGES:
         raise KeyError("근거를 찾을 수 없습니다.")

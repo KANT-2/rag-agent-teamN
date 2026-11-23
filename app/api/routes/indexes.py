@@ -7,14 +7,8 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 
 from app.api.deps import Owner, actor, http_errors
-from app.config import PipelineConfig
-from app.pipeline.index_store import (
-    index_is_visible,
-    list_indexes,
-    rows_for_chunks,
-    vector_provenance,
-)
-from app.workers.worker import enqueue
+from app.pipeline.index_store import list_indexes, visible_chunk_provenance, visible_vector_row
+from app.workers.worker import queue_index_build
 
 router = APIRouter()
 
@@ -33,34 +27,27 @@ class BuildRequest(BaseModel):
 @router.post("/indexes")
 def build(req: BuildRequest, request: Request) -> dict:
     with http_errors():
-        cfg = PipelineConfig.model_validate(req.config)
-    return {"job_id": enqueue("build_index", {"config_yaml": cfg.to_yaml()}, actor(request, req.user))}
-
-
-def _visible(index_version: str, owner: str) -> None:
-    if not index_is_visible(index_version, owner):
-        raise HTTPException(404, "인덱스를 찾을 수 없습니다.")
+        return {"job_id": queue_index_build(req.config, actor(request, req.user))}
 
 
 @router.get("/indexes/{index_version}/vectors/{row}")
 def index_vector(index_version: str, row: int, owner: Owner) -> dict:
     """벡터 한 행(0부터)의 출처: 청크, 문서·쪽·섹션·문자 위치, 적용 모델, 임베딩에 넣은 텍스트."""
-    _visible(index_version, owner)
-    try:
-        return vector_provenance(index_version, [row])[0]
-    except IndexError as exc:
-        raise HTTPException(416, str(exc)) from exc
-    except ValueError as exc:  # 준비되지 않은 인덱스
-        raise HTTPException(404, str(exc)) from exc
+    with http_errors():
+        try:
+            return visible_vector_row(index_version, owner, row)
+        except IndexError as exc:
+            raise HTTPException(416, str(exc)) from exc
+        except ValueError as exc:  # 준비되지 않은 인덱스
+            raise HTTPException(404, str(exc)) from exc
 
 
 @router.get("/indexes/{index_version}/provenance")
 def index_provenance(index_version: str, chunk_id: Annotated[list[str], Query(max_length=200)],
                      owner: Owner) -> list[dict]:
     """청크 ID 들 → 벡터 행과 출처 (Trace 결과 목록 등에서 한 번에 조회)."""
-    _visible(index_version, owner)
     with http_errors():
         try:
-            return vector_provenance(index_version, rows_for_chunks(index_version, chunk_id))
+            return visible_chunk_provenance(index_version, owner, chunk_id)
         except ValueError as exc:  # 준비되지 않은 인덱스
             raise KeyError(str(exc)) from exc

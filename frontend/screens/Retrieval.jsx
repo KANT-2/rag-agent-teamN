@@ -7,6 +7,7 @@ import { fmtMs } from "../lib/format.js";
 import { useAction } from "../lib/hooks.js";
 import { defaultConfig, indexes } from "../lib/resources.js";
 import { readStorage, writeStorage } from "../lib/store.js";
+import { BuildIndexDialog } from "./BuildIndexDialog.jsx";
 import { LabHeader, SaveSettingButton } from "./labs/LabControls.jsx";
 
 const PREF_KEY = "rag-lab-prefs";
@@ -23,6 +24,7 @@ export function Retrieval() {
   const { data: config, error: configError } = defaultConfig.use();
   const [preferred, select] = useState("");
   const [saved, setSaved] = useState(savedSearch);
+  const [building, setBuilding] = useState(false);
   const ready = all.filter((item) => item.status === "ready");
   const selected = ready.find((item) => item.index_version === preferred) || ready[0];
   const index = selected?.index_version || "";
@@ -56,16 +58,18 @@ export function Retrieval() {
         </div>
         <div className="inline-form">
           <label>인덱스 <IndexSelect id="ret-index" items={ready} value={index} onChange={select} required /></label>
+          <Button onClick={() => setBuilding(true)}>인덱스 빌드…</Button>
           <SearchFields prefix="ret" value={quick} onChange={update} dense={dense} />
           <SaveSettingButton stage="retrieval" config={quick} disabled={!quick.top_k}>검색 설정 저장</SaveSettingButton>
         </div>
       </form>
-      {!index && <p id="ret-index-empty" className="note">검색하려면 준비된 인덱스가 필요합니다. <a href="#playground">인덱스 빌드</a></p>}
+      {!index && <p id="ret-index-empty" className="note">검색하려면 준비된 인덱스가 필요합니다.</p>}
       <Status id="ret-status" error={error || indexError || configError} loading={busy}>{busy && "검색하는 중…"}</Status>
       {result && <section id="ret-result" className="block">
         <div className="block-head"><h2>검색 결과</h2><span className="mono small faint" data-tip={`Trace ${result.trace_id}`}>{hits.length}건 · {fmtMs(result.total_ms)}</span></div>
         {hits.length ? <HitList hits={hits} indexVersion={result.index_version} /> : <Empty>검색 결과가 없습니다.</Empty>}
       </section>}
     </section>
+    {building && <BuildIndexDialog onClose={() => setBuilding(false)} />}
   </section>;
 }

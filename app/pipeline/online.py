@@ -20,6 +20,7 @@ from app.core.validation.citations import answer_with_sources
 from app.observability.tracer import StageHandle, Tracer, new_id
 from app.operators.embed_ops import embed_key
 from app.pipeline.index_store import LoadedIndex, ensure_vector_index, load_index
+from app.pipeline.resolve import config_for_index
 from app.schemas.models import (
     Chunk,
     GenerationResult,
@@ -358,6 +359,21 @@ def retrieve(question: str, cfg: PipelineConfig, idx: LoadedIndex, tracer: Trace
     results, extra, last = run_retrieval(ctx)
     results, last = run_post(ctx, results, last)
     return results, extra, ctx, last
+
+
+def run_configured_query(
+    question: str, index_version: str, config: dict[str, Any], owner: str, *,
+    quick: dict[str, Any] | None = None, generate: bool = True,
+    gold_pages: list[tuple[str, int]] | None = None, openai_api_key: str | None = None,
+    include_context: bool = False,
+) -> dict[str, Any]:
+    """공유 인덱스에 맞춘 요청 설정으로 질의하고 설정 변경 안내를 더한다."""
+    cfg, notes = config_for_index(config, index_version, quick)
+    result = run_query(
+        question, cfg, index_version, owner, generate=generate, gold_pages=gold_pages,
+        openai_api_key=openai_api_key, include_context=include_context,
+    )
+    return {**result, "config_notes": notes}
 
 
 def run_query(question: str, cfg: PipelineConfig, index_version: str, created_by: str = "unknown",

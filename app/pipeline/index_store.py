@@ -196,6 +196,21 @@ def index_is_visible(index_version: str, owner: str) -> bool:
     ).fetchone() is not None
 
 
+def _require_visible_index(index_version: str, owner: str) -> None:
+    if not index_is_visible(index_version, owner):
+        raise KeyError("인덱스를 찾을 수 없습니다.")
+
+
+def visible_vector_row(index_version: str, owner: str, row: int) -> dict:
+    _require_visible_index(index_version, owner)
+    return vector_provenance(index_version, [row])[0]
+
+
+def visible_chunk_provenance(index_version: str, owner: str, chunk_ids: list[str]) -> list[dict]:
+    _require_visible_index(index_version, owner)
+    return vector_provenance(index_version, rows_for_chunks(index_version, chunk_ids))
+
+
 @lru_cache(maxsize=8)
 def load_index(index_version: str) -> LoadedIndex:
     rows = db.query("SELECT * FROM index_versions WHERE index_version=?", (index_version,), json_cols=JSON_COLS)

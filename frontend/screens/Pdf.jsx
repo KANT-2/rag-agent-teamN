@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ParamForm } from "../components/pipeline/ParamForm.jsx";
 import { FigureThumbnails } from "../components/previews.jsx";
 import { Button, Empty, Status } from "../components/ui.jsx";
-import { api } from "../lib/api.js";
+import { api, documentPagePath } from "../lib/api.js";
 import { useAction, useAsync, useCompactLayout, useMediaQuery } from "../lib/hooks.js";
 import { newStep, operatorIndex } from "../lib/pipeline.js";
 import { documents, operators } from "../lib/resources.js";
@@ -10,27 +10,56 @@ import { parseHash, setRouteParams, useRoute } from "../lib/router.js";
 import { DocumentSelect, LabHeader, SaveSettingButton } from "./labs/LabControls.jsx";
 import { openLabHistory } from "./labs/LabHistory.jsx";
 
-const VIEWPORT_MARGIN = 1200;
+const VIEWPORT_MARGIN = 160;
+const MAX_PREVIEWS_IN_FLIGHT = 3;
 
-function preview(filename, page, parse, signal, save = false) {
-  return api("/labs/pdf", { method: "POST", signal, body: { filename, page, parse, save } });
+function createPreviewQueue() {
+  const waiting = [];
+  let running = 0;
+  function advance() {
+    while (running < MAX_PREVIEWS_IN_FLIGHT && waiting.length) waiting.shift()();
+  }
+  return (load, signal) => new Promise((resolve, reject) => {
+    waiting.push(() => {
+      if (signal.aborted) {
+        reject(signal.reason);
+        return;
+      }
+      running += 1;
+      Promise.resolve().then(load).then(resolve, reject).finally(() => {
+        running -= 1;
+        advance();
+      });
+    });
+    advance();
+  });
 }
 
-function PdfPage({ page, data: seed, filename, parse, visible, showText }) {
-  const load = useAsync((signal) => preview(filename, page, parse, signal), [filename, page, parse],
-    { enabled: visible && !seed, keep: false });
-  const data = visible ? seed || load.data : null;
-  const info = data?.page;
-  const images = data?.images || [];
-  return <section className="pdf-page" data-page={page} aria-label={`${page}쪽`}>
+function PageImage({ filename, page }) {
+  const [status, setStatus] = useState("loading");
+  return <div className={`pdf-img-wrap ${status}`}>
+    {status === "error" ? <p className="note">PDF 원본을 불러오지 못했습니다.</p> : (
+      <img alt={`PDF ${page}쪽`} src={`/api${documentPagePath(filename, page)}/image`} decoding="async"
+        onLoad={() => setStatus("")} onError={() => setStatus("error")} />
+    )}
+  </div>;
+}
+
+function PdfPageContent({ filename, page, parse, showText, visible, enqueuePreview }) {
+  const [requestedParse, setRequestedParse] = useState(null);
+  if (visible && showText && parse && requestedParse !== parse) setRequestedParse(parse);
+  const load = useAsync((signal) => enqueuePreview(() => api("/labs/pdf", { method: "POST", signal,
+    body: { filename, page, parse: requestedParse, save: false, include_image: false, include_metadata: false, include_links: false },
+  }), signal), [filename, page, requestedParse], { enabled: Boolean(requestedParse && requestedParse === parse), keep: false });
+  const info = load.data?.page;
+  const images = load.data?.images || [];
+  return <>
     <div className="pdf-page-head"><span className="pdf-page-no">p.{page}</span>
       <span className="pdf-page-info">{[info?.printed_page && `인쇄 ${info.printed_page}쪽`, info?.section_title].filter(Boolean).join(" · ")}</span></div>
     <div className="pdf-page-body">
-      <div className={`pdf-img-wrap${data ? "" : " loading"}`}>
-        {data && <img alt={`PDF ${page}쪽`} src={data.image} decoding="async" />}
-        {load.error && <Status error={load.error} />}
-      </div>
+      <PageImage filename={filename} page={page} />
       {showText && <div className="pdf-text"><div className="pdf-text-inner">
+        {(load.loading || load.error) && <Status error={load.error} loading={load.loading}>{load.loading && "본문을 불러오는 중"}</Status>}
         {images.length > 0 && <details className="pdf-extracted-images details-block" open>
           <summary>추출된 그림 ({images.length})</summary>
           <div className="pdf-extracted-gallery"><FigureThumbnails images={images} file={filename} page={page} /></div>
@@ -41,8 +70,19 @@ function PdfPage({ page, data: seed, filename, parse, visible, showText }) {
         </details>}
       </div></div>}
     </div>
-  </section>;
+  </>;
 }
+
+const PdfPage = memo(function PdfPage({ page, visible, filename, parse, showText, enqueuePreview }) {
+  const [visited, setVisited] = useState(visible);
+  if (visible && !visited) setVisited(true);
+  return <section className="pdf-page" data-page={page} aria-label={`${page}쪽`}>
+    {visited ? <PdfPageContent {...{ filename, page, parse, showText, visible, enqueuePreview }} /> : <>
+      <div className="pdf-page-head" />
+      <div className="pdf-page-body"><div className="pdf-img-wrap" />{showText && <div className="pdf-text" />}</div>
+    </>}
+  </section>;
+});
 
 function PdfToc({ raw, title, page, open, setOpen, move }) {
   const list = useRef(null);
@@ -89,13 +129,14 @@ function PdfToc({ raw, title, page, open, setOpen, move }) {
   </details>;
 }
 
-function PdfViewer({ filename, parse, seed, targetPage, showText, active, onPage, tocOpen, setTocOpen, controller }) {
+function PdfViewer({ filename, parse, document, targetPage, showText, active, onPage, tocOpen, setTocOpen, controller }) {
   const scroller = useRef(null);
-  const [visible, setVisible] = useState(() => new Set([seed.page.pdf_page]));
-  const [ratio, setRatio] = useState(0.707);
+  const [visible, setVisible] = useState(() => new Set([targetPage]));
+  const [enqueuePreview] = useState(createPreviewQueue);
   const frame = useRef(0);
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
-  const total = seed.document?.page_count || 1;
+  const total = document.page_count;
+  const ratio = document.page_ratio;
   const pages = useMemo(() => Array.from({ length: total }, (_, index) => index + 1), [total]);
   const current = Math.max(1, Math.min(total, targetPage));
   const getPage = (page) => scroller.current?.children[page - 1];
@@ -112,13 +153,14 @@ function PdfViewer({ filename, parse, seed, targetPage, showText, active, onPage
     controller.current = move;
     move(current);
     return () => { controller.current = null; };
-  }, [active, total, ratio, reduceMotion]);
+  }, [active, total, ratio, reduceMotion, showText]);
 
   useEffect(() => {
     if (!active) return;
     const root = scroller.current;
     const observer = new IntersectionObserver((entries) => {
       setVisible((prior) => {
+        if (entries.every(({ target, isIntersecting }) => prior.has(Number(target.dataset.page)) === isIntersecting)) return prior;
         const next = new Set(prior);
         for (const item of entries) {
           const page = Number(item.target.dataset.page);
@@ -131,17 +173,6 @@ function PdfViewer({ filename, parse, seed, targetPage, showText, active, onPage
     for (const child of root.children) observer.observe(child);
     return () => { observer.disconnect(); cancelAnimationFrame(frame.current); };
   }, [total, active]);
-
-  useEffect(() => {
-    if (!seed.image) return;
-    let cancelled = false;
-    const image = new Image();
-    image.src = seed.image;
-    image.decode().then(() => {
-      if (!cancelled && image.naturalHeight) setRatio(image.naturalWidth / image.naturalHeight);
-    }).catch(() => {});
-    return () => { cancelled = true; };
-  }, [seed.image]);
 
   const updatePage = () => {
     cancelAnimationFrame(frame.current);
@@ -156,23 +187,26 @@ function PdfViewer({ filename, parse, seed, targetPage, showText, active, onPage
         if (getPage(middle).offsetTop <= marker) lo = middle;
         else hi = middle - 1;
       }
-      onPage(lo);
+      onPage(lo, false);
     });
   };
+  const rows = useMemo(() => pages.map((page) => <PdfPage key={page} page={page}
+    filename={filename} parse={parse} visible={active && visible.has(page)} showText={showText}
+    enqueuePreview={enqueuePreview} />), [pages, filename, parse, active, visible, showText, enqueuePreview]);
   return <div id="pdf-result" className={showText ? "pdf-viewer" : "pdf-viewer no-text"}>
-    <PdfToc raw={seed.toc || []} title={seed.document?.title || filename} open={tocOpen} setOpen={setTocOpen}
+    <PdfToc raw={document.toc || []} title={document.title || filename} open={tocOpen} setOpen={setTocOpen}
       page={current} move={(page, smooth) => { onPage(page); move(page, smooth); }} />
     <div ref={scroller} id="pdf-scroll" className="pdf-scroll" tabIndex={0}
       style={{ "--ratio": ratio }} aria-label="PDF 페이지 (스크롤)" onScroll={updatePage}>
-      {pages.map((page) => <PdfPage key={page} page={page} data={page === seed.page.pdf_page ? seed : null}
-        filename={filename} parse={parse} visible={active && visible.has(page)} showText={showText} />)}
+      {rows}
     </div>
   </div>;
 }
 
 export function Pdf({ active }) {
   const { params } = useRoute();
-  const { data: files = [], error: documentError } = documents.use();
+  const { data: documentList, error: documentError } = documents.use();
+  const files = documentList || [];
   const { data: catalog, error: catalogError } = operators.use();
   const ops = operatorIndex(catalog);
   const compact = useCompactLayout();
@@ -196,37 +230,33 @@ export function Pdf({ active }) {
   const parse = draft || initialParse;
   const targetFile = params.get("doc");
   const targetPage = params.get("page");
-  const filename = active && files.includes(targetFile) ? targetFile : files.includes(selection) ? selection : files[0] || "";
+  const linked = active && targetFile && (!documentList || files.includes(targetFile));
+  const filename = linked ? targetFile : files.includes(selection) ? selection : files[0] || "";
   const requested = useRef(1);
-  const nextPage = targetPage ? Number(targetPage) || 1 : page;
+  const routePage = Number(targetPage);
+  const nextPage = targetPage ? (Number.isSafeInteger(routePage) && routePage > 0 ? routePage : 1) : page;
   if (active && location.hash !== ownRoute.current) {
     ownRoute.current = location.hash;
     requested.current = nextPage;
   }
-  const first = useAsync(async (signal) => {
-    const from = requested.current;
-    try {
-      return await preview(filename, from, parse, signal);
-    } catch (error) {
-      if (error.status !== 404 || from === 1) throw error;
-      return preview(filename, 1, parse, signal);
-    }
-  }, [filename, parse], { enabled: Boolean(active && filename && parse), keep: false });
-  const total = first.data?.document?.page_count;
+  const first = useAsync((signal) => api(`/documents/${encodeURIComponent(filename)}`, { signal }),
+    [filename], { enabled: Boolean(filename), keep: false });
+  const total = first.data?.page_count;
   if (first.data && seed !== first.data) {
+    const currentPage = Math.min(Math.max(1, requested.current), total || 1);
     setSeed(first.data);
-    setPage(first.data.page.pdf_page);
-    setInputPage(String(first.data.page.pdf_page));
+    setPage(currentPage);
+    setInputPage(String(currentPage));
   }
   const [savePage, saved] = useAction(async () => {
-    const result = await preview(filename, Number(inputPage), parse, undefined, true);
+    const result = await api("/labs/pdf", { method: "POST", body: { filename, page: Number(inputPage), parse, save: true } });
     if (parseHash().view === "pdf") openLabHistory("pdf", result.history_id);
   });
-  const update = (value) => {
+  const update = (value, notify = true) => {
     setPage(value);
     setInputPage(String(value));
     if (parseHash().view !== "pdf") return;
-    setRouteParams({ doc: filename, page: value });
+    setRouteParams({ doc: filename, page: value }, { notify });
     ownRoute.current = location.hash;
     requested.current = value;
   };
@@ -234,8 +264,8 @@ export function Pdf({ active }) {
   useEffect(() => {
     if (!active || !first.data) return;
     setSelection(filename);
-    update(first.data.page.pdf_page);
-  }, [active, first.data]);
+    update(page);
+  }, [first.data]);
   useEffect(() => {
     if (!active || !total || !targetPage || nextPage === page) return;
     const valid = Math.max(1, Math.min(total, nextPage));
@@ -284,8 +314,8 @@ export function Pdf({ active }) {
       <Status id="pdf-status" error={inputError || saved.error || first.error || documentError || catalogError} loading={first.loading}>
         {first.loading ? "문서를 여는 중" : !filename && "등록된 PDF가 없습니다."}
       </Status>
-      {first.data && <PdfViewer key={filename} seed={first.data} filename={filename} parse={parse} targetPage={page} active={active}
-        showText={showText} tocOpen={tocOpen} setTocOpen={setTocOpen} onPage={(value) => { if (value !== page) update(value); }} controller={scroll} />}
+      {total > 0 && <PdfViewer key={filename} document={first.data} filename={filename} parse={parse} targetPage={page} active={active}
+        showText={showText} tocOpen={tocOpen} setTocOpen={setTocOpen} onPage={(value, notify) => { if (value !== page) update(value, notify); }} controller={scroll} />}
     </section>
   </section>;
 }

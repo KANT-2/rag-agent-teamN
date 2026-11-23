@@ -19,6 +19,21 @@ export function Loading({ busy, as: Tag = "div", className = "", children, ...pr
   );
 }
 
+export function LoadState({ loading, error, retry, children }) {
+  if (loading) return (
+    <div className="actions small faint" role="status">
+      <span className="job-spinner" aria-hidden="true" />{children}
+    </div>
+  );
+  if (!error) return null;
+  return (
+    <div className="actions">
+      <Status error={error} />
+      <Button className="btn btn-quiet btn-sm" onClick={retry}>다시 시도</Button>
+    </div>
+  );
+}
+
 export function Tag({ className = "", children, ...props }) {
   return <span className={`tag ${className}`.trim()} {...props}>{children}</span>;
 }

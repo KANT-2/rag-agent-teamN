@@ -15,7 +15,7 @@ export function ComparisonDialog({ close, created }) {
   const settings = useAsync((signal) => api("/stage-settings", { signal }), []);
   const [values, setValues] = useState({});
   const stages = Object.entries(STAGE_SETTING_LABELS).filter(([stage]) =>
-    stage in STAGE_SETTING_ROUTES || settings.data?.settings.some((item) => item.stage === stage));
+    stage === "answer" || stage in STAGE_SETTING_ROUTES || settings.data?.settings.some((item) => item.stage === stage));
   const [submit, state] = useAction(async (fields) => {
     const questions = fields.get("questions").split("\n").map((line) => line.trim()).filter(Boolean);
     if (!questions.length) throw new Error("비교할 질문을 입력하세요.");

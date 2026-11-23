@@ -13,16 +13,43 @@ from __future__ import annotations
 import time
 from typing import Any, Callable
 
+from pydantic import BaseModel
+
 from app.config import PipelineConfig, git_commit_sha, stable_hash
 from app.evaluation import metrics
 from app.evaluation.dataset import load_dataset
 from app.observability.tracer import new_id
-from app.pipeline.offline import BuildContext, build_index
+from app.pipeline.offline import BuildContext, build_index, list_pdfs
 from app.pipeline.online import run_query
+from app.pipeline.presets import apply_quick
 from app.schemas.models import EvaluationCase, utcnow
 from app.storage import db
 from app.storage.artifacts import write_json
-from app.workers.worker import enqueue
+from app.workers.worker import enqueue, list_jobs
+
+
+class ExperimentRequest(BaseModel):
+    name: str
+    owner: str
+    dataset: str
+    config: dict[str, Any] = {}
+    quick: dict[str, Any] | None = None
+    purpose: str = ""
+    hypothesis: str = ""
+    parent_experiment_id: str | None = None
+    repeats: int = 1
+    generate: bool = True
+    enqueue: bool = True
+
+
+def overview() -> dict[str, Any]:
+    conn = db.get_conn()
+    counts = conn.execute(
+        "SELECT (SELECT COUNT(*) FROM index_versions WHERE work_id IS NULL) AS indexes, "
+        "(SELECT COUNT(*) FROM experiments) AS experiments, (SELECT COUNT(*) FROM runs) AS runs"
+    ).fetchone()
+    job_counts = {row["status"]: row["n"] for row in conn.execute("SELECT status, COUNT(*) AS n FROM jobs GROUP BY status")}
+    return {**dict(counts), "documents": len(list_pdfs()), "jobs": list_jobs(10), "job_counts": job_counts}
 
 
 def _is_steps(v: Any) -> bool:
@@ -105,6 +132,19 @@ def queue_experiment(exp_id: str, owner: str) -> str:
     return job_id
 
 
+def create_from_request(req: ExperimentRequest, owner: str) -> dict:
+    cfg = PipelineConfig.model_validate(req.config)
+    if req.quick:
+        cfg = apply_quick(cfg, **req.quick)
+    try:
+        exp_id = create_experiment(req.name, owner, cfg, req.dataset, req.purpose, req.hypothesis,
+                                   req.parent_experiment_id, req.repeats, req.generate)
+    except (KeyError, FileNotFoundError) as exc:
+        raise KeyError("평가 데이터셋 또는 기준 실험을 찾을 수 없습니다.") from exc
+    job_id = queue_experiment(exp_id, owner) if req.enqueue else None
+    return {"experiment_id": exp_id, "job_id": job_id}
+
+
 def get_experiment(exp_id: str) -> dict[str, Any]:
     rows = db.query("SELECT * FROM experiments WHERE experiment_id=?", (exp_id,),
                     json_cols=("changed_fields", "summary", "notes"))
@@ -113,8 +153,13 @@ def get_experiment(exp_id: str) -> dict[str, Any]:
     return rows[0]
 
 
-def list_experiments() -> list[dict[str, Any]]:
-    return db.query("SELECT * FROM experiments ORDER BY created_at DESC", json_cols=("changed_fields", "summary", "notes"))
+def list_experiments(*, compact: bool = False) -> list[dict[str, Any]]:
+    rows = db.query("SELECT * FROM experiments ORDER BY created_at DESC",
+                    json_cols=("changed_fields", "summary", "notes"))
+    if compact:
+        for row in rows:
+            row.pop("config_yaml", None)
+    return rows
 
 
 def _set_status(exp_id: str, status: str, *, only_if: str | None = None, **cols: Any) -> None:

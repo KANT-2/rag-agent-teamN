@@ -6,6 +6,7 @@ import { navigate, parseHash, setRouteParams, useRoute } from "../../lib/router.
 import { STAGE_SETTING_LABELS, stageSettingSummary } from "../../lib/stage-settings.js";
 import { useConfirm } from "../../components/feedback.jsx";
 import { SettingPicker, useSaveStageSetting } from "../../components/StageSettings.jsx";
+import { LoadState } from "../../components/ui.jsx";
 import { McpConnections } from "./McpConnections.jsx";
 import { StageEditor } from "./StageEditor.jsx";
 import { PdfLink, WorkResultPanel, WORK_EVIDENCE_STAGES } from "./WorkResults.jsx";
@@ -27,7 +28,8 @@ function Spinner({ id, children }) {
 }
 
 function useWorkList() {
-  const [state, setState] = useState({ data: [], error: "" });
+  const [state, setState] = useState({ data: null, error: null, loading: true });
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     let timer;
@@ -35,20 +37,24 @@ function useWorkList() {
       try {
         const data = await api("/rag-work", { signal: controller.signal });
         if (controller.signal.aborted) return;
-        setState({ data, error: "" });
+        setState({ data, error: null, loading: false });
         if (data.some(({ job }) => workJobActive(job))) timer = setTimeout(load, POLL_INTERVAL);
       } catch (error) {
-        if (!controller.signal.aborted) setState((old) => ({ ...old, error: error.message }));
+        if (!controller.signal.aborted) setState((old) => ({ ...old, error, loading: false }));
       }
     }
     load();
     return () => { controller.abort(); clearTimeout(timer); };
-  }, []);
-  return state;
+  }, [attempt]);
+  function retry() {
+    setState((old) => ({ ...old, error: null, loading: true }));
+    setAttempt((n) => n + 1);
+  }
+  return { ...state, retry };
 }
 
 function WorkList({ catalog }) {
-  const { data, error } = useWorkList();
+  const { data, error, loading, retry } = useWorkList();
   const [busy, setBusy] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const documents = catalog?.documents || [];
@@ -71,7 +77,7 @@ function WorkList({ catalog }) {
   return (
     <>
       <header className="page-head"><h1 id="work-title" tabIndex={-1}>단계별 RAG 작업</h1></header>
-      <Status id="work-status" error={submitError || error} />
+      <Status id="work-status" error={submitError} />
       <div id="work-start" className="two-col">
         <section className="block">
           <h2>새 작업</h2>
@@ -92,10 +98,13 @@ function WorkList({ catalog }) {
             </div>
           </form>
         </section>
-        <section className="block">
+        <section className="block" aria-label="내 작업">
           <h2>내 작업</h2>
+          <LoadState loading={loading && !data?.length} error={error} retry={retry}>
+            작업을 불러오는 중입니다.
+          </LoadState>
           <ul id="work-list" className="rows">
-            {data.map((work) => (
+            {data?.map((work) => (
               <li key={work.work_id}>
                 <a href={workHref(work.work_id)} className="work-list-link">
                   <strong>{work.name}</strong>
@@ -106,7 +115,7 @@ function WorkList({ catalog }) {
                 </a>
               </li>
             ))}
-            {!data.length && <li className="faint">아직 시작한 작업이 없습니다.</li>}
+            {data?.length === 0 && !loading && !error && <li className="faint">아직 시작한 작업이 없습니다.</li>}
           </ul>
         </section>
       </div>
@@ -510,6 +519,7 @@ export function Workbench({ active }) {
   const { params } = useRoute();
   const [catalog, setCatalog] = useState(null);
   const [error, setError] = useState("");
+  const [catalogAttempt, setCatalogAttempt] = useState(0);
   const workId = params.get("work");
   useEffect(() => {
     if (!active || catalog) return;
@@ -518,13 +528,22 @@ export function Workbench({ active }) {
       if (!controller.signal.aborted) setError(failure.message);
     });
     return () => controller.abort();
-  }, [catalog, active]);
+  }, [catalog, active, catalogAttempt]);
+
+  function retryCatalog() {
+    setError("");
+    setCatalogAttempt((n) => n + 1);
+  }
 
   return (
     <section id="view-rag-work" className="view-section">
-      {active && (error ? <Status id="work-status" error={error} /> : workId
-        ? <WorkDetail key={workId} workId={workId} catalog={catalog} params={params} />
-        : <WorkList catalog={catalog} />)}
+      {active && <>
+        <LoadState loading={catalogAttempt > 0 && !catalog && !error} error={error} retry={retryCatalog}>
+          작업 설정을 불러오는 중입니다.
+        </LoadState>
+        {workId ? <WorkDetail key={workId} workId={workId} catalog={catalog} params={params} />
+          : <WorkList catalog={catalog} />}
+      </>}
     </section>
   );
 }
