@@ -1,7 +1,7 @@
 import { useState } from "react";
 
-import { Button, Status } from "../components/ui.jsx";
-import { api, setOpenAIKey, setPersonalOpenAIConfigured, useOpenAIKey, useSession } from "../lib/api.js";
+import { Button, ScreenTitle, Status } from "../components/ui.jsx";
+import { api, apiUrl, setOpenAIKey, setPersonalOpenAIConfigured, useOpenAIKey, useSession } from "../lib/api.js";
 import { useAction } from "../lib/hooks.js";
 import { catalogFreshness, loadModels, useModels } from "../lib/models.js";
 import { savedTheme, setTheme } from "../lib/theme.js";
@@ -48,14 +48,14 @@ export function Settings({ active, authError }) {
 
   return (
     <section id="view-settings" className="view-section">
-      <header className="page-head"><h1 tabIndex={-1}>설정</h1></header>
+      <header className="page-head"><ScreenTitle>설정</ScreenTitle></header>
       {sess.google_enabled && (
         <section className="block" aria-labelledby="settings-google">
           <h2 id="settings-google">Google 로그인</h2>
           <div className="actions">
             {sess.google_user
               ? <Button id="google-logout" className="btn btn-quiet" busy={logoutState.busy} onClick={logout}>로그아웃</Button>
-              : <a id="google-login" className="btn btn-primary" href="/api/auth/google/login">Google로 로그인</a>}
+              : <a id="google-login" className="btn btn-primary" href={apiUrl("/auth/google/login")}>Google로 로그인</a>}
           </div>
           <Status error={logoutState.error || (authError ? new Error(authError) : null)}>{sess.google_user}</Status>
         </section>

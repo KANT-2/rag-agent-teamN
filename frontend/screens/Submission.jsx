@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { useConfirm, useToast } from "../components/feedback.jsx";
 import { RawData } from "../components/previews.jsx";
-import { Button, Empty, KvList, LoadState, Status, StatusTag, Tag } from "../components/ui.jsx";
+import { Button, Empty, KvList, LoadState, ScreenTitle, Status, StatusTag, Tag } from "../components/ui.jsx";
 import { api, useWorkingOpenAIKey, useSession } from "../lib/api.js";
 import { fmtTime } from "../lib/format.js";
-import { useAction, useAsync } from "../lib/hooks.js";
+import { jobProgress } from "../lib/jobs.js";
+import { PART_LABELS } from "../lib/labels.js";
+import { useAction, useAsync, usePoll } from "../lib/hooks.js";
 import { operatorIndex, partSummary } from "../lib/pipeline.js";
 import { operators } from "../lib/resources.js";
 
@@ -22,8 +24,8 @@ function OfficialRules({ rules }) {
       ["임베딩 차원", rules.embedding_dimensions?.toLocaleString("ko")],
     ]} />
     {rules.documents?.length > 0 && <ul className="rows submission-official-docs" aria-label="공식 PDF">
-      {rules.documents.map((document) => <li key={document.document_id}>
-        <span>{document.file_name}</span><span className="small faint">{document.pages}쪽</span>
+      {rules.documents.map((doc) => <li key={doc.document_id}>
+        <span>{doc.file_name}</span><span className="small faint">{doc.pages}쪽</span>
       </li>)}
     </ul>}
   </section>;
@@ -64,11 +66,11 @@ function GradingKey({ state, onSaved }) {
 function CandidateSettings({ candidate }) {
   const { data: catalog } = operators.use();
   const ops = operatorIndex(catalog);
-  const { config, source_file: filename, source_files: filenames, revision } = candidate;
+  const { config, source_files: filenames, revision } = candidate;
   return <section className="block" aria-label="작업 설정">
     <div className="block-head"><h2>작업 설정</h2><span className="small faint">버전 {revision}</span></div>
-    <KvList rows={[["원본 문서", filenames?.join(", ") || filename], ...["parse", "chunking", "retrieval"].map((key, index) =>
-      [["파싱", "청킹", "검색"][index], config && partSummary(ops, key, config)])]} />
+    <KvList rows={[["원본 문서", filenames.join(", ")], ...["parse", "chunking", "retrieval"].map((key) =>
+      [PART_LABELS[key], config && partSummary(ops, key, config)])]} />
     {config && <RawData summary="전체 작업 설정" data={config} />}
   </section>;
 }
@@ -89,19 +91,17 @@ function IndexOptions({ indexes, selected, onSelect, disabled }) {
 }
 
 function BuildStatus({ job }) {
-  const progress = job.progress;
-  const text = typeof progress === "string" ? progress : progress?.message;
-  const measured = progress?.total > 0 && progress.completed != null;
+  const text = job.progress?.message;
+  const progress = jobProgress(job.progress);
   return <div className="form-stack submission-build-status" role="status">
     <div className="actions"><StatusTag status={job.status} label={JOB_LABELS[job.status]} />
       {pending(job) && text && <span className="small faint">{text}</span>}</div>
-    {pending(job) && <progress aria-label="공유 인덱스 빌드 진행" max={progress?.total || 1}
-      value={measured ? progress.completed : undefined} />}
+    {pending(job) && <progress aria-label="공유 인덱스 빌드 진행" max={progress?.total || 1} value={progress?.done} />}
     {job.error && <Status error={job.error} />}
   </div>;
 }
 
-function Candidate({ workId, keyConfigured, keyRevision, onChanged }) {
+function Candidate({ workId, revision, keyConfigured, keyRevision, onChanged }) {
   const confirm = useConfirm();
   const toast = useToast();
   const labKey = useWorkingOpenAIKey();
@@ -110,7 +110,7 @@ function Candidate({ workId, keyConfigured, keyRevision, onChanged }) {
   const [index, selectIndex] = useState("");
   const [queuedId, setQueuedId] = useState(null);
   const [finishedJob, setFinishedJob] = useState(null);
-  const details = useAsync((signal) => api(`${PATH}/candidates/${encodeURIComponent(workId)}`, { signal }), [workId, keyRevision]);
+  const details = useAsync((signal) => api(`${PATH}/candidates/${encodeURIComponent(workId)}`, { signal }), [workId, revision, keyRevision]);
   const candidate = details.data;
   const reported = candidate?.index_job;
   const trackedId = queuedId || (pending(reported) && reported.job_id !== finishedJob?.job_id ? reported.job_id : null);
@@ -118,11 +118,7 @@ function Candidate({ workId, keyConfigured, keyRevision, onChanged }) {
   const tracked = trackedId && job.data?.job_id === trackedId ? job.data : null;
   const currentJob = tracked || (trackedId && { job_id: trackedId, status: "queued" }) || finishedJob || reported;
 
-  useEffect(() => {
-    if (!trackedId || job.loading || job.error || (tracked && !pending(tracked))) return undefined;
-    const timer = setTimeout(job.reload, 3000);
-    return () => clearTimeout(timer);
-  }, [trackedId, tracked, job.loading, job.error, job.reload]);
+  usePoll(job, trackedId && !(tracked && !pending(tracked)), 3000);
 
   useEffect(() => {
     if (!tracked || pending(tracked)) return;
@@ -301,7 +297,7 @@ export function Submission({ active }) {
 
   return <section id="view-submission" className="view-section">
     <header className="page-head">
-      <h1 tabIndex={-1}>제출</h1>
+      <ScreenTitle>제출</ScreenTitle>
       <Button className="btn btn-quiet" busy={catalog.loading} onClick={catalog.reload}>상태 새로고침</Button>
     </header>
     <LoadState loading={catalog.loading} error={catalog.error} retry={catalog.reload}>제출 상태를 불러오는 중입니다.</LoadState>
@@ -320,7 +316,7 @@ export function Submission({ active }) {
         <OfficialRules rules={catalog.data.rules} />
       </div>
       <GradingKey state={key} onSaved={() => setKeyRevision((value) => value + 1)} />
-      {current && <Candidate key={current.work_id} workId={current.work_id} keyConfigured={key.data?.configured}
+      {current && <Candidate key={current.work_id} workId={current.work_id} revision={current.revision} keyConfigured={key.data?.configured}
         keyRevision={keyRevision} onChanged={catalog.reload} />}
     </>)}
   </section>;

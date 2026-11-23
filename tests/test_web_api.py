@@ -1,3 +1,6 @@
+
+from sqlalchemy import select
+from app.storage.models import Base
 import base64
 
 import pytest
@@ -59,21 +62,11 @@ def test_pdf_preview_can_load_text_and_image_independently(lab_env):
     assert document.json()["page_count"] == 5 and document.json()["toc"]
     assert document.json()["page_ratio"] > 0
 
-    options = {
-        "filename": "sample_manual.pdf", "page": 2, "save": False,
-        "parse": {"op": "pymupdf", "params": {"extract_images": False}},
-        "include_image": False, "include_metadata": False, "include_links": False,
-    }
-    preview = client.post("/api/labs/pdf", json=options)
-    assert preview.status_code == 200
-    assert preview.json()["page"]["pdf_page"] == 2
-    assert set(preview.json()) == {"page"}
-    citation = client.get(f"{doc_path}/pages/2", params={"include_image": False, "include_metadata": False})
-    assert citation.status_code == 200 and set(citation.json()) == {"page"}
-    saved = client.post("/api/labs/pdf", json={**options, "save": True})
-    assert saved.status_code == 200 and saved.json()["image"].startswith("data:image/png;base64,")
-    assert "links" in saved.json()
-    assert saved.json()["history_id"]
+    text_only = client.get(f"{doc_path}/pages/2", params={"include_image": False, "include_metadata": False})
+    assert text_only.status_code == 200 and set(text_only.json()) == {"page"}
+    assert text_only.json()["page"]["pdf_page"] == 2
+    with_image = client.get(f"{doc_path}/pages/2", params={"include_metadata": False})
+    assert with_image.status_code == 200 and with_image.json()["image"].startswith("data:image/png;base64,")
 
     image_path = f"{doc_path}/pages/2/image"
     image = client.get(image_path)
@@ -84,7 +77,7 @@ def test_pdf_preview_can_load_text_and_image_independently(lab_env):
 
 def test_build_job_status_then_query_with_context_without_generation(lab_env, test_cfg):
     from app.api.main import app
-    from app.pipeline.online import run_configured_query
+    from app.pipeline.online import run_query
     from app.workers.worker import main as work
 
     client = TestClient(app)
@@ -99,10 +92,9 @@ def test_build_job_status_then_query_with_context_without_generation(lab_env, te
     assert finished["status"] == "done"
     index = finished["result"]["index_version"]
 
-    query = {"question": "무선 LAN 설정", "index_version": index, "config": config, "generate": False}
-    assert client.post("/api/query", json=query).status_code == 404
-    plain = run_configured_query(**query, owner="local")
-    result = run_configured_query(**query, owner="local", include_context=True)
+    assert client.post("/api/query", json={"question": "무선 LAN 설정", "index_version": index}).status_code == 404
+    plain = run_query("무선 LAN 설정", test_cfg, index, "local", generate=False)
+    result = run_query("무선 LAN 설정", test_cfg, index, "local", generate=False, include_context=True)
     assert plain["retrieval"] == result["retrieval"]
     assert "context" not in plain and result["context"]
     assert "generation" not in result and "context_assembly" in result["stage_timings_ms"]
@@ -171,7 +163,7 @@ def test_saved_stages_create_an_answer_comparison_for_direct_questions(lab_env, 
     for exp_id in response.json()["experiments"]:
         item = client.get(f"/api/experiments/{exp_id}").json()
         assert item["experiment"]["status"] == "done" and item["results"][0]["answer"]
-    assert not any(token in statement for statement in db.get_conn().iterdump())
+    assert all(token not in str(record) for model in Base.__subclasses__() for record in db.rows(select(model)))
 
 
 def test_web_reads_artifacts_and_lab_data(lab_env, test_cfg):
@@ -192,27 +184,16 @@ def test_web_reads_artifacts_and_lab_data(lab_env, test_cfg):
     doc = documents.document_page(filename, 2)
     assert doc["page"].pdf_page == 2
     assert base64.b64decode(doc["image"].split(",", 1)[1]).startswith(b"\x89PNG")
-    chunks = documents.preview_chunks(documents.ChunkPreview(filename=filename, chunking=test_cfg.chunking.model_dump(),
-                                                             page=2, save=False), OWNER)
-    assert chunks["chunks"]
-    embedding = documents.preview_embeddings(documents.EmbeddingPreview(texts=["토너", "드럼"], embed={"op": "hash"},
-                                                                        save=False), None, OWNER)
-    assert len(embedding["similarity"]) == 2
-    ranked = documents.preview_embeddings(documents.EmbeddingPreview(texts=["토너 교체", "무선 연결"], query="토너 교체",
-                                                                     embed={"op": "hash"}, save=False), None, OWNER)
-    assert ranked["query_similarity"][0] > ranked["query_similarity"][1]
 
 
 def test_run_and_trace_lists_filter_by_source_search_and_page(lab_env, test_cfg):
     from fastapi import Response
 
     from app.pipeline.online import run_query
-    from app.storage import db
 
     iv = build_index(test_cfg).index_version
     manual = run_query("MFC-B200DW 용지 걸림", test_cfg, iv, generate=False)
-    batch = run_query("토너 교체 방법", test_cfg, iv, generate=False)
-    db.get_conn().execute("UPDATE runs SET experiment_id='exp_x' WHERE run_id=?", (batch["run_id"],))
+    batch = run_query("토너 교체 방법", test_cfg, iv, generate=False, experiment_id="exp_x")
 
     response = Response()
     assert [r["run_id"] for r in runs.runs(response, OWNER, source="manual")] == [manual["run_id"]]
@@ -235,12 +216,13 @@ def test_run_and_trace_lists_filter_by_source_search_and_page(lab_env, test_cfg)
 
 
 def test_api_requires_the_google_session(monkeypatch):
+    from app.accounts import AccountPolicy
     from app.api.auth import CALLBACK_PATH, GoogleAuth
     from app.api.main import app
 
     origin = "https://lab.example.test"
     settings = GoogleAuth("test-client", "test-secret", "s" * 48, origin + CALLBACK_PATH,
-                          origin, frozenset({"member@example.test"}), frozenset())
+                          origin, AccountPolicy(True, frozenset({"member@example.test"}), frozenset()))
     monkeypatch.setattr(app.state, "google_auth", settings, raising=False)
     client = TestClient(app)
     assert client.get("/api/runs").status_code == 401
@@ -263,10 +245,14 @@ def test_experiment_config(lab_env, test_cfg):
 
 
 def test_llm_models_use_the_execution_key_and_list_endpoint(lab_env, monkeypatch, set_env):
+    import itertools
+    import time
+    from types import SimpleNamespace
+
     import httpx
 
     from app.api.main import app
-    from app.storage import db
+    from app.storage import model_catalog
     from app.storage.model_catalog import MODEL_LIST_TTL
 
     set_env(OPENAI_BASE_URL="https://compat.example.test/v1", OPENAI_API_KEY="server-key-for-test",
@@ -307,7 +293,8 @@ def test_llm_models_use_the_execution_key_and_list_endpoint(lab_env, monkeypatch
     assert client.post(f"{url}/refresh", headers=browser_key).json()["options"] == ["gpt-new-test"]
     assert client.get(url, headers=browser_key).json()["options"] == ["gpt-new-test"]
     assert len(calls) == 4
-    db.get_conn().execute("UPDATE openai_model_catalogs SET fetched_at=fetched_at-?", (MODEL_LIST_TTL + 1,))
+    later = itertools.count(time.time() + MODEL_LIST_TTL + 1, 0.001)  # 하루가 지난 뒤에도 흐르는 시계
+    monkeypatch.setattr(model_catalog, "time", SimpleNamespace(time=lambda: next(later)))
     available_model = "gpt-after-expiry"
     assert TestClient(app).get(url, headers=browser_key).json()["options"] == ["gpt-after-expiry"]
     assert len(calls) == 5

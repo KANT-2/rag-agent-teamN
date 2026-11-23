@@ -1,12 +1,14 @@
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { api } from "../lib/api.js";
 import { useAction } from "../lib/hooks.js";
-import { operators } from "../lib/resources.js";
-import { STAGE_SETTING_LABELS, stageSettingSummary } from "../lib/stage-settings.js";
+import { STAGE_SETTING_LABELS } from "../lib/labels.js";
+import { operators, stageSettings } from "../lib/resources.js";
+import { stageSettingSummary } from "../lib/stage-settings.js";
 import { Modal } from "./Modal.jsx";
 import { useToast } from "./feedback.jsx";
 import { Button, Status } from "./ui.jsx";
 
+/** save({ stage, config, onSaved }) 로 저장 대화상자를 연다. 저장하면 목록을 다시 받고 onSaved(저장한 설정) 를 부른다. */
 const StageSettingsContext = createContext(() => {});
 export const useSaveStageSetting = () => useContext(StageSettingsContext);
 
@@ -18,12 +20,13 @@ export function StageSettingsProvider({ children }) {
   </StageSettingsContext.Provider>;
 }
 
-function SaveDialog({ stage, config, onClose }) {
+function SaveDialog({ stage, config, onSaved, onClose }) {
   const { data: catalog } = operators.use();
   const toast = useToast();
   const [save, { busy, error }] = useAction(async (name) => {
     const saved = await api("/stage-settings", { method: "POST", body: { stage, config, name } });
-    document.dispatchEvent(new CustomEvent("stage-setting-saved", { detail: saved }));
+    await stageSettings.reload();
+    onSaved?.(saved);
     toast("설정을 저장했습니다.");
     onClose();
   });

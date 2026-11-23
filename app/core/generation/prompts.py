@@ -6,6 +6,8 @@
 """
 from __future__ import annotations
 
+import re
+
 from app.schemas.models import ContextRecord
 
 INSUFFICIENT_MARKER = "[근거 부족]"
@@ -32,6 +34,18 @@ LLM_ONLY_SYSTEM = (
 RAG_USER_TEMPLATE = "[근거]\n{context}\n\n{models}[질문]\n{question}"
 
 
+# 근거 블록 형식. format_context 가 쓰고 context_blocks 가 같은 형식을 다시 읽는다 (MockProvider 등).
+#   [C1] 섹션: …
+#   적용 모델: …
+#   내용:
+#   본문
+# 블록 사이는 CONTEXT_SEPARATOR.
+CONTEXT_SEPARATOR = "\n\n---\n\n"
+CONTENT_MARKER = "내용:\n"
+_BLOCK = re.compile(r"^\[(C\d+)\] [^\n]*\n(?:[^\n]*\n)*?" + re.escape(CONTENT_MARKER) + r"(.*?)(?="
+                    + re.escape(CONTEXT_SEPARATOR) + r"|\n\n\[|\Z)", re.S | re.M)
+
+
 def format_context(ctx: list[ContextRecord]) -> tuple[str, dict[str, str]]:
     """반환: (프롬프트에 들어갈 근거 문자열, {라벨: chunk_id})"""
     blocks, labels = [], {}
@@ -39,17 +53,23 @@ def format_context(ctx: list[ContextRecord]) -> tuple[str, dict[str, str]]:
         label = f"C{i}"
         labels[label] = c.chunk_id
         models = ", ".join(c.applicable_models) if c.applicable_models else "불명확"
-        blocks.append(f"[{label}] 섹션: {c.section_title}\n적용 모델: {models}\n내용:\n{c.text}")
-    return "\n\n---\n\n".join(blocks), labels
+        blocks.append(f"[{label}] 섹션: {c.section_title}\n적용 모델: {models}\n{CONTENT_MARKER}{c.text}")
+    return CONTEXT_SEPARATOR.join(blocks), labels
 
 
-def build_messages(question: str, ctx: list[ContextRecord] | None, prompt_version: str, mode: str,
-                   target_models: list[str] | None = None) -> tuple[list[dict[str, str]], dict[str, str]]:
+def context_blocks(text: str) -> list[tuple[str, str]]:
+    """format_context 로 만든 근거가 들어 있는 메시지 → [(라벨, 본문)]."""
+    return [(m.group(1), m.group(2)) for m in _BLOCK.finditer(text)]
+
+
+def build_messages(question: str, ctx: list[ContextRecord] | None, *, system: str, mode: str,
+                   target_models: list[str] | None = None, user_template: str = RAG_USER_TEMPLATE
+                   ) -> tuple[list[dict[str, str]], dict[str, str]]:
+    """지시문 + 근거·질문 메시지. user_template 의 {context}·{question}·{models} 를 채운다.
+    llm_only 면 근거 없이 LLM_ONLY_SYSTEM 과 질문만."""
     if mode == "llm_only":
         return [{"role": "system", "content": LLM_ONLY_SYSTEM}, {"role": "user", "content": question}], {}
-    if prompt_version not in SYSTEM_PROMPTS:
-        raise ValueError(f"unknown prompt version {prompt_version}; available: {list(SYSTEM_PROMPTS)}")
     ctx_text, labels = format_context(ctx or [])
     model_line = f"질문 대상 모델: {', '.join(target_models)}\n" if target_models else ""
-    user = RAG_USER_TEMPLATE.format(context=ctx_text or "(검색된 근거 없음)", models=model_line, question=question)
-    return [{"role": "system", "content": SYSTEM_PROMPTS[prompt_version]}, {"role": "user", "content": user}], labels
+    user = user_template.format(context=ctx_text or "(검색된 근거 없음)", models=model_line, question=question)
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}], labels

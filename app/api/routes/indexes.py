@@ -7,7 +7,8 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 
 from app.api.deps import Owner, actor, http_errors
-from app.pipeline.index_store import list_indexes, visible_chunk_provenance, visible_vector_row
+from app.pipeline.index_store import visible_chunk_provenance, visible_vector_row
+from app.storage.index_records import list_indexes
 from app.workers.worker import queue_index_build
 
 router = APIRouter()
@@ -38,8 +39,6 @@ def index_vector(index_version: str, row: int, owner: Owner) -> dict:
             return visible_vector_row(index_version, owner, row)
         except IndexError as exc:
             raise HTTPException(416, str(exc)) from exc
-        except ValueError as exc:  # 준비되지 않은 인덱스
-            raise HTTPException(404, str(exc)) from exc
 
 
 @router.get("/indexes/{index_version}/provenance")
@@ -47,7 +46,4 @@ def index_provenance(index_version: str, chunk_id: Annotated[list[str], Query(ma
                      owner: Owner) -> list[dict]:
     """청크 ID 들 → 벡터 행과 출처 (Trace 결과 목록 등에서 한 번에 조회)."""
     with http_errors():
-        try:
-            return visible_chunk_provenance(index_version, owner, chunk_id)
-        except ValueError as exc:  # 준비되지 않은 인덱스
-            raise KeyError(str(exc)) from exc
+        return visible_chunk_provenance(index_version, owner, chunk_id)

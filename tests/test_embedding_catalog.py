@@ -84,7 +84,7 @@ def test_saved_embedding_jobs_keep_exact_chunk_source_and_vectors(lab_env, as_ow
         assert client.get(f"{CATALOG}/result", params=result_ref).status_code == 404
 
 
-def test_embedding_catalog_retains_owned_work_shared_indexes_and_legacy_preview(lab_env, test_cfg, as_owner):
+def test_embedding_catalog_retains_owned_work_and_shared_indexes(lab_env, test_cfg, as_owner):
     import pymupdf
 
     from app.api.main import app
@@ -102,17 +102,13 @@ def test_embedding_catalog_retains_owned_work_shared_indexes_and_legacy_preview(
     _post(client, f"{path}/steps/parse", {"revision": 0, "config": {"op": "pymupdf"}})
     _post(client, f"{path}/steps/chunking", {"revision": 1, "config": CHUNKING})
     _post(client, f"{path}/steps/embed", {"revision": 2, "config": EMBED})
-    legacy = _post(client, "/api/labs/embedding", {"texts": ["wireless setup", "replace toner"], "embed": EMBED})
 
     rows = {row["kind"]: row for row in _get(client, status="done")["records"]}
-    assert set(rows) == {"work", "index", "preview"}
+    assert set(rows) == {"work", "index"}
     assert rows["index"]["source"] == {"kind": "index", "record_id": index}
     assert rows["index"]["documents"] == [FILENAME, "second_manual.pdf"]
     assert rows["index"]["model"] == "hash-64" and rows["index"]["indexes"] == ["chunk"]
     assert rows["work"]["model"] == "hash-16" and rows["work"]["source"]["kind"] == "work"
-    assert rows["preview"]["filename"] == "텍스트 비교" and rows["preview"]["source"] is None
-    assert rows["preview"]["record_id"] == legacy["history_id"]
-    assert {row["kind"] for row in _get(client, reusable=True)["records"]} == {"work", "index"}
     for kind, row in rows.items():
         result = _get(client, f"{CATALOG}/result", kind=kind, record_id=row["record_id"], limit=1)
         assert result["rows"][0]["model"] == row["model"]
@@ -120,5 +116,5 @@ def test_embedding_catalog_retains_owned_work_shared_indexes_and_legacy_preview(
         assert result["rows"][0]["dimension"] == row["dimension"]
     with as_owner("other-member"):
         assert [row["kind"] for row in _get(client)["records"]] == ["index"]
-        for kind in ("work", "preview"):
-            assert client.get(f"{CATALOG}/result", params={"kind": kind, "record_id": rows[kind]["record_id"]}).status_code == 404
+        params = {"kind": "work", "record_id": rows["work"]["record_id"]}
+        assert client.get(f"{CATALOG}/result", params=params).status_code == 404

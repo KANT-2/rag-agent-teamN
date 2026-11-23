@@ -1,4 +1,7 @@
 """Runner contract and actual-provider accounting, with no external API calls."""
+
+from sqlalchemy import select
+from app.storage.models import Run
 import threading
 
 import httpx
@@ -7,6 +10,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app import cancellation
+from app.accounts import AccountPolicy
 from app.api.auth import GoogleAuth, configure_google
 from app.api.routes import submission_runner
 from app.config import OPENAI_API_BASE_URL, PipelineConfig, Step
@@ -23,6 +27,7 @@ from app.submission import grading_key, runner, selection
 
 GEN_MODEL = "gpt-6-luna"
 EMBED_MODEL = "text-embedding-3-small"
+COMMIT = "c" * 40
 
 
 @pytest.fixture
@@ -31,7 +36,8 @@ def client(lab_env, monkeypatch):
     app = FastAPI()
     origin = "https://lab.example.test"
     configure_google(app, GoogleAuth("client-id", "client-secret", "s" * 48, origin + "/api/auth/google/callback",
-                                    origin, frozenset({"admin@example.test"}), frozenset()))
+                                    origin, AccountPolicy(True, frozenset({"admin@example.test"}), frozenset())))
+    app.state.submission_commit_sha = COMMIT
     app.include_router(submission_runner.router)
     with TestClient(app, base_url=origin) as browser:
         yield browser
@@ -63,7 +69,7 @@ def test_runner_requires_active_selection_and_dedicated_key(client, monkeypatch)
     monkeypatch.setattr(runner, "run_query", lambda *_a, **_k: pytest.fail("No execution without selection and key"))
     monkeypatch.setattr(selection, "active_submission", lambda: None)
     assert client.post("/agent/invoke", json={"question": "q"}).status_code == 503
-    monkeypatch.setattr(selection, "active_submission", lambda: {"index_version": "pinned"})
+    monkeypatch.setattr(selection, "active_submission", lambda: {"index_version": "pinned", "commit_sha": COMMIT})
     monkeypatch.setattr(grading_key, "grading_openai_key", lambda: None)
     assert client.post("/agent/invoke", json={"question": "q"}, headers={"X-OpenAI-Api-Key": "personal"}).status_code == 503
 
@@ -122,8 +128,8 @@ def test_runner_pinned_index_models_accounting_and_cache(client, lab_env, test_c
     assert [call[0] for call in calls] == [f"{OPENAI_API_BASE_URL}/embeddings", f"{OPENAI_API_BASE_URL}/chat/completions"]
     assert all(authorization == "Bearer grading-key-only" and 0 < timeout <= runner.RUNNER_TIMEOUT_SECONDS
                for _, authorization, timeout in calls)
-    row = db.get_conn().execute("SELECT created_by, index_version, question FROM runs").fetchone()
-    assert tuple(row) == ("submission:sub_test", iv, "토너 교체")
+    row = db.row(select(Run.created_by, Run.index_version, Run.question))
+    assert tuple(row.values()) == ("submission:sub_test", iv, "토너 교체")
 
     calls.clear()
     repeated = client.post("/agent/invoke", json=request).json()
@@ -191,7 +197,8 @@ def test_collects_each_generation_call_and_rejects_invented_usage():
 
 
 def test_runner_times_out_without_masking_errors(client, test_cfg, monkeypatch):
-    active = {"config": _config(test_cfg).model_dump(), "submission_id": "sub_test", "index_version": "pinned"}
+    active = {"config": _config(test_cfg).model_dump(), "submission_id": "sub_test", "index_version": "pinned",
+              "commit_sha": COMMIT}
     monkeypatch.setattr(selection, "active_submission", lambda: active)
     monkeypatch.setattr(grading_key, "grading_openai_key", lambda: "grading")
 

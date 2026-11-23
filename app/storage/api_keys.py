@@ -9,6 +9,9 @@
 """
 from __future__ import annotations
 
+from sqlalchemy import delete, select, update
+from app.storage.models import ApiKey
+
 import hashlib
 import secrets
 from datetime import datetime, timedelta
@@ -26,19 +29,13 @@ def _digest(key: str) -> str:
 
 
 def issue(owner: str, hosted_domain: str | None = None) -> dict:
-    """새 키를 만들고 예전 키를 지운다. 응답의 key 는 다시 볼 수 없다."""
     key = PREFIX + secrets.token_urlsafe(32)
-    digest = _digest(key)
-    now = utcnow()
+    digest, now = _digest(key), utcnow()
     record = {"fingerprint": digest[:8], "created_at": now.isoformat(),
               "expires_at": (now + timedelta(days=get_settings().api_key_ttl_days)).isoformat()}
-    with db.transaction() as conn:
-        conn.execute("DELETE FROM api_keys WHERE owner=?", (owner,))
-        conn.execute(
-            "INSERT INTO api_keys (owner, digest, fingerprint, hosted_domain, created_at, expires_at)"
-            " VALUES (?, ?, ?, ?, ?, ?)",
-            (owner, digest, record["fingerprint"], hosted_domain, record["created_at"], record["expires_at"]),
-        )
+    with db.transaction() as session:
+        session.execute(delete(ApiKey).where(ApiKey.owner == owner))
+        session.add(ApiKey(owner=owner, digest=digest, hosted_domain=hosted_domain, **record))
     return {"key": key, **record, "last_used_at": None, "expired": False, **limits()}
 
 
@@ -47,32 +44,26 @@ def limits() -> dict:
 
 
 def info(owner: str) -> dict:
-    """지금 키가 있는지와 구별 표시·발급·만료·마지막 사용 시각 (키 원문은 돌려주지 않는다)."""
-    row = db.get_conn().execute(
-        "SELECT fingerprint, created_at, expires_at, last_used_at FROM api_keys WHERE owner=?", (owner,)).fetchone()
-    if row is None:
-        return {"exists": False, **limits()}
-    return {"exists": True, **dict(row), "expired": _expired(row["expires_at"]), **limits()}
+    row = db.row(select(ApiKey.fingerprint, ApiKey.created_at, ApiKey.expires_at, ApiKey.last_used_at)
+                 .where(ApiKey.owner == owner))
+    return {"exists": True, **row, "expired": _expired(row["expires_at"]), **limits()} if row else {"exists": False, **limits()}
 
 
 def revoke(owner: str) -> bool:
-    with db.transaction() as conn:
-        return conn.execute("DELETE FROM api_keys WHERE owner=?", (owner,)).rowcount > 0
+    return db.execute(delete(ApiKey).where(ApiKey.owner == owner)) > 0
 
 
 def lookup(key: str) -> dict | None:
-    """키가 맞고 만료되지 않았으면 {"owner", "hosted_domain"}, 아니면 None. 마지막 사용 시각도 남긴다."""
     if not key.startswith(PREFIX) or len(key) > 200:
         return None
     digest = _digest(key)
-    row = db.get_conn().execute(
-        "SELECT owner, hosted_domain, expires_at, last_used_at FROM api_keys WHERE digest=?", (digest,)).fetchone()
+    row = db.row(select(ApiKey.owner, ApiKey.hosted_domain, ApiKey.expires_at, ApiKey.last_used_at)
+                 .where(ApiKey.digest == digest))
     if row is None or _expired(row["expires_at"]):
         return None
     now = utcnow()
     if row["last_used_at"] is None or now - datetime.fromisoformat(row["last_used_at"]) >= TOUCH_EVERY:
-        with db.transaction() as conn:
-            conn.execute("UPDATE api_keys SET last_used_at=? WHERE digest=?", (now.isoformat(), digest))
+        db.execute(update(ApiKey).where(ApiKey.digest == digest).values(last_used_at=now.isoformat()))
     return {"owner": row["owner"], "hosted_domain": row["hosted_domain"]}
 
 

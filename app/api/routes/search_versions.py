@@ -5,6 +5,7 @@ from fastapi import APIRouter, Query
 
 from app.api.deps import OpenAIKey, Owner, http_errors
 from app.experiments import data_versions, lab_history, search_catalog, version_jobs
+from app.storage.status import JobStatus
 
 router = APIRouter(prefix="/data/versions/search")
 
@@ -12,7 +13,7 @@ router = APIRouter(prefix="/data/versions/search")
 @router.get("")
 def list_searches(owner: Owner, offset: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=100),
                   search: str = Query("", max_length=240), method: str | None = None,
-                  status: search_catalog.SearchStatus | None = None, source_stage: str | None = None,
+                  status: JobStatus | None = None, source_stage: str | None = None,
                   created_after: datetime | None = None, created_before: datetime | None = None) -> dict:
     with http_errors():
         return search_catalog.list_searches(

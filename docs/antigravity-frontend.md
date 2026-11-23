@@ -30,6 +30,10 @@ Brother RAG Research Lab은 Brother 프린터 매뉴얼의 검색과 답변 생�
 
 ## 화면별 API 명세
 
+공통 규칙:
+- **오류 응답**은 언제나 `{"detail": "사용자에게 보일 문구"}`입니다 (입력 검사 실패의 FastAPI 기본 응답은 `detail`이 목록). 찾을 수 없음 404, 다른 실행·탭과의 충돌 409, 잘못된 값 422이며, 그 밖의 500은 서버 버그입니다. 실험 기록 저장 충돌(409)은 `detail` 옆에 `current`(지금 서버에 저장된 기록)를 함께 줍니다.
+- **작업 진행 상황**(`progress`)은 모든 작업(팀 작업, 데이터 버전 작업, 단계 실행)에서 `{"message", "completed", "total"}` 객체입니다. `completed`·`total`을 모르면 `null`이고, 팀 작업은 `message`에 `3/10` 같은 진행 표시가 들어갈 수 있습니다.
+
 ### 홈 / 산출물
 - **홈 (`GET /api/overview`)**: 문서·인덱스·실험·실행 수와 작업 목록을 반환합니다.
 - **산출물 목록 (`GET /api/artifacts`)**: `category=runs|experiments|traces|indexes|parsed`, `search`, `limit=50`, `offset=0` 파라미터를 받아 `path`, `format`, `byte_count`, `updated_at` 목록을 반환합니다.
@@ -39,7 +43,7 @@ Brother RAG Research Lab은 Brother 프린터 매뉴얼의 검색과 답변 생�
 
 ### Trace / 실험
 - **Trace**: `GET /api/traces`로 최근 질문·인덱스 빌드·검색 Trace 목록을 조회하고, `GET /api/runs`, `GET /api/runs/{run_id}`, `GET /api/traces/{trace_id}`로 실행 기록과 단계별 상세 내역을 봅니다. 입력·출력의 `artifact` 키는 산출물 API를 통해 엽니다.
-- **실험**: `GET /api/datasets`, `GET /api/experiments`, `GET /api/jobs`, `GET /api/experiments/{experiment_id}`로 목록과 비교 데이터를 조회합니다.
+- **실험**: `GET /api/datasets`, `GET /api/experiments`, `GET /api/jobs`, `GET /api/experiments/{experiment_id}`로 목록과 비교 데이터를 조회합니다. `GET /api/jobs`는 팀 작업(인덱스 빌드·실험)만 보여 줍니다.
   - `POST /api/experiments`: `name`, `owner`, `dataset`, `config`, `purpose`, `hypothesis`, `parent_experiment_id`, `repeats`, `generate`, `enqueue`를 전달해 새 실험을 생성합니다.
   - `POST /api/experiments/comparison`: 저장한 단계 설정의 ID와 공통 질문으로 두 실험을 실행합니다.
   - `POST /api/experiments/{experiment_id}/judgements`: `run_id`와 `correct` 값을 보내 사람이 직접 정답 여부를 판정합니다.
@@ -48,12 +52,8 @@ Brother RAG Research Lab은 Brother 프린터 매뉴얼의 검색과 답변 생�
 ### 문서(PDF) / 분석 Lab
 - **PDF 분석**은 `GET /api/data/versions/pdf`에서 문서 전체 파싱 버전과 작업 상태를 조회합니다. 새 파싱 모달은 `POST /api/data/versions/pdf/matches`에서 같은 설정으로 파싱한 문서를 확인하고 `POST /api/data/versions/pdf`에서 파싱을 대기열에 추가합니다.
 - **PDF 결과** 모달은 `GET /api/labs/history/pdf/result`에서 저장된 쪽의 텍스트를 조회하고 원본 이미지와 나란히 표시합니다. 공유 문서의 원본 이미지는 `GET /api/documents/{filename}/pages/{page}/image`에서 받습니다. `#pdf?doc=…&page=…` 링크는 해당 원본 쪽을 엽니다.
-- **청킹·임베딩·검색 Lab**:
-  - `POST /api/labs/chunking`: `filename`, `page`, `parse`, `chunking`을 보내면 계층별 청크, 통계, 페이지 원문 및 문자 위치를 반환합니다.
-  - `POST /api/labs/embedding`: `texts`, `embed: {op, params}`와 선택 필드 `query`를 보내면 모델, 차원, 유사도, 벡터를 반환합니다.
-  - `POST /api/labs/retrieval`: `question`, `index_version`, `config`를 보내면 답변 생성 없이 검색 결과만 반환합니다.
 
-저장된 분석 실행은 `GET /api/labs/history/{stage}`와 `GET /api/labs/history/{stage}/result`에서 조회합니다. 단계별 RAG 작업과 단계 작업 큐는 `/api/rag-work`를 사용합니다.
+저장된 결과 한 건은 `GET /api/labs/history/{stage}/result?kind=&record_id=`에서 조회합니다 (`stage`: `pdf|chunking|embedding|retrieval`). 단계별 RAG 작업과 단계 작업 큐는 `/api/rag-work`를 사용합니다.
 
 데이터의 네 탭은 저장된 버전 또는 실행 기록 목록을 먼저 표시합니다. 각 목록에서 검색, 필터, 작업 진행 상태를 확인할 수 있습니다. 새 실행의 설정과 저장된 결과는 각각 모달로 엽니다. 같은 입력과 설정의 완료 기록이 있으면 기록을 열거나 새로 실행할 수 있습니다.
 

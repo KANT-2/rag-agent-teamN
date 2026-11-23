@@ -10,12 +10,12 @@ import { useAsync } from "../lib/hooks.js";
 import { BASIS_LABELS, methodLabel } from "../lib/labels.js";
 import { href, navigate } from "../lib/router.js";
 import { Modal } from "./Modal.jsx";
-import { Loading, Row, Status, Tag } from "./ui.jsx";
+import { Row, Status, Tag } from "./ui.jsx";
 
 const PreviewContext = createContext(() => {});
 
 /** const preview = usePreview(); preview({ kind: "pdf", file, page, passage }) */
-export const usePreview = () => useContext(PreviewContext);
+const usePreview = () => useContext(PreviewContext);
 
 export function PreviewProvider({ children }) {
   const [stack, setStack] = useState([]);
@@ -116,7 +116,7 @@ export function ProvenanceLine({ hit, indexVersion, pdfSource }) {
 }
 
 /** 검색 결과 한 줄 (순위·섹션·점수 막대·본문). tags: 행 위에 붙일 표시 (예: '문맥에 선택됨') */
-export function HitRow({ hit, maxScore, showMethod = false, indexVersion = null, pdfSource = null, tags = [] }) {
+function HitRow({ hit, maxScore, showMethod = false, indexVersion = null, pdfSource = null, tags = [] }) {
   const score = Number(hit.score);
   const page = hit.pdf_page ? `p.${hit.pdf_page}` : null;
   const meta = [hit.source_file, page, showMethod ? methodLabel(hit.retrieval_method) : null].filter(Boolean).join(" · ");

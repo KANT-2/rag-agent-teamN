@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useRef, useState } from "react";
 import { qs } from "../../lib/api.js";
 import { fmtRatio } from "../../lib/format.js";
 import { statusLabel } from "../../lib/labels.js";
@@ -7,7 +7,7 @@ import { stageSettingSummary } from "../../lib/stage-settings.js";
 import { ArtifactLink, FigureThumbnails, HitList, PdfLink as SourceLink, VectorLink } from "../../components/previews.jsx";
 import { LoadState } from "../../components/ui.jsx";
 
-export function PdfLink({ text, savedPage, ...props }) {
+function PdfLink({ text, savedPage, ...props }) {
   return <SourceLink passage={text} saved={savedPage} {...props} />;
 }
 
@@ -38,7 +38,7 @@ function PdfFigure({ pdf, source }) {
   );
 }
 
-function ResultRow({ row, position, id }) {
+function ResultRow({ row, position, itemRef }) {
   if (typeof row === "number") return <li className="mono">{position + 1}번째 값 · {row.toFixed(6)}</li>;
   if (row.role) {
     const roles = { system: "시스템 지시문", user: "사용자 메시지", assistant: "어시스턴트 메시지" };
@@ -54,7 +54,7 @@ function ResultRow({ row, position, id }) {
     row.model_applicable === false ? "질문 모델과 불일치" : null,
   ].filter(Boolean);
   return (
-    <li id={id} className="work-row" tabIndex={-1}>
+    <li ref={itemRef} className="work-row" tabIndex={-1}>
       <strong>{title}</strong>
       {metrics.length > 0 && <p className="small faint">{metrics.join(" · ")}</p>}
       {firstPage && row.source_file && <PdfLink file={row.source_file} page={firstPage} text={row.text} />}
@@ -101,10 +101,10 @@ export function ParsedPage({ result, source, scrollContent = false }) {
   );
 }
 
-export function ChunkPage({ result, source }) {
+function ChunkPage({ result, source }) {
   const { page, text, page_start: start, page_end: end } = result.pdf;
   const span = Math.max(1, end - start);
-  const id = useId();
+  const cards = useRef(new Map());
   const groups = result.config.levels.map(({ name }) => [name, result.rows.filter((row) => row.level === name)]);
   const tones = ["s1", "s2", "s3", "s4"];
   return (
@@ -128,9 +128,9 @@ export function ChunkPage({ result, source }) {
               style={{ left: `${((from - start) / span) * 100}%`, width: `${Math.max(0.6, ((to - from) / span) * 100)}%` }}
               data-tip={`${name} ${index + 1} · ${row.text.length}자 · 문자 ${row.char_start}–${row.char_end}`}
               aria-label={`${name} 청크 ${index + 1}로 이동`} onClick={() => {
-                const card = document.getElementById(`${id}-${row.chunk_id}`);
-                card.scrollIntoView({ block: "nearest" });
-                card.focus({ preventScroll: true });
+                const card = cards.current.get(row.chunk_id);
+                card?.scrollIntoView({ block: "nearest" });
+                card?.focus({ preventScroll: true });
               }} />;
           })}</div>
         </div>)}
@@ -138,7 +138,10 @@ export function ChunkPage({ result, source }) {
       {groups.filter(([, rows]) => rows.length).map(([name, rows]) => <section key={name} className="chunk-level form-stack">
         <h4 className="sub-label">{name}</h4>
         <ol className="rows work-result-rows">{rows.map((row) =>
-          <ResultRow key={row.chunk_id} id={`${id}-${row.chunk_id}`} row={row} />)}</ol>
+          <ResultRow key={row.chunk_id} row={row} itemRef={(node) => {
+            if (node) cards.current.set(row.chunk_id, node);
+            else cards.current.delete(row.chunk_id);
+          }} />)}</ol>
       </section>)}
     </div>
   );
@@ -180,7 +183,7 @@ function Evidence({ rows, embed = false, source }) {
   );
 }
 
-export function SimilarityTable({ labels, similarity }) {
+function SimilarityTable({ labels, similarity }) {
   if (!similarity?.length) return null;
   return (
     <div className="work-preview-scroll">
@@ -196,13 +199,13 @@ export function SimilarityTable({ labels, similarity }) {
   );
 }
 
-export function RankedHits({ hits, version, className = "rows" }) {
+function RankedHits({ hits, version, className = "rows" }) {
   return <HitList hits={hits} indexVersion={version} className={className} />;
 }
 
 export const WORK_EVIDENCE_STAGES = new Set(["dense", "bm25", "fusion", "rerank", "context", "validation"]);
 
-export function WorkResultBody({ stage, result, offset = 0, source }) {
+function WorkResultBody({ stage, result, offset = 0, source }) {
   if (stage === "parse" && result.pdf) return <ParsedPage result={result} source={source} />;
   if (stage === "chunking" && result.pdf) return <ChunkPage result={result} source={source} />;
   if (stage === "embed") return <div className="form-stack">

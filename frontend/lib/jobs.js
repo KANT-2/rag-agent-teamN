@@ -8,64 +8,82 @@ import { JOB_KIND_LABELS } from "./labels.js";
 import { refreshAfterJob } from "./resources.js";
 import { createStore, useStore } from "./store.js";
 
-/** active: 대기·실행 중인 작업, finished: 지금까지 끝난 작업 수 (화면이 다시 불러올 때 쓰는 신호) */
-const watch = createStore({ active: [], finished: 0 });
-const known = new Map();
-let timer = 0;
-let running = false;
-let rerun = false;
-let notify = () => {};
-
-export const useJobs = () => useStore(watch);
-
-/** 끝난 작업을 알릴 함수 (toast) */
-export function onJobFinished(show) {
-  notify = show;
-}
-
-/** "[1/1] 2/6 smoke-02" 같은 진행 문구에서 마지막 x/y */
-export function jobProgress(text) {
-  const all = [...String(text || "").matchAll(/(\d+)\s*\/\s*(\d+)/g)];
+/**
+ * 작업 진행 {message, completed, total} → 막대로 그릴 수 있으면 { done, total }, 아니면 null.
+ * completed·total 이 없으면 "[1/1] 2/6 smoke-02" 같은 문구의 마지막 x/y 를 쓴다 (실험 실행).
+ */
+export function jobProgress(progress) {
+  if (progress?.total > 0 && progress.completed != null) return { done: progress.completed, total: progress.total };
+  const all = [...String(progress?.message || "").matchAll(/(\d+)\s*\/\s*(\d+)/g)];
   if (!all.length) return null;
   const [, done, total] = all[all.length - 1];
   return Number(total) > 0 ? { done: Number(done), total: Number(total) } : null;
 }
 
-function schedule(ms) {
-  clearTimeout(timer);
-  if (ms) timer = setTimeout(pollJobs, ms);
+function finishedMessage(job) {
+  const subject = subjectParticle(JOB_KIND_LABELS[job.kind] || job.kind);
+  return job.status === "done" ? `${subject} 끝났습니다.`
+    : `${subject} 실패했습니다${job.error ? `: ${String(job.error).slice(0, 80)}` : "."}`;
 }
 
-export async function pollJobs() {
-  if (running) { rerun = true; return; }
-  running = true;
-  try {
-    const jobs = await api("/jobs", { query: { limit: 30 } });
-    let finished = 0;
-    for (const job of jobs) {
-      const before = known.get(job.job_id);
-      if ((before === "queued" || before === "running") && (job.status === "done" || job.status === "failed")) {
-        finished += 1;
-        const subject = subjectParticle(JOB_KIND_LABELS[job.kind] || job.kind);
-        notify(job.status === "done" ? `${subject} 끝났습니다.`
-          : `${subject} 실패했습니다${job.error ? `: ${String(job.error).slice(0, 80)}` : "."}`, job.status !== "done");
-      }
-      known.set(job.job_id, job.status);
-    }
-    const active = jobs.filter((j) => j.status === "queued" || j.status === "running");
-    if (finished) refreshAfterJob();
-    watch.set((s) => ({ active, finished: s.finished + finished }));
-    schedule(active.length ? 5000 : 0);
-  } catch (error) {
-    schedule(error.status !== 401 && known.size ? 15000 : 0);
-  } finally {
-    running = false;
-    if (rerun) { rerun = false; schedule(1); }
+/** 작업 큐 감시기. 상태(store)와 확인 타이머를 이 안에만 둔다. */
+function createJobWatcher() {
+  /** active: 대기·실행 중인 작업, finished: 지금까지 끝난 작업 수 (화면이 다시 불러올 때 쓰는 신호) */
+  const store = createStore({ active: [], finished: 0 });
+  const known = new Map();
+  const listeners = new Set();
+  const poll = { timer: 0, running: false, again: false };
+
+  function schedule(ms) {
+    clearTimeout(poll.timer);
+    if (ms) poll.timer = setTimeout(check, ms);
   }
+
+  async function check() {
+    if (poll.running) { poll.again = true; return; }
+    poll.running = true;
+    try {
+      const jobs = await api("/jobs", { query: { limit: 30 } });
+      let finished = 0;
+      for (const job of jobs) {
+        const before = known.get(job.job_id);
+        if ((before === "queued" || before === "running") && (job.status === "done" || job.status === "failed")) {
+          finished += 1;
+          for (const listener of listeners) listener(finishedMessage(job), job.status !== "done");
+        }
+        known.set(job.job_id, job.status);
+      }
+      const active = jobs.filter((j) => j.status === "queued" || j.status === "running");
+      if (finished) refreshAfterJob();
+      store.set((s) => ({ active, finished: s.finished + finished }));
+      schedule(active.length ? 5000 : 0);
+    } catch (error) {
+      schedule(error.status !== 401 && known.size ? 15000 : 0);
+    } finally {
+      poll.running = false;
+      if (poll.again) { poll.again = false; schedule(1); }
+    }
+  }
+
+  return {
+    store,
+    check,
+    /** 방금 넣은 작업을 기억해 두고 바로 확인을 시작한다 */
+    watch(jobId) {
+      if (jobId) known.set(jobId, "queued");
+      check();
+    },
+    /** 끝난 작업 알림 받기 (message, isError). 돌려준 함수를 부르면 그만 받는다. */
+    onFinished(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
 }
 
-/** 방금 넣은 작업을 기억해 두고 바로 확인을 시작한다 */
-export function watchJob(jobId) {
-  if (jobId) known.set(jobId, "queued");
-  pollJobs();
-}
+const watcher = createJobWatcher();
+
+export const useJobs = () => useStore(watcher.store);
+export const pollJobs = watcher.check;
+export const watchJob = watcher.watch;
+export const onJobFinished = watcher.onFinished;

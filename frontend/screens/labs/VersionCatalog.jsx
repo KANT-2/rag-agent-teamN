@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { Button } from "../../components/ui.jsx";
 import { api } from "../../lib/api.js";
-import { useAsync } from "../../lib/hooks.js";
+import { useAsync, usePoll } from "../../lib/hooks.js";
 
 export const VERSION_STATUS = { queued: "대기", running: "진행 중", done: "완료", failed: "실패" };
 
-export function dateBoundary(value, nextDay = false) {
+function dateBoundary(value, nextDay = false) {
   if (!value) return null;
   const date = new Date(`${value}T00:00:00`);
   if (nextDay) date.setDate(date.getDate() + 1);
@@ -49,12 +49,7 @@ export function useCatalogList(path, paging, filters, active) {
     offset, limit: size,
   } }), [path, query, offset, size, filters], { enabled: active });
 
-  useEffect(() => {
-    if (!active || !list.data?.active || list.loading || list.error) return undefined;
-    const timer = setTimeout(list.reload, 2000);
-    return () => clearTimeout(timer);
-  }, [active, list.data, list.loading, list.error, list.reload]);
-
+  usePoll(list, active && list.data?.active, 2000);
   return list;
 }
 

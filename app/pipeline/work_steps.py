@@ -12,6 +12,7 @@ import numpy as np
 from app import operators
 from app.config import PipelineConfig, Step
 from app.core.validation.citations import answer_with_sources
+from sqlalchemy.exc import NoResultFound
 from app.observability.tracer import Tracer
 from app.pipeline import online, stages
 from app.pipeline.chunk_levels import level_stats
@@ -22,9 +23,7 @@ from app.pipeline.offline import (
     chunk_document,
     dataset_version,
     list_pdfs,
-    parse_pdf_cached,
-    parse_summary,
-    write_parsed,
+    parse_document,
 )
 from app.schemas.models import (
     Chunk,
@@ -44,8 +43,12 @@ def pipeline_config(base: PipelineConfig, configs: dict) -> PipelineConfig:
     return PipelineConfig.model_validate(stages.apply(data, online_settings))
 
 
+# 질문 임베딩 단계 요약에 남기는 벡터 앞부분 값 개수
+QUERY_VECTOR_PREVIEW = 12
+
+
 def work_source_files(work: dict) -> list[str]:
-    return work["state"].get("source_files") or [work["source_file"]]
+    return work["state"]["source_files"]
 
 
 def source_pdfs(work: dict) -> list[Path]:
@@ -64,11 +67,12 @@ def source_pdf(work: dict, filename: str | None = None) -> Path:
     for pdf in pdfs:
         if pdf.name == filename:
             return pdf
-    raise KeyError("작업에 포함된 PDF를 찾을 수 없습니다.")
+    raise NoResultFound("작업에 포함된 PDF를 찾을 수 없습니다.")
 
 
 def output_documents(payload: dict) -> list[dict]:
-    return payload.get("documents") or [payload["document"]]
+    """파싱·청킹 단계 결과의 문서 목록."""
+    return payload["documents"]
 
 
 class StepExecution:
@@ -91,19 +95,14 @@ class StepExecution:
         documents, rows, summaries = [], [], {}
         for i, pdf in enumerate(pdfs):
             self.progress(f"{pdf.name}의 본문과 표를 추출하는 중", i, len(pdfs))
-            with self.tracer.stage("pdf_parsing", input={"file": pdf.name}, config=self.cfg.parse) as trace:
-                document, pages = parse_pdf_cached(pdf, self.cfg, trace)
-                self.progress(f"{pdf.name}의 추출 결과 {len(pages)}쪽을 저장하는 중", i, len(pdfs))
-                artifact = write_parsed(pdf, document, pages, self.cfg.parse, self.attempt_id, self.work["work_id"])
-                trace.artifacts.append(artifact)
-                trace.summary = parse_summary(document, pages)
-                trace.output = {"artifact": artifact}
-            documents.append(document.model_dump())
-            rows.extend(pages)
-            summaries[pdf.name] = {**trace.summary, "artifact": artifact}
+            parsed = parse_document(pdf, self.cfg, self.tracer, self.attempt_id, self.work["work_id"])
+            documents.append(parsed.document.model_dump())
+            rows.extend(parsed.pages)
+            summaries[pdf.name] = {**parsed.summary, "artifact": parsed.artifact}
+        result = {"documents": documents, "rows": rows}
         if len(documents) == 1:
-            return next(iter(summaries.values())), {"document": documents[0], "rows": rows}
-        return {"pages": len(rows), "documents": summaries}, {"documents": documents, "rows": rows}
+            return next(iter(summaries.values())), result
+        return {"pages": len(rows), "documents": summaries}, result
 
     def chunking(self) -> tuple[dict, dict]:
         result = self.read("parse")
@@ -160,7 +159,8 @@ class StepExecution:
         step, text = ctx.query_embedding_input(index)
         vector = ctx.query_vector(index)
         return ({"model": step.params.get("model") or step.op, "input_text": text, "dimension": int(vector.size),
-                 "norm": round(float(np.linalg.norm(vector)), 4), "first_values": vector[:12].tolist()},
+                 "norm": round(float(np.linalg.norm(vector)), 4),
+                 "first_values": vector[:QUERY_VECTOR_PREVIEW].tolist()},
                 {"index": index, "rows": vector.tolist()})
 
     def retrieve(self, kind: str) -> tuple[dict, dict]:
@@ -168,17 +168,18 @@ class StepExecution:
         if chosen is None:
             return {"skipped": True, "hits": 0}, {"rows": []}
         ctx = self.context()
-        ctx.model_filter = ctx.query.model_filter
         index = ctx.idx.primary_index()
         needs_embedding = operators.get("retrieve", chosen["op"]).needs_embedding
         if needs_embedding:
             vectors = self.read("query_embedding")
             ctx.set_query_vector(index, np.asarray(vectors["rows"], dtype=np.float32))
         step = Step(op=chosen["op"], params={**chosen["params"], "index": index})
-        ctx.top_k = step.params.get("top_k") or online.DEFAULT_TOP_K
         after = ["query_embedding" if needs_embedding else "query_processing"]
-        hits = online.run_retriever(ctx, step, _trace_name("retrieve", step.op), after)
-        return {"hits": len(hits), "method": kind, "query_tokens": ctx.note.get("query_tokens")}, {"rows": hits}
+        found = online.run_retriever(ctx, step, online.trace_name("retrieve", step.op), after,
+                                     top_k=step.params.get("top_k") or online.DEFAULT_TOP_K,
+                                     model_filter=ctx.query.model_filter)
+        return ({"hits": len(found.value), "method": kind, "query_tokens": found.note.get("query_tokens")},
+                {"rows": found.value})
 
     def hits(self, stage: str) -> list[SearchResult]:
         return [SearchResult.model_validate(row) for row in self.read(stage)["rows"]]
@@ -189,17 +190,17 @@ class StepExecution:
         if not active:
             raise ValueError("벡터 검색과 BM25 검색 중 하나는 켠 뒤 실행하세요.")
         ctx = self.context()
-        ctx.top_k = config["top_k"]
+        top_k = config["top_k"]
         lists = {key: self.hits(key) for key in active}
-        ctx.weights = {key: step["params"].get("weight", 1.0) for key, step in active.items()}
+        weights = {key: step["params"].get("weight", 1.0) for key, step in active.items()}
         step = Step.model_validate(config["step"])
-        name = _trace_name("fuse", step.op)
-        after = [_trace_name("retrieve", item["op"]) for item in active.values()]
-        if len(lists) > 1:
-            results = online.run_fusion(ctx, step, lists, name, after)
-        else:
-            results = next(iter(lists.values()))[:ctx.top_k]
-            with self.tracer.stage(name, after=after, config={"top_k": ctx.top_k}) as trace:
+        name = online.trace_name("fuse", step.op)
+        after = [online.trace_name("retrieve", item["op"]) for item in active.values()]
+        # 검색기가 하나면 합치지 않고 그 결과를 그대로 넘긴다 (전체 실행에서 융합 연산자가 없을 때와 같다)
+        results = online.fuse_results(ctx, step if len(lists) > 1 else None, lists, top_k=top_k, weights=weights,
+                                      name=name, after=after)
+        if len(lists) == 1:
+            with self.tracer.stage(name, after=after, config={"top_k": top_k}) as trace:
                 trace.summary = {"method": next(iter(lists)), "n": len(results)}
                 trace.output = {"results": [result.model_dump() for result in results]}
         return ({"hits": len(results), "method": step.op if len(lists) > 1 else next(iter(lists)),
@@ -207,17 +208,11 @@ class StepExecution:
 
     def rerank(self) -> tuple[dict, dict]:
         fusion = Step.model_validate(self.configs["fusion"]["step"])
-        results, _ = online.run_post(self.context(), self.hits("fusion"), _trace_name("fuse", fusion.op))
+        results, _ = online.run_post(self.context(), self.hits("fusion"), online.trace_name("fuse", fusion.op))
         return {"hits": len(results), "skipped": not self.cfg.post}, {"rows": results}
 
     def assemble_context(self) -> tuple[dict, dict]:
-        ctx = self.context()
-        hits = self.hits("rerank")
-        rows, excluded = online.call_op(
-            ctx, "context", self.cfg.context, (hits,), name="context_assembly", after=None,
-            input_view={"n_results": len(hits), "results": [hit.chunk_id for hit in hits]}, key_input=None,
-            output_view=lambda value, _: {"included": value[0], "excluded": value[1]},
-        )
+        rows, excluded = online.assemble_context(self.context(), self.hits("rerank"), after=None)
         return {"included": len(rows), "excluded": len(excluded),
                 "tokens": sum(row.token_count for row in rows)}, {"rows": rows, "excluded": excluded}
 
@@ -225,28 +220,17 @@ class StepExecution:
         return [ContextRecord.model_validate(row) for row in self.read("context")["rows"]]
 
     def prompt(self) -> tuple[dict, dict]:
-        ctx = self.context()
-        question = self.work["question"]
-        messages, labels = online.call_op(
-            ctx, "prompt", self.cfg.prompt, (question, self.records()), name="prompt_construction",
-            after=["context_assembly"], input_view={"question": question}, key_input=None,
-            output_view=lambda value, _: {"messages": value[0], "labels": value[1]},
-        )
+        messages, labels = online.build_prompt(self.context(), self.work["question"], self.records(),
+                                               after=["context_assembly"])
         return {"messages": len(messages), "citations": len(labels)}, {"rows": messages, "labels": labels}
 
     def generation(self) -> tuple[dict, dict]:
-        ctx = self.context()
-        messages = self.read("prompt")["rows"]
-        result = online.call_op(
-            ctx, "generate", self.cfg.generation, (messages,), name="llm_generation",
-            after=["prompt_construction"], input_view={"messages": messages}, key_input=None,
-            output_view=lambda value, _: {"answer": value["text"], "input_tokens": value["input_tokens"],
-                                          "output_tokens": value["output_tokens"], "notes": value.get("notes", [])},
-        )
-        return ({"answer": result["text"], "model": self.cfg.generation.params.get("model") or self.cfg.generation.op,
-                 "input_tokens": result["input_tokens"], "output_tokens": result["output_tokens"],
-                 "notes": result.get("notes", [])},
-                {"answer": result["text"]})
+        answered = online.generate_answer(self.context(), self.read("prompt")["rows"])
+        view = answered.view
+        return ({"answer": view["answer"], "model": view["request"].get("model") or self.cfg.generation.op,
+                 "input_tokens": view["input_tokens"], "output_tokens": view["output_tokens"],
+                 "notes": view["notes"]},
+                {"answer": view["answer"]})
 
     def validation(self) -> tuple[dict, dict]:
         ctx = self.context()
@@ -271,7 +255,3 @@ class StepExecution:
         }
         assert set(runners) == set(stages.BY_KEY), "stages.WORKFLOW 와 실행 함수가 어긋났습니다"
         return runners[stage]()
-
-
-def _trace_name(slot: str, op: str) -> str:
-    return operators.get(slot, op).trace_name or op

@@ -10,6 +10,7 @@ import { watchJob } from "../lib/jobs.js";
 import { CACHE_MODE_LABELS, CACHE_STAGE_LABELS, indexLabel } from "../lib/labels.js";
 import { OFFLINE_PARTS } from "../lib/pipeline.js";
 import { defaultConfig, indexes } from "../lib/resources.js";
+import { InvalidFieldsContext, useInvalidFields } from "../lib/validity.js";
 
 const CACHE_FIELDS = {
   enabled: { label: "캐시 사용", help: "끄면 모든 단계를 다시 계산합니다." },
@@ -76,6 +77,7 @@ export function BuildIndexDialog({ onClose, onQueued = () => {} }) {
   const [resolved, setResolved] = useState(null);
   const [user, setUser] = useState("web");
   const [note, setNote] = useState("");
+  const [invalidField, reportInvalid] = useInvalidFields();
   if (base && !cfg) {
     setCfg(structuredClone(base));
     setCache(base.cache);
@@ -92,19 +94,25 @@ export function BuildIndexDialog({ onClose, onQueued = () => {} }) {
 
   return (
     <Modal id="pg-build-panel" open onClose={onClose} title="새 인덱스 빌드" size="lg" as="form"
-           bodyProps={{ noValidate: true, onSubmit: (e) => { e.preventDefault(); if (cfg && !state.busy && !e.currentTarget.querySelector("[aria-invalid=true]") && e.currentTarget.reportValidity()) submit(); } }}>
+           bodyProps={{ noValidate: true, onSubmit: (e) => {
+             e.preventDefault();
+             if (invalidField) invalidField();
+             else if (cfg && !state.busy && e.currentTarget.reportValidity()) submit();
+           } }}>
       {cfg && (
         <>
           <div className="pe-toolbar">
             <label>구조 프리셋{" "}
-              <PresetSelect base={base} onPick={(preset) => {
+              <PresetSelect onPick={(preset) => {
                 setCfg({ ...cfg, chunking: preset.config.chunking, indexes: preset.config.indexes });
                 setNote(`'${preset.label}' 구조를 적용했습니다. ${preset.description}`);
               }} />
             </label>
           </div>
-          <PipelineEditor value={cfg} onChange={setCfg} parts={OFFLINE_PARTS} scope="offline" open={OFFLINE_PARTS}
-                          onResolved={setResolved} />
+          <InvalidFieldsContext.Provider value={reportInvalid}>
+            <PipelineEditor value={cfg} onChange={setCfg} parts={OFFLINE_PARTS} scope="offline" open={OFFLINE_PARTS}
+                            onResolved={setResolved} />
+          </InvalidFieldsContext.Provider>
           <details className="options">
             <summary>캐시 정책</summary>
             <div className="cfg-form"><CachePolicy cache={cache} onChange={setCache} /></div>

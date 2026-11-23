@@ -23,7 +23,6 @@ export function fmtTime(iso) {
 
 export const fmtRatio = (v) => (missing(v) ? "-" : Number(v).toFixed(3));
 export const fmtCount = (n) => (missing(n) ? "-" : Number(n).toLocaleString("ko"));
-export const fmtUsd = (v) => (missing(v) ? "-" : `$${Number(v).toFixed(4)}`);
 
 export function sizeLabel(bytes) {
   return bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -33,7 +32,7 @@ export function sizeLabel(bytes) {
 export const shortModel = (name) => String(name || "").split("/").pop();
 
 /** 한글 마지막 글자에 받침이 있는지 (조사 이/가 고르기) */
-export function hasFinalConsonant(word) {
+function hasFinalConsonant(word) {
   const code = String(word).trim().slice(-1).charCodeAt(0) - 0xac00;
   return code >= 0 && code <= 11171 && code % 28 !== 0;
 }

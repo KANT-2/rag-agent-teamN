@@ -5,10 +5,10 @@
 | 계층 | 위치 | 설계 원칙 |
 |---|---|---|
 | **RAG Core** | `app/core/*` | UI나 DB를 모르는 순수 함수 계층입니다. 입출력은 `app/schemas/models.py` 모델을 사용합니다. |
-| **Pipeline** | `app/pipeline/` | Core 모듈을 순서대로 호출하고 각 단계의 입출력·설정을 `Tracer.stage()`로 기록합니다. |
+| **Pipeline** | `app/pipeline/` | Core 모듈을 순서대로 호출하고 각 단계의 입출력·설정을 `Tracer.stage()`로 기록합니다. SQL 은 쓰지 않고 `app/storage/` 의 기록 함수(`index_records`, `run_records`, `trace_records`)를 부릅니다. |
 | **Experiment** | `app/experiments/runner.py`, `app/evaluation/` | 설정과 데이터셋 조합으로 여러 Run을 실행하고 평가 지표를 계산합니다. |
 | **Storage** | `app/storage/` | SQLite(WAL 모드)로 메타데이터와 산출물을 저장하고, Qdrant로 벡터 검색을 수행합니다. |
-| **Worker** | `app/workers/worker.py` | 팀 작업은 `jobs`, 단계별 RAG 작업은 `rag_work_jobs`에 등록하고 SQLite에서 선점해 실행합니다. |
+| **Worker** | `app/workers/worker.py` | 팀 작업·데이터 버전 작업·단계별 RAG 작업을 모두 `jobs`(종류는 `kind`)에 등록하고 SQLite에서 선점해 실행합니다 (`app/workers/queue.py`). |
 | **API** | `app/api/main.py`, `app/api/routes/` | FastAPI 앱을 구성하고 자원별 라우터를 `/api`에 연결합니다. |
 | **Web** | `frontend/`, `web/` | React 화면과 공통 컴포넌트는 `frontend/`에 있습니다. FastAPI가 `web/`의 번들과 스타일을 제공합니다. |
 
@@ -23,9 +23,14 @@
 3. **`embedding`**: 섹션 경로와 본문을 합친 `search_text`를 임베딩합니다. NumPy 직접 비교와 Qdrant 복원에 사용할 벡터를 SQLite에 저장합니다.
 4. **`vector_indexing`**: Qdrant에 `chunks_<index_version>` 컬렉션을 생성합니다. 현재 Qdrant 저장소에 컬렉션이 없는 인덱스는 SQLite에 저장된 벡터로 복원하며, 업로드가 완료되면 같은 이름의 별칭(alias)으로 공개합니다.
 
-### 온라인 질의응답 (`pipeline/online.py: run_query`)
+### 온라인 질의응답 (`pipeline/online.py: execute(QueryRequest)`, 짧은 형태 `run_query`)
 
 `query_processing` → (`query_embedding` → `dense_retrieval`) / `bm25_retrieval` → `rrf_fusion` → `reranking` → `context_assembly` → `prompt_construction` → `llm_generation` → `citation_validation`
+
+- 연산자 호출은 `call_op` 하나가 맡습니다. Trace 단계를 열고, 캐시를 확인하고, 칸마다의 입출력 어댑터(`SLOT_IO`)로 결과를 저장·표시한 뒤 `OpResult(value, view, note, cache_hit)`를 돌려줍니다.
+- 단계 함수(`run_retriever`, `fuse_results`, `run_post`, `assemble_context`, `build_prompt`, `generate_answer`, `validate_answer`, 오프라인의 `parse_document`)는 전체 실행과 단계별 RAG 작업(`pipeline/work_steps.py`)이 함께 씁니다. 그래서 두 경로의 Trace 모양이 같습니다.
+- 캐시 키에 실행 키·주소 범위를 넣을지는 연산자가 선언한 `provider_scoped`로 정합니다(`app/operators/_scope.py`). 실행기는 연산자 이름을 비교하지 않습니다.
+- 실행이 취소되거나(`JobCancelled`) 시간을 넘기면(`DeadlineExceeded`) `runs.status='cancelled'`로 기록한 뒤 예외를 다시 던집니다. 그 밖의 실패는 `status='error'`로 기록하고 결과에 `error`를 남깁니다(`propagate_errors`면 다시 던집니다).
 
 ## 3. 모델 적용 범위 (`applicable_models`)
 
@@ -42,6 +47,9 @@
 ## 4. 저장 구조
 
 메타데이터와 산출물은 SQLite(`artifacts/lab.sqlite3`, WAL 모드)에 저장합니다.
+테이블·제약·인덱스는 `app/storage/models.py`의 SQLAlchemy ORM 모델에 정의하고 `Base.metadata.create_all()`로 초기화합니다. DB별 파일 잠금으로 API·Worker·MCP의 동시 초기화를 직렬화합니다. `app/storage/db.py`는 읽기 세션과 쓰기 트랜잭션을 관리합니다. 쓰기 트랜잭션 안의 저장소 호출은 같은 Session에 참여해 함께 커밋·롤백됩니다. JSON 열은 ORM이 직렬화합니다. 이전 스키마용 마이그레이션은 없으므로 스키마를 바꾸면 기존 개발 DB를 보존하고 새 저장소를 지정합니다.
+
+조회 실패는 SQLAlchemy의 `NoResultFound`를 사용하고 API 경계에서 HTTP 404로 변환합니다. 프로그래밍 오류인 `KeyError`와는 구분합니다. SQLite 연결 초기화에 필요한 PRAGMA·트랜잭션 시작만 드라이버에서 처리하며, 애플리케이션의 조회·저장·갱신은 ORM 표현식으로 작성합니다. 큰 JSONL은 ORM으로 행을 찾은 뒤 SQLite의 증분 BLOB I/O로 필요한 줄만 읽습니다.
 
 | 용도 | 테이블 | 저장 내용 |
 |---|---|---|
@@ -50,18 +58,18 @@
 | 개인 작업 | `rag_work`, `rag_work_outputs`, `work_traces`, `lab_runs` | 단계별 RAG 작업과 결과, 작업 소유 Trace, 분석 화면의 실행 기록 |
 | MCP | `rag_mcp_snapshots`, `rag_mcp_clients`, `rag_mcp_credentials` | 고정한 작업 결과, 등록된 클라이언트, 연결 자격 증명 |
 | 실행과 산출물 | `runs`, `stage_traces`, `artifacts` | 개별 질의 결과, 단계 입출력·시간·캐시 기록, JSON·JSONL·NPY 본문 |
-| 백그라운드 큐 | `jobs`, `rag_work_jobs` | 팀 인덱스·실험 작업과 개인 단계 실행의 상태 및 진행 상황 |
+| 백그라운드 큐 | `jobs` | 팀 인덱스·실험 작업, 데이터 버전 작업, 개인 단계 실행의 상태 및 진행 상황 |
 | 조회 캐시 | `openai_model_catalogs`, `cache_entries` | OpenAI 모델 목록과 파이프라인 단계 결과 |
 
-산출물 키는 기존 상대 경로 형식을 그대로 따릅니다. `parsed/`, `indexes/<iv>/{chunks.jsonl,vectors.npy,manifest.json}`, `runs/<run_id>.json`, `traces/<trace_id>/*.json`(대용량 단계 입출력), `experiments/<id>/results.json` 경로로 조회할 수 있습니다. 기존 파일 산출물은 스키마 마이그레이션에서 SQLite로 가져옵니다. 이전 실행 기록도 동일한 키로 내용을 읽습니다.
+산출물 키는 상대 경로 형식을 따릅니다. `parsed/`, `indexes/<iv>/{chunks.jsonl,vectors.npy,manifest.json}`, `runs/<run_id>.json`, `traces/<trace_id>/*.json`(대용량 단계 입출력), `experiments/<id>/results.json` 경로로 조회할 수 있습니다.
 
 데이터 계층 관계는 **Experiment → Run → Stage Trace → Artifact** 순으로 연결됩니다.
 
 ## 5. 동시성 및 잠금 처리
 
 - **SQLite WAL + `busy_timeout`**: 여러 프로세스가 동시에 읽을 수 있으며 쓰기 작업만 직렬화됩니다.
-- **작업 선점**: `BEGIN IMMEDIATE` 트랜잭션 안에서 `queued` 상태를 `running`으로 전환하므로 Worker가 여러 개여도 중복 실행되지 않습니다(관련 테스트 포함).
-- **비정상 종료 복구**: 작업, 실험, 인덱스 빌드는 실행 중 SQLite 옆에 파일 잠금을 유지합니다. Worker가 시작될 때 잠금이 해제된 채로 남아 있는 `running` 작업·실험과 `building` 인덱스만 `failed`로 정리합니다. 개인 단계 실행은 워커가 다시 선점해 현재 단계부터 이어갑니다. 같은 SQLite 파일을 사용하는 프로세스들은 DB 디렉터리를 공유해야 합니다.
+- **작업 선점**: 작업별 파일 잠금을 획득한 뒤 `UPDATE … RETURNING`으로 실행 가능한 상태를 확인하며 `running`으로 전환합니다. 실행이 끝날 때까지 잠금을 유지하므로 Worker가 여러 개여도 중복 실행되지 않습니다(관련 테스트 포함).
+- **비정상 종료 복구**: 작업, 실험, 인덱스 빌드는 실행 중 SQLite 옆에 파일 잠금을 유지합니다. Worker가 시작될 때 잠금이 해제된 채로 남아 있는 팀 작업·실험과 `building` 인덱스를 `failed`로 정리합니다. 데이터 버전 작업과 개인 단계 실행은 다시 대기열에 넣어 실행하며, 저장한 결과가 있으면 중복으로 만들지 않습니다. 같은 SQLite 파일을 사용하는 프로세스들은 DB 디렉터리를 공유해야 합니다.
 - **Qdrant 잠금**: 임베디드 Qdrant는 폴더 단위 잠금을 사용하므로 작업할 때마다 열고 닫도록 구현했습니다. 공용 서버 배포에서는 Qdrant 서버 모드를 사용합니다.
 
 ## 6. 의도적으로 제외한 기능

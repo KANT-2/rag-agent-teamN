@@ -1,7 +1,11 @@
 """Catalog document embeddings and read their saved vectors without recomputing them."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from sqlalchemy import exists, or_, select
+from app.storage.models import Artifact, IndexVersionRecord, LabRun, RagWork, WorkOutput
+from app.experiments.catalog import version_jobs
+
+from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -10,56 +14,38 @@ import numpy as np
 
 from app import operators
 from app.config import Step, get_settings
+from sqlalchemy.exc import NoResultFound
 from app.experiments import data_versions, lab_history
+from app.experiments.catalog import newest_first, page
 from app.experiments.data_versions import EmbedVersion, VersionRef
 from app.pipeline import index_store
 from app.storage import db
 from app.storage.artifacts import read_json
+from app.storage.status import IndexStatus, JobStatus
 
-EmbeddingKind = Literal["version", "work", "index", "preview"]
-EmbeddingStatus = Literal["queued", "running", "done", "failed"]
+EmbeddingKind = Literal["version", "work", "index"]
 
 
 def _saved_rows(owner: str, record_id: str | None = None) -> list[dict]:
-    return db.query(f"""
-        SELECT CASE WHEN {lab_history.DOCUMENT_VERSION} THEN 'version' ELSE 'preview' END AS kind,
-               record_id, label, COALESCE(j.created_at, lab_runs.created_at) AS created_at,
-               COALESCE(j.status, 'done') AS status, j.progress, j.error,
-               COALESCE(json_extract(inputs, '$.settings.embed'), json_extract(inputs, '$.embed')) AS embed,
-               json_extract(inputs, '$.settings.level') AS level, json_extract(inputs, '$.parents') AS parents,
-               COALESCE(json_extract(inputs, '$.model'), json_extract(payload, '$.model')) AS actual_model,
-               COALESCE(json_extract(inputs, '$.dimension'), json_extract(payload, '$.dim')) AS dimension,
-               COALESCE(json_extract(inputs, '$.vector_count'), json_array_length(payload, '$.chunk_ids'),
-                        json_array_length(inputs, '$.texts')) AS vector_count
-          FROM lab_runs LEFT JOIN data_version_jobs j
-            ON j.job_id=lab_runs.record_id AND j.owner=lab_runs.owner AND j.stage=lab_runs.stage
-         WHERE lab_runs.owner=? AND lab_runs.stage='embedding' AND {lab_history.VISIBLE_PREVIEW}
-           AND (? IS NULL OR record_id=?)
-        UNION ALL
-        SELECT 'version', job_id, NULL, created_at, status, progress, error,
-               json_extract(request, '$.embed'), json_extract(request, '$.level'),
-               json_array(json_extract(request, '$.source')), NULL, NULL, NULL
-          FROM data_version_jobs j
-         WHERE owner=? AND stage='embedding' AND (? IS NULL OR job_id=?)
-           AND NOT EXISTS (
-               SELECT 1 FROM lab_runs l WHERE l.record_id=j.job_id AND l.owner=j.owner AND l.stage=j.stage
-           )
-        """, (owner, record_id, record_id, owner, record_id, record_id), ("progress", "embed", "parents"))
+    records = []
+    for job in version_jobs("embedding", owner, record_id):
+        inputs = job["inputs"] or {}
+        settings = inputs.get("settings") or {}
+        records.append({"kind": "version", "record_id": job["job_id"], "label": job["label"],
+            "created_at": job["created_at"], "status": job["status"], "progress": job["progress"], "error": job["error"],
+            "embed": settings.get("embed", job["payload"]["embed"]), "level": settings.get("level", job["payload"].get("level")),
+            "parents": inputs.get("parents", [job["payload"]["source"]]), "actual_model": inputs.get("model"),
+            "dimension": inputs.get("dimension"), "vector_count": inputs.get("vector_count")})
+    return records
 
 
 def _chunk_documents(owner: str) -> dict[tuple[str, str], list[str]]:
-    rows = db.query(f"""
-        SELECT CASE WHEN {lab_history.DOCUMENT_VERSION} THEN 'version' ELSE 'preview' END AS kind,
-               record_id, COALESCE(json_extract(inputs, '$.filename'), label) AS filename, NULL AS documents
-          FROM lab_runs
-         WHERE owner=? AND stage='chunking' AND {lab_history.VISIBLE_PREVIEW}
-        UNION ALL
-        SELECT 'work', o.attempt_id, w.source_file, json_extract(o.summary, '$.documents')
-          FROM rag_work_outputs o JOIN rag_work w USING(work_id)
-         WHERE w.owner=? AND o.stage='chunking'
-        """, (owner, owner), ("documents",))
-    return {(row["kind"], row["record_id"]): row["documents"] or [row["filename"]]
-            for row in rows if row["documents"] or row["filename"]}
+    documents = {("version", row["record_id"]): [row["label"]] for row in db.rows(
+        select(LabRun.record_id, LabRun.label).where(LabRun.owner == owner, LabRun.stage == "chunking")) if row["label"]}
+    for row in db.rows(select(WorkOutput.attempt_id, WorkOutput.summary["documents"].label("documents"), RagWork.source_file)
+        .join(RagWork, RagWork.work_id == WorkOutput.work_id).where(RagWork.owner == owner, WorkOutput.stage == "chunking")):
+        documents[("work", row["attempt_id"])] = row["documents"] or [row["source_file"]]
+    return documents
 
 
 @lru_cache(maxsize=128)
@@ -77,24 +63,22 @@ def _manifest_for(row: dict) -> dict:
 
 
 def _index_metadata(owner: str, record_id: str | None = None) -> list[dict]:
-    return db.query("""
-        SELECT i.index_version, i.pipeline, i.embedding_dim, i.created_at,
-               a.updated_at AS manifest_updated, 'index' AS kind, i.index_version AS record_id,
-               NULL AS source_file, i.index_version AS chunk_version
-          FROM index_versions i LEFT JOIN artifacts a ON a.path='indexes/' || i.index_version || '/manifest.json'
-         WHERE i.work_id IS NULL AND i.status='ready' AND i.embedding_dim > 0
-           AND (? IS NULL OR i.index_version=?)
-           AND EXISTS (SELECT 1 FROM artifacts WHERE path='indexes/' || i.index_version || '/vectors.npy'
-                       AND work_id IS NULL)
-        UNION ALL
-        SELECT i.index_version, i.pipeline, i.embedding_dim, COALESCE(o.started_at, o.completed_at),
-               a.updated_at, 'work', o.attempt_id, w.source_file, json_extract(o.inputs, '$.chunking')
-          FROM rag_work_outputs o JOIN rag_work w USING(work_id)
-          JOIN index_versions i ON i.index_version=json_extract(o.payload, '$.index_version')
-          LEFT JOIN artifacts a ON a.path='indexes/' || i.index_version || '/manifest.json'
-         WHERE w.owner=? AND o.stage='embed' AND i.status='ready' AND i.embedding_dim > 0
-           AND (? IS NULL OR o.attempt_id=?) AND (i.work_id IS NULL OR i.work_id=o.work_id)
-        """, (record_id, record_id, owner, record_id, record_id), ("pipeline",))
+    fields = (IndexVersionRecord.index_version, IndexVersionRecord.pipeline, IndexVersionRecord.embedding_dim,
+              Artifact.updated_at.label("manifest_updated"))
+    manifest_path = "indexes/" + IndexVersionRecord.index_version + "/manifest.json"
+    shared = select(*fields, IndexVersionRecord.created_at).outerjoin(Artifact, Artifact.path == manifest_path).where(
+        IndexVersionRecord.work_id.is_(None), IndexVersionRecord.status == IndexStatus.READY, IndexVersionRecord.embedding_dim > 0,
+        exists(select(Artifact.path).where(Artifact.path == "indexes/" + IndexVersionRecord.index_version + "/vectors.npy",
+                                          Artifact.work_id.is_(None))).correlate_except(Artifact))
+    work = select(*fields, WorkOutput.started_at.label("created_at"), WorkOutput.attempt_id, RagWork.source_file,
+        WorkOutput.inputs["chunking"].as_string().label("chunk_version")).select_from(WorkOutput)        .join(RagWork, RagWork.work_id == WorkOutput.work_id)        .join(IndexVersionRecord, IndexVersionRecord.index_version == WorkOutput.payload["index_version"].as_string())        .outerjoin(Artifact, Artifact.path == manifest_path).where(RagWork.owner == owner, WorkOutput.stage == "embed",
+            IndexVersionRecord.status == IndexStatus.READY, IndexVersionRecord.embedding_dim > 0,
+            or_(IndexVersionRecord.work_id.is_(None), IndexVersionRecord.work_id == WorkOutput.work_id))
+    if record_id is not None:
+        shared = shared.where(IndexVersionRecord.index_version == record_id)
+        work = work.where(WorkOutput.attempt_id == record_id)
+    return [dict(row, kind="index", record_id=row["index_version"], source_file=None, chunk_version=row["index_version"])
+            for row in db.rows(shared)] + [dict(row, kind="work", record_id=row["attempt_id"]) for row in db.rows(work)]
 
 
 def _source_ref(parent: dict) -> dict:
@@ -105,11 +89,9 @@ def _catalog(owner: str, record_id: str | None = None) -> list[dict]:
     chunk_documents = _chunk_documents(owner)
     chunk_documents.update({
         ("index", row["index_version"]): _manifest_for(row).get("documents") or []
-        for row in db.query("""
-            SELECT i.index_version, a.updated_at AS manifest_updated
-              FROM index_versions i LEFT JOIN artifacts a ON a.path='indexes/' || i.index_version || '/manifest.json'
-             WHERE i.work_id IS NULL AND i.status='ready'
-            """)
+        for row in db.rows(select(IndexVersionRecord.index_version, Artifact.updated_at.label("manifest_updated"))
+            .outerjoin(Artifact, Artifact.path == "indexes/" + IndexVersionRecord.index_version + "/manifest.json")
+            .where(IndexVersionRecord.work_id.is_(None), IndexVersionRecord.status == IndexStatus.READY))
     })
     records = []
     for row in _saved_rows(owner, record_id):
@@ -121,7 +103,7 @@ def _catalog(owner: str, record_id: str | None = None) -> list[dict]:
         model = row["actual_model"] or embed.get("params", {}).get("model")
         records.append({
             **row, "source": parents[0] if len(parents) == 1 else None, "sources": parents,
-            "documents": documents, "filename": ", ".join(documents) or ("텍스트 비교" if row["kind"] == "preview" else ""),
+            "documents": documents, "filename": ", ".join(documents),
             "version": row["record_id"], "model": model, "models": [model] if model else [], "provider": embed.get("op"),
         })
     for row in _index_metadata(owner, record_id):
@@ -145,46 +127,21 @@ def _catalog(owner: str, record_id: str | None = None) -> list[dict]:
             "indexes": [item["name"] for item in embeds if not indexes or indexes.get(item["name"], {}).get("n")],
             "level": embeds[0]["level"] if len(embeds) == 1 else None,
             "dimension": row["embedding_dim"], "vector_count": sum(counts) if counts else None,
-            "created_at": row["created_at"], "status": "done", "progress": None, "error": None,
+            "created_at": row["created_at"], "status": JobStatus.DONE, "progress": None, "error": None,
         })
-    return sorted(records, key=lambda row: (row["created_at"] or "", row["record_id"]), reverse=True)
-
-
-def _utc(value: datetime) -> datetime:
-    return value.astimezone(timezone.utc) if value.tzinfo else value.replace(tzinfo=timezone.utc)
+    return newest_first(records)
 
 
 def list_versions(owner: str, *, offset: int, limit: int, search: str = "", model: str | None = None,
-                  status: EmbeddingStatus | None = None, reusable: bool = False,
-                  created_after: datetime | None = None, created_before: datetime | None = None) -> dict:
-    after = _utc(created_after) if created_after else None
-    before = _utc(created_before) if created_before else None
-    if after and before and after >= before:
-        raise ValueError("생성 기간의 시작일과 종료일을 확인하세요.")
-    query = search.strip().casefold()
-    rows = [row for row in _catalog(owner) if not reusable or row["kind"] != "preview"]
-
-    def matches(row: dict) -> bool:
-        if (status and row["status"] != status) or (model and model not in row["models"]):
-            return False
-        searchable = (row["filename"], row["model"], row["version"], row.get("label"),
-                      *(source["record_id"] for source in row["sources"]))
-        if query and not any(query in value.casefold() for value in searchable if value):
-            return False
-        if after or before:
-            if not row["created_at"]:
-                return False
-            timestamp = _utc(datetime.fromisoformat(row["created_at"]))
-            if (after and timestamp < after) or (before and timestamp >= before):
-                return False
-        return True
-
-    records = [row for row in rows if matches(row)]
-    return {
-        "records": records[offset:offset + limit], "total": len(records),
-        "active": any(row["status"] in ("queued", "running") for row in rows),
-        "models": sorted({name for row in rows for name in row["models"]}),
-    }
+                  status: JobStatus | None = None, created_after: datetime | None = None,
+                  created_before: datetime | None = None) -> dict:
+    rows = _catalog(owner)
+    result = page(rows, offset=offset, limit=limit, search=search, status=status, created_after=created_after,
+                  created_before=created_before,
+                  searchable=lambda row: (row["filename"], row["model"], row["version"], row.get("label"),
+                                          *(source["record_id"] for source in row["sources"])),
+                  keep=lambda row: not model or model in row["models"])
+    return {**result, "models": sorted({name for row in rows for name in row["models"]})}
 
 
 def _normalized(step: Step) -> dict:
@@ -196,7 +153,7 @@ def same_settings(req: EmbedVersion, owner: str) -> dict:
     source = req.source.model_dump()
     candidates = [
         row for row in _catalog(owner)
-        if row["status"] == "done" and row["kind"] == "version" and row["source"] == source
+        if row["status"] == JobStatus.DONE and row["kind"] == "version" and row["source"] == source
         and row["provider"] == req.embed.op
     ]
     if not candidates:
@@ -211,7 +168,7 @@ def same_settings(req: EmbedVersion, owner: str) -> dict:
             continue
         try:
             same = _normalized(Step.model_validate(row["embed"])) == wanted
-        except (KeyError, ValueError):
+        except (NoResultFound, ValueError):
             continue
         if same:
             matches.append(row)
@@ -220,30 +177,22 @@ def same_settings(req: EmbedVersion, owner: str) -> dict:
 
 def result(owner: str, source: VersionRef, offset: int, limit: int, vector_row: int | None) -> dict:
     record = next((row for row in _catalog(owner, source.record_id)
-                   if row["kind"] == source.kind and row["status"] == "done"), None)
+                   if row["kind"] == source.kind and row["status"] == JobStatus.DONE), None)
     if record is None:
-        raise KeyError(source.record_id)
-    comparison = None
+        raise NoResultFound("저장된 임베딩 결과를 찾을 수 없습니다.")
     if source.kind == "version":
         saved = lab_history.saved_output("embedding", owner, source.record_id, version=True)
         matrix, chunks = data_versions._version_vectors(saved, owner)
-        texts = None
-    elif source.kind == "preview":
-        saved = lab_history.saved_output("embedding", owner, source.record_id)
-        matrix = np.asarray(saved["payload"]["vectors"])
-        chunks, texts = None, saved["inputs"]["texts"]
-        comparison = {"similarity": saved["payload"].get("similarity"), "query": saved["inputs"].get("query"),
-                      "query_similarity": saved["payload"].get("query_similarity")}
     else:
         metadata = next(row for row in _index_metadata(owner, source.record_id) if row["kind"] == source.kind)
         index = index_store.load_index(metadata["index_version"])
         matrix = index.vectors()
         indexes = _manifest_for(metadata).get("indexes") or {}
-        chunks, texts = None, None
+        chunks = None
 
     if vector_row is not None:
         if vector_row >= len(matrix):
-            raise KeyError(vector_row)
+            raise NoResultFound("벡터 행을 찾을 수 없습니다.")
         return {"vector_row": vector_row, "values": matrix[vector_row].tolist()}
 
     positions = range(offset, min(offset + limit, len(matrix)))
@@ -261,8 +210,6 @@ def result(owner: str, source: VersionRef, offset: int, limit: int, vector_row: 
         if chunks is not None:
             details["chunk"] = chunks[position].model_dump(mode="json")
             details["text"] = chunks[position].text
-        elif texts is not None:
-            details["text"] = texts[position]
         elif original:
             details.update({
                 "index": original["index"], "chunk": original["chunk"], "text": original["search_text"],
@@ -271,4 +218,4 @@ def result(owner: str, source: VersionRef, offset: int, limit: int, vector_row: 
         return details
 
     rows = [row_at(position, original) for position, original in zip(positions, original_rows)]
-    return {"record": record, "rows": rows, "total": len(matrix), "comparison": comparison}
+    return {"record": record, "rows": rows, "total": len(matrix)}

@@ -12,6 +12,7 @@ from pydantic import ValidationError
 
 from app import operators
 from app.config import ChunkingSpec, PipelineConfig, baseline_config
+from app.pipeline.validation import is_reference_mismatch
 
 CANDIDATES = 30      # 합치거나 재정렬하기 전에 검색기마다 가져오는 후보 수
 RRF_K = 60           # RRF 순위 완만도 (Cormack et al. 2009 기본값)
@@ -99,7 +100,8 @@ def two_stage(base: dict, represent: dict | None = None) -> dict:
 
 
 def summary_two_stage(base: dict) -> dict:
-    return two_stage(base, {"op": "llm_summary", "params": {}})
+    """요약 모델은 기준 설정의 답변 생성 모델과 같게 둔다 (설정에 모델명이 그대로 남는다)."""
+    return two_stage(base, {"op": "llm_summary", "params": {"model": base["generation"]["params"].get("model", "")}})
 
 
 PRESETS = [
@@ -124,11 +126,8 @@ def presets(base: PipelineConfig | None = None) -> list[dict[str, Any]]:
 
 
 def presets_for_config(config: dict[str, Any]) -> list[dict[str, Any]]:
-    try:
-        base = PipelineConfig.model_validate(config) if config else baseline_config()
-    except (ValidationError, ValueError):
-        base = baseline_config()
-    return presets(base)
+    """편집 중인 설정(비었으면 기준 설정)에 프리셋 구조를 적용한다. 설정이 틀리면 ValueError(ValidationError)."""
+    return presets(PipelineConfig.model_validate(config) if config else baseline_config())
 
 
 QUICK_METHODS = ("dense", "bm25", "hybrid")  # 빠른 조정의 검색 방식: 벡터 / BM25 / 둘을 RRF 로 합치기
@@ -210,13 +209,16 @@ def bind_to_index(cfg: PipelineConfig, pipeline: dict[str, Any]) -> tuple[Pipeli
     d.update({k: pipeline[k] for k in ("parse", "chunking", "indexes")})
     try:
         return PipelineConfig.model_validate(d), []
-    except (ValidationError, ValueError):
-        pass
+    except ValidationError as exc:
+        if not is_reference_mismatch(exc):
+            raise
     notes = ["검색 단계가 이 인덱스에 없는 인덱스·계층을 가리켜서, 인덱스 구조에 맞는 기본 검색 단계로 바꿨습니다."]
     d.update(default_online(d))
     try:
         return PipelineConfig.model_validate(d), notes
-    except (ValidationError, ValueError):
-        d["post"] = [s for s in d["post"] if operators.get("post", s["op"]).result_level == "keep"]
-        notes.append("인덱스 구조와 맞지 않는 후처리(확장)를 뺐습니다.")
-        return PipelineConfig.model_validate(d), notes
+    except ValidationError as exc:
+        if not is_reference_mismatch(exc):
+            raise
+    d["post"] = [s for s in d["post"] if operators.get("post", s["op"]).result_level == "keep"]
+    notes.append("인덱스 구조와 맞지 않는 후처리(확장)를 뺐습니다.")
+    return PipelineConfig.model_validate(d), notes

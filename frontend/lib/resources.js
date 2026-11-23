@@ -26,7 +26,15 @@ function sharedResource(load) {
     return state;
   }
 
-  return { use, reload: fetchNow, get: () => store.get().data };
+  /** 받아 둔 값을 돌려주고, 아직 없으면 받아 온다 (실패하면 그 오류를 던진다). */
+  async function ensure() {
+    if (store.get().data === undefined) await fetchNow();
+    const { data, error } = store.get();
+    if (data === undefined) throw error;
+    return data;
+  }
+
+  return { use, reload: fetchNow, ensure, get: () => store.get().data };
 }
 
 /** 팀 인덱스 목록 (GET /indexes) */
@@ -37,6 +45,11 @@ export const documents = sharedResource(() => api("/documents"));
 export const operators = sharedResource(() => api("/operators"));
 /** 팀 기본 설정 (configs/baseline.yaml) */
 export const defaultConfig = sharedResource(() => api("/config/default"));
+/** 팀 기본 설정에 맞춘 구조 프리셋 (청킹 계층·인덱스) */
+export const presets = sharedResource(async () =>
+  api("/config/presets", { method: "POST", body: { config: await defaultConfig.ensure() } }));
+/** 저장한 단계 설정 (파싱·청킹·임베딩·답변 등). 새로 저장하면 다시 받는다. */
+export const stageSettings = sharedResource(async () => (await api("/stage-settings")).settings);
 export const datasets = sharedResource(() => api("/datasets"));
 /** 팀 실험 목록 (설정 본문 제외) */
 export const experiments = sharedResource(() => api("/experiments", { query: { compact: true } }));

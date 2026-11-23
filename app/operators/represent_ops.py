@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field
 
 from app.config import get_settings
 from app.core.generation.providers import get_provider
@@ -73,28 +73,21 @@ def lead(units: list[Chunk], p: LeadParams, ctx: Any = None) -> list[str]:
 
 class SummaryParams(BaseModel):
     provider: Literal["openai", "mock"] = Field("openai", title="LLM 공급자")
-    model: str = Field("", title="LLM 모델", description="비우면 서버의 OPENAI_MODEL")
+    model: str = Field("", title="LLM 모델", description="OpenAI 호환 API 의 모델 이름 (Mock 은 기록용)")
     prompt: str = Field(DEFAULT_SUMMARY_PROMPT, title="요약 지시문", json_schema_extra={"x-widget": "textarea"})
     max_input_chars: int = Field(6000, ge=100, le=100000, title="LLM 에 넣을 최대 글자 수")
     max_output_tokens: int = Field(200, ge=16, le=4000, title="요약 최대 토큰")
     section_path: bool = Field(True, title="섹션 경로 붙이기", description="요약 앞에 섹션 경로를 붙여 색인합니다.")
 
-    @field_validator("model", mode="before")
-    @classmethod
-    def _default_model(cls, v: str | None) -> str:
-        # 빈 값이면 서버 기본 모델로 채운다 → 실제로 쓴 모델명이 설정·해시에 남는다
-        return v or get_settings().openai_model
-
 
 @operator("represent", "llm_summary", "LLM 요약", SummaryParams,
           "청크마다 LLM 으로 요약을 만들어 색인합니다 (요약 인덱스). 청크 수만큼 LLM 을 부르므로 비용이 듭니다. 요약은 캐시됩니다.",
-          cache="summary")
+          cache="summary", provider_scoped=lambda p: p.provider == "openai")
 def llm_summary(units: list[Chunk], p: SummaryParams, ctx: Any) -> list[str]:
-    """청크마다 요약을 캐시에서 찾거나 만든다. 청크 단위로 캐시하므로 실행기의 연산자 캐시 대신 ctx.cached 를 쓴다."""
-    settings = get_settings()
-    base_url, api_key = settings.openai_endpoint(ctx.openai_api_key)
+    """청크마다 요약을 캐시에서 찾거나 만든다. 청크 단위로 캐시하므로 실행기의 연산자 캐시 대신 ctx.cached 를 쓴다
+    (ctx.cached 가 OpenAI 실행 키·주소 범위를 키에 붙인다)."""
+    base_url, api_key = get_settings().openai_endpoint(ctx.openai_api_key)
     provider = get_provider(p.provider, api_key=api_key, base_url=base_url)
-    scope = (settings.openai_cache_scope(ctx.openai_api_key),) if p.provider == "openai" else ()
     out = []
     for c in units:
         messages = [{"role": "system", "content": p.prompt},
@@ -103,7 +96,7 @@ def llm_summary(units: list[Chunk], p: SummaryParams, ctx: Any) -> list[str]:
         def call(messages=messages) -> str:
             return provider.generate(messages, p.model, 0.0, p.max_output_tokens).text.strip()
 
-        parts = ("summary", messages, p.provider, p.model, p.max_output_tokens, *scope)
+        parts = ("summary", messages, p.provider, p.model, p.max_output_tokens)
         summary = ctx.cached("summary", parts, call)
         head = section_path_text(c) if p.section_path and c.section_path else ""
         out.append((head + "\n" if head else "") + summary)

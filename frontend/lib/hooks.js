@@ -34,13 +34,28 @@ export function useAsync(load, deps, { enabled = true, keep = true } = {}) {
   }, [request, enabled, keep]);
 
   const reload = useCallback(() => setNonce((n) => n + 1), []);
-  if (state.request !== request) return { data: keep ? state.data : undefined, error: null, loading: enabled, reload };
-  return { data: state.data, error: state.error, loading: state.loading, reload };
+  /** 받아 둔 데이터를 직접 고친다 (서버가 돌려준 최신 값으로 바꿀 때). */
+  const set = useCallback((next) => setState((s) => ({ ...s, data: typeof next === "function" ? next(s.data) : next })), []);
+  if (state.request !== request) return { data: keep ? state.data : undefined, error: null, loading: enabled, reload, set };
+  return { data: state.data, error: state.error, loading: state.loading, reload, set };
+}
+
+/**
+ * useAsync 결과를 when 이 참인 동안 interval 마다 다시 부른다 (진행 중인 작업 지켜보기).
+ * 한 번 받은 뒤부터 센다. retryOnError 면 오류가 나도 계속 부른다.
+ */
+export function usePoll({ data, error, loading, reload }, when, interval, { retryOnError = false } = {}) {
+  const due = Boolean(when) && data !== undefined && !loading && (retryOnError || !error);
+  useEffect(() => {
+    if (!due) return undefined;
+    const timer = setTimeout(reload, interval);
+    return () => clearTimeout(timer);
+  }, [due, data, error, reload, interval]);
 }
 
 /**
  * 버튼 하나의 작업 (저장·실행 등): 실행 중 표시, 오류 문장, 마지막 결과.
- * const [run, { busy, error }] = useAction(async (args) => …)
+ * const [run, { busy, error, reset }] = useAction(async (args) => …)  — reset() 은 오류 문장을 지운다.
  */
 export function useAction(action) {
   const [state, setState] = useState({ busy: false, error: null, result: undefined });
@@ -62,7 +77,8 @@ export function useAction(action) {
       running.current = false;
     }
   }, []);
-  return [run, state];
+  const reset = useCallback(() => setState((s) => (s.error ? { ...s, error: null } : s)), []);
+  return [run, { ...state, reset }];
 }
 
 /** 화면 너비 (차트 다시 그리기용). ref 를 붙인 요소의 너비를 돌려준다. */
@@ -80,7 +96,7 @@ export function useWidth() {
   return [ref, width];
 }
 
-export function useMediaQuery(query) {
+function useMediaQuery(query) {
   const [matches, setMatches] = useState(() => matchMedia(query).matches);
   useEffect(() => {
     const media = matchMedia(query);

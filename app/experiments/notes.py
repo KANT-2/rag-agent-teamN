@@ -15,16 +15,22 @@
 """
 from __future__ import annotations
 
-import sqlite3
+from sqlalchemy import func, select, update
+from sqlalchemy.dialects.sqlite import insert
+from sqlalchemy.orm import Session
+from app.storage.models import Experiment, ExperimentNote, NoteRevision, Run
+
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.config import PipelineConfig
+from sqlalchemy.exc import NoResultFound
 from app.errors import Conflict
 from app.observability.tracer import new_id
 from app.schemas.models import utcnow
 from app.storage import db
+from app.storage.status import ExperimentStatus
 
 FAILURE_CODES: dict[str, str] = {
     "F-PARSE": "파싱", "F-CHUNK": "청킹", "F-INDEX": "임베딩·인덱스", "F-RETR": "검색", "F-RERANK": "재순위",
@@ -32,7 +38,7 @@ FAILURE_CODES: dict[str, str] = {
     "F-EVAL": "평가 해석", "F-OTHER": "기타 (직접 서술)",
 }
 PRE_FIELDS = ("hypothesis", "expected_result", "falsification_criteria")
-NOT_STARTED = ("created", "queued")
+NOT_STARTED = (ExperimentStatus.CREATED, ExperimentStatus.QUEUED)
 
 LongText = Annotated[str, StringConstraints(max_length=20_000)]
 ShortText = Annotated[str, StringConstraints(max_length=300)]
@@ -96,29 +102,28 @@ class SaveNote(NoteContent):
 
 
 class NoteConflict(Conflict):
+    """기록 저장 충돌. 오류 응답의 current 에 지금 서버에 저장된 기록을 담는다."""
+
     def __init__(self, message: str, current: dict[str, Any] | None):
-        super().__init__(message)
+        super().__init__(message, current=current)
         self.current = current
 
 
 # ---------------------------------------------------------------------------
 # 조회
 # ---------------------------------------------------------------------------
-def _experiment(conn: sqlite3.Connection, exp_id: str) -> dict[str, Any]:
-    row = db.row_to_dict(conn.execute("SELECT * FROM experiments WHERE experiment_id=?", (exp_id,)).fetchone(),
-                         ("changed_fields", "summary", "notes"))
-    if row is None:
-        raise KeyError("실험을 찾을 수 없습니다.")
-    return row
+def _experiment(session: Session, exp_id: str) -> dict[str, Any]:
+    record = db.to_dict(session.get(Experiment, exp_id))
+    if record is None:
+        raise NoResultFound("실험을 찾을 수 없습니다.")
+    return record
 
 
-def _note_row(conn: sqlite3.Connection, exp_id: str) -> dict[str, Any] | None:
-    row = db.row_to_dict(conn.execute("SELECT * FROM experiment_notes WHERE experiment_id=?", (exp_id,)).fetchone(),
-                         ("content",))
-    if row is None:
-        return None
-    row["content"] = NoteContent.model_validate(row["content"]).model_dump()
-    return row
+def _note_row(session: Session, exp_id: str) -> dict[str, Any] | None:
+    record = db.to_dict(session.scalar(select(ExperimentNote).where(ExperimentNote.experiment_id == exp_id)))
+    if record is not None:
+        record["content"] = NoteContent.model_validate(record["content"]).model_dump()
+    return record
 
 
 def _public(note: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -131,31 +136,22 @@ def _pre_locked(note: dict[str, Any] | None, exp: dict[str, Any]) -> bool:
     return bool(note and note["pre_recorded_status"] in NOT_STARTED and exp["status"] not in NOT_STARTED)
 
 
-def _context(conn: sqlite3.Connection, exp: dict[str, Any], note: dict[str, Any] | None) -> dict[str, Any]:
-    """기록 화면 머리에 보여 줄 실행 사실 (지금 실행 시도 기준). 값은 모두 DB 에서 읽은 그대로다."""
-    rows = conn.execute(
-        "SELECT status, COUNT(*) AS n, MIN(created_at) AS first, MAX(created_at) AS last FROM runs "
-        "WHERE experiment_id=? AND experiment_attempt IS ? GROUP BY status", (exp["experiment_id"], exp["active_attempt"]),
-    ).fetchall()
-    attempts = conn.execute("SELECT COUNT(DISTINCT experiment_attempt) FROM runs WHERE experiment_id=?",
-                            (exp["experiment_id"],)).fetchone()[0]
-    firsts = [r["first"] for r in rows if r["first"]]
-    lasts = [r["last"] for r in rows if r["last"]]
+def _context(session: Session, exp: dict[str, Any], note: dict[str, Any] | None) -> dict[str, Any]:
+    rows = session.execute(select(Run.status, func.count().label("n"), func.min(Run.created_at).label("first"),
+        func.max(Run.created_at).label("last")).where(Run.experiment_id == exp["experiment_id"],
+        Run.experiment_attempt.is_(exp["active_attempt"])).group_by(Run.status)).mappings().all()
+    attempts = session.scalar(select(func.count(func.distinct(Run.experiment_attempt)))
+                               .where(Run.experiment_id == exp["experiment_id"]))
+    firsts = [row["first"] for row in rows if row["first"]]
+    lasts = [row["last"] for row in rows if row["last"]]
     summary = exp.get("summary") or {}
-    return {
-        "attempt": exp["active_attempt"],
-        "attempts": attempts,
-        "run_count": sum(r["n"] for r in rows),
-        "run_statuses": {r["status"]: r["n"] for r in rows},
-        "first_run_at": min(firsts) if firsts else None,
+    return {"attempt": exp["active_attempt"], "attempts": attempts, "run_count": sum(row["n"] for row in rows),
+        "run_statuses": {row["status"]: row["n"] for row in rows}, "first_run_at": min(firsts) if firsts else None,
         "last_run_at": max(lasts) if lasts else None,
-        "has_metrics": any(isinstance(v, (int, float)) and not isinstance(v, bool) for v in summary.values()),
-        # 실행 결과를 보고 저장한 기록인데 그 뒤 다시 실행됨 (실행 전 기록은 해당 없음)
+        "has_metrics": any(isinstance(value, (int, float)) and not isinstance(value, bool) for value in summary.values()),
         "stale": bool(note and note["experiment_attempt"] and note["experiment_attempt"] != exp["active_attempt"]),
-        "pre_locked": _pre_locked(note, exp),
-        "hypothesis_source": "experiment" if (exp.get("hypothesis") or "").strip() else
-                             ("note" if note and note["content"]["hypothesis"].strip() else None),
-    }
+        "pre_locked": _pre_locked(note, exp), "hypothesis_source": "experiment" if (exp.get("hypothesis") or "").strip()
+            else ("note" if note and note["content"]["hypothesis"].strip() else None)}
 
 
 def _experiment_view(exp: dict[str, Any]) -> dict[str, Any]:
@@ -163,25 +159,24 @@ def _experiment_view(exp: dict[str, Any]) -> dict[str, Any]:
 
 
 def get_note(exp_id: str) -> dict[str, Any]:
-    conn = db.get_conn()
-    exp = _experiment(conn, exp_id)
-    note = _note_row(conn, exp_id)
-    return {"experiment": _experiment_view(exp), "note": _public(note), "context": _context(conn, exp, note),
-            "failure_codes": FAILURE_CODES}
+    with db.session() as session:
+        experiment = _experiment(session, exp_id)
+        note = _note_row(session, exp_id)
+        return {"experiment": _experiment_view(experiment), "note": _public(note),
+                "context": _context(session, experiment, note), "failure_codes": FAILURE_CODES}
 
 
 def list_notes() -> list[dict[str, Any]]:
-    """실험 목록에 붙일 기록 요약."""
-    return db.query("SELECT experiment_id, revision, updated_at, updated_by, verdict, decision FROM experiment_notes "
-                    "ORDER BY updated_at DESC")
+    return db.rows(select(ExperimentNote.experiment_id, ExperimentNote.revision, ExperimentNote.updated_at,
+        ExperimentNote.updated_by, ExperimentNote.verdict, ExperimentNote.decision).order_by(ExperimentNote.updated_at.desc()))
 
 
 def revisions(exp_id: str) -> list[dict[str, Any]]:
-    conn = db.get_conn()
-    _experiment(conn, exp_id)
-    return db.query("SELECT r.revision, r.saved_at, r.saved_by, r.experiment_attempt, r.content "
-                    "FROM experiment_note_revisions r JOIN experiment_notes n USING (note_id) "
-                    "WHERE n.experiment_id=? ORDER BY r.revision DESC", (exp_id,), json_cols=("content",))
+    with db.session() as session:
+        _experiment(session, exp_id)
+        return db.rows(select(NoteRevision.revision, NoteRevision.saved_at, NoteRevision.saved_by,
+            NoteRevision.experiment_attempt, NoteRevision.content).join(ExperimentNote, ExperimentNote.note_id == NoteRevision.note_id)
+            .where(ExperimentNote.experiment_id == exp_id).order_by(NoteRevision.revision.desc()))
 
 
 # ---------------------------------------------------------------------------
@@ -195,15 +190,15 @@ def _check_pre(exp: dict[str, Any], note: dict[str, Any] | None, new: dict[str, 
                          "달라진 생각은 '예상과 달랐던 점'에 적으세요.")
 
 
-def _resolve_evidence(conn: sqlite3.Connection, exp: dict[str, Any], items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _resolve_evidence(session: Session, exp: dict[str, Any], items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     out = []
     summary = exp.get("summary") or {}
     for item in items:
         item = {**item, "ref": item["ref"].strip(), "value": None, "question": None, "trace_id": None, "attempt": None}
         if item["kind"] in ("run", "trace"):
-            column = "run_id" if item["kind"] == "run" else "trace_id"
-            row = conn.execute(f"SELECT run_id, trace_id, question, experiment_attempt FROM runs "
-                               f"WHERE {column}=? AND experiment_id=? LIMIT 1", (item["ref"], exp["experiment_id"])).fetchone()
+            column = Run.run_id if item["kind"] == "run" else Run.trace_id
+            row = db.to_dict(session.execute(select(Run.run_id, Run.trace_id, Run.question, Run.experiment_attempt)
+                .where(column == item["ref"], Run.experiment_id == exp["experiment_id"]).limit(1)).first())
             if row is None:
                 raise ValueError(f"근거 {item['ref'] or '(빈 값)'}: 이 실험의 실행 기록이 아닙니다.")
             item.update(question=row["question"], trace_id=row["trace_id"], attempt=row["experiment_attempt"])
@@ -218,45 +213,38 @@ def _resolve_evidence(conn: sqlite3.Connection, exp: dict[str, Any], items: list
     return out
 
 
-def _check_next(conn: sqlite3.Connection, exp_id: str, next_id: str) -> None:
+def _check_next(session: Session, exp_id: str, next_id: str) -> None:
     if not next_id:
         return
     if next_id == exp_id:
         raise ValueError("다음 실험으로 자기 자신을 고를 수 없습니다.")
-    if conn.execute("SELECT 1 FROM experiments WHERE experiment_id=?", (next_id,)).fetchone() is None:
+    if session.get(Experiment, next_id) is None:
         raise ValueError("다음 실험으로 고른 실험을 찾을 수 없습니다.")
 
 
-def _write(conn: sqlite3.Connection, exp: dict[str, Any], note: dict[str, Any] | None, content: dict[str, Any],
+def _write(session: Session, exp: dict[str, Any], note: dict[str, Any] | None, content: dict[str, Any],
            author: str, request_id: str) -> None:
     now = utcnow().isoformat()
-    pre_written = any(content[f].strip() for f in PRE_FIELDS)
+    pre_written = any(content[field].strip() for field in PRE_FIELDS)
     pre_at = note["pre_recorded_at"] if note and note["pre_recorded_at"] else (now if pre_written else None)
     pre_status = note["pre_recorded_status"] if note and note["pre_recorded_at"] else (exp["status"] if pre_written else None)
-    body = db.dumps(content)
+    values = dict(updated_at=now, updated_by=author, experiment_attempt=exp["active_attempt"], pre_recorded_at=pre_at,
+                  pre_recorded_status=pre_status, verdict=content["verdict"], decision=content["decision"],
+                  content=content, last_request_id=request_id or None)
     if note is None:
         note_id, revision = new_id("note"), 1
-        try:
-            conn.execute(
-                "INSERT INTO experiment_notes (note_id, experiment_id, revision, created_at, created_by, updated_at,"
-                " updated_by, experiment_attempt, pre_recorded_at, pre_recorded_status, verdict, decision, content,"
-                " last_request_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (note_id, exp["experiment_id"], revision, now, author, now, author, exp["active_attempt"], pre_at,
-                 pre_status, content["verdict"], content["decision"], body, request_id or None))
-        except sqlite3.IntegrityError as exc:  # 다른 요청이 먼저 만들었다
-            raise NoteConflict("다른 사람이 먼저 이 실험의 기록을 만들었습니다.",
-                               _public(_note_row(conn, exp["experiment_id"]))) from exc
+        statement = insert(ExperimentNote).values(note_id=note_id, experiment_id=exp["experiment_id"], revision=revision,
+            created_at=now, created_by=author, **values).on_conflict_do_nothing(index_elements=[ExperimentNote.experiment_id])
+        if session.execute(statement).rowcount != 1:
+            raise NoteConflict("다른 사람이 먼저 이 실험의 기록을 만들었습니다.", _public(_note_row(session, exp["experiment_id"])))
     else:
         note_id, revision = note["note_id"], note["revision"] + 1
-        updated = conn.execute(
-            "UPDATE experiment_notes SET revision=?, updated_at=?, updated_by=?, experiment_attempt=?, pre_recorded_at=?,"
-            " pre_recorded_status=?, verdict=?, decision=?, content=?, last_request_id=? WHERE note_id=? AND revision=?",
-            (revision, now, author, exp["active_attempt"], pre_at, pre_status, content["verdict"], content["decision"],
-             body, request_id or None, note_id, note["revision"]))
-        if updated.rowcount != 1:
-            raise NoteConflict("다른 사람이 먼저 저장했습니다.", _public(_note_row(conn, exp["experiment_id"])))
-    conn.execute("INSERT INTO experiment_note_revisions (note_id, revision, saved_at, saved_by, experiment_attempt, content)"
-                 " VALUES (?,?,?,?,?,?)", (note_id, revision, now, author, exp["active_attempt"], body))
+        changed = session.execute(update(ExperimentNote).where(ExperimentNote.note_id == note_id,
+            ExperimentNote.revision == note["revision"]).values(revision=revision, **values))
+        if changed.rowcount != 1:
+            raise NoteConflict("다른 사람이 먼저 저장했습니다.", _public(_note_row(session, exp["experiment_id"])))
+    session.add(NoteRevision(note_id=note_id, revision=revision, saved_at=now, saved_by=author,
+                             experiment_attempt=exp["active_attempt"], content=content))
 
 
 def save_note(exp_id: str, req: SaveNote, actor: str) -> dict[str, Any]:
@@ -265,30 +253,30 @@ def save_note(exp_id: str, req: SaveNote, actor: str) -> dict[str, Any]:
     if not author:
         raise ValueError("작성자 이름을 입력하세요.")
     content = req.model_dump(exclude={"base_revision", "request_id", "author"})
-    with db.transaction() as conn:
-        exp = _experiment(conn, exp_id)
-        note = _note_row(conn, exp_id)
+    with db.transaction() as session:
+        exp = _experiment(session, exp_id)
+        note = _note_row(session, exp_id)
         if note and req.request_id and note["last_request_id"] == req.request_id:
             return get_note(exp_id)  # 이미 반영된 같은 요청
         if req.base_revision != (note["revision"] if note else 0):
             raise NoteConflict("편집하는 사이 다른 사람이 이 기록을 저장했습니다.", _public(note))
         old = note["content"] if note else NoteContent().model_dump()
         _check_pre(exp, note, content, old)
-        content["evidence"] = _resolve_evidence(conn, exp, content["evidence"])
-        _check_next(conn, exp_id, content["next_experiment_id"])
-        _write(conn, exp, note, content, author, req.request_id)
+        content["evidence"] = _resolve_evidence(session, exp, content["evidence"])
+        _check_next(session, exp_id, content["next_experiment_id"])
+        _write(session, exp, note, content, author, req.request_id)
     return get_note(exp_id)
 
 
-def record_before_run(conn: sqlite3.Connection, exp_id: str, author: str, *, expected_result: str = "",
+def record_before_run(session: Session, exp_id: str, author: str, *, expected_result: str = "",
                       falsification_criteria: str = "") -> None:
     """실험을 만들 때 함께 적은 예상 결과·반증 기준 (실행 전 기록 → 실행 뒤 잠긴다)."""
     if not (expected_result.strip() or falsification_criteria.strip()):
         return
     content = NoteContent(expected_result=expected_result, falsification_criteria=falsification_criteria).model_dump()
-    exp = _experiment(conn, exp_id)
-    if _note_row(conn, exp_id) is None:
-        _write(conn, exp, None, content, author or "unknown", "")
+    exp = _experiment(session, exp_id)
+    if _note_row(session, exp_id) is None:
+        _write(session, exp, None, content, author or "unknown", "")
 
 
 # ---------------------------------------------------------------------------
@@ -307,26 +295,25 @@ def _area(path: str) -> str:
 
 
 def compare(a_id: str, b_id: str) -> dict[str, Any]:
-    """두 실험의 자동 결과·사람 기록과 비교 조건 차이. 조건이 다르면 지표를 그대로 견주면 안 된다는 근거가 된다."""
     from app.experiments.runner import diff_config
-
     if a_id == b_id:
         raise ValueError("서로 다른 두 실험을 고르세요.")
-    conn = db.get_conn()
-    exps = [_experiment(conn, a_id), _experiment(conn, b_id)]
-    configs = [PipelineConfig.from_yaml_str(exp["config_yaml"]).model_dump() for exp in exps]
-    differences = [{"area": _area(path), "path": path, "a": a, "b": b}
-                   for path, (a, b) in diff_config(configs[0], configs[1]).items()]
-    a, b = exps
-    for key in ("dataset_name", "dataset_version"):
-        if a[key] != b[key]:
-            differences.insert(0, {"area": "dataset", "path": key, "a": a[key], "b": b[key]})
-    if a["index_version"] != b["index_version"]:
-        differences.append({"area": "index", "path": "index_version", "a": a["index_version"], "b": b["index_version"]})
-    sides = []
-    for exp in exps:
-        note = _note_row(conn, exp["experiment_id"])
-        sides.append({"experiment": _experiment_view(exp), "note": _public(note), "context": _context(conn, exp, note)})
+    with db.session() as session:
+        exps = [_experiment(session, a_id), _experiment(session, b_id)]
+        configs = [PipelineConfig.from_yaml_str(exp["config_yaml"]).model_dump() for exp in exps]
+        differences = [{"area": _area(path), "path": path, "a": a, "b": b}
+                       for path, (a, b) in diff_config(configs[0], configs[1]).items()]
+        a, b = exps
+        for key in ("dataset_name", "dataset_version"):
+            if a[key] != b[key]:
+                differences.insert(0, {"area": "dataset", "path": key, "a": a[key], "b": b[key]})
+        if a["index_version"] != b["index_version"]:
+            differences.append({"area": "index", "path": "index_version", "a": a["index_version"], "b": b["index_version"]})
+        sides = []
+        for experiment in exps:
+            note = _note_row(session, experiment["experiment_id"])
+            sides.append({"experiment": _experiment_view(experiment), "note": _public(note),
+                          "context": _context(session, experiment, note)})
     return {"a": sides[0], "b": sides[1], "differences": differences,
-            "same_dataset": a["dataset_name"] == b["dataset_name"] and a["dataset_version"] == b["dataset_version"],
-            "failure_codes": FAILURE_CODES}
+        "same_dataset": a["dataset_name"] == b["dataset_name"] and a["dataset_version"] == b["dataset_version"],
+        "failure_codes": FAILURE_CODES}

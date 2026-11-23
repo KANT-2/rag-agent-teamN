@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Empty, Loading, LoadState, Row, SelectableList, Status } from "../components/ui.jsx";
+import { Button, Empty, Loading, LoadState, Row, ScreenTitle, SelectableList, Status } from "../components/ui.jsx";
 import { api } from "../lib/api.js";
 import { fmtRatio, fmtTime } from "../lib/format.js";
 import { useAsync, useCompactLayout } from "../lib/hooks.js";
@@ -31,7 +31,7 @@ function JobQueue({ jobs, request }) {
     {jobs.length > 0 ? <ul id="exp-jobs-list" className="rows compact">{jobs.map((job) => {
       const progress = job.status === "running" && jobProgress(job.progress);
       return <Row key={job.job_id} title={JOB_KIND_LABELS[job.kind] || job.kind} tip={job.job_id} status={job.status}
-        meta={[fmtTime(job.created_at), job.error || job.progress].filter(Boolean).join(" · ")}
+        meta={[fmtTime(job.created_at), job.error || job.progress?.message].filter(Boolean).join(" · ")}
         bar={progress ? { pct: progress.done / progress.total * 100, tip: `${progress.done}/${progress.total} 진행` } : null} />;
     })}</ul> : request.data && !request.loading && !request.error && <Empty>작업이 없습니다.</Empty>}
   </section>;
@@ -126,7 +126,7 @@ export function Experiments({ active }) {
   const recentJobs = [...queue.values()].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
 
   return <section id="view-experiments" className="view-section">
-    <header className="page-head"><h1 tabIndex={-1}>실험</h1><div className="actions">
+    <header className="page-head"><ScreenTitle>실험</ScreenTitle><div className="actions">
       <Button id="exp-refresh" className="btn btn-quiet" onClick={reload}>새로고침</Button>
       <Button id="exp-toggle-dataset" onClick={() => setDialog({ kind: "dataset" })}>새 데이터셋 실험</Button>
       <Button id="exp-toggle-create" className="btn btn-primary" onClick={() => setDialog({ kind: "comparison" })}>새 비교 실험</Button>

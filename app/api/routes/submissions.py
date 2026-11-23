@@ -31,7 +31,7 @@ def submissions(owner: Owner) -> dict:
 @router.get("/candidates/{work_id}")
 def candidate(work_id: str, owner: Owner, request: Request) -> dict:
     with http_errors():
-        return selection.candidate(work_id, owner, getattr(request.app.state, "submission_commit_sha", None))
+        return selection.candidate(work_id, owner, request.app.state.submission_commit_sha)
 
 
 @router.post("/index", status_code=202)
@@ -44,7 +44,7 @@ def official_index(req: CandidateRequest, owner: Owner, key: OpenAIKey) -> dict:
 def activate(req: ActivateRequest, owner: Owner, request: Request) -> dict:
     with http_errors():
         return selection.activate(req.work_id, req.revision, req.index_version, owner,
-                                  getattr(request.app.state, "submission_commit_sha", None))
+                                  request.app.state.submission_commit_sha)
 
 
 @router.post("/{submission_id}/finish")

@@ -4,6 +4,7 @@ import { Empty, LoadState } from "../../components/ui.jsx";
 import { api } from "../../lib/api.js";
 import { fmtMs } from "../../lib/format.js";
 import { useAsync } from "../../lib/hooks.js";
+import { LAB_STAGE_LABELS } from "../../lib/labels.js";
 import { VersionLink } from "../labs/LabVersions.jsx";
 
 const METHODS = { bm25: "BM25", dense: "벡터 검색", hybrid: "하이브리드", fusion: "퓨전", rerank: "재정렬" };
@@ -19,7 +20,7 @@ function SearchResultBody({ result, record }) {
       <p className="retrieval-result-question">{search.question || record.question || "—"}</p>
       {source && <div className="version-metadata">
         {source.stage === "chunking" || source.stage === "embedding" ? <VersionLink record={source} />
-          : <span>{source.stage === "index" ? "공유 인덱스" : source.stage} · <code>{source.record_id}</code></span>}
+          : <span>{LAB_STAGE_LABELS[source.stage] || source.stage} · <code>{source.record_id}</code></span>}
       </div>}
       <dl className="facts">
         {method && <div><dt>검색 방식</dt><dd>{method}</dd></div>}

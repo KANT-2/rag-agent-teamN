@@ -56,11 +56,12 @@ def test_temperature_rejected_retry(provider, monkeypatch):
     assert r.notes and "temperature" in r.notes[0]
 
 
-def test_luna_retries_reasoning_only_completion_and_counts_both_calls(provider, monkeypatch):
+def test_reasoning_only_completion_is_retried_when_enabled_and_counts_both_calls(provider, monkeypatch):
     fake = FakePost([(200, LUNA_LENGTH), (200, {**OK, "model": "gpt-6-luna"})])
     monkeypatch.setattr(providers.httpx, "post", fake)
     with collect_usage("gpt-6-luna", "text-embedding-3-small") as usage:
-        result = provider.generate([{"role": "user", "content": "q"}], "gpt-6-luna", None, 800)
+        result = provider.generate([{"role": "user", "content": "q"}], "gpt-6-luna", None, 800,
+                                   retry_without_reasoning=True)
     assert result.text == "답 [C1]" and result.notes
     assert "reasoning_effort" not in fake.calls[0]["json"]
     assert fake.calls[1]["json"]["reasoning_effort"] == "none"
@@ -69,12 +70,20 @@ def test_luna_retries_reasoning_only_completion_and_counts_both_calls(provider, 
     assert (result.input_tokens, result.output_tokens) == (usage.input_tokens, usage.output_tokens) == (240, 808)
 
 
-def test_luna_does_not_report_empty_retry_as_an_answer(provider, monkeypatch):
+def test_empty_retry_is_not_reported_as_an_answer(provider, monkeypatch):
     fake = FakePost([(200, LUNA_LENGTH), (200, LUNA_LENGTH)])
     monkeypatch.setattr(providers.httpx, "post", fake)
     with pytest.raises(RuntimeError, match="출력 한도 800토큰"):
-        provider.generate([{"role": "user", "content": "q"}], "gpt-6-luna", None, 800)
+        provider.generate([{"role": "user", "content": "q"}], "gpt-6-luna", None, 800, retry_without_reasoning=True)
     assert len(fake.calls) == 2
+
+
+def test_reasoning_retry_is_off_by_default(provider, monkeypatch):
+    fake = FakePost([(200, LUNA_LENGTH)])
+    monkeypatch.setattr(providers.httpx, "post", fake)
+    with pytest.raises(RuntimeError, match="출력 한도 800토큰"):
+        provider.generate([{"role": "user", "content": "q"}], "gpt-6-luna", None, 800)
+    assert len(fake.calls) == 1
 
 
 def test_api_error_raises(provider, monkeypatch):

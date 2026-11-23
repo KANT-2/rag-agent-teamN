@@ -1,10 +1,13 @@
 """임베딩 연산자 (slot="embed"). fn(p, ctx) → Embedder (embed_passages / embed_query / name / dim).
 
 로컬 모델(hash, sentence_transformers)은 같은 설정이면 한 번 만든 것을 다시 쓴다 (모델 로딩이 무겁다).
-OpenAI 는 실행 키가 요청마다 다를 수 있어 매번 만든다.
+프로세스에는 최근에 쓴 LOCAL_EMBEDDER_CACHE 개만 들고 있는다.
+OpenAI 는 실행 키가 요청마다 다를 수 있어 매번 만든다 (결과도 키·주소마다 따로 캐시: provider_scoped).
 """
 from __future__ import annotations
 
+import json
+from functools import lru_cache
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -80,7 +83,7 @@ def embed_key(op: str, params: dict[str, Any]) -> dict[str, Any]:
     return {"op": op, "params": {k: v for k, v in params.items() if k != "batch_size"}}
 
 
-_LOCAL: dict[str, Embedder] = {}
+LOCAL_EMBEDDER_CACHE = 4  # 프로세스에 들고 있을 로컬 임베더 수 (모델 하나가 수백 MB)
 
 
 def get_embedder(op: str, params: dict[str, Any], *, openai_api_key: str | None = None) -> Embedder:
@@ -90,15 +93,16 @@ def get_embedder(op: str, params: dict[str, Any], *, openai_api_key: str | None 
         base_url, api_key = get_settings().openai_endpoint(openai_api_key)
         return OpenAIEmbedder(p.model, api_key=api_key, base_url=base_url, dim=p.dim, batch_size=p.batch_size,
                               normalize=p.normalize)
-    key = f"{op}:{p.model_dump_json()}"
-    if key not in _LOCAL:
-        if isinstance(p, STParams):
-            _LOCAL[key] = SentenceTransformerEmbedder(p.model, query_prefix=p.query_prefix,
-                                                      passage_prefix=p.passage_prefix, batch_size=p.batch_size,
-                                                      normalize=p.normalize)
-        else:
-            _LOCAL[key] = HashEmbedder(p.dim, p.normalize)
-    return _LOCAL[key]
+    return _local_embedder(op, p.model_dump_json())
+
+
+@lru_cache(maxsize=LOCAL_EMBEDDER_CACHE)
+def _local_embedder(op: str, params_json: str) -> Embedder:
+    p = get("embed", op).parse(json.loads(params_json))
+    if isinstance(p, STParams):
+        return SentenceTransformerEmbedder(p.model, query_prefix=p.query_prefix, passage_prefix=p.passage_prefix,
+                                           batch_size=p.batch_size, normalize=p.normalize)
+    return HashEmbedder(p.dim, p.normalize)
 
 
 @operator("embed", "sentence_transformers", "로컬 모델 (sentence-transformers)", STParams,
@@ -107,7 +111,8 @@ def st(p: STParams, ctx: Any = None) -> Embedder:
     return get_embedder("sentence_transformers", p.model_dump())
 
 
-@operator("embed", "openai", "OpenAI API", OpenAIParams, "OpenAI Embeddings API. 키가 필요합니다.")
+@operator("embed", "openai", "OpenAI API", OpenAIParams, "OpenAI Embeddings API. 키가 필요합니다.",
+          provider_scoped=True)
 def openai(p: OpenAIParams, ctx: Any = None) -> Embedder:
     return get_embedder("openai", p.model_dump(), openai_api_key=ctx.openai_api_key if ctx else None)
 

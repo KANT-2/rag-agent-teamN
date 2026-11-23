@@ -7,13 +7,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.config import estimate_llm_cost, get_settings
 from app.core.generation.context import assemble_context
-from app.core.generation.prompts import (
-    LLM_ONLY_SYSTEM,
-    RAG_USER_TEMPLATE,
-    SYSTEM_PROMPTS,
-    build_messages,
-    format_context,
-)
+from app.core.generation.prompts import RAG_USER_TEMPLATE, SYSTEM_PROMPTS, build_messages
 from app.core.generation.providers import get_provider
 from app.core.validation.citations import validate
 from app.operators import operator
@@ -55,7 +49,8 @@ class ManualParams(BaseModel):
 @operator("prompt", "manual_qa", "매뉴얼 Q&A (등록된 버전)", ManualParams,
           "코드에 등록된 지시문(app/core/generation/prompts.py)을 씁니다. 근거마다 [C1] 같은 인용 라벨을 붙입니다.")
 def manual_qa(question: str, records: list, p: ManualParams, ctx) -> tuple[list[dict], dict]:
-    return build_messages(question, records, p.version, ctx.mode, ctx.query.detected_models)
+    return build_messages(question, records, system=SYSTEM_PROMPTS[p.version], mode=ctx.mode,
+                          target_models=ctx.query.detected_models)
 
 
 class CustomPromptParams(BaseModel):
@@ -78,55 +73,40 @@ class CustomPromptParams(BaseModel):
 
 @operator("prompt", "custom", "직접 쓴 지시문", CustomPromptParams, "지시문과 메시지 틀을 화면에서 직접 씁니다.")
 def custom(question: str, records: list, p: CustomPromptParams, ctx) -> tuple[list[dict], dict]:
-    if ctx.mode == "llm_only":
-        return [{"role": "system", "content": LLM_ONLY_SYSTEM}, {"role": "user", "content": question}], {}
-    ctx_text, labels = format_context(records or [])
-    models = ctx.query.detected_models
-    user = p.user_template.format(context=ctx_text or "(검색된 근거 없음)", question=question,
-                                  models=f"질문 대상 모델: {', '.join(models)}\n" if models else "")
-    return [{"role": "system", "content": p.system}, {"role": "user", "content": user}], labels
+    return build_messages(question, records, system=p.system, mode=ctx.mode,
+                          target_models=ctx.query.detected_models, user_template=p.user_template)
 
 
 # ---------------------------------------------------------------------------
 # 답변 생성
 # ---------------------------------------------------------------------------
 class GenParams(BaseModel):
-    model: str = Field("", title="LLM 모델", description="비우면 서버의 OPENAI_MODEL")
+    model: str = Field("", title="LLM 모델", description="OpenAI 호환 API 의 모델 이름 (Mock 은 기록용)")
     temperature: float | None = Field(0.0, ge=0, le=2, title="temperature", description="비우면 요청에 넣지 않습니다(모델 기본값).")
     max_output_tokens: int = Field(800, ge=1, le=32000, title="최대 출력 토큰",
                                    description="모델의 추론 토큰과 답변 토큰을 합한 요청 한도입니다.")
-
-    @field_validator("model", mode="before")
-    @classmethod
-    def _default_model(cls, v: str | None) -> str:
-        # 빈 값이면 서버 기본 모델로 채운다 → 실제로 쓴 모델명이 설정·해시에 남는다
-        return v or get_settings().openai_model
-
-
-def _gen_key(name: str):
-    def key(messages: list[dict], p: GenParams, ctx) -> tuple:
-        parts = (messages, name, p.model, p.temperature, p.max_output_tokens)
-        if name == "openai":  # 다른 키·주소로 받은 응답을 섞어 쓰지 않는다
-            parts = (*parts, get_settings().openai_cache_scope(ctx.openai_api_key))
-        return parts
-    return key
+    retry_without_reasoning: bool = Field(
+        False, title="빈 답변이면 추론 없이 재시도",
+        description="추론 모델이 출력 한도를 추론에 모두 써서 답변이 비면, 같은 한도로 추론을 끄고 한 번 더 요청합니다.")
 
 
 def _generate(name: str):
     def fn(messages: list[dict], p: GenParams, ctx) -> dict[str, Any]:
         base_url, api_key = get_settings().openai_endpoint(ctx.openai_api_key)
         provider = get_provider(name, api_key=api_key, base_url=base_url)
-        r = provider.generate(messages, p.model, p.temperature, p.max_output_tokens)
+        r = provider.generate(messages, p.model, p.temperature, p.max_output_tokens,
+                              retry_without_reasoning=p.retry_without_reasoning)
         return {"text": r.text, "input_tokens": r.input_tokens, "output_tokens": r.output_tokens,
                 "latency_ms": r.latency_ms, "request": r.request, "notes": r.notes, "raw": r.raw,
                 "cost_usd": estimate_llm_cost(p.model, r.input_tokens, r.output_tokens)}
     return fn
 
 
+# 캐시 키 = (칸, 연산자, 파라미터, 메시지) + OpenAI 는 실행 키·주소 범위 (실행기가 provider_scoped 를 보고 붙인다)
 operator("generate", "openai", "OpenAI 호환 API", GenParams, "Chat Completions API 로 답변을 만듭니다.",
-         cache="llm_generation", trace_name="llm_generation", cache_key=_gen_key("openai"))(_generate("openai"))
+         cache="llm_generation", trace_name="llm_generation", provider_scoped=True)(_generate("openai"))
 operator("generate", "mock", "Mock (테스트용)", GenParams, "첫 근거를 인용하는 결정적 가짜 답변. 비용 0.",
-         cache="llm_generation", trace_name="llm_generation", cache_key=_gen_key("mock"))(_generate("mock"))
+         cache="llm_generation", trace_name="llm_generation")(_generate("mock"))
 
 
 # ---------------------------------------------------------------------------

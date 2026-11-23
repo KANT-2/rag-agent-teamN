@@ -77,13 +77,14 @@ def _response(result: dict, usage: ProviderUsage, model: str, embedding_model: s
     }
 
 
-def invoke(question: str, deadline: float, deployed_commit: str | None = None) -> dict:
+def invoke(question: str, deadline: float, deployed_commit: str | None) -> dict:
+    """deployed_commit: 실행 중인 코드의 커밋 (모르면 None → 활성 제출과 맞출 수 없어 실행하지 않는다)."""
     with deadline_scope(deadline):
         checkpoint()
         active = selection.active_submission()
         if active is None:
             raise RunnerUnavailable("활성 제출 버전이 없습니다.")
-        if deployed_commit is not None and deployed_commit != active["commit_sha"]:
+        if deployed_commit is None or deployed_commit != active["commit_sha"]:
             raise RunnerUnavailable("실행 코드와 활성 제출 버전의 커밋이 일치하지 않습니다.")
         key = grading_key.grading_openai_key()
         if not key:

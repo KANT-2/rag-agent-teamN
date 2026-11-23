@@ -1,6 +1,6 @@
 /** 사람이 쓰는 실험 결과 기록 (가설·관찰·실패 원인·결정)과 두 실험의 기록 비교.
  *  자동 실행 결과(지표·Trace)는 읽기만 한다. 저장 전 내용은 이 브라우저에 임시 저장해 화면을 옮기거나 새로고침해도 남긴다. */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { Button, Empty, Status, Tag } from "../../components/ui.jsx";
 import { api, useSession } from "../../lib/api.js";
 import { fmtRatio, fmtTime } from "../../lib/format.js";
@@ -8,6 +8,7 @@ import { useAsync } from "../../lib/hooks.js";
 import { changedFieldLines, indexLabel, statusLabel } from "../../lib/labels.js";
 import { experimentNotes } from "../../lib/resources.js";
 import { href } from "../../lib/router.js";
+import { readStorage, writeStorage } from "../../lib/store.js";
 
 export const VERDICTS = { "": "미판정", success: "성공", partial: "부분 성공", failure: "실패", inconclusive: "판단 불가 (근거 부족)" };
 export const DECISIONS = { "": "미결정", adopt: "채택", reject: "기각", hold: "보류" };
@@ -17,26 +18,11 @@ const EMPTY = {
   hypothesis: "", expected_result: "", falsification_criteria: "", observed_result: "", unexpected: "", verdict: "",
   causes: [], evidence: [], decision: "", decision_rationale: "", next_plan: "", revalidate: null, next_experiment_id: "",
 };
-const PRE_FIELDS = ["hypothesis", "expected_result", "falsification_criteria"];
 const AUTHOR_KEY = "rag-note-author";
 const draftKey = (id) => `rag-exp-note-draft:${id}`;
 const NOT_OFFICIAL = "F- 코드는 팀 내부 진단 분류이며 공식 대회 오류 코드가 아닙니다.";
 const NOT_SCORE = "Hit@5·MRR 등은 팀이 만든 평가셋에서 잰 검색 지표입니다. 공식 대회 점수가 아니며, 이 값만으로 공식 점수가 올랐다고 판단할 수 없습니다.";
 
-function readStore(key, fallback) {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-function writeStore(key, value) {
-  try {
-    if (value === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, JSON.stringify(value));
-  } catch { /* 저장소를 못 쓰면 이 화면에서만 유지한다 */ }
-}
 const newRequestId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /** 서버가 채우는 값은 빼고 비교·전송한다. */
@@ -44,7 +30,7 @@ const editable = (content) => ({ ...EMPTY, ...content,
   evidence: (content?.evidence || []).map(({ kind, ref, note }) => ({ kind, ref, note: note || "" })) });
 
 /** 실패 단계 요약: 원인이 없으면 미확인, 추정만 있으면 그렇게 표시 */
-export function causeSummary(content, codes = {}) {
+function causeSummary(content, codes = {}) {
   const causes = content?.causes || [];
   if (!causes.length) return "미확인";
   const verified = causes.filter((c) => c.status === "verified");
@@ -173,7 +159,7 @@ function NoteView({ note, experiment, codes }) {
   </div>;
 }
 
-export function EvidenceList({ evidence }) {
+function EvidenceList({ evidence }) {
   return <ul className="rows compact">{evidence.map((item, i) => <li key={i} className="row no-rank"><div className="row-main">
     <div className="row-head"><span className="row-title">{EVIDENCE_KINDS[item.kind]} · {
       item.trace_id ? <a href={href("traces", { trace: item.trace_id, source: "all" })} data-tip={item.ref}>{item.question || item.ref}</a>
@@ -208,53 +194,70 @@ function PreThoughts({ experiment, context, note, content, update, editing }) {
   </div>;
 }
 
-/** 실험 상세 화면의 '결과 기록' 블록 */
-export function ExperimentNote({ experiment, results, list, indexes, onSaved }) {
-  const id = experiment.experiment_id;
-  const session = useSession();
-  const loaded = useAsync((signal) => api(`/experiments/${encodeURIComponent(id)}/note`, { signal }),
-    [id, experiment.status, experiment.active_attempt], { keep: false });
-  const server = loaded.data?.experiment?.experiment_id === id ? loaded.data : null;
-  const [editing, setEditing] = useState(false);
-  const [content, setContent] = useState(null);
-  const [base, setBase] = useState(0);
-  const [phase, setPhase] = useState("idle"); // idle | saving | saved | failed | conflict
-  const [error, setError] = useState(null);
-  const [conflict, setConflict] = useState(null);
-  const [restored, setRestored] = useState(false);
-  const [author, setAuthor] = useState(() => readStore(AUTHOR_KEY, ""));
-  const pending = useRef(null);
-  const saving = useRef(false);
-  const draftRef = useRef(null);
-
-  // 서버 내용을 받으면 임시 저장된 초안과 맞춰 본다
-  useEffect(() => {
-    if (!server) return;
-    const note = server.note;
-    const memoryDraft = draftRef.current;
-    const draft = memoryDraft ?? readStore(draftKey(id), null);
-    const serverContent = editable(note?.content || EMPTY);
-    const draftContent = draft && editable(draft.content);
-    if (draft && !same(draftContent, serverContent)) {
-      draftRef.current = { ...draft, content: draftContent };
-      setContent(draftContent);
-      setBase(draft.base_revision);
-      setEditing(true);
-      if (!memoryDraft) setRestored(true);
-    } else {
-      draftRef.current = null;
-      if (draft) writeStore(draftKey(id), null);
-      setContent(serverContent);
-      setBase(note?.revision || 0);
-      setRestored(false);
+/**
+ * 기록 초안 상태. draft 는 서버 기록과 다르게 고친 내용 {content, base_revision} (없으면 서버 기록 그대로).
+ * phase: idle | saving | saved | failed | conflict
+ */
+function noteReducer(state, action) {
+  switch (action.type) {
+    case "edit":
+      return { ...state, draft: { content: { ...action.content, ...action.patch }, base_revision: action.base },
+        editing: true, phase: state.phase === "saving" ? "saving" : "idle" };
+    case "editing":
+      return { ...state, editing: action.editing };
+    case "rebase":
+      return { ...state, draft: { content: action.content, base_revision: action.base } };
+    case "saving":
+      return { ...state, editing: true, phase: "saving", error: null };
+    case "saved": {
+      // 저장 요청 이후 바뀐 필드만 서버가 돌려준 최신 기록 위에 남긴다.
+      const saved = editable(action.note.content);
+      const latest = state.draft?.content ?? action.body;
+      const edits = Object.fromEntries(Object.entries(latest).filter(([field, value]) => !same(value, action.body[field])));
+      const next = { ...saved, ...edits };
+      const unsaved = !same(next, saved);
+      return { ...state, draft: unsaved ? { content: next, base_revision: action.note.revision } : null,
+        phase: unsaved ? "idle" : "saved", error: null, conflict: null, restored: false };
     }
-    setPhase((current) => (current === "saved" ? current : "idle"));
-    setError(null);
-    setConflict(null);
-  }, [server]);
+    case "failed":
+      return { ...state, phase: "failed", error: action.error };
+    case "conflict":
+      return { ...state, phase: "conflict", error: action.error, conflict: action.current };
+    case "takeServer":
+      return { ...state, draft: null, phase: "idle", error: null, conflict: null, restored: false };
+    case "discard":
+      return { ...state, draft: null, phase: "idle", error: null, conflict: null, restored: false, editing: false };
+    default:
+      return state;
+  }
+}
 
+function initialNote(id) {
+  const stored = readStorage(localStorage, draftKey(id), null);
+  const draft = stored && { content: editable(stored.content), base_revision: stored.base_revision };
+  return { draft, editing: false, phase: "idle", error: null, conflict: null, restored: Boolean(draft) };
+}
+
+/**
+ * 실험 기록 편집: 서버 기록(server)과 이 브라우저에 임시 저장한 초안을 맞춰 보여 주고, 저장·충돌 처리를 한다.
+ * 초안이 서버 기록과 같으면 초안이 없는 것으로 본다.
+ */
+function useNoteDraft(id, server, { reload, onSaved }) {
+  const session = useSession();
+  const [state, dispatch] = useReducer(noteReducer, id, initialNote);
+  const [author, setAuthor] = useState(() => readStorage(localStorage, AUTHOR_KEY, ""));
+  const request = useRef({ key: null, id: null, sending: false });
   const note = server?.note;
-  const dirty = Boolean(content && server && (!same(content, editable(note?.content || EMPTY)) || base !== (note?.revision || 0)));
+  const serverContent = editable(note?.content || EMPTY);
+  const draft = server && state.draft && !same(state.draft.content, serverContent) ? state.draft : null;
+  const content = draft?.content ?? serverContent;
+  const base = draft?.base_revision ?? (note?.revision || 0);
+  const dirty = Boolean(draft);
+
+  // 고친 내용은 이 브라우저에 남겨, 화면을 옮기거나 새로고침해도 이어서 쓸 수 있게 한다
+  useEffect(() => {
+    if (server) writeStorage(localStorage, draftKey(id), draft && { ...draft, saved_at: new Date().toISOString() });
+  }, [id, server, draft]);
 
   useEffect(() => {
     if (!dirty) return undefined;
@@ -263,97 +266,68 @@ export function ExperimentNote({ experiment, results, list, indexes, onSaved }) 
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  function persistDraft(next, revision) {
-    const draft = next && { base_revision: revision, content: next, saved_at: new Date().toISOString() };
-    draftRef.current = draft;
-    writeStore(draftKey(id), draft);
-  }
-
-  function update(patch) {
-    const next = { ...(draftRef.current?.content ?? content), ...patch };
-    persistDraft(next, draftRef.current?.base_revision ?? base);
-    setContent(next);
-    if (phase !== "saving") setPhase("idle");
-  }
-
-  async function save(baseRevision = draftRef.current?.base_revision ?? base, body = draftRef.current?.content ?? content) {
-    if (saving.current) return;  // 연속 클릭
+  async function save(baseRevision = base, body = content) {
+    if (request.current.sending) return;  // 연속 클릭
     const login = session.google_user?.email;
     if (!login && !author.trim()) {
-      setPhase("failed");
-      setError(new Error("작성자 이름을 입력하세요."));
+      dispatch({ type: "failed", error: new Error("작성자 이름을 입력하세요.") });
       return;
     }
     const key = JSON.stringify([baseRevision, body, author]);
-    if (pending.current?.key !== key) pending.current = { key, id: newRequestId() };  // 같은 내용 재시도는 같은 요청 ID
-    saving.current = true;
-    setPhase("saving");
-    setError(null);
+    if (request.current.key !== key) request.current = { key, id: newRequestId() };  // 같은 내용 재시도는 같은 요청 ID
+    request.current.sending = true;
+    dispatch({ type: "saving" });
     try {
       const result = await api(`/experiments/${encodeURIComponent(id)}/note`, { method: "PUT",
-        body: { ...body, base_revision: baseRevision, request_id: pending.current.id, author: login ? "" : author.trim() } });
-      // 저장 요청 이후 바뀐 필드만 서버가 반환한 최신 기록 위에 남긴다.
-      const saved = editable(result.note.content);
-      const latest = draftRef.current?.content ?? body;
-      const edits = Object.fromEntries(Object.entries(latest).filter(([field, value]) => !same(value, body[field])));
-      const next = { ...saved, ...edits };
-      const unsaved = !same(next, saved);
-      persistDraft(unsaved ? next : null, result.note.revision);
-      if (!login) writeStore(AUTHOR_KEY, author.trim());
-      pending.current = null;
-      setContent(next);
-      setBase(result.note.revision);
-      setConflict(null);
-      setRestored(false);
-      setPhase(unsaved ? "idle" : "saved");
-      loaded.reload();
+        body: { ...body, base_revision: baseRevision, request_id: request.current.id, author: login ? "" : author.trim() } });
+      if (!login) writeStorage(localStorage, AUTHOR_KEY, author.trim());
+      request.current = { key: null, id: null, sending: false };
+      dispatch({ type: "saved", note: result.note, body });
+      reload();
       experimentNotes.reload();
       onSaved?.();
     } catch (err) {
-      if (err.status === 409 && err.detail?.current !== undefined) {
-        setConflict(err.detail.current);
-        setPhase("conflict");
-      } else {
-        setPhase("failed");
-      }
-      setError(err);
-    } finally {
-      saving.current = false;
+      request.current.sending = false;
+      dispatch(err.status === 409 && Object.hasOwn(err, "current")
+        ? { type: "conflict", error: err, current: err.current } : { type: "failed", error: err });
     }
   }
 
-  function discard() {
-    persistDraft(null);
-    setContent(editable(note?.content || EMPTY));
-    setBase(note?.revision || 0);
-    setRestored(false);
-    setConflict(null);
-    setError(null);
-    setPhase("idle");
-    setEditing(false);
-  }
-
-  /** 충돌 화면에서 '내 내용으로 다시 저장': 서버의 최신 revision 을 기준으로 삼는다 (이후 재시도도 이 기준). */
-  function keepMine() {
-    if (!conflict) { takeServer(); return; }
-    const next = draftRef.current?.content ?? content;
-    setBase(conflict.revision);
-    persistDraft(next, conflict.revision);
-    save(conflict.revision, next);
-  }
-
   function takeServer() {
-    persistDraft(null);
-    setConflict(null);
-    setError(null);
-    loaded.reload();
+    dispatch({ type: "takeServer" });
+    reload();
   }
+
+  return {
+    ...state, editing: state.editing || dirty, restored: state.restored && dirty, note, content, dirty, author, setAuthor, save,
+    takeServer,
+    setEditing: (editing) => dispatch({ type: "editing", editing }),
+    update: (patch) => dispatch({ type: "edit", content, base, patch }),
+    discard: () => dispatch({ type: "discard" }),
+    /** 충돌 화면에서 '내 내용으로 다시 저장': 서버의 최신 revision 을 기준으로 삼는다 (이후 재시도도 이 기준). */
+    keepMine() {
+      if (!state.conflict) { takeServer(); return; }
+      dispatch({ type: "rebase", content, base: state.conflict.revision });
+      save(state.conflict.revision, content);
+    },
+  };
+}
+
+/** 실험 상세 화면의 '결과 기록' 블록 */
+export function ExperimentNote({ experiment, results, list, indexes, onSaved }) {
+  const id = experiment.experiment_id;
+  const session = useSession();
+  const loaded = useAsync((signal) => api(`/experiments/${encodeURIComponent(id)}/note`, { signal }),
+    [id, experiment.status, experiment.active_attempt], { keep: false });
+  const server = loaded.data?.experiment?.experiment_id === id ? loaded.data : null;
+  const { note, content, dirty, editing, phase, error, conflict, restored, author, setAuthor, setEditing, update, save,
+    discard, keepMine, takeServer } = useNoteDraft(id, server, { reload: loaded.reload, onSaved });
 
   if (loaded.error && !server) return <section id="exp-note" className="block">
     <div className="block-head"><h3>결과 기록</h3></div>
     <div className="actions"><Status error={loaded.error} /><Button className="btn btn-quiet btn-sm" onClick={loaded.reload}>다시 시도</Button></div>
   </section>;
-  if (!server || !content) return <section id="exp-note" className="block" aria-busy="true">
+  if (!server) return <section id="exp-note" className="block" aria-busy="true">
     <div className="block-head"><h3>결과 기록</h3></div><Status loading>기록을 불러오는 중입니다.</Status></section>;
 
   const { context, failure_codes: codes } = server;

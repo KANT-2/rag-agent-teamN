@@ -8,6 +8,7 @@ from app import operators
 from app.config import PipelineConfig
 from app.core.chunking.stream import build_stream
 from app.core.parsing.pymupdf_parser import parse_pdf
+from sqlalchemy.exc import NoResultFound
 from app.experiments.runner import diff_config
 from app.observability.tracer import load_trace
 from app.pipeline.chunk_levels import build_levels
@@ -37,7 +38,7 @@ def _stream(lab_env):
 # ---------------------------------------------------------------------------
 def test_chunk_operators_compose_and_respect_boundaries(lab_env):
     stream = _stream(lab_env)
-    spec = PipelineConfig.model_validate({"version": 2, "chunking": {"levels": [{"name": "chunk", "steps": [
+    spec = PipelineConfig.model_validate({"chunking": {"levels": [{"name": "chunk", "steps": [
         {"op": "split_sections"}, {"op": "split_regex", "params": {"pattern": r"^\d+\. "}},
         {"op": "sentences", "params": {"size": 60, "unit": "chars"}},
         {"op": "merge_small", "params": {"min_size": 15}}]}]}}).chunking
@@ -48,20 +49,20 @@ def test_chunk_operators_compose_and_respect_boundaries(lab_env):
     # 절차 번호 앞에서 잘렸다: '2. ' 로 시작하는 청크가 있다
     assert any(u.text.startswith("2.") for u in units)
     # 토큰 단위도 된다
-    tok = PipelineConfig.model_validate({"version": 2, "chunking": {"levels": [{"name": "chunk", "steps": [
+    tok = PipelineConfig.model_validate({"chunking": {"levels": [{"name": "chunk", "steps": [
         {"op": "fixed", "params": {"size": 8, "overlap": 2, "unit": "tokens"}}]}]}}).chunking
     assert all(u.token_count <= 9 for u in build_levels(stream, tok))
 
 
 def test_bad_chunk_params_are_rejected_with_readable_messages():
     with pytest.raises(ValidationError, match="겹침은 크기보다 작아야"):
-        PipelineConfig.model_validate({"version": 2, "chunking": {"levels": [{"name": "chunk", "steps": [
+        PipelineConfig.model_validate({"chunking": {"levels": [{"name": "chunk", "steps": [
             {"op": "recursive", "params": {"size": 100, "overlap": 100}}]}]}})
     with pytest.raises(ValidationError, match="정규식 오류"):
-        PipelineConfig.model_validate({"version": 2, "chunking": {"levels": [{"name": "chunk", "steps": [
+        PipelineConfig.model_validate({"chunking": {"levels": [{"name": "chunk", "steps": [
             {"op": "split_regex", "params": {"pattern": "("}}]}]}})
     with pytest.raises(ValidationError, match="연산자가 없습니다"):
-        PipelineConfig.model_validate({"version": 2, "chunking": {"levels": [{"name": "chunk", "steps": [
+        PipelineConfig.model_validate({"chunking": {"levels": [{"name": "chunk", "steps": [
             {"op": "nope"}]}]}})
 
 
@@ -175,11 +176,10 @@ def test_a_new_operator_file_is_picked_up_everywhere(lab_env, test_cfg):
     class Params(BaseModel):
         keep: int = Field(1, ge=1, le=5, title="남길 개수")
 
-    @operator_reg("post", "keep_first_test", "앞의 N개만 (테스트)", Params)
     def keep_first(hits, p, ctx):
         return hits[:p.keep]
 
-    try:
+    with operators.registered(operators.Operator("post", "keep_first_test", "앞의 N개만 (테스트)", Params, keep_first)):
         cfg = _v2(test_cfg, post=[{"op": "keep_first_test", "params": {"keep": 2}}])
         assert cfg.post[0].params == {"keep": 2}
         with pytest.raises(ValidationError, match="남길 개수"):
@@ -189,11 +189,9 @@ def test_a_new_operator_file_is_picked_up_everywhere(lab_env, test_cfg):
         assert len(out["retrieval"]) == 2
         assert "keep_first_test" in {s["stage_name"] for s in load_trace(out["trace_id"])}
         assert any(o["name"] == "keep_first_test" for o in operators.catalog())
-    finally:
-        operators._REGISTRY.pop(("post", "keep_first_test"), None)
-
-
-operator_reg = operators.operator
+    assert not any(o["name"] == "keep_first_test" for o in operators.catalog())
+    with pytest.raises(NoResultFound):
+        operators.get("post", "keep_first_test")
 
 
 def test_custom_prompt_operator(lab_env, test_cfg):
@@ -206,31 +204,27 @@ def test_custom_prompt_operator(lab_env, test_cfg):
         _v2(test_cfg, prompt={"op": "custom", "params": {"user_template": "{context}"}})
 
 
-def test_chunk_lab_preview_and_resolve_api(lab_env, test_cfg):
+def test_parent_child_chunk_version_and_resolve_api(lab_env, test_cfg):
     from fastapi.testclient import TestClient
 
     from app.api.main import app
-    from app.api.routes import documents
     from app.api.routes.pipeline import ResolveRequest, resolve_config
+    from tests.conftest import save_version
 
     cfg = _parent_child(test_cfg)
-    res = documents.preview_chunks(documents.ChunkPreview(filename="sample_manual.pdf", page=2, save=False,
-                                                          chunking=cfg.chunking.model_dump()), "local")
-    assert res["levels"] == ["parent", "child"] and res["by_level"]["parent"] and res["by_level"]["child"]
-    assert res["level_stats"]["child"]["with_parent"] == res["level_stats"]["child"]["count"]
+    client = TestClient(app)
+    parse = save_version(client, "pdf", filename="sample_manual.pdf", parse={"op": "pymupdf"})
+    chunk = save_version(client, "chunking", source=parse, chunking=cfg.chunking.model_dump())
+    rows = client.get("/api/data/versions/chunking/result",
+                      params={"kind": "version", "record_id": chunk["record_id"], "limit": 100}).json()["rows"]
+    parents = {row["chunk_id"] for row in rows if row["level"] == "parent"}
+    children = [row for row in rows if row["level"] == "child"]
+    assert parents and children and all(row["parent_id"] in parents for row in children)
 
     ok = resolve_config(ResolveRequest(config=cfg.model_dump()))
     assert ok["ok"] and ok["index_status"] is None and ok["levels"] == ["parent", "child"]
-    index_version = build_index(cfg).index_version
+    build_index(cfg)
     assert resolve_config(ResolveRequest(config=cfg.model_dump()))["index_status"] == "ready"
     bad = resolve_config(ResolveRequest(config={**cfg.model_dump(),
                                                 "post": [{"op": "expand_parent", "params": {"level": "nope"}}]}))
     assert not bad["ok"] and "부모" in bad["errors"][0]
-
-    request = {"config": test_cfg.model_dump(), "index_version": index_version, "quick": {"method": "bm25"}}
-    client = TestClient(app)
-    preview = client.post("/api/config/resolve", json=request).json()
-    result = client.post("/api/labs/retrieval", json={**request, "question": "용지 걸림"})
-    assert result.status_code == 200
-    assert result.json()["config"] == preview["config"]
-    assert result.json()["retrieval"] and all(hit["retrieval_method"] == "bm25" for hit in result.json()["retrieval"])

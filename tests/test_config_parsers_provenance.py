@@ -115,24 +115,33 @@ def test_vector_rows_map_back_to_chunks_and_source(lab_env, test_cfg):
         indexes.index_provenance(iv, ["no-such-chunk"], "local")
 
 
-def test_page_api_and_chunk_lab_accept_parser_choice(lab_env):
+def test_page_api_and_chunk_versions_accept_parser_choice(lab_env):
+    from fastapi.testclient import TestClient
+
+    from app.api.main import app
     from app.api.routes import documents
+    from tests.conftest import save_version
 
     filename = documents.documents()[0]
     page = documents.document_page(filename, 2, parser="pdfplumber")
     assert page["page"].section_title == "용지 걸림"
+    client = TestClient(app)
+    parse = save_version(client, "pdf", filename=filename, parse={"op": "pymupdf4llm"})
     chunking = {"levels": [{"name": "chunk", "steps": [{"op": "split_pages"}, {"op": "recursive"}]}]}
-    preview = documents.preview_chunks(documents.ChunkPreview(filename=filename, page=2, chunking=chunking, save=False,
-                                                              parse={"op": "pymupdf4llm"}), "local")
-    assert preview["chunks"] and all(c.method == "split_pages+recursive" for c in preview["chunks"])
+    chunk = save_version(client, "chunking", source=parse, chunking=chunking)
+    result = client.get("/api/data/versions/chunking/result",
+                        params={"kind": "version", "record_id": chunk["record_id"]}).json()
+    assert result["settings"]["parse"]["op"] == "pymupdf4llm"
+    assert result["rows"] and all(row["method"] == "split_pages+recursive" for row in result["rows"])
 
 
-def test_pdf_lab_executes_custom_registered_parser(lab_env, monkeypatch):
+def test_pdf_versions_execute_custom_registered_parser(lab_env):
     from fastapi.testclient import TestClient
     from pydantic import BaseModel
 
     from app import operators
     from app.api.main import app
+    from tests.conftest import save_version
 
     class Params(BaseModel):
         marker: str
@@ -143,14 +152,11 @@ def test_pdf_lab_executes_custom_registered_parser(lab_env, monkeypatch):
             page.text = params.marker + page.text
         return document, pages
 
-    registered = operators.Operator("parse", "test_marker", "테스트 파서", Params, marked)
-    monkeypatch.setitem(operators._REGISTRY, ("parse", "test_marker"), registered)
     client = TestClient(app)
-    body = {"filename": "sample_manual.pdf", "page": 2,
-            "parse": {"op": "test_marker", "params": {"marker": "확인 "}}}
-    preview = client.post("/api/labs/pdf", json={**body, "save": False})
-    assert preview.is_success, preview.text
-    assert preview.json()["page"]["text"].startswith("확인 ")
-    assert "history_id" not in preview.json()
-    saved = client.post("/api/labs/pdf", json=body)
-    assert saved.is_success and saved.json()["history_id"]
+    with operators.registered(operators.Operator("parse", "test_marker", "테스트 파서", Params, marked)):
+        version = save_version(client, "pdf", filename="sample_manual.pdf",
+                               parse={"op": "test_marker", "params": {"marker": "확인 "}})
+        page = client.get("/api/labs/history/pdf/result", params={**version, "pdf_page": 2})
+        assert page.is_success, page.text
+        assert page.json()["result"]["rows"][0]["text"].startswith("확인 ")
+        assert page.json()["settings"]["parse"] == {"op": "test_marker", "params": {"marker": "확인 "}}

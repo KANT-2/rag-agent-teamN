@@ -1,24 +1,27 @@
 """LLM Provider (공통 인터페이스 + Adapter).
 
-    provider.generate(messages, model, temperature, max_output_tokens) -> LLMResponse
+    provider.generate(messages, model, temperature, max_output_tokens, *, retry_without_reasoning=False)
+        -> LLMResponse
 
 - OpenAIProvider: OpenAI Chat Completions API (POST {OPENAI_BASE_URL}/chat/completions) 를 httpx 로 직접 호출.
   SDK 를 쓰지 않는 이유: 실제로 오가는 요청/응답 JSON 을 그대로 관찰하기 위해.
   주소·키·모델명은 호출하는 쪽(연산자)이 설정에서 골라 넘긴다.
+  retry_without_reasoning: 추론 모델이 출력 한도를 추론에 모두 써서 본문이 비면, 같은 한도로
+  reasoning_effort=none 을 넣어 한 번 더 요청한다 (어느 모델에 켤지는 설정이 정한다).
 - MockProvider : API 키 없이 테스트하기 위한 결정적 가짜 LLM. 첫 번째 근거를 인용하는 답을 만든다.
+  근거는 prompts.context_blocks 로 읽는다 (format_context 와 같은 형식).
 
 API 키는 헤더에만 들어가며, Trace 에는 요청 body 와 응답만 기록한다.
 """
 from __future__ import annotations
 
-import re
 import time
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 import httpx
 
-from app.core.generation.prompts import INSUFFICIENT_MARKER
+from app.core.generation.prompts import INSUFFICIENT_MARKER, context_blocks
 from app.core.http import post_with_retry
 from app.observability.provider_usage import record_generation
 
@@ -38,7 +41,7 @@ class LLMProvider(Protocol):
     name: str
 
     def generate(self, messages: list[dict[str, str]], model: str, temperature: float | None,
-                 max_output_tokens: int) -> LLMResponse: ...
+                 max_output_tokens: int, *, retry_without_reasoning: bool = False) -> LLMResponse: ...
 
 
 class OpenAIProvider:
@@ -71,9 +74,10 @@ class OpenAIProvider:
         record_generation(body["model"], data.get("model"), data.get("usage") or {})
         return data
 
-    def generate(self, messages, model, temperature, max_output_tokens) -> LLMResponse:
+    def generate(self, messages, model, temperature, max_output_tokens, *,
+                 retry_without_reasoning: bool = False) -> LLMResponse:
         if not model:
-            raise ValueError("LLM 모델명이 비어 있습니다. 설정의 generation.model 또는 OPENAI_MODEL 을 지정하세요.")
+            raise ValueError("LLM 모델명이 비어 있습니다. 설정의 generation.params.model 을 지정하세요.")
         body: dict[str, Any] = {"model": model, "messages": messages, "max_completion_tokens": max_output_tokens}
         if temperature is not None:
             body["temperature"] = temperature
@@ -84,7 +88,7 @@ class OpenAIProvider:
         text = choice["message"].get("content") or ""
         usage = data.get("usage") or {}
         input_tokens, output_tokens = usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0)
-        if model == "gpt-6-luna" and choice.get("finish_reason") == "length" and not text.strip():
+        if retry_without_reasoning and choice.get("finish_reason") == "length" and not text.strip():
             body["reasoning_effort"] = "none"
             notes.append("첫 요청에서 출력 한도를 소진해 같은 한도로 추론 없이 한 번 더 실행했습니다.")
             data = self._completion(body, notes)
@@ -109,18 +113,18 @@ class MockProvider:
     """결정적 Mock: 근거가 있으면 첫 근거 라벨을 인용, 없으면 근거 부족."""
     name = "mock"
 
-    def generate(self, messages, model, temperature, max_output_tokens) -> LLMResponse:
-        user = messages[-1]["content"]
-        labels = re.findall(r"^\[(C\d+)\]", user, flags=re.M)
-        if labels:
-            first = re.search(r"^\[C1\].*?내용:\n(.*?)(?:\n\n---|\Z)", user, flags=re.S | re.M)
-            snippet = (first.group(1).strip().split("\n")[0] if first else "")[:80]
-            text = f"(Mock 답변) 매뉴얼에 따르면: {snippet} [{labels[0]}]"
+    def generate(self, messages, model, temperature, max_output_tokens, *,
+                 retry_without_reasoning: bool = False) -> LLMResponse:
+        blocks = context_blocks(messages[-1]["content"])
+        if blocks:
+            label, content = blocks[0]
+            snippet = content.strip().split("\n")[0][:80]
+            text = f"(Mock 답변) 매뉴얼에 따르면: {snippet} [{label}]"
         else:
             text = f"{INSUFFICIENT_MARKER} (Mock) 제공된 근거가 없습니다."
         n_in = sum(len(m["content"]) for m in messages) // 2
         return LLMResponse(text=text, input_tokens=n_in, output_tokens=len(text) // 2, latency_ms=1.0,
-                           request={"model": model or "mock", "messages": messages})
+                           request={"model": model, "messages": messages})
 
 
 def get_provider(name: str, *, api_key: str | None = None, base_url: str = "") -> LLMProvider:

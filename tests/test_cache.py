@@ -1,6 +1,9 @@
 """단계별 캐시: 적중/미적중, 끄기(bypass)·읽기 전용·쓰기 전용, 오프라인 재사용, 해시 분리, Trace·실험 기록."""
 from __future__ import annotations
 
+from sqlalchemy import func, select
+from app.storage.models import CacheEntry as StoredCache, StageTrace
+
 import json
 
 import numpy as np
@@ -110,12 +113,12 @@ def test_disabled_cache_reexecutes_modules_and_stores_nothing(index, test_cfg, c
     from app.pipeline.online import run_query
 
     test_cfg.cache.enabled = False
-    before = db.get_conn().execute("SELECT COUNT(*) FROM cache_entries").fetchone()[0]
+    before = db.scalar(select(func.count()).select_from(StoredCache))
     for _ in range(2):
         out = run_query("MFC-B200DW 용지 걸림 해결 방법", test_cfg, index, "t")
         assert set(_hits(out).values()) == {None}
     assert counted == {"embed_query": 2, "generate": 2, "vector_search": 2}
-    assert db.get_conn().execute("SELECT COUNT(*) FROM cache_entries").fetchone()[0] == before
+    assert db.scalar(select(func.count()).select_from(StoredCache)) == before
     stages = load_trace(out["trace_id"])
     assert all(s["cache_hit"] is None for s in stages)
 
@@ -213,7 +216,7 @@ def test_openai_generation_cache_distinguishes_execution_credentials(index, test
     def provider(name, *, api_key, base_url):
         calls.append(api_key)
         answer = "개인" if api_key else "서버"
-        return SimpleNamespace(generate=lambda *args: LLMResponse(answer, 1, 1, 1, {}))
+        return SimpleNamespace(generate=lambda *args, **kwargs: LLMResponse(answer, 1, 1, 1, {}))
 
     monkeypatch.setattr(answer_ops, "get_provider", provider)
     keys = [None, "test-personal-key", "test-personal-key"]
@@ -221,21 +224,6 @@ def test_openai_generation_cache_distinguishes_execution_credentials(index, test
     assert [reply["answer"] for reply in answers] == ["서버", "개인", "개인"]
     assert [reply["cached"] for reply in answers] == [False, False, True]
     assert calls == keys[:2]
-
-
-def test_empty_generated_answer_is_not_reused_from_cache(index, test_cfg):
-    from app.pipeline.online import run_query
-    from app.storage import cache
-
-    first = run_query("토너 교체", test_cfg, index)
-    key = first["cache"]["llm_generation"]["key"]
-    previous = cache.get("llm_generation", key).value
-    cache.put("llm_generation", key, {**previous, "v": {**previous["v"], "text": ""}})
-
-    recovered = run_query("토너 교체", test_cfg, index)
-    assert recovered["generation"]["answer"] == first["generation"]["answer"]
-    assert recovered["generation"]["cached"] is False
-    assert run_query("토너 교체", test_cfg, index)["generation"]["cached"] is True
 
 
 def test_chunking_change_reuses_parse_cache_and_matching_texts(lab_env, test_cfg):
@@ -247,8 +235,7 @@ def test_chunking_change_reuses_parse_cache_and_matching_texts(lab_env, test_cfg
     other = offline.build_index(test_cfg)
     stages = {s["stage_name"]: s for s in load_trace(other.trace_id)}
     assert stages["pdf_parsing"]["cache_hit"] == 1          # 파싱 설정은 같다
-    emb = json.loads(db.query("SELECT output_reference FROM stage_traces WHERE stage_id=?",
-                              (stages["embedding"]["stage_id"],))[0]["output_reference"])
+    emb = db.scalar(select(StageTrace.output_reference).where(StageTrace.stage_id == stages["embedding"]["stage_id"]))
     assert emb.get("summary", emb)["cache_misses"] > 0      # 섹션 경로를 붙인 텍스트는 새로 임베딩
 
 

@@ -30,10 +30,17 @@ from typing import Any, Iterator
 from pydantic import BaseModel
 
 from app.cancellation import JobCancelled
-from app.storage import db, run_records
+from sqlalchemy.exc import NoResultFound
+from app.storage import db, run_records, trace_records
 from app.storage.artifacts import write_json
 
 INLINE_LIMIT = 4_000
+
+# Trace·실행 결과에 남기는 미리보기 크기 (전체는 산출물에 있다)
+SNIPPET_CHARS = 300        # 검색 결과 본문 앞부분
+EXAMPLE_CHARS = 600        # 인덱스 표현 예시 텍스트
+EXAMPLE_COUNT = 3          # 청킹·인덱스 표현 단계에 남기는 예시 개수
+VECTOR_HEAD = 8            # 벡터 앞부분 값 개수
 _SECRET_KEYS = re.compile(r"(api[_-]?key|authorization|secret|token(?!s|_count|_usage))", re.I)
 
 
@@ -63,7 +70,7 @@ class StageHandle:
         self.cache_saved_ms: float | None = None
         self.cache_saved_cost: float | None = None
         self.cache_marked = False               # 캐시 대상 단계인지 (bypass 도 '캐시 안 씀'으로 기록)
-        self.after: list[str] | None = None     # 이 단계가 결과를 받는 앞 단계들 (실행 중에 더할 수 있음)
+        self.after: list[str] = []              # 이 단계가 결과를 받는 앞 단계들 (실행 중에 더할 수 있음)
 
     def mark_cache(self, hit: bool | None, key: str | None, saved_ms: float | None = None,
                    saved_cost: float | None = None) -> None:
@@ -87,7 +94,7 @@ class Tracer:
         self.work_id = work_id  # 개인 작업의 Trace 면 그 작업 (Trace·산출물을 주인만 본다)
         self.record = record
         if self.record and work_id is not None:
-            db.get_conn().execute("INSERT INTO work_traces (trace_id, work_id) VALUES (?, ?)", (self.trace_id, work_id))
+            trace_records.link_work(self.trace_id, work_id)
 
     def _store(self, seq: int, stage_name: str, kind: str, payload: Any,
                summary: dict | None = None) -> tuple[dict, list[str]]:
@@ -117,14 +124,11 @@ class Tracer:
         start = datetime.now(timezone.utc)
         t0 = time.perf_counter()
         cfg = redact(config) if config is not None else {}
-        with db.transaction() as conn:
+        with db.transaction():
             input_ref, in_art = self._store(seq, name, "input", input)
-            conn.execute(
-                "INSERT INTO stage_traces (stage_id, trace_id, run_id, parent_stage_id, stage_name, stage_type, seq,"
-                " input_reference, config_snapshot, start_time, status) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                (stage_id, self.trace_id, self.run_id, parent, name, self.stage_type, seq,
-                 db.dumps(input_ref), db.dumps(cfg), start.isoformat(), "running"),
-            )
+            trace_records.start_stage(stage_id=stage_id, trace_id=self.trace_id, run_id=self.run_id,
+                                      parent_stage_id=parent, name=name, stage_type=self.stage_type, seq=seq,
+                                      input_reference=input_ref, config=cfg, start_time=start.isoformat())
         handle = StageHandle(stage_id)
         handle.after = list(after) if after is not None else ([self._last[parent]] if parent in self._last else [])
         self._stack.append(stage_id)
@@ -146,28 +150,21 @@ class Tracer:
             if handle.cache_marked:
                 self.cache[name] = {"hit": handle.cache_hit, "key": handle.cache_key,
                                     "saved_ms": handle.cache_saved_ms, "saved_cost": handle.cache_saved_cost}
-            with db.transaction() as conn:
+            with db.transaction():
                 out_ref, out_art = self._store(seq, name, "output", handle.output, handle.summary)
-                conn.execute(
-                    "UPDATE stage_traces SET output_reference=?, end_time=?, duration_ms=?, status=?, error_message=?,"
-                    " artifacts=?, cache_hit=?, cache_key=?, cache_saved_ms=?, cache_saved_cost=?, depends_on=?,"
-                    " operator=? WHERE stage_id=?",
-                    (db.dumps(out_ref), datetime.now(timezone.utc).isoformat(), dur, status, err,
-                     db.dumps(in_art + out_art + handle.artifacts),
-                     None if handle.cache_hit is None else int(handle.cache_hit), handle.cache_key,
-                     handle.cache_saved_ms, handle.cache_saved_cost,
-                     db.dumps(list(dict.fromkeys(handle.after or []))), operator, stage_id),
-                )
+                trace_records.finish_stage(
+                    stage_id, output_reference=out_ref, end_time=datetime.now(timezone.utc).isoformat(),
+                    duration_ms=dur, status=status, error=err, artifacts=in_art + out_art + handle.artifacts,
+                    cache_hit=handle.cache_hit, cache_key=handle.cache_key, cache_saved_ms=handle.cache_saved_ms,
+                    cache_saved_cost=handle.cache_saved_cost, depends_on=list(dict.fromkeys(handle.after)),
+                    operator=operator)
 
 
 def load_trace(trace_id: str) -> list[dict[str, Any]]:
-    return db.query(
-        "SELECT * FROM stage_traces WHERE trace_id=? ORDER BY seq", (trace_id,),
-        json_cols=("input_reference", "output_reference", "config_snapshot", "artifacts", "depends_on"),
-    )
+    return trace_records.load_stages(trace_id)
 
 
 def load_trace_for_owner(trace_id: str, owner: str) -> list[dict[str, Any]]:
     if not run_records.trace_is_visible(trace_id, owner):
-        raise KeyError("실행 기록을 찾을 수 없습니다.")
+        raise NoResultFound("실행 기록을 찾을 수 없습니다.")
     return load_trace(trace_id)

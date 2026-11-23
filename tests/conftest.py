@@ -135,3 +135,24 @@ def set_chunk(cfg, **params):
 def set_method(cfg, method, rerank=None):
     from app.pipeline.presets import apply_quick
     return apply_quick(cfg, method=method, rerank=rerank)
+
+
+def kst_day(created_at: str) -> tuple[str, str]:
+    """created_at 이 든 한국 시간(+09:00) 하루의 [시작, 끝) — 생성 기간 필터 검사용."""
+    from datetime import datetime, timedelta, timezone
+
+    kst = timezone(timedelta(hours=9))
+    start = datetime.fromisoformat(created_at).astimezone(kst).replace(hour=0, minute=0, second=0, microsecond=0)
+    return start.isoformat(), (start + timedelta(days=1)).isoformat()
+
+
+def save_version(client, stage: str, **payload) -> dict:
+    """데이터 버전 작업을 큐에 넣고 Worker 로 실행해, 저장된 버전의 참조 {stage, kind, record_id} 를 돌려준다."""
+    from app.workers.worker import run_next_job
+
+    reply = client.post(f"/api/data/versions/{stage}", json=payload)
+    assert reply.status_code == 202, reply.text
+    assert run_next_job()
+    job = client.get(f"/api/data/versions/jobs/{reply.json()['job_id']}").json()
+    assert job["status"] == "done", job
+    return job["result"]

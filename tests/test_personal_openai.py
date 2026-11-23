@@ -1,4 +1,7 @@
 """The saved work credential is bound to a Google subject and never returned."""
+
+from sqlalchemy import func, select
+from app.storage.models import PersonalOpenAIKey
 from fastapi import Request
 from fastapi.testclient import TestClient
 
@@ -17,7 +20,7 @@ def test_persistent_key_storage_requires_google_login(lab_env, set_env):
     with TestClient(create_app(serve_web=False)) as client:
         assert client.put(KEY_PATH, json={"key": "sk-test-local"}).status_code == 401
         assert client.delete(KEY_PATH).status_code == 401
-    assert db.get_conn().execute("SELECT COUNT(*) FROM personal_openai_keys").fetchone()[0] == 0
+    assert db.scalar(select(func.count()).select_from(PersonalOpenAIKey)) == 0
 
 
 def test_personal_openai_key_is_encrypted_and_available_in_a_new_session(lab_env, set_env, monkeypatch):
@@ -55,7 +58,7 @@ def test_personal_openai_key_is_encrypted_and_available_in_a_new_session(lab_env
         saved = first.put(KEY_PATH, headers=origin, json={"key": key})
         assert saved.is_success and saved.json() == {"configured": True}
         assert saved.headers["Cache-Control"] == "no-store" and key not in str(saved.headers)
-        row = db.get_conn().execute("SELECT subject, credential FROM personal_openai_keys").fetchone()
+        row = db.row(select(PersonalOpenAIKey.subject, PersonalOpenAIKey.credential))
         assert row["subject"] == "google-a" and key not in row["credential"]
         sql_path = lab_env / "artifacts" / "lab.sqlite3"
         assert key.encode() not in sql_path.read_bytes()

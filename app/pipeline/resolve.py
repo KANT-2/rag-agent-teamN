@@ -6,32 +6,24 @@ from typing import Any, Literal
 from pydantic import ValidationError
 
 from app.config import PipelineConfig, index_version_id
+from sqlalchemy.exc import NoResultFound
 from app.pipeline.offline import (
     current_dataset_version,
-    get_index_row,
-    latest_index_version,
     list_pdfs,
 )
 from app.pipeline.presets import apply_quick, bind_to_index, default_online
-from app.pipeline.validation import readable_errors
+from app.schemas.errors import readable_errors
+from app.storage.index_records import get_index_row, latest_index_version
 
 Scope = Literal["all", "offline", "chunking"]
 
 
 def shared_index_pipeline(index_version: str) -> dict[str, Any]:
-    """팀이 함께 쓰는(개인 작업이 아닌) 준비된 인덱스의 설정 {parse, chunking, indexes}. 없으면 KeyError."""
+    """팀이 함께 쓰는(개인 작업이 아닌) 준비된 인덱스의 설정 {parse, chunking, indexes}. 없으면 NoResultFound."""
     row = get_index_row(index_version)
     if row is None or row["work_id"] is not None or row["status"] != "ready":
-        raise KeyError(f"인덱스 {index_version} 가 없습니다.")
+        raise NoResultFound(f"인덱스 {index_version} 가 없습니다.")
     return row["pipeline"]
-
-
-def config_for_index(config: dict[str, Any], index_version: str, quick: dict[str, Any] | None = None
-                     ) -> tuple[PipelineConfig, list[str]]:
-    """요청 설정의 인덱스 부분을 실제 인덱스의 것으로 바꾸고(기록되는 설정 = 실제 실행) 빠른 조정을 더한다.
-    반환: (설정, 바꾼 내용 안내)."""
-    cfg, notes = bind_to_index(PipelineConfig.model_validate(config), shared_index_pipeline(index_version))
-    return (apply_quick(cfg, **quick) if quick else cfg), notes
 
 
 def _scoped(config: dict[str, Any], scope: Scope) -> dict[str, Any]:
@@ -60,7 +52,7 @@ def resolve(config: dict[str, Any], *, quick: dict[str, Any] | None = None, inde
             cfg = apply_quick(cfg, **quick)
     except ValidationError as exc:
         return {"ok": False, "errors": readable_errors(exc)}
-    except (KeyError, ValueError) as exc:
+    except (NoResultFound, KeyError, ValueError) as exc:
         return {"ok": False, "errors": [str(exc.args[0]) if exc.args else str(exc)]}
     iv = status = None
     if list_pdfs():

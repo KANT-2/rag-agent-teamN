@@ -2,7 +2,7 @@
 import { fmtTime, shortModel } from "./format.js";
 
 /** Trace 단계 이름 (연산자의 trace_name 포함) */
-export const STAGE_LABELS = {
+const STAGE_LABELS = {
   rag_pipeline: "전체", query_processing: "질문 처리", query_embedding: "질문 임베딩",
   dense_retrieval: "벡터 검색", bm25_retrieval: "BM25 검색", rrf_fusion: "결과 합치기", weighted_fusion: "점수 가중합",
   reranking: "재정렬", context_assembly: "문맥 구성", prompt_construction: "프롬프트 작성", llm_generation: "답변 생성",
@@ -12,13 +12,13 @@ export const STAGE_LABELS = {
   mmr: "다양성 재정렬", limit: "상위 N개", min_score: "점수 하한",
 };
 
-export const STATUS_LABELS = {
+const STATUS_LABELS = {
   ok: "정상", error: "오류", running: "실행 중", done: "완료", failed: "실패", queued: "대기", created: "생성됨",
-  ready: "준비됨", building: "빌드 중", retired: "이전 형식", cancelled: "취소됨",
+  ready: "준비됨", building: "빌드 중", cancelled: "취소됨",
   valid: "인용 정상", no_citation: "인용 없음", invalid_citation: "잘못된 인용", page_mismatch: "쪽 번호 불일치",
   model_mismatch: "다른 모델 근거", insufficient_evidence: "근거 부족",
 };
-export const METHOD_LABELS = { dense: "벡터", bm25: "BM25", hybrid: "하이브리드", rrf: "하이브리드" };
+const METHOD_LABELS = { dense: "벡터", bm25: "BM25", hybrid: "하이브리드", rrf: "하이브리드" };
 export const JOB_KIND_LABELS = { run_experiment: "실험 실행", build_index: "인덱스 빌드",
   build_submission_index: "공식 인덱스 빌드" };
 export const TRACE_TYPE_LABELS = { online: "질의", offline: "인덱스 빌드" };
@@ -30,12 +30,34 @@ export const CACHE_STAGE_LABELS = {
 export const CACHE_MODE_LABELS = { read_write: "읽고 쓰기", read: "읽기만", write: "새로 계산해 덮어쓰기", bypass: "사용 안 함" };
 export const MODE_LABELS = { rag: "검색한 문맥으로 답변", llm_only: "검색 없이 답변", gold_context: "지정한 쪽으로 답변" };
 
+/** 파이프라인 설정의 칸 (편집기·설정 경로·작업 설정 요약) */
+export const PART_LABELS = {
+  parse: "파싱", chunking: "청킹", indexes: "인덱스", query: "질문 처리", retrieval: "검색", post: "후처리",
+  context: "문맥 구성", prompt: "프롬프트", generation: "답변 생성", validation: "검증",
+};
+
+/** 단계별 RAG 작업과 저장한 단계 설정의 단계 */
+export const STAGE_SETTING_LABELS = {
+  parse: PART_LABELS.parse, chunking: PART_LABELS.chunking, embed: STAGE_LABELS.embedding, retrieval: PART_LABELS.retrieval,
+  answer: "답변", query: PART_LABELS.query, query_embedding: STAGE_LABELS.query_embedding,
+  dense: STAGE_LABELS.dense_retrieval, bm25: STAGE_LABELS.bm25_retrieval, fusion: STAGE_LABELS.rrf_fusion,
+  rerank: STAGE_LABELS.reranking, context: PART_LABELS.context, prompt: STAGE_LABELS.prompt_construction,
+  generation: PART_LABELS.generation, validation: STAGE_LABELS.citation_validation,
+};
+
+/** 데이터 실험 화면(PDF·청킹·임베딩·검색 버전)의 단계 */
+export const LAB_STAGE_LABELS = {
+  pdf: STAGE_LABELS.pdf_parsing, chunking: STAGE_LABELS.chunking, embedding: STAGE_LABELS.embedding,
+  retrieval: PART_LABELS.retrieval, index: "공유 인덱스",
+};
+
 export const statusLabel = (code) => STATUS_LABELS[code] || code;
 export const methodLabel = (code) => METHOD_LABELS[code] || code;
 
 export function statusClass(status) {
   if (["ok", "done", "valid", "ready", "success"].includes(status)) return "tag-ok";
   if (["error", "failed", "invalid_citation", "page_mismatch", "invalid"].includes(status)) return "tag-err";
+  if (status === "cancelled") return "tag-idle";
   return "tag-warn";
 }
 
@@ -56,7 +78,7 @@ export const stageKind = (code) => (code || "").split("/").pop().split(/[:#]/)[0
 
 /** 검색 단계 요약: 'coarse: 벡터 → fine: 벡터+BM25 (rrf)' */
 export function retrievalLabel(cfg) {
-  if (!Array.isArray(cfg?.retrieval)) return cfg?.retrieval?.method ? methodLabel(cfg.retrieval.method) : null;
+  if (!cfg?.retrieval) return null;
   const many = cfg.retrieval.length > 1;
   return cfg.retrieval.map((st) => `${many ? `${st.name}: ` : ""}${st.retrievers.map((r) => methodLabel(r.op)).join("+")}`
     + `${st.fuse ? ` (${st.fuse.op})` : ""}`).join(" → ");
@@ -92,15 +114,14 @@ export function indexLabel(index, all = []) {
 }
 
 const PATH_WORDS = {
-  parse: "파싱", chunking: "청킹", indexes: "인덱스", query: "질문 처리", retrieval: "검색", post: "후처리",
-  context: "문맥", prompt: "프롬프트", generation: "답변 생성", validation: "검증", retrievers: "검색기", fuse: "융합",
+  ...PART_LABELS, retrievers: "검색기", fuse: "융합",
   represent: "색인 텍스트", embedder: "임베딩", top_k: "Top-K", scope: "범위", use_model_filter: "모델명 필터",
   mode: "생성 모드", within: "자를 범위", level: "계층", skip_front_matter: "표지·목차 빼기", size: "크기", overlap: "겹침",
   model: "모델", op: "연산자",
 };
 
 /** 설정 경로 'retrieval.fine.retrievers.0:dense.params.top_k' → '검색 · fine · 검색기 · dense · Top-K' */
-export function fieldPathLabel(path) {
+function fieldPathLabel(path) {
   return path.split(".").filter((seg) => !["levels", "steps", "params"].includes(seg))
     .map((seg) => (seg.includes(":") ? seg.split(":")[1] : (PATH_WORDS[seg] || seg))).join(" · ");
 }

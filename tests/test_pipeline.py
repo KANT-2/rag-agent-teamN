@@ -1,4 +1,7 @@
 """파이프라인 통합 (샘플 PDF + hash 임베딩 + 임베디드 Qdrant + Mock LLM — API 키 불필요)."""
+
+from sqlalchemy import func, select
+from app.storage.models import EvalResult, IndexVersionRecord, Job, Run
 import json
 import threading
 from contextlib import contextmanager
@@ -7,6 +10,7 @@ import pytest
 from conftest import set_chunk, set_method
 from qdrant_client import QdrantClient
 
+from sqlalchemy.exc import NoResultFound
 from app.evaluation.dataset import load_dataset
 from app.experiments.runner import (
     create_experiment,
@@ -30,7 +34,7 @@ def test_index_versioning_no_overwrite(lab_env, test_cfg):
     set_chunk(test_cfg, size=300)
     b = build_index(test_cfg, "t")
     assert b.index_version != a.index_version                       # 설정 변경 → 새 인덱스
-    rows = db.query("SELECT index_version, status FROM index_versions")
+    rows = db.rows(select(IndexVersionRecord.index_version, IndexVersionRecord.status))
     assert {r["index_version"] for r in rows} == {a.index_version, b.index_version}
     assert all(r["status"] == "ready" for r in rows)
     # offline 단계도 Trace 에 남는다
@@ -98,7 +102,7 @@ def test_run_query_end_to_end(lab_env, test_cfg, method):
     # 모델 필터가 실제로 적용됨: 다른 모델 전용 청크는 결과에 없다
     assert all("MFC-B200DW" in r["applicable_models"] for r in out["retrieval"])
     assert out["validation"]["status"] == "valid"
-    saved = db.query("SELECT result_path FROM runs WHERE run_id=?", (out["run_id"],))[0]
+    saved = db.row(select(Run.result_path).where(Run.run_id == out["run_id"]))
     assert read_json(saved["result_path"])["generation"] == out["generation"]
     stages = [s["stage_name"] for s in load_trace(out["trace_id"])]
     for s in ["query_processing", "context_assembly", "prompt_construction", "llm_generation", "citation_validation"]:
@@ -122,9 +126,39 @@ def test_failed_run_is_recorded(lab_env, test_cfg):
     test_cfg.generation.params["model"] = ""
     out = run_query("토너", test_cfg, iv, "t")
     assert out["error"]
-    run = db.query("SELECT * FROM runs WHERE run_id=?", (out["run_id"],))[0]
+    run = db.row(select(Run).where(Run.run_id == out["run_id"]))
     assert run["status"] == "error"
     assert any(s["status"] == "error" for s in load_trace(out["trace_id"]))
+
+
+def test_cancelled_run_is_recorded_and_raised(lab_env, test_cfg):
+    from app.cancellation import JobCancelled, cancellation_scope
+
+    iv = build_index(test_cfg, "t").index_version
+
+    def cancel() -> None:
+        raise JobCancelled("취소")
+
+    with cancellation_scope(cancel), pytest.raises(JobCancelled):
+        run_query("토너", test_cfg, iv, "t")
+    run = db.row(select(Run.status, Run.error))
+    assert run["status"] == "cancelled" and "JobCancelled" in run["error"]
+
+
+def test_binding_to_an_index_only_absorbs_reference_mismatches(lab_env, test_cfg):
+    from pydantic import ValidationError
+
+    from app.pipeline.presets import bind_to_index, presets_for_config
+
+    other = {**test_cfg.index_part(), "indexes": [{**test_cfg.index_part()["indexes"][0], "name": "other"}]}
+    bound, notes = bind_to_index(test_cfg, other)
+    assert notes and bound.retrieval[0].retrievers[0].params["index"] == "other"
+    broken = test_cfg.model_copy(deep=True)
+    broken.context.params["top_k"] = 0      # 파라미터 오류는 인덱스 불일치가 아니다
+    with pytest.raises(ValidationError, match="문맥"):
+        bind_to_index(broken, test_cfg.index_part())
+    with pytest.raises(ValueError):
+        presets_for_config({**test_cfg.model_dump(), "context": {"op": "budget", "params": {"top_k": 0}}})
 
 
 def _dataset(lab_env):
@@ -186,8 +220,8 @@ def test_experiment_retry_keeps_reports_on_one_attempt(lab_env, test_cfg, monkey
     result, = experiment_results(exp_id)
     assert result["run_id"] != old
     assert summary["n_questions"] == summary["cache"]["llm_generation"]["lookups"] == 1
-    assert db.get_conn().execute("SELECT COUNT(*) FROM eval_results WHERE experiment_id=?", (exp_id,)).fetchone()[0] == 2
-    with pytest.raises(KeyError):
+    assert db.scalar(select(func.count()).select_from(EvalResult).where(EvalResult.experiment_id == exp_id)) == 2
+    with pytest.raises(NoResultFound):
         set_answer_judgement(exp_id, old, True)
 
 
@@ -219,9 +253,9 @@ def test_worker_recovers_only_interrupted_operations(lab_env, test_cfg):
 
     def statuses():
         return (
-            db.query("SELECT status FROM jobs WHERE job_id=?", (job_id,))[0]["status"],
+            db.scalar(select(Job.status).where(Job.job_id == job_id)),
             get_experiment(exp_id)["status"],
-            db.query("SELECT status FROM index_versions")[0]["status"],
+            db.scalar(select(IndexVersionRecord.status)),
         )
 
     def interrupt_during_build(message):

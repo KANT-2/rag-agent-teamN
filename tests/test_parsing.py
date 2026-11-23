@@ -119,3 +119,12 @@ def test_pdf_preview_renders_a_grouped_figure_once_with_crop_and_rotation(lab_en
     assert pixmap.height > pixmap.width > 120  # Whole rotated figure, including its outline.
     assert pixmap.pixel(pixmap.width // 2, pixmap.height // 2) == (255, 0, 0)
     assert any(pixmap.pixel(12, y) == (0, 0, 0) for y in range(pixmap.height))
+
+
+def test_every_extractor_is_registered_as_a_parse_operator():
+    from app import operators
+    from app.core.parsing.pymupdf_parser import EXTRACTORS
+    from app.operators.parse_ops import BUILTIN
+
+    assert set(BUILTIN) == set(EXTRACTORS)
+    assert all(operators.get("parse", name).label == BUILTIN[name][0] for name in EXTRACTORS)

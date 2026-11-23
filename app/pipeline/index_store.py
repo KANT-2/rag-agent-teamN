@@ -16,15 +16,16 @@ from typing import Any
 
 import numpy as np
 
-from app.config import Step
+from app.config import Step, ancestor_levels
 from app.core.embedding.embedders import cosine_similarity_matrix
 from app.core.retrieval.bm25 import BM25Index
 from app.core.retrieval.tokenizer import tokenize_many
+from sqlalchemy.exc import NoResultFound
+from app.observability.tracer import VECTOR_HEAD
 from app.schemas.models import Chunk
-from app.storage import access, db, vector_store
+from app.storage import db, vector_store
 from app.storage.artifacts import read_array, read_jsonl
-
-JSON_COLS = ("pipeline",)
+from app.storage.index_records import get_index_row, index_is_visible
 
 
 @dataclass
@@ -72,11 +73,7 @@ class LoadedIndex:
 
     def ancestors(self, level: str) -> list[str]:
         """level 의 부모, 조부모, … (가까운 순)."""
-        out, cur = [], self.levels.get(level)
-        while cur:
-            out.append(cur)
-            cur = self.levels.get(cur)
-        return out
+        return ancestor_levels(self.levels, level)
 
     def leaf_units(self) -> list[Chunk]:
         """가장 아래(마지막) 계층의 청크."""
@@ -164,7 +161,7 @@ def _vector_provenance(idx: LoadedIndex, vectors: np.ndarray, rows: Iterable[int
         emb = idx.indexes[name].embedder
         out.append({
             "index_version": idx.index_version, "vector_row": row, "index": name, "dim": int(vec.shape[0]),
-            "norm": round(float(np.linalg.norm(vec)), 6), "head": [round(float(x), 5) for x in vec[:8]],
+            "norm": round(float(np.linalg.norm(vec)), 6), "head": [round(float(x), 5) for x in vec[:VECTOR_HEAD]],
             "embed": {"provider": emb.op if emb else None, "model": (emb.params.get("model") if emb else None)},
             "chunk": chunk.model_dump(), "search_text": idx.index_text(name, cid),
         })
@@ -180,25 +177,13 @@ def rows_for_chunks(index_version: str, chunk_ids: list[str]) -> list[int]:
     idx = load_index(index_version)
     missing = [cid for cid in chunk_ids if cid not in idx.by_id]
     if missing:
-        raise KeyError(f"인덱스 {index_version} 에 없는 청크: {', '.join(missing[:5])}")
+        raise NoResultFound(f"인덱스 {index_version} 에 없는 청크: {', '.join(missing[:5])}")
     return [idx.by_id[cid].vector_row for cid in chunk_ids]
-
-
-def list_indexes(status: str | None = "ready") -> list[dict]:
-    sql = "SELECT * FROM index_versions WHERE work_id IS NULL" + (" AND status=?" if status else "") + " ORDER BY created_at DESC"
-    return db.query(sql, (status,) if status else (), json_cols=JSON_COLS)
-
-
-def index_is_visible(index_version: str, owner: str) -> bool:
-    return db.get_conn().execute(
-        f"SELECT 1 FROM index_versions i WHERE i.index_version=? AND {access.work_visible('i.work_id')}",
-        (index_version, owner),
-    ).fetchone() is not None
 
 
 def _require_visible_index(index_version: str, owner: str) -> None:
     if not index_is_visible(index_version, owner):
-        raise KeyError("인덱스를 찾을 수 없습니다.")
+        raise NoResultFound("인덱스를 찾을 수 없습니다.")
 
 
 def visible_vector_row(index_version: str, owner: str, row: int) -> dict:
@@ -213,10 +198,9 @@ def visible_chunk_provenance(index_version: str, owner: str, chunk_ids: list[str
 
 @lru_cache(maxsize=8)
 def load_index(index_version: str) -> LoadedIndex:
-    rows = db.query("SELECT * FROM index_versions WHERE index_version=?", (index_version,), json_cols=JSON_COLS)
-    if not rows or rows[0]["status"] != "ready":
+    row = get_index_row(index_version)
+    if row is None or row["status"] != "ready":
         raise ValueError(f"인덱스 {index_version} 가 없거나 준비되지 않았습니다")
-    row = rows[0]
     prefix = f"indexes/{index_version}"
     units = [Chunk.model_validate(r) for r in read_jsonl(f"{prefix}/chunks.jsonl")]
     pipe = row["pipeline"]
@@ -256,25 +240,22 @@ def ensure_vector_index(index_version: str) -> bool:
 
 
 @lru_cache(maxsize=16)
-def _tokens(index_version: str, mode: str, index: str) -> tuple[tuple[str, ...], ...]:
+def _tokens(index_version: str, tokenizer: str, index: str) -> tuple[tuple[str, ...], ...]:
     idx = load_index(index_version)
-    return tuple(tuple(t) for t in tokenize_many(idx.indexes[index].texts, mode))
+    return tuple(tuple(t) for t in tokenize_many(idx.indexes[index].texts, tokenizer))
 
 
 @lru_cache(maxsize=16)
-def load_bm25(index_version: str, mode: str = "kiwi", k1: float = 1.5, b: float = 0.75,
-              idf_variant: str = "lucene", index: str | None = None) -> BM25Index:
+def load_bm25(index_version: str, tokenizer: str = "kiwi", k1: float = 1.5, b: float = 0.75,
+              idf: str = "lucene", index: str | None = None) -> BM25Index:
+    """BM25 통계. 인자 이름은 BM25 연산자 파라미터(tokenizer, k1, b, idf)와 같다."""
     idx = load_index(index_version)
     name = index or idx.primary_index()
-    toks = _tokens(index_version, mode, name)
-    return BM25Index(list(idx.indexes[name].chunk_ids), [list(t) for t in toks], k1=k1, b=b, idf_variant=idf_variant)
+    toks = _tokens(index_version, tokenizer, name)
+    return BM25Index(list(idx.indexes[name].chunk_ids), [list(t) for t in toks], k1=k1, b=b, idf_variant=idf)
 
 
 def clear_caches() -> None:
     """프로세스 안의 인덱스·BM25 캐시를 비운다 (DB 경로가 바뀌었을 때 — 테스트용)."""
     for cached in (load_index, load_bm25, _tokens):
         cached.cache_clear()
-
-
-__all__ = ["LoadedIndex", "IndexInfo", "load_index", "load_bm25", "list_indexes",
-           "vector_provenance", "rows_for_chunks", "ensure_vector_index"]

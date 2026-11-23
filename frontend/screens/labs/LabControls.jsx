@@ -1,14 +1,8 @@
 import { useSaveStageSetting } from "../../components/StageSettings.jsx";
 
-export function LabHeader({ title }) {
-  return <header className="page-head">
-    <h1 tabIndex={-1}>{title}</h1>
-  </header>;
-}
-
 export function SaveSettingButton({ stage, config, disabled = false, className = "btn", children }) {
   const save = useSaveStageSetting();
-  return <button type="button" className={className} data-save-stage={stage} disabled={!config || disabled}
+  return <button type="button" className={className} disabled={!config || disabled}
     onClick={() => save({ stage, config })}>{children}</button>;
 }
 

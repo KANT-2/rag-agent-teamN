@@ -4,18 +4,18 @@
  */
 import { shortModel } from "./format.js";
 
-/** 편집기의 칸: 설정 키 → (이름, 연산자 칸, 모양) */
+/** 편집기의 칸: 설정 키 → (연산자 칸, 모양). 이름은 labels.js 의 PART_LABELS */
 export const PARTS = {
-  parse: { label: "파싱", slot: "parse", kind: "one" },
-  chunking: { label: "청킹", slot: "chunk", kind: "levels" },
-  indexes: { label: "인덱스", slot: "represent", kind: "indexes" },
-  query: { label: "질문 처리", slot: "query", kind: "list" },
-  retrieval: { label: "검색", slot: "retrieve", kind: "stages" },
-  post: { label: "후처리", slot: "post", kind: "list" },
-  context: { label: "문맥 구성", slot: "context", kind: "one" },
-  prompt: { label: "프롬프트", slot: "prompt", kind: "one" },
-  generation: { label: "답변 생성", slot: "generate", kind: "one" },
-  validation: { label: "검증", slot: "validate", kind: "list" },
+  parse: { slot: "parse", kind: "one" },
+  chunking: { slot: "chunk", kind: "levels" },
+  indexes: { slot: "represent", kind: "indexes" },
+  query: { slot: "query", kind: "list" },
+  retrieval: { slot: "retrieve", kind: "stages" },
+  post: { slot: "post", kind: "list" },
+  context: { slot: "context", kind: "one" },
+  prompt: { slot: "prompt", kind: "one" },
+  generation: { slot: "generate", kind: "one" },
+  validation: { slot: "validate", kind: "list" },
 };
 export const OFFLINE_PARTS = ["parse", "chunking", "indexes"];
 export const NAME_PATTERN = "^[a-z][a-z0-9_]{0,23}$";

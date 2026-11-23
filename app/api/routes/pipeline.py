@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 
 from app import operators
-from app.api.deps import OpenAIKey
+from app.api.deps import OpenAIKey, http_errors
 from app.config import PipelineConfig, baseline_config
 from app.evaluation.dataset import list_datasets
 from app.pipeline import presets, resolve
@@ -40,8 +40,10 @@ class PresetRequest(BaseModel):
 
 @router.post("/config/presets")
 def config_presets(req: PresetRequest) -> list[dict]:
-    """프리셋 구조를 지금 편집 중인 설정(파싱·임베딩·생성 값은 유지)에 적용한 결과. 설정이 비었거나 틀리면 기본 설정 기준."""
-    return presets.presets_for_config(req.config)
+    """프리셋 구조를 지금 편집 중인 설정(파싱·임베딩·생성 값은 유지)에 적용한 결과. 설정이 비었으면 기본 설정 기준,
+    틀린 설정이면 422."""
+    with http_errors():
+        return presets.presets_for_config(req.config)
 
 
 class ResolveRequest(BaseModel):

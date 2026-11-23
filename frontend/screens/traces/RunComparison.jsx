@@ -4,7 +4,7 @@ import { Button, Status } from "../../components/ui.jsx";
 import { api } from "../../lib/api.js";
 import { cacheSummaryText, fmtMs, fmtShort, fmtTime } from "../../lib/format.js";
 import { useAsync } from "../../lib/hooks.js";
-import { indexLabel, llmLabel, postLabel, retrievalLabel, statusLabel } from "../../lib/labels.js";
+import { indexLabel, llmLabel, PART_LABELS, postLabel, retrievalLabel, statusLabel } from "../../lib/labels.js";
 import { setRouteParams } from "../../lib/router.js";
 
 const PAGE_SIZE = 20;
@@ -101,9 +101,9 @@ function comparisonFields({ run, result }, indexes) {
   return [
     ["질문", run.question], ["상태", statusLabel(run.status)], ["총 시간", fmtMs(run.total_ms)],
     ["인덱스", indexLabel(indexes.find((item) => item.index_version === run.index_version), indexes), run.index_version],
-    ["검색", retrievalLabel(result?.config), null, true],
-    ["Top-K", Array.isArray(result?.config?.retrieval) ? result.config.retrieval.at(-1)?.top_k : result?.config?.retrieval?.top_k, null, true],
-    ["후처리", postLabel(result?.config), null, true],
+    [PART_LABELS.retrieval, retrievalLabel(result?.config), null, true],
+    ["Top-K", result?.config?.retrieval?.at(-1)?.top_k, null, true],
+    [PART_LABELS.post, postLabel(result?.config), null, true],
     ["LLM", result?.generation && llmLabel(result.generation), null, true],
     ["토큰", result?.generation && `${result.generation.input_tokens ?? 0} → ${result.generation.output_tokens ?? 0}`],
     ["인용 검증", result?.validation?.status && statusLabel(result.validation.status)],

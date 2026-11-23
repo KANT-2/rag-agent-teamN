@@ -1,6 +1,6 @@
 """설정 관리.
 
-- Settings: 환경변수(.env)에서 읽는 런타임 설정 (경로, API 키, 서버 주소, 기본 LLM 모델).
+- Settings: 환경변수(.env)에서 읽는 런타임 설정 (경로, API 키, 서버 주소, 모델 목록의 기본 LLM 모델).
 - PipelineConfig: 실험 단위 설정. YAML로 저장/로드하고, 해시로 버전을 식별한다.
   설정값 하나라도 바뀌면 해시가 바뀌므로 "같은 설정 = 같은 해시" 로 재현성을 확인할 수 있다.
 
@@ -14,12 +14,15 @@ import hashlib
 import json
 import os
 import subprocess
+from collections.abc import Mapping
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from app.pipeline.validation import check_pipeline
 
 ROOT = Path(__file__).resolve().parent.parent
 OPENAI_API_BASE_URL = "https://api.openai.com/v1"
@@ -59,9 +62,8 @@ class Settings(BaseModel):
     qdrant_api_key: str | None = Field(default_factory=lambda: _env("QDRANT_API_KEY") or None)
     openai_api_key: str | None = Field(default_factory=lambda: _env("OPENAI_API_KEY") or None)
     openai_base_url: str = Field(default_factory=lambda: _env("OPENAI_BASE_URL", OPENAI_API_BASE_URL))
-    openai_model: str = Field(default_factory=lambda: _env("OPENAI_MODEL"))      # 답변 생성 기본 모델
+    openai_model: str = Field(default_factory=lambda: _env("OPENAI_MODEL"))      # 화면 모델 목록의 기본 모델
     openai_model_b: str = Field(default_factory=lambda: _env("OPENAI_MODEL_B"))  # 비교용 두 번째 모델 (선택)
-    api_url: str = Field(default_factory=lambda: _env("RAG_API_URL", "http://localhost:8000"))
     submission_base_url: str = Field(default_factory=lambda: _env("RAG_SUBMISSION_BASE_URL"))
     # 개인 API 키의 만료 기간
     api_key_ttl_days: int = Field(default_factory=lambda: max(1, int(_env("RAG_API_KEY_TTL_DAYS", "30"))))
@@ -128,7 +130,7 @@ class CacheConfig(BaseModel):
     llm_generation: CacheMode = "read_write"   # (프롬프트 메시지, 공급자·모델, temperature, max_output_tokens)
     summary: CacheMode = "read_write"          # 인덱스 표현용 LLM 요약 (청크 본문, 지시문, 모델)
 
-    def mode_for(self, stage: str) -> str:
+    def mode_for(self, stage: str) -> CacheMode:
         return getattr(self, stage) if self.enabled else "bypass"
 
 
@@ -149,6 +151,15 @@ class Step(BaseModel):
     params: dict[str, Any] = {}
 
 
+def ancestor_levels(parent_of: Mapping[str, str | None], level: str) -> list[str]:
+    """{계층: 부모 계층} 표에서 level 의 부모, 조부모, … (가까운 순)."""
+    out, cur = [], parent_of.get(level)
+    while cur:
+        out.append(cur)
+        cur = parent_of.get(cur)
+    return out
+
+
 class ChunkLevel(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str = Field("chunk", pattern=NAME_PATTERN, description="계층 이름 (예: parent, child)")
@@ -163,12 +174,7 @@ class ChunkingSpec(BaseModel):
 
     def ancestors(self, level: str) -> list[str]:
         """level 의 부모, 조부모, … 계층 이름 (가까운 순)."""
-        by = {lv.name: lv for lv in self.levels}
-        out, cur = [], by[level].within
-        while cur:
-            out.append(cur)
-            cur = by[cur].within
-        return out
+        return ancestor_levels({lv.name: lv.within for lv in self.levels}, level)
 
 
 class IndexSpec(BaseModel):
@@ -212,6 +218,14 @@ def _default_indexes() -> list[IndexSpec]:
     return [IndexSpec(embedder=Step(op="sentence_transformers"))]
 
 
+# 기본 답변 생성 모델. 모델명은 설정에 그대로 적혀 config_hash 에 들어간다 (환경변수로 채우지 않는다).
+DEFAULT_GENERATION_MODEL = "gpt-6-luna"
+
+
+def _default_generation() -> Step:
+    return Step(op="openai", params={"model": DEFAULT_GENERATION_MODEL, "retry_without_reasoning": True})
+
+
 def _default_retrieval() -> list[RetrievalStage]:
     return [RetrievalStage(retrievers=[Step(op="dense", params={"index": "chunk"})])]
 
@@ -219,7 +233,6 @@ def _default_retrieval() -> list[RetrievalStage]:
 class PipelineConfig(BaseModel):
     """실험 단위 설정. 단계 순서는 고정, 각 단계의 기법은 연산자로 고른다."""
     model_config = ConfigDict(extra="forbid")
-    version: Literal[2] = 2
     name: str = "baseline"
     mode: RunMode = Field("rag", description="rag = 검색한 문맥으로 / llm_only = 검색 없이 / gold_context = 지정한 쪽으로")
     parse: Step = Field(default_factory=lambda: Step(op="pymupdf"))
@@ -231,14 +244,12 @@ class PipelineConfig(BaseModel):
     post: list[Step] = []
     context: Step = Field(default_factory=lambda: Step(op="budget"))
     prompt: Step = Field(default_factory=lambda: Step(op="manual_qa"))
-    generation: Step = Field(default_factory=lambda: Step(op="openai"))
+    generation: Step = Field(default_factory=_default_generation)
     validation: list[Step] = Field(default_factory=lambda: [Step(op="citations")])
     cache: CacheConfig = CacheConfig()  # 실행 정책 — 해시에 포함하지 않는다
 
     @model_validator(mode="after")
     def _check(self) -> "PipelineConfig":
-        from app.pipeline.validation import check_pipeline
-
         check_pipeline(self)
         return self
 

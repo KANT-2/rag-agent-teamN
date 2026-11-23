@@ -111,6 +111,7 @@ prompt:
 generation:
   op: openai
   params:
-    model: ''
+    model: gpt-6-luna
     temperature: 0.0
     max_output_tokens: 800
+    retry_without_reasoning: true

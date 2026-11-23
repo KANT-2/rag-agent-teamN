@@ -4,12 +4,11 @@ from __future__ import annotations
 import json
 from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Depends, Header, HTTPException, Request
 from pydantic import ValidationError
 
-from app.accounts import AccountPolicy
 from app.api.auth import (
     API_KEY_OWNER,
     api_key_user,
@@ -20,8 +19,10 @@ from app.api.auth import (
     google_user,
     require_same_origin,
 )
+from app.api.http import read_body
+from sqlalchemy.exc import NoResultFound
 from app.errors import Conflict
-from app.pipeline.validation import readable_errors
+from app.schemas.errors import readable_errors
 from app.storage import api_keys, credentials, personal_openai
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
@@ -47,8 +48,7 @@ def _check_api_key(request: Request, token: str, google) -> None:
     """유효한 키로 조회하면 키 주인을 남긴다."""
     found = api_keys.lookup(token)
     # 허용 계정 목록에서 빠진 사람의 키는 더 쓰지 못한다 (로그인과 같은 기준).
-    if found is None or (google is not None and not AccountPolicy(
-            True, google.allowed_emails, google.allowed_domains).admits(found["owner"], found["hosted_domain"])):
+    if found is None or (google is not None and not google.policy.admits(found["owner"], found["hosted_domain"])):
         raise HTTPException(401, "API 키가 맞지 않거나, 폐기되었거나, 만료되었습니다.",
                             headers={"WWW-Authenticate": "Bearer"})
     if request.method not in SAFE_METHODS:
@@ -68,7 +68,7 @@ def openai_key(request: Request, x_openai_api_key: str | None = Header(None),
     if subject:
         try:
             return personal_openai.read(subject)
-        except RuntimeError as exc:
+        except ValueError as exc:
             raise HTTPException(422, str(exc)) from None
     return None
 
@@ -76,11 +76,9 @@ def openai_key(request: Request, x_openai_api_key: str | None = Header(None),
 async def read_openai_key_body(request: Request, detail: str) -> str:
     if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
         raise HTTPException(415, "JSON 형식으로 키를 입력하세요.")
-    raw = bytearray()
-    async for chunk in request.stream():
-        if len(raw) + len(chunk) > 4096:
-            raise HTTPException(413, detail)
-        raw.extend(chunk)
+    raw = await read_body(request, 4096)
+    if raw is None:
+        raise HTTPException(413, detail)
     try:
         body = json.loads(raw)
     except (ValueError, RecursionError):
@@ -95,22 +93,30 @@ OpenAIKey = Annotated[str | None, Depends(openai_key)]
 Owner = Annotated[str, Depends(current_owner)]  # 로그인 계정 이메일 (로그인을 끄면 "local")
 
 
+class ErrorResponse(HTTPException):
+    """detail(문자열) 옆에 다른 값도 함께 보내는 오류 응답 (main.py 의 처리기가 본문을 만든다)."""
+
+    def __init__(self, status_code: int, detail: str, extra: dict[str, Any]):
+        super().__init__(status_code, detail)
+        self.extra = extra
+
+
 @contextmanager
-def http_errors(not_found: str | None = None) -> Iterator[None]:
-    """도메인 오류 → HTTP 오류. KeyError 404 · Conflict 409 · 설정·값 오류 422.
-    not_found 를 주면 404 메시지를 그것으로 바꾼다 (내부 키 이름을 드러내지 않게)."""
+def http_errors() -> Iterator[None]:
+    """도메인 오류 → HTTP 오류. NoResultFound 404 · Conflict 409 · 입력 검사(ValidationError)·값 오류 422.
+    오류 본문은 언제나 {"detail": "사용자에게 보일 문구"} 이고, Conflict 의 details 는 그 옆에 붙는다.
+    그 밖의 예외(KeyError·FileNotFoundError·RuntimeError 등)는 코드 버그이므로 500 으로 둔다."""
     try:
         yield
-    except HTTPException:
-        raise
-    except (KeyError, FileNotFoundError) as exc:
-        message = not_found or (exc.args[0] if exc.args and isinstance(exc.args[0], str) else "찾을 수 없습니다.")
-        raise HTTPException(404, message) from exc
+    except NoResultFound as exc:
+        raise HTTPException(404, str(exc)) from exc
     except Conflict as exc:
+        if exc.details:
+            raise ErrorResponse(409, str(exc), exc.details) from exc
         raise HTTPException(409, str(exc)) from exc
     except ValidationError as exc:
         raise HTTPException(422, "; ".join(readable_errors(exc))) from exc
-    except (ValueError, RuntimeError) as exc:
+    except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
 
 

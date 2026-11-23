@@ -9,10 +9,10 @@ from __future__ import annotations
 import argparse
 
 from app.config import PipelineConfig, index_version_id
-from app.pipeline.index_store import list_indexes
-from app.pipeline.offline import dataset_version, latest_index_version, list_pdfs
+from app.pipeline.offline import dataset_version, list_pdfs
 from app.pipeline.online import run_query
 from app.pipeline.presets import QUICK_METHODS, apply_quick
+from app.storage.index_records import latest_index_version, list_indexes
 
 
 def main() -> None:

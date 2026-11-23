@@ -1,5 +1,7 @@
 from fastapi.testclient import TestClient
 
+from tests.conftest import kst_day
+
 SEARCH = "/api/data/versions/search"
 VERSIONS = "/api/data/versions"
 
@@ -7,7 +9,6 @@ VERSIONS = "/api/data/versions"
 def test_search_catalog_records_progress_lineage_settings_and_access(lab_env, test_cfg, as_owner, monkeypatch):
     from app.api.main import app
     from app.experiments import data_versions
-    from app.storage import db
     from app.workers.worker import run_next_job
 
     client = TestClient(app)
@@ -76,9 +77,10 @@ def test_search_catalog_records_progress_lineage_settings_and_access(lab_env, te
     assert dense_hits and all(hit["retrieval_method"] == "dense" for hit in dense_hits)
     assert catalog(status="done", source_stage="embedding")["total"] == 1
 
-    db.get_conn().execute("UPDATE data_version_jobs SET created_at=? WHERE job_id=?",
-                          ("2026-01-01T14:59:00+00:00", record_id))
-    assert catalog(created_after="2026-01-01T00:00:00+09:00", created_before="2026-01-02T00:00:00+09:00")["total"] == 1
+    created = next(row for row in catalog()["records"] if row["record_id"] == record_id)["created_at"]
+    day_start, day_end = kst_day(created)
+    assert catalog(created_after=day_start, created_before=day_end)["total"] == 2
+    assert catalog(created_after=day_end)["total"] == 0
     assert client.post(f"{SEARCH}/jobs", json={**request, "question": " "}).status_code == 422
 
     with as_owner("another-member"):
@@ -119,9 +121,9 @@ def test_search_pdf_links_use_exact_work_and_shared_archive_records(lab_env, tes
                                     (2, "parse", {"op": "pymupdf"})):
         reply = client.post(f"{work_path}/{stage}", json={"revision": revision, "config": config})
         assert reply.is_success, reply.text
-    parse_records = client.get("/api/labs/history/pdf").json()["records"]
+    parse_records = client.get(f"{VERSIONS}/pdf").json()["records"]
     older_parse = [row for row in parse_records if row["kind"] == "work"][1]
-    chunk = next(row for row in client.get("/api/labs/history/chunking").json()["records"] if row["kind"] == "work")
+    chunk = next(row for row in client.get(f"{VERSIONS}/chunking").json()["records"] if row["kind"] == "work")
     assert search("work", chunk["record_id"]) == {first: {"kind": "work", "record_id": older_parse["record_id"]}}
 
     with as_owner("other-member"):

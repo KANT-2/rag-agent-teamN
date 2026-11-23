@@ -7,7 +7,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Query, Response
 
-from app.api.deps import Owner
+from app.api.deps import Owner, http_errors
 from app.storage.artifacts import list_artifacts, read_item, read_visible_bytes
 
 router = APIRouter()
@@ -24,20 +24,17 @@ def artifacts(category: Category, owner: Owner, search: str = "", limit: int = Q
 @router.get("/artifacts/item")
 def artifact_item(path: str, owner: Owner, row: int = Query(1, ge=1)) -> dict:
     """JSON 은 통째로, JSONL·NPY 는 row 번째(1부터) 행 하나."""
-    try:
-        return read_item(path, owner, row)
-    except KeyError as exc:
-        raise HTTPException(404, exc.args[0]) from exc
-    except IndexError as exc:
-        raise HTTPException(416, str(exc)) from exc
+    with http_errors():
+        try:
+            return read_item(path, owner, row)
+        except IndexError as exc:
+            raise HTTPException(416, str(exc)) from exc
 
 
 @router.get("/artifacts/download")
 def artifact_download(path: str, owner: Owner) -> Response:
-    try:
+    with http_errors():
         data = read_visible_bytes(path, owner)
-    except KeyError as exc:
-        raise HTTPException(404, exc.args[0]) from exc
     filename = Path(path)
     return Response(data, media_type=MIME_TYPES[filename.suffix],
                     headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename.name)}"})

@@ -1,6 +1,10 @@
 """Pin saved output references and expose bounded, read-only views."""
 from __future__ import annotations
 
+from sqlalchemy import select
+from sqlalchemy.dialects.sqlite import insert
+from app.storage.models import McpSnapshot, WorkOutput
+
 import os
 import re
 from typing import Literal
@@ -8,7 +12,8 @@ from urllib.parse import quote
 
 from pydantic import BaseModel, Field
 
-from app.experiments import workbench
+from sqlalchemy.exc import NoResultFound
+from app.experiments.workbench import records
 from app.observability.tracer import new_id
 from app.pipeline import stages
 from app.pipeline.index_store import vector_preview
@@ -39,65 +44,48 @@ def _metadata(snapshot: dict) -> dict:
             "stages": [{"key": key, "label": STAGE_LABELS[key]} for key in STAGE_LABELS if key in snapshot["outputs"]]}
 
 
-def list_pinned(work_id: str, owner: str) -> dict:
-    workbench.get_work(work_id, owner)
-    pinned = db.query("SELECT * FROM rag_mcp_snapshots WHERE work_id=? AND owner=? ORDER BY created_at DESC",
-                      (work_id, owner), ("outputs",))
-    return {"url": public_url(), "snapshots": [_metadata(row) for row in pinned]}
+def _pinned(owner: str, offset: int = 0, limit: int | None = None) -> list[dict]:
+    statement = select(McpSnapshot).where(McpSnapshot.owner == owner).order_by(
+        McpSnapshot.created_at.desc(), McpSnapshot.snapshot_id.desc()).offset(offset)
+    return db.rows(statement.limit(limit + 1) if limit is not None else statement)
 
 
 def library(owner: str, offset: int = 0, limit: int | None = None) -> dict:
-    rows = db.query(
-        "SELECT * FROM rag_mcp_snapshots WHERE owner=? ORDER BY created_at DESC, snapshot_id DESC LIMIT ? OFFSET ?",
-        (owner, limit + 1 if limit is not None else -1, offset), ("outputs",),
-    )
+    rows = _pinned(owner, offset, limit)
     items = rows if limit is None else rows[:limit]
     return {"url": public_url(), "snapshots": [_metadata(row) for row in items],
             "next_offset": offset + limit if limit is not None and len(rows) > limit else None}
 
 
 def pin(work_id: str, owner: str, req: PinRequest) -> dict:
-    work = workbench.get_record(work_id, owner)
-    workbench.check_revision(work, req.revision)
-    comparison = work["comparison"] or {}
-    outputs = comparison.get("outputs", {}) if req.side == "baseline" else work["state"]["outputs"]
-    question = comparison.get("question", work["question"]) if req.side == "baseline" else work["question"]
-    if not outputs:
-        raise ValueError("완료된 단계 결과가 있어야 MCP에 고정할 수 있습니다.")
-    conn = db.get_conn()
-    conn.execute(
-        "INSERT INTO rag_mcp_snapshots (snapshot_id, work_id, owner, revision, side, created_at, name, "
-        "source_file, question, outputs) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
-        "ON CONFLICT(work_id, revision, side) DO NOTHING",
-        (new_id("pin"), work_id, owner, req.revision, req.side, utcnow().isoformat(),
-         comparison["name"] if req.side == "baseline" else work["name"], work["source_file"], question,
-         db.dumps(outputs)),
-    )
-    row = conn.execute("SELECT * FROM rag_mcp_snapshots WHERE work_id=? AND owner=? AND revision=? AND side=?",
-                       (work_id, owner, req.revision, req.side)).fetchone()
-    return _metadata(db.row_to_dict(row, ("outputs",)))
+    with db.transaction():
+        work = records.get_record(work_id, owner)
+        records.check_revision(work, req.revision)
+        comparison = work["comparison"] or {}
+        outputs = comparison.get("outputs", {}) if req.side == "baseline" else work["state"]["outputs"]
+        question = comparison.get("question", work["question"]) if req.side == "baseline" else work["question"]
+        if not outputs:
+            raise ValueError("완료된 단계 결과가 있어야 MCP에 고정할 수 있습니다.")
+        statement = insert(McpSnapshot).values(snapshot_id=new_id("pin"), work_id=work_id, owner=owner,
+            revision=req.revision, side=req.side, created_at=utcnow().isoformat(),
+            name=comparison["name"] if req.side == "baseline" else work["name"],
+            source_file=work["source_file"], question=question, outputs=outputs)
+        db.execute(statement.on_conflict_do_nothing(index_elements=[McpSnapshot.work_id, McpSnapshot.revision, McpSnapshot.side]))
+        saved = db.row(select(McpSnapshot).where(McpSnapshot.work_id == work_id, McpSnapshot.owner == owner,
+                                               McpSnapshot.revision == req.revision, McpSnapshot.side == req.side))
+        return _metadata(saved)
 
 
 def lookup(snapshot_id: str, work_id: str | None = None, owner: str | None = None) -> dict:
-    query = "SELECT * FROM rag_mcp_snapshots WHERE snapshot_id=?"
-    params = [snapshot_id]
+    statement = select(McpSnapshot).where(McpSnapshot.snapshot_id == snapshot_id)
     if owner is not None:
-        query += " AND owner=?"
-        params.append(owner)
+        statement = statement.where(McpSnapshot.owner == owner)
     if work_id is not None:
-        query += " AND work_id=?"
-        params.append(work_id)
-    row = db.get_conn().execute(query, params).fetchone()
-    result = db.row_to_dict(row, ("outputs",))
+        statement = statement.where(McpSnapshot.work_id == work_id)
+    result = db.row(statement)
     if result is None:
-        raise KeyError("고정 결과를 찾을 수 없습니다.")
+        raise NoResultFound("고정 결과를 찾을 수 없습니다.")
     return result
-
-
-def revoke(work_id: str, owner: str, snapshot_id: str) -> None:
-    with db.transaction() as conn:
-        lookup(snapshot_id, work_id, owner)
-        conn.execute("DELETE FROM rag_mcp_credentials WHERE snapshot_id=?", (snapshot_id,))
 
 
 def overview(snapshot_id: str) -> dict:
@@ -107,10 +95,10 @@ def overview(snapshot_id: str) -> dict:
 def _stage(snapshot: dict, stage: str) -> dict:
     attempt = snapshot["outputs"].get(stage)
     if attempt is None:
-        raise KeyError("고정된 단계 결과가 없습니다.")
-    record = workbench.read_output(attempt, payload=True)
+        raise NoResultFound("고정된 단계 결과가 없습니다.")
+    record = records.read_output(attempt, payload=True)
     if record is None:
-        raise KeyError("저장된 단계 결과를 찾을 수 없습니다.")
+        raise NoResultFound("저장된 단계 결과를 찾을 수 없습니다.")
     return record
 
 
@@ -176,13 +164,30 @@ def read_stage(snapshot_id: str, stage: str, offset: int, limit: int, char_offse
     return result
 
 
-def _evidence_rows(snapshot: dict):
+def _has_text(rows: list[dict]) -> bool:
+    return any((row.get("text") or "").strip() for row in rows)
+
+
+def _evidence_rows(snapshot: dict, preloaded: dict[str, dict] | None = None) -> tuple[str | None, list[dict]]:
+    """근거로 쓸 단계 결과: EVIDENCE_STAGES 순서에서 텍스트가 있는 첫 단계. preloaded: 미리 읽어 둔 결과 (attempt_id → payload)."""
     for stage in EVIDENCE_STAGES:
-        if stage in snapshot["outputs"]:
-            rows = _stage(snapshot, stage)["payload"]["rows"]
-            if any((row.get("text") or "").strip() for row in rows):
-                return stage, rows
+        attempt = snapshot["outputs"].get(stage)
+        if attempt is None:
+            continue
+        payload = (preloaded or {}).get(attempt) or _stage(snapshot, stage)["payload"]
+        if _has_text(payload["rows"]):
+            return stage, payload["rows"]
     return None, []
+
+
+def _first_evidence_payloads(snapshots: list[dict]) -> dict[str, dict]:
+    attempts = {next((item["outputs"][stage] for stage in EVIDENCE_STAGES if stage in item["outputs"]), None)
+                for item in snapshots}
+    attempts.discard(None)
+    if not attempts:
+        return {}
+    return {record["attempt_id"]: record["payload"] for record in db.rows(select(WorkOutput.attempt_id, WorkOutput.payload)
+                                                                          .where(WorkOutput.attempt_id.in_(attempts)))}
 
 
 def _url(snapshot: dict, item: str) -> str:
@@ -197,10 +202,8 @@ def _title(snapshot: dict, row: dict) -> str:
     return f"{text} · PDF {', '.join(map(str, pages))}쪽" if pages else text
 
 
-def search(snapshot_id: str, query: str) -> dict:
-    snapshot = lookup(snapshot_id)
-    tokens = set(re.findall(r"[^\W_]+", query.casefold()))
-    stage, rows = _evidence_rows(snapshot)
+def _search_snapshot(snapshot: dict, tokens: set[str], preloaded: dict[str, dict] | None = None) -> list[dict]:
+    stage, rows = _evidence_rows(snapshot, preloaded)
     scores = []
     for i, row in enumerate(rows):
         haystack = " ".join((row.get("section_title") or "", row.get("text") or "")).casefold()
@@ -211,22 +214,44 @@ def search(snapshot_id: str, query: str) -> dict:
     for score, i in sorted(scores, key=lambda item: (-item[0], item[1]))[:10]:
         item = f"{stage}:{i}"
         results.append({"id": item, "title": _title(snapshot, rows[i]), "url": _url(snapshot, item), "score": score})
-    return {"results": results}
+    return results
+
+
+def _tokens(query: str) -> set[str]:
+    return set(re.findall(r"[^\W_]+", query.casefold()))
+
+
+def search(snapshot_id: str, query: str) -> dict:
+    return {"results": _search_snapshot(lookup(snapshot_id), _tokens(query))}
+
+
+def search_library(owner: str, query: str, limit: int = 10) -> dict:
+    """owner 가 고정한 모든 결과에서 찾는다. 결과 ID 는 '<snapshot_id>/<근거 ID>'."""
+    pinned = _pinned(owner)
+    preloaded = _first_evidence_payloads(pinned)
+    tokens = _tokens(query)
+    matches = []
+    for snapshot in pinned:
+        pin_id = snapshot["snapshot_id"]
+        for rank, hit in enumerate(_search_snapshot(snapshot, tokens, preloaded)):
+            matches.append(((-hit["score"], rank),
+                            {**hit, "id": f"{pin_id}/{hit['id']}", "title": f"{snapshot['name']} · {hit['title']}"}))
+    return {"results": [hit for _, hit in sorted(matches, key=lambda item: item[0])[:limit]]}
 
 
 def fetch(snapshot_id: str, item: str, *, work_id: str | None = None, owner: str | None = None) -> dict:
     snapshot = lookup(snapshot_id, work_id, owner)
     match = re.fullmatch(r"([a-z_]+):([0-9]{1,8})", item)
     if not match or match[1] not in EVIDENCE_STAGES:
-        raise KeyError("근거를 찾을 수 없습니다.")
+        raise NoResultFound("근거를 찾을 수 없습니다.")
     stage, index = match[1], int(match[2])
     rows = _stage(snapshot, stage)["payload"]["rows"]
     if index >= len(rows):
-        raise KeyError("근거를 찾을 수 없습니다.")
+        raise NoResultFound("근거를 찾을 수 없습니다.")
     row = rows[index]
     text = row.get("text")
     if not text:
-        raise KeyError("저장된 근거 텍스트가 없습니다.")
+        raise NoResultFound("저장된 근거 텍스트가 없습니다.")
     return {"id": item, "title": _title(snapshot, row), "text": _bounded(text, 16000), "url": _url(snapshot, item),
             "metadata": {"source_file": row.get("source_file") or snapshot["source_file"],
                          "pdf_pages": row.get("pdf_pages") or ([row["pdf_page"]] if row.get("pdf_page") else []),

@@ -1,10 +1,13 @@
 """사람이 쓰는 실험 결과 기록: 저장·재조회·동시 수정·실행 전 기록 잠금·근거 검증·A/B 비교."""
+
+from sqlalchemy import func, select
+from app.storage.models import EvalResult, Experiment, ExperimentNote, Job, NoteRevision, Run
 import json
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app.experiments.runner import create_experiment, experiment_results, get_experiment, run_experiment
+from app.experiments.runner import experiment_results, get_experiment, run_experiment
 from app.storage import db
 from tests.conftest import set_method
 
@@ -40,17 +43,14 @@ def _put(client, exp_id, **body):
 
 
 def _auto_snapshot(exp_id):
-    conn = db.get_conn()
-    exp = dict(conn.execute("SELECT * FROM experiments WHERE experiment_id=?", (exp_id,)).fetchone())
-    evals = [tuple(r) for r in conn.execute("SELECT * FROM eval_results WHERE experiment_id=? ORDER BY rowid", (exp_id,))]
-    runs = [tuple(r) for r in conn.execute("SELECT * FROM runs WHERE experiment_id=? ORDER BY run_id", (exp_id,))]
-    return exp, evals, runs
+    return (db.row(select(Experiment).where(Experiment.experiment_id == exp_id)),
+        db.rows(select(EvalResult).where(EvalResult.experiment_id == exp_id).order_by(EvalResult.run_id)),
+        db.rows(select(Run).where(Run.experiment_id == exp_id).order_by(Run.run_id)))
 
 
 def _creation_counts():
-    conn = db.get_conn()
-    return tuple(conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
-                 for table in ("experiments", "experiment_notes", "experiment_note_revisions", "jobs"))
+    return tuple(db.scalar(select(func.count()).select_from(model))
+                 for model in (Experiment, ExperimentNote, NoteRevision, Job))
 
 
 @pytest.mark.parametrize("field", ["expected_result", "falsification_criteria"])
@@ -85,7 +85,7 @@ def test_queue_failure_rolls_back_experiment_and_pre_run_note(client, test_cfg, 
 
     def interrupt_after_queue(exp_id, owner):
         queue_experiment(exp_id, owner)
-        raise RuntimeError("queue write interrupted")
+        raise ValueError("queue write interrupted")
 
     monkeypatch.setattr(runner, "queue_experiment", interrupt_after_queue)
     response = _create_response(client, test_cfg, expected_result="실행 전 예상", enqueue=True)
@@ -159,9 +159,10 @@ def test_repeated_saves_and_concurrent_edits(client, test_cfg):
     bob = _put(client, exp_id, base_revision=1, request_id="bob", author="bob", observed_result="B")
     carol = _put(client, exp_id, base_revision=1, request_id="carol", author="carol", observed_result="C")
     assert bob.status_code == 200 and carol.status_code == 409
-    detail = carol.json()["detail"]
-    assert detail["current"]["revision"] == 2 and detail["current"]["content"]["observed_result"] == "B"
-    assert detail["current"]["updated_by"] == "bob" and "last_request_id" not in detail["current"]
+    conflict = carol.json()  # {"detail": 문구, "current": 지금 서버에 저장된 기록}
+    assert isinstance(conflict["detail"], str)
+    assert conflict["current"]["revision"] == 2 and conflict["current"]["content"]["observed_result"] == "B"
+    assert conflict["current"]["updated_by"] == "bob" and "last_request_id" not in conflict["current"]
     # 충돌을 확인한 뒤 최신 revision 으로 다시 저장하면 반영되고, 이전 내용은 기록에 남는다
     retry = _put(client, exp_id, base_revision=2, request_id="carol-2", author="carol", observed_result="C")
     assert retry.json()["note"]["revision"] == 3
@@ -235,32 +236,14 @@ def test_comparison_shows_condition_differences_and_both_notes(client, test_cfg,
     assert data["b"]["context"]["run_count"] == 0
 
 
-def test_old_database_gets_note_tables_without_touching_experiments(lab_env, test_cfg):
-    from app.config import get_settings
-
-    (lab_env / "data" / "eval" / "smoke.jsonl").write_text(json.dumps(CASES[0], ensure_ascii=False), encoding="utf-8")
-    exp_id = create_experiment("old", "a", test_cfg, "smoke", hypothesis="예전 가설")
-    conn = db.get_conn()
-    version = conn.execute("PRAGMA user_version").fetchone()[0]
-    conn.execute("DROP TABLE experiment_notes")
-    conn.execute("DROP TABLE experiment_note_revisions")
-    conn.close()
-    db._local.conn = None
-    reopened = db.connect(get_settings().db_path)
-    tables = {r[0] for r in reopened.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-    assert {"experiment_notes", "experiment_note_revisions"} <= tables
-    assert reopened.execute("PRAGMA user_version").fetchone()[0] == version
-    assert reopened.execute("SELECT hypothesis FROM experiments WHERE experiment_id=?", (exp_id,)).fetchone()[0] == "예전 가설"
-    reopened.close()
-
-
 def test_note_api_requires_the_google_session(monkeypatch):
+    from app.accounts import AccountPolicy
     from app.api.auth import CALLBACK_PATH, GoogleAuth
     from app.api.main import app
 
     origin = "https://lab.example.test"
     settings = GoogleAuth("test-client", "test-secret", "s" * 48, origin + CALLBACK_PATH,
-                          origin, frozenset({"member@example.test"}), frozenset())
+                          origin, AccountPolicy(True, frozenset({"member@example.test"}), frozenset()))
     monkeypatch.setattr(app.state, "google_auth", settings, raising=False)
     client = TestClient(app)
     assert client.get("/api/experiments/exp_x/note").status_code == 401

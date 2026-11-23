@@ -10,12 +10,16 @@
 """
 from __future__ import annotations
 
+from sqlalchemy import func, select, update
+from app.storage.models import EvalResult, Experiment, IndexVersionRecord, Run, StageTrace
+
 import time
 from typing import Any, Callable
 
 from pydantic import BaseModel
 
 from app.config import PipelineConfig, git_commit_sha, stable_hash
+from sqlalchemy.exc import NoResultFound
 from app.evaluation import metrics
 from app.evaluation.dataset import load_dataset
 from app.experiments import notes
@@ -26,7 +30,8 @@ from app.pipeline.presets import apply_quick
 from app.schemas.models import EvaluationCase, utcnow
 from app.storage import db
 from app.storage.artifacts import write_json
-from app.workers.worker import enqueue, list_jobs
+from app.storage.status import ExperimentStatus
+from app.workers import queue
 
 
 class ExperimentRequest(BaseModel):
@@ -46,13 +51,11 @@ class ExperimentRequest(BaseModel):
 
 
 def overview() -> dict[str, Any]:
-    conn = db.get_conn()
-    counts = conn.execute(
-        "SELECT (SELECT COUNT(*) FROM index_versions WHERE work_id IS NULL) AS indexes, "
-        "(SELECT COUNT(*) FROM experiments) AS experiments, (SELECT COUNT(*) FROM runs) AS runs"
-    ).fetchone()
-    job_counts = {row["status"]: row["n"] for row in conn.execute("SELECT status, COUNT(*) AS n FROM jobs GROUP BY status")}
-    return {**dict(counts), "documents": len(list_pdfs()), "jobs": list_jobs(10), "job_counts": job_counts}
+    counts = db.row(select(
+        select(func.count()).select_from(IndexVersionRecord).where(IndexVersionRecord.work_id.is_(None)).scalar_subquery().label("indexes"),
+        select(func.count()).select_from(Experiment).scalar_subquery().label("experiments"),
+        select(func.count()).select_from(Run).scalar_subquery().label("runs")))
+    return {**counts, "documents": len(list_pdfs()), "jobs": queue.list_team(10), "job_counts": queue.team_counts()}
 
 
 def _is_steps(v: Any) -> bool:
@@ -117,21 +120,17 @@ def create_experiment(name: str, owner: str, cfg: PipelineConfig, dataset_name: 
     notes = {"repeats": repeats, "generate": generate}
     if questions is not None:
         notes["questions"] = questions
-    db.get_conn().execute(
-        "INSERT INTO experiments (experiment_id, name, owner, created_at, purpose, hypothesis, parent_experiment_id,"
-        " changed_fields, config_yaml, pipeline_config_hash, dataset_name, dataset_version, git_commit_sha, status, notes)"
-        " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-        (exp_id, name, owner, utcnow().isoformat(), purpose, hypothesis, parent_experiment_id,
-         db.dumps(changed) if changed is not None else None, cfg.to_yaml(), cfg.config_hash(), dataset_name, dv,
-         git_commit_sha(), "created", db.dumps(notes)),
-    )
+    db.add(Experiment(experiment_id=exp_id, name=name, owner=owner, created_at=utcnow().isoformat(), purpose=purpose,
+        hypothesis=hypothesis, parent_experiment_id=parent_experiment_id, changed_fields=changed, config_yaml=cfg.to_yaml(),
+        pipeline_config_hash=cfg.config_hash(), dataset_name=dataset_name, dataset_version=dv, git_commit_sha=git_commit_sha(),
+        status=ExperimentStatus.CREATED, notes=notes))
     return exp_id
 
 
 def queue_experiment(exp_id: str, owner: str) -> str:
     """실험 실행을 팀 작업 큐에 넣는다. 반환: job_id."""
-    job_id = enqueue("run_experiment", {"experiment_id": exp_id}, owner)
-    _set_status(exp_id, "queued", only_if="created")
+    job_id = queue.enqueue(queue.RUN_EXPERIMENT, {"experiment_id": exp_id}, owner)["job_id"]
+    _set_status(exp_id, ExperimentStatus.QUEUED, only_if=ExperimentStatus.CREATED)
     return job_id
 
 
@@ -139,39 +138,43 @@ def create_from_request(req: ExperimentRequest, owner: str) -> dict:
     cfg = PipelineConfig.model_validate(req.config)
     if req.quick:
         cfg = apply_quick(cfg, **req.quick)
-    with db.transaction() as conn:
+    with db.transaction() as session:
         try:
             exp_id = create_experiment(req.name, owner, cfg, req.dataset, req.purpose, req.hypothesis,
                                        req.parent_experiment_id, req.repeats, req.generate)
-        except (KeyError, FileNotFoundError) as exc:
-            raise KeyError("평가 데이터셋 또는 기준 실험을 찾을 수 없습니다.") from exc
-        notes.record_before_run(conn, exp_id, owner, expected_result=req.expected_result,
+        except (NoResultFound, FileNotFoundError) as exc:
+            raise NoResultFound("평가 데이터셋 또는 기준 실험을 찾을 수 없습니다.") from exc
+        notes.record_before_run(session, exp_id, owner, expected_result=req.expected_result,
                                 falsification_criteria=req.falsification_criteria)
         job_id = queue_experiment(exp_id, owner) if req.enqueue else None
     return {"experiment_id": exp_id, "job_id": job_id}
 
 
 def get_experiment(exp_id: str) -> dict[str, Any]:
-    rows = db.query("SELECT * FROM experiments WHERE experiment_id=?", (exp_id,),
-                    json_cols=("changed_fields", "summary", "notes"))
-    if not rows:
-        raise KeyError(exp_id)
-    return rows[0]
+    record = db.row(select(Experiment).where(Experiment.experiment_id == exp_id))
+    if record is None:
+        raise NoResultFound("실험을 찾을 수 없습니다.")
+    return record
 
 
 def list_experiments(*, compact: bool = False) -> list[dict[str, Any]]:
-    rows = db.query("SELECT * FROM experiments ORDER BY created_at DESC",
-                    json_cols=("changed_fields", "summary", "notes"))
+    records = db.rows(select(Experiment).order_by(Experiment.created_at.desc()))
     if compact:
-        for row in rows:
-            row.pop("config_yaml", None)
-    return rows
+        for record in records:
+            record.pop("config_yaml", None)
+    return records
 
 
-def _set_status(exp_id: str, status: str, *, only_if: str | None = None, **cols: Any) -> None:
-    sets = ", ".join(["status=?"] + [f"{k}=?" for k in cols])
-    db.get_conn().execute(f"UPDATE experiments SET {sets} WHERE experiment_id=? AND (? IS NULL OR status=?)",
-                          (status, *cols.values(), exp_id, only_if, only_if))
+_STATUS_COLUMNS = frozenset({"active_attempt", "index_version", "summary", "error"})  # 상태와 함께 바꾸는 열
+
+
+def _set_status(exp_id: str, status: ExperimentStatus, *, only_if: ExperimentStatus | None = None, **cols: Any) -> None:
+    if unknown := set(cols) - _STATUS_COLUMNS:
+        raise ValueError(f"실험 상태와 함께 바꿀 수 없는 열: {', '.join(sorted(unknown))}")
+    statement = update(Experiment).where(Experiment.experiment_id == exp_id)
+    if only_if is not None:
+        statement = statement.where(Experiment.status == only_if)
+    db.execute(statement.values(status=status, **cols))
 
 
 def run_experiment(exp_id: str, progress: Callable[[str], None] = lambda m: None, *,
@@ -184,7 +187,7 @@ def run_experiment(exp_id: str, progress: Callable[[str], None] = lambda m: None
 
 def _run_experiment(exp_id: str, progress: Callable[[str], None], openai_api_key: str | None) -> dict[str, Any]:
     exp = get_experiment(exp_id)
-    if exp["status"] in ("running", "done"):
+    if exp["status"] in (ExperimentStatus.RUNNING, ExperimentStatus.DONE):
         raise RuntimeError(f"실험 {exp_id} 상태가 {exp['status']} 입니다 (재실행하려면 복제하세요)")
     cfg = PipelineConfig.from_yaml_str(exp["config_yaml"])
     opts = exp.get("notes") or {}
@@ -195,10 +198,10 @@ def _run_experiment(exp_id: str, progress: Callable[[str], None], openai_api_key
         if dv != exp["dataset_version"]:
             raise RuntimeError(f"데이터셋 {exp['dataset_name']} 이 실험 생성 이후 변경되었습니다 ({exp['dataset_version']} → {dv})")
         attempt = new_id("eval")
-        _set_status(exp_id, "running", active_attempt=attempt, index_version=None, summary=None, error=None)
+        _set_status(exp_id, ExperimentStatus.RUNNING, active_attempt=attempt, index_version=None, summary=None, error=None)
         iv = build_index(cfg, exp["owner"] or "experiment", progress=progress,
                          openai_api_key=openai_api_key).index_version
-        _set_status(exp_id, "running", index_version=iv)
+        _set_status(exp_id, ExperimentStatus.RUNNING, index_version=iv)
 
         warmup_ms = _warmup(cfg, iv, openai_api_key)
         progress(f"warm-up {warmup_ms:.0f} ms (모델/인덱스 로딩 — 질문별 지연 시간에서 제외)")
@@ -209,19 +212,18 @@ def _run_experiment(exp_id: str, progress: Callable[[str], None], openai_api_key
                 progress(f"[{rep + 1}/{repeats}] {n}/{len(cases)} {case.question_id}")
                 res = _evaluate_case(case, rep, cfg, iv, exp, attempt, generate, openai_api_key)
                 results.append(res)
-                db.get_conn().execute("INSERT INTO eval_results (run_id, experiment_id, question_id, result) VALUES (?,?,?,?)",
-                                      (res["run_id"], exp_id, case.question_id, db.dumps(res)))
+                db.add(EvalResult(run_id=res["run_id"], experiment_id=exp_id, question_id=case.question_id, result=res))
         summary = metrics.aggregate(results)
         summary["repeats"] = repeats
         summary["warmup_ms"] = round(warmup_ms, 1)
         summary["cache"] = cache_summary(exp_id)
         summary["cache_enabled"] = cfg.cache.enabled
         with db.transaction():
-            _set_status(exp_id, "done", summary=db.dumps(summary))
+            _set_status(exp_id, ExperimentStatus.DONE, summary=summary)
             _save_results(exp_id, summary, results)
         return summary
     except Exception as e:
-        _set_status(exp_id, "failed", error=f"{type(e).__name__}: {e}")
+        _set_status(exp_id, ExperimentStatus.FAILED, error=f"{type(e).__name__}: {e}")
         raise
 
 
@@ -254,16 +256,16 @@ def _evaluate_case(case: EvaluationCase, repeat: int, cfg: PipelineConfig, iv: s
 
 
 def cache_summary(exp_id: str) -> dict[str, Any]:
-    """실험의 실행들에서 단계별 캐시 적중률과 아낀 시간·비용. 지연 시간이 캐시로 줄었는지 판단하는 근거."""
-    rows = db.query(
-        "SELECT s.stage_name, COUNT(*) AS n, SUM(s.cache_hit) AS hits, SUM(COALESCE(s.cache_saved_ms, 0)) AS saved_ms,"
-        " SUM(COALESCE(s.cache_saved_cost, 0)) AS saved_cost FROM stage_traces s JOIN runs r ON r.trace_id = s.trace_id"
-        " JOIN experiments e ON e.experiment_id=r.experiment_id AND r.experiment_attempt IS e.active_attempt"
-        " WHERE r.experiment_id=? AND s.cache_hit IS NOT NULL GROUP BY s.stage_name ORDER BY MIN(s.seq)", (exp_id,))
-    return {r["stage_name"]: {"lookups": r["n"], "hits": r["hits"] or 0,
-                              "hit_rate": round((r["hits"] or 0) / r["n"], 4) if r["n"] else None,
-                              "saved_ms": round(r["saved_ms"], 1), "saved_cost": round(r["saved_cost"], 6)}
-            for r in rows}
+    records = db.rows(select(StageTrace.stage_name, func.count().label("n"), func.sum(StageTrace.cache_hit).label("hits"),
+        func.sum(func.coalesce(StageTrace.cache_saved_ms, 0)).label("saved_ms"),
+        func.sum(func.coalesce(StageTrace.cache_saved_cost, 0)).label("saved_cost"))
+        .join(Run, Run.trace_id == StageTrace.trace_id)
+        .join(Experiment, (Experiment.experiment_id == Run.experiment_id) & Run.experiment_attempt.is_(Experiment.active_attempt))
+        .where(Run.experiment_id == exp_id, StageTrace.cache_hit.is_not(None))
+        .group_by(StageTrace.stage_name).order_by(func.min(StageTrace.seq)))
+    return {record["stage_name"]: {"lookups": record["n"], "hits": record["hits"] or 0,
+        "hit_rate": round((record["hits"] or 0) / record["n"], 4) if record["n"] else None,
+        "saved_ms": round(record["saved_ms"], 1), "saved_cost": round(record["saved_cost"], 6)} for record in records}
 
 
 def _warmup(cfg: PipelineConfig, iv: str, openai_api_key: str | None = None) -> float:
@@ -287,12 +289,11 @@ def _warmup(cfg: PipelineConfig, iv: str, openai_api_key: str | None = None) -> 
 
 
 def experiment_results(exp_id: str, run_id: str | None = None) -> list[dict[str, Any]]:
-    rows = db.query(
-        "SELECT v.result FROM eval_results v JOIN experiments e ON e.experiment_id=v.experiment_id "
-        "LEFT JOIN runs r ON r.run_id=v.run_id WHERE v.experiment_id=? "
-        "AND r.experiment_attempt IS e.active_attempt AND (? IS NULL OR v.run_id=?) ORDER BY v.rowid",
-        (exp_id, run_id, run_id), json_cols=("result",))
-    return [r["result"] for r in rows]
+    statement = select(EvalResult.result).join(Experiment, Experiment.experiment_id == EvalResult.experiment_id)        .outerjoin(Run, Run.run_id == EvalResult.run_id).where(EvalResult.experiment_id == exp_id,
+            Run.experiment_attempt.is_(Experiment.active_attempt))
+    if run_id is not None:
+        statement = statement.where(EvalResult.run_id == run_id)
+    return [record["result"] for record in db.rows(statement.order_by(Run.created_at, Run.run_id))]
 
 
 def _save_results(exp_id: str, summary: dict[str, Any], results: list[dict[str, Any]]) -> None:
@@ -301,18 +302,17 @@ def _save_results(exp_id: str, summary: dict[str, Any], results: list[dict[str, 
 
 
 def set_answer_judgement(exp_id: str, run_id: str, correct: bool | None) -> dict[str, Any]:
-    """사람이 답변 정확도를 판정 → 결과 갱신 후 요약 재계산 (판정 자체는 설정이 아니므로 수정 허용)."""
-    with db.transaction() as conn:
+    with db.transaction():
         matches = experiment_results(exp_id, run_id)
         if not matches:
-            raise KeyError(run_id)
-        res = matches[0]
-        res["answer_correct"] = correct
-        conn.execute("UPDATE eval_results SET result=? WHERE run_id=?", (db.dumps(res), run_id))
-        exp = get_experiment(exp_id)
+            raise NoResultFound("실험 문항을 찾을 수 없습니다.")
+        result = matches[0]
+        result["answer_correct"] = correct
+        db.execute(update(EvalResult).where(EvalResult.run_id == run_id).values(result=result))
+        experiment = get_experiment(exp_id)
         results = experiment_results(exp_id)
-        summary = {**(exp["summary"] or {}), **metrics.aggregate(results)}
-        conn.execute("UPDATE experiments SET summary=? WHERE experiment_id=?", (db.dumps(summary), exp_id))
-        if exp["status"] == "done":
+        summary = {**(experiment["summary"] or {}), **metrics.aggregate(results)}
+        db.execute(update(Experiment).where(Experiment.experiment_id == exp_id).values(summary=summary))
+        if experiment["status"] == ExperimentStatus.DONE:
             _save_results(exp_id, summary, results)
     return summary

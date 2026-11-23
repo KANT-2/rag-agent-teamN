@@ -12,33 +12,35 @@ from typing import TYPE_CHECKING
 from pydantic import ValidationError
 
 from app import operators
+from sqlalchemy.exc import NoResultFound
 
 if TYPE_CHECKING:
     from app.config import PipelineConfig, Step
 
 
-# check_pipeline 이 만드는 오류 메시지의 첫 낱말 (어디가 틀렸는지 이미 말하므로 위치를 덧붙이지 않는다)
-_PLACES = ("청킹", "인덱스", "검색", "후처리", "파싱", "질문", "문맥", "프롬프트", "답변", "검증")
-
-
-def readable_errors(exc: ValidationError) -> list[str]:
-    """설정 검사 오류 → 화면에 보여 줄 문장."""
-    out = []
-    for e in exc.errors(include_url=False):
-        msg = str(e["msg"]).removeprefix("Value error, ")
-        loc = ".".join(str(x) for x in e["loc"] if not str(x).startswith("function-"))
-        out.append(f"{loc}: {msg}" if loc and not msg.startswith(_PLACES) else msg)
-    return out
+class ReferenceMismatch(ValueError):
+    """이름으로 잇는 부분(계층·인덱스·검색 단계 범위·후처리 계층)이 서로 맞지 않음.
+    인덱스 구조를 바꿔 끼울 때(presets.bind_to_index) 이 오류만 '검색 단계를 인덱스에 맞추면 되는 경우'로 본다."""
 
 
 def _fail(msg: str) -> None:
     raise ValueError(msg)
 
 
+def _mismatch(msg: str) -> None:
+    raise ReferenceMismatch(msg)
+
+
+def is_reference_mismatch(exc: ValidationError) -> bool:
+    """설정 검사 오류가 모두 참조 불일치(ReferenceMismatch)인지."""
+    errors = exc.errors(include_url=False)
+    return bool(errors) and all(isinstance((e.get("ctx") or {}).get("error"), ReferenceMismatch) for e in errors)
+
+
 def _fill(slot: str, step: "Step", where: str) -> None:
     try:
         step.params = operators.normalize_params(slot, step.op, step.params)
-    except (KeyError, ValueError) as exc:
+    except (NoResultFound, ValueError) as exc:
         _fail(f"{where}: {exc.args[0]}")
 
 
@@ -71,9 +73,9 @@ def _check_levels(cfg: "PipelineConfig") -> set[str]:
     levels: set[str] = set()
     for lv in cfg.chunking.levels:
         if lv.name in levels:
-            _fail(f"청킹 계층 이름 '{lv.name}' 이 두 번 나옵니다")
+            _mismatch(f"청킹 계층 이름 '{lv.name}' 이 두 번 나옵니다")
         if lv.within is not None and lv.within not in levels:
-            _fail(f"청킹 계층 '{lv.name}': 안에서 자를 계층 '{lv.within}' 이 앞에 없습니다")
+            _mismatch(f"청킹 계층 '{lv.name}': 안에서 자를 계층 '{lv.within}' 이 앞에 없습니다")
         levels.add(lv.name)
     return levels
 
@@ -82,9 +84,9 @@ def _check_indexes(cfg: "PipelineConfig", levels: set[str]) -> None:
     seen: set[str] = set()
     for ix in cfg.indexes:
         if ix.name in seen:
-            _fail(f"인덱스 이름 '{ix.name}' 이 두 번 나옵니다")
+            _mismatch(f"인덱스 이름 '{ix.name}' 이 두 번 나옵니다")
         if ix.level not in levels:
-            _fail(f"인덱스 '{ix.name}': 청킹 계층 '{ix.level}' 이 없습니다 (있는 계층: {', '.join(levels)})")
+            _mismatch(f"인덱스 '{ix.name}': 청킹 계층 '{ix.level}' 이 없습니다 (있는 계층: {', '.join(levels)})")
         seen.add(ix.name)
 
 
@@ -96,26 +98,26 @@ def _check_retrieval(cfg: "PipelineConfig") -> str:
     for stage in cfg.retrieval:
         where = f"검색 단계 '{stage.name}'"
         if stage.name in result_level:
-            _fail(f"검색 단계 이름 '{stage.name}' 이 두 번 나옵니다")
+            _mismatch(f"검색 단계 이름 '{stage.name}' 이 두 번 나옵니다")
         stage_levels = set()
         for j, r in enumerate(stage.retrievers, start=1):
             name = r.params.get("index")
             if name not in indexes:
-                _fail(f"{where} {j}번째 검색기: 인덱스 '{name}' 이 없습니다 (있는 인덱스: {', '.join(indexes)})")
+                _mismatch(f"{where} {j}번째 검색기: 인덱스 '{name}' 이 없습니다 (있는 인덱스: {', '.join(indexes)})")
             if operators.get("retrieve", r.op).needs_embedding and indexes[name].embedder is None:
-                _fail(f"{where}: 인덱스 '{name}' 은 임베딩이 없어서 벡터 검색을 쓸 수 없습니다 (BM25 를 쓰거나 임베딩을 고르세요)")
+                _mismatch(f"{where}: 인덱스 '{name}' 은 임베딩이 없어서 벡터 검색을 쓸 수 없습니다 (BM25 를 쓰거나 임베딩을 고르세요)")
             stage_levels.add(indexes[name].level)
         if len(stage_levels) > 1:
-            _fail(f"{where}: 한 단계의 검색기들은 같은 청킹 계층의 인덱스를 써야 합니다 ({', '.join(sorted(stage_levels))})")
+            _mismatch(f"{where}: 한 단계의 검색기들은 같은 청킹 계층의 인덱스를 써야 합니다 ({', '.join(sorted(stage_levels))})")
         if len(stage.retrievers) > 1 and stage.fuse is None:
-            _fail(f"{where}: 검색기가 둘 이상이면 융합 방법을 고르세요 (예: RRF)")
+            _mismatch(f"{where}: 검색기가 둘 이상이면 융합 방법을 고르세요 (예: RRF)")
         level = stage_levels.pop()
         if stage.scope is not None:
             if stage.scope not in result_level:
-                _fail(f"{where}: 범위로 쓸 단계 '{stage.scope}' 이 앞에 없습니다")
+                _mismatch(f"{where}: 범위로 쓸 단계 '{stage.scope}' 이 앞에 없습니다")
             scope_level = result_level[stage.scope]
             if not (scope_level == level or scope_level in ancestors(level) or level in ancestors(scope_level)):
-                _fail(f"{where}: '{stage.scope}' 결과 계층({scope_level})과 이 단계 계층({level})이 부모·자식 관계가 아닙니다")
+                _mismatch(f"{where}: '{stage.scope}' 결과 계층({scope_level})과 이 단계 계층({level})이 부모·자식 관계가 아닙니다")
         result_level[stage.name] = level
     return result_level[cfg.retrieval[-1].name]
 
@@ -127,10 +129,10 @@ def _check_post(cfg: "PipelineConfig", level: str | None) -> None:
         if effect == "parent":
             where = f"후처리 {j}번째 {operators.get('post', st.op).label}"
             if level is None:
-                _fail(f"{where}: 앞에서 섹션·이웃 확장을 했으면 부모 계층을 알 수 없습니다")
+                _mismatch(f"{where}: 앞에서 섹션·이웃 확장을 했으면 부모 계층을 알 수 없습니다")
             target = st.params.get("level") or cfg.level(level).within
             if not target or target not in cfg.chunking.ancestors(level):
-                _fail(f"{where}: 결과 계층 '{level}' 의 부모 계층이 없습니다"
+                _mismatch(f"{where}: 결과 계층 '{level}' 의 부모 계층이 없습니다"
                       + (f" ('{target}' 은 부모가 아님)" if target else " — 청킹에 부모 계층을 추가하고 'within' 으로 잇으세요"))
             level = target
         elif effect == "mixed":

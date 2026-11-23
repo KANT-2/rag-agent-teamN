@@ -1,37 +1,17 @@
 from fastapi.testclient import TestClient
 
 
-def test_data_pages_reopen_saved_previews_and_archived_runs(lab_env, test_cfg, as_owner):
+def test_data_pages_reopen_archived_runs(lab_env, test_cfg):
     from app.api.main import app
     from app.pipeline.offline import build_index
     from app.pipeline.online import run_query
 
     client = TestClient(app)
-    config = test_cfg.model_dump()
     version = build_index(test_cfg).index_version
     archived = run_query("토너 교체", test_cfg, version, generate=False)
-    cases = [
-        ("pdf", {"filename": "sample_manual.pdf", "page": 3}, "page"),
-        ("chunking", {"filename": "sample_manual.pdf", "page": 3, "chunking": config["chunking"]}, "by_level"),
-        ("embedding", {"texts": ["토너", "드럼"], "embed": {"op": "hash", "params": {"dim": 8}}}, "vectors"),
-        ("retrieval", {"config": config, "index_version": version, "question": "용지 걸림"}, "retrieval"),
-    ]
-    saved = {}
-    for stage, request, field in cases:
-        reply = client.post(f"/api/labs/{stage}", json=request)
-        assert reply.is_success, reply.text
-        payload = reply.json()
-        record_id = saved[stage] = payload["history_id"]
-        path = f"/api/labs/history/{stage}"
-        records = client.get(path).json()["records"]
-        assert records[0]["record_id"] == record_id
-        snapshot = client.get(f"{path}/result", params={"kind": "preview", "record_id": record_id}).json()
-        assert snapshot["result"][field] and snapshot["result"][field] == payload[field]
-        if stage in {"pdf", "chunking"}:
-            assert snapshot["result"]["image"].startswith("data:image/png;base64,")
 
-    history = client.get("/api/labs/history/pdf").json()["records"]
-    archive = next(record for record in history if record["kind"] == "archive")
+    pdf_versions = client.get("/api/data/versions/pdf").json()["records"]
+    archive = next(record for record in pdf_versions if record["kind"] == "archive")
     page = client.get("/api/labs/history/pdf/result",
                       params={"kind": "archive", "record_id": archive["record_id"], "pdf_page": 3}).json()
     assert page["page_count"] == 5 and "TS-05" in page["result"]["page"]["text"]
@@ -41,15 +21,6 @@ def test_data_pages_reopen_saved_previews_and_archived_runs(lab_env, test_cfg, a
     archive_detail = client.get("/api/data/versions/search/result",
                                 params={"kind": "archive", "record_id": archived["run_id"]}).json()
     assert archive_detail["settings"]["retrieval"] == archived["config"]["retrieval"]
-    preview_detail = client.get("/api/data/versions/search/result",
-                                params={"kind": "preview", "record_id": saved["retrieval"]}).json()
-    assert preview_detail["settings"]["retrieval"] == preview_detail["search"]["config"]["retrieval"]
-
-    with as_owner("another-member"):
-        for stage, record_id in saved.items():
-            path = f"/api/labs/history/{stage}"
-            assert all(record["kind"] != "preview" for record in client.get(path).json()["records"])
-            assert client.get(f"{path}/result", params={"kind": "preview", "record_id": record_id}).status_code == 404
 
 
 def test_history_retains_work_attempts_after_downstream_invalidation(lab_env, as_owner):
@@ -67,19 +38,23 @@ def test_history_retains_work_attempts_after_downstream_invalidation(lab_env, as
     assert reply.json()["work"]["completed"] == ["parse"]
 
     history = "/api/labs/history"
-    pdf_history = client.get(f"{history}/pdf").json()["records"]
+
+    def versions(stage):
+        return [row for row in client.get(f"/api/data/versions/{stage}").json()["records"] if row["kind"] == "work"]
+
+    pdf_history = versions("pdf")
     assert len(pdf_history) == 2 and pdf_history[0]["record_id"] != pdf_history[1]["record_id"]
-    chunk_id = client.get(f"{history}/chunking").json()["records"][0]["record_id"]
+    chunk_id = versions("chunking")[0]["record_id"]
     query = {"kind": "work", "record_id": chunk_id, "pdf_page": 3}
     original = client.get(f"{history}/chunking/result", params=query).json()
     assert original["result"]["rows"] and "TS-05" in original["result"]["pdf"]["text"]
     assert original["parents"] == [{"stage": "pdf", "kind": "work", "record_id": pdf_history[1]["record_id"]}]
-    embed_id = client.get(f"{history}/embedding").json()["records"][0]["record_id"]
+    embed_id = versions("embedding")[0]["record_id"]
     vectors = client.get(f"{history}/embedding/result", params={"kind": "work", "record_id": embed_id}).json()["result"]
     assert vectors["rows"] and vectors["rows"][0]["chunk"]["pdf_pages"]
 
     with as_owner("another-member"):
-        assert client.get(f"{history}/chunking").json()["records"] == []
+        assert versions("chunking") == []
         assert client.get(f"{history}/chunking/result", params=query).status_code == 404
 
 
@@ -119,14 +94,6 @@ def test_data_versions_use_immutable_inputs_and_can_be_searched(lab_env, test_cf
     save("pdf", filename="sample_manual.pdf", parse={"op": "pdfplumber", "params": {"extract_images": False}})
     assert read(chunk)["parents"] == [parse]
     assert read(read(chunk)["parents"][0])["settings"]["parse"]["op"] == "pymupdf"
-    example = read(chunk)["result"]["rows"][0]
-    preview = client.post("/api/labs/embedding", json={
-        "texts": [example["text"]], "embed": {"op": "hash", "params": {"dim": 8}},
-        "chunk_sources": [{"source": chunk, "chunk_id": example["chunk_id"], "position": 0}],
-    })
-    assert preview.is_success, preview.text
-    preview_ref = {"stage": "embedding", "kind": "preview", "record_id": preview.json()["history_id"]}
-    assert read(preview_ref)["parents"] == [chunk]
 
     ready = build_index(test_cfg).index_version
     public_chunk = {"stage": "chunking", "kind": "index", "record_id": ready}
@@ -137,7 +104,7 @@ def test_data_versions_use_immutable_inputs_and_can_be_searched(lab_env, test_cf
     assert read(archive, pdf_page=3)["settings"]["parse"]["op"] == "pymupdf"
     assert read(save("chunking", source=archive, chunking=test_cfg.chunking.model_dump()))["parents"] == [archive]
 
-    for ref in (chunk, embedding, preview_ref, public_chunk, public_embed):
+    for ref in (chunk, embedding, public_chunk, public_embed):
         method = "bm25" if ref["stage"] == "chunking" else "dense"
         reply = client.post(f"{prefix}/search", json={"stage": ref["stage"], "source": ref, "question": "용지 걸림", "top_k": 2})
         assert reply.is_success, reply.text

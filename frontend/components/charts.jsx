@@ -83,7 +83,7 @@ export function ColumnChart({ items, label = "", fmt = fmtShort, height = 150 })
 function BarRow({ onClick, tip, wide, children }) {
   const props = { className: `hbar ${wide ? "wide-label" : ""}`.trim(), "data-tip": tip };
   return onClick
-    ? <button type="button" {...props} onClick={onClick} style={{ background: "none", border: 0, textAlign: "left", cursor: "pointer", width: "calc(100% + 8px)" }}>{children}</button>
+    ? <button type="button" {...props} onClick={onClick}>{children}</button>
     : <div {...props}>{children}</div>;
 }
 

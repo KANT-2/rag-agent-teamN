@@ -9,18 +9,21 @@
 """
 from __future__ import annotations
 
+from sqlalchemy import select
+from app.storage.models import ApiKey
+
 import dataclasses
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 from fastapi import Depends, FastAPI, Request
 from fastapi.testclient import TestClient
 
+from app.accounts import AccountPolicy
 from app.api.auth import SESSION_USER, GoogleAuth, configure_google, current_owner
 from app.api.deps import actor, browser_access
 from app.api.routes import api_keys as api_key_routes
-from app.schemas.models import utcnow
-from app.storage import db
+from app.storage import api_keys, db
 
 ORIGIN = "https://lab.example.test"
 MEMBER = "member@example.test"
@@ -31,7 +34,7 @@ def lab(lab_env):
     """Google 로그인을 켠 작은 앱. /test/login 이 로그인 세션을 만든다 (Google 왕복 없이)."""
     app = FastAPI()
     configure_google(app, GoogleAuth("client-id", "client-secret", "s" * 48, ORIGIN + "/api/auth/google/callback",
-                                     ORIGIN, frozenset({MEMBER}), frozenset()))
+                                     ORIGIN, AccountPolicy(True, frozenset({MEMBER}), frozenset())))
     app.include_router(api_key_routes.router, prefix="/api", dependencies=[Depends(browser_access)])
 
     @app.get("/test/login")
@@ -107,15 +110,15 @@ def test_key_can_only_read(lab):
     assert denied.status_code == 403 and "조회만" in denied.json()["detail"]
 
 
-def test_key_expires_and_records_last_use(lab):
+def test_key_expires_and_records_last_use(lab, monkeypatch):
     client, login, issue = lab
     key = issue()
     assert client.get("/api/whoami", headers=bearer(key)).status_code == 200
     login()
     shown = client.get("/api/api-key").json()
     assert shown["last_used_at"] is not None  # 마지막 사용 시각이 남는다
-    with db.transaction() as conn:
-        conn.execute("UPDATE api_keys SET expires_at=?", ((utcnow() - timedelta(seconds=1)).isoformat(),))
+    expired = datetime.fromisoformat(shown["expires_at"]) + timedelta(seconds=1)
+    monkeypatch.setattr(api_keys, "utcnow", lambda: expired)
     assert client.get("/api/api-key").json()["expired"] is True
     client.cookies.clear()
     assert client.get("/api/whoami", headers=bearer(key)).status_code == 401  # 만료 → 무효
@@ -134,7 +137,7 @@ def test_other_bearer_uses_login_session(lab):
 def test_database_keeps_only_a_hash(lab):
     _, _, issue = lab
     key = issue()
-    rows = [dict(row) for row in db.get_conn().execute("SELECT * FROM api_keys")]
+    rows = db.rows(select(ApiKey))
     assert len(rows) == 1 and rows[0]["owner"] == MEMBER
     assert all(key not in str(value) for value in rows[0].values())
 
@@ -144,7 +147,8 @@ def test_key_stops_when_account_is_no_longer_allowed(lab):
     key = issue()
     assert client.get("/api/whoami", headers=bearer(key)).status_code == 200
     app = client.app
-    app.state.google_auth = dataclasses.replace(app.state.google_auth, allowed_emails=frozenset({"other@example.test"}))
+    app.state.google_auth = dataclasses.replace(
+        app.state.google_auth, policy=AccountPolicy(True, frozenset({"other@example.test"}), frozenset()))
     assert client.get("/api/whoami", headers=bearer(key)).status_code == 401
 
 
@@ -163,13 +167,12 @@ def test_main_app_serves_api_key_routes(lab_env, set_env):
 
 
 def test_key_cannot_issue_mcp_credentials(lab_env, set_env):
-    # API 키로 MCP 연결·승인 코드를 만들 수 없다 (키를 폐기해도 그 연결이 남는 것을 막는다).
+    # API 키로 MCP 연결 승인 코드를 만들 수 없다 (키를 폐기해도 그 연결이 남는 것을 막는다).
     from app.api.main import create_app
 
     set_env(GOOGLE_OAUTH_ENABLED=None)
     with TestClient(create_app(serve_web=False)) as client:
         key = client.post("/api/api-key").json()["key"]
         assert client.post("/api/rag-work/mcp/connection", headers=bearer(key)).status_code == 403
-        assert client.post("/api/rag-work/w1/mcp-snapshots/s1/approval", headers=bearer(key)).status_code == 403
         assert client.post("/api/rag-work/mcp/connection").status_code == 200  # 브라우저(키 없이)는 그대로 된다
         assert client.get("/api/rag-work/mcp/snapshots", headers=bearer(key)).status_code == 200  # 읽기는 키로도 된다

@@ -1,7 +1,14 @@
 /** 화면 곳곳에서 쓰는 작은 부품. 모양은 web/styles.css 의 클래스를 그대로 쓴다. */
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
 
 import { statusClass, statusLabel } from "../lib/labels.js";
+
+/** 화면 제목. 화면을 열면 main.jsx 가 이 제목으로 초점을 옮긴다 (ScreenTitleContext 로 ref 를 받는다). */
+export const ScreenTitleContext = createContext(null);
+
+export function ScreenTitle({ children, ...props }) {
+  return <h1 ref={useContext(ScreenTitleContext)} tabIndex={-1} {...props}>{children}</h1>;
+}
 
 /** 상태 문장 (오류·불러오는 중). 비어 있으면 자리만 둔다. */
 export function Status({ error = null, loading = false, children = null, id }) {
@@ -19,9 +26,10 @@ export function Loading({ busy, as: Tag = "div", className = "", children, ...pr
   );
 }
 
-export function LoadState({ loading, error, retry, children }) {
+/** 불러오는 중이면 스피너와 문장, 실패하면 오류와 다시 시도 버튼. className 으로 스피너 줄 모양을 바꾼다. */
+export function LoadState({ loading, error, retry, children, className = "actions" }) {
   if (loading) return (
-    <div className="actions small faint" role="status">
+    <div className={`${className} small faint`} role="status">
       <span className="job-spinner" aria-hidden="true" />{children}
     </div>
   );
@@ -44,7 +52,7 @@ export function StatusTag({ status, label = null }) {
 }
 
 /** 이름 | 값 한 줄 */
-export function KvRow({ label, value }) {
+function KvRow({ label, value }) {
   return (
     <div className="kv-row">
       <span>{label}</span>
@@ -71,7 +79,7 @@ export function Track({ pct, className = "", tip = null }) {
 }
 
 /** 눌러서 펼치는 긴 본문 */
-export function ExpandableText({ text, className = "row-body" }) {
+function ExpandableText({ text, className = "row-body" }) {
   const [open, setOpen] = useState(false);
   return (
     <p className={`${className} ${open ? "open" : ""}`.trim()} tabIndex={0} title="눌러서 펼치기/접기"
@@ -139,22 +147,6 @@ export function SelectableList({ items, current, onSelect, label, className = "f
         </li>
       ))}
     </ul>
-  );
-}
-
-/** 이전 · n / 전체 · 다음 */
-export function Pager({ offset, limit, total, onChange, label = "쪽 이동" }) {
-  if (total <= limit && offset === 0) return null;
-  const page = Math.floor(offset / limit) + 1;
-  const pages = Math.max(1, Math.ceil(total / limit));
-  return (
-    <nav className="pagination" aria-label={label}>
-      <button type="button" className="btn btn-quiet btn-sm" disabled={offset === 0}
-              onClick={() => onChange(Math.max(0, offset - limit))}>이전</button>
-      <span className="small faint">{page} / {pages}</span>
-      <button type="button" className="btn btn-quiet btn-sm" disabled={offset + limit >= total}
-              onClick={() => onChange(offset + limit)}>다음</button>
-    </nav>
   );
 }
 

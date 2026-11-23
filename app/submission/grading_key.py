@@ -28,7 +28,8 @@ def grading_openai_key() -> str | None:
             raise ValueError
         return key
     except (OSError, RuntimeError, ValueError):
-        raise RuntimeError("저장된 채점용 OpenAI API 키를 읽을 수 없습니다.") from None
+        # 채점용 키를 다시 저장하면 해결되므로 입력 오류(ValueError)로 알린다.
+        raise ValueError("저장된 채점용 OpenAI API 키를 읽을 수 없습니다. 채점용 키를 다시 저장하세요.") from None
 
 
 def grading_key_status() -> bool:

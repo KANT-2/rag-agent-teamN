@@ -6,9 +6,8 @@ import { Button, Empty, RankStrip, Row, Status, StatusTag, Track } from "../../c
 import { api } from "../../lib/api.js";
 import { fmtMs, fmtRatio, fmtShort, fmtTime } from "../../lib/format.js";
 import { useAction } from "../../lib/hooks.js";
-import { changedFieldLines, indexLabel, stageLabel, statusLabel } from "../../lib/labels.js";
+import { changedFieldLines, indexLabel, STAGE_SETTING_LABELS, stageLabel, statusLabel } from "../../lib/labels.js";
 import { href } from "../../lib/router.js";
-import { STAGE_SETTING_LABELS } from "../../lib/stage-settings.js";
 
 const QUALITY = [
   ["hit@1", "Hit@1"], ["hit@3", "Hit@3"], ["hit@5", "Hit@5"], ["hit@10", "Hit@10"],

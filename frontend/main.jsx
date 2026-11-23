@@ -5,6 +5,7 @@ import { FeedbackProvider, useToast } from "./components/feedback.jsx";
 import { PreviewProvider } from "./components/previews.jsx";
 import { StageSettingsProvider } from "./components/StageSettings.jsx";
 import { Tooltip } from "./components/Tooltip.jsx";
+import { ScreenTitleContext } from "./components/ui.jsx";
 import { Artifacts } from "./screens/Artifacts.jsx";
 import { Chunking } from "./screens/Chunking.jsx";
 import { Embedding } from "./screens/Embedding.jsx";
@@ -22,15 +23,24 @@ import { JOB_KIND_LABELS, statusLabel } from "./lib/labels.js";
 import { href, useRoute } from "./lib/router.js";
 import { applyTheme, savedTheme } from "./lib/theme.js";
 
-const NAV = [
-  { label: "실행", links: [["home", "개요"], ["rag-work", "단계별 RAG 작업"],
-    ["traces", "Trace"], ["experiments", "실험"], ["submission", "공식 제출"]] },
-  { label: "데이터", links: [["pdf", "PDF 분석"], ["chunking", "청킹"], ["embedding", "임베딩"], ["retrieval", "검색"]] },
+/** 화면 목록 (주소 #이름). nav 가 있으면 사이드바 그 묶음에 label 로 보인다. */
+const VIEWS = [
+  { name: "home", Screen: Home, nav: "실행", label: "개요" },
+  { name: "rag-work", Screen: Workbench, nav: "실행", label: "단계별 RAG 작업" },
+  { name: "traces", Screen: Traces, nav: "실행", label: "Trace" },
+  { name: "experiments", Screen: Experiments, nav: "실행", label: "실험" },
+  { name: "submission", Screen: Submission, nav: "실행", label: "공식 제출" },
+  { name: "pdf", Screen: Pdf, nav: "데이터", label: "PDF 분석" },
+  { name: "chunking", Screen: Chunking, nav: "데이터", label: "청킹" },
+  { name: "embedding", Screen: Embedding, nav: "데이터", label: "임베딩" },
+  { name: "retrieval", Screen: Retrieval, nav: "데이터", label: "검색" },
+  { name: "artifacts", Screen: Artifacts },
+  { name: "settings", Screen: Settings },
 ];
-
-const SCREENS = { home: Home, "rag-work": Workbench, traces: Traces, experiments: Experiments,
-  submission: Submission, artifacts: Artifacts, pdf: Pdf, chunking: Chunking, embedding: Embedding, retrieval: Retrieval,
-  settings: Settings };
+const SCREENS = Object.fromEntries(VIEWS.map((item) => [item.name, item.Screen]));
+const NAV = [...new Set(VIEWS.map((item) => item.nav).filter(Boolean))].map((label) => ({
+  label, links: VIEWS.filter((item) => item.nav === label).map((item) => [item.name, item.label]),
+}));
 
 const AUTH_ERRORS = {
   failed: "Google 로그인 응답을 확인하지 못했습니다. 다시 시도하세요.",
@@ -43,7 +53,7 @@ function JobBadge() {
   if (!active.length) return null;
   const running = active.find((j) => j.status === "running");
   const progress = running ? jobProgress(running.progress) : null;
-  const tip = active.map((j) => `${JOB_KIND_LABELS[j.kind] || j.kind} · ${statusLabel(j.status)}${j.progress ? ` · ${j.progress}` : ""}`).join("\n");
+  const tip = active.map((j) => `${JOB_KIND_LABELS[j.kind] || j.kind} · ${statusLabel(j.status)}${j.progress?.message ? ` · ${j.progress.message}` : ""}`).join("\n");
   return (
     <a className="job-badge" href="#home" data-tip={tip}>
       <span className="job-spinner" aria-hidden="true" />
@@ -94,21 +104,36 @@ function Sidebar({ active }) {
   );
 }
 
+/** 화면마다 제목(ScreenTitle) 요소를 기억하는 ref 콜백 */
+function useScreenTitles() {
+  const nodes = useRef(new Map());
+  const callbacks = useRef(new Map());
+  const refFor = (name) => {
+    if (!callbacks.current.has(name)) {
+      callbacks.current.set(name, (node) => { if (node) nodes.current.set(name, node); else nodes.current.delete(name); });
+    }
+    return callbacks.current.get(name);
+  };
+  return [nodes, refFor];
+}
+
 function App() {
   const { view } = useRoute();
   const sess = useSession();
   const toast = useToast();
   const [authError, setAuthError] = useState(null);
   const main = useRef(null);
+  const [titles, titleRef] = useScreenTitles();
   const allowed = sess.loaded && !(sess.authentication_required && !sess.google_user);
-  const screen = sess.loaded && !allowed ? "settings" : view;
+  const screen = sess.loaded && !allowed ? "settings" : Object.hasOwn(SCREENS, view) ? view : "home";
   // 한 번 연 화면은 숨겨 두기만 한다 → 다른 화면에 다녀와도 입력·결과가 그대로 남는다
   const [visited, setVisited] = useState(() => new Set([screen]));
   if (!visited.has(screen)) setVisited(new Set([...visited, screen]));
 
+  useEffect(() => onJobFinished(toast), [toast]);
+
   useEffect(() => {
     applyTheme(savedTheme());
-    onJobFinished(toast);
     api("/session").then((data) => {
       session.set({ ...data, loaded: true });
       const url = new URL(location.href);
@@ -120,7 +145,7 @@ function App() {
         location.replace(href("settings"));
       }
     }).catch(() => session.set((s) => ({ ...s, loaded: true })));
-  }, [toast]);
+  }, []);
 
   useEffect(() => {
     if (allowed) pollJobs();
@@ -131,8 +156,8 @@ function App() {
   }, [screen, view]);
 
   useEffect(() => {
-    if (sess.loaded) main.current?.querySelector("[data-screen-active] h1")?.focus({ preventScroll: true });
-  }, [sess.loaded, screen]);
+    if (sess.loaded) titles.current.get(screen)?.focus({ preventScroll: true });
+  }, [sess.loaded, screen, titles]);
 
   return (
     <>
@@ -147,8 +172,10 @@ function App() {
               if (!allowed && name !== "settings") return null;
               const Screen = SCREENS[name];
               const active = name === screen;
-              return <div key={name} hidden={!active} data-screen-active={active ? "" : undefined}>
-                <Screen active={active} authError={name === "settings" ? authError : undefined} />
+              return <div key={name} hidden={!active}>
+                <ScreenTitleContext.Provider value={titleRef(name)}>
+                  <Screen active={active} authError={name === "settings" ? authError : undefined} />
+                </ScreenTitleContext.Provider>
               </div>;
             })}
           </main>

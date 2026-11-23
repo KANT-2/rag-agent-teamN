@@ -7,6 +7,10 @@
 """
 from __future__ import annotations
 
+from sqlalchemy import delete, func, select, update
+from sqlalchemy.dialects.sqlite import insert
+from app.storage.models import CacheEntry as StoredCache
+
 import hashlib
 import json
 import time
@@ -99,65 +103,61 @@ def _decode(kind: str, blob: bytes) -> Any:
 
 
 def get(stage: str, key: str, *, accept: Callable[[Any], bool] | None = None) -> CacheEntry | None:
-    conn = db.get_conn()
-    row = conn.execute("SELECT kind, value, compute_ms, cost_usd FROM cache_entries WHERE stage=? AND key=?",
-                       (stage, key)).fetchone()
-    if row is None:
+    entry = db.row(select(StoredCache.kind, StoredCache.value, StoredCache.compute_ms, StoredCache.cost_usd)
+                   .where(StoredCache.stage == stage, StoredCache.key == key))
+    if entry is None:
         return None
-    value = _decode(row["kind"], row["value"])
+    value = _decode(entry["kind"], entry["value"])
     if accept is not None and not accept(value):
         return None
-    conn.execute("UPDATE cache_entries SET hits=hits+1, last_hit_at=? WHERE stage=? AND key=?",
-                 (utcnow().isoformat(), stage, key))
-    return CacheEntry(value, row["compute_ms"], row["cost_usd"])
+    db.execute(update(StoredCache).where(StoredCache.stage == stage, StoredCache.key == key)
+               .values(hits=StoredCache.hits + 1, last_hit_at=utcnow().isoformat()))
+    return CacheEntry(value, entry["compute_ms"], entry["cost_usd"])
 
 
 def put(stage: str, key: str, value: Any, *, compute_ms: float | None = None, cost_usd: float | None = None) -> None:
     kind, blob = _encode(value)
-    db.get_conn().execute(
-        "INSERT OR REPLACE INTO cache_entries (stage, key, kind, value, bytes, compute_ms, cost_usd, created_at, hits)"
-        " VALUES (?,?,?,?,?,?,?,?,0)",
-        (stage, key, kind, blob, len(blob), compute_ms, cost_usd, utcnow().isoformat()))
+    statement = insert(StoredCache).values(stage=stage, key=key, kind=kind, value=blob, bytes=len(blob),
+        compute_ms=compute_ms, cost_usd=cost_usd, created_at=utcnow().isoformat(), hits=0, last_hit_at=None)
+    db.execute(statement.on_conflict_do_update(index_elements=[StoredCache.stage, StoredCache.key], set_={
+        name: getattr(statement.excluded, name) for name in
+        ("kind", "value", "bytes", "compute_ms", "cost_usd", "created_at", "hits", "last_hit_at")}))
 
 
 def get_many(stage: str, keys: list[str]) -> dict[str, CacheEntry]:
-    """여러 키를 한 번에 (임베딩처럼 텍스트마다 캐시하는 단계)."""
     out: dict[str, CacheEntry] = {}
-    conn = db.get_conn()
     unique = list(dict.fromkeys(keys))
     for i in range(0, len(unique), _BATCH):
-        part = unique[i:i + _BATCH]
-        marks = ",".join("?" * len(part))
-        for row in conn.execute(f"SELECT key, kind, value, compute_ms, cost_usd FROM cache_entries"
-                                f" WHERE stage=? AND key IN ({marks})", (stage, *part)):
-            out[row["key"]] = CacheEntry(_decode(row["kind"], row["value"]), row["compute_ms"], row["cost_usd"])
+        records = db.rows(select(StoredCache.key, StoredCache.kind, StoredCache.value,
+                                 StoredCache.compute_ms, StoredCache.cost_usd).where(
+            StoredCache.stage == stage, StoredCache.key.in_(unique[i:i + _BATCH])))
+        out.update({row["key"]: CacheEntry(_decode(row["kind"], row["value"]), row["compute_ms"], row["cost_usd"])
+                    for row in records})
     if out:
-        now = utcnow().isoformat()
-        with db.transaction() as tx:
-            tx.executemany("UPDATE cache_entries SET hits=hits+1, last_hit_at=? WHERE stage=? AND key=?",
-                           [(now, stage, k) for k in out])
+        now, found = utcnow().isoformat(), list(out)
+        with db.transaction():
+            for i in range(0, len(found), _BATCH):
+                db.execute(update(StoredCache).where(StoredCache.stage == stage,
+                    StoredCache.key.in_(found[i:i + _BATCH])).values(hits=StoredCache.hits + 1, last_hit_at=now))
     return out
 
 
 def put_many(stage: str, items: dict[str, Any], *, compute_ms_each: float | None = None) -> None:
-    now = utcnow().isoformat()
-    rows = []
-    for key, value in items.items():
-        kind, blob = _encode(value)
-        rows.append((stage, key, kind, blob, len(blob), compute_ms_each, None, now))
-    with db.transaction() as tx:
-        tx.executemany("INSERT OR REPLACE INTO cache_entries (stage, key, kind, value, bytes, compute_ms, cost_usd,"
-                       " created_at, hits) VALUES (?,?,?,?,?,?,?,?,0)", rows)
+    with db.transaction():
+        for key, value in items.items():
+            put(stage, key, value, compute_ms=compute_ms_each)
 
 
 def stats() -> list[dict[str, Any]]:
-    rows = db.query(
-        "SELECT stage, COUNT(*) AS entries, SUM(bytes) AS bytes, SUM(hits) AS hits,"
-        " SUM(hits * COALESCE(compute_ms, 0)) AS saved_ms, SUM(hits * COALESCE(cost_usd, 0)) AS saved_cost,"
-        " MAX(last_hit_at) AS last_hit_at, MAX(created_at) AS last_write_at FROM cache_entries GROUP BY stage")
-    by_stage = {r["stage"]: r for r in rows}
-    return [by_stage.get(s, {"stage": s, "entries": 0, "bytes": 0, "hits": 0, "saved_ms": 0, "saved_cost": 0,
-                             "last_hit_at": None, "last_write_at": None}) for s in STAGES]
+    records = db.rows(select(StoredCache.stage, func.count().label("entries"),
+        func.sum(StoredCache.bytes).label("bytes"), func.sum(StoredCache.hits).label("hits"),
+        func.sum(StoredCache.hits * func.coalesce(StoredCache.compute_ms, 0)).label("saved_ms"),
+        func.sum(StoredCache.hits * func.coalesce(StoredCache.cost_usd, 0)).label("saved_cost"),
+        func.max(StoredCache.last_hit_at).label("last_hit_at"), func.max(StoredCache.created_at).label("last_write_at"))
+        .group_by(StoredCache.stage))
+    by_stage = {row["stage"]: row for row in records}
+    return [by_stage.get(stage, {"stage": stage, "entries": 0, "bytes": 0, "hits": 0, "saved_ms": 0, "saved_cost": 0,
+                                "last_hit_at": None, "last_write_at": None}) for stage in STAGES]
 
 
 def summary() -> dict[str, Any]:
@@ -169,7 +169,5 @@ def summary() -> dict[str, Any]:
 
 
 def clear(stage: str | None = None) -> int:
-    conn = db.get_conn()
-    if stage:
-        return conn.execute("DELETE FROM cache_entries WHERE stage=?", (stage,)).rowcount
-    return conn.execute("DELETE FROM cache_entries").rowcount
+    statement = delete(StoredCache)
+    return db.execute(statement.where(StoredCache.stage == stage) if stage else statement)

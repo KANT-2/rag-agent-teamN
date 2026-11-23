@@ -33,6 +33,8 @@ React 화면을 수정할 때는 `npm run dev`로 번들을 자동으로 다시 
 
 ## 공용 서버 배포 (Docker Compose)
 
+이번 리팩터링 버전의 최초 운영 적용은 [운영 적용 절차](docs/production-rollout.md)를 따릅니다. 새 DB·Qdrant 저장소 선택, 배포 SHA 고정, 백업·검증·복구 명령을 포함합니다.
+
 ```bash
 cp .env.example .env    # OpenAI 키와 Google OAuth 설정
 bash scripts/download_pdfs.sh
@@ -87,8 +89,9 @@ docker compose --profile mcp up -d --build mcp
 - 즉시 실행하는 질의, 검색, 임베딩 요청에는 `X-OpenAI-Api-Key` 헤더로 개인 키를 전달할 수 있습니다.
 - CLI, 배치 실험, 인덱스 빌드는 서버의 `OPENAI_API_KEY`를 사용합니다.
 - `OpenAIProvider`는 Chat Completions API를 httpx로 호출합니다. API 키는 요청 헤더로 전송하고 요청 본문, 답변, 사용량을 Trace에 기록합니다.
-- 모델명은 `.env`의 `OPENAI_MODEL` / `OPENAI_MODEL_B` 또는 실험 설정 `generation.params.model`로 지정합니다.
+- 모델명은 설정의 `generation.params.model`(LLM 요약 인덱스는 `represent.params.model`)에 적습니다. 환경변수로 채우지 않으므로 같은 설정이면 어느 서버에서나 `config_hash`가 같습니다. `.env`의 `OPENAI_MODEL` / `OPENAI_MODEL_B`는 화면의 모델 목록 기본값으로만 쓰입니다.
   두 모델을 비교하려면 같은 설정에서 `generation.params.model`만 바꾼 실험을 각각 실행합니다.
+- 추론 모델이 출력 한도를 추론에 모두 써서 답변이 비면, `generation.params.retry_without_reasoning: true`일 때 같은 한도로 추론을 끄고 한 번 더 요청합니다(기준 설정은 켜 둠).
 - 일부 모델이 `temperature` 를 거부하면 자동으로 빼고 재시도하고, 그 사실을 Trace 에 기록합니다.
 - 비용: `configs/pricing.example.yaml` 을 `configs/pricing.yaml` 로 복사하고 **공식 가격표에서 확인한 단가**를 넣으면 계산됩니다 (없으면 비용 = 미설정).
 - `generation.op`에 `mock`을 지정하면 API 키 없이 전체 흐름을 실행할 수 있습니다.
@@ -151,8 +154,7 @@ parse → chunking.levels[] → indexes[] → query[] → retrieval[] → post[]
 - **웹 화면**의 인덱스 빌드, 질의 실행, 청킹 탭은 같은 단계 편집기를 씁니다. 각 편집기는 `POST /api/config/resolve`로 설정을 검사합니다. 실험 화면에서는 단계별로 저장한 설정을 선택합니다.
 - **질의 실행**: 실행 설정의 인덱스 부분은 고른 인덱스의 것으로 맞춥니다(기록되는 설정 = 실제로 쓴 인덱스). 검색 단계가 그 인덱스에 없는 인덱스·계층을 가리키면 인덱스 구조에 맞는 기본 검색 단계로 바꾸고 `config_notes`로 알려 줍니다.
 - **Trace**: 연산자 호출마다 단계가 하나씩 남고, 단계마다 `depends_on`(받은 앞 단계)과 `operator`(칸.연산자)가 기록됩니다. 그래프는 이 의존 관계로 그려서 coarse → fine → 확장 같은 갈래가 그대로 보입니다.
-- **예전 설정 호환**: v1 형식(`chunk`, `retrieval.method`, `rerank` …)도 그대로 읽어 v2로 바꿉니다. v1로 똑같이 표현되는 설정은 `config_hash`·`index_version`을 예전 방식으로 계산하므로 기존 실험·인덱스와 그대로 이어집니다. 결과에 영향 없는 값만 다른 v1 설정(예: 재정렬을 끈 채 바꾼 재정렬 모델)은 새 해시가 될 수 있습니다. 이미 저장된 실험·실행의 해시는 바뀌지 않습니다.
-- CLI 덮어쓰기: `--set chunking.levels.child.steps.recursive.params.size=300`, `--set retrieval.search.top_k=20` (목록은 번호·이름·연산자 이름으로), 빠른 조정 `--set retrieval.method=hybrid`.
+- CLI 덮어쓰기: `--set chunking.levels.child.steps.recursive.params.size=300`, `--set retrieval.search.top_k=20` (목록은 번호·이름·연산자 이름으로), 빠른 조정 `--method hybrid`, `--top-k 5`, `--rerank`.
 
 ### 새 기법 추가 (개발자)
 
@@ -172,7 +174,7 @@ def keep_top_section(hits, p, ctx):
     return [h for h in hits if h.section_path == top]
 ```
 
-칸마다 함수 형태가 정해져 있습니다(`app/operators/__init__.py` 문서 참고). 캐시가 필요한 무거운 연산자는 `cache="retrieval"`처럼 캐시 정책 이름을 줍니다.
+칸마다 함수 형태가 정해져 있습니다(`app/operators/__init__.py` 문서 참고). 캐시가 필요한 무거운 연산자는 `cache="retrieval"`처럼 캐시 정책 이름을 줍니다. 결과가 실행 키·주소에 따라 달라지는 연산자(OpenAI 호환 API 호출)는 `provider_scoped=True`를 주면 실행기가 키·주소마다 캐시를 나눕니다. 테스트에서 잠시만 등록하려면 `with operators.registered(Operator(...)):`를 씁니다.
 
 ## 웹에서 두 설정 비교하기
 
@@ -200,15 +202,16 @@ def keep_top_section(hits, p, ctx):
 ## 산출물 저장 및 조회
 
 산출물은 `artifacts/lab.sqlite3`에 저장합니다. `/api/artifacts`에서 검색하고, PDF 파싱과 청크는 레코드 단위로, 벡터는 행 단위로 열거나 다운로드할 수 있습니다.
-이전 버전의 파일 산출물은 SQLite 스키마 마이그레이션에서 한 번 가져옵니다. 같은 저장 키가 이미 SQLite에 있으면 DB 값을 사용합니다.
 벡터 검색은 Qdrant에서 실행하고 인덱스 복원용 벡터 스냅샷은 SQLite에 저장합니다.
+
+SQLite 테이블·제약·인덱스는 `app/storage/models.py`의 SQLAlchemy ORM 모델로 정의합니다. `app/storage/db.py`가 세션 수명과 트랜잭션을 관리하며 JSON 열은 객체로 읽고 씁니다. 이전 스키마를 자동 변환하지 않으므로, 스키마 변경 전 DB가 있다면 API·Worker·MCP를 중지한 뒤 보존하고 로컬 실행의 `RAG_DB_PATH`를 새 파일 경로로 바꿉니다. Docker 실행은 [운영 적용 절차](docs/production-rollout.md)의 Compose override를 사용합니다. 모든 프로세스가 같은 DB 경로를 사용해야 합니다.
 
 ## 실험하는 법 (한 번에 하나의 변수)
 
 ```bash
 python -m scripts.run_experiment --dataset smoke --name dense --owner 홍길동
 python -m scripts.run_experiment --dataset smoke --name hybrid --owner 홍길동 \
-       --parent <위 experiment_id> --set retrieval.method=hybrid
+       --parent <위 experiment_id> --method hybrid
 ```
 
 - 실험 설정은 실행 후 변경 불가 → 복제해서 새 실험. `changed_fields` 에 변경 요소가 자동 기록됩니다.
@@ -229,7 +232,11 @@ python -m scripts.run_experiment --dataset smoke --name hybrid --owner 홍길동
 ```bash
 pytest                                   # 단위 + 파이프라인 (API 키/모델 다운로드 불필요, 샘플 PDF 사용)
 pytest -m integration tests/integration/test_real_pdfs.py  # 실제 PDF 파싱
+npm run test:e2e                          # 11개 화면·버튼·실제 API/워커 E2E (격리 DB)
+npm run test:e2e:google                   # Google 세션·키 이전·사용자 격리 E2E
 ```
+
+브라우저 설치는 [E2E 실행 안내](tests/e2e/README.md), 화면·버튼별 검증 결과는 [E2E 검사 보고서](docs/e2e-report.md)를 참고하세요.
 
 ## 디렉터리
 

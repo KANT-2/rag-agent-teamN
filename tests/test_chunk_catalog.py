@@ -1,5 +1,7 @@
 from fastapi.testclient import TestClient
 
+from tests.conftest import kst_day
+
 CATALOG = "/api/data/versions/chunking"
 JOBS = "/api/data/versions/jobs"
 FILENAME = "sample_manual.pdf"
@@ -38,11 +40,9 @@ def _assert_spans(result):
 def test_chunk_catalog_shows_whole_document_jobs_progress_and_filters(lab_env, as_owner, monkeypatch):
     from app.api.main import app
     from app.experiments import data_versions
-    from app.storage import db
     from app.workers.worker import run_next_job
 
     client = TestClient(app)
-    _post(client, "/api/labs/chunking", {"filename": FILENAME, "page": 3, "chunking": CHUNKING}, 200)
     assert _get(client)["records"] == []
     source = _parse(client)
     job = _post(client, CATALOG, {"source": source, "chunking": CHUNKING}, 202)["job_id"]
@@ -83,19 +83,16 @@ def test_chunk_catalog_shows_whole_document_jobs_progress_and_filters(lab_env, a
     assert row["chunk_count"] == result["total"] > 1
     _assert_spans(result)
 
-    db.get_conn().execute(
-        "UPDATE data_version_jobs SET created_at=? WHERE job_id=?", ("2026-11-23T14:59:00+00:00", job),
-    )
-    assert _get(client, created_after="2026-11-23T00:00:00+09:00", created_before="2026-11-24T00:00:00+09:00")["total"] == 1
-    assert _get(client, created_after="2026-11-24T00:00:00+09:00")["total"] == 0
+    day_start, day_end = kst_day(row["created_at"])
+    assert _get(client, created_after=day_start, created_before=day_end)["total"] == 1
+    assert _get(client, created_after=day_end)["total"] == 0
     assert client.get(CATALOG, params={"created_after": "2026-11-24T00:00:00Z",
                                       "created_before": "2026-11-23T00:00:00Z"}).status_code == 422
 
 
-def test_chunk_duplicate_settings_use_exact_owned_parent_and_reconstruct_older_text(lab_env, as_owner, monkeypatch):
+def test_chunk_duplicate_settings_use_exact_owned_parent_and_page_saved_text(lab_env, as_owner, monkeypatch):
     from app.api.main import app
     from app.experiments import data_versions
-    from app.storage import db
     from app.workers.worker import run_next_job
 
     client = TestClient(app)
@@ -128,19 +125,14 @@ def test_chunk_duplicate_settings_use_exact_owned_parent_and_reconstruct_older_t
     assert original["parents"] == [source]
     assert original["settings"]["parse"]["op"] == "pymupdf"
     _assert_spans(original)
-    db.get_conn().execute(
-        "UPDATE lab_runs SET payload=json_remove(payload, '$.source_text'), "
-        "inputs=json_remove(inputs, '$.chunk_count') WHERE record_id=?", (first,),
-    )
-
     def should_not_chunk(*args, **kwargs):
         raise AssertionError("Reading a saved version must not re-chunk.")
 
     monkeypatch.setattr(data_versions, "chunk_document", should_not_chunk)
-    older = _get(client, f"{CATALOG}/result", kind="version", record_id=first, offset=1, limit=1)
-    assert older["source_text"] == original["source_text"]
-    assert older["rows"] == original["rows"][1:2] and older["total"] == original["total"]
-    _assert_spans(older)
+    page = _get(client, f"{CATALOG}/result", kind="version", record_id=first, offset=1, limit=1)
+    assert page["source_text"] == original["source_text"]
+    assert page["rows"] == original["rows"][1:2] and page["total"] == original["total"]
+    _assert_spans(page)
     assert _get(client, f"{CATALOG}/result", kind="version", record_id=first, include_text=False)["source_text"] is None
 
 

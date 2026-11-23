@@ -3,10 +3,8 @@ import { Modal } from "../../components/Modal.jsx";
 import { RawData } from "../../components/previews.jsx";
 import { Button, Empty, LoadState } from "../../components/ui.jsx";
 import { api } from "../../lib/api.js";
-import { fmtRatio } from "../../lib/format.js";
 import { useAsync } from "../../lib/hooks.js";
 import { VersionLink } from "../labs/LabVersions.jsx";
-import { SimilarityTable } from "../workbench/WorkResults.jsx";
 
 const PAGE_SIZE = 12;
 
@@ -52,10 +50,8 @@ export function EmbeddingResultDialog({ kind, recordId, onClose }) {
   const result = useAsync((signal) => api("/data/versions/embedding/result", {
     signal, query: { kind, record_id: recordId, offset, limit: PAGE_SIZE },
   }), [kind, recordId, offset], { keep: false });
-  const { record, rows = [], total = 0, comparison } = result.data || {};
+  const { record, rows = [], total = 0 } = result.data || {};
   const selected = rows.find((row) => row.vector_row === selection) || rows[0];
-  const preview = kind === "preview";
-  const inputLabel = preview ? "텍스트" : "청크";
 
   function page(next) {
     setOffset(next);
@@ -67,39 +63,31 @@ export function EmbeddingResultDialog({ kind, recordId, onClose }) {
     <div className="form-stack">
       <LoadState loading={result.loading} error={result.error} retry={result.reload}>저장된 임베딩을 불러오는 중입니다.</LoadState>
       {record && <>
-        <p className="small faint version-metadata">버전 <code>{record.version}</code>{preview && " · 텍스트 비교"}</p>
+        <p className="small faint version-metadata">버전 <code>{record.version}</code></p>
         {record.sources?.length > 0 && <div className="actions">
           {record.sources.map((source) => <VersionLink key={`${source.kind}-${source.record_id}`}
-            record={{ ...source, stage: "chunking" }} label={source.kind === "preview" ? "청킹 미리보기" : "입력 청킹 버전"} />)}
+            record={{ ...source, stage: "chunking" }} label="입력 청킹 버전" />)}
         </div>}
         {record.embed && <RawData summary="임베딩 설정" data={{ ...record.embed, level: record.level }} />}
         {!rows.length && <Empty>저장된 벡터가 없습니다.</Empty>}
         {selected && <div className="embedding-result-columns">
-          <section className="form-stack" aria-label={`${inputLabel} 목록`}>
-            <h3>{inputLabel} 목록</h3>
+          <section className="form-stack" aria-label="청크 목록">
+            <h3>청크 목록</h3>
             <ul className="embedding-result-chunks">
               {rows.map((row) => <li key={row.vector_row}>
                 <button type="button" className="btn btn-sm" aria-pressed={selected.vector_row === row.vector_row}
-                  onClick={() => setSelection(row.vector_row)}>{inputLabel} {row.vector_row + 1}
+                  onClick={() => setSelection(row.vector_row)}>청크 {row.vector_row + 1}
                   {record.documents?.length > 1 && row.chunk?.source_file && ` · ${row.chunk.source_file}`}
                 </button>
               </li>)}
             </ul>
             <ChunkDetails row={selected} />
-            {comparison?.query_similarity && <p className="small faint">
-              질문 유사도 {fmtRatio(comparison.query_similarity[selected.vector_row])}
-            </p>}
           </section>
           <section className="form-stack" aria-label="벡터 상세">
             <h3>벡터 상세</h3>
             <VectorDetails key={selected.vector_row} row={selected} kind={kind} recordId={recordId} />
           </section>
         </div>}
-        {comparison?.similarity && <details className="details-block">
-          <summary>텍스트 유사도</summary>
-          {comparison.query && <p>비교 질문 · {comparison.query}</p>}
-          <SimilarityTable labels={comparison.similarity.map((_, index) => String(index + 1))} similarity={comparison.similarity} />
-        </details>}
         {(offset > 0 || total > PAGE_SIZE) && <div className="actions">
           <Button className="btn btn-sm" disabled={!offset} onClick={() => page(offset - PAGE_SIZE)}>이전</Button>
           <span className="small faint">{offset + 1}–{Math.min(offset + PAGE_SIZE, total)} / {total}</span>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArtifactLink, downloadArtifact, PdfLink, RawData, RowJump, Synopsis, synopsisLines, VectorFacts, VectorLink } from "../components/previews.jsx";
-import { Button, Loading, SelectableList, Status } from "../components/ui.jsx";
+import { Button, Loading, ScreenTitle, SelectableList, Status } from "../components/ui.jsx";
 import { api } from "../lib/api.js";
 import { sizeLabel } from "../lib/format.js";
 import { useAction, useAsync, useCompactLayout } from "../lib/hooks.js";
@@ -98,7 +98,7 @@ export function Artifacts({ active }) {
   }, [active, initial, params.get("row")]);
 
   return <section id="view-artifacts" className="view-section">
-    <header className="page-head"><h1 tabIndex={-1}>산출물</h1></header>
+    <header className="page-head"><ScreenTitle>산출물</ScreenTitle></header>
     <div className="split">
       <section className="list-pane" aria-label="산출물 목록">
         <form className="filter keep" onSubmit={(e) => {

@@ -1,0 +1,186 @@
+"""작업 기록(rag_work)과 단계 설정, 바꾸지 않는 단계 결과(rag_work_outputs) 읽기."""
+from __future__ import annotations
+
+from sqlalchemy import select, update
+from app.storage.models import Job, RagWork, WorkOutput
+
+from pathlib import Path
+from typing import Annotated
+
+from pydantic import BaseModel, Field, StringConstraints
+
+from app.config import baseline_config
+from sqlalchemy.exc import NoResultFound
+from app.errors import Conflict
+from app.observability.tracer import new_id
+from app.pipeline import stages
+from app.pipeline.offline import dataset_version, list_pdfs
+from app.pipeline.work_steps import source_pdf, work_source_files
+from app.schemas.models import utcnow
+from app.storage import db
+from app.storage.status import ACTIVE
+from app.workers import queue
+
+QuestionText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+Title = Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]
+
+
+class WorkRequest(BaseModel):
+    source_file: str | None = None
+    source_files: list[str] | None = None
+    question: QuestionText | None = None
+    name: Title = ""
+
+
+class StageConfigRequest(BaseModel):
+    revision: int = Field(ge=0)
+    config: dict
+
+
+class ComparisonRequest(BaseModel):
+    revision: int = Field(ge=0)
+    name: Title = ""
+
+
+def now() -> str:
+    return utcnow().isoformat()
+
+
+def require_stage(stage: str, allowed=None) -> None:
+    if stage not in (stages.BY_KEY if allowed is None else allowed):
+        raise NoResultFound("단계를 찾을 수 없습니다.")
+
+
+def catalog() -> dict:
+    base = baseline_config()
+    return {"workflow": stages.templates(base), "config": base.model_dump(),
+            "documents": [path.name for path in list_pdfs()]}
+
+
+def get_record(work_id: str, owner: str) -> dict:
+    record = db.row(select(RagWork).where(RagWork.work_id == work_id, RagWork.owner == owner))
+    if record is None:
+        raise NoResultFound("작업을 찾을 수 없습니다.")
+    return record
+
+
+def read_output(attempt_id: str, *, payload: bool = False) -> dict | None:
+    columns = (WorkOutput,) if payload else (WorkOutput.attempt_id, WorkOutput.config, WorkOutput.summary, WorkOutput.trace_id)
+    return db.row(select(*columns).where(WorkOutput.attempt_id == attempt_id))
+
+
+def run_inputs(stage: str) -> tuple[str, ...]:
+    """stage 를 실행하려면 먼저 있어야 하는 단계 결과."""
+    return ("embed",) if stage == "generation" else stages.BY_KEY[stage].after
+
+
+def invalidate(outputs: dict, stage: str) -> list[str]:
+    """stage 를 다시 실행하면 쓸 수 없게 되는 뒤 단계 결과를 outputs 에서 지우고 그 목록을 돌려준다."""
+    invalidated = [key for key in stages.downstream(stage) if key in outputs]
+    for key in invalidated:
+        del outputs[key]
+    return invalidated
+
+
+def overview(work: dict) -> dict:
+    outputs = work["state"]["outputs"]
+    result = {key: work[key] for key in ("work_id", "name", "source_file", "question", "updated_at", "revision")}
+    result.update(
+        source_files=work_source_files(work),
+        completed=list(outputs),
+        configured=work["state"].get("configured", []),
+        ready=[s.key for s in stages.WORKFLOW if all(dep in outputs for dep in run_inputs(s.key))],
+        next_stage=next((key for key in stages.BY_KEY if key not in outputs), None),
+        comparison={key: work["comparison"][key] for key in ("name", "work_id")} if work["comparison"] else None,
+        job=queue.latest_for_work(work["work_id"]),
+    )
+    return result
+
+
+def list_work(owner: str) -> list[dict]:
+    return [overview(work) for work in db.rows(select(RagWork).where(RagWork.owner == owner)
+                                              .order_by(RagWork.updated_at.desc()).limit(100))]
+
+
+def get_work(work_id: str, owner: str) -> dict:
+    return overview(get_record(work_id, owner))
+
+
+def get_work_pdf(work_id: str, owner: str, filename: str | None = None) -> Path:
+    return source_pdf(get_record(work_id, owner), filename)
+
+
+def _insert(owner: str, name: str, source_file: str, source_version: str, question: str,
+            state: dict, comparison: dict | None = None) -> dict:
+    work_id, created = new_id("work"), now()
+    db.add(RagWork(work_id=work_id, owner=owner, name=name, source_file=source_file, source_version=source_version,
+                   question=question, created_at=created, updated_at=created, state=state, comparison=comparison))
+    return get_work(work_id, owner)
+
+
+def create(req: WorkRequest, owner: str) -> dict:
+    names = req.source_files if req.source_files is not None else [req.source_file] if req.source_file else []
+    filenames = list(dict.fromkeys(names))
+    if not filenames:
+        raise ValueError("PDF를 한 개 이상 선택하세요.")
+    available = {path.name: path for path in list_pdfs()}
+    missing = [name for name in filenames if name not in available]
+    if missing:
+        raise NoResultFound("선택한 PDF를 찾을 수 없습니다.")
+    base = baseline_config()
+    state = {"configs": {item["key"]: item["config"] for item in stages.templates(base)},
+             "outputs": {}, "base": base.model_dump(), "source_files": filenames}
+    question = req.question or ""
+    default_name = filenames[0] if len(filenames) == 1 else f"{filenames[0]} 외 {len(filenames) - 1}개"
+    return _insert(owner, req.name or question[:100] or default_name, filenames[0],
+                   dataset_version([available[name] for name in filenames]), question, state)
+
+
+def check_revision(work: dict, revision: int) -> None:
+    if work["revision"] != revision:
+        raise Conflict("다른 탭에서 작업이 바뀌었습니다. 새로고침 후 다시 실행하세요.")
+
+
+def compare(work_id: str, owner: str, req: ComparisonRequest) -> dict:
+    work = get_record(work_id, owner)
+    check_revision(work, req.revision)
+    if not work["state"]["outputs"]:
+        raise ValueError("한 단계 이상 실행한 뒤 비교 작업을 만드세요.")
+    baseline = {"work_id": work_id, "name": work["name"], "question": work["question"], "outputs": work["state"]["outputs"],
+                "revision": work["revision"]}
+    return _insert(owner, req.name or f"{work['name'][:110]} · 비교 B", work["source_file"],
+                   work["source_version"], work["question"], work["state"], baseline)
+
+
+def stage_config(work_id: str, owner: str, stage: str) -> dict:
+    require_stage(stage)
+    work = get_record(work_id, owner)
+    return {"revision": work["revision"], "config": work["state"]["configs"][stage]}
+
+
+def apply_stage_config(work_id: str, owner: str, stage: str, req: StageConfigRequest) -> dict:
+    get_record(work_id, owner)
+    require_stage(stage)
+    config = stages.normalize(stage, req.config)
+    with db.operation_lock("rag_work", work_id) as acquired:
+        if not acquired:
+            raise Conflict("이 작업에서 다른 단계가 실행 중입니다.")
+        with db.transaction():
+            work = get_record(work_id, owner)
+            check_revision(work, req.revision)
+            if db.scalar(select(Job.job_id).where(Job.work_id == work_id, Job.status.in_(ACTIVE)).limit(1)):
+                raise Conflict("실행 중인 작업의 설정은 변경할 수 없습니다.")
+            state = work["state"]
+            changed = state["configs"][stage] != config
+            configured = state.setdefault("configured", [])
+            if changed:
+                state["configs"][stage] = config
+                state["outputs"].pop(stage, None)
+                invalidate(state["outputs"], stage)
+            if changed or stage not in configured:
+                state["configured"] = list(dict.fromkeys([*configured, stage]))
+                work["updated_at"] = now()
+                work["revision"] += 1
+                db.execute(update(RagWork).where(RagWork.work_id == work_id).values(
+                    revision=work["revision"], state=state, updated_at=work["updated_at"]))
+    return overview(work)

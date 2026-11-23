@@ -57,15 +57,6 @@ class DocumentPage(BaseModel):
     errors: list[str] = []
 
 
-class ModelScope(BaseModel):
-    """청크가 어떤 모델에 적용되는지에 대한 판단과 그 근거."""
-    models: list[str] = []
-    # explicit: ">> 모델" 블록 또는 "(모델/모델)" 표기로 명시
-    # document_default: 명시 없음 → 문서 전체 지원 모델에 적용된다고 '가정'
-    # unknown: 판단 불가
-    basis: ModelScopeBasis = "unknown"
-
-
 class Chunk(BaseModel):
     chunk_id: str
     document_id: str
@@ -91,6 +82,17 @@ class Chunk(BaseModel):
     @property
     def pdf_page(self) -> int:
         return self.pdf_pages[0]
+
+    def provenance(self) -> dict[str, Any]:
+        """청크가 어디서 왔는지 (문서 위치·계층·적용 모델). 검색 결과·벡터 행 기록이 같은 필드를 쓴다."""
+        return self.model_dump(include=PROVENANCE_FIELDS)
+
+
+# 청크 → 검색 결과·벡터 행 기록으로 그대로 옮기는 출처 필드
+PROVENANCE_FIELDS = frozenset({
+    "chunk_id", "document_id", "source_file", "pdf_pages", "printed_pages", "section_title", "section_path",
+    "char_start", "char_end", "applicable_models", "model_scope_basis", "level", "parent_id",
+})
 
 
 # ---------------------------------------------------------------------------
@@ -207,24 +209,6 @@ class ValidationReport(BaseModel):
 # ---------------------------------------------------------------------------
 # 실험 / 추적 / 평가
 # ---------------------------------------------------------------------------
-class StageTrace(BaseModel):
-    stage_id: str
-    trace_id: str
-    run_id: str | None = None
-    parent_stage_id: str | None = None
-    stage_name: str
-    stage_type: Literal["offline", "online", "evaluation"]
-    input_reference: dict[str, Any] = {}
-    output_reference: dict[str, Any] = {}
-    config_snapshot: dict[str, Any] = {}
-    start_time: datetime
-    end_time: datetime | None = None
-    duration_ms: float | None = None
-    status: Literal["running", "ok", "error"] = "running"
-    error_message: str | None = None
-    artifacts: list[str] = []
-
-
 class IndexVersion(BaseModel):
     index_version: str               # 설정 해시 기반 ID
     created_at: datetime = Field(default_factory=utcnow)
@@ -233,8 +217,7 @@ class IndexVersion(BaseModel):
     pipeline: dict[str, Any]         # 인덱스를 결정한 설정 {parse, chunking, indexes}
     chunk_count: int = 0
     embedding_dim: int = 0
-    # retired: 예전 형식으로 만들어 더 읽지 않는 인덱스 (같은 설정으로 다시 빌드)
-    status: Literal["building", "ready", "failed", "retired"] = "building"
+    status: Literal["building", "ready", "failed"] = "building"
     trace_id: str | None = None
     git_commit_sha: str | None = None
 
@@ -251,21 +234,3 @@ class EvaluationCase(BaseModel):
     question_category: str | None = None
     origin: Literal["official_dev", "team_made", "smoke"] = "team_made"
     verified_by: str | None = None
-
-
-class EvaluationResult(BaseModel):
-    question_id: str
-    run_id: str
-    trace_id: str
-    retrieved: list[dict[str, Any]] = []   # [{chunk_id, source_file, pdf_pages, rank}]
-    first_gold_rank: int | None = None     # 정답 페이지가 처음 등장한 순위
-    hit_at: dict[str, bool] = {}
-    reciprocal_rank: float = 0.0
-    answer: str | None = None
-    validation_status: str | None = None
-    answer_correct: bool | None = None     # 사람/LLM 판정 (자동 아님)
-    latency_ms: float = 0.0
-    input_tokens: int = 0
-    output_tokens: int = 0
-    cost_usd: float | None = None
-    error: str | None = None

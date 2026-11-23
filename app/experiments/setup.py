@@ -1,17 +1,25 @@
 """Saved stage settings and paired experiments with the same questions."""
 from __future__ import annotations
 
+from sqlalchemy import select, update
+from app.storage.models import Experiment, StageSetting as StoredStageSetting
+
+import logging
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
 from app.config import PipelineConfig, Step, baseline_config, get_settings
+from sqlalchemy.exc import NoResultFound
 from app.experiments import runner
 from app.observability.tracer import new_id
 from app.pipeline import stages
 from app.pipeline.presets import apply_quick
 from app.schemas.models import utcnow
 from app.storage import db
+from app.storage.status import ExperimentStatus
+
+logger = logging.getLogger(__name__)
 
 Stage = Literal["parse", "chunking", "embed", "retrieval", "answer", stages.OnlineStage]
 STAGES = ("parse", "chunking", "embed", "retrieval", "answer")
@@ -67,7 +75,7 @@ def _check_answer_model(cfg: PipelineConfig) -> None:
 
 
 def settings() -> list[dict]:
-    return db.query("SELECT * FROM stage_settings ORDER BY created_at DESC", json_cols=("config",))
+    return db.rows(select(StoredStageSetting).order_by(StoredStageSetting.created_at.desc()))
 
 
 def save_setting(req: StageSetting) -> dict:
@@ -82,8 +90,7 @@ def save_setting(req: StageSetting) -> dict:
         config = stages.normalize(req.stage, req.config)
     setting = {"setting_id": new_id("setting"), "stage": req.stage, "name": req.name,
                "config": config, "created_at": utcnow().isoformat()}
-    db.get_conn().execute("INSERT INTO stage_settings VALUES (?,?,?,?,?)",
-                          (setting["setting_id"], req.stage, req.name, db.dumps(config), setting["created_at"]))
+    db.add(StoredStageSetting(**setting))
     return setting
 
 
@@ -101,7 +108,9 @@ def create_comparison(req: Comparison, owner: str, key: str | None) -> dict:
         for stage, setting_id in choices.items():
             if setting_id is None:
                 continue
-            setting = by_id[setting_id]
+            setting = by_id.get(setting_id)
+            if setting is None:
+                raise NoResultFound("저장한 설정을 찾을 수 없습니다.")
             if setting["stage"] != stage:
                 raise ValueError("다른 단계에서 저장한 설정입니다.")
             selected[stage] = setting["config"]
@@ -128,7 +137,7 @@ def create_comparison(req: Comparison, owner: str, key: str | None) -> dict:
             notes = {"questions": req.questions, "repeats": 1, "generate": True,
                      "comparison": {"peer": experiments[1 - position], "position": position,
                                     "settings": names, "browser_key": browser_key, "provider": cfg.generation.op}}
-            db.get_conn().execute("UPDATE experiments SET notes=? WHERE experiment_id=?", (db.dumps(notes), exp_id))
+            db.execute(update(Experiment).where(Experiment.experiment_id == exp_id).values(notes=notes))
             if not browser_key:
                 jobs.append(runner.queue_experiment(exp_id, owner))
     return {"experiments": experiments, "job_ids": jobs, "browser_key": browser_key}
@@ -151,10 +160,9 @@ def run_with_key(experiments: list[str], key: str) -> None:
         if not acquired:
             return
         for exp_id in experiments:
-            if runner.get_experiment(exp_id)["status"] != "created":
+            if runner.get_experiment(exp_id)["status"] != ExperimentStatus.CREATED:
                 continue
             try:
                 runner.run_experiment(exp_id, openai_api_key=key)
-            except Exception:
-                # The runner records the error on this arm. The other arm can still finish.
-                continue
+            except Exception:  # noqa: BLE001 - 실패는 그 실험에 기록된다. 다른 쪽 실험은 이어서 실행한다
+                logger.exception("비교 실험 %s 실행에 실패했습니다", exp_id)

@@ -15,6 +15,7 @@ from pdfminer.pdfexceptions import PDFException
 from app.cancellation import checkpoint
 from app.core.parsing.pdf_figures import PdfFigurePlacements
 from app.core.parsing.pymupdf_parser import table_extraction_lock
+from sqlalchemy.exc import NoResultFound
 from app.schemas.models import DocumentPage
 
 
@@ -209,7 +210,7 @@ def page_png(path: Path, page: int, dpi: int = PAGE_IMAGE_DPI) -> bytes:
 def _page_png(path: Path, modified_at: int, size: int, page: int, dpi: int) -> bytes:
     with pymupdf.open(path) as pdf:
         if not 1 <= page <= len(pdf):
-            raise KeyError("PDF 페이지 범위를 벗어났습니다.")
+            raise NoResultFound("PDF 페이지 범위를 벗어났습니다.")
         return pdf[page - 1].get_pixmap(dpi=dpi).tobytes("png")
 
 

@@ -1,80 +1,78 @@
-"""실행·트레이스 조회와 개인 작업의 공개 범위."""
+"""질의·Trace 기록의 ORM 저장·조회와 소유자별 공개 범위."""
 from __future__ import annotations
-
-from typing import Literal
-
+from typing import Any, Literal
+from sqlalchemy import case, func, or_, select, update
+from sqlalchemy.exc import NoResultFound
+from app.schemas.models import utcnow
 from app.storage import access, db
 from app.storage.artifacts import read_json
+from app.storage.models import Experiment, Run, StageTrace
 
 RunSource = Literal["all", "manual", "experiment"]
 TraceSource = Literal["all", "manual", "experiment", "index"]
-_RUN_VISIBLE = access.trace_visible("runs.trace_id")
+
+
+def create_run(run_id: str, *, trace_id: str, question: str, created_by: str, config_hash: str,
+               index_version: str, experiment_id: str | None = None, experiment_attempt: str | None = None,
+               question_id: str | None = None) -> None:
+    db.add(Run(run_id=run_id, experiment_id=experiment_id, experiment_attempt=experiment_attempt, trace_id=trace_id,
+               question_id=question_id, question=question, created_at=utcnow().isoformat(), created_by=created_by,
+               pipeline_config_hash=config_hash, index_version=index_version, status="running"))
+
+
+def finish_run(run_id: str, *, status: str, total_ms: float, result_path: str, summary: dict[str, Any], error: str | None) -> None:
+    db.execute(update(Run).where(Run.run_id == run_id).values(status=status, total_ms=total_ms,
+                                                           result_path=result_path, summary=summary, error=error))
 
 
 def list_runs(owner: str, *, limit: int, offset: int, experiment_id: str | None,
               source: RunSource, search: str, status: str) -> tuple[list[dict], int]:
-    where, params = [_RUN_VISIBLE], [owner]
+    conditions = [access.trace_visible(Run.trace_id, owner)]
     if experiment_id:
-        where.append("experiment_id=? AND experiment_attempt IS "
-                     "(SELECT active_attempt FROM experiments e WHERE e.experiment_id=runs.experiment_id)")
-        params.append(experiment_id)
+        attempt = select(Experiment.active_attempt).where(Experiment.experiment_id == Run.experiment_id).scalar_subquery()
+        conditions.extend((Run.experiment_id == experiment_id, Run.experiment_attempt.is_(attempt)))
     if source == "manual":
-        where.append("experiment_id IS NULL")
+        conditions.append(Run.experiment_id.is_(None))
     elif source == "experiment":
-        where.append("experiment_id IS NOT NULL")
+        conditions.append(Run.experiment_id.is_not(None))
     if search.strip():
-        where.append("question LIKE ?")
-        params.append(f"%{search.strip()}%")
+        conditions.append(Run.question.like(f"%{search.strip()}%"))
     if status:
-        where.append("status=?")
-        params.append(status)
-    clause = " WHERE " + " AND ".join(where)
-    total = db.get_conn().execute(f"SELECT COUNT(*) FROM runs{clause}", tuple(params)).fetchone()[0]
-    rows = db.query(f"SELECT * FROM runs{clause} ORDER BY created_at DESC LIMIT ? OFFSET ?",
-                    (*params, limit, offset), json_cols=("summary",))
+        conditions.append(Run.status == status)
+    total = db.scalar(select(func.count()).select_from(Run).where(*conditions))
+    rows = db.rows(select(Run).where(*conditions).order_by(Run.created_at.desc()).limit(limit).offset(offset))
     return rows, total
 
 
 def get_run(run_id: str, owner: str) -> dict:
-    rows = db.query(f"SELECT * FROM runs WHERE run_id=? AND {_RUN_VISIBLE}", (run_id, owner))
-    if not rows:
-        raise KeyError("실행 기록을 찾을 수 없습니다.")
-    run = rows[0]
-    result = read_json(run["result_path"]) if run["result_path"] else None
-    return {"run": run, "result": result}
-
-
-# Trace 한 건 = 그 trace_id 의 단계들. 질의 실행이면 runs 와 이어진다.
-_TRACE_ROWS = (
-    "WITH t AS (SELECT trace_id, MIN(start_time) AS started_at, MIN(run_id) AS run_id, "
-    "MIN(stage_type) AS stage_type, COUNT(*) AS stages, MAX(status = 'error') AS has_error, "
-    "MAX(CASE WHEN parent_stage_id IS NULL THEN duration_ms END) AS total_ms "
-    "FROM stage_traces GROUP BY trace_id) "
-    "SELECT t.*, r.question, r.experiment_id, r.status AS run_status, r.index_version"
-    " FROM t LEFT JOIN runs r ON r.run_id = t.run_id"
-)
+    record = db.row(select(Run).where(Run.run_id == run_id, access.trace_visible(Run.trace_id, owner)))
+    if record is None:
+        raise NoResultFound("실행 기록을 찾을 수 없습니다.")
+    return {"run": record, "result": read_json(record["result_path"]) if record["result_path"] else None}
 
 
 def list_traces(owner: str, *, limit: int, offset: int, search: str,
                 source: TraceSource, errors_only: bool) -> tuple[list[dict], int]:
-    where, params = [access.trace_visible("t.trace_id")], [owner]
+    stages = select(StageTrace.trace_id, func.min(StageTrace.start_time).label("started_at"),
+        func.min(StageTrace.run_id).label("run_id"), func.min(StageTrace.stage_type).label("stage_type"),
+        func.count().label("stages"), func.max(case((StageTrace.status == "error", 1), else_=0)).label("has_error"),
+        func.max(case((StageTrace.parent_stage_id.is_(None), StageTrace.duration_ms))).label("total_ms"))\
+        .group_by(StageTrace.trace_id).subquery()
+    query = select(stages, Run.question, Run.experiment_id, Run.status.label("run_status"), Run.index_version)\
+        .outerjoin(Run, Run.run_id == stages.c.run_id).where(access.trace_visible(stages.c.trace_id, owner))
     if source == "manual":
-        where.append("t.stage_type = 'online' AND r.experiment_id IS NULL")
+        query = query.where(stages.c.stage_type == "online", Run.experiment_id.is_(None))
     elif source == "experiment":
-        where.append("r.experiment_id IS NOT NULL")
+        query = query.where(Run.experiment_id.is_not(None))
     elif source == "index":
-        where.append("t.stage_type = 'offline'")
+        query = query.where(stages.c.stage_type == "offline")
     if search.strip():
-        where.append("r.question LIKE ?")
-        params.append(f"%{search.strip()}%")
+        query = query.where(Run.question.like(f"%{search.strip()}%"))
     if errors_only:
-        where.append("(t.has_error = 1 OR r.status = 'error')")
-    clause = " WHERE " + " AND ".join(where)
-    total = db.get_conn().execute(f"SELECT COUNT(*) FROM ({_TRACE_ROWS}{clause})", tuple(params)).fetchone()[0]
-    rows = db.query(f"{_TRACE_ROWS}{clause} ORDER BY t.started_at DESC LIMIT ? OFFSET ?", (*params, limit, offset))
-    return rows, total
+        query = query.where(or_(stages.c.has_error == 1, Run.status == "error"))
+    total = db.scalar(select(func.count()).select_from(query.subquery()))
+    return db.rows(query.order_by(stages.c.started_at.desc()).limit(limit).offset(offset)), total
 
 
 def trace_is_visible(trace_id: str, owner: str) -> bool:
-    row = db.get_conn().execute(f"SELECT {access.trace_visible('?')}", (trace_id, owner)).fetchone()
-    return bool(row[0])
+    return bool(db.scalar(select(access.trace_visible(trace_id, owner))))

@@ -7,15 +7,16 @@ import { api, useSession } from "../../lib/api.js";
 import { fmtTime } from "../../lib/format.js";
 import { useAction, useAsync } from "../../lib/hooks.js";
 import { watchJob } from "../../lib/jobs.js";
-import { datasets, operators } from "../../lib/resources.js";
-import { STAGE_SETTING_LABELS, STAGE_SETTING_ROUTES, stageSettingSummary } from "../../lib/stage-settings.js";
+import { STAGE_SETTING_LABELS } from "../../lib/labels.js";
+import { datasets, operators, stageSettings } from "../../lib/resources.js";
+import { STAGE_SETTING_ROUTES, stageSettingSummary } from "../../lib/stage-settings.js";
 
 export function ComparisonDialog({ close, created }) {
   const { data: catalog } = operators.use();
-  const settings = useAsync((signal) => api("/stage-settings", { signal }), []);
+  const settings = stageSettings.use();
   const [values, setValues] = useState({});
   const stages = Object.entries(STAGE_SETTING_LABELS).filter(([stage]) =>
-    stage === "answer" || stage in STAGE_SETTING_ROUTES || settings.data?.settings.some((item) => item.stage === stage));
+    stage === "answer" || stage in STAGE_SETTING_ROUTES || settings.data?.some((item) => item.stage === stage));
   const [submit, state] = useAction(async (fields) => {
     const questions = fields.get("questions").split("\n").map((line) => line.trim()).filter(Boolean);
     if (!questions.length) throw new Error("비교할 질문을 입력하세요.");
@@ -37,7 +38,7 @@ export function ComparisonDialog({ close, created }) {
     <div className="form-stack">
       <label className="field">실험 이름<input id="exp-comparison-name" name="name" placeholder="비우면 첫 질문을 이름으로 사용" /></label>
       <div id="exp-comparison-settings" className="form-stack">{stages.map(([stage, label]) => {
-        const saved = settings.data?.settings.filter((item) => item.stage === stage) || [];
+        const saved = settings.data?.filter((item) => item.stage === stage) || [];
         const choices = [{ value: "default", name: stage === "answer" ? "Mock 테스트 답변" : "팀 기본 설정" },
           ...saved.map((item) => ({ value: item.setting_id, name: item.name, summary: stageSettingSummary(stage, item.config, catalog) }))];
         const picker = (arm) => {

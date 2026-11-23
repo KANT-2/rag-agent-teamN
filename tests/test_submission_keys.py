@@ -1,3 +1,6 @@
+
+from sqlalchemy import select
+from app.storage.models import RunnerAuth
 import os
 import subprocess
 import sys
@@ -112,7 +115,7 @@ def test_team_runner_bearer_lifecycle(lab_env, set_env, monkeypatch):
     token = issued.json()["token"]
     assert token.startswith("rrun_") and not token.startswith("rlab_")
     assert "token" not in client.get(RUNNER_PATH).json()
-    stored = dict(db.get_conn().execute("SELECT * FROM submission_runner_auth").fetchone())
+    stored = db.row(select(RunnerAuth))
     assert token not in str(stored)
 
     # A fresh app with the same SQLite storage accepts the team token.

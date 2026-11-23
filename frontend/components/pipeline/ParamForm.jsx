@@ -3,10 +3,11 @@
  * title → 라벨, description → 도움말, minimum/maximum → 입력 범위, x-ref → 인덱스·계층 이름 고르기,
  * x-widget=textarea → 여러 줄, x-embedding-dimensions → 모델별 출력 차원 제한.
  */
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { catalogMessage, useModels } from "../../lib/models.js";
 import { paramKind, parseStringLines } from "../../lib/pipeline.js";
+import { useReportInvalid } from "../../lib/validity.js";
 import { ModelOptions } from "../ui.jsx";
 
 /** 모델에 따라 출력 차원이 고정이거나 범위가 정해진 임베딩 (x-embedding-dimensions) */
@@ -34,6 +35,9 @@ function Field({ name, prop, value, refs, onChange, modelKind, dims, onError }) 
   const id = useId();
   const kind = paramKind(prop);
   const [linesDraft, setLinesDraft] = useState(null);
+  const [invalid, setInvalid] = useState(false);
+  const inputRef = useRef(null);
+  useReportInvalid(invalid, () => inputRef.current?.focus());
   const label = prop.title && prop.title.toLowerCase() !== name.replace(/_/g, " ") ? prop.title : name;
   const hint = prop.description ? <span className="field-note" id={`${id}-hint`}>{prop.description}</span> : null;
   const describedBy = hint ? `${id}-hint` : undefined;
@@ -69,15 +73,15 @@ function Field({ name, prop, value, refs, onChange, modelKind, dims, onError }) 
     const min = isDim ? (dims.fixed ?? dims.min ?? 1) : kind.min;
     const max = isDim ? (dims.fixed ?? dims.max) : kind.max;
     input = (
-      <input id={id} type="number" min={min} max={max} step={kind.integer ? 1 : "any"} aria-describedby={describedBy}
+      <input id={id} ref={inputRef} type="number" min={min} max={max} step={kind.integer ? 1 : "any"} aria-describedby={describedBy}
+             aria-invalid={invalid || undefined}
              disabled={isDim && dims.fixed != null}
              placeholder={isDim ? (dims.fixed != null ? String(dims.fixed) : dims.default ? `기본 ${dims.default}차원` : "비우면 모델 기본값")
                : (kind.nullable ? "비우면 기본" : undefined)}
              value={current ?? ""}
              onChange={(e) => {
                const raw = e.target.value.trim();
-               if (e.target.validity.valid) e.target.removeAttribute("aria-invalid");
-               else e.target.setAttribute("aria-invalid", "true");
+               setInvalid(!e.target.validity.valid);
                if (raw === "") onChange(kind.nullable ? null : undefined);
                else onChange(e.target.validity.valid ? Number(raw) : raw);  // 잘못된 값의 이유는 서버가 알려 준다
              }} />
@@ -85,15 +89,16 @@ function Field({ name, prop, value, refs, onChange, modelKind, dims, onError }) 
   } else if (kind.kind === "lines") {
     const text = linesDraft ?? (current || []).map((x) => JSON.stringify(x)).join("\n");
     input = (
-      <textarea id={id} rows={4} className="mono" spellCheck={false} value={text} aria-describedby={describedBy}
+      <textarea id={id} ref={inputRef} rows={4} className="mono" spellCheck={false} value={text} aria-describedby={describedBy}
+                aria-invalid={invalid || undefined}
                 onChange={(e) => setLinesDraft(e.target.value)}
                 onBlur={(e) => {
                   try {
                     onChange(parseStringLines(e.target.value, label));
                     setLinesDraft(null);
-                    e.target.removeAttribute("aria-invalid");
+                    setInvalid(false);
                   } catch (err) {
-                    e.target.setAttribute("aria-invalid", "true");
+                    setInvalid(true);
                     onError(err.message);
                   }
                 }} />

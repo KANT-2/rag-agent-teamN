@@ -1,14 +1,3 @@
-import { indexLabel } from "../lib/labels.js";
-
-export const DEFAULT_SEARCH = { method: "dense", top_k: 10, model_filter: true, rerank: false };
-
-export function IndexSelect({ id, items, value, onChange, required = false }) {
-  return <select id={id} value={value} required={required} onChange={(event) => onChange(event.target.value)}>
-    {!items.length && <option value="">준비된 인덱스 없음</option>}
-    {items.map((item) => <option key={item.index_version} value={item.index_version}>{indexLabel(item, items)}</option>)}
-  </select>;
-}
-
 export function SearchFields({ prefix, value, onChange, disabled = false, dense = true }) {
   const update = (key, next) => onChange({ ...value, [key]: next });
   return <>
@@ -37,5 +26,3 @@ export function quickSearch(config) {
     rerank: Boolean(rerank),
   };
 }
-
-export const supportsDense = (index) => !index?.pipeline?.indexes || index.pipeline.indexes.some((item) => Boolean(item.embedder));

@@ -1,19 +1,22 @@
 from __future__ import annotations
 
+from sqlalchemy import func, select
+from app.storage.models import Job
+
 import hashlib
 from dataclasses import replace
-from itertools import product
 
 import numpy as np
 import pytest
 from fastapi import Depends, FastAPI, Request
 from fastapi.testclient import TestClient
 
+from app.accounts import AccountPolicy
 from app.api.auth import SESSION_USER, GoogleAuth, configure_google
 from app.api.deps import browser_access
 from app.api.routes import submissions
 from app.config import OPENAI_API_BASE_URL, get_settings
-from app.experiments import workbench
+from app.experiments.workbench import records
 from app.pipeline import offline
 from app.storage import api_keys, db
 from app.storage.artifacts import read_json, write_json
@@ -38,10 +41,6 @@ def control(lab_env, set_env, monkeypatch):
         make_sample_pdf(path)
         documents.append(replace(document, sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
     monkeypatch.setattr(selection, "OFFICIAL_DOCUMENTS", tuple(documents))
-    monkeypatch.setattr(selection, "_BY_FILE", {name: doc for doc in documents for name in doc.names})
-    monkeypatch.setattr(selection, "_OFFICIAL_DATASETS", tuple(
-        selection._official_dataset_version(names) for names in product(*(doc.names for doc in documents))
-    ))
     monkeypatch.setattr(grading_key, "grading_key_status", lambda: True)
 
     def fake_embeddings(texts, _, ctx, trace):
@@ -50,7 +49,7 @@ def control(lab_env, set_env, monkeypatch):
     monkeypatch.setattr(offline, "embed_passages_cached", fake_embeddings)
     app = FastAPI()
     configure_google(app, GoogleAuth("id", "secret", "s" * 48, f"{ORIGIN}/api/auth/google/callback",
-                                     ORIGIN, frozenset({MEMBER, OTHER}), frozenset()))
+                                     ORIGIN, AccountPolicy(True, frozenset({MEMBER, OTHER}), frozenset())))
     app.state.submission_commit_sha = COMMIT
     app.include_router(submissions.router, prefix="/api", dependencies=[Depends(browser_access)])
 
@@ -63,19 +62,23 @@ def control(lab_env, set_env, monkeypatch):
 
 
 def _work(owner=MEMBER, *, official_model=True):
-    work = workbench.create(workbench.WorkRequest(source_file="sample_manual.pdf",
-                                                   question="OLD QUESTION", name="manual support"), owner)
-    record = workbench.get_record(work["work_id"], owner)
+    work = records.create(records.WorkRequest(source_file="sample_manual.pdf",
+                                              question="OLD QUESTION", name="manual support"), owner)
     if official_model:
-        configs = record["state"]["configs"]
+        configs = records.get_record(work["work_id"], owner)["state"]["configs"]
         configs["embed"] = {"op": "openai", "params": {"model": selection.EMBEDDING_MODEL}}
         configs["generation"] = {"op": "openai", "params": {"model": selection.GENERATION_MODEL}}
         configs["dense"]["step"]["params"]["top_k"] = 24
         configs["bm25"]["step"]["params"]["top_k"] = 13
         configs["fusion"]["top_k"] = 9
-        db.get_conn().execute("UPDATE rag_work SET state=? WHERE work_id=?",
-                              (db.dumps(record["state"]), work["work_id"]))
+        for stage in ("embed", "generation", "dense", "bm25", "fusion"):
+            work = _configure(work, owner, stage, configs[stage])
     return {"work_id": work["work_id"], "revision": work["revision"]}
+
+
+def _configure(work: dict, owner: str, stage: str, config: dict) -> dict:
+    request = records.StageConfigRequest(revision=work["revision"], config=config)
+    return records.apply_stage_config(work["work_id"], owner, stage, request)
 
 
 def test_browser_controls_pin_only_the_approved_shared_index(control):
@@ -123,7 +126,7 @@ def test_browser_controls_pin_only_the_approved_shared_index(control):
     assert selection.active_submission()["config"] == config
     assert control.post("/api/submissions/activate", json=request).status_code == 409
 
-    db.get_conn().execute("UPDATE rag_work SET state='{}', revision=revision+1 WHERE work_id=?", (work["work_id"],))
+    _configure(work, MEMBER, "generation", {"op": "mock", "params": {"model": "mock"}})  # 활성 제출 뒤에 설정을 바꿔도
     assert selection.active_submission()["config"] == config
     control.get(f"/test/login/{OTHER}")
     assert not control.get("/api/submissions").json()["active"]["can_finish"]
@@ -143,10 +146,8 @@ def test_rejects_wrong_models_corpus_and_manifest(control, monkeypatch):
     assert {"generation_model", "embedding_model"} <= {issue["code"] for issue in wrong["issues"]}
     assert control.post("/api/submissions/index", json=unsuitable).status_code == 422
     no_citations = _work()
-    record = workbench.get_record(no_citations["work_id"], MEMBER)
-    record["state"]["configs"]["validation"] = {"steps": []}
-    db.get_conn().execute("UPDATE rag_work SET state=? WHERE work_id=?",
-                          (db.dumps(record["state"]), no_citations["work_id"]))
+    configured = _configure(no_citations, MEMBER, "validation", {"steps": []})
+    no_citations = {"work_id": configured["work_id"], "revision": configured["revision"]}
     issue = control.get(f"/api/submissions/candidates/{no_citations['work_id']}").json()
     assert "citations" in {item["code"] for item in issue["issues"]}
     assert control.post("/api/submissions/index", json=no_citations).status_code == 422
@@ -193,14 +194,14 @@ def test_index_build_tab_key_stays_out_of_job_payload_and_is_removed(control, se
     queued = control.post("/api/submissions/index", json=work, headers=headers)
     assert queued.status_code == 202, queued.text
     first_job = queued.json()["job_id"]
-    conn = db.get_conn()
-    ciphertext = conn.execute("SELECT credential FROM submission_index_job_credentials WHERE job_id=?",
-                              (first_job,)).fetchone()["credential"]
+    ciphertext = db.scalar(select(Job.credential).where(Job.job_id == first_job))
     job = worker.list_jobs()[0]
     assert ciphertext != tab_key and ciphertext not in str(job) and tab_key not in str(job)
-    conn.execute("UPDATE jobs SET status='running' WHERE job_id=?", (first_job,))
+    with worker.claim_next() as claimed:  # 맡은 Worker 가 실행하지 못하고 사라졌다
+        assert claimed["job_id"] == first_job
     worker.recover_stale()
-    assert worker.job_status(first_job)["status"] == "failed" and selection.index_job_key(first_job) is None
+    assert worker.job_status(first_job)["status"] == "failed"
+    assert db.scalar(select(Job.credential).where(Job.job_id == first_job)) is None
 
     def verify_key(texts, _, context, trace):
         assert context.openai_api_key == tab_key
@@ -212,7 +213,7 @@ def test_index_build_tab_key_stays_out_of_job_payload_and_is_removed(control, se
     second_job = queued.json()["job_id"]
     assert worker.run_next_job()
     assert worker.job_status(second_job)["status"] == "done"
-    assert conn.execute("SELECT COUNT(*) FROM submission_index_job_credentials").fetchone()[0] == 0
+    assert db.scalar(select(func.count()).select_from(Job).where(Job.credential.is_not(None))) == 0
 
 
 @pytest.mark.parametrize("address", [

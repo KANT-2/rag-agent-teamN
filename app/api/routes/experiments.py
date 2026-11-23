@@ -43,14 +43,14 @@ def create_experiment(req: ExperimentRequest, request: Request) -> dict:
 
 @router.get("/experiments/{exp_id}")
 def experiment(exp_id: str) -> dict:
-    with http_errors("실험을 찾을 수 없습니다."):
+    with http_errors():
         return {"experiment": runner.get_experiment(exp_id), "results": runner.experiment_results(exp_id)}
 
 
 @router.get("/experiments/{exp_id}/config")
 def experiment_config(exp_id: str) -> dict:
     """실험에 쓴 파이프라인 설정(JSON). 새 실험이 기준 실험의 설정을 이어받을 때 쓴다."""
-    with http_errors("실험을 찾을 수 없습니다."):
+    with http_errors():
         return PipelineConfig.from_yaml_str(runner.get_experiment(exp_id)["config_yaml"]).model_dump()
 
 
@@ -62,7 +62,7 @@ class Judgement(BaseModel):
 @router.post("/experiments/{exp_id}/judgements")
 def judge(exp_id: str, judgement: Judgement) -> dict:
     """사람이 판정한 답변 정답 여부 (None 이면 판정 취소)."""
-    with http_errors("실험 문항을 찾을 수 없습니다."):
+    with http_errors():
         return runner.set_answer_judgement(exp_id, judgement.run_id, judgement.correct)
 
 
@@ -78,30 +78,27 @@ def experiment_notes() -> list[dict]:
 @router.get("/experiments/{exp_id}/note")
 def experiment_note(exp_id: str) -> dict:
     """기록과 실행 사실. 아직 기록이 없으면 note 가 null."""
-    with http_errors("실험을 찾을 수 없습니다."):
+    with http_errors():
         return notes.get_note(exp_id)
 
 
 @router.put("/experiments/{exp_id}/note")
 def save_experiment_note(exp_id: str, req: notes.SaveNote, request: Request) -> dict:
-    """기록 저장. base_revision 이 지금 revision 과 다르면 409 (detail.current 에 서버 내용)."""
-    with http_errors("실험을 찾을 수 없습니다."):
-        try:
-            return notes.save_note(exp_id, req, actor(request, req.author))
-        except notes.NoteConflict as exc:
-            raise HTTPException(409, {"message": str(exc), "current": exc.current}) from exc
+    """기록 저장. base_revision 이 지금 revision 과 다르면 409 (본문의 current 에 서버 내용)."""
+    with http_errors():
+        return notes.save_note(exp_id, req, actor(request, req.author))
 
 
 @router.get("/experiments/{exp_id}/note/revisions")
 def experiment_note_revisions(exp_id: str) -> list[dict]:
-    with http_errors("실험을 찾을 수 없습니다."):
+    with http_errors():
         return notes.revisions(exp_id)
 
 
 @router.get("/experiments/{exp_id}/compare/{other_id}")
 def compare_notes(exp_id: str, other_id: str) -> dict:
     """두 실험의 가설·설정 차이·지표·기록을 나란히 본다."""
-    with http_errors("실험을 찾을 수 없습니다."):
+    with http_errors():
         return notes.compare(exp_id, other_id)
 
 
@@ -122,7 +119,7 @@ def save_stage_setting(req: setup.StageSetting) -> dict:
 @router.post("/experiments/comparison")
 def compare_experiments(req: setup.Comparison, request: Request, tasks: BackgroundTasks, key: OpenAIKey) -> dict:
     """같은 질문으로 A·B 두 설정을 실행한다. 개인 키를 쓰면 서버 큐 대신 이 요청의 백그라운드 작업으로 돈다."""
-    with http_errors("저장한 설정을 찾을 수 없습니다."):
+    with http_errors():
         result = setup.create_comparison(req, actor(request, "local"), key)
     if result["browser_key"] and key:
         tasks.add_task(setup.run_with_key, result["experiments"], key)
@@ -134,7 +131,7 @@ def continue_comparison(exp_id: str, tasks: BackgroundTasks, key: OpenAIKey) -> 
     """개인 키로 돌던 비교가 멈췄을 때 (탭을 닫는 등) 같은 키로 이어서 실행한다."""
     if not key:
         raise HTTPException(422, "접속 설정에 OpenAI API 키를 입력하세요.")
-    with http_errors("비교 실험을 찾을 수 없습니다."):
+    with http_errors():
         pair = setup.comparison_pair(exp_id)
     tasks.add_task(setup.run_with_key, pair, key)
     return {"experiments": pair}

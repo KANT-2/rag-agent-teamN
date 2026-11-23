@@ -1,44 +1,46 @@
 """검색 실행 목록, 동일 요청 확인, 저장된 결과와 입력 버전."""
 from __future__ import annotations
 
-import json
-from datetime import datetime, timezone
+from sqlalchemy import case, exists, func, select
+from sqlalchemy.orm import aliased
+from app.storage.models import Artifact, Job, LabRun, RagWork, Run, WorkOutput
+from app.experiments.catalog import newest_first, version_jobs
+
+from datetime import datetime
 from pathlib import Path
-from typing import Literal
 
 from app.experiments import data_versions, lab_history
+from app.experiments.catalog import page
 from app.storage import db
-
-SearchStatus = Literal["queued", "running", "done", "failed"]
+from app.storage.status import JobStatus
 SEARCH_METHODS = {"bm25": "BM25", "dense": "벡터 검색", "hybrid": "하이브리드", "fusion": "퓨전", "rerank": "재정렬"}
 
 
 def _rows(owner: str) -> list[dict]:
-    return db.query(f"""
-        SELECT 'preview' AS kind, j.job_id AS record_id, json_extract(j.request, '$.question') AS question,
-               j.created_at, j.status, j.progress, j.error,
-               COALESCE(l.inputs, j.request) AS inputs, json_extract(l.inputs, '$.hit_count') AS hit_count, NULL AS step
-          FROM data_version_jobs j
-          LEFT JOIN lab_runs l ON l.record_id=j.job_id AND l.owner=j.owner AND l.stage=j.stage
-         WHERE j.owner=? AND j.stage='retrieval'
-        UNION ALL
-        SELECT 'preview', lab_runs.record_id, lab_runs.label, lab_runs.created_at, 'done', NULL, NULL, lab_runs.inputs,
-               COALESCE(json_extract(lab_runs.inputs, '$.hit_count'), json_extract(r.summary, '$.n_results'),
-                        json_array_length(lab_runs.payload, '$.retrieval')), NULL
-          FROM lab_runs LEFT JOIN runs r ON r.result_path=lab_runs.result_path
-         WHERE lab_runs.owner=? AND lab_runs.stage='retrieval' AND {lab_history.VISIBLE_PREVIEW}
-               AND NOT EXISTS (SELECT 1 FROM data_version_jobs j WHERE j.job_id=lab_runs.record_id)
-        UNION ALL
-        SELECT 'work', o.attempt_id, {lab_history.WORK_QUESTION}, COALESCE(o.started_at, o.completed_at), 'done', NULL, NULL,
-               o.inputs, json_array_length(o.payload, '$.rows'), o.stage
-          FROM rag_work_outputs o JOIN rag_work w USING (work_id)
-         WHERE w.owner=? AND o.stage IN ('dense','bm25','fusion','rerank') AND o.completed_at IS NOT NULL
-        UNION ALL
-        SELECT 'archive', r.run_id, r.question, r.created_at, 'done', NULL, NULL,
-               json_object('index_version', r.index_version), json_extract(r.summary, '$.n_results'), NULL
-          FROM runs r WHERE {lab_history.ARCHIVED_SEARCH}
-        ORDER BY created_at DESC, record_id DESC
-        """, (owner, owner, owner), ("inputs", "progress"))
+    records = []
+    for job in version_jobs("retrieval", owner):
+        inputs = job["inputs"] if job["inputs"] is not None else job["payload"]
+        records.append({"kind": "preview", "record_id": job["job_id"], "question": job["payload"]["question"],
+            "created_at": job["created_at"], "status": job["status"], "progress": job["progress"], "error": job["error"],
+            "inputs": inputs, "hit_count": (job["inputs"] or {}).get("hit_count"), "step": None})
+    for saved in db.rows(select(LabRun.record_id, LabRun.label, LabRun.created_at, LabRun.inputs).where(
+        LabRun.owner == owner, LabRun.stage == "retrieval", ~exists(select(Job.job_id).where(Job.job_id == LabRun.record_id)))):
+        records.append({"kind": "preview", "record_id": saved["record_id"], "question": saved["label"],
+            "created_at": saved["created_at"], "status": JobStatus.DONE, "progress": None, "error": None,
+            "inputs": saved["inputs"], "hit_count": saved["inputs"].get("hit_count"), "step": None})
+    for output in db.rows(select(WorkOutput.attempt_id, lab_history.WORK_QUESTION.label("question"), WorkOutput.started_at,
+        WorkOutput.inputs, WorkOutput.stage, func.json_array_length(WorkOutput.payload, "$.rows").label("hit_count"))
+        .join(RagWork, RagWork.work_id == WorkOutput.work_id).where(RagWork.owner == owner,
+            WorkOutput.stage.in_(("dense", "bm25", "fusion", "rerank")))):
+        records.append({"kind": "work", "record_id": output["attempt_id"], "question": output["question"],
+            "created_at": output["started_at"], "status": JobStatus.DONE, "progress": None, "error": None,
+            "inputs": output["inputs"], "hit_count": output["hit_count"], "step": output["stage"]})
+    for run in db.rows(select(Run.run_id, Run.question, Run.created_at, Run.index_version,
+        Run.summary["n_results"].as_integer().label("hit_count")).where(lab_history.ARCHIVED_SEARCH)):
+        records.append({"kind": "archive", "record_id": run["run_id"], "question": run["question"],
+            "created_at": run["created_at"], "status": JobStatus.DONE, "progress": None, "error": None,
+            "inputs": {"index_version": run["index_version"]}, "hit_count": run["hit_count"], "step": None})
+    return newest_first(records)
 
 
 def _work_source(inputs: dict, step: str) -> dict | None:
@@ -72,45 +74,18 @@ def _present(row: dict) -> dict:
     }
 
 
-def _utc(value: datetime) -> datetime:
-    return value.astimezone(timezone.utc) if value.tzinfo else value.replace(tzinfo=timezone.utc)
-
-
 def list_searches(owner: str, *, offset: int, limit: int, search: str = "", method: str | None = None,
-                  status: SearchStatus | None = None, source_stage: str | None = None,
+                  status: JobStatus | None = None, source_stage: str | None = None,
                   created_after: datetime | None = None, created_before: datetime | None = None) -> dict:
-    after = _utc(created_after) if created_after else None
-    before = _utc(created_before) if created_before else None
-    if after and before and after >= before:
-        raise ValueError("생성 기간의 시작일과 종료일을 확인하세요.")
     rows = [_present(row) for row in _rows(owner)]
-    query = search.strip().casefold()
-
-    def matches(row: dict) -> bool:
-        source = row["source"] or {}
-        if status and row["status"] != status or method and row["method"] != method:
-            return False
-        if source_stage and source.get("stage") != source_stage:
-            return False
-        if query and not any(query in value.casefold() for value in (
-            row["question"] or "", source.get("record_id", ""), row["version"], row["method_label"] or "",
-        )):
-            return False
-        if after or before:
-            if not row["created_at"]:
-                return False
-            stamp = _utc(datetime.fromisoformat(row["created_at"]))
-            if (after and stamp < after) or (before and stamp >= before):
-                return False
-        return True
-
-    records = [row for row in rows if matches(row)]
+    result = page(rows, offset=offset, limit=limit, search=search, status=status, created_after=created_after,
+                  created_before=created_before,
+                  searchable=lambda row: (row["question"], (row["source"] or {}).get("record_id"), row["version"],
+                                          row["method_label"]),
+                  keep=lambda row: (not method or row["method"] == method)
+                  and (not source_stage or (row["source"] or {}).get("stage") == source_stage))
     methods = sorted({row["method"] for row in rows if row["method"]})
-    return {
-        "records": records[offset:offset + limit], "total": len(records),
-        "active": any(row["status"] in ("queued", "running") for row in rows),
-        "methods": [{"name": name, "label": SEARCH_METHODS.get(name, name)} for name in methods],
-    }
+    return {**result, "methods": [{"name": name, "label": SEARCH_METHODS.get(name, name)} for name in methods]}
 
 
 def same_search(req: data_versions.VersionSearch, owner: str) -> dict:
@@ -118,7 +93,7 @@ def same_search(req: data_versions.VersionSearch, owner: str) -> dict:
     if not question:
         raise ValueError("질문을 입력하세요.")
     for row in _rows(owner):
-        if row["kind"] != "preview" or row["status"] != "done":
+        if row["kind"] != "preview" or row["status"] != JobStatus.DONE:
             continue
         inputs = row["inputs"] or {}
         if (inputs.get("question"), inputs.get("stage"), inputs.get("source"), inputs.get("top_k"),
@@ -129,24 +104,18 @@ def same_search(req: data_versions.VersionSearch, owner: str) -> dict:
 
 
 def _version_metadata(owner: str, stage: str, record_id: str) -> dict:
-    rows = db.query(
-        f"SELECT label, json_extract(inputs, '$.parents') AS parents FROM lab_runs "
-        f"WHERE owner=? AND stage=? AND record_id=? AND {lab_history.DOCUMENT_VERSION} "
-        f"AND {lab_history.VISIBLE_PREVIEW}", (owner, stage, record_id), ("parents",),
-    )
-    return rows[0] if rows else {}
+    return db.row(select(LabRun.label, LabRun.inputs["parents"].label("parents")).where(LabRun.owner == owner,
+        LabRun.stage == stage, LabRun.record_id == record_id, lab_history.DOCUMENT_VERSION)) or {}
 
 
 def _work_pdf(owner: str, record_id: str) -> dict | None:
-    row = db.get_conn().execute("""
-        SELECT pw.source_file, p.attempt_id, json_extract(p.summary, '$.documents') AS documents
-          FROM rag_work_outputs o JOIN rag_work w ON w.work_id=o.work_id
-          JOIN rag_work_outputs p ON p.stage='parse' AND p.completed_at IS NOT NULL
-           AND p.attempt_id=CASE WHEN o.stage='parse' THEN o.attempt_id ELSE json_extract(o.inputs, '$.parse') END
-          JOIN rag_work pw ON pw.work_id=p.work_id AND pw.owner=w.owner
-         WHERE w.owner=? AND o.attempt_id=?
-        """, (owner, record_id)).fetchone()
-    return dict(row) if row else None
+    parsed, parsed_work = aliased(WorkOutput), aliased(RagWork)
+    parse_id = case((WorkOutput.stage == "parse", WorkOutput.attempt_id), else_=WorkOutput.inputs["parse"].as_string())
+    return db.row(select(parsed_work.source_file, parsed.attempt_id, parsed.summary["documents"].label("documents"))
+        .select_from(WorkOutput).join(RagWork, RagWork.work_id == WorkOutput.work_id)
+        .join(parsed, (parsed.stage == "parse") & (parsed.attempt_id == parse_id))
+        .join(parsed_work, (parsed_work.work_id == parsed.work_id) & (parsed_work.owner == RagWork.owner))
+        .where(RagWork.owner == owner, WorkOutput.attempt_id == record_id))
 
 
 def _archive_sources(paths: list[str], hits: list[dict]) -> dict:
@@ -172,7 +141,7 @@ def _pdf_sources(owner: str, source: dict | None, hits: list[dict]) -> dict:
         work = _work_pdf(owner, record_id)
         if not work:
             return {}
-        documents = json.loads(work["documents"]) if work["documents"] else [work["source_file"]]
+        documents = work["documents"] or [work["source_file"]]
         return {name: {"kind": "work", "record_id": work["attempt_id"]}
                 for name in documents if name in filenames and name == source.get("filename", name)}
     if kind == "version" and source.get("stage") == "chunking":
@@ -183,9 +152,7 @@ def _pdf_sources(owner: str, source: dict | None, hits: list[dict]) -> dict:
         name = _version_metadata(owner, "pdf", record_id).get("label")
         return {name: {"kind": "version", "record_id": record_id}} if name in filenames else {}
     if kind == "archive" and source.get("stage") == "pdf":
-        row = db.get_conn().execute(
-            f"SELECT path FROM artifacts WHERE path=? AND {lab_history.ARCHIVED_PDF}", (record_id,),
-        ).fetchone()
+        row = db.row(select(Artifact.path).where(Artifact.path == record_id, lab_history.ARCHIVED_PDF))
         return _archive_sources([row["path"]], hits) if row else {}
     return {}
 

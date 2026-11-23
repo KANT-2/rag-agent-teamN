@@ -7,7 +7,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
-from app.core.parsing.pymupdf_parser import EXTRACTORS, parse_pdf
+from app.core.parsing.pymupdf_parser import parse_pdf
 from app.operators import operator
 
 
@@ -27,12 +27,12 @@ class PdfParams(BaseModel):
                                  description="PDF의 내장 이미지, 전체 삽화, 표 셀 그림을 추출물에 저장합니다.")
 
 
+# 파서 이름 → (라벨, 설명). pymupdf_parser.EXTRACTORS 의 이름과 같아야 한다 (tests/test_parsing.py 가 확인한다)
 BUILTIN = {
     "pymupdf": ("PyMuPDF 블록", "텍스트 블록 단위로 뽑습니다. 빠르고 기본값입니다."),
     "pdfplumber": ("글자 배치 줄 (pdfplumber)", "글자 위치로 줄을 다시 만듭니다. 2단 배치에 강합니다."),
     "pymupdf4llm": ("Markdown (pymupdf4llm)", "제목·목록을 Markdown 으로 표시합니다."),
 }
-assert set(BUILTIN) == set(EXTRACTORS)
 
 
 def _register(name: str, label: str, description: str) -> None:

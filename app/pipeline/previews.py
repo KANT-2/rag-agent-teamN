@@ -7,14 +7,10 @@ from pathlib import Path
 from typing import Any
 
 from app import operators
-from app.config import ChunkingSpec, PipelineConfig, Step
-from app.core.chunking.chunkers import chunk_stats
-from app.core.chunking.stream import DocStream, build_stream
-from app.core.embedding.embedders import cosine_similarity_matrix
+from app.config import Step
 from app.core.parsing.pdf_assets import page_png, parsed_pdf_rows
-from app.operators.embed_ops import get_embedder
+from sqlalchemy.exc import NoResultFound
 from app.operators.parse_ops import ParseContext
-from app.pipeline.chunk_levels import build_levels, level_stats
 
 
 def png_data_url(png: bytes) -> str:
@@ -59,7 +55,7 @@ def _render_document_page(path: Path, page: int, parse: Step, include_links: boo
     if image is None:
         with pymupdf.open(path) as pdf:
             if not 1 <= page <= pdf.page_count:
-                raise KeyError("PDF 페이지 범위를 벗어났습니다.")
+                raise NoResultFound("PDF 페이지 범위를 벗어났습니다.")
     op = operators.get("parse", parse.op)
     options = op.parse(parse.params)
     document, pages = op.fn(path, options, ParseContext(pages=range(page - 1, page)))
@@ -80,48 +76,4 @@ def _render_document_page(path: Path, page: int, parse: Step, include_links: boo
             result.update({key: extracted[key] for key in ("images", "markdown") if key in extracted})
         if include_links:
             result["links"] = extracted["links"]
-    return result
-
-
-@lru_cache(maxsize=6)
-def _stream(path: Path, modified_at: int, parse_json: str, skip_front_matter: bool) -> DocStream:
-    """문서 전체 파싱 결과 (같은 파일·같은 파싱 설정이면 다시 쓰기). modified_at 은 캐시 키로만 쓴다."""
-    step = Step.model_validate_json(parse_json)
-    op = operators.get("parse", step.op)
-    doc, pages = op.fn(path, op.parse(step.params), None)
-    return build_stream(doc, pages, skip_front_matter=skip_front_matter)
-
-
-def chunk_preview(path: Path, page: int, parse: Step, chunking: dict[str, Any]) -> dict[str, Any]:
-    """문서 하나를 설정대로 잘라, 고른 쪽에 걸친 청크를 계층별로 보여 준다 (부모·자식 계보 포함)."""
-    spec = ChunkingSpec.model_validate(chunking)
-    # 청킹만 보므로 인덱스·검색은 맨 아래 계층의 BM25 하나로 둔다 (설정 검사를 통과하기 위한 최소 구성)
-    cfg = PipelineConfig.model_validate({
-        "parse": parse.model_dump(), "chunking": spec.model_dump(),
-        "indexes": [{"name": "preview", "level": spec.levels[-1].name}],
-        "retrieval": [{"name": "search", "retrievers": [{"op": "bm25", "params": {"index": "preview"}}]}]})
-    stream = _stream(path, path.stat().st_mtime_ns, cfg.parse.model_dump_json(), cfg.chunking.skip_front_matter)
-    units = build_levels(stream, cfg.chunking)
-    levels = [lv.name for lv in cfg.chunking.levels]
-    leaf = [u for u in units if u.level == levels[-1]]
-    result: dict[str, Any] = {"stats": chunk_stats(leaf), "levels": levels, "level_stats": level_stats(units),
-                              "parse": cfg.parse.model_dump(), "chunking": cfg.chunking.model_dump()}
-    start = stream.page_starts.get(page)
-    if start is None:  # 표지·목차처럼 청킹에서 뺀 쪽
-        return {**result, "chunks": [], "by_level": {}, "page_text": "", "page_start": None}
-    end = next((offset for number, offset in sorted(stream.page_starts.items()) if number > page), len(stream.text))
-    visible = [u for u in units if u.char_start < end and u.char_end > start]
-    by_level = {name: [u for u in visible if u.level == name] for name in levels}
-    return {**result, "chunks": by_level[levels[-1]], "by_level": by_level, "page_text": stream.text[start:end],
-            "page_start": start, "page_end": end}
-
-
-def embedding_preview(texts: list[str], embed: Step, query: str | None, openai_api_key: str | None) -> dict[str, Any]:
-    """문장 몇 개를 임베딩해 벡터와 서로의 코사인 유사도(질문이 있으면 질문과의 유사도)를 보여 준다."""
-    embedder = get_embedder(embed.op, embed.params, openai_api_key=openai_api_key)
-    vectors = embedder.embed_passages(texts)
-    result: dict[str, Any] = {"model": embedder.name, "dim": embedder.dim, "vectors": vectors.tolist(),
-                              "similarity": cosine_similarity_matrix(vectors, vectors).tolist()}
-    if query:
-        result["query_similarity"] = cosine_similarity_matrix(embedder.embed_query(query)[None, :], vectors)[0].tolist()
     return result

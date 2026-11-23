@@ -33,13 +33,16 @@ from app.core.chunking.chunkers import chunk_stats
 from app.core.chunking.stream import DocStream, build_stream
 from app.core.parsing.pdf_assets import parsed_pdf_rows
 from app.core.parsing.pymupdf_parser import document_id_for, file_sha256
-from app.observability.tracer import StageHandle, Tracer, new_id
+from sqlalchemy.exc import NoResultFound
+from app.observability.tracer import EXAMPLE_CHARS, EXAMPLE_COUNT, StageHandle, Tracer, new_id
+from app.operators._scope import provider_scope
 from app.operators.embed_ops import embed_key
 from app.pipeline.chunk_levels import build_levels, level_stats
-from app.pipeline.index_store import JSON_COLS, ensure_vector_index
+from app.pipeline.index_store import ensure_vector_index
 from app.schemas.models import Chunk, Document, DocumentPage, IndexVersion
-from app.storage import cache, db, vector_store
+from app.storage import cache, db, index_records, vector_store
 from app.storage.artifacts import write_array, write_json, write_jsonl
+from app.storage.index_records import get_index_row, latest_index_version
 
 Progress = Callable[[str], None]
 
@@ -55,7 +58,7 @@ def find_pdf(filename: str) -> Path | None:
 def require_pdf(filename: str) -> Path:
     path = find_pdf(filename)
     if path is None:
-        raise KeyError("PDF를 찾을 수 없습니다.")
+        raise NoResultFound("PDF를 찾을 수 없습니다.")
     return path
 
 
@@ -77,28 +80,19 @@ def _dataset_version_of(files: tuple[tuple[Path, int, int, int], ...]) -> str:
     return "ds_" + stable_hash({path.name: file_sha256(path) for path, *_ in files}, 10)
 
 
-def get_index_row(iv: str) -> dict | None:
-    rows = db.query("SELECT * FROM index_versions WHERE index_version=?", (iv,), json_cols=JSON_COLS)
-    return rows[0] if rows else None
-
-
-def latest_index_version(build_key: str) -> str:
-    """같은 설정으로 마지막에 성공한 빌드의 index_version (재빌드하면 새 ID 가 생긴다). 없으면 build_key."""
-    row = db.get_conn().execute("SELECT index_version FROM index_build_heads WHERE build_key=?", (build_key,)).fetchone()
-    return row["index_version"] if row else build_key
-
-
 class BuildContext:
-    """빌드 중 연산자에게 주는 것: 캐시된 호출 (LLM 요약 등), API 키."""
+    """빌드 중 연산자에게 주는 것: 캐시된 호출 (LLM 요약 등), API 키.
+    scope 는 실행기가 연산자 호출 전에 채우는 공급자 범위 (provider_scoped 연산자면 실행 키·주소)."""
 
     def __init__(self, cfg: PipelineConfig, openai_api_key: str | None = None):
         self.cfg = cfg
         self.openai_api_key = openai_api_key
+        self.scope: tuple[Any, ...] = ()
         self.cache_hits = 0
         self.cache_misses = 0
 
     def cached(self, stage: str, key_parts: tuple, compute: Callable[[], Any]) -> Any:
-        found = cache.cached(stage, self.cfg.cache.mode_for(stage), key_parts, compute)
+        found = cache.cached(stage, self.cfg.cache.mode_for(stage), (*key_parts, *self.scope), compute)
         if found.hit:
             self.cache_hits += 1
         elif found.hit is False:
@@ -112,14 +106,7 @@ def mark(st: StageHandle, found: cache.Lookup) -> None:
 
 def vector_manifest_row(chunk: Chunk, text: str, row: int, index: str) -> dict:
     """벡터 한 행이 어디서 왔는지: 인덱스·청크(계층·부모)·문서 위치·적용 모델·실제로 임베딩한 텍스트."""
-    return {
-        "vector_row": row, "index": index, "chunk_id": chunk.chunk_id, "level": chunk.level,
-        "parent_id": chunk.parent_id, "document_id": chunk.document_id,
-        "source_file": chunk.source_file, "pdf_pages": chunk.pdf_pages, "printed_pages": chunk.printed_pages,
-        "section_path": chunk.section_path, "char_start": chunk.char_start, "char_end": chunk.char_end,
-        "applicable_models": chunk.applicable_models, "model_scope_basis": chunk.model_scope_basis,
-        "search_text": text,
-    }
+    return {"vector_row": row, "index": index, **chunk.provenance(), "search_text": text}
 
 
 @dataclass
@@ -152,6 +139,25 @@ def parse_pdf_cached(pdf: Path, cfg: PipelineConfig, st: StageHandle) -> tuple[D
     return document, pages
 
 
+@dataclass
+class ParsedPdf:
+    document: Document
+    pages: list[DocumentPage]
+    artifact: str            # 쪽마다 본문·링크·그림을 담은 파싱 산출물 키
+    summary: dict[str, Any]  # Trace 요약 (쪽 수, 실패한 쪽, 문서 모델, 파싱 시간)
+
+
+def parse_document(pdf: Path, cfg: PipelineConfig, tracer: Tracer, tag: str, work_id: str | None) -> ParsedPdf:
+    """PDF 하나를 파싱하고 산출물을 저장한다 (Trace 단계: pdf_parsing). 인덱스 빌드와 단계별 작업이 함께 쓴다."""
+    with tracer.stage("pdf_parsing", input={"file": pdf.name}, config=cfg.parse, after=[]) as st:
+        document, pages = parse_pdf_cached(pdf, cfg, st)
+        artifact = write_parsed(pdf, document, pages, cfg.parse, tag, work_id)
+        st.artifacts.append(artifact)
+        st.summary = parse_summary(document, pages)
+        st.output = {"document": document.model_dump(), "artifact": artifact}
+    return ParsedPdf(document, pages, artifact, st.summary)
+
+
 def write_parsed(pdf: Path, document: Document, pages: list[DocumentPage], parse: Step, tag: str,
                  work_id: str | None) -> str:
     """쪽마다 본문·링크·그림을 담은 파싱 산출물을 저장하고 그 키를 돌려준다."""
@@ -177,7 +183,7 @@ def chunking_trace(units: list[Chunk], level_names: list[str]) -> tuple[dict, di
     stats = level_stats(units)
     summary = stats[level_names[0]] if len(level_names) == 1 else {"levels": stats}
     output = {"levels": {name: {"stats": stats.get(name, {}),
-                                "first_chunks": [u.model_dump() for u in units if u.level == name][:3]}
+                                "first_chunks": [u.model_dump() for u in units if u.level == name][:EXAMPLE_COUNT]}
                          for name in level_names}}
     return summary, output
 
@@ -191,17 +197,17 @@ def embed_passages_cached(texts: list[str], step: Step, ctx: BuildContext, st: S
     텍스트마다 따로 캐시하므로 cache.cached() 대신 get_many/put_many 를 쓴다.
     반환: (벡터 행렬, 임베딩 모델 이름, 캐시 통계)."""
     mode = ctx.cfg.cache.mode_for("embedding")
+    op = operators.get("embed", step.op)
+    p = op.parse(step.params)
     ek = embed_key(step.op, step.params)
-    if step.op == "openai":
-        ek = {**ek, "provider_scope": get_settings().openai_cache_scope(ctx.openai_api_key)}
-    keys = [cache.make_key("embedding", "passage", t, ek) for t in texts]
+    scope = provider_scope(op, p, ctx.openai_api_key)
+    keys = [cache.make_key("embedding", "passage", t, ek, *scope) for t in texts]
     found = cache.get_many("embedding", keys) if cache.readable(mode) else {}
     missing = [i for i, k in enumerate(keys) if k not in found]
     name = str(step.params.get("model") or step.op)
     fresh: dict[int, np.ndarray] = {}
     if missing:
-        op = operators.get("embed", step.op)
-        embedder = op.fn(op.parse(step.params), ctx)  # 모두 캐시에 있으면 모델을 불러오지도 않는다
+        embedder = op.fn(p, ctx)  # 모두 캐시에 있으면 모델을 불러오지도 않는다
         name = embedder.name
         t0 = time.perf_counter()
         computed = embedder.embed_passages([texts[i] for i in missing])
@@ -260,8 +266,13 @@ def represent_index(ix: IndexSpec, members: list[Chunk], ctx: BuildContext, trac
                                                                        "n": len(members)},
                       config=ix.represent, after=["chunking"]) as st:
         op = operators.get("represent", ix.represent.op)
+        p = op.parse(ix.represent.params)
         hits0, misses0 = ctx.cache_hits, ctx.cache_misses
-        texts = op.fn(members, op.parse(ix.represent.params), ctx)
+        ctx.scope = provider_scope(op, p, ctx.openai_api_key)
+        try:
+            texts = op.fn(members, p, ctx)
+        finally:
+            ctx.scope = ()
         if len(texts) != len(members):
             raise RuntimeError(f"표현 연산자 {ix.represent.op} 가 청크 수와 다른 개수를 돌려주었습니다")
         if ctx.cache_hits > hits0 or ctx.cache_misses > misses0:  # 연산자가 ctx.cached 를 썼을 때만
@@ -269,7 +280,8 @@ def represent_index(ix: IndexSpec, members: list[Chunk], ctx: BuildContext, trac
         st.summary = {"index": ix.name, "op": ix.represent.op, "n": len(texts),
                       "chars_avg": round(sum(map(len, texts)) / len(texts), 1) if texts else 0,
                       "cache_hits": ctx.cache_hits - hits0}
-        st.output = {"examples": [{"chunk_id": u.chunk_id, "text": t[:600]} for u, t in zip(members[:3], texts)]}
+        st.output = {"examples": [{"chunk_id": u.chunk_id, "text": t[:EXAMPLE_CHARS]}
+                                  for u, t in zip(members[:EXAMPLE_COUNT], texts)]}
     return texts
 
 
@@ -326,8 +338,7 @@ def build_index(cfg: PipelineConfig, created_by: str = "unknown", pdfs: list[Pat
                 manifest = _build(cfg, meta, pdfs, progress, openai_api_key, prepared, work_id, rebuilt=ready)
                 _finish_build(meta, manifest, build_key, work_id)
             except Exception as e:
-                db.get_conn().execute("UPDATE index_versions SET status='failed', error=? WHERE index_version=?",
-                                      (f"{type(e).__name__}: {e}", iv))
+                index_records.mark_failed(iv, f"{type(e).__name__}: {e}")
                 raise
     progress(f"완료: {iv}")
     return meta
@@ -337,14 +348,10 @@ def _start_build(cfg: PipelineConfig, iv: str, ds: str, created_by: str, work_id
     """index_versions 에 building 행을 만든다. 실패·중단된 빌드는 같은 ID 에서 지우고 다시 시작한다."""
     if get_index_row(iv):
         vector_store.drop(iv)
-        db.get_conn().execute("DELETE FROM index_versions WHERE index_version=?", (iv,))
+        index_records.delete_index_row(iv)
     meta = IndexVersion(index_version=iv, created_by=created_by, dataset_version=ds, pipeline=cfg.index_part(),
                         trace_id=new_id("tr"), git_commit_sha=git_commit_sha(), status="building")
-    db.get_conn().execute(
-        "INSERT INTO index_versions (index_version, created_at, created_by, dataset_version, pipeline, status,"
-        " trace_id, git_commit_sha, work_id) VALUES (?,?,?,?,?,?,?,?,?)",
-        (iv, meta.created_at.isoformat(), created_by, ds, db.dumps(meta.pipeline), meta.status, meta.trace_id,
-         meta.git_commit_sha, work_id))
+    index_records.insert_building(meta, work_id)
     return meta
 
 
@@ -361,12 +368,8 @@ def _build(cfg: PipelineConfig, meta: IndexVersion, pdfs: list[Path], progress: 
         docs = list(prepared.documents) if prepared else []
         for pdf in ([] if prepared else pdfs):
             progress(f"파싱: {pdf.name} ({cfg.parse.op})")
-            with tracer.stage("pdf_parsing", input={"file": pdf.name}, config=cfg.parse, after=[]) as st:
-                document, pages = parse_pdf_cached(pdf, cfg, st)
-                out = write_parsed(pdf, document, pages, cfg.parse, iv, work_id)
-                st.artifacts.append(out)
-                st.summary = parse_summary(document, pages)
-                st.output = {"document": document.model_dump(), "artifact": out}
+            parsed = parse_document(pdf, cfg, tracer, iv, work_id)
+            document, pages = parsed.document, parsed.pages
             progress(f"청킹: {pdf.name} ({' → '.join(level_names)})")
             with tracer.stage("chunking", input={"document_id": document.document_id, "pages": len(pages)},
                               config=cfg.chunking, after=["pdf_parsing"]) as st:
@@ -425,12 +428,8 @@ def _build(cfg: PipelineConfig, meta: IndexVersion, pdfs: list[Path], progress: 
 
 
 def _finish_build(meta: IndexVersion, manifest: dict, build_key: str, work_id: str | None) -> None:
-    with db.transaction() as conn:
+    with db.transaction():
         checkpoint()
         write_json(f"indexes/{meta.index_version}/manifest.json", manifest, work_id=work_id)
-        conn.execute("UPDATE index_versions SET status='ready', chunk_count=?, embedding_dim=? WHERE index_version=?",
-                     (meta.chunk_count, meta.embedding_dim, meta.index_version))
-        conn.execute("INSERT INTO index_build_heads VALUES (?, ?) "
-                     "ON CONFLICT(build_key) DO UPDATE SET index_version=excluded.index_version",
-                     (build_key, meta.index_version))
+        index_records.mark_ready(meta.index_version, meta.chunk_count, meta.embedding_dim, build_key)
     meta.status = "ready"

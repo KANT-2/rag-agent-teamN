@@ -1,59 +1,16 @@
 import { useState } from "react";
 import { Modal } from "../../components/Modal.jsx";
-import { Button, Empty, LoadState, Status } from "../../components/ui.jsx";
+import { LoadState, Status } from "../../components/ui.jsx";
 import { api } from "../../lib/api.js";
-import { fmtTime } from "../../lib/format.js";
 import { useAction, useAsync } from "../../lib/hooks.js";
-import { CatalogPager, useCatalogPaging } from "../labs/VersionCatalog.jsx";
+import { LAB_STAGE_LABELS } from "../../lib/labels.js";
+import { CreateDialogFooter, useMatches, VersionPicker, versionSummary } from "../labs/CreateDialog.jsx";
 
+/** 검색에 쓸 수 있는 입력 버전: 단계 → 검색 방식 · 세는 단위 (이름은 LAB_STAGE_LABELS) */
 export const SEARCH_SOURCES = {
-  chunking: { label: "청킹", method: "BM25", count: "청크" },
-  embedding: { label: "임베딩", method: "벡터 검색", count: "벡터" },
+  chunking: { method: "BM25", count: "청크" },
+  embedding: { method: "벡터 검색", count: "벡터" },
 };
-
-function SearchSourcePicker({ stage, selected, onSelect }) {
-  const paging = useCatalogPaging(6);
-  const { query, offset, size } = paging;
-  const list = useAsync((signal) => api(`/data/versions/${stage}`, { signal, query: {
-    status: "done", reusable: stage === "embedding" ? true : null, search: query, offset, limit: size,
-  } }), [stage, query, offset], { keep: false });
-  const label = SEARCH_SOURCES[stage].label;
-  const records = list.data?.records || [];
-
-  return <div className="form-stack">
-    <label className="inline-label version-catalog-search">{label} 버전 검색
-      <input type="search" placeholder="문서명 또는 버전" maxLength={240} value={paging.search}
-        onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) event.preventDefault(); }}
-        onChange={(event) => paging.setSearch(event.target.value)} />
-    </label>
-    {selected && <p className="small version-picker-selection">선택한 버전 · {selected.filename && `${selected.filename} · `}
-      <code>{selected.version || selected.record_id}</code></p>}
-    <LoadState loading={list.loading} error={list.error} retry={list.reload}>
-      완료된 {label} 버전을 불러오는 중입니다.
-    </LoadState>
-    {list.data && !records.length && <Empty>선택할 {label} 버전이 없습니다.</Empty>}
-    {records.length > 0 && <ul className="rows version-picker-options">
-      {records.map((record) => {
-        const count = stage === "chunking" ? record.chunk_count : record.vector_count;
-        const summary = [record.method || record.model, count != null && `${SEARCH_SOURCES[stage].count} ${count.toLocaleString("ko")}개`,
-          record.created_at && fmtTime(record.created_at)].filter(Boolean).join(" · ");
-        return <li key={`${record.kind}-${record.record_id}`}>
-          <label className="retrieval-source-option">
-            <input type="radio" name="retrieval-source"
-              checked={record.kind === selected?.kind && record.record_id === selected?.record_id}
-              onChange={() => onSelect(record)} />
-            <span><strong>{record.filename || (record.kind === "index" ? "공유 인덱스" : `${label} 버전`)}</strong>
-              <code>{record.version || record.record_id}</code>
-              {summary && <span className="small faint">{summary}</span>}
-            </span>
-          </label>
-        </li>;
-      })}
-    </ul>}
-    <CatalogPager offset={offset} size={size} total={list.data?.total || 0} busy={list.loading}
-      onPage={paging.setOffset} label={`${label} 버전 선택 페이지`} />
-  </div>;
-}
 
 export function SearchSetupDialog({ initial, onClose, onQueued, onOpenResult }) {
   const [stage, setStage] = useState(initial.source?.stage || "chunking");
@@ -62,7 +19,7 @@ export function SearchSetupDialog({ initial, onClose, onQueued, onOpenResult }) 
   const [topK, setTopK] = useState(initial.request?.top_k ?? 10);
   const [input, setInput] = useState(initial.request?.level || initial.request?.index || "");
   const retrySource = useAsync((signal) => api(`/data/versions/${stage}`, { signal, query: {
-    status: "done", reusable: stage === "embedding" ? true : null, search: source.record_id, limit: 6,
+    status: "done", search: source.record_id, limit: 6,
   } }), [stage, source?.record_id], { enabled: Boolean(source && source === initial.source), keep: false });
   const record = retrySource.data?.records.find((candidate) =>
     candidate.kind === source?.kind && candidate.record_id === source?.record_id) || source;
@@ -76,11 +33,7 @@ export function SearchSetupDialog({ initial, onClose, onQueued, onOpenResult }) 
     stage, source: { kind: source.kind, record_id: source.record_id }, question: query, top_k: count,
     [stage === "chunking" ? "level" : "index"]: input || null,
   } : null;
-  const matches = useAsync(async (signal) => {
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    signal.throwIfAborted();
-    return api("/data/versions/search/matches", { method: "POST", body, signal });
-  }, [stage, source?.kind, source?.record_id, query, count, input], { enabled: valid, keep: false });
+  const matches = useMatches("/data/versions/search", body, valid);
   const existing = matches.data?.selected;
   const [enqueue, job] = useAction(async () => {
     await api("/data/versions/search/jobs", { method: "POST", sendKey: true, body });
@@ -92,13 +45,8 @@ export function SearchSetupDialog({ initial, onClose, onQueued, onOpenResult }) 
       event.preventDefault();
       if (matches.data) enqueue();
     },
-  }} footer={<>
-    <Button className="btn btn-quiet" onClick={onClose}>취소</Button>
-    {existing && <Button onClick={() => onOpenResult(existing)}>기존 결과 열기</Button>}
-    <Button type="submit" form="search-setup" className="btn btn-primary" disabled={!matches.data} busy={job.busy}>
-      {existing ? "다시 검색" : "검색 시작"}
-    </Button>
-  </>}>
+  }} footer={<CreateDialogFooter formId="search-setup" onClose={onClose} existing={existing} onOpen={onOpenResult}
+    openLabel="기존 결과 열기" startLabel="검색 시작" rerunLabel="다시 검색" busy={job.busy} disabled={!matches.data} />}>
     <fieldset className="form-stack chunk-source-picker">
       <legend>입력 버전</legend>
       <label className="inline-label">검색 방식
@@ -107,14 +55,23 @@ export function SearchSetupDialog({ initial, onClose, onQueued, onOpenResult }) 
           setSource(null);
           setInput("");
         }}>
-          {Object.entries(SEARCH_SOURCES).map(([id, { label, method }]) =>
-            <option key={id} value={id}>{method} · {label} 버전</option>)}
+          {Object.entries(SEARCH_SOURCES).map(([id, { method }]) =>
+            <option key={id} value={id}>{method} · {LAB_STAGE_LABELS[id]} 버전</option>)}
         </select>
       </label>
-      <SearchSourcePicker key={stage} stage={stage} selected={record} onSelect={(selected) => {
-        setSource(selected);
-        if (selected.kind !== source?.kind || selected.record_id !== source?.record_id) setInput("");
-      }} />
+      <VersionPicker key={stage} stage={stage} label={LAB_STAGE_LABELS[stage]} placeholder="문서명 또는 버전"
+        name="retrieval-source" optionClass="retrieval-source-option"
+        selected={record} onSelect={(selected) => {
+          setSource(selected);
+          if (selected.kind !== source?.kind || selected.record_id !== source?.record_id) setInput("");
+        }} describe={(item) => {
+          const total = stage === "chunking" ? item.chunk_count : item.vector_count;
+          return {
+            title: item.filename || (item.kind === "index" ? LAB_STAGE_LABELS.index : `${LAB_STAGE_LABELS[stage]} 버전`),
+            summary: versionSummary(item, item.method || item.model,
+              total != null && `${SEARCH_SOURCES[stage].count} ${total.toLocaleString("ko")}개`),
+          };
+        }} />
     </fieldset>
     <fieldset className="form-stack retrieval-setup-section">
       <legend>검색 설정</legend>

@@ -3,6 +3,8 @@ from shutil import copyfile
 
 from fastapi.testclient import TestClient
 
+from tests.conftest import kst_day
+
 CATALOG = "/api/data/versions/pdf"
 PARSE = {"op": "pymupdf", "params": {"extract_images": False}}
 SAMPLE = {"filename": "sample_manual.pdf", "parse": PARSE}
@@ -23,12 +25,9 @@ def _records(client, **filters):
 def test_pdf_catalog_shows_full_document_jobs_and_filters(lab_env, as_owner, monkeypatch):
     from app.api.main import app
     from app.experiments import data_versions
-    from app.storage import db
     from app.workers.worker import run_next_job
 
     client = TestClient(app)
-    preview = client.post("/api/labs/pdf", json={**SAMPLE, "page": 3})
-    assert preview.is_success, preview.text
     assert _records(client) == []
 
     job = _queue(client, SAMPLE)
@@ -77,11 +76,9 @@ def test_pdf_catalog_shows_full_document_jobs_and_filters(lab_env, as_owner, mon
     assert result.json()["result"]["pdf"]["page_count"] == 5
     assert result.json()["result"]["rows"][0]["pdf_page"] == 5
 
-    db.get_conn().execute("UPDATE data_version_jobs SET created_at=? WHERE job_id=?", ("2026-11-23T14:59:00+00:00", job))
-    assert [row["record_id"] for row in _records(
-        client, created_after="2026-11-23T00:00:00+09:00", created_before="2026-11-24T00:00:00+09:00",
-    )] == [job]
-    assert _records(client, created_after="2026-11-24T00:00:00+09:00") == []
+    day_start, day_end = kst_day(row["created_at"])
+    assert [row["record_id"] for row in _records(client, created_after=day_start, created_before=day_end)] == [job]
+    assert _records(client, created_after=day_end) == []
     invalid = client.get(CATALOG, params={"created_after": "2026-11-24T00:00:00Z", "created_before": "2026-11-23T00:00:00Z"})
     assert invalid.status_code == 422
 

@@ -1,4 +1,4 @@
-"""원본 PDF 와 데이터 화면(PDF 분석·청킹·임베딩·검색)의 미리보기·실행 기록."""
+"""원본 PDF 와 데이터 화면(PDF 분석·청킹)의 버전 작업·저장된 결과."""
 from __future__ import annotations
 
 from datetime import datetime
@@ -10,6 +10,7 @@ from app.api.responses import pdf_image_response
 from app.config import Step
 from app.core.parsing.pdf_assets import page_png
 from app.core.parsing.pymupdf_parser import file_sha256
+from sqlalchemy.exc import NoResultFound
 from app.experiments import (
     chunk_catalog,
     data_versions,
@@ -18,15 +19,10 @@ from app.experiments import (
     pdf_catalog,
     version_jobs,
 )
-from app.experiments.labs import (
-    DEFAULT_PARSE,
-    ChunkPreview,
-    EmbeddingPreview,
-    PdfPreview,
-    RetrievalPreview,
-)
+from app.experiments.labs import DEFAULT_PARSE
 from app.pipeline import previews
 from app.pipeline.offline import list_pdfs, require_pdf
+from app.storage.status import JobStatus
 
 router = APIRouter()
 
@@ -48,7 +44,7 @@ def document_page_image(filename: str, page: int, request: Request,
     with http_errors():
         path = require_pdf(filename)
         if sha256 and file_sha256(path) != sha256:
-            raise KeyError("파싱 당시의 원본 PDF를 찾을 수 없습니다.")
+            raise NoResultFound("파싱 당시의 원본 PDF를 찾을 수 없습니다.")
         return pdf_image_response(request, page_png(path, page))
 
 
@@ -62,42 +58,11 @@ def document_page(filename: str, page: int, parser: str = DEFAULT_PARSE.op,
                                       include_image=include_image, include_metadata=include_metadata)
 
 
-@router.post("/labs/pdf")
-def preview_pdf(req: PdfPreview, owner: Owner) -> dict:
-    with http_errors():
-        return labs.preview_pdf(req, owner)
-
-
-@router.post("/labs/chunking")
-def preview_chunks(req: ChunkPreview, owner: Owner) -> dict:
-    with http_errors():
-        return labs.preview_chunks(req, owner)
-
-
-@router.post("/labs/embedding")
-def preview_embeddings(req: EmbeddingPreview, key: OpenAIKey, owner: Owner) -> dict:
-    with http_errors():
-        return labs.preview_embeddings(req, key, owner)
-
-
-@router.post("/labs/retrieval")
-def preview_retrieval(req: RetrievalPreview, key: OpenAIKey, owner: Owner) -> dict:
-    """답변 생성 없이 질문 처리·검색·후처리만 실행한다 (실행 기록은 runs 에도 남는다)."""
-    with http_errors():
-        return labs.preview_retrieval(req, key, owner)
-
-
-@router.get("/labs/history/{stage}")
-def lab_runs(stage: lab_history.LabStage, owner: Owner, offset: int = Query(0, ge=0),
-             limit: int = Query(12, ge=1, le=50), reusable_pdf: bool = False) -> dict:
-    return lab_history.list_runs(stage, owner, offset, limit, reusable_pdf=reusable_pdf and stage == "pdf")
-
-
 @router.get("/labs/history/{stage}/result")
 def lab_run(stage: lab_history.LabStage, kind: lab_history.HistoryKind, record_id: str, owner: Owner,
             pdf_page: int | None = Query(None, ge=1), offset: int = Query(0, ge=0),
             limit: int = Query(8, ge=1, le=50), filename: str | None = None) -> dict:
-    with http_errors("실행 기록을 찾을 수 없습니다."):
+    with http_errors():
         return labs.lab_run(stage, kind, record_id, owner, pdf_page, offset, limit, filename)
 
 
@@ -110,7 +75,7 @@ def parse_version(req: data_versions.ParseVersion, owner: Owner) -> dict:
 @router.get("/data/versions/pdf")
 def pdf_versions(owner: Owner, offset: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=100),
                  search: str = Query("", max_length=240), parser: str | None = None,
-                 status: pdf_catalog.PdfStatus | None = None, reusable: bool = False,
+                 status: JobStatus | None = None, reusable: bool = False,
                  created_after: datetime | None = None,
                  created_before: datetime | None = None) -> dict:
     with http_errors():
@@ -134,7 +99,7 @@ def chunk_version(req: data_versions.ChunkVersion, owner: Owner) -> dict:
 @router.get("/data/versions/chunking")
 def chunk_versions(owner: Owner, offset: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=100),
                    search: str = Query("", max_length=240), parser: str | None = None, method: str | None = None,
-                   status: pdf_catalog.PdfStatus | None = None, created_after: datetime | None = None,
+                   status: JobStatus | None = None, created_after: datetime | None = None,
                    created_before: datetime | None = None) -> dict:
     with http_errors():
         return chunk_catalog.list_versions(

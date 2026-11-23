@@ -1,45 +1,40 @@
-"""Run long data-version builds on the worker and expose owner-scoped status."""
+"""데이터 화면의 버전 생성·검색을 작업 큐(kind=data_version)로 실행하고, 맡긴 사람에게 상태를 보여 준다."""
 from __future__ import annotations
 
-from time import monotonic
+from sqlalchemy import select
+from app.storage.models import LabRun
+
+from typing import Any
 
 from pydantic import BaseModel
 
 from app.core.parsing.pdf_assets import page_count
 from app.experiments import data_versions, lab_history
-from app.observability.tracer import new_id
 from app.pipeline.offline import require_pdf
-from app.schemas.models import utcnow
-from app.storage import credentials, db
+from app.storage import db
+from app.storage.status import JobStatus
+from app.workers import queue
+from app.workers.queue import DATA_VERSION, Progress, progress_value
 
 
 def enqueue(stage: lab_history.LabStage, req: BaseModel, owner: str, key: str | None = None, *,
-            progress: dict | None = None) -> dict:
-    job_id = new_id("ver")
-    db.get_conn().execute(
-        "INSERT INTO data_version_jobs (job_id, owner, stage, request, credential, status, progress, created_at) "
-        "VALUES (?, ?, ?, ?, ?, 'queued', ?, ?)",
-        (job_id, owner, stage, req.model_dump_json(), credentials.seal(key),
-         db.dumps(progress) if progress is not None else None, utcnow().isoformat()),
-    )
-    return {"job_id": job_id, "status": "queued"}
+            total: int) -> dict:
+    job = queue.enqueue(DATA_VERSION, req.model_dump(mode="json"), owner, key=key, stage=stage,
+                        progress=progress_value("실행 대기 중", 0, total))
+    return {"job_id": job["job_id"], "status": job["status"]}
 
 
 def enqueue_pdf(req: data_versions.ParseVersion, owner: str) -> dict:
     parse = data_versions.normalize_parse(req.parse)
-    total = page_count(require_pdf(req.filename))
-    return enqueue("pdf", req.model_copy(update={"parse": parse}), owner,
-                   progress={"message": "실행 대기 중", "completed": 0, "total": total})
+    return enqueue("pdf", req.model_copy(update={"parse": parse}), owner, total=page_count(require_pdf(req.filename)))
 
 
 def enqueue_chunk(req: data_versions.ChunkVersion, owner: str) -> dict:
-    return enqueue("chunking", req, owner,
-                   progress={"message": "실행 대기 중", "completed": 0, "total": data_versions.CHUNK_PHASES})
+    return enqueue("chunking", req, owner, total=data_versions.CHUNK_PHASES)
 
 
 def enqueue_embedding(req: data_versions.EmbedVersion, owner: str, key: str | None) -> dict:
-    return enqueue("embedding", req, owner, key,
-                   progress={"message": "실행 대기 중", "completed": 0, "total": data_versions.EMBED_PHASES})
+    return enqueue("embedding", req, owner, key, total=data_versions.EMBED_PHASES)
 
 
 def enqueue_search(req: data_versions.VersionSearch, owner: str, key: str | None = None) -> dict:
@@ -47,78 +42,34 @@ def enqueue_search(req: data_versions.VersionSearch, owner: str, key: str | None
     if not question:
         raise ValueError("질문을 입력하세요.")
     return enqueue("retrieval", req.model_copy(update={"question": question}), owner, key,
-                   progress={"message": "실행 대기 중", "completed": 0, "total": data_versions.SEARCH_PHASES})
+                   total=data_versions.SEARCH_PHASES)
 
 
 def status(job_id: str, owner: str) -> dict:
-    row = db.get_conn().execute(
-        "SELECT job_id, stage, status, error, progress FROM data_version_jobs WHERE job_id=? AND owner=?", (job_id, owner),
-    ).fetchone()
-    if row is None:
-        raise KeyError("버전 생성 작업을 찾을 수 없습니다.")
-    result = db.row_to_dict(row, ("progress",))
-    if row["status"] == "done":
-        kind = "preview" if row["stage"] == "retrieval" else "version"
-        result["result"] = {"stage": row["stage"], "kind": kind, "record_id": job_id}
+    job = queue.get(job_id, kinds=(DATA_VERSION,), owner=owner)
+    result = {key: job[key] for key in ("job_id", "stage", "status", "error", "progress")}
+    if job["status"] == JobStatus.DONE:
+        kind = "preview" if job["stage"] == "retrieval" else "version"
+        result["result"] = {"stage": job["stage"], "kind": kind, "record_id": job_id}
     return result
 
 
-def _create(row, key: str | None) -> None:
-    stage, req, owner, job_id = row["stage"], row["request"], row["owner"], row["job_id"]
-    last_step, last_update = "", 0.0
-
-    def update(step: str, completed: int, total: int) -> None:
-        nonlocal last_step, last_update
-        now = monotonic()
-        if step != last_step or completed == total or now - last_update >= 0.75:
-            progress = db.dumps({"message": step, "completed": completed, "total": total})
-            db.get_conn().execute("UPDATE data_version_jobs SET progress=? WHERE job_id=?", (progress, job_id))
-            last_step, last_update = step, now
-
+def execute(job: dict[str, Any], key: str | None, progress: Progress) -> None:
+    """작업 큐 Worker 가 부른다. 결과는 lab_runs 에 record_id=job_id 로 저장된다 (이미 저장했으면 다시 만들지 않는다)."""
+    stage, request, owner, job_id = job["stage"], job["payload"], job["owner"], job["job_id"]
+    saved = db.scalar(select(LabRun.record_id).where(LabRun.record_id == job_id, LabRun.owner == owner, LabRun.stage == stage))
+    if saved is not None:
+        return
     if stage == "pdf":
-        parse_request = data_versions.ParseVersion.model_validate_json(req)
-        total = page_count(require_pdf(parse_request.filename))
-        update("본문 추출 중", 0, total)
-        data_versions.create_parse(parse_request, owner, record_id=job_id, progress=update)
+        parse_request = data_versions.ParseVersion.model_validate(request)
+        progress("본문 추출 중", 0, page_count(require_pdf(parse_request.filename)))
+        data_versions.create_parse(parse_request, owner, record_id=job_id, progress=progress)
     elif stage == "chunking":
-        data_versions.create_chunk(data_versions.ChunkVersion.model_validate_json(req), owner, record_id=job_id,
-                                   progress=update)
+        data_versions.create_chunk(data_versions.ChunkVersion.model_validate(request), owner, record_id=job_id,
+                                   progress=progress)
     elif stage == "retrieval":
-        data_versions.search(data_versions.VersionSearch.model_validate_json(req), owner, key, record_id=job_id,
-                             progress=update)
+        data_versions.search(data_versions.VersionSearch.model_validate(request), owner, key, record_id=job_id,
+                             progress=progress)
     else:
-        data_versions.create_embedding(data_versions.EmbedVersion.model_validate_json(req), owner, key,
-                                       record_id=job_id, progress=update)
-
-
-def run_next() -> bool:
-    conn = db.get_conn()
-    for candidate in conn.execute(
-        "SELECT job_id FROM data_version_jobs WHERE status IN ('queued', 'running') ORDER BY created_at"
-    ).fetchall():
-        job_id = candidate["job_id"]
-        with db.operation_lock("data_version_jobs", job_id) as acquired:
-            if not acquired:
-                continue
-            row = conn.execute(
-                "UPDATE data_version_jobs SET status='running' WHERE job_id=? AND status IN ('queued', 'running') "
-                "RETURNING job_id, stage, request, owner, credential", (job_id,),
-            ).fetchone()
-            if row is None:
-                continue
-            key = None
-            try:
-                saved = conn.execute("SELECT 1 FROM lab_runs WHERE record_id=? AND owner=? AND stage=?",
-                                     (job_id, row["owner"], row["stage"])).fetchone()
-                if saved is None:
-                    key = credentials.unseal(row["credential"])
-                    _create(row, key)
-                final_status, error = "done", None
-            except Exception as exc:
-                message = str(exc)
-                final_status = "failed"
-                error = (message.replace(key, "***") if key else message) or "버전을 저장하지 못했습니다."
-            conn.execute("UPDATE data_version_jobs SET status=?, error=?, credential=NULL WHERE job_id=?",
-                         (final_status, error, job_id))
-            return True
-    return False
+        data_versions.create_embedding(data_versions.EmbedVersion.model_validate(request), owner, key,
+                                       record_id=job_id, progress=progress)

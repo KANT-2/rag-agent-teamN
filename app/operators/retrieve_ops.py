@@ -88,6 +88,10 @@ def rrf(lists: dict[str, list[SearchResult]], p: RRFParams, ctx) -> list[SearchR
         for f in fused]
 
 
+# 점수 정규화 방법 → 함수. none 은 점수를 그대로 쓴다
+_NORMALIZERS = {"minmax": minmax, "zscore": zscore, "none": list}
+
+
 class WeightedParams(BaseModel):
     normalize: Literal["minmax", "zscore", "none"] = Field("minmax", title="점수 정규화",
                                                            description="검색기마다 점수 척도가 다르므로 맞춘 뒤 가중합합니다.")
@@ -103,7 +107,7 @@ def weighted(lists: dict[str, list[SearchResult]], p: WeightedParams, ctx) -> li
         scores = [r.score for r in results]
         if not scores:
             continue
-        norm = {"minmax": minmax, "zscore": zscore}.get(p.normalize, list)(scores)
+        norm = _NORMALIZERS[p.normalize](scores)
         w = ctx.weights.get(label, 1.0)
         for r, s in zip(results, norm):
             objs.setdefault(r.chunk_id, r)

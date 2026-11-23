@@ -1,8 +1,11 @@
 """OpenAI 호환 API 의 모델 목록을 가져와 SQLite 에 하루 동안 보관한다 (실행 키·주소별로 따로)."""
 from __future__ import annotations
 
+from sqlalchemy import delete, select
+from sqlalchemy.dialects.sqlite import insert
+from app.storage.models import ModelCatalog
+
 import hashlib
-import json
 import time
 from datetime import datetime, timezone
 from typing import Any
@@ -56,8 +59,7 @@ def openai_model_catalog(*, openai_api_key: str | None = None, refresh: bool = F
     url = f"{base_url.rstrip('/')}/models"
     cache_key = hashlib.sha256(f"{url}\0{key}".encode()).hexdigest()
     requested_at = time.time()
-    conn = db.get_conn()
-    select = "SELECT fetched_at, models FROM openai_model_catalogs WHERE cache_key=?"
+    query = select(ModelCatalog.fetched_at, ModelCatalog.models).where(ModelCatalog.cache_key == cache_key)
 
     def usable(row) -> bool:
         return row is not None and (row["fetched_at"] >= requested_at if refresh
@@ -65,15 +67,15 @@ def openai_model_catalog(*, openai_api_key: str | None = None, refresh: bool = F
 
     def response(row, *, stale: bool = False) -> dict:
         fetched_at = row["fetched_at"]
-        return {"default": default, **_model_options(json.loads(row["models"])), "status": "ok", "stale": stale,
+        return {"default": default, **_model_options(row["models"]), "status": "ok", "stale": stale,
                 "fetched_at": datetime.fromtimestamp(fetched_at, timezone.utc).isoformat(),
                 "expires_at": datetime.fromtimestamp(fetched_at + MODEL_LIST_TTL, timezone.utc).isoformat()}
 
-    row = conn.execute(select, (cache_key,)).fetchone()
+    row = db.row(query)
     if usable(row):
         return response(row)
     with db.operation_lock("openai_model_catalogs", cache_key, timeout=10) as acquired:
-        row = conn.execute(select, (cache_key,)).fetchone()
+        row = db.row(query)
         if usable(row):
             return response(row)
         if not acquired:
@@ -82,11 +84,11 @@ def openai_model_catalog(*, openai_api_key: str | None = None, refresh: bool = F
         if status == "unavailable" and row:
             return response(row, stale=True)
         if status == "denied":
-            conn.execute("DELETE FROM openai_model_catalogs WHERE cache_key=?", (cache_key,))
+            db.execute(delete(ModelCatalog).where(ModelCatalog.cache_key == cache_key))
         if status != "ok":
             return {**fallback, "status": status}
-        fetched = {"fetched_at": time.time(), "models": db.dumps(names)}
-        conn.execute("INSERT INTO openai_model_catalogs VALUES (?, ?, ?) ON CONFLICT(cache_key) DO UPDATE "
-                     "SET fetched_at=excluded.fetched_at, models=excluded.models",
-                     (cache_key, fetched["fetched_at"], fetched["models"]))
+        fetched = {"fetched_at": time.time(), "models": names}
+        statement = insert(ModelCatalog).values(cache_key=cache_key, **fetched)
+        db.execute(statement.on_conflict_do_update(index_elements=[ModelCatalog.cache_key], set_={
+            "fetched_at": statement.excluded.fetched_at, "models": statement.excluded.models}))
     return response(fetched)

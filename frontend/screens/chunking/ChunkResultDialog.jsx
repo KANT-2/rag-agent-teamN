@@ -45,17 +45,11 @@ function ChunkSourceText({ text, bounds }) {
   </section>;
 }
 
-async function readChunkResult(signal, selection, filename, offset, includeText) {
+function readChunkResult(signal, selection, filename, offset, includeText) {
   const { kind, record_id } = selection;
-  if (kind !== "preview") return api("/data/versions/chunking/result", {
+  return api("/data/versions/chunking/result", {
     signal, query: { kind, record_id, filename, offset, limit: PAGE_SIZE, include_text: includeText },
   });
-  const response = await api("/labs/history/chunking/result", { signal, query: { kind, record_id } });
-  const { result, inputs } = response;
-  const rows = result.levels.flatMap((level) => result.by_level[level] || []);
-  return { filename: inputs.filename, settings: response.settings, parents: response.parents,
-    source_text: result.page_text, source_start: result.page_start, source_end: result.page_end,
-    rows: rows.slice(offset, offset + PAGE_SIZE), total: rows.length };
 }
 
 function ChunkDocument({ selection, filename, onDocument }) {

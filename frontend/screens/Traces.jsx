@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { Waterfall } from "../components/charts.jsx";
-import { Button, Loading, SelectableList, Status } from "../components/ui.jsx";
+import { Button, Loading, ScreenTitle, SelectableList, Status } from "../components/ui.jsx";
 import { api } from "../lib/api.js";
 import { fmtMs, fmtShort, fmtTime } from "../lib/format.js";
 import { useAsync, useCompactLayout } from "../lib/hooks.js";
 import { indexLabel, stageLabel, statusLabel, TRACE_TYPE_LABELS } from "../lib/labels.js";
 import { indexes, useOperatorLabels } from "../lib/resources.js";
-import { setRouteParams, useRoute } from "../lib/router.js";
+import { setRouteParams, useScreenParams } from "../lib/router.js";
 import { RunComparison } from "./traces/RunComparison.jsx";
 import { StageDetail } from "./traces/StageDetail.jsx";
 import { TraceGraph } from "./traces/TraceGraph.jsx";
@@ -88,46 +88,38 @@ function TraceDetail({ id, trace, available, refresh, active, reveal }) {
   </Loading>;
 }
 
+/** 받은 Trace 목록: 첫 쪽이거나 필터가 바뀌면 새로 시작하고, 다음 쪽은 이어 붙인다 (같은 Trace 는 새 값으로). */
+function tracePages(state, { filters, page, items }) {
+  if (page === 0 || state.filters !== filters) return { filters, items };
+  const merged = new Map(state.items.map((item) => [item.trace_id, item]));
+  for (const item of items) merged.set(item.trace_id, item);
+  return { filters, items: [...merged.values()] };
+}
+
 function StageTab({ active, params, refresh, available }) {
-  const [query, setQuery] = useState(() => params.get("q") || "");
-  const [search, setSearch] = useState(query);
-  const [source, setSource] = useState(() => params.get("source") || "manual");
-  const [errors, setErrors] = useState(() => params.get("err") === "1");
-  const [page, setPage] = useState(0);
-  const [traces, setTraces] = useState([]);
+  // 필터는 주소 값 (q·source·err) 에서 읽는다. 입력 칸은 찾기를 누르기 전까지의 초안만 따로 둔다.
+  const search = params.get("q") || "";
+  const source = Object.hasOwn(SOURCES, params.get("source")) ? params.get("source") : "manual";
+  const errors = params.get("err") === "1";
+  const filters = JSON.stringify([search, source, errors]);
+  const [draft, setDraft] = useState({ search, text: search });
+  const query = draft.search === search ? draft.text : search;
+  const [paging, setPaging] = useState({ filters, page: 0 });
+  const page = paging.filters === filters ? paging.page : 0;
+  const [list, receive] = useReducer(tracePages, { filters, items: [] });
+  const traces = list.items;
   const [reveal, setReveal] = useState(false);
   const current = params.get("trace") || traces[0]?.trace_id;
-  const response = useAsync((signal) => api("/traces", { signal, withTotal: true,
-    query: { search, source, errors_only: errors, limit: PAGE_SIZE, offset: page * PAGE_SIZE } }),
-    [search, source, errors, page, refresh], { enabled: active, keep: false });
-
-  useEffect(() => {
-    if (!response.data) return;
-    setTraces((prior) => {
-      if (page === 0) return response.data.data;
-      const merged = new Map(prior.map((item) => [item.trace_id, item]));
-      for (const item of response.data.data) merged.set(item.trace_id, item);
-      return [...merged.values()];
-    });
-  }, [response.data, page]);
-
-  const queryParam = params.get("q");
-  const sourceParam = params.get("source");
-  const errorParam = params.get("err");
-  useEffect(() => {
-    if (!active) return;
-    setQuery(queryParam || "");
-    setSearch(queryParam || "");
-    setSource(Object.hasOwn(SOURCES, sourceParam) ? sourceParam : "manual");
-    setErrors(errorParam === "1");
-    setPage(0);
-  }, [active, queryParam, sourceParam, errorParam]);
+  const response = useAsync(async (signal) => {
+    const result = await api("/traces", { signal, withTotal: true,
+      query: { search, source, errors_only: errors, limit: PAGE_SIZE, offset: page * PAGE_SIZE } });
+    if (!signal.aborted) receive({ filters, page, items: result.data });
+    return result;
+  }, [filters, page, refresh], { enabled: active, keep: false });
 
   function filter(nextSearch, nextSource, nextErrors) {
-    setSearch(nextSearch.trim());
-    setSource(nextSource);
-    setErrors(nextErrors);
-    setPage(0);
+    setDraft({ search: nextSearch.trim(), text: nextSearch.trim() });
+    setPaging({ filters: null, page: 0 });
     setReveal(false);
     setRouteParams({ q: nextSearch.trim(), source: nextSource === "manual" ? null : nextSource, err: nextErrors ? "1" : null, trace: null });
     response.reload();
@@ -136,7 +128,7 @@ function StageTab({ active, params, refresh, available }) {
     <section className="list-pane" aria-label="Trace 목록">
       <form id="trace-filter" className="filter keep" role="search" onSubmit={(e) => { e.preventDefault(); filter(query, source, errors); }}>
         <div className="query-bar small-bar"><label htmlFor="trace-search" className="sr-only">질문으로 찾기</label>
-          <input id="trace-search" type="search" placeholder="질문으로 찾기" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input id="trace-search" type="search" placeholder="질문으로 찾기" value={query} onChange={(e) => setDraft({ search, text: e.target.value })} />
           <button type="submit" className="btn">찾기</button></div>
         <div className="filter-row">
           <label htmlFor="trace-source" className="sr-only">종류</label>
@@ -153,11 +145,11 @@ function StageTab({ active, params, refresh, available }) {
       <SelectableList label="Trace 목록" current={current} onSelect={(id) => { setReveal(true); setRouteParams({ trace: id }); }}
         items={traces.map((trace) => ({
           key: trace.trace_id, label: traceTitle(trace, available), error: Boolean(trace.has_error) || trace.run_status === "error",
-          meta: [trace.has_error && "오류", fmtTime(trace.started_at), TRACE_TYPE_LABELS[trace.stage_type] || trace.stage_type,
+          meta: [trace.has_error && "오류", trace.run_status === "cancelled" && statusLabel(trace.run_status), fmtTime(trace.started_at), TRACE_TYPE_LABELS[trace.stage_type] || trace.stage_type,
             trace.experiment_id && "실험", trace.total_ms != null ? fmtShort(trace.total_ms) : `${trace.stages}단계`].filter(Boolean).join(" · "),
         }))} />
       {traces.length < (response.data?.total || 0) && <Button id="trace-more" className="btn btn-quiet btn-sm more-btn"
-        busy={response.loading} onClick={() => setPage(page + 1)}>더 보기</Button>}
+        busy={response.loading} onClick={() => setPaging({ filters, page: page + 1 })}>더 보기</Button>}
     </section>
     {current ? <TraceDetail key={current} id={current} trace={traces.find((item) => item.trace_id === current)}
       available={available} refresh={refresh} active={active} reveal={reveal || Boolean(params.get("trace"))} />
@@ -166,15 +158,13 @@ function StageTab({ active, params, refresh, available }) {
 }
 
 export function Traces({ active }) {
-  const { params } = useRoute();
+  const params = useScreenParams(active);
   const { data: available = [] } = indexes.use();
   const [refresh, reload] = useState(0);
-  const [lastTab, setLastTab] = useState("stages");
-  const tab = active ? params.get("tab") === "compare" ? "compare" : "stages" : lastTab;
-  useEffect(() => { if (active) setLastTab(tab); }, [active, tab]);
+  const tab = params.get("tab") === "compare" ? "compare" : "stages";
   const switchTab = (name) => setRouteParams({ tab: name === "compare" ? name : null });
   return <section id="view-traces" className="view-section">
-    <header className="page-head"><h1 tabIndex={-1}>Trace</h1><Button id="traces-refresh" onClick={() => reload((n) => n + 1)}>새로고침</Button></header>
+    <header className="page-head"><ScreenTitle>Trace</ScreenTitle><Button id="traces-refresh" onClick={() => reload((n) => n + 1)}>새로고침</Button></header>
     <div className="tabs" role="tablist" aria-label="Trace 보기" onKeyDown={(e) => {
       const buttons = [...e.currentTarget.children];
       const current = buttons.indexOf(e.target);

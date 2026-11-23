@@ -7,10 +7,9 @@ const KEY_STORAGE = "rag-openai-api-key";
 export const session = createStore({ loaded: false, authentication_required: false, google_enabled: false,
   google_user: null, personal_openai: false, server_openai: false });
 
-/** 로그인 없는 로컬 실행과 기존 탭에서 옮겨 올 키. */
+/** 로그인 없는 로컬 실행에서 이 탭에 저장한 키. */
 function savedOpenAIKey() {
   try {
-    sessionStorage.removeItem("rag-team-credential");
     return sessionStorage.getItem(KEY_STORAGE) || "";
   } catch {
     return "";
@@ -43,11 +42,14 @@ export function setPersonalOpenAIConfigured(configured) {
   }));
 }
 
-export class ApiError extends Error {
-  constructor(message, status, detail = null) {
+/** 서버 오류. 409 충돌처럼 본문에 detail 말고 다른 값이 있으면 그대로 붙인다 (예: error.current). */
+class ApiError extends Error {
+  constructor(message, status, payload = {}) {
     super(message);
+    for (const [key, value] of Object.entries(payload && typeof payload === "object" ? payload : {})) {
+      if (!["detail", "message", "status", "name", "stack"].includes(key)) this[key] = value;
+    }
     this.status = status;
-    this.detail = detail;  // 서버가 준 detail (객체일 수 있다: 409 충돌의 current 등)
   }
 }
 
@@ -65,9 +67,11 @@ export function qs(params = {}) {
 function errorMessage(payload, status) {
   const detail = payload?.detail;
   if (Array.isArray(detail)) return detail.map((f) => (f.loc ? `${f.loc.join(".")}: ${f.msg}` : f.msg)).join(" · ");
-  if (typeof detail?.message === "string" && detail.message) return detail.message;
   return typeof detail === "string" && detail ? detail : `요청에 실패했습니다 (HTTP ${status}).`;
 }
+
+/** 서버 주소: apiUrl("/auth/google/login") → "/api/auth/google/login" (링크·이미지 src 용) */
+export const apiUrl = (path, query = {}) => `/api${path}${qs(query)}`;
 
 /**
  * api("/runs", { query: { limit: 10 } })
@@ -86,7 +90,7 @@ export async function api(path, { method = "GET", body, query, signal, sendKey =
   }
   if (body !== undefined) headers.set("Content-Type", "application/json");
   const requestBody = body === undefined ? undefined : JSON.stringify(body);
-  const response = await fetch(`/api${path}${qs(query)}`, {
+  const response = await fetch(apiUrl(path, query), {
     method, headers, signal, cache: "no-store", body: requestBody,
     keepalive: keepalive && (!requestBody || new Blob([requestBody]).size <= 64_000),
   });
@@ -95,7 +99,7 @@ export async function api(path, { method = "GET", body, query, signal, sendKey =
     if (response.status === 401 && session.get().google_enabled) {
       session.set((s) => ({ ...s, google_user: null, personal_openai: false }));
     }
-    throw new ApiError(errorMessage(payload, response.status), response.status, payload?.detail ?? null);
+    throw new ApiError(errorMessage(payload, response.status), response.status, payload);
   }
   if (as === "none" || response.status === 204) return null;
   if (as === "blob") return response.blob();

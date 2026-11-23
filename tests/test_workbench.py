@@ -1,3 +1,6 @@
+
+from sqlalchemy import func, select, update
+from app.storage.models import Job, WorkOutput, WorkTrace
 from fastapi.testclient import TestClient
 
 
@@ -7,7 +10,7 @@ def test_work_uses_multiple_pdfs_and_preserves_document_provenance(lab_env):
     import pymupdf
 
     from app.api.main import app
-    from app.experiments import version_jobs
+    from app.workers.worker import run_next_job
     from app.storage.artifacts import read_jsonl
 
     first, second = "sample_manual.pdf", "second_manual.pdf"
@@ -62,7 +65,7 @@ def test_work_uses_multiple_pdfs_and_preserves_document_provenance(lab_env):
     same = client.post("/api/data/versions/chunking/matches", json={"source": params, "chunking": settings["chunking"]})
     assert same.is_success and same.json()["selected"] is None
     queued = client.post("/api/data/versions/chunking", json={"source": params, "chunking": settings["chunking"]})
-    assert queued.is_success and version_jobs.run_next()
+    assert queued.is_success and run_next_job()
     single = client.get("/api/data/versions/chunking/result",
                         params={"kind": "version", "record_id": queued.json()["job_id"]}).json()
     assert single["documents"] == [second] and single["parents"][0]["filename"] == second
@@ -105,8 +108,7 @@ def test_stage_previews_use_the_test_question_without_mutating_work(lab_env):
         assert response.is_success, response.text
         work = response.json()["work"]
 
-    conn = db.get_conn()
-    trace_count = conn.execute("SELECT COUNT(*) FROM work_traces").fetchone()[0]
+    trace_count = db.scalar(select(func.count()).select_from(WorkTrace))
     embed = preview("query_embedding", {**settings["query_embedding"], "prefix": "질의: "}, "  무선 LAN 설정 ")
     assert embed.is_success, embed.text
     assert embed.json()["summary"]["input_text"] == "질의: 무선 LAN 설정"
@@ -123,7 +125,7 @@ def test_stage_previews_use_the_test_question_without_mutating_work(lab_env):
     assert len(dense.json()["rows"]) == 1 and dense.json()["rows"][0]["retrieval_method"] == "dense"
     assert preview("validation", settings["validation"]).is_success
     assert client.get(path).json() == work
-    assert conn.execute("SELECT COUNT(*) FROM work_traces").fetchone()[0] == trace_count
+    assert db.scalar(select(func.count()).select_from(WorkTrace)) == trace_count
 
     config = client.get(f"{path}/steps/query/config").json()
     assert config["config"] == settings["query"]
@@ -134,7 +136,8 @@ def test_stage_previews_use_the_test_question_without_mutating_work(lab_env):
 
 def test_generation_accepts_a_question_and_preserves_search_history(lab_env, monkeypatch):
     from app.api.main import app
-    from app.experiments import search_catalog, workbench
+    from app.experiments import search_catalog
+    from app.experiments.workbench import jobs, records
     from app.pipeline.work_steps import StepExecution
     from app.storage import db
 
@@ -159,12 +162,12 @@ def test_generation_accepts_a_question_and_preserves_search_history(lab_env, mon
         work = response.json()["work"]
 
     def saved():
-        return workbench.get_record(work["work_id"], "local")["state"]["outputs"]
+        return records.get_record(work["work_id"], "local")["state"]["outputs"]
 
     offline = saved()
     assert step("generation", queued=True).status_code == 422
     response = step("generation", question=original, queued=True)
-    assert response.status_code == 202 and workbench.run_job(response.json()["job_id"])
+    assert response.status_code == 202 and jobs.run_job(response.json()["job_id"])
     work = client.get(path).json()
     assert work["job"]["status"] == "done"
     previous = saved()
@@ -179,13 +182,13 @@ def test_generation_accepts_a_question_and_preserves_search_history(lab_env, mon
     with monkeypatch.context() as patch:
         patch.setattr(StepExecution, "generation", fail_generation)
         response = step("generation", question=new_question, queued=True)
-        assert response.status_code == 202 and workbench.run_job(response.json()["job_id"])
+        assert response.status_code == 202 and jobs.run_job(response.json()["job_id"])
     failed = client.get(path).json()
     assert failed["job"]["status"] == "failed"
     assert failed["question"] == original and failed["revision"] == work["revision"]
 
     response = step("generation", question=f" {new_question} ", queued=True)
-    assert response.status_code == 202 and workbench.run_job(response.json()["job_id"])
+    assert response.status_code == 202 and jobs.run_job(response.json()["job_id"])
     work = client.get(path).json()
     current = saved()
     assert work["question"] == new_question
@@ -251,8 +254,8 @@ def test_generation_accepts_a_question_and_preserves_search_history(lab_env, mon
     assert messages[0]["content"] == "근거를 확인하세요." and new_question in messages[1]["content"]
     assert trace_data("llm_generation", "input")["messages"] == messages
     assert "status" in trace_data("citation_validation", "output")
-    db.get_conn().execute("UPDATE rag_work_outputs SET summary=json_set(summary,'$.answer','') WHERE attempt_id=?",
-                          (result["attempt_id"],))
+    db.execute(update(WorkOutput).where(WorkOutput.attempt_id == result["attempt_id"]).values(
+        summary={**result["summary"], "answer": ""}))
     retained = client.get(f"{path}/steps/generation?preview=true").json()
     assert retained["empty_answer"] and retained["previous_answer"]
     assert retained["result"]["attempt_id"] == previous_answer["attempt_id"]
@@ -383,6 +386,7 @@ def test_hands_on_work_uses_saved_outputs_and_freezes_comparison_baseline(lab_en
 def test_stage_job_persists_completion_and_failure(lab_env):
     from app.api.main import app
     from app.storage import db
+    from app.workers import queue
     from app.workers.worker import run_next_step
 
     client = TestClient(app)
@@ -395,14 +399,15 @@ def test_stage_job_persists_completion_and_failure(lab_env):
     assert queued.status_code == 202
     job_id = queued.json()["job_id"]
     assert client.get(path).json()["job"]["status"] == "queued"
-    credential = db.get_conn().execute("SELECT credential FROM rag_work_jobs WHERE job_id=?", (job_id,)).fetchone()[0]
+    credential = db.scalar(select(Job.credential).where(Job.job_id == job_id))
     assert credential and "fixture-key" not in credential and credential not in client.get(path).text
-    db.get_conn().execute("UPDATE rag_work_jobs SET status='running' WHERE job_id=?", (job_id,))
+    with queue.claim(kinds=(queue.WORK_STEP,)) as claimed:  # 맡은 프로세스가 실행 전에 사라진 작업
+        assert claimed["job_id"] == job_id
     assert run_next_step()
     work = client.get(path).json()
     assert work["job"]["job_id"] == queued.json()["job_id"]
     assert work["job"]["status"] == "done" and work["job"]["progress"]["completed"] == 1
-    assert db.get_conn().execute("SELECT credential FROM rag_work_jobs WHERE job_id=?", (job_id,)).fetchone()[0] is None
+    assert db.scalar(select(Job.credential).where(Job.job_id == job_id)) is None
     assert work["completed"] == ["parse"] and work["revision"] == 1
     comparison = client.post(f"{path}/comparison", json={"revision": 1})
     assert comparison.is_success and comparison.json()["completed"] == ["parse"]
@@ -420,26 +425,26 @@ def test_cancel_queued_and_running_jobs_without_replacing_results(lab_env, monke
 
     from app.api.main import app
     from app.core.parsing import pymupdf_parser
-    from app.experiments import workbench
+    from app.experiments.workbench import jobs, records, steps
 
     client = TestClient(app)
     root = "/api/rag-work"
-    config = next(item["config"] for item in workbench.catalog()["workflow"] if item["key"] == "parse")
+    config = next(item["config"] for item in records.catalog()["workflow"] if item["key"] == "parse")
     work = client.post(root, json={"source_file": "sample_manual.pdf", "question": "용지 걸림"}).json()
     work_id = work["work_id"]
     path = f"{root}/{work_id}"
     first = client.post(f"{path}/steps/parse/start", json={"revision": 0, "config": config}).json()
-    assert workbench.run_job(first["job_id"])
+    assert jobs.run_job(first["job_id"])
     assert client.get(path).json()["job"]["status"] == "done"
     assert client.post(f"{path}/jobs/{first['job_id']}/cancel").json()["status"] == "done"
     saved = client.get(f"{path}/steps/parse").json()["result"]["attempt_id"]
 
     changed = {**config, "params": {**config["params"], "strip_breadcrumb": False}}
-    request = workbench.StepRequest(revision=1, config=changed)
-    queued = workbench.start_job(work_id, "local", "parse", request)
+    request = steps.StepRequest(revision=1, config=changed)
+    queued = jobs.start_job(work_id, "local", "parse", request)
     response = client.post(f"{path}/jobs/{queued['job_id']}/cancel")
     assert response.status_code == 200 and response.json()["status"] == "cancelled"
-    assert not workbench.run_job(queued["job_id"])
+    assert not jobs.run_job(queued["job_id"])
 
     entered, resume = Event(), Event()
     visited = []
@@ -452,9 +457,9 @@ def test_cancel_queued_and_running_jobs_without_replacing_results(lab_env, monke
         return parse_page(*args, **kwargs)
 
     monkeypatch.setattr(pymupdf_parser, "parse_page", hold_page)
-    job = workbench.start_job(work_id, "local", "parse", request)
+    job = jobs.start_job(work_id, "local", "parse", request)
     with ThreadPoolExecutor(max_workers=1) as executor:
-        future = executor.submit(workbench.run_job, job["job_id"])
+        future = executor.submit(jobs.run_job, job["job_id"])
         try:
             assert entered.wait(5)
             response = client.post(f"{path}/jobs/{job['job_id']}/cancel")
@@ -471,5 +476,5 @@ def test_cancel_queued_and_running_jobs_without_replacing_results(lab_env, monke
     assert client.get(f"{path}/steps/parse").json()["result"]["attempt_id"] == saved
     assert visited == [0]
     response = client.post(f"{path}/steps/parse/start", json=request.model_dump())
-    assert response.status_code == 202 and workbench.run_job(response.json()["job_id"])
+    assert response.status_code == 202 and jobs.run_job(response.json()["job_id"])
     assert client.get(path).json()["job"]["status"] == "done"

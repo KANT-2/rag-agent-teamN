@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { api } from "../../lib/api.js";
+import { useAsync } from "../../lib/hooks.js";
 import { useConfirm } from "../../components/feedback.jsx";
 import { workPath } from "./work-api.js";
 
@@ -21,34 +22,19 @@ export function McpConnections({ work }) {
   const confirm = useConfirm();
   const dialog = useRef(null);
   const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [data, setData] = useState({ url: null, snapshots: [] });
-  const [selected, select] = useState([]);
+  const library = useAsync((signal) => api(`${libraryPath}/snapshots`, { signal }), [work.work_id], { enabled: open });
+  const data = library.data || { url: null, snapshots: [] };
+  // 고른 결과 (null: 아직 고르지 않음 → 이 작업의 첫 고정 결과). 목록에서 사라졌거나 프롬프트가 없는 결과는 뺀다.
+  const [picked, setPicked] = useState(null);
+  const first = data.snapshots.find((item) => item.work_id === work.work_id && hasPrompt(item));
+  const selected = picked === null ? (first ? [first.snapshot_id] : [])
+    : picked.filter((id) => data.snapshots.some((item) => item.snapshot_id === id && hasPrompt(item)));
+  const select = (update) => setPicked(update(selected));
   const [side, setSide] = useState("current");
   const [code, setCode] = useState(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState(null);
   const [copiedText, setCopiedText] = useState("");
-
-  useEffect(() => {
-    if (!open) return;
-    const controller = new AbortController();
-    setLoading(true);
-    api(`${libraryPath}/snapshots`, { signal: controller.signal }).then((value) => {
-      if (controller.signal.aborted) return;
-      setData(value);
-      select((prior) => {
-        const keep = prior.filter((id) => value.snapshots.some((item) => item.snapshot_id === id && hasPrompt(item)));
-        const first = value.snapshots.find((item) => item.work_id === work.work_id && hasPrompt(item));
-        return keep.length || !first ? keep : [first.snapshot_id];
-      });
-    }).catch((error) => {
-      if (!controller.signal.aborted) setStatus({ error: true, text: error.message });
-    }).finally(() => {
-      if (!controller.signal.aborted) setLoading(false);
-    });
-    return () => controller.abort();
-  }, [open, work.work_id]);
 
   async function action(fn) {
     setBusy(true);
@@ -64,6 +50,7 @@ export function McpConnections({ work }) {
 
   function close() {
     setOpen(false);
+    setPicked((prior) => (prior?.length ? prior : null));
     setCode(null);
     setCopiedText("");
     setStatus(null);
@@ -73,7 +60,7 @@ export function McpConnections({ work }) {
     const item = await api(`${workPath(work.work_id)}/mcp-snapshots`, {
       method: "POST", body: { revision: work.revision, side },
     });
-    setData((previous) => ({ ...previous, snapshots: [item, ...previous.snapshots.filter((entry) => entry.snapshot_id !== item.snapshot_id)] }));
+    library.set((previous) => ({ ...previous, snapshots: [item, ...previous.snapshots.filter((entry) => entry.snapshot_id !== item.snapshot_id)] }));
     if (hasPrompt(item)) select((previous) => [...new Set([...previous, item.snapshot_id])]);
     setStatus({ text: "결과를 고정했습니다." });
   });
@@ -130,7 +117,7 @@ export function McpConnections({ work }) {
                 <option value="baseline">A 기준 결과</option>
               </select>
             </label>}
-            <button type="button" className="btn" disabled={busy || loading || !work.completed.length} onClick={pin}>결과 고정</button>
+            <button type="button" className="btn" disabled={busy || library.loading || !work.completed.length} onClick={pin}>결과 고정</button>
           </div>
           {data.snapshots.length > 0 && <>
             <ul className="rows mcp-prompt-list">
@@ -169,7 +156,9 @@ export function McpConnections({ work }) {
             <p className="note">{code.expires_in / 60}분 동안 한 번 사용할 수 있습니다.</p>
           </>}
         </section>}
-        <p className={`status-text${status?.error ? " error" : ""}`} role="status">{status?.text || ""}</p>
+        <p className={`status-text${status?.error || (!status && library.error) ? " error" : ""}`} role="status">
+          {status?.text || library.error?.message || ""}
+        </p>
       </div>
     </dialog>
   </>;

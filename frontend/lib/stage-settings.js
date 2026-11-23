@@ -1,12 +1,6 @@
 import { methodLabel } from "./labels.js";
 import { operatorIndex, partSummary, stepShort } from "./pipeline.js";
 
-export const STAGE_SETTING_LABELS = {
-  parse: "파싱", chunking: "청킹", embed: "임베딩", retrieval: "검색", answer: "답변",
-  query: "질문 처리", query_embedding: "질문 임베딩", dense: "벡터 검색", bm25: "BM25 검색",
-  fusion: "결과 합치기", rerank: "재정렬", context: "문맥 구성", prompt: "프롬프트 작성",
-  generation: "답변 생성", validation: "인용 검증",
-};
 export const STAGE_SETTING_ROUTES = {
   parse: "#pdf", chunking: "#chunking", embed: "#embedding", retrieval: "#retrieval",
 };

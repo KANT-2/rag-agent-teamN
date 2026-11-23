@@ -1,3 +1,6 @@
+
+from sqlalchemy import select
+from app.storage.models import McpCredential
 import base64
 import hashlib
 from urllib.parse import parse_qs, urlparse
@@ -24,6 +27,8 @@ def test_frozen_results_over_authenticated_mcp(lab_env, monkeypatch):
     work = client.post("/api/rag-work", json={"source_file": "sample_manual.pdf", "question": "토너 교체"}).json()
     root = f"/api/rag-work/{work['work_id']}"
     pins = f"{root}/mcp-snapshots"
+    connection = "/api/rag-work/mcp/connection"
+    library = "/api/rag-work/mcp/snapshots"
     assert client.post(pins, json={"revision": 0}).status_code == 422
     steps = client.get("/api/rag-work/catalog").json()["workflow"]
     parse = next(stage["config"] for stage in steps if stage["key"] == "parse")
@@ -31,24 +36,23 @@ def test_frozen_results_over_authenticated_mcp(lab_env, monkeypatch):
     before = client.get(f"{root}/steps/parse").json()["result"]["attempt_id"]
     snapshot = client.post(pins, json={"revision": 1}).json()
     assert client.post(pins, json={"revision": 1}).json() == snapshot
-    assert client.get(pins).json() == {"url": RESOURCE, "snapshots": [snapshot]}
+    assert client.get(library).json() == {"url": RESOURCE, "snapshots": [snapshot], "next_offset": None}
     assert client.post(pins, json={"revision": 0}).status_code == 409
     assert client.post(pins, json={"revision": 1, "side": "baseline"}).status_code == 422
-    target = f"{pins}/{snapshot['snapshot_id']}"
     app.dependency_overrides[current_owner] = lambda: "another-member"
     try:
-        assert client.get(pins).status_code == 404
-        assert client.post(f"{target}/approval").status_code == 404
+        assert client.post(pins, json={"revision": 1}).status_code == 404
+        assert client.get(library).json()["snapshots"] == []
     finally:
         app.dependency_overrides.pop(current_owner)
 
     changed = {**parse, "params": {**parse["params"], "strip_breadcrumb": False}}
     assert client.post(f"{root}/steps/parse", json={"revision": 1, "config": changed}).is_success
     assert client.get(f"{root}/steps/parse").json()["result"]["attempt_id"] != before
-    approval = client.post(f"{target}/approval")
+    approval = client.post(connection)
     assert approval.status_code == 200 and approval.headers["Cache-Control"] == "no-store"
     grant = approval.json()["code"]
-    assert grant not in client.get(pins).text
+    assert grant not in client.get(library).text
 
     with TestClient(create_app(), base_url=MCP_ORIGIN, follow_redirects=False) as mcp:
         def rpc(method, params=None, token=None):
@@ -128,15 +132,19 @@ def test_frozen_results_over_authenticated_mcp(lab_env, monkeypatch):
         hits = call("search", query="TS-05")["results"]
         evidence = call("fetch", id=hits[0]["id"])
         assert evidence["metadata"]["pdf_pages"] == [3] and "TS-05" in evidence["text"]
-        assert client.get(evidence["url"].replace("https://lab.example.test", "")).json() == evidence
+        assert hits[0]["id"] == f"{snapshot['snapshot_id']}/{evidence['metadata']['stage']}:2"
+        invalid_id = rpc("tools/call", {"name": "fetch", "arguments": {"id": "parse:2"}}, access).json()["result"]
+        assert invalid_id["isError"]
+        lab_evidence = client.get(evidence["url"].replace("https://lab.example.test", "")).json()
+        assert {**lab_evidence, "id": evidence["id"]} == evidence
 
         refreshed_request = {"grant_type": "refresh_token", "client_id": client_id,
                              "refresh_token": tokens["refresh_token"]}
         refreshed = mcp.post("/token", data=refreshed_request)
         assert refreshed.status_code == 200, refreshed.text
         assert mcp.post("/token", data=refreshed_request).status_code == 400
-        assert client.delete(f"{target}/connections").status_code == 204
-        assert client.get(pins).json()["snapshots"] == [snapshot]
+        assert client.delete(connection).status_code == 204
+        assert client.get(library).json()["snapshots"] == [snapshot]
         assert rpc("tools/list", token=access).status_code == 401
         assert rpc("tools/list", token=refreshed.json()["access_token"]).status_code == 401
 
@@ -145,8 +153,6 @@ def test_frozen_results_over_authenticated_mcp(lab_env, monkeypatch):
         assert register("https://oauth-redirect.googleusercontent.com.evil.test/r/app").status_code == 400
         assert register("https://oauth-redirect.googleusercontent.com/other-path").status_code == 400
         client_id = registered.json()["client_id"]
-        connection = "/api/rag-work/mcp/connection"
-        library = "/api/rag-work/mcp/snapshots"
         approval = client.post(connection)
         assert approval.is_success and approval.headers["Cache-Control"] == "no-store"
         auth = mcp.get("/authorize", params={**auth_params, "client_id": client_id, "redirect_uri": GEMINI_CALLBACK})
@@ -191,7 +197,7 @@ def test_frozen_results_over_authenticated_mcp(lab_env, monkeypatch):
         first_refresh = mcp.post("/token", data=refreshed_request).json()
         assert first_refresh["refresh_token"] == refresh
         assert mcp.post("/token", data=refreshed_request).json()["refresh_token"] == refresh
-        refresh_row = db.get_conn().execute("SELECT expires_at FROM rag_mcp_credentials WHERE kind='refresh'").fetchone()
+        refresh_row = db.row(select(McpCredential.expires_at).where(McpCredential.kind == "refresh"))
         assert refresh_row["expires_at"] == 0
         with monkeypatch.context() as auth:
             auth.setenv("GOOGLE_OAUTH_ENABLED", "1")

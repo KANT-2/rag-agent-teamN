@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from joserfc import jwt
 from joserfc.jwk import RSAKey
 
+from app.accounts import AccountPolicy
 from app.api.auth import CALLBACK_PATH, GoogleAuth, configure_google
 from app.api.deps import browser_access
 from app.api.routes import session
@@ -23,7 +24,7 @@ ALLOWED = "member@example.test"
 @pytest.fixture
 def oauth_client(lab_env, monkeypatch):
     settings = GoogleAuth(CLIENT_ID, "test-client-secret", "s" * 48, ORIGIN + CALLBACK_PATH,
-                          ORIGIN, frozenset({ALLOWED}), frozenset())
+                          ORIGIN, AccountPolicy(True, frozenset({ALLOWED}), frozenset()))
     app = FastAPI()
     configure_google(app, settings)
     app.include_router(session.router, prefix="/api")

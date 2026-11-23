@@ -1,6 +1,9 @@
 """저장된 파싱·청킹·임베딩 결과로 다음 단계와 검색을 실행한다."""
 from __future__ import annotations
 
+from sqlalchemy import func, select
+from app.storage.models import Artifact, StageTrace
+
 import base64
 import time
 from collections.abc import Callable
@@ -11,6 +14,7 @@ import numpy as np
 from pydantic import BaseModel, Field
 
 from app import operators
+from sqlalchemy.exc import NoResultFound
 from app.config import ChunkingSpec, PipelineConfig, Step
 from app.core.embedding.embedders import cosine_similarity_matrix
 from app.core.parsing.pdf_assets import parsed_pdf_rows
@@ -20,12 +24,14 @@ from app.experiments import lab_history
 from app.operators.embed_ops import get_embedder
 from app.operators.parse_ops import ParseContext
 from app.pipeline.index_store import load_index, vector_preview
-from app.pipeline.offline import chunk_document, get_index_row, require_pdf
+from app.pipeline.offline import chunk_document, require_pdf
 from app.pipeline.online import to_result
 from app.pipeline.work_steps import output_documents
 from app.schemas.models import Chunk, Document, DocumentPage
 from app.storage import db
+from app.storage.status import IndexStatus
 from app.storage.artifacts import read_json, read_jsonl
+from app.storage.index_records import get_index_row
 
 DataStage = Literal["pdf", "chunking", "embedding"]
 SearchStage = Literal["chunking", "embedding"]
@@ -35,12 +41,6 @@ class VersionRef(BaseModel):
     kind: lab_history.HistoryKind
     record_id: str
     filename: str | None = Field(default=None, exclude_if=lambda value: value is None)
-
-
-class ChunkSource(BaseModel):
-    source: VersionRef
-    chunk_id: str
-    position: int = Field(ge=0, lt=32)
 
 
 class ParseVersion(BaseModel):
@@ -76,7 +76,7 @@ def _save(stage: DataStage, owner: str, label: str, settings: dict, payload: dic
           record_id: str | None) -> dict:
     inputs = {"scope": "version", "settings": settings, "parents": parents}
     if stage == "pdf":
-        inputs["page_count"] = payload["document"].page_count
+        inputs["page_count"] = sum(document.page_count for document in payload["documents"])
     elif stage == "chunking":
         inputs["chunk_count"] = len(payload["rows"])
     elif stage == "embedding":
@@ -114,22 +114,20 @@ def create_parse(req: ParseVersion, owner: str, *, record_id: str | None = None,
     if progress:
         progress("버전 저장 중", len(rows), len(pages))
     return _save("pdf", owner, path.name, {"parse": {"op": req.parse.op, "params": options.model_dump()}},
-                 {"document": document, "rows": rows}, [], record_id)
+                 {"documents": [document], "rows": rows}, [], record_id)
 
 
 def _public_index(version: str) -> dict:
     row = get_index_row(version)
-    if row is None or row["work_id"] is not None or row["status"] != "ready":
-        raise KeyError("공유 인덱스 버전을 찾을 수 없습니다.")
+    if row is None or row["work_id"] is not None or row["status"] != IndexStatus.READY:
+        raise NoResultFound("공유 인덱스 버전을 찾을 수 없습니다.")
     return row
 
 
 def _archive_paths(version: str) -> list[str]:
-    rows = db.query(
-        "SELECT path FROM artifacts WHERE category='parsed' AND work_id IS NULL AND substr(path, -?)=? ORDER BY path",
-        (len(version) + len("__.jsonl"), f"__{version}.jsonl"),
-    )
-    return [row["path"] for row in rows]
+    return [record["path"] for record in db.rows(select(Artifact.path).where(Artifact.category == "parsed",
+        Artifact.work_id.is_(None), func.substr(Artifact.path, -(len(version) + len("__.jsonl"))) == f"__{version}.jsonl")
+        .order_by(Artifact.path))]
 
 
 def archive_pdf_index(record_id: str) -> dict:
@@ -139,11 +137,9 @@ def archive_pdf_index(record_id: str) -> dict:
 
 
 def _archive_parse(record_id: str) -> tuple[dict, list[dict]]:
-    row = db.get_conn().execute(
-        "SELECT path FROM artifacts WHERE path=? AND category='parsed' AND work_id IS NULL", (record_id,),
-    ).fetchone()
-    if row is None:
-        raise KeyError("파싱 버전을 찾을 수 없습니다.")
+    if db.scalar(select(Artifact.path).where(Artifact.path == record_id,
+            Artifact.category == "parsed", Artifact.work_id.is_(None))) is None:
+        raise NoResultFound("파싱 버전을 찾을 수 없습니다.")
     return archive_pdf_index(record_id), read_jsonl(record_id)
 
 
@@ -151,10 +147,8 @@ def archive_pdf_document(index: dict, record_id: str) -> dict:
     if not index.get("trace_id"):
         return {}
     # 실제 빌드 당시의 문서 해시·모델 목록을 보존한 파싱 Trace에서 읽는다.
-    for stage in db.query(
-        "SELECT output_reference FROM stage_traces WHERE trace_id=? AND stage_name='pdf_parsing'",
-        (index["trace_id"],), ("output_reference",),
-    ):
+    for stage in db.rows(select(StageTrace.output_reference).where(
+        StageTrace.trace_id == index["trace_id"], StageTrace.stage_name == "pdf_parsing")):
         output = stage["output_reference"]
         if not isinstance(output, dict):
             continue
@@ -175,7 +169,7 @@ def _parsed(source: VersionRef, owner: str) -> tuple[Document, list[DocumentPage
         document = archive_pdf_document(index, source.record_id)
         if not document:
             raise ValueError("이 보관본에는 원본 문서 정보가 없습니다. 결과는 열 수 있으며 새 청킹에는 문서 파싱 버전을 선택하세요.")
-        payload = {"document": document, "rows": rows}
+        payload = {"documents": [document], "rows": rows}
         parse = index["pipeline"].get("parse")
     elif source.kind == "work":
         record = lab_history.work_output("pdf", owner, source.record_id)
@@ -189,7 +183,7 @@ def _parsed(source: VersionRef, owner: str) -> tuple[Document, list[DocumentPage
     filename = source.filename or documents[0]["source_file"]
     document = next((doc for doc in documents if doc["source_file"] == filename), None)
     if document is None:
-        raise KeyError("파싱 버전에서 문서를 찾을 수 없습니다.")
+        raise NoResultFound("파싱 버전에서 문서를 찾을 수 없습니다.")
     pages = [DocumentPage.model_validate(row) for row in payload["rows"] if row["source_file"] == filename]
     return Document.model_validate(document), pages, parse
 
@@ -229,14 +223,10 @@ def _chunks(source: VersionRef, owner: str) -> list[Chunk]:
     if source.kind == "work":
         payload = lab_history.work_output("chunking", owner, source.record_id)["payload"]
         rows = payload["rows"]
-    elif source.kind in ("preview", "version"):
-        record = lab_history.saved_output("chunking", owner, source.record_id, version=source.kind == "version")
-        if source.kind == "version":
-            rows = record["payload"]["rows"]
-        else:
-            rows = [row for group in record["payload"]["by_level"].values() for row in group]
+    elif source.kind == "version":
+        rows = lab_history.saved_output("chunking", owner, source.record_id, version=True)["payload"]["rows"]
     else:
-        raise KeyError("청킹 버전을 찾을 수 없습니다.")
+        raise NoResultFound("청킹 버전을 찾을 수 없습니다.")
     return [Chunk.model_validate(row) for row in rows]
 
 
@@ -250,18 +240,6 @@ def _select_level(chunks: list[Chunk], level: str | None) -> list[Chunk]:
     if not selected:
         raise ValueError("이 버전에 선택한 청킹 계층이 없습니다.")
     return selected
-
-
-def embedding_preview_parents(sources: list[ChunkSource], texts: list[str], owner: str) -> list[dict]:
-    records: dict[tuple[str, str], dict[str, str]] = {}
-    for item in sources:
-        ref = item.source
-        key = (ref.kind, ref.record_id)
-        if key not in records:
-            records[key] = {chunk.chunk_id: chunk.text for chunk in _chunks(ref, owner)}
-        if item.position >= len(texts) or records[key].get(item.chunk_id) != texts[item.position]:
-            raise ValueError("임베딩 입력이 저장된 청크와 일치하지 않습니다.")
-    return [_ref("chunking", kind, record_id) for kind, record_id in records]
 
 
 EMBED_PHASES = 3
@@ -305,7 +283,7 @@ def _version_vectors(record: dict, owner: str) -> tuple[np.ndarray, list[Chunk]]
 def _page_result(rows: list[dict], page: int, count: int) -> dict:
     row = next((row for row in rows if row["pdf_page"] == page), None)
     if row is None:
-        raise KeyError("저장된 쪽을 찾을 수 없습니다.")
+        raise NoResultFound("저장된 쪽을 찾을 수 없습니다.")
     return {"pdf": {"page": page, "page_count": count, "text": row["text"], "printed_page": row.get("printed_page")},
             "rows": [row], "total": 1}
 
@@ -321,7 +299,7 @@ def _index_result(stage: DataStage, version: str, offset: int, limit: int) -> di
         result = {"rows": units[offset:offset + limit], "total": len(units)}
         parents = [_ref("pdf", "archive", path) for path in _archive_paths(version)]
     else:
-        raise KeyError("해당 인덱스의 버전을 찾을 수 없습니다.")
+        raise NoResultFound("해당 인덱스의 버전을 찾을 수 없습니다.")
     return {"kind": "index", "settings": pipeline, "parents": parents, "result": result}
 
 
@@ -332,8 +310,9 @@ def detail(stage: DataStage, owner: str, source: VersionRef, pdf_page: int | Non
         record = lab_history.saved_output(stage, owner, source.record_id, version=True)
         payload, inputs = record["payload"], record["inputs"]
         if stage == "pdf":
-            result = _page_result(payload["rows"], pdf_page or 1, payload["document"]["page_count"])
-            result["document"] = payload["document"]
+            document = output_documents(payload)[0]
+            result = _page_result(payload["rows"], pdf_page or 1, document["page_count"])
+            result["document"] = document
         elif stage == "chunking":
             result = {"rows": payload["rows"][offset:offset + limit], "total": len(payload["rows"])}
         else:
@@ -380,31 +359,21 @@ def _embedded_search(req: VersionSearch, owner: str, key: str | None) -> tuple[l
         matrix = index.vectors()[row_ids]
         chunks = [index.by_id[cid] for _, cid in pairs]
         step = chosen.embedder
-    elif source.kind in ("preview", "version"):
-        record = lab_history.saved_output("embedding", owner, source.record_id, version=source.kind == "version")
-        if source.kind == "version":
-            matrix, chunks = _version_vectors(record, owner)
-            step = Step.model_validate(record["inputs"]["settings"]["embed"])
-        else:
-            matrix = np.asarray(record["payload"]["vectors"], dtype=np.float32)
-            chunks = []
-            step = Step.model_validate(record["inputs"]["embed"])
+    elif source.kind == "version":
+        record = lab_history.saved_output("embedding", owner, source.record_id, version=True)
+        matrix, chunks = _version_vectors(record, owner)
+        step = Step.model_validate(record["inputs"]["settings"]["embed"])
         row_ids = list(range(len(matrix)))
     else:
-        raise KeyError("임베딩 버전을 찾을 수 없습니다.")
+        raise NoResultFound("임베딩 버전을 찾을 수 없습니다.")
 
     query = get_embedder(step.op, step.params, openai_api_key=key).embed_query(req.question.strip())
     if query.size != matrix.shape[1]:
         raise ValueError("질문과 저장된 벡터의 차원이 다릅니다. 버전의 모델 설정을 확인하세요.")
     scores = cosine_similarity_matrix(matrix, query[None, :])[:, 0]
     order = np.argsort(-scores, kind="stable")[:req.top_k]
-    if chunks:
-        hits = [to_result(chunks[i], float(scores[i]), rank, "dense", vector_row=row_ids[i]).model_dump()
-                for rank, i in enumerate(order, 1)]
-    else:
-        hits = [{"chunk_id": f"text-{i + 1}", "section_title": f"입력 텍스트 {i + 1}",
-                 "text": record["inputs"]["texts"][i], "score": float(scores[i]),
-                 "rank": rank, "retrieval_method": "dense"} for rank, i in enumerate(order, 1)]
+    hits = [to_result(chunks[i], float(scores[i]), rank, "dense", vector_row=row_ids[i]).model_dump()
+            for rank, i in enumerate(order, 1)]
     return hits, index_name
 
 

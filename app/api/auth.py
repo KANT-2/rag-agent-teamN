@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
-from urllib.parse import urlsplit
 
 import httpx
 from authlib.integrations.base_client import OAuthError
@@ -14,6 +13,7 @@ from joserfc.errors import JoseError
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.accounts import AccountPolicy
+from app.api.http import secure_url
 
 CALLBACK_PATH = "/api/auth/google/callback"
 SESSION_USER = "google_user"
@@ -28,8 +28,7 @@ class GoogleAuth:
     session_secret: str = field(repr=False)
     redirect_uri: str
     origin: str
-    allowed_emails: frozenset[str]
-    allowed_domains: frozenset[str]
+    policy: AccountPolicy  # 로그인을 허용할 계정·Workspace 도메인
 
     @classmethod
     def from_env(cls) -> GoogleAuth | None:
@@ -40,25 +39,20 @@ class GoogleAuth:
         session_secret = os.getenv("GOOGLE_OAUTH_SESSION_SECRET", "").strip()
         redirect_uri = os.getenv("GOOGLE_OAUTH_REDIRECT_URI", "").strip()
         policy = AccountPolicy.from_env()
-        allowed_emails, allowed_domains = policy.emails, policy.domains
         if not client_id or not client_secret or len(session_secret) < 32:
             raise RuntimeError("Google OAuth requires client credentials and a session secret of at least 32 characters.")
-        if not (allowed_emails or allowed_domains):
+        if not (policy.emails or policy.domains):
             raise RuntimeError("Google OAuth requires allowed user emails or Google Workspace domains.")
-        url = urlsplit(redirect_uri)
-        local_http = url.scheme == "http" and url.hostname in {"localhost", "127.0.0.1", "::1"}
-        if (not url.hostname or url.username or url.password or url.query or url.fragment
-                or url.path != CALLBACK_PATH or (url.scheme != "https" and not local_http)):
+        url = secure_url(redirect_uri)
+        if url is None or url.path != CALLBACK_PATH:
             raise RuntimeError(f"Google OAuth redirect URI must point to {CALLBACK_PATH} over HTTPS (HTTP on localhost).")
-        return cls(client_id, client_secret, session_secret, redirect_uri, f"{url.scheme}://{url.netloc}",
-                   allowed_emails, allowed_domains)
+        return cls(client_id, client_secret, session_secret, redirect_uri, f"{url.scheme}://{url.netloc}", policy)
 
     def admits(self, claims) -> bool:
         """확인된 이메일이고 허용 목록(계정 또는 Workspace 도메인)에 있으면 참."""
         email, domain = claims.get("email"), claims.get("hd")
-        policy = AccountPolicy(True, self.allowed_emails, self.allowed_domains)
         return (claims.get("email_verified") is True and isinstance(email, str)
-                and policy.admits(email, domain if isinstance(domain, str) else None))
+                and self.policy.admits(email, domain if isinstance(domain, str) else None))
 
 
 def google_settings(request: Request | None) -> GoogleAuth | None:

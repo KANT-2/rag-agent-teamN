@@ -38,7 +38,7 @@ indexes:
     op: llm_summary
     params:
       provider: openai
-      model: ''
+      model: gpt-6-luna
       prompt: 다음은 프린터 매뉴얼의 한 부분입니다. 검색에 쓸 수 있게 3문장 이내로 요약하세요. 다루는 기능·절차·오류 코드와 적용 모델명을 빠뜨리지 마세요.
       max_input_chars: 6000
       max_output_tokens: 200
@@ -130,6 +130,7 @@ prompt:
 generation:
   op: openai
   params:
-    model: ''
+    model: gpt-6-luna
     temperature: 0.0
     max_output_tokens: 800
+    retry_without_reasoning: true

@@ -12,6 +12,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from app.api.auth import bearer_token
+from app.api.http import read_body
 from app.submission import runner, runner_auth
 
 router = APIRouter()
@@ -20,6 +21,7 @@ logger = logging.getLogger(__name__)
 
 @router.get("/health")
 async def health() -> dict[str, str]:
+    """Runner 프로토콜의 상태 확인. 서버 전체의 상태 확인 주소도 이것 하나다."""
     return {"status": "ok"}
 
 
@@ -28,11 +30,9 @@ def _invalid_constant(_value: str) -> None:
 
 
 async def _question(request: Request) -> str:
-    buffer = bytearray()
-    async for chunk in request.stream():
-        if len(buffer) + len(chunk) > runner.MAX_JSON_BYTES:
-            raise HTTPException(413, "요청 본문은 64KB 이하여야 합니다.")
-        buffer.extend(chunk)
+    buffer = await read_body(request, runner.MAX_JSON_BYTES)
+    if buffer is None:
+        raise HTTPException(413, "요청 본문은 64KB 이하여야 합니다.")
     try:
         payload = json.loads(buffer.decode("utf-8"), parse_constant=_invalid_constant)
         question = payload.get("question") if isinstance(payload, dict) else None
@@ -62,9 +62,8 @@ async def invoke(request: Request) -> JSONResponse:
             if not await run_sync(runner_auth.authorized, bearer_token(request), abandon_on_cancel=True):
                 raise HTTPException(401, "Runner 인증이 필요합니다.", headers={"WWW-Authenticate": "Bearer"})
             question = await _question(request)
-            state = request.app.state
-            deployed_commit = (state.submission_commit_sha or "") if hasattr(state, "submission_commit_sha") else None
-            payload = await run_sync(runner.invoke, question, deadline, deployed_commit, abandon_on_cancel=True)
+            payload = await run_sync(runner.invoke, question, deadline, request.app.state.submission_commit_sha,
+                                     abandon_on_cancel=True)
             return _json_response(payload)
     except HTTPException:
         raise

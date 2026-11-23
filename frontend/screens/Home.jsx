@@ -3,16 +3,14 @@ import { useState } from "react";
 
 import { ColumnChart, PairBar } from "../components/charts.jsx";
 import { useConfirm, useToast } from "../components/feedback.jsx";
-import { Empty, LoadState, Row, Tag } from "../components/ui.jsx";
+import { Empty, LoadState, Row, ScreenTitle, Tag } from "../components/ui.jsx";
 import { api } from "../lib/api.js";
 import { fmtCount, fmtMs, fmtRatio, fmtShort, fmtTime, sizeLabel } from "../lib/format.js";
 import { useAsync } from "../lib/hooks.js";
 import { jobProgress, useJobs } from "../lib/jobs.js";
-import { CACHE_STAGE_LABELS, JOB_KIND_LABELS, indexLabel, statusLabel } from "../lib/labels.js";
+import { CACHE_STAGE_LABELS, JOB_KIND_LABELS, indexLabel, statusClass, statusLabel } from "../lib/labels.js";
 import { experiments as experimentList, indexes as indexList } from "../lib/resources.js";
 import { href, navigate } from "../lib/router.js";
-
-const JOB_COLORS = { done: "var(--good)", running: "var(--s1)", queued: "var(--idle)", failed: "var(--crit)" };
 
 function RecentRuns({ runs, indexes }) {
   return (
@@ -35,8 +33,9 @@ function RecentRuns({ runs, indexes }) {
       <ul className="rows compact">
         {runs.slice(0, 5).map((run) => (
           <Row key={run.run_id} title={run.question || "질문 없음"} href={href("traces", { trace: run.trace_id || "" })}
-               aside={<Tag className={run.status === "error" ? "tag-err" : ""}>{fmtShort(run.total_ms)}</Tag>}
-               meta={[fmtTime(run.created_at), indexes.length > 1 ? indexLabel(indexes.find((i) => i.index_version === run.index_version), indexes) : null,
+               aside={<Tag className={run.status === "error" || run.status === "cancelled" ? statusClass(run.status) : ""}
+                 data-tip={run.status === "cancelled" ? statusLabel(run.status) : undefined}>{fmtShort(run.total_ms)}</Tag>}
+               meta={[fmtTime(run.created_at), run.status === "cancelled" && statusLabel(run.status), indexes.length > 1 ? indexLabel(indexes.find((i) => i.index_version === run.index_version), indexes) : null,
                  run.summary?.validation ? statusLabel(run.summary.validation) : null].filter(Boolean).join(" · ")} />
         ))}
       </ul>
@@ -81,12 +80,12 @@ function ExperimentChart({ experiments }) {
   );
 }
 
-export function JobRow({ job }) {
+function JobRow({ job }) {
   const progress = jobProgress(job.progress);
   const running = progress && job.status === "running";
   return (
     <Row title={JOB_KIND_LABELS[job.kind] || job.kind} tip={job.job_id} status={job.status}
-         meta={[fmtTime(job.created_at), job.error || (running ? `${progress.done}/${progress.total}` : job.progress)].filter(Boolean).join(" · ")}
+         meta={[fmtTime(job.created_at), job.error || (running ? `${progress.done}/${progress.total}` : job.progress?.message)].filter(Boolean).join(" · ")}
          bar={running ? { pct: progress.done / progress.total * 100, tip: `${progress.done}/${progress.total} 진행` } : null} />
   );
 }
@@ -110,10 +109,10 @@ function JobQueue({ request }) {
       {total ? (
         <div className="form-stack">
           <div className="stack-bar" role="img" aria-label={order.map((k) => `${statusLabel(k)} ${counts[k]}`).join(", ")}>
-            {order.map((k) => <span key={k} style={{ flex: counts[k], background: JOB_COLORS[k] }} data-tip={`${statusLabel(k)} ${counts[k]}건`} />)}
+            {order.map((k) => <span key={k} className={`job-${k}`} style={{ flex: counts[k] }} data-tip={`${statusLabel(k)} ${counts[k]}건`} />)}
           </div>
           <div className="legend">
-            {order.map((k) => <span key={k}><i style={{ background: JOB_COLORS[k] }} />{statusLabel(k)} {fmtCount(counts[k])}</span>)}
+            {order.map((k) => <span key={k}><i className={`job-${k}`} />{statusLabel(k)} {fmtCount(counts[k])}</span>)}
           </div>
         </div>
       ) : request.data && !request.loading && !request.error && <Empty>대기 중인 작업이 없습니다.</Empty>}
@@ -174,7 +173,7 @@ export function Home({ active }) {
 
   return (
     <section className="view-section">
-      <header className="page-head"><h1 tabIndex={-1}>개요</h1></header>
+      <header className="page-head"><ScreenTitle>개요</ScreenTitle></header>
       {overview && (
         <dl className="stat-row" aria-label="저장소 현황">
           <div><dt>PDF 문서</dt><dd>{overview.documents ?? 0}</dd></div>

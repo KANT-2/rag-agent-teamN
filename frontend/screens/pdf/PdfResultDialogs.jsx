@@ -1,9 +1,8 @@
 import { Modal } from "../../components/Modal.jsx";
 import { Button, LoadState } from "../../components/ui.jsx";
-import { api, documentPagePath, qs } from "../../lib/api.js";
+import { api, apiUrl, documentPagePath } from "../../lib/api.js";
 import { useAsync } from "../../lib/hooks.js";
 import { useOperatorLabels } from "../../lib/resources.js";
-import { navigate } from "../../lib/router.js";
 import { ParsedPage, PdfImage } from "../workbench/WorkResults.jsx";
 import { workPageImage } from "../workbench/work-api.js";
 
@@ -31,21 +30,21 @@ function PageNavigation({ page, total, goTo }) {
 function VersionPage({ response, selection, goTo }) {
   const { label } = useOperatorLabels();
   const { result, settings, work_id: workId } = response;
-  const document = result.document || response.document;
+  // 저장 버전은 result.document, 보관본은 response.document 에 문서 정보가 있다.
+  const doc = result.document || response.document;
   const row = result.rows?.[0] || result.page;
-  const preview = selection.kind === "preview";
-  const filename = response.source_file || document?.source_file || row?.source_file || selection.filename;
-  const sha256 = /^[0-9a-f]{64}$/.test(document?.sha256 || "") ? document.sha256 : null;
+  // 작업 결과·보관본은 response.source_file, 저장 버전은 문서 정보의 source_file 로 원본 이름을 준다.
+  const filename = response.source_file ?? doc?.source_file;
+  const sha256 = /^[0-9a-f]{64}$/.test(doc?.sha256 || "") ? doc.sha256 : null;
   const parse = settings?.parse || (response.step === "parse" ? settings : null);
   const page = result.pdf?.page || row?.pdf_page || 1;
-  const total = preview ? 1 : result.pdf?.page_count || document?.page_count || selection.page_count || response.page_count || page;
+  const total = result.pdf?.page_count || doc?.page_count || selection.page_count || response.page_count || page;
   const pdf = result.pdf || { page, text: row?.text, printed_page: row?.printed_page };
-  const pageRow = row && { ...row, images: result.images || row.images, links: result.links || row.links };
   const source = {
     filename,
-    image: (number) => result.image || (workId ? workPageImage(workId, number, filename)
-      : `/api${documentPagePath(filename, number)}/image${qs({ sha256 })}`),
-    goTo: preview ? (number) => navigate("pdf", { doc: filename, page: number }) : goTo,
+    image: (number) => (workId ? workPageImage(workId, number, filename)
+      : apiUrl(`${documentPagePath(filename, number)}/image`, { sha256 })),
+    goTo,
   };
 
   return (
@@ -60,13 +59,13 @@ function VersionPage({ response, selection, goTo }) {
         <pre className="code-box">{JSON.stringify(parse, null, 2)}</pre>
       </details>}
       <PageNavigation page={page} total={total} goTo={goTo} />
-      <ParsedPage key={`${filename}:${page}`} result={{ pdf, rows: pageRow ? [pageRow] : [] }} source={source} scrollContent />
+      <ParsedPage key={`${filename}:${page}`} result={{ pdf, rows: row ? [row] : [] }} source={source} scrollContent />
     </div>
   );
 }
 
 export function PdfVersionDialog({ selection, onPage, onClose }) {
-  const page = selection.kind === "preview" ? null : Math.min(positivePage(selection.page), selection.page_count || Infinity);
+  const page = Math.min(positivePage(selection.page), selection.page_count || Infinity);
   const filename = selection.kind === "work" ? selection.filename : null;
   const result = useAsync((signal) => api("/labs/history/pdf/result", {
     signal, query: { kind: selection.kind, record_id: selection.record_id, pdf_page: page, filename, limit: 1 },
@@ -86,19 +85,19 @@ export function PdfVersionDialog({ selection, onPage, onClose }) {
 }
 
 export function RawPdfDialog({ filename, position, onPage, onClose }) {
-  const document = useAsync((signal) => api(`/documents/${encodeURIComponent(filename)}`, { signal }), [filename], { keep: false });
-  const total = document.data?.page_count;
+  const original = useAsync((signal) => api(`/documents/${encodeURIComponent(filename)}`, { signal }), [filename], { keep: false });
+  const total = original.data?.page_count;
   const page = Math.min(positivePage(position), total || Infinity);
-  const error = total === 0 ? "PDF에 표시할 쪽이 없습니다." : document.error;
+  const error = total === 0 ? "PDF에 표시할 쪽이 없습니다." : original.error;
 
   return (
     <Modal id="pdf-original-result" open onClose={onClose} title="원본 PDF" subtitle={filename}>
-      <LoadState loading={document.loading} error={error} retry={document.reload}>원본 PDF를 불러오는 중입니다.</LoadState>
+      <LoadState loading={original.loading} error={error} retry={original.reload}>원본 PDF를 불러오는 중입니다.</LoadState>
       {total > 0 && <div className="form-stack">
         <PageNavigation page={page} total={total} goTo={onPage} />
         <figure className="work-pdf-figure">
           <figcaption>원본 PDF {page}쪽</figcaption>
-          <PdfImage key={page} page={page} src={`/api${documentPagePath(filename, page)}/image`} />
+          <PdfImage key={page} page={page} src={apiUrl(`${documentPagePath(filename, page)}/image`)} />
         </figure>
       </div>}
     </Modal>
