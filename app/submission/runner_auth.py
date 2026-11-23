@@ -16,16 +16,12 @@ from app.storage import db
 from app.submission import selection
 
 
-def _digest(token: str) -> str:
-    return hashlib.sha256(token.encode()).hexdigest()
-
-
 def _settings() -> tuple[str | None, str | None]:
     row = db.row(select(RunnerAuth.token_digest, RunnerAuth.issued_at).where(RunnerAuth.id == 1))
     if row is not None:
         return row["token_digest"], row["issued_at"]
     configured = os.getenv("RAG_RUNNER_BEARER_TOKEN", "").strip()
-    return (_digest(configured) if configured else None), None
+    return (hashlib.sha256(configured.encode()).hexdigest() if configured else None), None
 
 
 def _save(token_digest: str | None, issued_at: str | None) -> None:
@@ -39,7 +35,7 @@ def _save(token_digest: str | None, issued_at: str | None) -> None:
 
 def authorized(token: str | None) -> bool:
     expected, _ = _settings()
-    return expected is None or (token is not None and hmac.compare_digest(_digest(token), expected))
+    return expected is None or (token is not None and hmac.compare_digest(hashlib.sha256(token.encode()).hexdigest(), expected))
 
 
 def status() -> dict:
@@ -50,7 +46,7 @@ def status() -> dict:
 def issue() -> dict:
     token = "rrun_" + secrets.token_urlsafe(32)
     issued_at = utcnow().isoformat()
-    _save(_digest(token), issued_at)
+    _save(hashlib.sha256(token.encode()).hexdigest(), issued_at)
     return {"token": token, "configured": True, "issued_at": issued_at}
 
 

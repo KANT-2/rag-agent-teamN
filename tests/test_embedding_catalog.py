@@ -21,14 +21,14 @@ def _get(client, path=CATALOG, **query):
 def test_saved_embedding_jobs_keep_exact_chunk_source_and_vectors(lab_env, as_owner, monkeypatch):
     from app.api.main import app
     from app.experiments import data_versions
-    from app.workers.worker import run_next_job
+    from app.workers.worker import run_next
 
     client = TestClient(app)
     parse = _post(client, "/api/data/versions/pdf", {"filename": FILENAME, "parse": {"op": "pymupdf"}}, 202)
-    assert run_next_job()
+    assert run_next()
     parse_source = {"kind": "version", "record_id": parse["job_id"]}
     chunk = _post(client, "/api/data/versions/chunking", {"source": parse_source, "chunking": CHUNKING}, 202)
-    assert run_next_job()
+    assert run_next()
     source = {"kind": "version", "record_id": chunk["job_id"]}
     body = {"source": source, "embed": EMBED}
     job = _post(client, CATALOG, body, 202)["job_id"]
@@ -49,7 +49,7 @@ def test_saved_embedding_jobs_keep_exact_chunk_source_and_vectors(lab_env, as_ow
 
     with monkeypatch.context() as patch:
         patch.setattr(data_versions, "get_embedder", observe)
-        assert run_next_job()
+        assert run_next()
 
     catalog = _get(client, model="hash-16")
     assert not catalog["active"] and catalog["models"] == ["hash-16"]
@@ -63,7 +63,7 @@ def test_saved_embedding_jobs_keep_exact_chunk_source_and_vectors(lab_env, as_ow
     assert _post(client, f"{CATALOG}/matches", different)["records"] == []
     assert _post(client, f"{CATALOG}/matches", {**body, "level": "other"})["records"] == []
     retry = _post(client, CATALOG, body, 202)["job_id"]
-    assert retry != job and run_next_job()
+    assert retry != job and run_next()
     assert [row["record_id"] for row in _post(client, f"{CATALOG}/matches", body)["records"]] == [retry, job]
 
     def unavailable(*args, **kwargs):

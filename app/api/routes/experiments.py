@@ -8,7 +8,7 @@ from app.api.deps import OpenAIKey, actor, http_errors
 from app.config import PipelineConfig, get_settings
 from app.experiments import notes, runner, setup
 from app.experiments.runner import ExperimentRequest
-from app.workers import worker
+from app.workers import queue
 
 router = APIRouter()
 
@@ -20,13 +20,13 @@ def overview() -> dict:
 
 @router.get("/jobs")
 def jobs(limit: int = 50) -> list[dict]:
-    return worker.list_jobs(limit)
+    return queue.list_team(limit)
 
 
 @router.get("/jobs/{job_id}")
 def job_status(job_id: str) -> dict:
     with http_errors():
-        return worker.job_status(job_id)
+        return queue.get(job_id, kinds=queue.TEAM_KINDS)
 
 
 @router.get("/experiments")

@@ -10,12 +10,12 @@ from app.core.chunking.stream import build_stream
 from app.core.parsing.pymupdf_parser import parse_pdf
 from sqlalchemy.exc import NoResultFound
 from app.experiments.runner import diff_config
-from app.observability.tracer import load_trace
 from app.pipeline.chunk_levels import build_levels
 from app.pipeline.index_store import load_index
 from app.pipeline.offline import build_index
 from app.pipeline.online import run_query
 from app.pipeline.presets import apply_quick, presets
+from app.storage import trace_records
 from app.storage.artifacts import read_jsonl
 
 
@@ -101,7 +101,7 @@ def test_parent_child_lineage_and_parent_expansion(lab_env, test_cfg):
     assert out["retrieval"] and all(r["level"] == "parent" and r["expanded_from"] for r in out["retrieval"])
     assert len({r["chunk_id"] for r in out["retrieval"]}) == len(out["retrieval"])  # 같은 부모는 한 번
     assert out["context"][0]["expanded_from"]
-    stages = {s["stage_name"]: s for s in load_trace(out["trace_id"])}
+    stages = {s["stage_name"]: s for s in trace_records.load_stages(out["trace_id"])}
     assert stages["expand_parent"]["depends_on"] == ["rrf_fusion"]
     assert set(stages["rrf_fusion"]["depends_on"]) == {"dense_retrieval", "bm25_retrieval"}
     assert stages["expand_parent"]["operator"] == "post.expand_parent"
@@ -127,7 +127,7 @@ def test_two_stage_search_stays_inside_coarse_scope(lab_env, test_cfg):
     assert len(coarse) == 1 and coarse[0]["level"] == "section"
     idx = load_index(iv)
     assert out["retrieval"] and all(idx.by_id[r["chunk_id"]].parent_id == coarse[0]["chunk_id"] for r in out["retrieval"])
-    stages = {s["stage_name"]: s for s in load_trace(out["trace_id"])}
+    stages = {s["stage_name"]: s for s in trace_records.load_stages(out["trace_id"])}
     assert {"coarse/bm25_retrieval", "fine/dense_retrieval", "fine/bm25_retrieval", "fine/weighted_fusion"} <= set(stages)
     assert "coarse/bm25_retrieval" in stages["fine/dense_retrieval"]["depends_on"]  # 범위로 이어진 갈래
 
@@ -187,7 +187,7 @@ def test_a_new_operator_file_is_picked_up_everywhere(lab_env, test_cfg):
         iv = build_index(cfg).index_version
         out = run_query("토너 교체", cfg, iv, "t", generate=False)
         assert len(out["retrieval"]) == 2
-        assert "keep_first_test" in {s["stage_name"] for s in load_trace(out["trace_id"])}
+        assert "keep_first_test" in {s["stage_name"] for s in trace_records.load_stages(out["trace_id"])}
         assert any(o["name"] == "keep_first_test" for o in operators.catalog())
     assert not any(o["name"] == "keep_first_test" for o in operators.catalog())
     with pytest.raises(NoResultFound):

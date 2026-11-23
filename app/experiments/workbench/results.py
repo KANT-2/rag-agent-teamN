@@ -14,7 +14,6 @@ from app.experiments.workbench.records import (
 )
 from app.pipeline import stages
 from app.pipeline.index_store import vector_preview
-from app.pipeline.work_steps import output_documents, work_source_files
 from app.storage import db
 from app.storage.artifacts import read_jsonl_row
 
@@ -22,7 +21,7 @@ from app.storage.artifacts import read_jsonl_row
 def _pdf_result(stage: str, record: dict, payload: dict, outputs: dict, page: int | None,
                 filename: str | None) -> tuple[dict, list]:
     parsed = payload if stage == "parse" else read_output(outputs["parse"], payload=True)["payload"]
-    documents = output_documents(parsed)
+    documents = parsed["documents"]
     filename = filename or documents[0]["source_file"]
     document = next((doc for doc in documents if doc["source_file"] == filename), None)
     if document is None:
@@ -49,7 +48,7 @@ def _pdf_result(stage: str, record: dict, payload: dict, outputs: dict, page: in
                 source = {**source, **saved}
         return pdf, [source] if source else []
 
-    chunked = next(doc for doc in output_documents(payload) if doc["source_file"] == filename)
+    chunked = next(doc for doc in payload["documents"] if doc["source_file"] == filename)
     by_page = {int(number): start for number, start in chunked.get("page_starts", payload.get("page_starts", {})).items()}
     start = by_page.get(page)
     text = chunked["text"]
@@ -127,7 +126,7 @@ def detail(work_id: str, owner: str, stage: str, offset: int, limit: int,
     result_outputs = current["inputs"] if current and stage == "generation" else outputs
     frozen = read_output(baseline_id, payload=True) if baseline_id and baseline_id != current_id else None
     if preview and stage == "chunking" and pdf_page is None and (current or frozen):
-        chosen = filename or work_source_files(work)[0]
+        chosen = filename or work["state"]["source_files"][0]
         pdf_page = min((number for row in (current or frozen)["payload"]["rows"]
                         if row["source_file"] == chosen for number in row["pdf_pages"]), default=1)
     return {

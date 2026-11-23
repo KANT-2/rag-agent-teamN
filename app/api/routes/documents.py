@@ -93,7 +93,7 @@ def matching_pdf_versions(req: data_versions.ParseVersion, owner: Owner) -> dict
 @router.post("/data/versions/chunking", status_code=202)
 def chunk_version(req: data_versions.ChunkVersion, owner: Owner) -> dict:
     with http_errors():
-        return version_jobs.enqueue_chunk(req, owner)
+        return version_jobs.enqueue("chunking", req, owner, total=data_versions.CHUNK_PHASES)
 
 
 @router.get("/data/versions/chunking")
@@ -126,7 +126,7 @@ def chunk_version_result(owner: Owner, kind: lab_history.HistoryKind, record_id:
 @router.post("/data/versions/embedding", status_code=202)
 def embedding_version(req: data_versions.EmbedVersion, owner: Owner, key: OpenAIKey) -> dict:
     with http_errors():
-        return version_jobs.enqueue_embedding(req, owner, key)
+        return version_jobs.enqueue("embedding", req, owner, key, total=data_versions.EMBED_PHASES)
 
 
 @router.get("/data/versions/jobs/{job_id}")

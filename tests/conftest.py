@@ -148,11 +148,11 @@ def kst_day(created_at: str) -> tuple[str, str]:
 
 def save_version(client, stage: str, **payload) -> dict:
     """데이터 버전 작업을 큐에 넣고 Worker 로 실행해, 저장된 버전의 참조 {stage, kind, record_id} 를 돌려준다."""
-    from app.workers.worker import run_next_job
+    from app.workers.worker import run_next
 
     reply = client.post(f"/api/data/versions/{stage}", json=payload)
     assert reply.status_code == 202, reply.text
-    assert run_next_job()
+    assert run_next()
     job = client.get(f"/api/data/versions/jobs/{reply.json()['job_id']}").json()
     assert job["status"] == "done", job
     return job["result"]

@@ -55,7 +55,7 @@ def _load_bm25(p: BM25Params, idx) -> None:
 def bm25(q, p: BM25Params, ctx) -> list[SearchResult]:
     k = p.top_k or ctx.top_k
     bm = ctx.idx.bm25(p.index, p.tokenizer, p.k1, p.b, p.idf)
-    ids = ctx.idx.index_unit_ids(p.index)
+    ids = ctx.idx.indexes[p.index].chunk_ids
     toks = tokenize(q.normalized, p.tokenizer)
     allowed = ctx.allowed_positions(p.index)
     hits = bm.search(toks, k, allowed)

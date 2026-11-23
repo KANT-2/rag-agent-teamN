@@ -1,21 +1,22 @@
 /** 단계별 RAG 작업 데이터 훅: 작업 목록·작업 하나·단계 결과. 진행 중인 실행이 있으면 화면이 열려 있는 동안 다시 받는다. */
 import { api } from "../../lib/api.js";
 import { useAsync, usePoll } from "../../lib/hooks.js";
-import { fetchWorkResult, workJobActive, workPath } from "./work-api.js";
+import { isJobActive } from "../../lib/jobs.js";
+import { fetchWorkResult, workPath } from "./work-api.js";
 
 const POLL_INTERVAL = 1200;
 
 /** 내 작업 목록 (GET /rag-work) */
 export function useWorkList(active) {
   const list = useAsync((signal) => api("/rag-work", { signal }), []);
-  usePoll(list, active && list.data?.some(({ job }) => workJobActive(job)), POLL_INTERVAL);
+  usePoll(list, active && list.data?.some(({ job }) => isJobActive(job)), POLL_INTERVAL);
   return list;
 }
 
 /** 작업 하나. 실행 중이면 끝날 때까지 다시 받고, 다시 받기가 실패해도 계속 시도한다. */
 export function useWork(workId, active) {
   const work = useAsync((signal) => api(workPath(workId), { signal }), [workId]);
-  usePoll(work, active && workJobActive(work.data?.job), POLL_INTERVAL, { retryOnError: true });
+  usePoll(work, active && isJobActive(work.data?.job), POLL_INTERVAL, { retryOnError: true });
   return work;
 }
 

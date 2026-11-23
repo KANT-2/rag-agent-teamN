@@ -8,6 +8,10 @@ import { JOB_KIND_LABELS } from "./labels.js";
 import { refreshAfterJob } from "./resources.js";
 import { createStore, useStore } from "./store.js";
 
+export function isJobActive(job) {
+  return job?.status === "queued" || job?.status === "running";
+}
+
 /**
  * 작업 진행 {message, completed, total} → 막대로 그릴 수 있으면 { done, total }, 아니면 null.
  * completed·total 이 없으면 "[1/1] 2/6 smoke-02" 같은 문구의 마지막 x/y 를 쓴다 (실험 실행).
@@ -53,7 +57,7 @@ function createJobWatcher() {
         }
         known.set(job.job_id, job.status);
       }
-      const active = jobs.filter((j) => j.status === "queued" || j.status === "running");
+      const active = jobs.filter(isJobActive);
       if (finished) refreshAfterJob();
       store.set((s) => ({ active, finished: s.finished + finished }));
       schedule(active.length ? 5000 : 0);

@@ -12,7 +12,6 @@ from app.core.chunking.stream import build_stream
 from sqlalchemy.exc import NoResultFound
 from app.experiments import data_versions, lab_history
 from app.experiments.catalog import newest_first, operator_label, page
-from app.pipeline.work_steps import output_documents
 from app.storage import db
 from app.storage.artifacts import read_json, read_jsonl, read_jsonl_row
 from app.storage.status import IndexStatus, JobStatus
@@ -272,7 +271,7 @@ def detail(owner: str, source: data_versions.VersionRef, filename: str | None, o
     elif source.kind == "work":
         record = lab_history.work_output("chunking", owner, record_id)
         payload = record["payload"]
-        output = output_documents(payload)
+        output = payload["documents"]
         documents = [doc["source_file"] for doc in output]
         selected = filename or documents[0]
         if selected not in documents:

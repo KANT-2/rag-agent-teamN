@@ -24,13 +24,9 @@ PREFIX = "rlab_"  # OpenAI 키(sk-…)와 헷갈리지 않게 붙이는 머리�
 TOUCH_EVERY = timedelta(minutes=1)  # 마지막 사용 시각은 1분에 한 번만 고쳐 쓴다 (요청마다 DB 쓰기를 하지 않게)
 
 
-def _digest(key: str) -> str:
-    return hashlib.sha256(key.encode()).hexdigest()
-
-
 def issue(owner: str, hosted_domain: str | None = None) -> dict:
     key = PREFIX + secrets.token_urlsafe(32)
-    digest, now = _digest(key), utcnow()
+    digest, now = hashlib.sha256(key.encode()).hexdigest(), utcnow()
     record = {"fingerprint": digest[:8], "created_at": now.isoformat(),
               "expires_at": (now + timedelta(days=get_settings().api_key_ttl_days)).isoformat()}
     with db.transaction() as session:
@@ -56,7 +52,7 @@ def revoke(owner: str) -> bool:
 def lookup(key: str) -> dict | None:
     if not key.startswith(PREFIX) or len(key) > 200:
         return None
-    digest = _digest(key)
+    digest = hashlib.sha256(key.encode()).hexdigest()
     row = db.row(select(ApiKey.owner, ApiKey.hosted_domain, ApiKey.expires_at, ApiKey.last_used_at)
                  .where(ApiKey.digest == digest))
     if row is None or _expired(row["expires_at"]):

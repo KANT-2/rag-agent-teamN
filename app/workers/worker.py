@@ -16,9 +16,8 @@ from app.storage.models import Experiment, IndexVersionRecord
 
 import logging
 import time
-from contextlib import contextmanager
 from threading import Event, Thread
-from typing import Any, Callable, Iterator
+from typing import Any
 
 from app.config import PipelineConfig
 from app.storage import db
@@ -29,7 +28,6 @@ from app.workers.queue import (
     BUILD_SUBMISSION_INDEX,
     DATA_VERSION,
     RUN_EXPERIMENT,
-    TEAM_KINDS,
     WORK_STEP,
     Progress,
 )
@@ -38,30 +36,9 @@ logger = logging.getLogger(__name__)
 LANES = {"team": {"exclude": (WORK_STEP,)}, "steps": {"kinds": (WORK_STEP,)}}
 
 
-def enqueue(kind: str, payload: dict[str, Any], created_by: str = "unknown", *, key: str | None = None) -> str:
-    """팀 작업을 큐에 넣는다. 반환: job_id."""
-    return queue.enqueue(kind, payload, created_by, key=key)["job_id"]
-
-
-def list_jobs(limit: int = 50) -> list[dict[str, Any]]:
-    """최근 팀 작업."""
-    return queue.list_team(limit)
-
-
-def job_status(job_id: str) -> dict[str, Any]:
-    return queue.get(job_id, kinds=TEAM_KINDS)
-
-
 def queue_index_build(config: dict[str, Any], owner: str) -> str:
     cfg = PipelineConfig.model_validate(config)
-    return enqueue(BUILD_INDEX, {"config_yaml": cfg.to_yaml()}, owner)
-
-
-@contextmanager
-def claim_next() -> Iterator[dict[str, Any] | None]:
-    """team 갈래에서 대기 중인 작업 하나를 맡는다 (없으면 None). with 블록이 끝날 때까지 그 작업의 잠금을 쥔다."""
-    with queue.claim(**LANES["team"]) as job:
-        yield job
+    return queue.enqueue(BUILD_INDEX, {"config_yaml": cfg.to_yaml()}, owner)["job_id"]
 
 
 def _build_index(job: dict[str, Any], key: str | None, progress: Progress) -> dict:
@@ -104,30 +81,13 @@ HANDLERS: dict[str, queue.Handler] = {
 }
 
 
-def _unknown(job: dict[str, Any], key: str | None, progress: Progress) -> None:
-    raise ValueError(f"알 수 없는 작업 종류 {job['kind']}")
-
-
-def run_claimed(job: dict[str, Any]) -> None:
-    queue.run(job, HANDLERS.get(job["kind"], _unknown))
-
-
-def _run_next(lane: str) -> bool:
+def run_next(lane: str = "team") -> bool:
+    """지정한 갈래에서 작업 하나를 실행한다. 실행한 것이 없으면 False."""
     with queue.claim(**LANES[lane]) as job:
         if job is None:
             return False
-        run_claimed(job)
+        queue.run(job, HANDLERS.get(job["kind"]))
         return True
-
-
-def run_next_job() -> bool:
-    """팀 작업 또는 데이터 버전 생성 하나를 실행한다. 실행한 것이 없으면 False."""
-    return _run_next("team")
-
-
-def run_next_step() -> bool:
-    """단계 실행 하나를 실행한다 (대기 중이거나, 실행하던 프로세스가 사라진 것). 실행한 것이 없으면 False."""
-    return _run_next("steps")
 
 
 def recover_stale() -> None:
@@ -142,13 +102,10 @@ def recover_stale() -> None:
                         status="failed", error=f"execution interrupted while {status}"))
 
 
-QUEUES: tuple[Callable[[], bool], ...] = (run_next_job, run_next_step)
-
-
-def _serve(run_next: Callable[[], bool], stop: Event, poll_seconds: float) -> None:
+def _serve(lane: str, stop: Event, poll_seconds: float) -> None:
     while not stop.is_set():
         try:
-            if run_next():
+            if run_next(lane):
                 continue
         except SQLAlchemyError:
             logger.exception("작업 큐를 읽거나 갱신하지 못했습니다")
@@ -162,11 +119,11 @@ def main(poll_seconds: float = 2.0, once: bool = False) -> None:
     recover_stale()
     logger.info("worker started")
     if once:
-        while any([run_next() for run_next in QUEUES]):
+        while any([run_next(lane) for lane in LANES]):
             pass
         return
     stop = Event()
-    threads = [Thread(target=_serve, args=(run_next, stop, poll_seconds), daemon=True) for run_next in QUEUES]
+    threads = [Thread(target=_serve, args=(lane, stop, poll_seconds), daemon=True) for lane in LANES]
     for thread in threads:
         thread.start()
     try:

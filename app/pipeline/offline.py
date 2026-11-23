@@ -32,7 +32,7 @@ from app.config import (
 from app.core.chunking.chunkers import chunk_stats
 from app.core.chunking.stream import DocStream, build_stream
 from app.core.parsing.pdf_assets import parsed_pdf_rows
-from app.core.parsing.pymupdf_parser import document_id_for, file_sha256
+from app.core.parsing.pymupdf_parser import file_sha256
 from sqlalchemy.exc import NoResultFound
 from app.observability.tracer import EXAMPLE_CHARS, EXAMPLE_COUNT, StageHandle, Tracer, new_id
 from app.operators._scope import provider_scope
@@ -100,10 +100,6 @@ class BuildContext:
         return found.value
 
 
-def mark(st: StageHandle, found: cache.Lookup) -> None:
-    st.mark_cache(found.hit, found.key, found.saved_ms, found.saved_cost)
-
-
 def vector_manifest_row(chunk: Chunk, text: str, row: int, index: str) -> dict:
     """벡터 한 행이 어디서 왔는지: 인덱스·청크(계층·부모)·문서 위치·적용 모델·실제로 임베딩한 텍스트."""
     return {"vector_row": row, "index": index, **chunk.provenance(), "search_text": text}
@@ -129,11 +125,11 @@ def parse_pdf_cached(pdf: Path, cfg: PipelineConfig, st: StageHandle) -> tuple[D
         lambda: op.fn(pdf, op.parse(cfg.parse.params), None),
         encode=lambda v: {"document": v[0].model_dump(mode="json"), "pages": [p.model_dump(mode="json") for p in v[1]]},
         decode=lambda v: (Document.model_validate(v["document"]), [DocumentPage.model_validate(p) for p in v["pages"]]))
-    mark(st, found)
+    st.mark_cache(found.hit, found.key, found.saved_ms, found.saved_cost)
     checkpoint()
     document, pages = found.value
     if document.source_file != pdf.name:
-        source = {"source_file": pdf.name, "document_id": document_id_for(pdf)}
+        source = {"source_file": pdf.name, "document_id": pdf.stem}
         document = document.model_copy(update=source)
         pages = [page.model_copy(update=source) for page in pages]
     return document, pages

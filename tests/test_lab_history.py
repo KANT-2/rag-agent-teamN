@@ -61,7 +61,7 @@ def test_history_retains_work_attempts_after_downstream_invalidation(lab_env, as
 def test_data_versions_use_immutable_inputs_and_can_be_searched(lab_env, test_cfg, as_owner):
     from app.api.main import app
     from app.pipeline.offline import build_index
-    from app.workers.worker import run_next_job
+    from app.workers.worker import run_next
 
     client = TestClient(app)
     prefix = "/api/data/versions"
@@ -73,7 +73,7 @@ def test_data_versions_use_immutable_inputs_and_can_be_searched(lab_env, test_cf
         assert client.get(job_path).json()["status"] == "queued"
         with as_owner("another-member"):
             assert client.get(job_path).status_code == 404
-        assert run_next_job()
+        assert run_next()
         job = client.get(job_path).json()
         assert job["status"] == "done", job
         return job["result"]
@@ -116,7 +116,7 @@ def test_data_versions_use_immutable_inputs_and_can_be_searched(lab_env, test_cf
     with as_owner("another-member"):
         assert client.get("/api/labs/history/pdf/result", params=parse).status_code == 404
         denied = client.post(f"{prefix}/chunking", json={"source": parse, "chunking": test_cfg.chunking.model_dump()})
-        assert denied.status_code == 202 and run_next_job()
+        assert denied.status_code == 202 and run_next()
         denied_job = client.get(f"{prefix}/jobs/{denied.json()['job_id']}").json()
         assert denied_job["status"] == "failed" and "result" not in denied_job
         assert client.post(f"{prefix}/search", json={"stage": "embedding", "source": embedding, "question": "용지"}).status_code == 404

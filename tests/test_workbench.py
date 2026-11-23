@@ -10,7 +10,7 @@ def test_work_uses_multiple_pdfs_and_preserves_document_provenance(lab_env):
     import pymupdf
 
     from app.api.main import app
-    from app.workers.worker import run_next_job
+    from app.workers.worker import run_next
     from app.storage.artifacts import read_jsonl
 
     first, second = "sample_manual.pdf", "second_manual.pdf"
@@ -65,7 +65,7 @@ def test_work_uses_multiple_pdfs_and_preserves_document_provenance(lab_env):
     same = client.post("/api/data/versions/chunking/matches", json={"source": params, "chunking": settings["chunking"]})
     assert same.is_success and same.json()["selected"] is None
     queued = client.post("/api/data/versions/chunking", json={"source": params, "chunking": settings["chunking"]})
-    assert queued.is_success and run_next_job()
+    assert queued.is_success and run_next()
     single = client.get("/api/data/versions/chunking/result",
                         params={"kind": "version", "record_id": queued.json()["job_id"]}).json()
     assert single["documents"] == [second] and single["parents"][0]["filename"] == second
@@ -387,7 +387,7 @@ def test_stage_job_persists_completion_and_failure(lab_env):
     from app.api.main import app
     from app.storage import db
     from app.workers import queue
-    from app.workers.worker import run_next_step
+    from app.workers.worker import run_next
 
     client = TestClient(app)
     path = "/api/rag-work"
@@ -403,7 +403,7 @@ def test_stage_job_persists_completion_and_failure(lab_env):
     assert credential and "fixture-key" not in credential and credential not in client.get(path).text
     with queue.claim(kinds=(queue.WORK_STEP,)) as claimed:  # 맡은 프로세스가 실행 전에 사라진 작업
         assert claimed["job_id"] == job_id
-    assert run_next_step()
+    assert run_next("steps")
     work = client.get(path).json()
     assert work["job"]["job_id"] == queued.json()["job_id"]
     assert work["job"]["status"] == "done" and work["job"]["progress"]["completed"] == 1
@@ -413,7 +413,7 @@ def test_stage_job_persists_completion_and_failure(lab_env):
     assert comparison.is_success and comparison.json()["completed"] == ["parse"]
     failed = client.post(f"{path}/steps/chunking/start", json={"revision": 1, "config": {"levels": []}})
     assert failed.status_code == 202
-    assert run_next_step()
+    assert run_next("steps")
     work = client.get(path).json()
     assert work["job"]["status"] == "failed" and work["job"]["error"]
     assert work["completed"] == ["parse"] and work["revision"] == 1

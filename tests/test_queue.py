@@ -1,7 +1,19 @@
 """공통 작업 큐의 진행 기록은 반복 쓰기를 제한하고 완료는 즉시 남긴다."""
-from sqlalchemy import event
+from sqlalchemy import event, select
 from app.storage import db
-from app.workers import queue
+from app.storage.models import Job
+from app.workers import queue, worker
+
+
+def test_unknown_job_fails_clears_credentials_and_releases_worker(lab_env):
+    job = queue.enqueue("unknown_kind", {}, "tester", key="sk-test-unknown-job")
+    assert worker.run_next()
+    status = queue.get(job["job_id"])
+    assert status["status"] == "failed"
+    assert "알 수 없는 작업 종류 unknown_kind" in status["error"]
+    assert status["finished_at"] is not None
+    assert db.scalar(select(Job.credential).where(Job.job_id == job["job_id"])) is None
+    assert not worker.run_next()
 
 
 def test_progress_throttles_unknown_totals_and_flushes_completion(lab_env, monkeypatch):

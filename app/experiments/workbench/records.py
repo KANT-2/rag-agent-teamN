@@ -15,7 +15,7 @@ from app.errors import Conflict
 from app.observability.tracer import new_id
 from app.pipeline import stages
 from app.pipeline.offline import dataset_version, list_pdfs
-from app.pipeline.work_steps import source_pdf, work_source_files
+from app.pipeline.work_steps import source_pdf
 from app.schemas.models import utcnow
 from app.storage import db
 from app.storage.status import ACTIVE
@@ -40,10 +40,6 @@ class StageConfigRequest(BaseModel):
 class ComparisonRequest(BaseModel):
     revision: int = Field(ge=0)
     name: Title = ""
-
-
-def now() -> str:
-    return utcnow().isoformat()
 
 
 def require_stage(stage: str, allowed=None) -> None:
@@ -86,7 +82,7 @@ def overview(work: dict) -> dict:
     outputs = work["state"]["outputs"]
     result = {key: work[key] for key in ("work_id", "name", "source_file", "question", "updated_at", "revision")}
     result.update(
-        source_files=work_source_files(work),
+        source_files=work["state"]["source_files"],
         completed=list(outputs),
         configured=work["state"].get("configured", []),
         ready=[s.key for s in stages.WORKFLOW if all(dep in outputs for dep in run_inputs(s.key))],
@@ -112,7 +108,7 @@ def get_work_pdf(work_id: str, owner: str, filename: str | None = None) -> Path:
 
 def _insert(owner: str, name: str, source_file: str, source_version: str, question: str,
             state: dict, comparison: dict | None = None) -> dict:
-    work_id, created = new_id("work"), now()
+    work_id, created = new_id("work"), utcnow().isoformat()
     db.add(RagWork(work_id=work_id, owner=owner, name=name, source_file=source_file, source_version=source_version,
                    question=question, created_at=created, updated_at=created, state=state, comparison=comparison))
     return get_work(work_id, owner)
@@ -179,7 +175,7 @@ def apply_stage_config(work_id: str, owner: str, stage: str, req: StageConfigReq
                 invalidate(state["outputs"], stage)
             if changed or stage not in configured:
                 state["configured"] = list(dict.fromkeys([*configured, stage]))
-                work["updated_at"] = now()
+                work["updated_at"] = utcnow().isoformat()
                 work["revision"] += 1
                 db.execute(update(RagWork).where(RagWork.work_id == work_id).values(
                     revision=work["revision"], state=state, updated_at=work["updated_at"]))

@@ -4,7 +4,7 @@ import { RawData } from "../components/previews.jsx";
 import { Button, Empty, KvList, LoadState, ScreenTitle, Status, StatusTag, Tag } from "../components/ui.jsx";
 import { api, useWorkingOpenAIKey, useSession } from "../lib/api.js";
 import { fmtTime } from "../lib/format.js";
-import { jobProgress } from "../lib/jobs.js";
+import { isJobActive, jobProgress } from "../lib/jobs.js";
 import { PART_LABELS } from "../lib/labels.js";
 import { useAction, useAsync, usePoll } from "../lib/hooks.js";
 import { operatorIndex, partSummary } from "../lib/pipeline.js";
@@ -12,7 +12,6 @@ import { operators } from "../lib/resources.js";
 
 const PATH = "/submissions";
 const JOB_LABELS = { queued: "빌드 대기", running: "빌드 중", done: "빌드 완료", failed: "빌드 실패", cancelled: "빌드 취소" };
-const pending = (job) => job?.status === "queued" || job?.status === "running";
 
 function OfficialRules({ rules }) {
   if (!rules) return null;
@@ -95,8 +94,8 @@ function BuildStatus({ job }) {
   const progress = jobProgress(job.progress);
   return <div className="form-stack submission-build-status" role="status">
     <div className="actions"><StatusTag status={job.status} label={JOB_LABELS[job.status]} />
-      {pending(job) && text && <span className="small faint">{text}</span>}</div>
-    {pending(job) && <progress aria-label="공유 인덱스 빌드 진행" max={progress?.total || 1} value={progress?.done} />}
+      {isJobActive(job) && text && <span className="small faint">{text}</span>}</div>
+    {isJobActive(job) && <progress aria-label="공유 인덱스 빌드 진행" max={progress?.total || 1} value={progress?.done} />}
     {job.error && <Status error={job.error} />}
   </div>;
 }
@@ -113,15 +112,15 @@ function Candidate({ workId, revision, keyConfigured, keyRevision, onChanged }) 
   const details = useAsync((signal) => api(`${PATH}/candidates/${encodeURIComponent(workId)}`, { signal }), [workId, revision, keyRevision]);
   const candidate = details.data;
   const reported = candidate?.index_job;
-  const trackedId = queuedId || (pending(reported) && reported.job_id !== finishedJob?.job_id ? reported.job_id : null);
+  const trackedId = queuedId || (isJobActive(reported) && reported.job_id !== finishedJob?.job_id ? reported.job_id : null);
   const job = useAsync((signal) => api(`/jobs/${encodeURIComponent(trackedId)}`, { signal }), [trackedId], { enabled: Boolean(trackedId) });
   const tracked = trackedId && job.data?.job_id === trackedId ? job.data : null;
   const currentJob = tracked || (trackedId && { job_id: trackedId, status: "queued" }) || finishedJob || reported;
 
-  usePoll(job, trackedId && !(tracked && !pending(tracked)), 3000);
+  usePoll(job, trackedId && !(tracked && !isJobActive(tracked)), 3000);
 
   useEffect(() => {
-    if (!tracked || pending(tracked)) return;
+    if (!tracked || isJobActive(tracked)) return;
     setFinishedJob(tracked);
     setQueuedId(null);
     details.reload();

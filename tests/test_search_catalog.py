@@ -9,7 +9,7 @@ VERSIONS = "/api/data/versions"
 def test_search_catalog_records_progress_lineage_settings_and_access(lab_env, test_cfg, as_owner, monkeypatch):
     from app.api.main import app
     from app.experiments import data_versions
-    from app.workers.worker import run_next_job
+    from app.workers.worker import run_next
 
     client = TestClient(app)
 
@@ -25,7 +25,7 @@ def test_search_catalog_records_progress_lineage_settings_and_access(lab_env, te
 
     def save(stage, **payload):
         record_id = queue(f"{VERSIONS}/{stage}", payload)
-        assert run_next_job()
+        assert run_next()
         return status(record_id)["result"]
 
     def catalog(**filters):
@@ -52,7 +52,7 @@ def test_search_catalog_records_progress_lineage_settings_and_access(lab_env, te
 
     with monkeypatch.context() as patch:
         patch.setattr(data_versions, "search", observe_running)
-        assert run_next_job()
+        assert run_next()
 
     ref = status(record_id)["result"]
     assert ref == {"stage": "retrieval", "kind": "preview", "record_id": record_id}
@@ -69,7 +69,7 @@ def test_search_catalog_records_progress_lineage_settings_and_access(lab_env, te
     assert body(client.post(f"{SEARCH}/matches", json={**request, "top_k": 1}))["selected"] is None
 
     dense_id = queue(f"{SEARCH}/jobs", {**request, "stage": "embedding", "source": embedding})
-    assert run_next_job()
+    assert run_next()
     dense = body(client.get(f"{SEARCH}/result", params=status(dense_id)["result"]))
     assert dense["source"] == embedding
     assert dense["pdf_sources"] == {"sample_manual.pdf": pdf_ref}
@@ -87,7 +87,7 @@ def test_search_catalog_records_progress_lineage_settings_and_access(lab_env, te
         assert catalog()["records"] == []
         assert client.get(f"{SEARCH}/result", params=ref).status_code == 404
         failed_id = queue(f"{SEARCH}/jobs", request)
-        assert run_next_job()
+        assert run_next()
         failed, = catalog(status="failed")["records"]
         assert failed["version"] == failed_id and failed["error"]
 

@@ -4,12 +4,8 @@ import { fmtRatio } from "../../lib/format.js";
 import { statusLabel } from "../../lib/labels.js";
 import { operators } from "../../lib/resources.js";
 import { stageSettingSummary } from "../../lib/stage-settings.js";
-import { ArtifactLink, FigureThumbnails, HitList, PdfLink as SourceLink, VectorLink } from "../../components/previews.jsx";
+import { ArtifactLink, FigureThumbnails, HitList, PdfLink, VectorLink } from "../../components/previews.jsx";
 import { LoadState } from "../../components/ui.jsx";
-
-function PdfLink({ text, savedPage, ...props }) {
-  return <SourceLink passage={text} saved={savedPage} {...props} />;
-}
 
 export function PdfImage({ page, src }) {
   const [failed, setFailed] = useState(false);
@@ -31,7 +27,7 @@ function PdfFigure({ pdf, source }) {
       <figcaption className="block-head">
         <strong>원본 PDF {page}쪽</strong>
         {source.filename && <PdfLink file={source.filename} page={page}
-          savedPage={("source_text" in pdf || "text" in pdf) ? { text: pdf.source_text ?? pdf.text, printedPage: pdf.printed_page, image: src } : undefined} />}
+          saved={("source_text" in pdf || "text" in pdf) ? { text: pdf.source_text ?? pdf.text, printedPage: pdf.printed_page, image: src } : undefined} />}
       </figcaption>
       <PdfImage key={src} page={page} src={src} />
     </figure>
@@ -57,7 +53,7 @@ function ResultRow({ row, position, itemRef }) {
     <li ref={itemRef} className="work-row" tabIndex={-1}>
       <strong>{title}</strong>
       {metrics.length > 0 && <p className="small faint">{metrics.join(" · ")}</p>}
-      {firstPage && row.source_file && <PdfLink file={row.source_file} page={firstPage} text={row.text} />}
+      {firstPage && row.source_file && <PdfLink file={row.source_file} page={firstPage} passage={row.text} />}
       {row.text && <pre className="code-box">{row.text}</pre>}
       {row.notes?.length > 0 && <p className="note">{row.notes.join(" · ")}</p>}
     </li>
@@ -199,10 +195,6 @@ function SimilarityTable({ labels, similarity }) {
   );
 }
 
-function RankedHits({ hits, version, className = "rows" }) {
-  return <HitList hits={hits} indexVersion={version} className={className} />;
-}
-
 export const WORK_EVIDENCE_STAGES = new Set(["dense", "bm25", "fusion", "rerank", "context", "validation"]);
 
 function WorkResultBody({ stage, result, offset = 0, source }) {
@@ -219,7 +211,7 @@ function WorkResultBody({ stage, result, offset = 0, source }) {
       {result.rows.length > 0 && <div className={evidence ? "work-preview-columns" : undefined}>
         {evidence && <Evidence rows={result.rows} source={source} key={offset} />}
         {ranked
-          ? <RankedHits hits={result.rows} version={result.index_version} className="rows work-result-rows" />
+          ? <HitList hits={result.rows} indexVersion={result.index_version} className="rows work-result-rows" />
           : <ol className="rows work-result-rows">{result.rows.map((row, i) => <ResultRow key={i} row={row} position={offset + i} />)}</ol>}
       </div>}
       {result.excluded?.length > 0 && <details className="details-block">

@@ -21,10 +21,10 @@ def _get(client, path=CATALOG, **query):
 
 
 def _parse(client, op="pymupdf"):
-    from app.workers.worker import run_next_job
+    from app.workers.worker import run_next
 
     job = _post(client, "/api/data/versions/pdf", {"filename": FILENAME, "parse": {"op": op}}, 202)
-    assert run_next_job()
+    assert run_next()
     return _get(client, f"{JOBS}/{job['job_id']}")["result"]
 
 
@@ -40,7 +40,7 @@ def _assert_spans(result):
 def test_chunk_catalog_shows_whole_document_jobs_progress_and_filters(lab_env, as_owner, monkeypatch):
     from app.api.main import app
     from app.experiments import data_versions
-    from app.workers.worker import run_next_job
+    from app.workers.worker import run_next
 
     client = TestClient(app)
     assert _get(client)["records"] == []
@@ -74,7 +74,7 @@ def test_chunk_catalog_shows_whole_document_jobs_progress_and_filters(lab_env, a
         return original(document, pages, config)
 
     monkeypatch.setattr(data_versions, "chunk_document", observe_progress)
-    assert run_next_job()
+    assert run_next()
     catalog = _get(client)
     assert not catalog["active"] and catalog["records"][0]["progress"]["completed"] == 3
     row = catalog["records"][0]
@@ -93,13 +93,13 @@ def test_chunk_catalog_shows_whole_document_jobs_progress_and_filters(lab_env, a
 def test_chunk_duplicate_settings_use_exact_owned_parent_and_page_saved_text(lab_env, as_owner, monkeypatch):
     from app.api.main import app
     from app.experiments import data_versions
-    from app.workers.worker import run_next_job
+    from app.workers.worker import run_next
 
     client = TestClient(app)
     source = _parse(client)
     request = {"source": source, "chunking": CHUNKING}
     first = _post(client, CATALOG, request, 202)["job_id"]
-    assert run_next_job()
+    assert run_next()
     source2 = _parse(client, "pdfplumber")
     assert _post(client, f"{CATALOG}/matches", {**request, "source": source2}, 200)["selected"] is None
     normalized = _get(client)["records"][0]["chunking"]
@@ -112,13 +112,13 @@ def test_chunk_duplicate_settings_use_exact_owned_parent_and_page_saved_text(lab
         assert _post(client, f"{CATALOG}/matches", request, 200)["selected"] is None
         assert client.get(f"{CATALOG}/result", params={"kind": "version", "record_id": first}).status_code == 404
         denied = _post(client, CATALOG, request, 202)["job_id"]
-        assert run_next_job()
+        assert run_next()
         failed = _get(client, status="failed")["records"][0]
         assert failed["version"] == denied and failed["error"]
         assert failed["filename"] is None and failed["parser"] is None
 
     retry = _post(client, CATALOG, {**request, "chunking": normalized}, 202)["job_id"]
-    assert retry != first and run_next_job()
+    assert retry != first and run_next()
     assert _post(client, f"{CATALOG}/matches", request, 200)["selected"]["version"] == retry
     assert _get(client, limit=1, offset=1)["records"][0]["version"] == first
     original = _get(client, f"{CATALOG}/result", kind="version", record_id=first)

@@ -26,7 +26,6 @@ from app.operators.parse_ops import ParseContext
 from app.pipeline.index_store import load_index, vector_preview
 from app.pipeline.offline import chunk_document, require_pdf
 from app.pipeline.online import to_result
-from app.pipeline.work_steps import output_documents
 from app.schemas.models import Chunk, Document, DocumentPage
 from app.storage import db
 from app.storage.status import IndexStatus
@@ -179,7 +178,7 @@ def _parsed(source: VersionRef, owner: str) -> tuple[Document, list[DocumentPage
         payload, parse = record["payload"], record["inputs"]["settings"]["parse"]
     else:
         raise ValueError("문서 전체를 저장한 파싱 버전을 선택하세요.")
-    documents = output_documents(payload)
+    documents = payload["documents"]
     filename = source.filename or documents[0]["source_file"]
     document = next((doc for doc in documents if doc["source_file"] == filename), None)
     if document is None:
@@ -310,7 +309,7 @@ def detail(stage: DataStage, owner: str, source: VersionRef, pdf_page: int | Non
         record = lab_history.saved_output(stage, owner, source.record_id, version=True)
         payload, inputs = record["payload"], record["inputs"]
         if stage == "pdf":
-            document = output_documents(payload)[0]
+            document = payload["documents"][0]
             result = _page_result(payload["rows"], pdf_page or 1, document["page_count"])
             result["document"] = document
         elif stage == "chunking":

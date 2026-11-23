@@ -73,7 +73,7 @@ def expand_parent(hits: list[SearchResult], p: ParentParams, ctx) -> list[Search
     out: dict[str, SearchResult] = {}
     for h in hits:
         unit = ctx.idx.by_id.get(h.chunk_id)
-        target = p.level or (ctx.idx.parent_level(unit.level) if unit else None)
+        target = p.level or (ctx.idx.levels.get(unit.level) if unit else None)
         parent = ctx.idx.ancestor(unit, target) if unit and target else None
         if parent is None:
             out.setdefault(h.chunk_id, h)

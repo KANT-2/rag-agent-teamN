@@ -29,17 +29,13 @@ Progress = Callable[..., None]
 Handler = Callable[[dict[str, Any], str | None, Progress], Any]
 
 
-def _now() -> str:
-    return utcnow().isoformat()
-
-
 def progress_value(message: str, completed: int | None = None, total: int | None = None) -> dict:
     return {"message": message, "completed": completed, "total": total}
 
 
 def enqueue(kind: str, payload: dict[str, Any], owner: str, *, key: str | None = None, work_id: str | None = None,
             stage: str | None = None, progress: dict | None = None) -> dict[str, Any]:
-    job_id, now = new_id("job"), _now()
+    job_id, now = new_id("job"), utcnow().isoformat()
     db.add(Job(job_id=job_id, kind=kind, owner=owner, work_id=work_id, stage=stage, payload=payload,
                credential=credentials.seal(key), status=JobStatus.QUEUED,
                progress=progress or progress_value("실행 대기 중"), created_at=now, updated_at=now))
@@ -83,7 +79,7 @@ def credential(job_id: str) -> str | None:
 def _interrupted(job_id: str) -> None:
     db.execute(update(Job).where(Job.job_id == job_id, Job.status == JobStatus.RUNNING).values(
         status=JobStatus.FAILED, error="실행하던 프로세스가 중단되었습니다.", credential=None,
-        finished_at=_now(), updated_at=_now()))
+        finished_at=utcnow().isoformat(), updated_at=utcnow().isoformat()))
 
 
 def _take(held: ExitStack, kinds: tuple[str, ...] | None, exclude: tuple[str, ...],
@@ -102,7 +98,7 @@ def _take(held: ExitStack, kinds: tuple[str, ...] | None, exclude: tuple[str, ..
             with db.transaction() as session:
                 claimed = session.scalars(update(Job).where(Job.job_id == candidate["job_id"], or_(
                     Job.status == JobStatus.QUEUED, (Job.status == JobStatus.RUNNING) & Job.kind.in_(RESUMABLE)))
-                    .values(status=JobStatus.RUNNING, started_at=_now(), updated_at=_now()).returning(Job)).first()
+                    .values(status=JobStatus.RUNNING, started_at=utcnow().isoformat(), updated_at=utcnow().isoformat()).returning(Job)).first()
                 record = db.to_dict(claimed)
             if record is None:
                 _interrupted(candidate["job_id"])
@@ -126,14 +122,14 @@ def reporter(job_id: str) -> Progress:
         now = monotonic()
         if message != last["message"] or (total is not None and completed == total) or now - last["at"] >= 0.75:
             db.execute(update(Job).where(Job.job_id == job_id).values(
-                progress=progress_value(message, completed, total), updated_at=_now()))
+                progress=progress_value(message, completed, total), updated_at=utcnow().isoformat()))
             last.update(message=message, at=now)
     return report
 
 
 def finish(job_id: str, result: Any = None, *, invalidated: list[str] | None = None,
            progress: dict | None = None, session: Session | None = None) -> None:
-    values = dict(status=JobStatus.DONE, result=result, credential=None, finished_at=_now(), updated_at=_now())
+    values = dict(status=JobStatus.DONE, result=result, credential=None, finished_at=utcnow().isoformat(), updated_at=utcnow().isoformat())
     if invalidated is not None:
         values["invalidated"] = invalidated
     if progress is not None:
@@ -145,23 +141,20 @@ def finish(job_id: str, result: Any = None, *, invalidated: list[str] | None = N
         db.execute(statement)
 
 
-def _mask(message: str, key: str | None) -> str:
-    return message.replace(key, "***") if key else message
-
-
 def fail(job_id: str, exc: BaseException, key: str | None = None) -> None:
-    message = _mask(str(exc), key) or "실행에 실패했습니다."
+    message = str(exc).replace(key, "***") if key else str(exc)
+    message = message or "실행에 실패했습니다."
     db.execute(update(Job).where(Job.job_id == job_id, Job.status == JobStatus.RUNNING).values(
         status=case((Job.cancel_requested != 0, JobStatus.CANCELLED), else_=JobStatus.FAILED),
         error=case((Job.cancel_requested != 0, None), else_=message), credential=None,
-        finished_at=_now(), updated_at=_now()))
+        finished_at=utcnow().isoformat(), updated_at=utcnow().isoformat()))
 
 
 def cancel(job_id: str, **scope: Any) -> dict[str, Any]:
     get(job_id, **scope)
     db.execute(update(Job).where(Job.job_id == job_id, Job.status.in_(ACTIVE)).values(
         cancel_requested=1, status=case((Job.status == JobStatus.QUEUED, JobStatus.CANCELLED), else_=Job.status),
-        credential=None, updated_at=_now()))
+        credential=None, updated_at=utcnow().isoformat()))
     return get(job_id, **scope)
 
 
@@ -171,12 +164,14 @@ def _check_cancelled(job_id: str) -> None:
         raise JobCancelled("작업이 취소되었습니다.")
 
 
-def run(job: dict[str, Any], handler: Handler) -> None:
+def run(job: dict[str, Any], handler: Handler | None) -> None:
     job_id, key = job["job_id"], None
     try:
         with cancellation_scope(lambda: _check_cancelled(job_id)):
             checkpoint()
             key = credentials.unseal(job["credential"])
+            if handler is None:
+                raise ValueError(f"알 수 없는 작업 종류 {job['kind']}")
             result = handler(job, key, reporter(job_id))
         finish(job_id, result)
     except JobCancelled as exc:
@@ -193,6 +188,6 @@ def recover_stale() -> None:
                 continue
             if record["kind"] in RESUMABLE:
                 db.execute(update(Job).where(Job.job_id == record["job_id"], Job.status == JobStatus.RUNNING)
-                           .values(status=JobStatus.QUEUED, updated_at=_now()))
+                           .values(status=JobStatus.QUEUED, updated_at=utcnow().isoformat()))
             else:
                 _interrupted(record["job_id"])

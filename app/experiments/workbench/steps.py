@@ -17,7 +17,6 @@ from app.experiments.workbench.records import (
     check_revision,
     get_record,
     invalidate,
-    now,
     overview,
     read_output,
     require_stage,
@@ -27,7 +26,7 @@ from app.experiments.workbench.results import latest_generation
 from app.observability.tracer import Tracer, new_id
 from app.pipeline import stages
 from app.pipeline.work_steps import StepExecution, pipeline_config
-from app.schemas.models import ContextRecord
+from app.schemas.models import ContextRecord, utcnow
 from app.storage import db
 from app.workers import queue
 
@@ -154,16 +153,16 @@ def run(work_id: str, owner: str, stage: str, req: StepRequest, key: str | None,
                     progress(f"{stages.BY_KEY[step].label} 실행 중", i, len(steps))
                 attempt_id = new_id("step")
                 execution = StepExecution(cfg, configs, work, read, tracer, key, attempt_id, progress)
-                started_at = now()
+                started_at = utcnow().isoformat()
                 summary, payload = execution.run(step)
                 checkpoint()
                 attempts.append(WorkOutput(attempt_id=attempt_id, config=configs[step], summary=summary, payload=payload,
                     trace_id=tracer.trace_id, inputs=dict(outputs), work_id=work_id, stage=step,
-                    started_at=started_at, completed_at=now()))
+                    started_at=started_at, completed_at=utcnow().isoformat()))
                 outputs[step] = attempt_id
                 payloads[step] = payload
             trace.summary = {"stage": stage, "steps": list(steps)}
-        work["updated_at"] = now()
+        work["updated_at"] = utcnow().isoformat()
         with db.transaction() as session:
             checkpoint()
             session.add_all(attempts)

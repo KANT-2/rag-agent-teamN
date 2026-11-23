@@ -160,11 +160,7 @@ class Tracer:
                     operator=operator)
 
 
-def load_trace(trace_id: str) -> list[dict[str, Any]]:
-    return trace_records.load_stages(trace_id)
-
-
 def load_trace_for_owner(trace_id: str, owner: str) -> list[dict[str, Any]]:
     if not run_records.trace_is_visible(trace_id, owner):
         raise NoResultFound("실행 기록을 찾을 수 없습니다.")
-    return load_trace(trace_id)
+    return trace_records.load_stages(trace_id)

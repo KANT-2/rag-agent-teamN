@@ -47,10 +47,6 @@ def file_sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def document_id_for(path: Path) -> str:
-    return path.stem
-
-
 def toc_section_map(doc: pymupdf.Document) -> dict[int, list[str]]:
     """PDF 페이지(1-based) → 섹션 경로. TOC 항목 시작 페이지부터 다음 항목 전까지 같은 섹션."""
     toc = doc.get_toc()
@@ -223,7 +219,7 @@ def parse_pdf(path: Path, parser: str = "pymupdf", *, strip_breadcrumb: bool = T
               progress: Callable[[int, int], None] | None = None) -> tuple[Document, list[DocumentPage]]:
     checkpoint()
     with pymupdf.open(path) as doc:
-        document_id = document_id_for(path)
+        document_id = path.stem
         toc = doc.get_toc()
         title = toc[0][1] if toc else (doc.metadata or {}).get("title") or path.stem
         cover_models = find_models(doc[0].get_text()) if doc.page_count else []

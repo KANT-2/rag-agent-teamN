@@ -58,10 +58,6 @@ def _manifest(db_path: Path, index_version: str, updated_at: str | None) -> dict
         return {}
 
 
-def _manifest_for(row: dict) -> dict:
-    return _manifest(get_settings().db_path, row["index_version"], row.get("manifest_updated"))
-
-
 def _index_metadata(owner: str, record_id: str | None = None) -> list[dict]:
     fields = (IndexVersionRecord.index_version, IndexVersionRecord.pipeline, IndexVersionRecord.embedding_dim,
               Artifact.updated_at.label("manifest_updated"))
@@ -88,7 +84,9 @@ def _source_ref(parent: dict) -> dict:
 def _catalog(owner: str, record_id: str | None = None) -> list[dict]:
     chunk_documents = _chunk_documents(owner)
     chunk_documents.update({
-        ("index", row["index_version"]): _manifest_for(row).get("documents") or []
+        ("index", row["index_version"]): _manifest(
+            get_settings().db_path, row["index_version"], row.get("manifest_updated")
+        ).get("documents") or []
         for row in db.rows(select(IndexVersionRecord.index_version, Artifact.updated_at.label("manifest_updated"))
             .outerjoin(Artifact, Artifact.path == "indexes/" + IndexVersionRecord.index_version + "/manifest.json")
             .where(IndexVersionRecord.work_id.is_(None), IndexVersionRecord.status == IndexStatus.READY))
@@ -107,7 +105,7 @@ def _catalog(owner: str, record_id: str | None = None) -> list[dict]:
             "version": row["record_id"], "model": model, "models": [model] if model else [], "provider": embed.get("op"),
         })
     for row in _index_metadata(owner, record_id):
-        manifest = _manifest_for(row)
+        manifest = _manifest(get_settings().db_path, row["index_version"], row.get("manifest_updated"))
         indexes = manifest.get("indexes") or {}
         embeds = [item for item in row["pipeline"].get("indexes", []) if item.get("embedder")]
         models = list(dict.fromkeys(filter(None, (
@@ -187,7 +185,8 @@ def result(owner: str, source: VersionRef, offset: int, limit: int, vector_row: 
         metadata = next(row for row in _index_metadata(owner, source.record_id) if row["kind"] == source.kind)
         index = index_store.load_index(metadata["index_version"])
         matrix = index.vectors()
-        indexes = _manifest_for(metadata).get("indexes") or {}
+        manifest = _manifest(get_settings().db_path, metadata["index_version"], metadata.get("manifest_updated"))
+        indexes = manifest.get("indexes") or {}
         chunks = None
 
     if vector_row is not None:

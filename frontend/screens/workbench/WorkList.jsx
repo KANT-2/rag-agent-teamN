@@ -1,9 +1,10 @@
 import { api } from "../../lib/api.js";
 import { useAction } from "../../lib/hooks.js";
+import { isJobActive } from "../../lib/jobs.js";
 import { navigate, parseHash } from "../../lib/router.js";
 import { Button, LoadState, ScreenTitle, Status } from "../../components/ui.jsx";
 import { useWorkList } from "./work-hooks.js";
-import { workHref, workJobActive, workJobText } from "./work-api.js";
+import { workHref, workJobText } from "./work-api.js";
 
 /** 새 작업 만들기와 내 작업 목록 */
 export function WorkList({ catalog, active }) {
@@ -53,7 +54,7 @@ export function WorkList({ catalog, active }) {
                 <a href={workHref(work.work_id)} className="work-list-link">
                   <strong>{work.name}</strong>
                   <span className="small faint">{work.source_files.join(", ")} · {work.completed.length}/{catalog?.workflow.length} 단계</span>
-                  {work.job && <span className="small">{workJobText(work.job)}{workJobActive(work.job) &&
+                  {work.job && <span className="small">{workJobText(work.job)}{isJobActive(work.job) &&
                     <span className="work-job-dots" aria-hidden="true" />}</span>}
                   {work.comparison && <span className="small faint">A 기준 · {work.comparison.name}</span>}
                 </a>

@@ -151,7 +151,7 @@ class QueryContext:
             return None
         want = set(self.model_filter)
         out = set()
-        for i, cid in enumerate(self.idx.index_unit_ids(index)):
+        for i, cid in enumerate(self.idx.indexes[index].chunk_ids):
             if self.allowed is not None and cid not in self.allowed:
                 continue
             if want and not (set(self.idx.by_id[cid].applicable_models) & want):

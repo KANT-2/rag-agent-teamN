@@ -68,9 +68,6 @@ class LoadedIndex:
     def level_units(self, level: str) -> list[Chunk]:
         return self._by_level.get(level, [])
 
-    def parent_level(self, level: str) -> str | None:
-        return self.levels.get(level)
-
     def ancestors(self, level: str) -> list[str]:
         """level 의 부모, 조부모, … (가까운 순)."""
         return ancestor_levels(self.levels, level)
@@ -109,9 +106,6 @@ class LoadedIndex:
         return out
 
     # --- 인덱스 ---------------------------------------------------------
-    def index_unit_ids(self, name: str) -> list[str]:
-        return self.indexes[name].chunk_ids
-
     def index_text(self, name: str | None, chunk_id: str) -> str | None:
         info = self.indexes.get(name or "")
         if info is None:

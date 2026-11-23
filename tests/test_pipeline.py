@@ -19,12 +19,12 @@ from app.experiments.runner import (
     run_experiment,
     set_answer_judgement,
 )
-from app.observability.tracer import Tracer, load_trace
+from app.observability.tracer import Tracer
 from app.pipeline.offline import build_index
 from app.pipeline.online import run_query
-from app.storage import db, vector_store
+from app.storage import db, trace_records, vector_store
 from app.storage.artifacts import list_artifacts, read_array, read_json
-from app.workers import worker
+from app.workers import queue, worker
 
 
 def test_index_versioning_no_overwrite(lab_env, test_cfg):
@@ -38,7 +38,7 @@ def test_index_versioning_no_overwrite(lab_env, test_cfg):
     assert {r["index_version"] for r in rows} == {a.index_version, b.index_version}
     assert all(r["status"] == "ready" for r in rows)
     # offline 단계도 Trace 에 남는다
-    names = [s["stage_name"] for s in load_trace(a.trace_id)]
+    names = [s["stage_name"] for s in trace_records.load_stages(a.trace_id)]
     assert {"pdf_parsing", "chunking", "embedding", "vector_indexing"} <= set(names)
     prefix = f"indexes/{a.index_version}"
     assert read_json(f"{prefix}/manifest.json")["status"] == "ready"
@@ -53,7 +53,7 @@ def test_large_trace_payloads_keep_their_stage_and_use_sqlite(lab_env):
             inner.output = {"text": "가" * 2000}
         outer.output = {"text": "나" * 2000}
 
-    refs = [stage["output_reference"] for stage in load_trace(tracer.trace_id)]
+    refs = [stage["output_reference"] for stage in trace_records.load_stages(tracer.trace_id)]
     assert [read_json(ref["artifact"])["text"][0] for ref in refs] == ["나", "가"]
     assert len(list_artifacts("traces", tracer.trace_id)) == 2
     assert not (lab_env / "artifacts" / "traces").exists()
@@ -104,10 +104,10 @@ def test_run_query_end_to_end(lab_env, test_cfg, method):
     assert out["validation"]["status"] == "valid"
     saved = db.row(select(Run.result_path).where(Run.run_id == out["run_id"]))
     assert read_json(saved["result_path"])["generation"] == out["generation"]
-    stages = [s["stage_name"] for s in load_trace(out["trace_id"])]
+    stages = [s["stage_name"] for s in trace_records.load_stages(out["trace_id"])]
     for s in ["query_processing", "context_assembly", "prompt_construction", "llm_generation", "citation_validation"]:
         assert s in stages
-    assert all(s["status"] == "ok" for s in load_trace(out["trace_id"]))
+    assert all(s["status"] == "ok" for s in trace_records.load_stages(out["trace_id"]))
     # 프롬프트에 실제 근거 본문이 들어갔다
     assert out["context"][0]["text"] in out["messages"][1]["content"]
 
@@ -128,7 +128,7 @@ def test_failed_run_is_recorded(lab_env, test_cfg):
     assert out["error"]
     run = db.row(select(Run).where(Run.run_id == out["run_id"]))
     assert run["status"] == "error"
-    assert any(s["status"] == "error" for s in load_trace(out["trace_id"]))
+    assert any(s["status"] == "error" for s in trace_records.load_stages(out["trace_id"]))
 
 
 def test_cancelled_run_is_recorded_and_raised(lab_env, test_cfg):
@@ -226,13 +226,13 @@ def test_experiment_retry_keeps_reports_on_one_attempt(lab_env, test_cfg, monkey
 
 
 def test_concurrent_workers_do_not_double_claim(lab_env):
-    ids = [worker.enqueue("noop", {}, "t") for _ in range(20)]
+    ids = [queue.enqueue("noop", {}, "t")["job_id"] for _ in range(20)]
     claimed: list[str] = []
     lock = threading.Lock()
 
     def take():
         while True:
-            with worker.claim_next() as job:
+            with queue.claim(**worker.LANES["team"]) as job:
                 if job is None:
                     return
                 with lock:
@@ -249,7 +249,7 @@ def test_concurrent_workers_do_not_double_claim(lab_env):
 def test_worker_recovers_only_interrupted_operations(lab_env, test_cfg):
     _dataset(lab_env)
     exp_id = create_experiment("recovery", "t", test_cfg, "smoke")
-    job_id = worker.enqueue("run_experiment", {"experiment_id": exp_id})
+    job_id = queue.enqueue("run_experiment", {"experiment_id": exp_id}, "t")["job_id"]
 
     def statuses():
         return (
@@ -264,7 +264,7 @@ def test_worker_recovers_only_interrupted_operations(lab_env, test_cfg):
             assert statuses() == ("running", "running", "building")
             raise KeyboardInterrupt
 
-    with worker.claim_next() as job:
+    with queue.claim(**worker.LANES["team"]) as job:
         assert job["job_id"] == job_id
         with pytest.raises(KeyboardInterrupt):
             run_experiment(exp_id, progress=interrupt_during_build)

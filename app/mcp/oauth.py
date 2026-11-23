@@ -36,13 +36,9 @@ GOOGLE_CALLBACK_HOSTS = (
 )
 
 
-def _digest(secret: str) -> str:
-    return hashlib.sha256(secret.encode()).hexdigest()
-
-
 def _issue(session: Session, kind: str, seconds: int | None, payload: dict) -> str:
     secret = secrets.token_urlsafe(32)
-    session.add(McpCredential(digest=_digest(secret), kind=kind,
+    session.add(McpCredential(digest=hashlib.sha256(secret.encode()).hexdigest(), kind=kind,
         expires_at=int(time.time()) + seconds if seconds is not None else 0, payload=payload))
     session.flush()
     return secret
@@ -51,7 +47,7 @@ def _issue(session: Session, kind: str, seconds: int | None, payload: dict) -> s
 def _credential(session: Session, kind: str, secret: str, *, take: bool = False) -> dict | None:
     if not 30 <= len(secret) <= 128:
         return None
-    conditions = (McpCredential.digest == _digest(secret), McpCredential.kind == kind,
+    conditions = (McpCredential.digest == hashlib.sha256(secret.encode()).hexdigest(), McpCredential.kind == kind,
                   or_(McpCredential.expires_at == 0, McpCredential.expires_at > int(time.time())))
     statement = delete(McpCredential).where(*conditions).returning(McpCredential) if take else select(McpCredential).where(*conditions)
     return db.to_dict(session.scalar(statement))

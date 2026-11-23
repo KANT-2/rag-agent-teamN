@@ -29,14 +29,6 @@ def enqueue_pdf(req: data_versions.ParseVersion, owner: str) -> dict:
     return enqueue("pdf", req.model_copy(update={"parse": parse}), owner, total=page_count(require_pdf(req.filename)))
 
 
-def enqueue_chunk(req: data_versions.ChunkVersion, owner: str) -> dict:
-    return enqueue("chunking", req, owner, total=data_versions.CHUNK_PHASES)
-
-
-def enqueue_embedding(req: data_versions.EmbedVersion, owner: str, key: str | None) -> dict:
-    return enqueue("embedding", req, owner, key, total=data_versions.EMBED_PHASES)
-
-
 def enqueue_search(req: data_versions.VersionSearch, owner: str, key: str | None = None) -> dict:
     question = req.question.strip()
     if not question:

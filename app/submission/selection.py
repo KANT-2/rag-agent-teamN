@@ -28,7 +28,6 @@ from app.experiments.workbench import records
 from app.observability.tracer import new_id
 from app.pipeline import stages
 from app.pipeline.offline import Progress, build_index
-from app.pipeline.work_steps import work_source_files
 from app.schemas.models import IndexVersion, utcnow
 from app.storage import db
 from app.storage.status import ACTIVE, IndexStatus
@@ -282,7 +281,7 @@ def candidate(work_id: str, owner: str, commit_sha: str | None) -> dict:
         _ready_to_activate(commit_sha)
     except ValueError as exc:
         issues.append({"code": "deployment", "message": str(exc)})
-    return {**_fields(work, _CANDIDATE_COLUMNS), "source_files": work_source_files(work),
+    return {**_fields(work, _CANDIDATE_COLUMNS), "source_files": work["state"]["source_files"],
             "config": config, "eligible": bool(indexes) and not issues,
             "issues": issues, "indexes": indexes, "can_build_index": can_build,
             "index_job": _index_job(owner, work_id, work["revision"])}

@@ -25,7 +25,7 @@ def _records(client, **filters):
 def test_pdf_catalog_shows_full_document_jobs_and_filters(lab_env, as_owner, monkeypatch):
     from app.api.main import app
     from app.experiments import data_versions
-    from app.workers.worker import run_next_job
+    from app.workers.worker import run_next
 
     client = TestClient(app)
     assert _records(client) == []
@@ -64,7 +64,7 @@ def test_pdf_catalog_shows_full_document_jobs_and_filters(lab_env, as_owner, mon
         return original_parse(req, owner, record_id=record_id, progress=observe_progress)
 
     monkeypatch.setattr(data_versions, "create_parse", observe_parse)
-    assert run_next_job()
+    assert run_next()
     assert reported and set(reported) == {5}
     done = client.get(CATALOG).json()
     assert not done["active"] and done["total"] == 1
@@ -85,7 +85,7 @@ def test_pdf_catalog_shows_full_document_jobs_and_filters(lab_env, as_owner, mon
 
 def test_same_pdf_settings_match_visible_documents_and_allow_reparsing(lab_env, as_owner):
     from app.api.main import app
-    from app.workers.worker import run_next_job
+    from app.workers.worker import run_next
 
     client = TestClient(app)
     directory = lab_env / "data" / "pdfs"
@@ -96,7 +96,7 @@ def test_same_pdf_settings_match_visible_documents_and_allow_reparsing(lab_env, 
     with as_owner("another-member"):
         _queue(client, {**SAMPLE, "filename": "private_manual.pdf"})
     for _ in range(3):
-        assert run_next_job()
+        assert run_next()
 
     request = {**SAMPLE, "parse": {"op": "pymupdf", "params": {"extract_images": False, "extract_tables": False}}}
     response = client.post(f"{CATALOG}/matches", json=request)
@@ -112,7 +112,7 @@ def test_same_pdf_settings_match_visible_documents_and_allow_reparsing(lab_env, 
     assert options_changed.json()["documents"] == []
 
     repeat = _queue(client, request)
-    assert repeat != first and run_next_job()
+    assert repeat != first and run_next()
     assert {row["version"] for row in _records(client, search=SAMPLE["filename"])} == {repeat, first}
     assert client.post(f"{CATALOG}/matches", json=request).json()["selected"]["version"] == repeat
     assert _records(client, limit=1)[0]["version"] == repeat

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "../../lib/api.js";
 import { useAction, useCompactLayout } from "../../lib/hooks.js";
+import { isJobActive } from "../../lib/jobs.js";
 import { STAGE_SETTING_LABELS } from "../../lib/labels.js";
 import { operators, stageSettings } from "../../lib/resources.js";
 import { navigate, parseHash } from "../../lib/router.js";
@@ -9,13 +10,13 @@ import { LoadState, ScreenTitle, Status } from "../../components/ui.jsx";
 import { McpConnections } from "./McpConnections.jsx";
 import { LastAnswerResult, StageForm } from "./StageForm.jsx";
 import { WorkResultPanel, WORK_EVIDENCE_STAGES } from "./WorkResults.jsx";
-import { RUN_STAGES, workHref, workJobActive, workJobText, workPageImage, workPath, WORK_PAGE_SIZE } from "./work-api.js";
+import { RUN_STAGES, workHref, workJobText, workPageImage, workPath, WORK_PAGE_SIZE } from "./work-api.js";
 import { useWork, useWorkResult } from "./work-hooks.js";
 
 const stageNames = (keys) => keys.map((key) => STAGE_SETTING_LABELS[key]).join(", ");
 
 function WorkJobStatus({ job, submitting, cancelling, cancel, error, sectionRef }) {
-  const busy = submitting || workJobActive(job);
+  const busy = submitting || isJobActive(job);
   const message = submitting ? "실행을 요청하는 중" : job ? workJobText(job) : "";
   const invalidated = job?.invalidated?.length ? ` · 다시 실행할 단계 ${stageNames(job.invalidated)}` : "";
   if (!message && !error) return null;
@@ -28,7 +29,7 @@ function WorkJobStatus({ job, submitting, cancelling, cancel, error, sectionRef 
         </span>
         {busy && <span className="work-job-dots" aria-hidden="true" />}
       </p>
-      {workJobActive(job) && <button id="work-job-cancel" type="button" className="btn btn-sm"
+      {isJobActive(job) && <button id="work-job-cancel" type="button" className="btn btn-sm"
         disabled={cancelling || Boolean(job.cancel_requested)} onClick={cancel}>
         {job.cancel_requested ? "취소 중" : "실행 취소"}
       </button>}
@@ -65,7 +66,7 @@ function ResultPane({ work, stage, next, current, requestedOffset, loadingWork, 
   const { result, baseline, matches_baseline: matches } = detail ?? {};
   const pdf = result?.pdf || baseline?.pdf;
   const total = Math.max(result?.total || 0, baseline?.total || 0);
-  const loadingResult = (loadingWork || loading) && !jobStatus.submitting && !workJobActive(jobStatus.job);
+  const loadingResult = (loadingWork || loading) && !jobStatus.submitting && !isJobActive(jobStatus.job);
   const loadingRows = loadingResult && total > WORK_PAGE_SIZE && requestedOffset !== offset;
   const workId = work?.work_id;
   const go = (page, start = 0, filename = pdf?.filename) => {
@@ -156,7 +157,7 @@ export function WorkDetail({ workId, catalog, params, active }) {
   const current = useWorkResult(work, stage, { page, offset, filename, showResults });
   const { detail } = current;
   const job = work?.job;
-  const jobActive = workJobActive(job);
+  const jobActive = isJobActive(job);
   const currentJob = job?.stage === stage?.key ? job : null;
   const source = work && { image: (number, file) => workPageImage(workId, number, file) };
 

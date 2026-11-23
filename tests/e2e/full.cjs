@@ -1618,6 +1618,9 @@ async function googleScenarios() {
       await page.locator("#openai-key").fill("sk-e2e-changed-key");
       await click("키 변경");
       await click("지우기");
+      await expect(page.locator("#view-settings")).toContainText(
+        "저장된 작업용 OpenAI 키를 지웠습니다.",
+      );
       await page.evaluate(() =>
         sessionStorage.setItem("rag-openai-api-key", "sk-e2e-tab-key"),
       );

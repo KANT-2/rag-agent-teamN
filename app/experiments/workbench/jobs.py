@@ -46,10 +46,10 @@ def execute(job: dict[str, Any], key: str | None, progress: Progress) -> None:
 
 def run_job(job_id: str) -> bool:
     """대기 중인 단계 실행 하나를 맡아 실행한다. 다른 프로세스가 맡았거나 끝난 작업이면 False."""
-    from app.workers.worker import run_claimed
+    from app.workers.worker import HANDLERS
 
     with queue.claim(kinds=(WORK_STEP,), job_id=job_id) as job:
         if job is None:
             return False
-        run_claimed(job)
+        queue.run(job, HANDLERS.get(job["kind"]))
         return True

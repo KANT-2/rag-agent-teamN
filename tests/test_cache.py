@@ -11,8 +11,7 @@ import pytest
 from conftest import set_method
 
 from app.config import PipelineConfig, index_version_id, stable_hash
-from app.observability.tracer import load_trace
-from app.storage import db
+from app.storage import db, trace_records
 from app.storage.artifacts import read_array
 
 
@@ -103,7 +102,7 @@ def test_second_identical_query_hits_every_online_stage(index, test_cfg, counted
     assert [r["chunk_id"] for r in second["retrieval"]] == [r["chunk_id"] for r in first["retrieval"]]
     assert second["generation"]["answer"] == first["generation"]["answer"] and second["generation"]["cached"]
     # Trace 에 적중 여부·키·아낀 시간이 남는다
-    stages = {s["stage_name"]: s for s in load_trace(second["trace_id"])}
+    stages = {s["stage_name"]: s for s in trace_records.load_stages(second["trace_id"])}
     assert stages["llm_generation"]["cache_hit"] == 1 and stages["llm_generation"]["cache_key"]
     assert stages["dense_retrieval"]["cache_saved_ms"] is not None
     assert stages["context_assembly"]["cache_hit"] is None  # 캐시 대상이 아닌 단계
@@ -119,7 +118,7 @@ def test_disabled_cache_reexecutes_modules_and_stores_nothing(index, test_cfg, c
         assert set(_hits(out).values()) == {None}
     assert counted == {"embed_query": 2, "generate": 2, "vector_search": 2}
     assert db.scalar(select(func.count()).select_from(StoredCache)) == before
-    stages = load_trace(out["trace_id"])
+    stages = trace_records.load_stages(out["trace_id"])
     assert all(s["cache_hit"] is None for s in stages)
 
 
@@ -188,7 +187,7 @@ def test_offline_parse_and_embedding_reuse_and_index_rebuild_policy(lab_env, tes
     assert offline.latest_index_version(first.index_version) == rebuilt.index_version
     assert np.array_equal(read_array(f"indexes/{rebuilt.index_version}/vectors.npy"), vectors_first)
     assert np.array_equal(read_array(f"indexes/{first.index_version}/vectors.npy"), vectors_first)
-    stages = {s["stage_name"]: s for s in load_trace(rebuilt.trace_id)}
+    stages = {s["stage_name"]: s for s in trace_records.load_stages(rebuilt.trace_id)}
     assert stages["pdf_parsing"]["cache_hit"] == 1 and stages["embedding"]["cache_hit"] == 1
 
     # 캐시를 끄면 실제로 다시 파싱·임베딩한다
@@ -198,7 +197,7 @@ def test_offline_parse_and_embedding_reuse_and_index_rebuild_policy(lab_env, tes
     test_cfg.cache.enabled = False
     again = offline.build_index(test_cfg)
     assert parse_calls.calls == 1 and again.index_version not in {first.index_version, rebuilt.index_version}
-    stages = {s["stage_name"]: s for s in load_trace(again.trace_id)}
+    stages = {s["stage_name"]: s for s in trace_records.load_stages(again.trace_id)}
     assert stages["pdf_parsing"]["cache_hit"] is None and stages["embedding"]["cache_hit"] is None
 
 
@@ -233,7 +232,7 @@ def test_chunking_change_reuses_parse_cache_and_matching_texts(lab_env, test_cfg
     rep = test_cfg.indexes[0].represent.params
     rep["section_path"] = not rep["section_path"]
     other = offline.build_index(test_cfg)
-    stages = {s["stage_name"]: s for s in load_trace(other.trace_id)}
+    stages = {s["stage_name"]: s for s in trace_records.load_stages(other.trace_id)}
     assert stages["pdf_parsing"]["cache_hit"] == 1          # 파싱 설정은 같다
     emb = db.scalar(select(StageTrace.output_reference).where(StageTrace.stage_id == stages["embedding"]["stage_id"]))
     assert emb.get("summary", emb)["cache_misses"] > 0      # 섹션 경로를 붙인 텍스트는 새로 임베딩
@@ -285,7 +284,7 @@ def test_trace_records_readable_content_not_just_ids(index, test_cfg):
 
     test_cfg = set_method(test_cfg, "hybrid")
     out = run_query("MFC-B200DW 용지 걸림 해결 방법", test_cfg, index, "t")
-    stages = {s["stage_name"]: s for s in load_trace(out["trace_id"])}
+    stages = {s["stage_name"]: s for s in trace_records.load_stages(out["trace_id"])}
 
     for name in ("dense_retrieval", "bm25_retrieval", "rrf_fusion"):
         first = _resolve(stages[name]["output_reference"])["results"][0]

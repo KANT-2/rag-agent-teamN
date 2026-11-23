@@ -17,10 +17,6 @@ export function workPageImage(workId, page, filename) {
   return `/api${workPath(workId)}/pages/${page}/image${qs({ filename })}`;
 }
 
-export function workJobActive(job) {
-  return job?.status === "queued" || job?.status === "running";
-}
-
 export function workJobText(job) {
   const stage = STAGE_SETTING_LABELS[job.stage];
   if (job.status === "failed") return `${stage} 실행 실패 · ${job.error}`;

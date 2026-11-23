@@ -47,12 +47,8 @@ def pipeline_config(base: PipelineConfig, configs: dict) -> PipelineConfig:
 QUERY_VECTOR_PREVIEW = 12
 
 
-def work_source_files(work: dict) -> list[str]:
-    return work["state"]["source_files"]
-
-
 def source_pdfs(work: dict) -> list[Path]:
-    filenames = work_source_files(work)
+    filenames = work["state"]["source_files"]
     available = {path.name: path for path in list_pdfs()}
     pdfs = [available[name] for name in filenames if name in available]
     if len(pdfs) != len(filenames) or dataset_version(pdfs) != work["source_version"]:
@@ -68,11 +64,6 @@ def source_pdf(work: dict, filename: str | None = None) -> Path:
         if pdf.name == filename:
             return pdf
     raise NoResultFound("작업에 포함된 PDF를 찾을 수 없습니다.")
-
-
-def output_documents(payload: dict) -> list[dict]:
-    """파싱·청킹 단계 결과의 문서 목록."""
-    return payload["documents"]
 
 
 class StepExecution:
@@ -110,7 +101,7 @@ class StepExecution:
         by_file = {}
         for row in result["rows"]:
             by_file.setdefault(row["source_file"], []).append(DocumentPage.model_validate(row))
-        for source in output_documents(result):
+        for source in result["documents"]:
             document = Document.model_validate(source)
             stream, chunks = chunk_document(document, by_file.get(document.source_file, []), self.cfg)
             units.extend(chunks)
@@ -127,7 +118,7 @@ class StepExecution:
         prepared = PreparedChunks(output_id, self.work["source_version"],
                                   [Chunk.model_validate(row) for row in data["rows"]],
                                   [{key: doc[key] for key in ("document_id", "source_file", "text")}
-                                   for doc in output_documents(data)])
+                                   for doc in data["documents"]])
         indexed = {unit.source_file for unit in prepared.units if unit.level == self.cfg.indexes[-1].level}
         missing = [pdf.name for pdf in pdfs if pdf.name not in indexed]
         if missing:

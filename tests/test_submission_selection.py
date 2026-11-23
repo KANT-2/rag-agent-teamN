@@ -21,7 +21,7 @@ from app.pipeline import offline
 from app.storage import api_keys, db
 from app.storage.artifacts import read_json, write_json
 from app.submission import grading_key, selection
-from app.workers import worker
+from app.workers import queue, worker
 from tests.conftest import make_sample_pdf
 
 COMMIT = "a" * 40
@@ -105,8 +105,8 @@ def test_browser_controls_pin_only_the_approved_shared_index(control):
     queued = control.post("/api/submissions/index", json=work)
     assert queued.status_code == 202, queued.text
     assert control.post("/api/submissions/index", json=work).json() == queued.json()
-    assert worker.run_next_job()
-    job = worker.job_status(queued.json()["job_id"])
+    assert worker.run_next()
+    job = queue.get(queued.json()["job_id"], kinds=queue.TEAM_KINDS)
     assert job["status"] == "done", job
     version = job["result"]["index_version"]
     index = offline.get_index_row(version)
@@ -162,8 +162,8 @@ def test_rejects_wrong_models_corpus_and_manifest(control, monkeypatch):
     second_pdf.write_bytes(data)
     queued = control.post("/api/submissions/index", json=valid)
     assert queued.status_code == 202, queued.text
-    assert worker.run_next_job()
-    status = worker.job_status(queued.json()["job_id"])
+    assert worker.run_next()
+    status = queue.get(queued.json()["job_id"], kinds=queue.TEAM_KINDS)
     assert status["status"] == "done", status
     version = status["result"]["index_version"]
     request = {**valid, "index_version": version}
@@ -195,12 +195,12 @@ def test_index_build_tab_key_stays_out_of_job_payload_and_is_removed(control, se
     assert queued.status_code == 202, queued.text
     first_job = queued.json()["job_id"]
     ciphertext = db.scalar(select(Job.credential).where(Job.job_id == first_job))
-    job = worker.list_jobs()[0]
+    job = queue.list_team()[0]
     assert ciphertext != tab_key and ciphertext not in str(job) and tab_key not in str(job)
-    with worker.claim_next() as claimed:  # 맡은 Worker 가 실행하지 못하고 사라졌다
+    with queue.claim(**worker.LANES["team"]) as claimed:  # 맡은 Worker 가 실행하지 못하고 사라졌다
         assert claimed["job_id"] == first_job
     worker.recover_stale()
-    assert worker.job_status(first_job)["status"] == "failed"
+    assert queue.get(first_job, kinds=queue.TEAM_KINDS)["status"] == "failed"
     assert db.scalar(select(Job.credential).where(Job.job_id == first_job)) is None
 
     def verify_key(texts, _, context, trace):
@@ -211,8 +211,8 @@ def test_index_build_tab_key_stays_out_of_job_payload_and_is_removed(control, se
     queued = control.post("/api/submissions/index", json=work, headers=headers)
     assert queued.status_code == 202, queued.text
     second_job = queued.json()["job_id"]
-    assert worker.run_next_job()
-    assert worker.job_status(second_job)["status"] == "done"
+    assert worker.run_next()
+    assert queue.get(second_job, kinds=queue.TEAM_KINDS)["status"] == "done"
     assert db.scalar(select(func.count()).select_from(Job).where(Job.credential.is_not(None))) == 0
 
 
