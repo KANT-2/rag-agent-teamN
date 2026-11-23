@@ -60,7 +60,7 @@ function VersionPage({ response, selection, goTo }) {
         <pre className="code-box">{JSON.stringify(parse, null, 2)}</pre>
       </details>}
       <PageNavigation page={page} total={total} goTo={goTo} />
-      <ParsedPage key={page} result={{ pdf, rows: pageRow ? [pageRow] : [] }} source={source} />
+      <ParsedPage key={page} result={{ pdf, rows: pageRow ? [pageRow] : [] }} source={source} scrollContent />
     </div>
   );
 }

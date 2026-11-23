@@ -64,35 +64,38 @@ function ResultRow({ row, position, id }) {
   );
 }
 
-export function ParsedPage({ result, source }) {
+export function ParsedPage({ result, source, scrollContent = false }) {
   const { page, text } = result.pdf;
   const { images = [], tables = [], links = [] } = result.rows[0] || {};
+  const scrollProps = scrollContent ? { tabIndex: 0, role: "region", "aria-label": "추출 텍스트와 세부 결과" } : {};
   return (
     <section className="work-preview-columns">
       <PdfFigure pdf={result.pdf} source={source} />
-      <div className="form-stack">
+      <div className="form-stack work-parsed-pane">
         <h3>추출 텍스트</h3>
-        <pre className="code-box work-preview-text" tabIndex={0}>{text || "(추출된 텍스트 없음)"}</pre>
-        {images.length > 0 && <details className="details-block" open>
-          <summary>추출된 그림 ({images.length})</summary>
-          <div className="pdf-extracted-gallery"><FigureThumbnails images={images} file={source.filename} page={page} /></div>
-        </details>}
-        {tables.length > 0 && <details className="details-block">
-          <summary>추출된 표 ({tables.length})</summary>
-          {tables.map((table, i) => <div key={i} className="work-preview-scroll">
-            <table className="data-table"><caption>표 {i + 1}</caption>
-              <tbody>{table.rows.map((row, j) => <tr key={j}>{row.map((value, k) => <td key={k}>{value}</td>)}</tr>)}</tbody>
-            </table>
-          </div>)}
-        </details>}
-        {links.length > 0 && <details className="details-block">
-          <summary>PDF 내부 링크 ({links.length})</summary>
-          <ul className="rows">{links.map((link, i) => <li key={i}>
-            <button type="button" className="link-btn" onClick={() => source.goTo(link.target_page)}>
-              {link.text || "내부 링크"} · PDF {link.target_page}쪽
-            </button>
-          </li>)}</ul>
-        </details>}
+        <div className="form-stack work-parsed-content" {...scrollProps}>
+          <pre className="code-box work-preview-text" tabIndex={scrollContent ? undefined : 0}>{text || "(추출된 텍스트 없음)"}</pre>
+          {images.length > 0 && <details className="details-block" open>
+            <summary>추출된 그림 ({images.length})</summary>
+            <div className="pdf-extracted-gallery"><FigureThumbnails images={images} file={source.filename} page={page} /></div>
+          </details>}
+          {tables.length > 0 && <details className="details-block">
+            <summary>추출된 표 ({tables.length})</summary>
+            {tables.map((table, i) => <div key={i} className="work-preview-scroll">
+              <table className="data-table"><caption>표 {i + 1}</caption>
+                <tbody>{table.rows.map((row, j) => <tr key={j}>{row.map((value, k) => <td key={k}>{value}</td>)}</tr>)}</tbody>
+              </table>
+            </div>)}
+          </details>}
+          {links.length > 0 && <details className="details-block">
+            <summary>PDF 내부 링크 ({links.length})</summary>
+            <ul className="rows">{links.map((link, i) => <li key={i}>
+              <button type="button" className="link-btn" onClick={() => source.goTo(link.target_page)}>
+                {link.text || "내부 링크"} · PDF {link.target_page}쪽
+              </button>
+            </li>)}</ul>
+          </details>}
+        </div>
       </div>
     </section>
   );
