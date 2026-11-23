@@ -5,14 +5,22 @@ import { fmtRatio, fmtTime } from "../lib/format.js";
 import { useAsync, useCompactLayout } from "../lib/hooks.js";
 import { jobProgress, useJobs } from "../lib/jobs.js";
 import { JOB_KIND_LABELS, statusLabel } from "../lib/labels.js";
-import { experiments, indexes } from "../lib/resources.js";
+import { experimentNotes, experiments, indexes } from "../lib/resources.js";
 import { setRouteParams, useRoute } from "../lib/router.js";
 import { ComparisonDialog, DatasetDialog } from "./experiments/ExperimentDialogs.jsx";
+import { DECISIONS, ExperimentNote, NoteComparison, VERDICTS } from "./experiments/ExperimentNotes.jsx";
 import { ExperimentSummary, PairedAnswers, ResultsTable } from "./experiments/ExperimentResults.jsx";
 
 const PAGE_SIZE = 50;
 const NO_COMPARISON = "none";
 const comparisonParam = (params) => params.get("cmp") === NO_COMPARISON ? "" : params.get("cmp");
+
+/** 목록 한 줄에 붙이는 사람 기록 요약 */
+function noteMeta(note) {
+  if (!note) return "";
+  const parts = [note.verdict && VERDICTS[note.verdict], note.decision && DECISIONS[note.decision]].filter(Boolean);
+  return ` · 기록${parts.length ? `: ${parts.join("·")}` : " 있음"}`;
+}
 
 function JobQueue({ jobs, request }) {
   return <section aria-label="작업 큐">
@@ -33,6 +41,9 @@ export function Experiments({ active }) {
   const { params } = useRoute();
   const experimentList = experiments.use();
   const all = experimentList.data || [];
+  const { data: noteList = [] } = experimentNotes.use();
+  const noteOf = new Map(noteList.map((note) => [note.experiment_id, note]));
+  const [noteVersion, setNoteVersion] = useState(0);
   const { data: availableIndexes = [] } = indexes.use();
   const { finished, active: activeJobs } = useJobs();
   const jobs = useAsync((signal) => api("/jobs", { signal, query: { limit: 12 } }),
@@ -98,6 +109,7 @@ export function Experiments({ active }) {
   }
   function reload() {
     experiments.reload();
+    experimentNotes.reload();
     jobs.reload();
     detail.reload();
     compare.reload();
@@ -145,7 +157,7 @@ export function Experiments({ active }) {
         <SelectableList label="실험 목록" current={id} onSelect={(key) => choose(key, null, true)}
           items={visible.map((exp) => ({
             key: exp.experiment_id, label: exp.name, error: exp.status === "failed",
-            meta: `${statusLabel(exp.status)} · ${exp.dataset_name} · ${exp.owner} · ${fmtTime(exp.created_at)}`,
+            meta: `${statusLabel(exp.status)} · ${exp.dataset_name} · ${exp.owner} · ${fmtTime(exp.created_at)}${noteMeta(noteOf.get(exp.experiment_id))}`,
             bar: exp.summary?.["hit@5"] != null ? { pct: exp.summary["hit@5"] * 100, text: fmtRatio(exp.summary["hit@5"]), tip: "Hit@5" } : null,
           }))} />
         {visible.length < filtered.length && <Button className="btn btn-quiet btn-sm more-btn" onClick={() => setLimit(limit + PAGE_SIZE)}>더 보기</Button>}
@@ -169,6 +181,9 @@ export function Experiments({ active }) {
         </Status>
         {data && <>
           <ExperimentSummary experiment={data.experiment} comparison={b?.experiment} list={all} indexes={availableIndexes} />
+          {b && <NoteComparison aId={id} bId={b.experiment.experiment_id} version={noteVersion} />}
+          <ExperimentNote key={`note-${id}`} experiment={data.experiment} results={data.results || []} list={all} indexes={availableIndexes}
+            onSaved={() => setNoteVersion((n) => n + 1)} />
           {pair ? <PairedAnswers key={pair[0].experiment.experiment_id} pair={pair} changed={reload} />
             : <ResultsTable key={id} id={id} rows={data.results || []} changed={() => { detail.reload(); compare.reload(); experiments.reload(); }} />}
         </>}

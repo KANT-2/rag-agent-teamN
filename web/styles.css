@@ -1053,3 +1053,15 @@ details.cfg-section[open] > summary { margin-bottom: 8px; }
 @media (max-width: 760px) {
   .embedding-result-columns { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* 실험 결과 기록 (사람이 쓰는 해석) */
+.note-text { font-family: var(--sans); font-size: 13.5px; line-height: 1.6; min-height: 4.5rem; width: 100%; }
+.note-field { display: grid; gap: 4px; }
+.note-item { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 6px; background: var(--page); }
+.pre { white-space: pre-line; }
+.row-meta.pre { font-family: var(--sans); font-size: 12.5px; color: var(--ink-2); }
+.note-history summary { cursor: pointer; color: var(--ink-2); }
+.note-diff { margin-top: 8px; }
+.note-compare-table th[scope="row"] { color: var(--ink-3); font-weight: 500; white-space: nowrap; vertical-align: top; }
+.note-compare-table td { vertical-align: top; }
+#exp-note .facts dd { overflow-wrap: anywhere; }

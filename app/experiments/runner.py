@@ -36,6 +36,8 @@ class ExperimentRequest(BaseModel):
     quick: dict[str, Any] | None = None
     purpose: str = ""
     hypothesis: str = ""
+    expected_result: str = ""           # 실행 전 기록 (실험 결과 기록에 남고 실행 뒤 잠긴다)
+    falsification_criteria: str = ""
     parent_experiment_id: str | None = None
     repeats: int = 1
     generate: bool = True
@@ -141,6 +143,10 @@ def create_from_request(req: ExperimentRequest, owner: str) -> dict:
                                    req.parent_experiment_id, req.repeats, req.generate)
     except (KeyError, FileNotFoundError) as exc:
         raise KeyError("평가 데이터셋 또는 기준 실험을 찾을 수 없습니다.") from exc
+    from app.experiments import notes  # notes 가 runner 를 쓰므로 여기서 부른다
+
+    notes.record_before_run(exp_id, owner, expected_result=req.expected_result,
+                            falsification_criteria=req.falsification_criteria)
     job_id = queue_experiment(exp_id, owner) if req.enqueue else None
     return {"experiment_id": exp_id, "job_id": job_id}
 

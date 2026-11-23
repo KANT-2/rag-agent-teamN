@@ -30,9 +30,10 @@ export const useSession = () => useStore(session);
 export const useOpenAIKey = () => useStore(openaiKey);
 
 export class ApiError extends Error {
-  constructor(message, status) {
+  constructor(message, status, detail = null) {
     super(message);
     this.status = status;
+    this.detail = detail;  // 서버가 준 detail (객체일 수 있다: 409 충돌의 current 등)
   }
 }
 
@@ -50,6 +51,7 @@ export function qs(params = {}) {
 function errorMessage(payload, status) {
   const detail = payload?.detail;
   if (Array.isArray(detail)) return detail.map((f) => (f.loc ? `${f.loc.join(".")}: ${f.msg}` : f.msg)).join(" · ");
+  if (typeof detail?.message === "string" && detail.message) return detail.message;
   return typeof detail === "string" && detail ? detail : `요청에 실패했습니다 (HTTP ${status}).`;
 }
 
@@ -71,7 +73,7 @@ export async function api(path, { method = "GET", body, query, signal, sendKey =
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));
     if (response.status === 401 && session.get().google_enabled) session.set((s) => ({ ...s, google_user: null }));
-    throw new ApiError(errorMessage(payload, response.status), response.status);
+    throw new ApiError(errorMessage(payload, response.status), response.status, payload?.detail ?? null);
   }
   if (as === "none" || response.status === 204) return null;
   if (as === "blob") return response.blob();
