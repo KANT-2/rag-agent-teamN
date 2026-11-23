@@ -1,6 +1,76 @@
 from fastapi.testclient import TestClient
 
 
+def test_generation_accepts_a_question_and_preserves_search_history(lab_env, monkeypatch):
+    from app.api.main import app
+    from app.experiments import search_catalog, workbench
+    from app.pipeline.work_steps import StepExecution
+
+    client = TestClient(app)
+    root = "/api/rag-work"
+    settings = {row["key"]: row["config"] for row in client.get(f"{root}/catalog").json()["workflow"]}
+    original, new_question = "무선 LAN 설정", "용지 걸림"
+    work = client.post(root, json={"source_file": "sample_manual.pdf", "question": original}).json()
+    path = f"{root}/{work['work_id']}"
+
+    def step(stage, *, question=None, queued=False):
+        suffix = "/start" if queued else ""
+        return client.post(f"{path}/steps/{stage}{suffix}", json={
+            "config": settings[stage], "revision": work["revision"], "question": question,
+        })
+
+    assert step("generation", question=original, queued=True).status_code == 409
+    for stage in ("parse", "chunking", "embed"):
+        response = step(stage)
+        assert response.is_success, response.text
+        work = response.json()["work"]
+
+    def saved():
+        return workbench.get_record(work["work_id"], "local")["state"]["outputs"]
+
+    offline = saved()
+    response = step("generation", question=original, queued=True)
+    assert response.status_code == 202 and workbench.run_job(response.json()["job_id"])
+    work = client.get(path).json()
+    assert work["job"]["status"] == "done"
+    previous = saved()
+    response = step("validation")
+    assert response.is_success, response.text
+    work = response.json()["work"]
+    comparison = client.post(f"{path}/comparison", json={"revision": work["revision"]}).json()
+    path = f"{root}/{comparison['work_id']}"
+    work = comparison
+
+    def fail_generation(_):
+        raise ValueError("generation failed")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(StepExecution, "generation", fail_generation)
+        response = step("generation", question=new_question, queued=True)
+        assert response.status_code == 202 and workbench.run_job(response.json()["job_id"])
+    failed = client.get(path).json()
+    assert failed["job"]["status"] == "failed"
+    assert failed["question"] == original and failed["revision"] == work["revision"]
+
+    response = step("generation", question=f" {new_question} ", queued=True)
+    assert response.status_code == 202 and workbench.run_job(response.json()["job_id"])
+    work = client.get(path).json()
+    current = saved()
+    assert work["question"] == new_question
+    assert work["job"]["status"] == "done" and work["job"]["invalidated"] == ["validation"]
+    assert {key: current[key] for key in offline} == offline
+    assert current["dense"] != previous["dense"]
+    assert work["next_stage"] == "validation"
+
+    result = client.get(f"{path}/steps/generation?preview=true").json()
+    assert result["result"]["question"] == new_question
+    assert result["baseline"]["question"] == original
+    history = {row["record_id"]: row["question"] for row in search_catalog.list_searches("local", offset=0, limit=30)["records"]}
+    assert history[previous["dense"]] == original and history[current["dense"]] == new_question
+    assert step("generation", question=new_question).is_success
+    assert saved()["dense"] == current["dense"]
+
+
 def test_hands_on_work_uses_saved_outputs_and_freezes_comparison_baseline(lab_env):
     from app.api.auth import current_owner
     from app.api.main import app

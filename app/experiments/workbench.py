@@ -33,6 +33,7 @@ class WorkRequest(BaseModel):
 class StepRequest(BaseModel):
     revision: int = Field(ge=0)
     config: dict
+    question: QuestionText | None = None
 
 
 class ComparisonRequest(BaseModel):
@@ -126,7 +127,7 @@ def compare(work_id: str, owner: str, req: ComparisonRequest) -> dict:
     check_revision(work, req.revision)
     if not work["state"]["outputs"]:
         raise ValueError("한 단계 이상 실행한 뒤 비교 작업을 만드세요.")
-    baseline = {"work_id": work_id, "name": work["name"], "outputs": work["state"]["outputs"],
+    baseline = {"work_id": work_id, "name": work["name"], "question": work["question"], "outputs": work["state"]["outputs"],
                 "revision": work["revision"]}
     return _insert(owner, req.name or f"{work['name'][:110]} · 비교 B", work["source_file"],
                    work["source_version"], work["question"], work["state"], baseline)
@@ -175,6 +176,8 @@ def result_page(record: dict | None, stage: str, outputs: dict, offset: int, lim
         return {**record, **vector_preview(payload["index_version"], offset, limit)}
     elif preview and stage == "query":
         record["query"] = payload["query"]
+    elif preview and stage == "generation":
+        record["question"] = read_output(outputs["query"], payload=True)["payload"]["query"]["raw_question"]
     elif preview and stage == "context":
         record["excluded"] = payload.get("excluded", [])
     elif preview and stage == "validation" and rows:
@@ -220,14 +223,19 @@ def _invalidate(outputs: dict, stage: str) -> list[str]:
     return invalidated
 
 
-def _check_step(work: dict, stage: str, req: StepRequest) -> None:
+def _check_step(work: dict, stage: str, req: StepRequest) -> bool:
     if stage not in stages.BY_KEY:
         raise KeyError("단계를 찾을 수 없습니다.")
     check_revision(work, req.revision)
-    missing = [stages.BY_KEY[parent].label for parent in stages.BY_KEY[stage].after
-               if parent not in work["state"]["outputs"]]
+    if req.question is not None and stage != "generation":
+        raise ValueError("답변 생성 단계에서 질문을 입력하세요.")
+    outputs = work["state"]["outputs"]
+    rebuild = req.question is not None and (req.question != work["question"] or "prompt" not in outputs)
+    parents = ("embed",) if rebuild else stages.BY_KEY[stage].after
+    missing = [stages.BY_KEY[parent].label for parent in parents if parent not in outputs]
     if missing:
         raise Conflict(f"{', '.join(missing)} 단계를 먼저 실행하세요.")
+    return rebuild
 
 
 Progress = Callable[[str, int | None, int | None], None]
@@ -235,7 +243,7 @@ Progress = Callable[[str, int | None, int | None], None]
 
 def run(work_id: str, owner: str, stage: str, req: StepRequest, key: str | None,
         progress: Progress = lambda *_: None, *, job_id: str | None = None) -> dict:
-    """단계 하나를 실행하고 결과를 새 attempt 로 저장한다. 뒤 단계 결과는 무효로 표시한다.
+    """단계를 실행한다. 답변 생성에 새 질문을 받으면 저장된 색인으로 질문 처리부터 실행한다.
     job_id 가 있으면 결과 저장과 같은 트랜잭션에서 그 실행 기록을 done 으로 바꾼다 (중간에 죽어도 둘이 어긋나지 않게)."""
     checkpoint()
     get_record(work_id, owner)
@@ -243,36 +251,54 @@ def run(work_id: str, owner: str, stage: str, req: StepRequest, key: str | None,
         if not acquired:
             raise Conflict("이 작업에서 다른 단계가 실행 중입니다.")
         work = get_record(work_id, owner)
-        _check_step(work, stage, req)
+        rebuild = _check_step(work, stage, req)
         state = work["state"]
         outputs, configs = state["outputs"], state["configs"]
         configs[stage] = stages.normalize(stage, req.config)
         cfg = pipeline_config(PipelineConfig.model_validate(state["base"]), configs)
-        attempt_id = new_id("step")
-        tracer = Tracer(stage_type="offline" if stage in stages.OFFLINE else "online", work_id=work_id)
+        invalidated = _invalidate(outputs, stage)
+        steps = (stage,)
+        if rebuild:
+            if work["comparison"] is not None:
+                work["comparison"].setdefault("question", work["question"])
+            work["question"] = req.question
+            steps = stages.ONLINE[:stages.ONLINE.index(stage) + 1]
+            for step in steps:
+                outputs.pop(step, None)
+
+        payloads = {}
+        attempts = []
 
         def read(parent: str) -> dict:
+            if parent in payloads:
+                return payloads[parent]
             return read_output(outputs[parent], payload=True)["payload"]
 
-        execution = StepExecution(cfg, configs, work, read, tracer, key, attempt_id, progress)
-        started_at = _now()
-        with tracer.stage("workbench_step", input={"work_id": work_id, "stage": stage}, config=configs[stage]) as trace:
-            summary, payload = execution.run(stage)
-            checkpoint()
-            trace.summary = {"stage": stage}
-        source_attempts = db.dumps({key: value for key, value in outputs.items() if key != stage})
-        outputs[stage] = attempt_id
-        invalidated = _invalidate(outputs, stage)
+        for i, step in enumerate(steps):
+            if rebuild:
+                progress(f"{stages.BY_KEY[step].label} 실행 중", i, len(steps))
+            attempt_id = new_id("step")
+            tracer = Tracer(stage_type="offline" if step in stages.OFFLINE else "online", work_id=work_id)
+            execution = StepExecution(cfg, configs, work, read, tracer, key, attempt_id, progress)
+            started_at = _now()
+            with tracer.stage("workbench_step", input={"work_id": work_id, "stage": step}, config=configs[step]) as trace:
+                summary, payload = execution.run(step)
+                checkpoint()
+                trace.summary = {"stage": step}
+            source_attempts = {key: value for key, value in outputs.items() if key != step}
+            attempts.append((attempt_id, db.dumps(configs[step]), db.dumps(summary), db.dumps(payload),
+                             tracer.trace_id, db.dumps(source_attempts), work_id, step, started_at, _now()))
+            outputs[step] = attempt_id
+            payloads[step] = payload
         work["updated_at"] = _now()
-        result = db.dumps(payload)
         with db.transaction() as conn:
             checkpoint()
-            conn.execute("INSERT INTO rag_work_outputs (attempt_id, config, summary, payload, trace_id, inputs, work_id, "
-                         "stage, started_at, completed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                         (attempt_id, db.dumps(configs[stage]), db.dumps(summary), result, tracer.trace_id, source_attempts,
-                          work_id, stage, started_at, work["updated_at"]))
-            conn.execute("UPDATE rag_work SET revision=revision+1, state=?, updated_at=? WHERE work_id=?",
-                         (db.dumps(state), work["updated_at"], work_id))
+            conn.executemany("INSERT INTO rag_work_outputs (attempt_id, config, summary, payload, trace_id, inputs, "
+                             "work_id, stage, started_at, completed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", attempts)
+            conn.execute("UPDATE rag_work SET revision=revision+1, question=?, state=?, comparison=?, updated_at=? "
+                         "WHERE work_id=?",
+                         (work["question"], db.dumps(state), db.dumps(work["comparison"]) if work["comparison"] else None,
+                          work["updated_at"], work_id))
             if job_id is not None:
                 conn.execute(
                     "UPDATE rag_work_jobs SET status='done', progress=?, invalidated=?, updated_at=?, credential=NULL WHERE job_id=?",

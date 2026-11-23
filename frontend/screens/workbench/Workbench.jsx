@@ -14,6 +14,10 @@ import { fetchWorkResult, workHref, workJobActive, workJobText, workPath, WORK_P
 
 const POLL_INTERVAL = 1200;
 
+function canRunStage(work, stage) {
+  return stage === "generation" ? work?.completed.includes("embed") : work?.ready.includes(stage);
+}
+
 function Status({ id, error = "" }) {
   return <p id={id} className={`status-text${error ? " error" : ""}`} role="status">{error}</p>;
 }
@@ -301,8 +305,11 @@ function StageForm({ work, stage, catalog, operatorCatalog, detail, settings, bl
   const form = useRef(null);
   const save = useSaveStageSetting();
   const [draft, setDraft] = useState(detail.config);
+  const [question, setQuestion] = useState(work.question);
   const [preferred, setPreferred] = useState("");
   const [version, setVersion] = useState(0);
+  const generation = stage.key === "generation";
+  const ready = canRunStage(work, stage.key);
   const options = settings.filter((item) => item.stage === stage.key);
   const choices = [{ value: "", name: "이 작업의 설정" }, ...options.map((item) => ({
     value: item.setting_id, name: item.name, summary: stageSettingSummary(stage.key, item.config, operatorCatalog),
@@ -332,13 +339,23 @@ function StageForm({ work, stage, catalog, operatorCatalog, detail, settings, bl
   return (
     <form id="work-stage-form" ref={form} className="form-stack" onSubmit={(event) => {
       event.preventDefault();
-      if (blocked || !work.ready.includes(stage.key)) return;
+      if (blocked || !ready) return;
+      if (generation && !question.trim()) {
+        setError("질문을 입력하세요.");
+        event.currentTarget.elements.question.focus();
+        return;
+      }
       const config = readConfig();
-      if (config) run(config, detail.revision);
+      if (config) run(config, detail.revision, generation ? question.trim() : undefined);
     }}>
+      {generation && <label className="field">질문
+        <textarea name="question" rows={3} maxLength={2000} value={question} disabled={blocked}
+          onChange={(event) => setQuestion(event.target.value)} required />
+      </label>}
+      {generation && !ready && <p className="note">문서 임베딩·색인을 먼저 실행하세요.</p>}
       <div className="actions">
-        <button id="work-run" className="btn btn-primary" type="submit" disabled={blocked || !work.ready.includes(stage.key)}>
-          {detail.result && !detail.matches_baseline ? "이 단계 다시 실행" : "이 단계 실행"}
+        <button id="work-run" className="btn btn-primary" type="submit" disabled={blocked || !ready}>
+          {generation ? "답변 생성" : detail.result && !detail.matches_baseline ? "이 단계 다시 실행" : "이 단계 실행"}
         </button>
         <button id="work-save" className="btn" type="button" disabled={blocked} onClick={() => {
           const config = readConfig();
@@ -404,7 +421,7 @@ function WorkDetail({ workId, catalog, params }) {
     if (submitting && compact) document.getElementById("work-job")?.scrollIntoView({ block: "center" });
   }, [submitting, compact]);
 
-  async function run(config, revision) {
+  async function run(config, revision, question) {
     const invalidates = detail.invalidates ?? [];
     if (invalidates.length && !await confirm({ title: "단계 다시 실행",
       message: `이 설정으로 실행하면 다음 결과를 다시 계산해야 합니다. ${invalidates.map((key) => STAGE_SETTING_LABELS[key]).join(", ")}`,
@@ -414,7 +431,7 @@ function WorkDetail({ workId, catalog, params }) {
     setJobError("");
     try {
       const next = await api(`${workPath(workId, stage.key)}/start`, {
-        method: "POST", body: { config, revision }, keepalive: true,
+        method: "POST", body: { config, revision, question }, keepalive: true,
         sendKey: ["embed", "query_embedding", "generation"].includes(stage.key),
       });
       setWork((prior) => ({ ...prior, job: next }));
@@ -485,7 +502,7 @@ function WorkDetail({ workId, catalog, params }) {
               <li key={item.key}>
                 <a href={workHref(workId, item.key)} aria-current={item.key === stage?.key ? "step" : undefined}>
                   <span>{item.label}</span>
-                  <small>{work?.completed.includes(item.key) ? "완료" : work?.ready.includes(item.key) ? "실행 가능" : "대기"}</small>
+                  <small>{work?.completed.includes(item.key) ? "완료" : canRunStage(work, item.key) ? "실행 가능" : "대기"}</small>
                 </a>
               </li>
             ))}
@@ -504,7 +521,7 @@ function WorkDetail({ workId, catalog, params }) {
                 {detail.inputs.map((input) => <a key={input.stage} href={workHref(workId, input.stage)}
                   className="small">{STAGE_SETTING_LABELS[input.stage]}</a>)}
               </div>}
-              {missing.length > 0 && <p className="note">{missing.join(", ")} 단계부터 실행하세요.</p>}
+              {missing.length > 0 && stage?.key !== "generation" && <p className="note">{missing.join(", ")} 단계부터 실행하세요.</p>}
             </div>
           </section>
           <ResultPane {...{ work, stage, catalog, current, compare, blocked }} requestedOffset={offset} loadingWork={!work || !catalog}

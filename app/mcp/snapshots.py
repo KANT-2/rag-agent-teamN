@@ -61,6 +61,7 @@ def pin(work_id: str, owner: str, req: PinRequest) -> dict:
     workbench.check_revision(work, req.revision)
     comparison = work["comparison"] or {}
     outputs = comparison.get("outputs", {}) if req.side == "baseline" else work["state"]["outputs"]
+    question = comparison.get("question", work["question"]) if req.side == "baseline" else work["question"]
     if not outputs:
         raise ValueError("완료된 단계 결과가 있어야 MCP에 고정할 수 있습니다.")
     conn = db.get_conn()
@@ -69,7 +70,7 @@ def pin(work_id: str, owner: str, req: PinRequest) -> dict:
         "source_file, question, outputs) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
         "ON CONFLICT(work_id, revision, side) DO NOTHING",
         (new_id("pin"), work_id, owner, req.revision, req.side, utcnow().isoformat(),
-         comparison["name"] if req.side == "baseline" else work["name"], work["source_file"], work["question"],
+         comparison["name"] if req.side == "baseline" else work["name"], work["source_file"], question,
          db.dumps(outputs)),
     )
     row = conn.execute("SELECT * FROM rag_mcp_snapshots WHERE work_id=? AND owner=? AND revision=? AND side=?",

@@ -18,6 +18,8 @@ WORK_JOIN = """
     FROM rag_work_outputs AS o
     JOIN rag_work AS w ON w.work_id=o.work_id
 """
+WORK_QUESTION = """COALESCE((SELECT json_extract(q.payload, '$.query.raw_question')
+    FROM rag_work_outputs q WHERE q.attempt_id=json_extract(o.inputs, '$.query')), w.question)"""
 ARCHIVED_SEARCH = """
     r.experiment_id IS NULL AND r.status='ok' AND r.result_path IS NOT NULL
     AND NOT EXISTS (SELECT 1 FROM work_traces p WHERE p.trace_id=r.trace_id)
@@ -83,7 +85,7 @@ def list_runs(stage: LabStage, owner: str, offset: int, limit: int, *, reusable_
 
 def work_output(stage: LabStage, owner: str, record_id: str) -> dict:
     row = db.get_conn().execute(
-        f"SELECT o.*, w.source_file, w.question, o.stage AS step "
+        f"SELECT o.*, w.source_file, {WORK_QUESTION} AS question, o.stage AS step "
         f"{WORK_JOIN} WHERE o.attempt_id=? AND {_work_where(stage)}",
         (record_id, owner, *WORK_STAGES[stage]),
     ).fetchone()

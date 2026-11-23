@@ -28,7 +28,7 @@ def _rows(owner: str) -> list[dict]:
          WHERE lab_runs.owner=? AND lab_runs.stage='retrieval' AND {lab_history.VISIBLE_PREVIEW}
                AND NOT EXISTS (SELECT 1 FROM data_version_jobs j WHERE j.job_id=lab_runs.record_id)
         UNION ALL
-        SELECT 'work', o.attempt_id, w.question, COALESCE(o.started_at, o.completed_at), 'done', NULL, NULL,
+        SELECT 'work', o.attempt_id, {lab_history.WORK_QUESTION}, COALESCE(o.started_at, o.completed_at), 'done', NULL, NULL,
                o.inputs, json_array_length(o.payload, '$.rows'), o.stage
           FROM rag_work_outputs o JOIN rag_work w USING (work_id)
          WHERE w.owner=? AND o.stage IN ('dense','bm25','fusion','rerank') AND o.completed_at IS NOT NULL

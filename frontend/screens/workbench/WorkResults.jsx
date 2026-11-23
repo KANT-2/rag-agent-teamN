@@ -234,6 +234,7 @@ export function WorkResultPanel({ stage, result, label, offset, source }) {
       {label && <h3>{label}</h3>}
       {summary ? <div className="form-stack">
         <p className="small faint">{stageSettingSummary(stage, result.config, catalog)}</p>
+        {result.question && <div className="kv-row"><span>질문</span><span>{result.question}</span></div>}
         {summary.answer && <p className="comparison-answer">{summary.answer}</p>}
         {result.query && <div className="kv-box">
           <div className="kv-row"><span>원래 질문</span><span>{result.query.raw_question}</span></div>
