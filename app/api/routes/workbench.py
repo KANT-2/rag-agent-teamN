@@ -57,6 +57,18 @@ def run(work_id: str, stage: str, req: workbench.StepRequest, owner: Owner, key:
         return workbench.run(work_id, owner, stage, req, key)
 
 
+@router.get("/{work_id}/steps/{stage}/config")
+def stage_config(work_id: str, stage: str, owner: Owner) -> dict:
+    with http_errors():
+        return workbench.stage_config(work_id, owner, stage)
+
+
+@router.put("/{work_id}/steps/{stage}/config")
+def apply_stage_config(work_id: str, stage: str, req: workbench.StageConfigRequest, owner: Owner) -> dict:
+    with http_errors():
+        return workbench.apply_stage_config(work_id, owner, stage, req)
+
+
 @router.post("/{work_id}/steps/{stage}/start", status_code=202)
 def start(work_id: str, stage: str, req: workbench.StepRequest, owner: Owner, key: OpenAIKey) -> dict:
     with http_errors():

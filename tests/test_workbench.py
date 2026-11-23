@@ -10,7 +10,8 @@ def test_generation_accepts_a_question_and_preserves_search_history(lab_env, mon
     root = "/api/rag-work"
     settings = {row["key"]: row["config"] for row in client.get(f"{root}/catalog").json()["workflow"]}
     original, new_question = "무선 LAN 설정", "용지 걸림"
-    work = client.post(root, json={"source_file": "sample_manual.pdf", "question": original}).json()
+    work = client.post(root, json={"source_file": "sample_manual.pdf"}).json()
+    assert work["question"] == ""
     path = f"{root}/{work['work_id']}"
 
     def step(stage, *, question=None, queued=False):
@@ -29,14 +30,13 @@ def test_generation_accepts_a_question_and_preserves_search_history(lab_env, mon
         return workbench.get_record(work["work_id"], "local")["state"]["outputs"]
 
     offline = saved()
+    assert step("generation", queued=True).status_code == 422
     response = step("generation", question=original, queued=True)
     assert response.status_code == 202 and workbench.run_job(response.json()["job_id"])
     work = client.get(path).json()
     assert work["job"]["status"] == "done"
     previous = saved()
-    response = step("validation")
-    assert response.is_success, response.text
-    work = response.json()["work"]
+    assert "validation" in work["completed"]
     comparison = client.post(f"{path}/comparison", json={"revision": work["revision"]}).json()
     path = f"{root}/{comparison['work_id']}"
     work = comparison
@@ -57,18 +57,54 @@ def test_generation_accepts_a_question_and_preserves_search_history(lab_env, mon
     work = client.get(path).json()
     current = saved()
     assert work["question"] == new_question
-    assert work["job"]["status"] == "done" and work["job"]["invalidated"] == ["validation"]
+    assert work["job"]["status"] == "done" and work["job"]["invalidated"] == []
     assert {key: current[key] for key in offline} == offline
     assert current["dense"] != previous["dense"]
-    assert work["next_stage"] == "validation"
+    assert work["next_stage"] is None
 
     result = client.get(f"{path}/steps/generation?preview=true").json()
     assert result["result"]["question"] == new_question
     assert result["baseline"]["question"] == original
     history = {row["record_id"]: row["question"] for row in search_catalog.list_searches("local", offset=0, limit=30)["records"]}
     assert history[previous["dense"]] == original and history[current["dense"]] == new_question
-    assert step("generation", question=new_question).is_success
-    assert saved()["dense"] == current["dense"]
+    response = step("generation", question=new_question)
+    assert response.is_success
+    work = response.json()["work"]
+    assert all(saved()[stage] != current[stage] for stage in ("dense", "context", "prompt", "validation"))
+
+    def save_config(stage, config):
+        response = client.put(f"{path}/steps/{stage}/config", json={"config": config, "revision": work["revision"]})
+        assert response.is_success, response.text
+        assert client.get(f"{path}/steps/{stage}/config").json()["config"]["op"] == config["op"]
+        return response.json()
+
+    work = save_config("context", {"op": "budget", "params": {"top_k": 1}})
+    work = save_config("prompt", {
+        "op": "custom", "params": {"system": "근거를 확인하세요.", "user_template": "{question}\n\n{context}"},
+    })
+    response = step("generation", question=new_question)
+    assert response.is_success, response.text
+    result = client.get(f"{path}/steps/generation?preview=true").json()["result"]
+    trace = client.get(f"/api/traces/{result['trace_id']}").json()
+    names = [stage["stage_name"] for stage in trace]
+    assert names[0] == "rag_pipeline"
+    assert names.index("query_processing") < names.index("query_embedding") < names.index("dense_retrieval")
+    assert {"bm25_retrieval", "rrf_fusion", "mmr"} <= set(names)
+    ordered = ["context_assembly", "prompt_construction", "llm_generation", "citation_validation"]
+    assert [names.index(name) for name in ordered] == sorted(names.index(name) for name in ordered)
+
+    def trace_data(name, side):
+        reference = next(row for row in trace if row["stage_name"] == name)[f"{side}_reference"]
+        if "inline" in reference:
+            return reference["inline"]
+        return client.get("/api/artifacts/item", params={"path": reference["artifact"]}).json()["data"]
+
+    assert trace_data("query_processing", "input")["question"] == new_question
+    assert len(trace_data("context_assembly", "output")["included"]) == 1
+    messages = trace_data("prompt_construction", "output")["messages"]
+    assert messages[0]["content"] == "근거를 확인하세요." and new_question in messages[1]["content"]
+    assert trace_data("llm_generation", "input")["messages"] == messages
+    assert "status" in trace_data("citation_validation", "output")
 
 
 def test_hands_on_work_uses_saved_outputs_and_freezes_comparison_baseline(lab_env):

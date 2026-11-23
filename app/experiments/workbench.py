@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Callable
 from pathlib import Path
-from typing import Annotated, Callable
+from typing import Annotated
 
 from pydantic import BaseModel, Field, StringConstraints
 
@@ -26,13 +27,16 @@ Title = Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]
 
 class WorkRequest(BaseModel):
     source_file: str
-    question: QuestionText
+    question: QuestionText | None = None
     name: Title = ""
 
 
-class StepRequest(BaseModel):
+class StageConfigRequest(BaseModel):
     revision: int = Field(ge=0)
     config: dict
+
+
+class StepRequest(StageConfigRequest):
     question: QuestionText | None = None
 
 
@@ -75,7 +79,7 @@ def _overview(work: dict) -> dict:
     result = {key: work[key] for key in ("work_id", "name", "source_file", "question", "updated_at", "revision")}
     result.update(
         completed=list(outputs),
-        ready=[s.key for s in stages.WORKFLOW if all(dep in outputs for dep in s.after)],
+        ready=[s.key for s in stages.WORKFLOW if all(dep in outputs for dep in _run_inputs(s.key))],
         next_stage=next((key for key in stages.BY_KEY if key not in outputs), None),
         comparison={key: work["comparison"][key] for key in ("name", "work_id")} if work["comparison"] else None,
         job=latest_job(work["work_id"]),
@@ -114,7 +118,8 @@ def create(req: WorkRequest, owner: str) -> dict:
     base = baseline_config()
     state = {"configs": {item["key"]: item["config"] for item in stages.templates(base)},
              "outputs": {}, "base": base.model_dump()}
-    return _insert(owner, req.name or req.question[:100], pdf.name, dataset_version([pdf]), req.question, state)
+    question = req.question or ""
+    return _insert(owner, req.name or question[:100] or pdf.name, pdf.name, dataset_version([pdf]), question, state)
 
 
 def check_revision(work: dict, revision: int) -> None:
@@ -189,6 +194,13 @@ def result_page(record: dict | None, stage: str, outputs: dict, offset: int, lim
     return {**record, "rows": rows[offset:offset + limit], "total": len(rows)}
 
 
+def stage_config(work_id: str, owner: str, stage: str) -> dict:
+    if stage not in stages.BY_KEY:
+        raise KeyError("단계를 찾을 수 없습니다.")
+    work = get_record(work_id, owner)
+    return {"revision": work["revision"], "config": work["state"]["configs"][stage]}
+
+
 def detail(work_id: str, owner: str, stage: str, offset: int, limit: int,
            preview: bool = False, pdf_page: int | None = None) -> dict:
     if stage not in stages.BY_KEY:
@@ -208,7 +220,7 @@ def detail(work_id: str, owner: str, stage: str, offset: int, limit: int,
         "stage": stage, "revision": work["revision"], "config": state["configs"][stage],
         "invalidates": _invalidate(dict(outputs), stage),
         "inputs": [{"stage": parent, "summary": read_output(outputs[parent])["summary"] if parent in outputs else None}
-                   for parent in stages.BY_KEY[stage].after],
+                   for parent in _run_inputs(stage)],
         "result": result_page(current, stage, outputs, offset, limit, preview=preview, pdf_page=pdf_page),
         "baseline": result_page(frozen, stage, baseline, offset, limit, preview=preview, pdf_page=pdf_page),
         "matches_baseline": baseline_id is not None and baseline_id == current_id,
@@ -223,19 +235,60 @@ def _invalidate(outputs: dict, stage: str) -> list[str]:
     return invalidated
 
 
-def _check_step(work: dict, stage: str, req: StepRequest) -> bool:
+def apply_stage_config(work_id: str, owner: str, stage: str, req: StageConfigRequest) -> dict:
+    get_record(work_id, owner)
+    if stage not in stages.BY_KEY:
+        raise KeyError("단계를 찾을 수 없습니다.")
+    config = stages.normalize(stage, req.config)
+    with db.operation_lock("rag_work", work_id) as acquired:
+        if not acquired:
+            raise Conflict("이 작업에서 다른 단계가 실행 중입니다.")
+        with db.transaction() as conn:
+            work = get_record(work_id, owner)
+            check_revision(work, req.revision)
+            if conn.execute("SELECT 1 FROM rag_work_jobs WHERE work_id=? AND status IN ('queued','running')",
+                            (work_id,)).fetchone():
+                raise Conflict("실행 중인 작업의 설정은 변경할 수 없습니다.")
+            state = work["state"]
+            if state["configs"][stage] != config:
+                state["configs"][stage] = config
+                state["outputs"].pop(stage, None)
+                _invalidate(state["outputs"], stage)
+                work["updated_at"] = _now()
+                work["revision"] += 1
+                conn.execute("UPDATE rag_work SET revision=?, state=?, updated_at=? WHERE work_id=?",
+                             (work["revision"], db.dumps(state), work["updated_at"], work_id))
+    return _overview(work)
+
+
+def _run_inputs(stage: str) -> tuple[str, ...]:
+    return ("embed",) if stage == "generation" else stages.BY_KEY[stage].after
+
+
+def _execution_steps(stage: str, configs: dict) -> tuple[str, ...]:
+    if stage != "generation":
+        return (stage,)
+    required = {"validation"}
+    for step in reversed(stages.ONLINE):
+        if step in required:
+            if step in ("dense", "bm25") and configs[step]["step"] is None:
+                continue
+            required.update(stages.BY_KEY[step].after)
+    return tuple(step for step in stages.ONLINE if step in required)
+
+
+def _check_step(work: dict, stage: str, req: StepRequest) -> None:
     if stage not in stages.BY_KEY:
         raise KeyError("단계를 찾을 수 없습니다.")
     check_revision(work, req.revision)
     if req.question is not None and stage != "generation":
         raise ValueError("답변 생성 단계에서 질문을 입력하세요.")
+    if stage in stages.ONLINE and not (req.question or work["question"]):
+        raise ValueError("질문을 입력하세요.")
     outputs = work["state"]["outputs"]
-    rebuild = req.question is not None and (req.question != work["question"] or "prompt" not in outputs)
-    parents = ("embed",) if rebuild else stages.BY_KEY[stage].after
-    missing = [stages.BY_KEY[parent].label for parent in parents if parent not in outputs]
+    missing = [stages.BY_KEY[parent].label for parent in _run_inputs(stage) if parent not in outputs]
     if missing:
         raise Conflict(f"{', '.join(missing)} 단계를 먼저 실행하세요.")
-    return rebuild
 
 
 Progress = Callable[[str, int | None, int | None], None]
@@ -243,7 +296,7 @@ Progress = Callable[[str, int | None, int | None], None]
 
 def run(work_id: str, owner: str, stage: str, req: StepRequest, key: str | None,
         progress: Progress = lambda *_: None, *, job_id: str | None = None) -> dict:
-    """단계를 실행한다. 답변 생성에 새 질문을 받으면 저장된 색인으로 질문 처리부터 실행한다.
+    """단계를 실행한다. 답변 생성은 저장된 색인과 현재 설정으로 질문 처리부터 인용 검증까지 실행한다.
     job_id 가 있으면 결과 저장과 같은 트랜잭션에서 그 실행 기록을 done 으로 바꾼다 (중간에 죽어도 둘이 어긋나지 않게)."""
     checkpoint()
     get_record(work_id, owner)
@@ -251,20 +304,20 @@ def run(work_id: str, owner: str, stage: str, req: StepRequest, key: str | None,
         if not acquired:
             raise Conflict("이 작업에서 다른 단계가 실행 중입니다.")
         work = get_record(work_id, owner)
-        rebuild = _check_step(work, stage, req)
+        _check_step(work, stage, req)
         state = work["state"]
         outputs, configs = state["outputs"], state["configs"]
         configs[stage] = stages.normalize(stage, req.config)
         cfg = pipeline_config(PipelineConfig.model_validate(state["base"]), configs)
         invalidated = _invalidate(outputs, stage)
-        steps = (stage,)
-        if rebuild:
+        steps = _execution_steps(stage, configs)
+        invalidated = [step for step in invalidated if step not in steps]
+        if req.question is not None and req.question != work["question"]:
             if work["comparison"] is not None:
                 work["comparison"].setdefault("question", work["question"])
             work["question"] = req.question
-            steps = stages.ONLINE[:stages.ONLINE.index(stage) + 1]
-            for step in steps:
-                outputs.pop(step, None)
+        for step in stages.ONLINE if stage == "generation" else steps:
+            outputs.pop(step, None)
 
         payloads = {}
         attempts = []
@@ -274,22 +327,25 @@ def run(work_id: str, owner: str, stage: str, req: StepRequest, key: str | None,
                 return payloads[parent]
             return read_output(outputs[parent], payload=True)["payload"]
 
-        for i, step in enumerate(steps):
-            if rebuild:
-                progress(f"{stages.BY_KEY[step].label} 실행 중", i, len(steps))
-            attempt_id = new_id("step")
-            tracer = Tracer(stage_type="offline" if step in stages.OFFLINE else "online", work_id=work_id)
-            execution = StepExecution(cfg, configs, work, read, tracer, key, attempt_id, progress)
-            started_at = _now()
-            with tracer.stage("workbench_step", input={"work_id": work_id, "stage": step}, config=configs[step]) as trace:
+        tracer = Tracer(stage_type="offline" if stage in stages.OFFLINE else "online", work_id=work_id)
+        trace_input = {"work_id": work_id, "stage": stage}
+        if stage in stages.ONLINE:
+            trace_input["question"] = work["question"]
+        trace_name = "rag_pipeline" if stage == "generation" else "workbench_step"
+        with tracer.stage(trace_name, input=trace_input, config=configs[stage]) as trace:
+            for i, step in enumerate(steps):
+                if len(steps) > 1:
+                    progress(f"{stages.BY_KEY[step].label} 실행 중", i, len(steps))
+                attempt_id = new_id("step")
+                execution = StepExecution(cfg, configs, work, read, tracer, key, attempt_id, progress)
+                started_at = _now()
                 summary, payload = execution.run(step)
                 checkpoint()
-                trace.summary = {"stage": step}
-            source_attempts = {key: value for key, value in outputs.items() if key != step}
-            attempts.append((attempt_id, db.dumps(configs[step]), db.dumps(summary), db.dumps(payload),
-                             tracer.trace_id, db.dumps(source_attempts), work_id, step, started_at, _now()))
-            outputs[step] = attempt_id
-            payloads[step] = payload
+                attempts.append((attempt_id, db.dumps(configs[step]), db.dumps(summary), db.dumps(payload),
+                                 tracer.trace_id, db.dumps(outputs), work_id, step, started_at, _now()))
+                outputs[step] = attempt_id
+                payloads[step] = payload
+            trace.summary = {"stage": stage, "steps": list(steps)}
         work["updated_at"] = _now()
         with db.transaction() as conn:
             checkpoint()
@@ -383,7 +439,7 @@ def run_job(job_id: str) -> bool:
                 stage = claimed["stage"]
                 update(f"{stages.BY_KEY[stage].label} 실행 중", None, None)
                 run(claimed["work_id"], row["owner"], stage, req, key, update, job_id=job_id)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - any step failure must update the job state
             message = str(exc).replace(key, "***") if key else str(exc)
             conn.execute(
                 "UPDATE rag_work_jobs SET status=CASE WHEN cancel_requested THEN 'cancelled' ELSE 'failed' END, "

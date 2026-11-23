@@ -4,7 +4,8 @@ import { useCompactLayout } from "../../lib/hooks.js";
 import { operators } from "../../lib/resources.js";
 import { navigate, parseHash, setRouteParams, useRoute } from "../../lib/router.js";
 import { STAGE_SETTING_LABELS, stageSettingSummary } from "../../lib/stage-settings.js";
-import { useConfirm } from "../../components/feedback.jsx";
+import { useConfirm, useToast } from "../../components/feedback.jsx";
+import { RawData } from "../../components/previews.jsx";
 import { SettingPicker, useSaveStageSetting } from "../../components/StageSettings.jsx";
 import { LoadState } from "../../components/ui.jsx";
 import { McpConnections } from "./McpConnections.jsx";
@@ -13,10 +14,7 @@ import { PdfLink, WorkResultPanel, WORK_EVIDENCE_STAGES } from "./WorkResults.js
 import { fetchWorkResult, workHref, workJobActive, workJobText, workPath, WORK_PAGE_SIZE } from "./work-api.js";
 
 const POLL_INTERVAL = 1200;
-
-function canRunStage(work, stage) {
-  return stage === "generation" ? work?.completed.includes("embed") : work?.ready.includes(stage);
-}
+const RUN_STAGES = new Set(["parse", "chunking", "embed", "generation"]);
 
 function Status({ id, error = "" }) {
   return <p id={id} className={`status-text${error ? " error" : ""}`} role="status">{error}</p>;
@@ -91,11 +89,8 @@ function WorkList({ catalog }) {
                 {documents.map((name) => <option key={name} value={name}>{name}</option>)}
               </select>
             </label>
-            <label className="field">질문
-              <textarea id="work-question" name="question" rows={3} maxLength={2000} required />
-            </label>
             <label className="field">작업 이름
-              <input id="work-name" name="name" maxLength={120} placeholder="비우면 질문을 이름으로 사용" />
+              <input id="work-name" name="name" maxLength={120} placeholder="비우면 PDF 이름을 사용" />
             </label>
             <div className="actions">
               <button id="work-create-submit" className="btn btn-primary" type="submit" disabled={busy || !documents.length}>작업 시작</button>
@@ -171,7 +166,7 @@ function useWork(workId) {
   return { work, setWork, settings, setSettings, error, settingsError, operatorError: operatorFailure?.message, operatorCatalog };
 }
 
-function useWorkResult(work, stage, page, offset) {
+function useWorkResult(work, stage, page, offset, showResults) {
   const [response, setResponse] = useState(null);
   const [retry, setRetry] = useState(0);
   const identity = stage && JSON.stringify([work.work_id, stage.key]);
@@ -181,7 +176,9 @@ function useWorkResult(work, stage, page, offset) {
     const controller = new AbortController();
     const requestedRoute = location.hash;
     setResponse((prior) => prior?.identity === identity ? { ...prior, error: "" } : null);
-    fetchWorkResult(work.work_id, stage.key, offset, page, controller.signal)
+    const request = showResults ? fetchWorkResult(work.work_id, stage.key, offset, page, controller.signal)
+      : api(`${workPath(work.work_id, stage.key)}/config`, { signal: controller.signal }).then((detail) => ({ detail }));
+    request
       .then((data) => {
         if (controller.signal.aborted) return;
         if (location.hash !== requestedRoute) return;
@@ -252,7 +249,7 @@ function ResultPane({ work, stage, catalog, current, requestedOffset, loadingWor
   const total = Math.max(result?.total || 0, baseline?.total || 0);
   const loadingResult = (loadingWork || loading) && !jobStatus.submitting && !workJobActive(jobStatus.job);
   const loadingRows = loadingResult && total > WORK_PAGE_SIZE && requestedOffset !== offset;
-  const next = stage && catalog.workflow[catalog.workflow.indexOf(stage) + 1];
+  const next = stage?.key !== "generation" && stage && catalog.workflow[catalog.workflow.indexOf(stage) + 1];
   const go = (page, start = 0) => {
     const href = workHref(work.work_id, stage.key, { page, offset: start });
     if (href === location.hash) {
@@ -300,16 +297,16 @@ function ResultPane({ work, stage, catalog, current, requestedOffset, loadingWor
   );
 }
 
-function StageForm({ work, stage, catalog, operatorCatalog, detail, settings, blocked, run, error, setError }) {
+function StageForm({ work, stage, catalog, operatorCatalog, detail, settings, blocked, run, applyConfig, error, setError }) {
   const editor = useRef(null);
-  const form = useRef(null);
   const save = useSaveStageSetting();
   const [draft, setDraft] = useState(detail.config);
   const [question, setQuestion] = useState(work.question);
   const [preferred, setPreferred] = useState("");
   const [version, setVersion] = useState(0);
   const generation = stage.key === "generation";
-  const ready = canRunStage(work, stage.key);
+  const canRun = RUN_STAGES.has(stage.key);
+  const ready = work.ready.includes(stage.key);
   const options = settings.filter((item) => item.stage === stage.key);
   const choices = [{ value: "", name: "이 작업의 설정" }, ...options.map((item) => ({
     value: item.setting_id, name: item.name, summary: stageSettingSummary(stage.key, item.config, operatorCatalog),
@@ -334,12 +331,17 @@ function StageForm({ work, stage, catalog, operatorCatalog, detail, settings, bl
       invalid.focus();
       return null;
     }
-    return form.current.reportValidity() ? draft : null;
+    const field = editor.current.querySelector(":invalid");
+    if (field) {
+      field.reportValidity();
+      return null;
+    }
+    return draft;
   }
   return (
-    <form id="work-stage-form" ref={form} className="form-stack" onSubmit={(event) => {
+    <form id="work-stage-form" className="form-stack" onSubmit={(event) => {
       event.preventDefault();
-      if (blocked || !ready) return;
+      if (blocked || !ready || !canRun) return;
       if (generation && !question.trim()) {
         setError("질문을 입력하세요.");
         event.currentTarget.elements.question.focus();
@@ -354,18 +356,23 @@ function StageForm({ work, stage, catalog, operatorCatalog, detail, settings, bl
       </label>}
       {generation && !ready && <p className="note">문서 임베딩·색인을 먼저 실행하세요.</p>}
       <div className="actions">
-        <button id="work-run" className="btn btn-primary" type="submit" disabled={blocked || !ready}>
+        {canRun && <button id="work-run" className="btn btn-primary" type="submit" disabled={blocked || !ready}>
           {generation ? "답변 생성" : detail.result && !detail.matches_baseline ? "이 단계 다시 실행" : "이 단계 실행"}
-        </button>
+        </button>}
+        <button className="btn" type="button" disabled={blocked} onClick={() => {
+          const config = readConfig();
+          if (config) applyConfig(config, detail.revision);
+        }}>이 작업에 설정 저장</button>
         <button id="work-save" className="btn" type="button" disabled={blocked} onClick={() => {
           const config = readConfig();
           if (config) save({ stage: stage.key, config });
-        }}>설정 저장</button>
+        }}>프리셋으로 저장</button>
       </div>
       <div id="work-presets">{options.length > 0 && <SettingPicker id="work-preset" label="저장한 설정" choices={choices}
         value={preferred} onChange={(id) => load(options.find((setting) => setting.setting_id === id))} />}</div>
       <div id="work-editor" ref={editor}><StageEditor key={version} stage={stage} workflow={catalog}
         catalog={operatorCatalog} value={draft} onChange={setDraft} onError={setError} /></div>
+      {!canRun && <RawData summary="입력값 미리보기" data={draft} />}
       <Status id="work-stage-status" error={error} />
     </form>
   );
@@ -376,28 +383,32 @@ function WorkDetail({ workId, catalog, params }) {
   const heading = useRef(null);
   const compact = useCompactLayout();
   const confirm = useConfirm();
+  const toast = useToast();
+  const [applying, setApplying] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [comparing, setComparing] = useState(false);
   const [stageError, setStageError] = useState("");
   const [jobError, setJobError] = useState("");
   const stageKey = params.get("stage") || parseHash().params.get("stage");
+  const defaultStage = work && catalog?.workflow.find((item) => RUN_STAGES.has(item.key) && !work.completed.includes(item.key));
   const stage = work && catalog && (catalog.workflow.find((item) => item.key === stageKey)
-    || catalog.workflow.find((item) => item.key === (work.next_stage || "validation")));
+    || defaultStage || catalog.workflow.find((item) => item.key === "generation"));
+  const showResults = !stage || RUN_STAGES.has(stage.key);
   const pageValue = Number(params.get("page"));
   const offsetValue = Number(params.get("offset"));
   const page = Number.isSafeInteger(pageValue) && pageValue > 0 && ["parse", "chunking"].includes(stage?.key) ? pageValue : null;
-  const offset = Number.isSafeInteger(offsetValue) && offsetValue > 0 && stage?.key !== "parse"
+  const offset = showResults && Number.isSafeInteger(offsetValue) && offsetValue > 0 && stage?.key !== "parse"
     ? Math.floor(offsetValue / WORK_PAGE_SIZE) * WORK_PAGE_SIZE : 0;
-  const current = useWorkResult(work, stage, page, offset);
+  const current = useWorkResult(work, stage, page, offset, showResults);
   const { detail } = current;
   const job = work?.job;
   const active = workJobActive(job);
   const currentJob = job?.stage === stage?.key ? job : null;
-  const blocked = active || submitting || comparing;
+  const blocked = active || submitting || comparing || applying;
   const hasResult = detail?.result || detail?.baseline;
   const visual = hasResult && (["parse", "chunking", "embed"].includes(stage.key) || WORK_EVIDENCE_STAGES.has(stage.key));
-  const missing = detail?.inputs.filter((input) => input.summary === null).map((input) => STAGE_SETTING_LABELS[input.stage]) ?? [];
+  const missing = detail?.inputs?.filter((input) => input.summary === null).map((input) => STAGE_SETTING_LABELS[input.stage]) ?? [];
 
   useEffect(() => {
     const update = ({ detail: saved }) => {
@@ -423,7 +434,7 @@ function WorkDetail({ workId, catalog, params }) {
 
   async function run(config, revision, question) {
     const invalidates = detail.invalidates ?? [];
-    if (invalidates.length && !await confirm({ title: "단계 다시 실행",
+    if (stage.key !== "generation" && invalidates.length && !await confirm({ title: "단계 다시 실행",
       message: `이 설정으로 실행하면 다음 결과를 다시 계산해야 합니다. ${invalidates.map((key) => STAGE_SETTING_LABELS[key]).join(", ")}`,
       ok: "다시 실행" })) return;
     setSubmitting(true);
@@ -432,7 +443,7 @@ function WorkDetail({ workId, catalog, params }) {
     try {
       const next = await api(`${workPath(workId, stage.key)}/start`, {
         method: "POST", body: { config, revision, question }, keepalive: true,
-        sendKey: ["embed", "query_embedding", "generation"].includes(stage.key),
+        sendKey: !["parse", "chunking", "query", "bm25", "validation"].includes(stage.key),
       });
       setWork((prior) => ({ ...prior, job: next }));
     } catch (failure) {
@@ -443,6 +454,26 @@ function WorkDetail({ workId, catalog, params }) {
       setStageError(failure.message);
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function applyConfig(config, revision) {
+    setApplying(true);
+    setStageError("");
+    try {
+      const saved = await api(`${workPath(workId, stage.key)}/config`, {
+        method: "PUT", body: { config, revision },
+      });
+      setWork(saved);
+      toast("이 작업의 설정을 저장했습니다.");
+    } catch (failure) {
+      if (failure.status === 409) {
+        const latest = await api(workPath(workId)).catch(() => null);
+        if (latest) setWork(latest);
+      }
+      setStageError(failure.message);
+    } finally {
+      setApplying(false);
     }
   }
 
@@ -494,7 +525,7 @@ function WorkDetail({ workId, catalog, params }) {
             <PdfLink file={work.source_file} page={1} text={work.source_file} />
             {work.comparison && ` · A 기준: ${work.comparison.name}`}
           </p>
-          <p id="work-current-question">{work.question}</p>
+          {work.question && <p id="work-current-question">{work.question}</p>}
         </div>}
         <nav aria-label="작업 단계">
           <ol id="work-steps" className="work-steps">
@@ -502,21 +533,25 @@ function WorkDetail({ workId, catalog, params }) {
               <li key={item.key}>
                 <a href={workHref(workId, item.key)} aria-current={item.key === stage?.key ? "step" : undefined}>
                   <span>{item.label}</span>
-                  <small>{work?.completed.includes(item.key) ? "완료" : canRunStage(work, item.key) ? "실행 가능" : "대기"}</small>
+                  <small>{!RUN_STAGES.has(item.key) ? "설정" :
+                    work?.completed.includes(item.key) ? "완료" : work?.ready.includes(item.key) ? "실행 가능" : "대기"}</small>
                 </a>
               </li>
             ))}
           </ol>
         </nav>
         {active && !currentJob && <WorkJobStatus {...{ job, cancelling, cancel }} error={jobError} />}
-        <div className={`work-columns${visual ? " work-visual-results" : ""}`}>
+        <div className={showResults ? `work-columns${visual ? " work-visual-results" : ""}` : "form-stack"}>
           <section className="block" hidden={!stage}>
             <div><h2 id="work-stage-title" ref={heading} tabIndex={-1}>{stage?.label}</h2><p id="work-stage-note" className="note">{stage?.help}</p></div>
             <Status id="work-settings-status" error={operatorError || settingsError} />
+            {!showResults && <LoadState loading={current.loading} error={current.error} retry={current.retry}>
+              단계 설정을 불러오는 중입니다.
+            </LoadState>}
             {detail && operatorCatalog && <StageForm key={`${stage.key}:${detail.revision}`} {...{ work, stage, catalog, operatorCatalog, detail, settings,
-              blocked, run, error: stageError, setError: setStageError }} />}
+              blocked: blocked || detail.revision !== work.revision, run, applyConfig, error: stageError, setError: setStageError }} />}
             <div id="work-inputs">
-              {detail?.inputs.length > 0 && <div className="actions work-input-links">
+              {detail?.inputs?.length > 0 && <div className="actions work-input-links">
                 <span className="small">받는 결과</span>
                 {detail.inputs.map((input) => <a key={input.stage} href={workHref(workId, input.stage)}
                   className="small">{STAGE_SETTING_LABELS[input.stage]}</a>)}
@@ -524,8 +559,8 @@ function WorkDetail({ workId, catalog, params }) {
               {missing.length > 0 && stage?.key !== "generation" && <p className="note">{missing.join(", ")} 단계부터 실행하세요.</p>}
             </div>
           </section>
-          <ResultPane {...{ work, stage, catalog, current, compare, blocked }} requestedOffset={offset} loadingWork={!work || !catalog}
-            jobStatus={{ job: currentJob, submitting, cancelling, cancel, error: currentJob ? jobError : "" }} />
+          {showResults && <ResultPane {...{ work, stage, catalog, current, compare, blocked }} requestedOffset={offset} loadingWork={!work || !catalog}
+            jobStatus={{ job: currentJob, submitting, cancelling, cancel, error: currentJob ? jobError : "" }} />}
         </div>
       </article>
     </>

@@ -4,8 +4,8 @@
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 import numpy as np
 
@@ -132,31 +132,38 @@ class StepExecution:
         ctx = self.context()
         ctx.model_filter = ctx.query.model_filter
         index = ctx.idx.primary_index()
-        if operators.get("retrieve", chosen["op"]).needs_embedding:
+        needs_embedding = operators.get("retrieve", chosen["op"]).needs_embedding
+        if needs_embedding:
             vectors = self.read("query_embedding")
             ctx.set_query_vector(index, np.asarray(vectors["rows"], dtype=np.float32))
         step = Step(op=chosen["op"], params={**chosen["params"], "index": index})
         ctx.top_k = step.params.get("top_k") or online.DEFAULT_TOP_K
-        hits = online.run_retriever(ctx, step, _trace_name("retrieve", step.op), [])
+        after = ["query_embedding" if needs_embedding else "query_processing"]
+        hits = online.run_retriever(ctx, step, _trace_name("retrieve", step.op), after)
         return {"hits": len(hits), "method": kind}, {"rows": hits}
 
     def hits(self, stage: str) -> list[SearchResult]:
         return [SearchResult.model_validate(row) for row in self.read(stage)["rows"]]
 
     def fusion(self) -> tuple[dict, dict]:
-        ctx = self.context()
         config = self.configs["fusion"]
-        ctx.top_k = config["top_k"]
         active = {key: self.configs[key]["step"] for key in ("dense", "bm25") if self.configs[key]["step"]}
         if not active:
             raise ValueError("벡터 검색과 BM25 검색 중 하나는 켠 뒤 실행하세요.")
+        ctx = self.context()
+        ctx.top_k = config["top_k"]
         lists = {key: self.hits(key) for key in active}
         ctx.weights = {key: step["params"].get("weight", 1.0) for key, step in active.items()}
         step = Step.model_validate(config["step"])
+        name = _trace_name("fuse", step.op)
+        after = [_trace_name("retrieve", item["op"]) for item in active.values()]
         if len(lists) > 1:
-            results = online.run_fusion(ctx, step, lists, _trace_name("fuse", step.op), [])
+            results = online.run_fusion(ctx, step, lists, name, after)
         else:
             results = next(iter(lists.values()))[:ctx.top_k]
+            with self.tracer.stage(name, after=after, config={"top_k": ctx.top_k}) as trace:
+                trace.summary = {"method": next(iter(lists)), "n": len(results)}
+                trace.output = {"results": [result.model_dump() for result in results]}
         return ({"hits": len(results), "method": step.op if len(lists) > 1 else next(iter(lists)),
                  "inputs": {key: len(hits) for key, hits in lists.items()}}, {"rows": results})
 
@@ -168,8 +175,11 @@ class StepExecution:
     def assemble_context(self) -> tuple[dict, dict]:
         ctx = self.context()
         hits = self.hits("rerank")
-        rows, excluded = online.call_op(ctx, "context", self.cfg.context, (hits,), name="context_assembly",
-                                        after=[], input_view={"hits": len(hits)}, key_input=None)
+        rows, excluded = online.call_op(
+            ctx, "context", self.cfg.context, (hits,), name="context_assembly", after=None,
+            input_view={"n_results": len(hits), "results": [hit.chunk_id for hit in hits]}, key_input=None,
+            output_view=lambda value, _: {"included": value[0], "excluded": value[1]},
+        )
         return {"included": len(rows), "excluded": len(excluded),
                 "tokens": sum(row.token_count for row in rows)}, {"rows": rows, "excluded": excluded}
 
@@ -178,16 +188,23 @@ class StepExecution:
 
     def prompt(self) -> tuple[dict, dict]:
         ctx = self.context()
-        messages, labels = online.call_op(ctx, "prompt", self.cfg.prompt, (self.work["question"], self.records()),
-                                          name="prompt_construction", after=[], input_view=None, key_input=None)
+        question = self.work["question"]
+        messages, labels = online.call_op(
+            ctx, "prompt", self.cfg.prompt, (question, self.records()), name="prompt_construction",
+            after=["context_assembly"], input_view={"question": question}, key_input=None,
+            output_view=lambda value, _: {"messages": value[0], "labels": value[1]},
+        )
         return {"messages": len(messages), "citations": len(labels)}, {"rows": messages, "labels": labels}
 
     def generation(self) -> tuple[dict, dict]:
         ctx = self.context()
         messages = self.read("prompt")["rows"]
-        result = online.call_op(ctx, "generate", self.cfg.generation, (messages,), name="llm_generation",
-                                after=[], input_view={"messages": messages}, key_input=None,
-                                output_view=lambda value, _: {k: value[k] for k in ("text", "input_tokens", "output_tokens")})
+        result = online.call_op(
+            ctx, "generate", self.cfg.generation, (messages,), name="llm_generation",
+            after=["prompt_construction"], input_view={"messages": messages}, key_input=None,
+            output_view=lambda value, _: {"answer": value["text"], "input_tokens": value["input_tokens"],
+                                          "output_tokens": value["output_tokens"]},
+        )
         return ({"answer": result["text"], "model": self.cfg.generation.params.get("model") or self.cfg.generation.op,
                  "input_tokens": result["input_tokens"], "output_tokens": result["output_tokens"]},
                 {"answer": result["text"]})
@@ -196,6 +213,10 @@ class StepExecution:
         ctx = self.context()
         answer = self.read("generation")["answer"]
         report = online.validate_answer(ctx, answer, self.read("prompt")["labels"], self.records())
+        if not self.cfg.validation:
+            with self.tracer.stage("citation_validation", after=["llm_generation"]) as trace:
+                trace.output = report.model_dump()
+                trace.summary = {"validation_enabled": False, "status": report.status}
         return ({"status": report.status, "validation_enabled": bool(self.cfg.validation),
                  "answer": answer_with_sources(answer, report), "notes": report.notes},
                 {"rows": report.citations})

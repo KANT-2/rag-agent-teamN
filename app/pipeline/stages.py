@@ -56,7 +56,8 @@ WORKFLOW = (
           choices=("rerank", "mmr")),
     Stage("context", "문맥 구성", "재정렬한 결과 중 답변에 전달할 근거를 고릅니다.", slot="context", after=("rerank",)),
     Stage("prompt", "프롬프트 작성", "질문과 근거를 모델에 전달할 메시지로 만듭니다.", slot="prompt", after=("context",)),
-    Stage("generation", "답변 생성", "프롬프트를 모델에 보내 답변을 받습니다.", slot="generate", after=("prompt",)),
+    Stage("generation", "답변 생성", "저장한 단계 설정으로 질문 처리부터 인용 검증까지 실행합니다.",
+          slot="generate", after=("prompt",)),
     Stage("validation", "인용 검증", "답변에 쓰인 인용을 문맥과 대조합니다.", slot="validate", kind="list",
           after=("generation",)),
 )
