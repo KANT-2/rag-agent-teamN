@@ -1,10 +1,10 @@
 """작업 결과의 MCP 고정, 연결, 근거 조회 API."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 
 from app.api.auth import google_user
-from app.api.deps import Owner, http_errors
+from app.api.deps import Owner, browser_session_only, http_errors
 from app.mcp import oauth, snapshots
 
 router = APIRouter(prefix="/rag-work")
@@ -27,7 +27,9 @@ def mcp_prompts(req: snapshots.PromptCopyRequest, owner: Owner, response: Respon
         return snapshots.copy_prompts(owner, req)
 
 
-@router.post("/mcp/connection")
+# 연결·승인 코드를 만드는 두 주소는 로그인한 브라우저에서만 쓴다. API 키로 만들 수 있으면
+# 키를 폐기해도 그 코드로 만든 MCP 연결이 남기 때문이다.
+@router.post("/mcp/connection", dependencies=[Depends(browser_session_only)])
 def create_mcp_connection(owner: Owner, request: Request, response: Response) -> dict:
     response.headers["Cache-Control"] = "no-store"
     return oauth.issue_connection(owner, _hosted_domain(request))
@@ -51,7 +53,7 @@ def pin_mcp_snapshot(work_id: str, owner: Owner, req: snapshots.PinRequest) -> d
         return snapshots.pin(work_id, owner, req)
 
 
-@router.post("/{work_id}/mcp-snapshots/{snapshot_id}/approval")
+@router.post("/{work_id}/mcp-snapshots/{snapshot_id}/approval", dependencies=[Depends(browser_session_only)])
 def mcp_snapshot_approval(work_id: str, snapshot_id: str, owner: Owner, request: Request,
                           response: Response) -> dict:
     response.headers["Cache-Control"] = "no-store"

@@ -21,15 +21,18 @@ def _cipher() -> Fernet:
         if not acquired:
             raise RuntimeError("작업 인증 정보를 준비하지 못했습니다. 다시 시도하세요.")
         if not path.exists():
-            with NamedTemporaryFile(dir=path.parent, prefix=".work-job-key-", delete=False) as stream:
-                temporary = Path(stream.name)
-                try:
+            temporary = None
+            try:
+                with NamedTemporaryFile(dir=path.parent, prefix=".work-job-key-", delete=False) as stream:
+                    temporary = Path(stream.name)
                     stream.write(Fernet.generate_key())
                     stream.flush()
                     os.fsync(stream.fileno())
-                    temporary.replace(path)
-                finally:
-                    temporary.unlink(missing_ok=True)
+                # 파일을 닫은 뒤에 이름을 바꾼다. Windows 는 열려 있는 파일의 이름을 바꾸지 못한다.
+                temporary.replace(path)
+            finally:
+                if temporary is not None:
+                    temporary.unlink(missing_ok=True)  # 이름을 바꾸지 못했을 때 남은 임시 파일을 지운다
         return Fernet(path.read_bytes())
 
 

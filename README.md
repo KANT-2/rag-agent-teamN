@@ -101,6 +101,27 @@ docker compose --profile mcp up -d --build mcp
 
 웹에서 Google로 로그인하면 해당 호스트의 세션으로 API를 사용할 수 있습니다. 웹과 API 호스트를 따로 운영한다면 호스트별로 로그인합니다. API 호스트에 `RAG_SERVE_WEB=0`을 설정하면 루트는 `/docs`로 이동하고 웹 화면 자산은 제공하지 않습니다. 세션 쿠키를 사용하는 쓰기 요청의 `Origin`은 해당 배포 주소와 같아야 합니다. OAuth를 끈 FastAPI는 로컬에서 실행합니다. [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
 
+### 개인 API 키 (튜터님·스크립트에서 호출)
+
+로그인 없이 프로그램으로 `/api`를 부를 때 쓰는 열쇠입니다. OpenAI 키와는 다른 키입니다.
+
+1. 웹에서 Google로 로그인한 뒤 **접속 설정 → API 키 → 발급**을 누릅니다. 키(`rlab_…`)는 발급 직후 한 번만 보여 줍니다.
+2. 호출할 때 `Authorization: Bearer <키>` 헤더를 붙입니다. 키로 들어온 요청은 발급한 사람의 요청으로 처리됩니다(같은 계정·같은 기록). 쿠키를 쓰지 않으므로 `Origin` 검사는 하지 않습니다.
+3. **재발급**하면 예전 키는 바로 쓸 수 없고, **삭제**하면 키가 사라집니다. 키 발급·재발급·삭제는 로그인한 브라우저에서만 할 수 있습니다(API 키로는 불가).
+4. 키로는 **조회(GET)와 질문(`POST /api/query`)만** 할 수 있습니다. 실험·인덱스를 만들거나 지우는 요청은 403입니다.
+5. 키는 발급 후 `RAG_API_KEY_TTL_DAYS`일(기본 30일) 동안 쓸 수 있고, 질문은 키 하나로 1시간에 `RAG_API_KEY_QUERIES_PER_HOUR`번(기본 100번, 0이면 제한 없음)까지입니다. 한도를 넘으면 429와 `Retry-After`(초)를 돌려줍니다. 접속 설정에서 만료 시각과 마지막 사용 시각을 볼 수 있습니다.
+
+```bash
+curl -X POST https://<랩 주소>/api/query \
+  -H "Authorization: Bearer rlab_..." \
+  -H "X-OpenAI-Api-Key: sk-..." \
+  -H "Content-Type: application/json" \
+  -d '{"question": "DCP-T830DW 잉크 충전 방법", "index_version": "<인덱스 버전>"}'
+```
+
+- DB(`api_keys` 표)에는 키 원문이 아니라 SHA-256 해시만 둡니다. 허용 계정 목록에서 빠진 사람의 키는 더 쓸 수 없습니다.
+- 답변 생성에는 OpenAI 키가 필요합니다. 서버에 `OPENAI_API_KEY`가 없으면 호출하는 쪽이 `X-OpenAI-Api-Key`를 함께 보냅니다.
+
 ## 파이프라인 설정: 고정 골격 + 연산자
 
 단계 순서는 고정이고, 칸마다 등록된 연산자(기법)를 골라 쌓습니다. 설정 예시: [`configs/baseline.yaml`](configs/baseline.yaml), [`configs/examples/`](configs/examples/).
