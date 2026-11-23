@@ -52,6 +52,13 @@ def find_pdf(filename: str) -> Path | None:
     return next((path for path in list_pdfs() if path.name == filename), None)
 
 
+def require_pdf(filename: str) -> Path:
+    path = find_pdf(filename)
+    if path is None:
+        raise KeyError("PDF를 찾을 수 없습니다.")
+    return path
+
+
 def dataset_version(pdfs: list[Path]) -> str:
     return "ds_" + stable_hash({p.name: file_sha256(p) for p in pdfs}, 10)
 

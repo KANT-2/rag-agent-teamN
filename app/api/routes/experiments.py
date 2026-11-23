@@ -1,85 +1,44 @@
 """팀 실험: 데이터셋 실험·A/B 비교, 저장된 단계 설정, 작업 큐, 개요. (팀이 함께 보는 기록이다)"""
 from __future__ import annotations
 
-from typing import Any
-
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from pydantic import BaseModel
 
 from app.api.deps import OpenAIKey, actor, http_errors
 from app.config import PipelineConfig, get_settings
 from app.experiments import runner, setup
-from app.pipeline.offline import list_pdfs
-from app.pipeline.presets import apply_quick
-from app.storage import db
-from app.workers.worker import list_jobs
+from app.experiments.runner import ExperimentRequest
+from app.workers import worker
 
 router = APIRouter()
 
 
 @router.get("/overview")
 def overview() -> dict:
-    conn = db.get_conn()
-    counts = conn.execute(
-        "SELECT (SELECT COUNT(*) FROM index_versions WHERE work_id IS NULL) AS indexes, "
-        "(SELECT COUNT(*) FROM experiments) AS experiments, (SELECT COUNT(*) FROM runs) AS runs"
-    ).fetchone()
-    job_counts = {row["status"]: row["n"] for row in conn.execute("SELECT status, COUNT(*) AS n FROM jobs GROUP BY status")}
-    return {**dict(counts), "documents": len(list_pdfs()), "jobs": list_jobs(10), "job_counts": job_counts}
+    return runner.overview()
 
 
 @router.get("/jobs")
 def jobs(limit: int = 50) -> list[dict]:
-    return list_jobs(limit)
+    return worker.list_jobs(limit)
 
 
 @router.get("/jobs/{job_id}")
 def job_status(job_id: str) -> dict:
-    row = db.get_conn().execute("SELECT job_id, status, progress, result, error FROM jobs WHERE job_id=?",
-                                (job_id,)).fetchone()
-    if row is None:
-        raise HTTPException(404, "작업을 찾을 수 없습니다.")
-    return db.row_to_dict(row, ("result",))
-
-
-# ---------------------------------------------------------------------------
-# 데이터셋 실험
-# ---------------------------------------------------------------------------
-class ExperimentRequest(BaseModel):
-    name: str
-    owner: str
-    dataset: str
-    config: dict[str, Any] = {}
-    quick: dict[str, Any] | None = None
-    purpose: str = ""
-    hypothesis: str = ""
-    parent_experiment_id: str | None = None
-    repeats: int = 1
-    generate: bool = True
-    enqueue: bool = True
+    with http_errors():
+        return worker.job_status(job_id)
 
 
 @router.get("/experiments")
 def experiments(compact: bool = False) -> list[dict]:
     """compact=true 면 목록·차트에 필요 없는 설정 본문(config_yaml)을 뺀다."""
-    rows = runner.list_experiments()
-    if compact:
-        for row in rows:
-            row.pop("config_yaml", None)
-    return rows
+    return runner.list_experiments(compact=compact)
 
 
 @router.post("/experiments")
 def create_experiment(req: ExperimentRequest, request: Request) -> dict:
-    owner = actor(request, req.owner)
     with http_errors():
-        cfg = PipelineConfig.model_validate(req.config)
-        cfg = apply_quick(cfg, **req.quick) if req.quick else cfg
-    with http_errors("평가 데이터셋 또는 기준 실험을 찾을 수 없습니다."):
-        exp_id = runner.create_experiment(req.name, owner, cfg, req.dataset, req.purpose, req.hypothesis,
-                                          req.parent_experiment_id, req.repeats, req.generate)
-    job_id = runner.queue_experiment(exp_id, owner) if req.enqueue else None
-    return {"experiment_id": exp_id, "job_id": job_id}
+        return runner.create_from_request(req, actor(request, req.owner))
 
 
 @router.get("/experiments/{exp_id}")

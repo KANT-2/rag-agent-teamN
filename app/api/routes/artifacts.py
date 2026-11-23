@@ -2,20 +2,13 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Literal
+from typing import Literal
 from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Query, Response
 
 from app.api.deps import Owner
-from app.storage.artifacts import (
-    artifact_visible,
-    list_artifacts,
-    read_array,
-    read_bytes,
-    read_json,
-    read_jsonl,
-)
+from app.storage.artifacts import list_artifacts, read_item, read_visible_bytes
 
 router = APIRouter()
 Category = Literal["runs", "experiments", "traces", "indexes", "parsed"]
@@ -28,33 +21,23 @@ def artifacts(category: Category, owner: Owner, search: str = "", limit: int = Q
     return list_artifacts(category, owner, search.strip(), limit=limit, offset=offset)
 
 
-def _suffix(path: str, owner: str) -> str:
-    if not artifact_visible(path, owner):
-        raise HTTPException(404, "저장된 산출물을 찾을 수 없습니다.")
-    return Path(path).suffix
-
-
 @router.get("/artifacts/item")
 def artifact_item(path: str, owner: Owner, row: int = Query(1, ge=1)) -> dict:
     """JSON 은 통째로, JSONL·NPY 는 row 번째(1부터) 행 하나."""
-    suffix = _suffix(path, owner)
-    result: dict[str, Any] = {"path": path, "format": suffix[1:], "rows": None, "shape": None, "dtype": None}
-    if suffix == ".json":
-        result["data"] = read_json(path)
-        return result
-    data = read_jsonl(path) if suffix == ".jsonl" else read_array(path)
-    if suffix == ".npy":
-        result.update(shape=list(data.shape), dtype=str(data.dtype))
-    result["rows"] = len(data)
-    if row > max(1, len(data)):
-        raise HTTPException(416, "산출물 행 범위를 벗어났습니다.")
-    item = data[row - 1] if len(data) else None
-    result["data"] = item.tolist() if suffix == ".npy" and item is not None else item
-    return result
+    try:
+        return read_item(path, owner, row)
+    except KeyError as exc:
+        raise HTTPException(404, exc.args[0]) from exc
+    except IndexError as exc:
+        raise HTTPException(416, str(exc)) from exc
 
 
 @router.get("/artifacts/download")
 def artifact_download(path: str, owner: Owner) -> Response:
-    suffix = _suffix(path, owner)
-    return Response(read_bytes(path), media_type=MIME_TYPES[suffix],
-                    headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(Path(path).name)}"})
+    try:
+        data = read_visible_bytes(path, owner)
+    except KeyError as exc:
+        raise HTTPException(404, exc.args[0]) from exc
+    filename = Path(path)
+    return Response(data, media_type=MIME_TYPES[filename.suffix],
+                    headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename.name)}"})

@@ -63,6 +63,36 @@ def artifact_visible(path: str, owner: str) -> bool:
                                  (path, owner)).fetchone() is not None
 
 
+def _require_visible(path: str, owner: str) -> None:
+    if not artifact_visible(path, owner):
+        raise KeyError("저장된 산출물을 찾을 수 없습니다.")
+
+
+def read_visible_bytes(path: str, owner: str) -> bytes:
+    _require_visible(path, owner)
+    return read_bytes(path)
+
+
+def read_item(path: str, owner: str, row: int) -> dict[str, Any]:
+    """JSON 전체 또는 JSONL·NPY의 한 행(1부터)과 형태를 읽는다."""
+    _require_visible(path, owner)
+    fmt = Path(path).suffix[1:]
+    result = {"path": path, "format": fmt, "rows": None, "shape": None, "dtype": None}
+    if fmt == "json":
+        return {**result, "data": read_json(path)}
+
+    data = read_jsonl(path) if fmt == "jsonl" else read_array(path)
+    row_count = len(data)
+    if row > max(1, row_count):
+        raise IndexError("산출물 행 범위를 벗어났습니다.")
+    item = data[row - 1] if row_count else None
+    if fmt == "npy":
+        result.update(shape=list(data.shape), dtype=str(data.dtype))
+        if item is not None:
+            item = item.tolist()
+    return {**result, "rows": row_count, "data": item}
+
+
 def _to_jsonable(obj: Any) -> Any:
     return obj.model_dump(mode="json") if isinstance(obj, BaseModel) else obj
 

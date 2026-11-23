@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Response
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 
 from app import operators
 from app.api.deps import OpenAIKey
@@ -41,11 +41,7 @@ class PresetRequest(BaseModel):
 @router.post("/config/presets")
 def config_presets(req: PresetRequest) -> list[dict]:
     """프리셋 구조를 지금 편집 중인 설정(파싱·임베딩·생성 값은 유지)에 적용한 결과. 설정이 비었거나 틀리면 기본 설정 기준."""
-    try:
-        base = PipelineConfig.model_validate(req.config) if req.config else baseline_config()
-    except (ValidationError, ValueError):
-        base = baseline_config()
-    return presets.presets(base)
+    return presets.presets_for_config(req.config)
 
 
 class ResolveRequest(BaseModel):
@@ -82,11 +78,7 @@ def datasets() -> list[str]:
 @router.get("/cache")
 def cache_stats() -> dict:
     """단계별 캐시 항목 수·크기·적중 수·아낀 시간·비용."""
-    stages = cache.stats()
-    return {"stages": stages, "total": {
-        "entries": sum(s["entries"] or 0 for s in stages), "bytes": sum(s["bytes"] or 0 for s in stages),
-        "hits": sum(s["hits"] or 0 for s in stages), "saved_ms": round(sum(s["saved_ms"] or 0 for s in stages), 1),
-        "saved_cost": round(sum(s["saved_cost"] or 0 for s in stages), 6)}}
+    return cache.summary()
 
 
 @router.delete("/cache")

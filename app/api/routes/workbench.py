@@ -1,20 +1,16 @@
-"""단계별 RAG 작업(/rag-work): 팀원 한 명의 작업, 단계 실행(작업 큐), 결과 보기, 비교, MCP 고정 결과."""
+"""단계별 RAG 작업(/rag-work): 팀원 한 명의 작업, 단계 실행(작업 큐), 결과 보기, 비교."""
 from __future__ import annotations
 
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Request, Response
 
-from app.api.auth import google_user
-from app.api.deps import OpenAIKey, Owner, http_errors, pdf_image_response
+from app.api.deps import OpenAIKey, Owner, http_errors
+from app.api.responses import pdf_image_response
+from app.core.parsing.pdf_assets import page_png
 from app.experiments import workbench
-from app.mcp import oauth, snapshots
 
 router = APIRouter(prefix="/rag-work")
-
-
-def _hosted_domain(request: Request) -> str | None:
-    return (google_user(request) or {}).get("hd")
 
 
 @router.get("/catalog")
@@ -43,7 +39,7 @@ def get_work(work_id: str, owner: Owner) -> dict:
 @router.get("/{work_id}/pages/{page}/image", response_class=Response)
 def source_page(work_id: str, page: int, owner: Owner, request: Request) -> Response:
     with http_errors():
-        return pdf_image_response(request, workbench.get_work_pdf(work_id, owner), page)
+        return pdf_image_response(request, page_png(workbench.get_work_pdf(work_id, owner), page))
 
 
 @router.get("/{work_id}/steps/{stage}")
@@ -78,68 +74,3 @@ def compare(work_id: str, req: workbench.ComparisonRequest, owner: Owner) -> dic
     """지금 결과를 기준(A)으로 고정한 비교 작업(B)을 만든다."""
     with http_errors():
         return workbench.compare(work_id, owner, req)
-
-
-# ---------------------------------------------------------------------------
-# MCP: 결과를 고정해 외부 AI 도구에서 읽게 한다
-#   - 라이브러리 연결(/mcp/connection): 내가 고정한 모든 결과를 읽는 연결 (화면이 쓰는 방식)
-#   - 결과 하나 연결(/{work_id}/mcp-snapshots/{id}/approval): 고정 결과 하나만 읽는 연결 (공유용)
-# ---------------------------------------------------------------------------
-@router.get("/mcp/snapshots")
-def mcp_library(owner: Owner, response: Response) -> dict:
-    response.headers["Cache-Control"] = "private, no-store"
-    return snapshots.library(owner)
-
-
-@router.post("/mcp/prompts")
-def mcp_prompts(req: snapshots.PromptCopyRequest, owner: Owner, response: Response) -> dict:
-    response.headers["Cache-Control"] = "private, no-store"
-    with http_errors():
-        return snapshots.copy_prompts(owner, req)
-
-
-@router.post("/mcp/connection")
-def create_mcp_connection(owner: Owner, request: Request, response: Response) -> dict:
-    response.headers["Cache-Control"] = "no-store"
-    return oauth.issue_connection(owner, _hosted_domain(request))
-
-
-@router.delete("/mcp/connection", status_code=204)
-def revoke_mcp_library_connections(owner: Owner) -> Response:
-    oauth.revoke_connections(owner)
-    return Response(status_code=204)
-
-
-@router.get("/{work_id}/mcp-snapshots")
-def mcp_snapshots(work_id: str, owner: Owner) -> dict:
-    with http_errors():
-        return snapshots.list_pinned(work_id, owner)
-
-
-@router.post("/{work_id}/mcp-snapshots", status_code=201)
-def pin_mcp_snapshot(work_id: str, owner: Owner, req: snapshots.PinRequest) -> dict:
-    with http_errors():
-        return snapshots.pin(work_id, owner, req)
-
-
-@router.post("/{work_id}/mcp-snapshots/{snapshot_id}/approval")
-def mcp_snapshot_approval(work_id: str, snapshot_id: str, owner: Owner, request: Request,
-                          response: Response) -> dict:
-    response.headers["Cache-Control"] = "no-store"
-    with http_errors():
-        return oauth.issue_approval(work_id, owner, snapshot_id, _hosted_domain(request))
-
-
-@router.get("/{work_id}/mcp-snapshots/{snapshot_id}/evidence/{item}")
-def mcp_snapshot_evidence(work_id: str, snapshot_id: str, item: str, owner: Owner, response: Response) -> dict:
-    response.headers["Cache-Control"] = "private, no-store"
-    with http_errors():
-        snapshots.lookup(snapshot_id, work_id, owner)
-        return snapshots.fetch(snapshot_id, item)
-
-
-@router.delete("/{work_id}/mcp-snapshots/{snapshot_id}/connections", status_code=204)
-def revoke_mcp_connections(work_id: str, snapshot_id: str, owner: Owner) -> Response:
-    with http_errors():
-        snapshots.revoke(work_id, owner, snapshot_id)
-    return Response(status_code=204)

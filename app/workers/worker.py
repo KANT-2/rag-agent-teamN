@@ -42,6 +42,19 @@ def list_jobs(limit: int = 50) -> list[dict[str, Any]]:
     return db.query("SELECT * FROM jobs ORDER BY created_at DESC LIMIT ?", (limit,), json_cols=("payload", "result"))
 
 
+def job_status(job_id: str) -> dict[str, Any]:
+    rows = db.query("SELECT job_id, status, progress, result, error FROM jobs WHERE job_id=?",
+                    (job_id,), json_cols=("result",))
+    if not rows:
+        raise KeyError("작업을 찾을 수 없습니다.")
+    return rows[0]
+
+
+def queue_index_build(config: dict[str, Any], owner: str) -> str:
+    cfg = PipelineConfig.model_validate(config)
+    return enqueue("build_index", {"config_yaml": cfg.to_yaml()}, owner)
+
+
 @contextmanager
 def claim_next() -> Iterator[dict[str, Any] | None]:
     """대기 중인 팀 작업 하나를 맡는다 (없으면 None). with 블록이 끝날 때까지 그 작업의 잠금을 쥔다.

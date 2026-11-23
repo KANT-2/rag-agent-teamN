@@ -30,7 +30,7 @@ from typing import Any, Iterator
 from pydantic import BaseModel
 
 from app.cancellation import JobCancelled
-from app.storage import db
+from app.storage import db, run_records
 from app.storage.artifacts import write_json
 
 INLINE_LIMIT = 4_000
@@ -161,3 +161,9 @@ def load_trace(trace_id: str) -> list[dict[str, Any]]:
         "SELECT * FROM stage_traces WHERE trace_id=? ORDER BY seq", (trace_id,),
         json_cols=("input_reference", "output_reference", "config_snapshot", "artifacts", "depends_on"),
     )
+
+
+def load_trace_for_owner(trace_id: str, owner: str) -> list[dict[str, Any]]:
+    if not run_records.trace_is_visible(trace_id, owner):
+        raise KeyError("실행 기록을 찾을 수 없습니다.")
+    return load_trace(trace_id)

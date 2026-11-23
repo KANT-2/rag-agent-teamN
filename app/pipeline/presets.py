@@ -11,7 +11,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from app import operators
-from app.config import ChunkingSpec, PipelineConfig
+from app.config import ChunkingSpec, PipelineConfig, baseline_config
 
 CANDIDATES = 30      # 합치거나 재정렬하기 전에 검색기마다 가져오는 후보 수
 RRF_K = 60           # RRF 순위 완만도 (Cormack et al. 2009 기본값)
@@ -121,6 +121,14 @@ def presets(base: PipelineConfig | None = None) -> list[dict[str, Any]]:
         cfg = PipelineConfig.model_validate(fn(copy.deepcopy(b)))
         out.append({"id": pid, "label": label, "description": desc, "config": cfg.model_dump()})
     return out
+
+
+def presets_for_config(config: dict[str, Any]) -> list[dict[str, Any]]:
+    try:
+        base = PipelineConfig.model_validate(config) if config else baseline_config()
+    except (ValidationError, ValueError):
+        base = baseline_config()
+    return presets(base)
 
 
 QUICK_METHODS = ("dense", "bm25", "hybrid")  # 빠른 조정의 검색 방식: 벡터 / BM25 / 둘을 RRF 로 합치기

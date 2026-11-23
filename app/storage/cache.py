@@ -156,6 +156,14 @@ def stats() -> list[dict[str, Any]]:
                              "last_hit_at": None, "last_write_at": None}) for s in STAGES]
 
 
+def summary() -> dict[str, Any]:
+    stages = stats()
+    totals = {key: sum(row[key] or 0 for row in stages) for key in ("entries", "bytes", "hits", "saved_ms", "saved_cost")}
+    totals["saved_ms"] = round(totals["saved_ms"], 1)
+    totals["saved_cost"] = round(totals["saved_cost"], 6)
+    return {"stages": stages, "total": totals}
+
+
 def clear(stage: str | None = None) -> int:
     conn = db.get_conn()
     if stage:
