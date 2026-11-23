@@ -27,7 +27,8 @@ from app.core.parsing.pymupdf_parser import parse_pdf
 from app.evaluation.dataset import list_datasets
 from app.experiments import lab_history
 from app.experiments.runner import set_answer_judgement
-from app.pipeline.index_store import rows_for_chunks, vector_provenance
+from app.operators.parse_ops import parse_config
+from app.pipeline.index_store import index_is_visible, rows_for_chunks, vector_provenance
 from app.storage import cache
 from app.pipeline.offline import list_pdfs
 from app.storage import db
@@ -57,6 +58,7 @@ def openai_key(x_openai_api_key: str | None = Header(None)) -> str | None:
 
 
 OpenAIKey = Annotated[str | None, Depends(openai_key)]
+Owner = Annotated[str | None, Depends(current_owner)]
 
 
 @public.get("/session")
@@ -108,8 +110,10 @@ def config_schema() -> dict:
 
 
 @web.get("/indexes/{index_version}/vectors/{row}")
-def index_vector(index_version: str, row: int) -> dict:
+def index_vector(index_version: str, row: int, owner: Owner = None) -> dict:
     """벡터 한 행(0부터)의 출처: 청크, 문서·쪽·섹션·문자 위치, 적용 모델, 임베딩에 넣은 텍스트."""
+    if not index_is_visible(index_version, owner):
+        raise HTTPException(404, "인덱스를 찾을 수 없습니다.")
     try:
         return vector_provenance(index_version, [row])[0]
     except ValueError as exc:
@@ -119,8 +123,11 @@ def index_vector(index_version: str, row: int) -> dict:
 
 
 @web.get("/indexes/{index_version}/provenance")
-def index_provenance(index_version: str, chunk_id: Annotated[list[str], Query(max_length=200)]) -> list[dict]:
+def index_provenance(index_version: str, chunk_id: Annotated[list[str], Query(max_length=200)],
+                     owner: Owner = None) -> list[dict]:
     """청크 ID 들 → 벡터 행과 출처 (Trace 결과 목록 등에서 한 번에 조회)."""
+    if not index_is_visible(index_version, owner):
+        raise HTTPException(404, "인덱스를 찾을 수 없습니다.")
     try:
         return vector_provenance(index_version, rows_for_chunks(index_version, chunk_id))
     except ValueError as exc:
@@ -190,7 +197,7 @@ class ResolveRequest(BaseModel):
 def resolve_config(req: ResolveRequest) -> dict:
     """설정 검사 + 기본값 채우기 + 해시·인덱스 버전. 화면이 편집 중에 불러 '어디가 왜 틀렸는지', '쓸 인덱스가 있는지'를 보여 준다.
     잘못된 설정도 200 으로 errors 를 돌려준다."""
-    from app.pipeline.offline import get_index_row, list_pdfs
+    from app.pipeline.offline import get_index_row, latest_index_version, list_pdfs
     from app.pipeline.presets import apply_quick
 
     from app.pipeline.index_store import index_pipeline
@@ -211,7 +218,7 @@ def resolve_config(req: ResolveRequest) -> dict:
         cfg = PipelineConfig.model_validate(data)
         if req.index_version:
             row = get_index_row(req.index_version)
-            if row is None:
+            if row is None or row["work_id"] is not None:
                 return {"ok": False, "errors": [f"인덱스 {req.index_version} 가 없습니다"]}
             cfg, notes = bind_to_index(cfg, index_pipeline(row))
         if req.quick:
@@ -223,7 +230,8 @@ def resolve_config(req: ResolveRequest) -> dict:
     iv, status = None, None
     pdfs = list_pdfs()
     if pdfs:
-        iv = index_version_id(cfg, _dataset_version_cached(tuple((p.name, p.stat().st_mtime_ns) for p in pdfs)))
+        iv = latest_index_version(index_version_id(cfg, _dataset_version_cached(
+            tuple((p.name, p.stat().st_mtime_ns) for p in pdfs))))
         row = get_index_row(iv)
         status = row["status"] if row else None
     return {"ok": True, "errors": [], "notes": notes, "config": cfg.model_dump(), "config_hash": cfg.config_hash(),
@@ -263,15 +271,16 @@ _TRACE_ROWS = (
     "FROM stage_traces GROUP BY trace_id) "
     "SELECT t.*, r.question, r.experiment_id, r.status AS run_status, r.index_version"
     " FROM t LEFT JOIN runs r ON r.run_id = t.run_id"
+    " LEFT JOIN work_traces p ON p.trace_id=t.trace_id LEFT JOIN rag_work w ON w.work_id=p.work_id"
 )
 
 
 @web.get("/traces")
 def traces(response: Response, limit: Annotated[int, Query(ge=1, le=200)] = 100, offset: Annotated[int, Query(ge=0)] = 0,
            search: str = "", source: Literal["all", "manual", "experiment", "index"] = "all",
-           errors_only: bool = False) -> list[dict]:
+           errors_only: bool = False, owner: Owner = None) -> list[dict]:
     """Trace 목록(최근 순). 질문·오류 여부·전체 시간을 함께 준다. 전체 건수는 X-Total-Count 헤더."""
-    where, params = [], []
+    where, params = ["(p.work_id IS NULL OR w.owner=?)"], [owner]
     if source == "manual":
         where.append("t.stage_type = 'online' AND r.experiment_id IS NULL")
     elif source == "experiment":
@@ -291,19 +300,22 @@ def traces(response: Response, limit: Annotated[int, Query(ge=1, le=200)] = 100,
 
 @web.get("/artifacts")
 def artifacts(category: Category, search: str = "", limit: int = Query(50, ge=1, le=100),
-              offset: int = Query(0, ge=0)) -> list[dict]:
-    return list_artifacts(category, search.strip(), limit=limit, offset=offset)
+              offset: int = Query(0, ge=0), owner: Owner = None) -> list[dict]:
+    return list_artifacts(category, search.strip(), limit=limit, offset=offset, owner=owner)
 
 
-def _artifact_suffix(path: str) -> str:
-    if not db.get_conn().execute("SELECT 1 FROM artifacts WHERE path=?", (path,)).fetchone():
+def _artifact_suffix(path: str, owner: str | None) -> str:
+    if not db.get_conn().execute(
+        "SELECT 1 FROM artifacts a LEFT JOIN rag_work w ON w.work_id=a.work_id "
+        "WHERE a.path=? AND (a.work_id IS NULL OR w.owner=?)", (path, owner),
+    ).fetchone():
         raise HTTPException(404, "저장된 산출물을 찾을 수 없습니다.")
     return Path(path).suffix
 
 
 @web.get("/artifacts/item")
-def artifact_item(path: str, row: int = Query(1, ge=1)) -> dict:
-    suffix = _artifact_suffix(path)
+def artifact_item(path: str, row: int = Query(1, ge=1), owner: Owner = None) -> dict:
+    suffix = _artifact_suffix(path, owner)
     result: dict[str, Any] = {"path": path, "format": suffix[1:], "rows": None, "shape": None, "dtype": None}
     if suffix == ".json":
         result["data"] = read_json(path)
@@ -321,8 +333,8 @@ def artifact_item(path: str, row: int = Query(1, ge=1)) -> dict:
 
 
 @web.get("/artifacts/download")
-def artifact_download(path: str) -> Response:
-    suffix = _artifact_suffix(path)
+def artifact_download(path: str, owner: Owner = None) -> Response:
+    suffix = _artifact_suffix(path, owner)
     return Response(read_bytes(path), media_type=MIME_TYPES[suffix],
                     headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(Path(path).name)}"})
 
@@ -371,24 +383,44 @@ def document_page_image(filename: str, page: int) -> Response:
 
 @web.get("/documents/{filename}/pages/{page}")
 def document_page(filename: str, page: int, strip_breadcrumb: bool = True, extract_tables: bool = False,
-                  parser: Literal["pymupdf", "pdfplumber", "pymupdf4llm"] = "pymupdf",
+                  parser: str = "pymupdf",
                   extract_images: bool = False) -> dict:
+    return _document_page(filename, page, _pdf_step(parser, strip_breadcrumb, extract_tables, extract_images))
+
+
+def _pdf_step(parser: str, strip_breadcrumb: bool, extract_tables: bool, extract_images: bool) -> Step:
+    return Step(op=parser, params={"strip_breadcrumb": strip_breadcrumb, "extract_tables": extract_tables,
+                                   "extract_images": extract_images})
+
+
+def _document_page(filename: str, page: int, step: Step, *, include_links: bool = False) -> dict:
     path = _pdf(filename)
     with pymupdf.open(path) as pdf:
         image = pdf_page_png(pdf, page)
         toc = pdf.get_toc()
-    cfg = ParseConfig(parser=parser, strip_breadcrumb=strip_breadcrumb, extract_tables=extract_tables)
     try:
-        document, pages = parse_pdf(path, cfg, pages=range(page - 1, page))
-    except RuntimeError as exc:  # 선택한 파서 라이브러리가 없을 때
+        op = operators.get("parse", step.op)
+        options = op.parse(step.params)
+        cfg = parse_config(step.op, options.model_dump())
+        if cfg is None:
+            document, pages = op.fn(path, options, None)
+        else:
+            document, pages = parse_pdf(path, cfg, pages=range(page - 1, page))
+    except (KeyError, RuntimeError, ValueError) as exc:
         raise HTTPException(422, str(exc)) from exc
-    result = {"document": document, "page": pages[0], "toc": toc,
+    selected = next((entry for entry in pages if entry.pdf_page == page), None)
+    if selected is None:
+        raise HTTPException(422, "선택한 파서가 이 쪽의 결과를 반환하지 않았습니다.")
+    result = {"document": document, "page": selected, "toc": toc,
               "image": "data:image/png;base64," + base64.b64encode(image).decode("ascii")}
-    if extract_images:
-        extracted, = parsed_pdf_rows(path, pages, extract_links=False)
-        result["images"] = extracted["images"]
-        if "markdown" in extracted:
-            result["markdown"] = extracted["markdown"]
+    extract_images = getattr(options, "extract_images", False)
+    extract_links = include_links and getattr(options, "extract_links", True)
+    if extract_images or extract_links:
+        extracted, = parsed_pdf_rows(path, [selected], extract_links=extract_links, extract_images=extract_images)
+        if extract_images:
+            result.update({key: extracted[key] for key in ("images", "markdown") if key in extracted})
+        if include_links:
+            result["links"] = extracted["links"]
     return result
 
 
@@ -397,17 +429,19 @@ class PDFPreview(BaseModel):
     page: int = Field(1, ge=1)
     strip_breadcrumb: bool = True
     extract_tables: bool = False
-    parser: Literal["pymupdf", "pdfplumber", "pymupdf4llm"] = "pymupdf"
+    parser: str = "pymupdf"
     extract_images: bool = False
+    parse: Step | None = None
+    save: bool = True
 
 
 @web.post("/labs/pdf")
 def preview_pdf(req: PDFPreview, request: Request) -> dict:
-    inputs = req.model_dump()
-    result = document_page(**inputs)
-    saved, = parsed_pdf_rows(_pdf(req.filename), [result["page"]], extract_images=False)
-    result["links"] = saved["links"]
-    result["history_id"] = lab_history.save("pdf", current_owner(request), f"{req.filename} · PDF {req.page}쪽", inputs, result)
+    step = req.parse or _pdf_step(req.parser, req.strip_breadcrumb, req.extract_tables, req.extract_images)
+    result = _document_page(req.filename, req.page, step, include_links=req.save or req.parse is not None)
+    if req.save:
+        inputs = req.model_dump(exclude={"save"}, exclude_none=True)
+        result["history_id"] = lab_history.save("pdf", current_owner(request), f"{req.filename} · PDF {req.page}쪽", inputs, result)
     return result
 
 

@@ -117,10 +117,11 @@ def create_app():
 
     @mcp.tool(annotations=READ_ONLY)
     def read_stage(stage: Annotated[str, Field(max_length=40)], offset: Annotated[int, Field(ge=0)] = 0,
-                   limit: Annotated[int, Field(ge=1, le=8)] = 4, snapshot_id: str | None = None) -> dict[str, Any]:
-        """Read paginated frozen stage output. Use prompt for the saved messages and context for source evidence."""
+                   limit: Annotated[int, Field(ge=1, le=8)] = 4, snapshot_id: str | None = None,
+                   char_offset: Annotated[int, Field(ge=0, le=2147483647)] = 0) -> dict[str, Any]:
+        """Read frozen stage output. Continue a prompt message with offset=message_offset and char_offset=next_char_offset."""
         try:
-            return snapshots.read_stage(_snapshot_id(snapshot_id), stage, offset, limit)
+            return snapshots.read_stage(_snapshot_id(snapshot_id), stage, offset, limit, char_offset)
         except KeyError as exc:
             raise ValueError(exc.args[0]) from exc
 
@@ -133,11 +134,11 @@ def create_app():
         matches = []
         for item in snapshots.library(owner)["snapshots"]:
             pin_id = item["snapshot_id"]
-            for hit in snapshots.search(pin_id, query)["results"]:
-                matches.append({**hit, "id": f"{pin_id}/{hit['id']}", "title": f"{item['name']} · {hit['title']}"})
-            if len(matches) >= 10:
-                break
-        return SearchHits.model_validate({"results": matches[:10]})
+            for rank, hit in enumerate(snapshots.search(pin_id, query)["results"]):
+                matches.append(((-hit["score"], rank),
+                                {**hit, "id": f"{pin_id}/{hit['id']}", "title": f"{item['name']} · {hit['title']}"}))
+        results = [hit for _, hit in sorted(matches, key=lambda item: item[0])[:10]]
+        return SearchHits.model_validate({"results": results})
 
     @mcp.tool(annotations=READ_ONLY)
     def fetch(id: Annotated[str, Field(min_length=1, max_length=96)]) -> Evidence:

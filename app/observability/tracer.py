@@ -74,7 +74,8 @@ class StageHandle:
 
 
 class Tracer:
-    def __init__(self, stage_type: str = "online", run_id: str | None = None, trace_id: str | None = None):
+    def __init__(self, stage_type: str = "online", run_id: str | None = None, trace_id: str | None = None,
+                 work_id: str | None = None):
         self.trace_id = trace_id or new_id("tr")
         self.run_id = run_id
         self.stage_type = stage_type
@@ -83,6 +84,8 @@ class Tracer:
         self.timings: dict[str, float] = {}
         self.cache: dict[str, dict[str, Any]] = {}  # 단계 이름 → {hit, key, saved_ms, saved_cost}
         self._last: dict[str | None, str] = {}      # 부모 단계 → 그 아래에서 마지막으로 끝난 단계 이름
+        if work_id is not None:
+            db.get_conn().execute("INSERT INTO work_traces (trace_id, work_id) VALUES (?, ?)", (self.trace_id, work_id))
 
     def _store(self, seq: int, stage_name: str, kind: str, payload: Any,
                summary: dict | None = None) -> tuple[dict, list[str]]:

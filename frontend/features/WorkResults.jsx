@@ -12,10 +12,10 @@ function PreviewLink({ href, open, children }) {
   }}>{children}</a>;
 }
 
-export function PdfLink({ file, page, text = "" }) {
+export function PdfLink({ file, page, text = "", savedPage }) {
   return (
     <PreviewLink href={`#pdf?${qs({ doc: file, page })}`}
-      open={() => openPlaygroundCitation({ source_file: file, pdf_page: page }, { text })}>
+      open={() => openPlaygroundCitation({ source_file: file, pdf_page: page }, { text }, savedPage)}>
       PDF {page}쪽 보기
     </PreviewLink>
   );
@@ -38,13 +38,15 @@ function PdfImage({ page, src }) {
     : <img alt={`원본 PDF ${page}쪽`} loading="lazy" decoding="async" src={src} onError={() => setFailed(true)} />;
 }
 
-function PdfFigure({ page, source }) {
+function PdfFigure({ pdf, source }) {
+  const { page } = pdf;
   const src = source.image(page);
   return (
     <figure className="work-pdf-figure">
       <figcaption className="block-head">
         <strong>원본 PDF {page}쪽</strong>
-        {source.filename && <PdfLink file={source.filename} page={page} />}
+        {source.filename && <PdfLink file={source.filename} page={page}
+          savedPage={{ text: "source_text" in pdf ? pdf.source_text : pdf.text, printedPage: pdf.printed_page, image: src }} />}
       </figcaption>
       <PdfImage key={page} page={page} src={src} />
     </figure>
@@ -82,7 +84,7 @@ export function ParsedPage({ result, source }) {
   const { images = [], tables = [], links = [] } = result.rows[0] || {};
   return (
     <section className="work-preview-columns">
-      <PdfFigure page={page} source={source} />
+      <PdfFigure pdf={result.pdf} source={source} />
       <div className="form-stack">
         <h3>추출 텍스트</h3>
         <pre className="code-box work-preview-text" tabIndex={0}>{text || "(추출된 텍스트 없음)"}</pre>
@@ -130,7 +132,7 @@ export function ChunkPage({ result, source }) {
   return (
     <div className="form-stack">
       <div className="work-preview-columns">
-        <PdfFigure page={page} source={source} />
+        <PdfFigure pdf={result.pdf} source={source} />
         <div className="form-stack">
           <h3>{start == null ? "추출한 원문" : "청킹에 사용한 원문"}</h3>
           <pre className="code-box work-preview-text" tabIndex={0}>{text || "(추출된 텍스트 없음)"}</pre>

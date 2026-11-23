@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { apiRequest, compactLayout, el, fmtMs, fmtRatio, fmtTime, navigate, parseHash, qs, withBusyButton } from "./browser.js";
-import { STAGE_SETTING_LABELS, stageSettingSummary } from "./data.js";
+import { currentPdfParse, STAGE_SETTING_LABELS, stageSettingSummary } from "./data.js";
 import { opLabel } from "./pipeline.js";
 import { ChunkPage, ParsedPage, RankedHits, SimilarityTable, WorkResultBody } from "./WorkResults.jsx";
 import { workPath, WORK_PAGE_SIZE } from "./work-api.js";
@@ -18,9 +18,7 @@ export function runPdfLab() {
   if (!filename) return;
   return withBusyButton(el("pdf-run"), async () => {
     const result = await apiRequest("/labs/pdf", { method: "POST", body: {
-      filename, page: el("pdf-page-num").valueAsNumber, parser: el("pdf-parser").value,
-      strip_breadcrumb: el("pdf-strip-bc").checked, extract_tables: el("pdf-extract-tables").checked,
-      extract_images: el("pdf-extract-images").checked,
+      filename, page: el("pdf-page-num").valueAsNumber, parse: currentPdfParse(),
     } });
     if (parseHash().view === "pdf") openLabHistory("pdf", result.history_id);
   }, "pdf-status");
@@ -103,10 +101,11 @@ function HistoryResult({ stage, response, offset, turn, close }) {
     } });
     return (
       <div className="form-stack">
-        {inputs.parser && <p className="small faint">{opLabel("parse", inputs.parser)}</p>}
+        {(inputs.parse || inputs.parser) && <p className="small faint">
+          {opLabel("parse", inputs.parse?.op || inputs.parser)}</p>}
         {archived && response.page_count && <DocumentNavigation key={page.pdf_page} page={page.pdf_page}
           total={response.page_count} load={jump} />}
-        <ParsedPage result={{ pdf: { page: page.pdf_page, text: page.text },
+        <ParsedPage result={{ pdf: { page: page.pdf_page, text: page.text, printed_page: page.printed_page },
           rows: [{ ...page, images: images || page.images, links: links || page.links }] }} source={source} />
       </div>
     );

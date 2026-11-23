@@ -1,4 +1,4 @@
-import { handleCmpRunBtnClick, handleCmpSourceChange, handleCmpSwapBtnClick, handleTraceFilterSubmit, handleTraceMoreClick, handleTracesRefreshClick, reloadTraceList, switchTraceTab } from "../features/trace.js";
+import { handleCmpRunBtnClick, handleCmpSourceChange, handleCmpSwapBtnClick, handleTraceFilterSubmit, handleTraceMoreClick, handleTraceTabsKeyDown, handleTracesRefreshClick, reloadTraceList, switchTraceTab } from "../features/trace.js";
 
 export function Traces({ hidden }) {
   return (
@@ -10,12 +10,12 @@ export function Traces({ hidden }) {
         </div>
       </header>
 
-      <div className="tabs" role="tablist" aria-label="Trace 보기">
-        <button type="button" className="tab-btn" data-trace-tab="stages" onClick={() => switchTraceTab("stages")} role="tab" aria-selected="true">단계</button>
-        <button type="button" className="tab-btn" data-trace-tab="compare" onClick={() => switchTraceTab("compare")} role="tab" aria-selected="false">실행 비교</button>
+      <div className="tabs" role="tablist" aria-label="Trace 보기" onKeyDown={handleTraceTabsKeyDown}>
+        <button id="trace-stages-tab" type="button" className="tab-btn" data-trace-tab="stages" onClick={() => switchTraceTab("stages")} role="tab" aria-selected="true" aria-controls="trace-tab-stages">단계</button>
+        <button id="trace-compare-tab" type="button" className="tab-btn" data-trace-tab="compare" onClick={() => switchTraceTab("compare")} role="tab" aria-selected="false" aria-controls="trace-tab-compare" tabIndex={-1}>실행 비교</button>
       </div>
 
-      <div id="trace-tab-stages" className="split">
+      <div id="trace-tab-stages" className="split" role="tabpanel" aria-labelledby="trace-stages-tab">
         <section className="list-pane" aria-label="Trace 목록">
           <form id="trace-filter" onSubmit={handleTraceFilterSubmit} className="filter keep" role="search">
             <div className="query-bar small-bar">
@@ -98,7 +98,7 @@ export function Traces({ hidden }) {
         </section>
       </div>
 
-      <div id="trace-tab-compare" hidden>
+      <div id="trace-tab-compare" role="tabpanel" aria-labelledby="trace-compare-tab" hidden>
         <div className="inline-form toolbar keep cmp-pickers">
           <label className="cmp-source-label">종류
             <select id="cmp-source" onChange={handleCmpSourceChange}>

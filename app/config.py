@@ -199,7 +199,7 @@ class CacheConfig(BaseModel):
     enabled: bool = True
     pdf_parsing: CacheMode = "read_write"      # (PDF SHA256, ParseConfig)
     embedding: CacheMode = "read_write"        # (청크 텍스트, EmbedConfig) — 텍스트마다
-    index: CacheMode = "read_write"            # 같은 index_version 재사용. write/bypass 면 다시 빌드
+    index: CacheMode = "read_write"            # 최신 성공 버전 재사용. write/bypass 면 새 버전 빌드
     query_embedding: CacheMode = "read_write"  # (질문, EmbedConfig)
     retrieval: CacheMode = "read_write"        # (검색기·융합 연산자와 파라미터, 질문, index_version, 범위·필터)
     reranking: CacheMode = "read_write"        # (재정렬 연산자와 파라미터, 질문, 후보 목록)

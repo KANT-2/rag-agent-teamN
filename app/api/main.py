@@ -103,7 +103,7 @@ def _bound_config(req: QueryRequest) -> tuple[PipelineConfig, list[str]]:
     from app.pipeline.presets import apply_quick, bind_to_index
 
     cfg = _pipeline_config(req.config)
-    rows = db.query("SELECT * FROM index_versions WHERE index_version=?", (req.index_version,),
+    rows = db.query("SELECT * FROM index_versions WHERE index_version=? AND work_id IS NULL", (req.index_version,),
                     json_cols=("parse_config", "chunk_config", "embed_config"))
     if not rows:
         raise HTTPException(404, f"인덱스 {req.index_version} 가 없습니다.")
@@ -136,13 +136,21 @@ def preview_retrieval(req: QueryRequest, key: OpenAIKey, request: Request) -> di
     return {**out, "config_notes": notes}
 
 
+_VISIBLE_RUN = (
+    "NOT EXISTS (SELECT 1 FROM work_traces p LEFT JOIN rag_work w USING (work_id) "
+    "WHERE p.trace_id=runs.trace_id AND w.owner IS NOT ?)"
+)
+
+
 @router.get("/runs")
 def runs(response: Response, limit: Annotated[int, Query(ge=1, le=500)] = 50, offset: Annotated[int, Query(ge=0)] = 0,
-         experiment_id: str | None = None, source: str = "all", search: str = "", status: str = "") -> list[dict]:
+         experiment_id: str | None = None, source: str = "all", search: str = "", status: str = "",
+         owner: Annotated[str | None, Depends(current_owner)] = None) -> list[dict]:
     """실행 목록. source: all | manual(직접 실행) | experiment(실험 배치). 전체 건수는 X-Total-Count 헤더."""
-    where, params = [], []
+    where, params = [_VISIBLE_RUN], [owner]
     if experiment_id:
-        where.append("experiment_id=?")
+        where.append("experiment_id=? AND experiment_attempt IS "
+                     "(SELECT active_attempt FROM experiments e WHERE e.experiment_id=runs.experiment_id)")
         params.append(experiment_id)
     if source == "manual":
         where.append("experiment_id IS NULL")
@@ -162,8 +170,8 @@ def runs(response: Response, limit: Annotated[int, Query(ge=1, le=500)] = 50, of
 
 
 @router.get("/runs/{run_id}")
-def run_detail(run_id: str) -> dict:
-    rows = db.query("SELECT * FROM runs WHERE run_id=?", (run_id,))
+def run_detail(run_id: str, owner: Annotated[str | None, Depends(current_owner)] = None) -> dict:
+    rows = db.query(f"SELECT * FROM runs WHERE run_id=? AND {_VISIBLE_RUN}", (run_id, owner))
     if not rows:
         raise HTTPException(404)
     result = read_json(rows[0]["result_path"]) if rows[0]["result_path"] else None
@@ -177,7 +185,12 @@ def run_detail(run_id: str) -> dict:
 
 
 @router.get("/traces/{trace_id}")
-def trace(trace_id: str) -> list[dict]:
+def trace(trace_id: str, owner: Annotated[str, Depends(current_owner)]) -> list[dict]:
+    private = db.get_conn().execute(
+        "SELECT w.owner FROM work_traces p LEFT JOIN rag_work w USING (work_id) WHERE p.trace_id=?", (trace_id,),
+    ).fetchone()
+    if private is not None and private["owner"] != owner:
+        raise HTTPException(404, "실행 기록을 찾을 수 없습니다.")
     return load_trace(trace_id)
 
 

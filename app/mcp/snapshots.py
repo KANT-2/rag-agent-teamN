@@ -139,7 +139,7 @@ def _bounded(value, max_chars: int):
     return value
 
 
-def read_stage(snapshot_id: str, stage: str, offset: int, limit: int) -> dict:
+def read_stage(snapshot_id: str, stage: str, offset: int, limit: int, char_offset: int = 0) -> dict:
     snapshot = lookup(snapshot_id)
     record = _stage(snapshot, stage)
     payload = record["payload"]
@@ -158,10 +158,20 @@ def read_stage(snapshot_id: str, stage: str, offset: int, limit: int) -> dict:
         total, selected = len(rows), rows[offset:offset + limit]
         if stage == "context":
             detail["excluded_count"] = len(payload.get("excluded", []))
+    if stage == "prompt":
+        messages = []
+        for i, row in enumerate(selected):
+            start = char_offset if i == 0 else 0
+            content = row["content"]
+            end = start + 8000
+            messages.append({**row, "content": content[start:end], "message_offset": offset + i,
+                             "char_offset": start, "next_char_offset": end if end < len(content) else None})
+    else:
+        messages = [_bounded(row, 2500) for row in selected]
     result = {"stage": stage, "attempt_id": record["attempt_id"], "offset": offset, "total": total,
               "next_offset": offset + limit if offset + limit < total else None,
               "config": record["config"], "summary": record["summary"], **detail,
-              "rows": [_bounded(row, 8000 if stage == "prompt" else 2500) for row in selected]}
+              "rows": messages}
     return result
 
 
@@ -197,9 +207,9 @@ def search(snapshot_id: str, query: str) -> dict:
         if score:
             scores.append((score, i))
     results = []
-    for _, i in sorted(scores, key=lambda item: (-item[0], item[1]))[:10]:
+    for score, i in sorted(scores, key=lambda item: (-item[0], item[1]))[:10]:
         item = f"{stage}:{i}"
-        results.append({"id": item, "title": _title(snapshot, rows[i]), "url": _url(snapshot, item)})
+        results.append({"id": item, "title": _title(snapshot, rows[i]), "url": _url(snapshot, item), "score": score})
     return {"results": results}
 
 

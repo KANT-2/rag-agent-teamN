@@ -37,6 +37,7 @@ from __future__ import annotations
 import importlib
 import pkgutil
 from dataclasses import dataclass
+from threading import RLock
 from typing import Any, Callable
 
 from pydantic import BaseModel, ValidationError
@@ -79,6 +80,8 @@ class Operator:
 
 _REGISTRY: dict[tuple[str, str], Operator] = {}
 _loaded = False
+_loading = False
+_registry_lock = RLock()
 
 
 def operator(slot: str, name: str, label: str, params: type[BaseModel] | None = None, description: str = "",
@@ -101,13 +104,20 @@ def operator(slot: str, name: str, label: str, params: type[BaseModel] | None = 
 
 def _load_all() -> None:
     """이 패키지의 모든 모듈을 불러와 @operator 등록을 실행한다 (새 파일을 두기만 하면 등록된다)."""
-    global _loaded
+    global _loaded, _loading
     if _loaded:
         return
-    _loaded = True
-    for mod in pkgutil.iter_modules(__path__):
-        if not mod.name.startswith("_"):
-            importlib.import_module(f"{__name__}.{mod.name}")
+    with _registry_lock:
+        if _loaded or _loading:
+            return
+        _loading = True
+        try:
+            for mod in pkgutil.iter_modules(__path__):
+                if not mod.name.startswith("_"):
+                    importlib.import_module(f"{__name__}.{mod.name}")
+            _loaded = True
+        finally:
+            _loading = False
 
 
 def get(slot: str, name: str) -> Operator:

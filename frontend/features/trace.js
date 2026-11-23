@@ -7,11 +7,25 @@ import { openArtifactPreview } from "./artifacts.js";
  * ========================================================================== */
 function switchTraceTab(tab) {
   for (const btn of document.querySelectorAll("[data-trace-tab]")) {
-    btn.setAttribute("aria-selected", String(btn.dataset.traceTab === tab));
+    const selected = btn.dataset.traceTab === tab;
+    btn.setAttribute("aria-selected", String(selected));
+    btn.tabIndex = selected ? 0 : -1;
   }
   el("trace-tab-stages").hidden = tab !== "stages";
   el("trace-tab-compare").hidden = tab !== "compare";
   setRouteParams({ tab: tab === "compare" ? "compare" : null });
+}
+
+export function handleTraceTabsKeyDown(event) {
+  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+  const tabs = Array.from(event.currentTarget.querySelectorAll("[data-trace-tab]"));
+  const current = tabs.indexOf(event.target);
+  if (current < 0) return;
+  event.preventDefault();
+  const next = event.key === "Home" ? tabs[0] : event.key === "End" ? tabs.at(-1)
+    : tabs[(current + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+  switchTraceTab(next.dataset.traceTab);
+  next.focus();
 }
 
 const TRACE_PAGE_SIZE = 50;

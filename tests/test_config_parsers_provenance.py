@@ -114,3 +114,32 @@ def test_page_api_and_chunk_lab_accept_parser_choice(lab_env):
     preview = web.preview_chunks(web.ChunkPreview(filename=filename, page=2, chunk=ChunkConfig(method="page"),
                                                   parse=ParseConfig(parser="pymupdf4llm")))
     assert preview["chunks"] and all(c.method == "page" for c in preview["chunks"])
+
+
+def test_pdf_lab_executes_custom_registered_parser(lab_env, monkeypatch):
+    from fastapi.testclient import TestClient
+    from pydantic import BaseModel
+
+    from app import operators
+    from app.api.main import app
+
+    class Params(BaseModel):
+        marker: str
+
+    def marked(path, params, context):
+        document, pages = parse_pdf(path, ParseConfig())
+        for page in pages:
+            page.text = params.marker + page.text
+        return document, pages
+
+    registered = operators.Operator("parse", "test_marker", "테스트 파서", Params, marked)
+    monkeypatch.setitem(operators._REGISTRY, ("parse", "test_marker"), registered)
+    client = TestClient(app)
+    body = {"filename": "sample_manual.pdf", "page": 2,
+            "parse": {"op": "test_marker", "params": {"marker": "확인 "}}}
+    preview = client.post("/api/labs/pdf", json={**body, "save": False})
+    assert preview.is_success, preview.text
+    assert preview.json()["page"]["text"].startswith("확인 ")
+    assert "history_id" not in preview.json()
+    saved = client.post("/api/labs/pdf", json=body)
+    assert saved.is_success and saved.json()["history_id"]

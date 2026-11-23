@@ -177,6 +177,29 @@ def test_dataset_change_detected(lab_env, test_cfg):
     assert get_experiment(e)["status"] == "failed"
 
 
+def test_experiment_retry_keeps_reports_on_one_attempt(lab_env, test_cfg, monkeypatch):
+    from app.experiments import runner
+
+    exp_id = create_experiment("retry", "alice", test_cfg, "직접 입력", questions=["용지 걸림"])
+
+    def interrupt(_):
+        raise RuntimeError("interrupted after saving runs")
+
+    with monkeypatch.context() as context:
+        context.setattr(runner.metrics, "aggregate", interrupt)
+        with pytest.raises(RuntimeError, match="interrupted"):
+            run_experiment(exp_id)
+    old = experiment_results(exp_id)[0]["run_id"]
+
+    summary = run_experiment(exp_id)
+    result, = experiment_results(exp_id)
+    assert result["run_id"] != old
+    assert summary["n_questions"] == summary["cache"]["llm_generation"]["lookups"] == 1
+    assert db.get_conn().execute("SELECT COUNT(*) FROM eval_results WHERE experiment_id=?", (exp_id,)).fetchone()[0] == 2
+    with pytest.raises(KeyError):
+        set_answer_judgement(exp_id, old, True)
+
+
 def test_concurrent_workers_do_not_double_claim(lab_env):
     ids = [worker.enqueue("noop", {}, "t") for _ in range(20)]
     claimed: list[str] = []

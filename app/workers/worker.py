@@ -10,9 +10,12 @@ UI/API 는 jobs 테이블에 작업을 넣기만 하고(enqueue), 이 Worker 가
 """
 from __future__ import annotations
 
+import logging
+import sqlite3
 import time
 import traceback
 from contextlib import ExitStack, contextmanager
+from threading import Event, Thread
 from typing import Any, Iterator
 
 from app.config import PipelineConfig
@@ -20,6 +23,7 @@ from app.observability.tracer import new_id
 from app.schemas.models import utcnow
 from app.storage import db
 
+logger = logging.getLogger(__name__)
 
 def enqueue(kind: str, payload: dict[str, Any], created_by: str = "unknown") -> str:
     job_id = new_id("job")
@@ -83,17 +87,43 @@ def recover_stale() -> None:
                                  (f"execution interrupted while {status}", row[key], status))
 
 
+def run_next_step() -> bool:
+    from app.experiments.workbench import run_job
+
+    for row in db.query("SELECT job_id FROM rag_work_jobs WHERE status IN ('queued', 'running') ORDER BY created_at"):
+        if run_job(row["job_id"]):
+            return True
+    return False
+
+
+def _step_loop(stop: Event, poll_seconds: float) -> None:
+    while not stop.is_set():
+        try:
+            if run_next_step():
+                continue
+        except sqlite3.Error:
+            logger.exception("Could not read or update the step queue")
+        stop.wait(poll_seconds)
+
+
 def main(poll_seconds: float = 2.0, once: bool = False) -> None:
     recover_stale()
     print("worker started", flush=True)
-    while True:
-        with claim_next() as job:
-            if job is not None:
-                _run_job(job)
-        if job is None:
-            if once:
-                return
-            time.sleep(poll_seconds)
+    stop = Event()
+    if not once:
+        Thread(target=_step_loop, args=(stop, poll_seconds), daemon=True).start()
+    try:
+        while True:
+            step_ran = run_next_step() if once else False
+            with claim_next() as job:
+                if job is not None:
+                    _run_job(job)
+            if job is None and not step_ran:
+                if once:
+                    return
+                time.sleep(poll_seconds)
+    finally:
+        stop.set()
 
 
 def _run_job(job: dict[str, Any]) -> None:

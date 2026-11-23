@@ -1,5 +1,5 @@
 import { apiRequest, closeModal, el, fmtMs, h, hitRow, makeKvRow, makeRow, methodLabel, mixedMethods, navigate, openModal, qs, setImage, setStatus, state, whileLoading, withBusyButton } from "./browser.js";
-import { buildPipelineEditor, ensureOperators, loadPresets, opInfo, opLabel, paramForm, partSummary, presetSelect, stepShort } from "./pipeline.js";
+import { buildPipelineEditor, ensureOperators, loadPresets, opInfo, opLabel, opsFor, paramForm, partSummary, presetSelect, schemaDefaults, stepShort } from "./pipeline.js";
 import { loadOpenAIModels, modelCatalog, playgroundAnswerSetting, populateIndexSelect, updateOpenAINotes } from "./playground.js";
 import { openArtifactPreview } from "./artifacts.js";
 import { showToast, watchJob } from "./overview.js";
@@ -15,7 +15,12 @@ async function initLab(view, params) {
       if (view === "embedding") {
         await ensureOperators();
         syncEmbeddingModels();
-      } else populateIndexSelect("ret-index", state.indexes);
+      } else {
+        const ready = state.indexes.filter((index) => index.status === "ready");
+        populateIndexSelect("ret-index", ready);
+        el("ret-run").disabled = !ready.length;
+        el("ret-index-empty").hidden = Boolean(ready.length);
+      }
       return;
     }
     const docs = await apiRequest("/documents");
@@ -26,6 +31,8 @@ async function initLab(view, params) {
       return;
     }
     populateDocSelect("pdf-doc-select", docs);
+    await ensureOperators();
+    if (!pdfParse) preparePdfParser();
     if (!docs.length) {
       setStatus("pdf-status", "등록된 PDF가 없습니다.");
       return;
@@ -73,13 +80,37 @@ const pdfView = {
   current: 0, scrollRaf: 0,
 };
 
-function pdfPath(page) {
-  return `/documents/${encodeURIComponent(pdfView.doc)}/pages/${page}?${qs({
-    strip_breadcrumb: el("pdf-strip-bc").checked,
-    extract_tables: el("pdf-extract-tables").checked,
-    extract_images: el("pdf-extract-images").checked,
-    parser: el("pdf-parser").value,
-  })}`;
+let pdfParse = null;
+
+export function currentPdfParse() {
+  return structuredClone(pdfParse);
+}
+
+function preparePdfParser() {
+  const select = el("pdf-parser");
+  const choices = opsFor("parse");
+  select.replaceChildren(...choices.map((op) => h("option", { value: op.name, text: op.label })));
+  if (choices.some((op) => op.name === "pymupdf")) select.value = "pymupdf";
+  renderPdfParser();
+}
+
+function renderPdfParser() {
+  const op = opInfo("parse", el("pdf-parser").value);
+  const params = schemaDefaults(op.schema);
+  if ("extract_images" in (op.schema.properties || {})) params.extract_images = false;
+  pdfParse = { op: op.name, params };
+  el("pdf-parse-params").replaceChildren(paramForm(op.schema, params, {}, reloadPdfPreview));
+}
+
+export function changePdfParser() {
+  renderPdfParser();
+  return reloadPdfPreview();
+}
+
+function previewPdfPage(page) {
+  return apiRequest("/labs/pdf", { method: "POST", body: {
+    filename: pdfView.doc, page, parse: currentPdfParse(), save: false,
+  } });
 }
 
 function imageRatio(src) {
@@ -105,11 +136,11 @@ async function openPdfDocument(filename, startPage = 1) {
   try {
     let first;
     try {
-      first = await apiRequest(pdfPath(Math.max(1, startPage)));
+      first = await previewPdfPage(Math.max(1, startPage));
     } catch (err) {
       if (err.status !== 404 || startPage === 1) throw err;
       startPage = 1;
-      first = await apiRequest(pdfPath(1));
+      first = await previewPdfPage(1);
     }
     if (gen !== pdfView.gen) return;
     pdfView.pageCount = first.document?.page_count || 1;
@@ -191,7 +222,7 @@ function fetchPdfPage(page) {
   if (pdfView.cache.has(page)) return Promise.resolve(pdfView.cache.get(page));
   if (pdfView.pending.has(page)) return pdfView.pending.get(page);
   const gen = pdfView.gen;
-  const req = apiRequest(pdfPath(page))
+  const req = previewPdfPage(page)
     .then((data) => {
       if (gen === pdfView.gen) pdfCachePut(page, data);
       return data;
@@ -860,8 +891,7 @@ function openStageSetting(stage) {
   try {
     let config;
     if (stage === "parse") {
-      config = { op: el("pdf-parser").value, params: { strip_breadcrumb: el("pdf-strip-bc").checked,
-        extract_tables: el("pdf-extract-tables").checked, extract_images: el("pdf-extract-images").checked } };
+      config = currentPdfParse();
     } else if (stage === "chunking") {
       config = state.chunkEditor?.get().chunking;
       if (!config) throw new Error("청킹 설정이 로드될 때까지 기다려 주세요.");

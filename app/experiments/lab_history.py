@@ -19,16 +19,22 @@ WORK_STAGES = {"pdf": ("parse",), "chunking": ("chunking",), "embedding": ("embe
 JSON_DICT = TypeAdapter(dict)
 WORK_JOIN = """
     FROM rag_work_outputs AS o
-    JOIN stage_traces AS t ON t.trace_id=o.trace_id AND t.stage_name='workbench_step'
-    JOIN rag_work AS w ON w.work_id=json_extract(t.input_reference, '$.inline.work_id')
+    JOIN rag_work AS w ON w.work_id=o.work_id
 """
-WORK_STAGE = "json_extract(t.input_reference, '$.inline.stage')"
+WORK_STAGE = "o.stage"
 ARCHIVED_SEARCH = """
     r.experiment_id IS NULL AND r.status='ok' AND r.result_path IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM work_traces p WHERE p.trace_id=r.trace_id)
     AND json_extract(r.summary, '$.validation') IS NULL
     AND NOT EXISTS (SELECT 1 FROM lab_runs AS l WHERE l.result_path=r.result_path)
 """
-ARCHIVED_PDF = "category='parsed' AND instr(path, '__step_')=0"
+ARCHIVED_PDF = "category='parsed' AND work_id IS NULL AND instr(path, '__step_')=0"
+VISIBLE_PREVIEW = """
+    NOT EXISTS (
+        SELECT 1 FROM artifacts a JOIN rag_work w ON w.work_id=a.work_id
+        WHERE a.path=lab_runs.result_path AND w.owner<>lab_runs.owner
+    )
+"""
 
 
 def save(stage: LabStage, owner: str, label: str, inputs: dict, result: dict | None = None,
@@ -48,8 +54,9 @@ def _work_where(stage: LabStage) -> str:
 
 def list_runs(stage: LabStage, owner: str, offset: int, limit: int) -> dict:
     query = [
-        "SELECT 'preview' AS kind, record_id, label, created_at, stage AS step FROM lab_runs WHERE owner=? AND stage=?",
-        f"SELECT 'work', o.attempt_id, w.name || ' · ' || w.source_file, t.end_time, {WORK_STAGE}"
+        f"SELECT 'preview' AS kind, record_id, label, created_at, stage AS step FROM lab_runs "
+        f"WHERE owner=? AND stage=? AND {VISIBLE_PREVIEW}",
+        f"SELECT 'work', o.attempt_id, w.name || ' · ' || w.source_file, o.completed_at, {WORK_STAGE}"
         f" {WORK_JOIN} WHERE {_work_where(stage)}",
     ]
     if stage == "pdf":
@@ -73,14 +80,14 @@ def _previous_attempts(work: dict, time: str) -> dict:
     # start of the run (or the frozen A result) supplied each dependency.
     attempts = (work["comparison"] or {}).get("outputs", {}).copy()
     earlier = db.query(f"SELECT o.attempt_id, {WORK_STAGE} AS step {WORK_JOIN} "
-                       "WHERE w.work_id=? AND t.end_time<=? ORDER BY t.end_time", (work["work_id"], time))
+                       "WHERE w.work_id=? AND o.completed_at<=? ORDER BY o.completed_at", (work["work_id"], time))
     attempts.update({entry["step"]: entry["attempt_id"] for entry in earlier})
     return attempts
 
 
 def _work_result(stage: LabStage, owner: str, record_id: str, pdf_page: int | None, offset: int, limit: int) -> dict:
     row = db.get_conn().execute(
-        f"SELECT o.*, w.work_id, w.source_file, t.start_time, {WORK_STAGE} AS step "
+        f"SELECT o.*, w.source_file, {WORK_STAGE} AS step "
         f"{WORK_JOIN} WHERE o.attempt_id=? AND {_work_where(stage)}",
         (record_id, owner, *WORK_STAGES[stage]),
     ).fetchone()
@@ -88,8 +95,10 @@ def _work_result(stage: LabStage, owner: str, record_id: str, pdf_page: int | No
     if record is None:
         raise KeyError("실행 기록을 찾을 수 없습니다.")
     work_id, step = record.pop("work_id"), record.pop("step")
-    source_file, start_time = record.pop("source_file"), record.pop("start_time")
-    inputs = record.pop("inputs") or _previous_attempts(workbench._work(work_id, owner), start_time)
+    source_file, start_time = record.pop("source_file"), record["started_at"]
+    inputs = record.pop("inputs")
+    if inputs is None:
+        inputs = _previous_attempts(workbench._work(work_id, owner), start_time)
     if step == "chunking" and pdf_page is None:
         pdf_page = min((page for chunk in record["payload"]["rows"] for page in chunk["pdf_pages"]), default=1)
     result = workbench._result_page(record, step, inputs, offset, limit, True, pdf_page)
@@ -101,8 +110,10 @@ def read_run(stage: LabStage, owner: str, kind: HistoryKind, record_id: str,
     if kind == "work":
         return _work_result(stage, owner, record_id, pdf_page, offset, limit)
     if kind == "preview":
-        row = db.get_conn().execute("SELECT * FROM lab_runs WHERE record_id=? AND stage=? AND owner=?",
-                                    (record_id, stage, owner)).fetchone()
+        row = db.get_conn().execute(
+            f"SELECT * FROM lab_runs WHERE record_id=? AND stage=? AND owner=? AND {VISIBLE_PREVIEW}",
+            (record_id, stage, owner),
+        ).fetchone()
         record = db.row_to_dict(row, ("inputs", "payload"))
         if record is not None:
             payload = read_json(record["result_path"]) if record["result_path"] else record["payload"]

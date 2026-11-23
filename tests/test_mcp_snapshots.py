@@ -193,6 +193,12 @@ def test_frozen_results_over_authenticated_mcp(lab_env, monkeypatch):
         assert mcp.post("/token", data=refreshed_request).json()["refresh_token"] == refresh
         refresh_row = db.get_conn().execute("SELECT expires_at FROM rag_mcp_credentials WHERE kind='refresh'").fetchone()
         assert refresh_row["expires_at"] == 0
+        with monkeypatch.context() as auth:
+            auth.setenv("GOOGLE_OAUTH_ENABLED", "1")
+            auth.setenv("GOOGLE_OAUTH_ALLOWED_EMAILS", "different-member@example.test")
+            auth.setenv("GOOGLE_OAUTH_HOSTED_DOMAINS", "")
+            assert rpc("tools/list", token=first_refresh["access_token"]).status_code == 401
+            assert mcp.post("/token", data=refreshed_request).status_code == 400
         assert client.delete(connection).status_code == 204
         assert client.get(library).json()["snapshots"] == [later, snapshot]
         assert rpc("tools/list", token=first_refresh["access_token"]).status_code == 401

@@ -209,7 +209,7 @@ def rows_for_chunks(index_version: str, chunk_ids: list[str]) -> list[int]:
 
 
 def list_indexes(status: str | None = "ready") -> list[dict]:
-    sql = "SELECT * FROM index_versions" + (" WHERE status=?" if status else "") + " ORDER BY created_at DESC"
+    sql = "SELECT * FROM index_versions WHERE work_id IS NULL" + (" AND status=?" if status else "") + " ORDER BY created_at DESC"
     rows = db.query(sql, (status,) if status else (), json_cols=JSON_COLS)
     for r in rows:
         try:
@@ -217,6 +217,13 @@ def list_indexes(status: str | None = "ready") -> list[dict]:
         except Exception:  # noqa: BLE001 - 망가진 예전 행이 목록 전체를 막지 않게
             r["pipeline"] = None
     return rows
+
+
+def index_is_visible(index_version: str, owner: str | None = None) -> bool:
+    return db.get_conn().execute(
+        "SELECT 1 FROM index_versions i LEFT JOIN rag_work w ON w.work_id=i.work_id "
+        "WHERE i.index_version=? AND (i.work_id IS NULL OR w.owner=?)", (index_version, owner),
+    ).fetchone() is not None
 
 
 @lru_cache(maxsize=8)

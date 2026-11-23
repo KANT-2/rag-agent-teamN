@@ -23,6 +23,13 @@ def _env_list(name: str) -> frozenset[str]:
     return frozenset(item.strip().casefold() for item in os.getenv(name, "").split(",") if item.strip())
 
 
+def mcp_account_allowed(email: str | None, hosted_domain: str | None = None) -> bool:
+    if os.getenv("GOOGLE_OAUTH_ENABLED") != "1":
+        return True
+    return bool(email and (email.casefold() in _env_list("GOOGLE_OAUTH_ALLOWED_EMAILS")
+                           or hosted_domain and hosted_domain.casefold() in _env_list("GOOGLE_OAUTH_HOSTED_DOMAINS")))
+
+
 @dataclass(frozen=True)
 class GoogleAuth:
     client_id: str

@@ -14,7 +14,7 @@ export function Retrieval({ hidden }) {
           <div className="query-bar">
             <label htmlFor="ret-question" className="sr-only">질문</label>
             <input id="ret-question" type="text" placeholder="예: 토너 교체 방법" required />
-            <button type="submit" className="btn btn-primary">검색</button>
+            <button id="ret-run" type="submit" className="btn btn-primary" disabled>검색</button>
           </div>
           <div className="inline-form">
             <label>인덱스
@@ -35,6 +35,7 @@ export function Retrieval({ hidden }) {
             <button type="button" className="btn" data-save-stage="retrieval" onClick={() => openStageSetting("retrieval")}>검색 설정 저장</button>
           </div>
         </form>
+        <p id="ret-index-empty" className="note" hidden>검색하려면 준비된 인덱스가 필요합니다. <a href="#playground">인덱스 빌드</a></p>
         <p id="ret-status" className="status-text" role="status"></p>
         <section id="ret-result" className="block" hidden>
           <div className="block-head">

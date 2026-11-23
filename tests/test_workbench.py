@@ -30,6 +30,10 @@ def test_hands_on_work_uses_saved_outputs_and_freezes_comparison_baseline(lab_en
     pdf = client.get(f"{path}/steps/parse?preview=true&pdf_page=3").json()["result"]
     assert pdf["pdf"]["page"] == 3 and pdf["pdf"]["artifact_row"] == 3
     assert pdf["rows"][0]["pdf_page"] == 3 and "TS-05" in pdf["rows"][0]["text"]
+    parse_trace = pdf["trace_id"]
+    parse_artifact = pdf["summary"]["artifact"]
+    assert client.get(f"/api/traces/{parse_trace}").status_code == 200
+    assert client.get("/api/artifacts/item", params={"path": parse_artifact}).status_code == 200
     image = client.get(f"{path}/pages/3/image")
     assert image.headers["content-type"] == "image/png" and image.content.startswith(b"\x89PNG")
     assert client.get(f"{path}/pages/99/image").status_code == 404
@@ -37,6 +41,7 @@ def test_hands_on_work_uses_saved_outputs_and_freezes_comparison_baseline(lab_en
     chunking_url = f"{path}/steps/chunking?preview=true&pdf_page=3"
     chunking = client.get(chunking_url).json()["result"]
     assert chunking["pdf"]["page_end"] > chunking["pdf"]["page_start"]
+    assert chunking["pdf"]["source_text"] == pdf["pdf"]["text"]
     assert "TS-05" in chunking["pdf"]["text"] and all(3 in row["pdf_pages"] for row in chunking["rows"])
     db.get_conn().execute("UPDATE rag_work_outputs SET payload=json_remove(payload, '$.page_starts') WHERE attempt_id=?",
                           (chunking["attempt_id"],))
@@ -62,7 +67,9 @@ def test_hands_on_work_uses_saved_outputs_and_freezes_comparison_baseline(lab_en
     config = {"prefix": "SSID 토너 ", "use_model_prefix": False, "suffix": ""}
     saved = client.post("/api/stage-settings", json={"stage": "query_embedding", "name": "접두어", "config": config})
     assert saved.is_success, saved.text
+    planned = client.get(f"{other_path}/steps/query_embedding").json()["invalidates"]
     execution = execute(other, "query_embedding", saved.json()["config"])
+    assert planned == execution["invalidated"]
     assert set(execution["invalidated"]) == {"dense", "fusion", "rerank", "context", "prompt", "generation", "validation"}
     other = execution["work"]
     assert "bm25" in other["completed"]
@@ -80,9 +87,15 @@ def test_hands_on_work_uses_saved_outputs_and_freezes_comparison_baseline(lab_en
     assert client.get(f"{path}/steps/validation").json()["result"]["attempt_id"] == validation["attempt_id"]
 
     first = client.post(f"{path}/mcp-snapshots", json={"revision": work["revision"]}).json()
-    prompt_config = {"op": "custom", "params": {"system": "두 번째 고정 프롬프트", "user_template": "{context}\n{question}"}}
+    long_prompt = "두 번째 고정 프롬프트" + "a" * 9000 + "끝"
+    prompt_config = {"op": "custom", "params": {"system": long_prompt, "user_template": "{context}\n{question}"}}
     other = execute(other, "prompt", prompt_config)["work"]
     second = client.post(f"{other_path}/mcp-snapshots", json={"revision": other["revision"]}).json()
+    from app.mcp.snapshots import read_stage
+    first_page = read_stage(second["snapshot_id"], "prompt", 0, 1)["rows"][0]
+    last_page = read_stage(second["snapshot_id"], "prompt", 0, 1, first_page["next_char_offset"])["rows"][0]
+    assert first_page["content"] + last_page["content"] == long_prompt
+    assert last_page["next_char_offset"] is None
     prompts = f"{root}/mcp/prompts"
     selection = {"snapshot_ids": [first["snapshot_id"], second["snapshot_id"], first["snapshot_id"]]}
     copied = client.post(prompts, json=selection)
@@ -105,26 +118,44 @@ def test_hands_on_work_uses_saved_outputs_and_freezes_comparison_baseline(lab_en
         assert client.get(f"{other_path}/steps/validation").status_code == 404
         assert client.get(f"{path}/pages/3/image").status_code == 404
         assert client.post(prompts, json=selection).status_code == 404
+        assert client.get(f"/api/traces/{parse_trace}").status_code == 404
+        assert parse_trace not in {row["trace_id"] for row in client.get("/api/traces").json()}
+        assert client.get("/api/artifacts/item", params={"path": parse_artifact}).status_code == 404
+        assert client.get("/api/artifacts/download", params={"path": parse_artifact}).status_code == 404
+        assert parse_artifact not in {row["path"] for row in client.get("/api/artifacts?category=parsed").json()}
     finally:
         app.dependency_overrides.pop(current_owner)
 
 
 def test_stage_job_persists_completion_and_failure(lab_env):
     from app.api.main import app
+    from app.storage import db
+    from app.workers.worker import run_next_step
 
     client = TestClient(app)
     path = "/api/rag-work"
     steps = {item["key"]: item["config"] for item in client.get(f"{path}/catalog").json()["workflow"]}
     work = client.post(path, json={"source_file": "sample_manual.pdf", "question": "사용 방법"}).json()
     path = f"{path}/{work['work_id']}"
-    queued = client.post(f"{path}/steps/parse/start", json={"revision": 0, "config": steps["parse"]})
+    queued = client.post(f"{path}/steps/parse/start", json={"revision": 0, "config": steps["parse"]},
+                         headers={"X-OpenAI-Api-Key": "fixture-key"})
     assert queued.status_code == 202
+    job_id = queued.json()["job_id"]
+    assert client.get(path).json()["job"]["status"] == "queued"
+    credential = db.get_conn().execute("SELECT credential FROM rag_work_jobs WHERE job_id=?", (job_id,)).fetchone()[0]
+    assert credential and "fixture-key" not in credential and credential not in client.get(path).text
+    db.get_conn().execute("UPDATE rag_work_jobs SET status='running' WHERE job_id=?", (job_id,))
+    assert run_next_step()
     work = client.get(path).json()
     assert work["job"]["job_id"] == queued.json()["job_id"]
     assert work["job"]["status"] == "done" and work["job"]["progress"]["completed"] == 1
+    assert db.get_conn().execute("SELECT credential FROM rag_work_jobs WHERE job_id=?", (job_id,)).fetchone()[0] is None
     assert work["completed"] == ["parse"] and work["revision"] == 1
+    comparison = client.post(f"{path}/comparison", json={"revision": 1})
+    assert comparison.is_success and comparison.json()["completed"] == ["parse"]
     failed = client.post(f"{path}/steps/chunking/start", json={"revision": 1, "config": {"levels": []}})
     assert failed.status_code == 202
+    assert run_next_step()
     work = client.get(path).json()
     assert work["job"]["status"] == "failed" and work["job"]["error"]
     assert work["completed"] == ["parse"] and work["revision"] == 1
@@ -145,6 +176,7 @@ def test_cancel_queued_and_running_jobs_without_replacing_results(lab_env, monke
     work_id = work["work_id"]
     path = f"{root}/{work_id}"
     first = client.post(f"{path}/steps/parse/start", json={"revision": 0, "config": config}).json()
+    assert workbench.run_job(first["job_id"])
     assert client.get(path).json()["job"]["status"] == "done"
     assert client.post(f"{path}/jobs/{first['job_id']}/cancel").json()["status"] == "done"
     saved = client.get(f"{path}/steps/parse").json()["result"]["attempt_id"]
@@ -154,7 +186,7 @@ def test_cancel_queued_and_running_jobs_without_replacing_results(lab_env, monke
     queued = workbench.start_job(work_id, "local", "parse", request)
     response = client.post(f"{path}/jobs/{queued['job_id']}/cancel")
     assert response.status_code == 200 and response.json()["status"] == "cancelled"
-    workbench.run_job(queued["job_id"], work_id, "local", "parse", request, None)
+    assert not workbench.run_job(queued["job_id"])
 
     entered, resume = Event(), Event()
     visited = []
@@ -169,7 +201,7 @@ def test_cancel_queued_and_running_jobs_without_replacing_results(lab_env, monke
     monkeypatch.setattr(pymupdf_parser, "parse_page", hold_page)
     job = workbench.start_job(work_id, "local", "parse", request)
     with ThreadPoolExecutor(max_workers=1) as executor:
-        future = executor.submit(workbench.run_job, job["job_id"], work_id, "local", "parse", request, None)
+        future = executor.submit(workbench.run_job, job["job_id"])
         try:
             assert entered.wait(5)
             response = client.post(f"{path}/jobs/{job['job_id']}/cancel")
@@ -185,5 +217,6 @@ def test_cancel_queued_and_running_jobs_without_replacing_results(lab_env, monke
     assert work["revision"] == 1 and work["completed"] == ["parse"]
     assert client.get(f"{path}/steps/parse").json()["result"]["attempt_id"] == saved
     assert visited == [0]
-    assert client.post(f"{path}/steps/parse/start", json=request.model_dump()).status_code == 202
+    response = client.post(f"{path}/steps/parse/start", json=request.model_dump())
+    assert response.status_code == 202 and workbench.run_job(response.json()["job_id"])
     assert client.get(path).json()["job"]["status"] == "done"

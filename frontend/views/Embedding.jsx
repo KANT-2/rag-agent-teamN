@@ -36,6 +36,7 @@ export function Embedding({ hidden }) {
             <input id="embed-query" type="text" maxLength="4000" placeholder="토너 카트리지는 어떻게 교체하나요?" />
           </label>
           <div id="embed-selected" hidden></div>
+          <p className="note"><a href="#chunking">청킹에서 텍스트 가져오기</a> · 가져온 청크와 질문으로 실제 검색까지 실행할 수 있습니다.</p>
           <label className="field"><span>직접 입력할 비교 텍스트 <span className="faint">· 한 줄에 하나</span></span>
             <textarea id="embed-texts" rows="3" placeholder="토너 카트리지를 교체하는 절차&#10;무선 네트워크에 연결하는 절차"></textarea>
           </label>

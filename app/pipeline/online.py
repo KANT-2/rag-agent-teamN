@@ -16,6 +16,7 @@ import numpy as np
 
 from app import operators
 from app.config import PipelineConfig, RetrievalStage, Step
+from app.core.generation.providers import openai_cache_scope
 from app.core.validation.citations import render_sources
 from app.observability.tracer import Tracer, new_id
 from app.operators.embed_ops import embed_key
@@ -100,6 +101,8 @@ class QueryContext:
             if not setting.use_model_prefix and "query_prefix" in step.params:
                 step = step.model_copy(update={"params": {**step.params, "query_prefix": ""}})
         ek = embed_key(step.op, step.params)
+        if step.op == "openai":
+            ek = {**ek, "provider_scope": openai_cache_scope(self.openai_api_key)}
         k = str(sorted(ek.items()))
         if self.handle is not None and "query_embedding" not in (self.handle.after or []):
             self.handle.after = [*(self.handle.after or []), "query_embedding"]
@@ -177,6 +180,8 @@ def call_op(ctx: QueryContext, slot: str, step: Step, args: tuple, *, name: str,
 
         if op.cache:
             parts = op.cache_key(*args, p) if op.cache_key else (slot, step.op, step.params, key_input)
+            if slot == "generate" and step.op == "openai":
+                parts = (*parts, openai_cache_scope(ctx.openai_api_key))
             stored, hit = cached_stage(st, ctx.cfg, op.cache, parts, compute,
                                        cost_of=(lambda v: _unwrap(v)[0].get("cost_usd")) if slot == "generate" else None)
         else:
@@ -249,6 +254,9 @@ def run_retriever(ctx: QueryContext, step: Step, name: str, after: list[str],
             key_input["query_vector"] = vector.tolist()
         elif ctx.cfg.query_embedding is not None:
             key_input["query_embedding"] = ctx.cfg.query_embedding.model_dump()
+        embedder = ctx.idx.indexes[step.params["index"]].embedder
+        if vector is None and embedder is not None and embedder.op == "openai":
+            key_input["provider_scope"] = openai_cache_scope(ctx.openai_api_key)
     return call_op(
         ctx, "retrieve", step, (ctx.query,), name=name, after=after,
         input_view={"query": ctx.query.normalized, "top_k": step.params.get("top_k") or ctx.top_k,
@@ -361,14 +369,15 @@ def retrieve(question: str, cfg: PipelineConfig, idx: LoadedIndex, tracer: Trace
 def run_query(question: str, cfg: PipelineConfig, index_version: str, created_by: str = "unknown",
               experiment_id: str | None = None, question_id: str | None = None, generate: bool = True,
               gold_pages: list[tuple[str, int]] | None = None, *, openai_api_key: str | None = None,
-              include_context: bool = False) -> dict[str, Any]:
+              include_context: bool = False, experiment_attempt: str | None = None) -> dict[str, Any]:
     """질문 1개 실행. 반환 dict는 SQLite 산출물에도 저장된다."""
     run_id = new_id("run")
-    tracer = Tracer(stage_type="online", run_id=run_id)
     conn = db.get_conn()
-    conn.execute("INSERT INTO runs (run_id, experiment_id, trace_id, question_id, question, created_at, created_by,"
-                 " pipeline_config_hash, index_version, status) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                 (run_id, experiment_id, tracer.trace_id, question_id, question, utcnow().isoformat(), created_by,
+    index = conn.execute("SELECT work_id FROM index_versions WHERE index_version=?", (index_version,)).fetchone()
+    tracer = Tracer(stage_type="online", run_id=run_id, work_id=index["work_id"] if index else None)
+    conn.execute("INSERT INTO runs (run_id, experiment_id, experiment_attempt, trace_id, question_id, question, "
+                 "created_at, created_by, pipeline_config_hash, index_version, status) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                 (run_id, experiment_id, experiment_attempt, tracer.trace_id, question_id, question, utcnow().isoformat(), created_by,
                   cfg.config_hash(), index_version, "running"))
     t0 = time.perf_counter()
     out: dict[str, Any] = {"run_id": run_id, "trace_id": tracer.trace_id, "question": question,

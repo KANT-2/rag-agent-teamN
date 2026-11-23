@@ -10,7 +10,7 @@ import argparse
 
 from app.config import PipelineConfig, index_version_id
 from app.pipeline.index_store import list_indexes
-from app.pipeline.offline import dataset_version, list_pdfs
+from app.pipeline.offline import dataset_version, latest_index_version, list_pdfs
 from app.pipeline.online import run_query
 from app.pipeline.presets import apply_quick
 
@@ -35,7 +35,7 @@ def main() -> None:
         cfg = apply_quick(cfg, method=a.method)
     if a.no_cache:
         cfg.cache.enabled = False
-    iv = a.index or index_version_id(cfg, dataset_version(list_pdfs()))
+    iv = a.index or latest_index_version(index_version_id(cfg, dataset_version(list_pdfs())))
     if iv not in {r["index_version"] for r in list_indexes()}:
         raise SystemExit(f"인덱스 {iv} 가 없습니다. 먼저 python -m scripts.build_index --config {a.config}")
     out = run_query(a.question, cfg, iv, "cli", generate=not a.retrieval_only)

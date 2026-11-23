@@ -445,7 +445,7 @@ function renderPlaygroundResult(res) {
 
 let pdfPreviewRequest = 0;
 
-async function openPlaygroundCitation(citation, ctxRecord) {
+async function openPlaygroundCitation(citation, ctxRecord, savedPage) {
   const request = ++pdfPreviewRequest;
   el("pg-cite-title").textContent = citation.pdf_page ? `PDF ${citation.pdf_page}쪽` : "인용 근거";
   openModal("pg-citation-preview", "pg-close-cite");
@@ -458,6 +458,13 @@ async function openPlaygroundCitation(citation, ctxRecord) {
   el("pg-cite-img").removeAttribute("src");
   el("pg-cite-text").textContent = "";
   setStatus("pg-cite-status");
+  if (savedPage) {
+    el("pg-cite-meta").textContent = [citation.source_file,
+      savedPage.printedPage ? `인쇄 ${savedPage.printedPage}쪽` : null, "저장된 추출 결과"].filter(Boolean).join(" · ");
+    el("pg-cite-text").textContent = savedPage.text || "(추출된 텍스트 없음)";
+    await setImage(el("pg-cite-img"), savedPage.image);
+    return;
+  }
 
   if (!citation.source_file || !citation.pdf_page) {
     setStatus("pg-cite-status", "출처 쪽 정보가 없습니다.", "error");

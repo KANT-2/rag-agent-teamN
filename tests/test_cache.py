@@ -186,7 +186,9 @@ def test_offline_parse_and_embedding_reuse_and_index_rebuild_policy(lab_env, tes
     test_cfg.cache.index = "bypass"
     monkeypatch.setattr(embed_ops, "get_embedder", embed_calls)
     rebuilt = offline.build_index(test_cfg)
-    assert rebuilt.index_version == first.index_version and parse_calls.calls == 1 and embed_calls.calls == 0
+    assert rebuilt.index_version != first.index_version and parse_calls.calls == 1 and embed_calls.calls == 0
+    assert offline.latest_index_version(first.index_version) == rebuilt.index_version
+    assert np.array_equal(read_array(f"indexes/{rebuilt.index_version}/vectors.npy"), vectors_first)
     assert np.array_equal(read_array(f"indexes/{first.index_version}/vectors.npy"), vectors_first)
     stages = {s["stage_name"]: s for s in load_trace(rebuilt.trace_id)}
     assert stages["pdf_parsing"]["cache_hit"] == 1 and stages["embedding"]["cache_hit"] == 1
@@ -197,9 +199,33 @@ def test_offline_parse_and_embedding_reuse_and_index_rebuild_policy(lab_env, tes
     monkeypatch.setattr(parse_ops, "parse_pdf", parse_calls)
     test_cfg.cache.enabled = False
     again = offline.build_index(test_cfg)
-    assert parse_calls.calls == 1 and again.index_version == first.index_version
+    assert parse_calls.calls == 1 and again.index_version not in {first.index_version, rebuilt.index_version}
     stages = {s["stage_name"]: s for s in load_trace(again.trace_id)}
     assert stages["pdf_parsing"]["cache_hit"] is None and stages["embedding"]["cache_hit"] is None
+
+
+def test_openai_generation_cache_distinguishes_execution_credentials(index, test_cfg, monkeypatch):
+    from types import SimpleNamespace
+
+    from app.config import Step
+    from app.core.generation.providers import LLMResponse
+    from app.operators import answer_ops
+    from app.pipeline.online import run_query
+
+    test_cfg.generation = Step(op="openai", params={"model": "fixture-model"})
+    calls = []
+
+    def provider(name, openai_api_key):
+        calls.append(openai_api_key)
+        answer = "개인" if openai_api_key else "서버"
+        return SimpleNamespace(generate=lambda *args: LLMResponse(answer, 1, 1, 1, {}))
+
+    monkeypatch.setattr(answer_ops, "get_provider", provider)
+    keys = [None, "test-personal-key", "test-personal-key"]
+    answers = [run_query("토너 교체", test_cfg, index, openai_api_key=key)["generation"] for key in keys]
+    assert [reply["answer"] for reply in answers] == ["서버", "개인", "개인"]
+    assert [reply["cached"] for reply in answers] == [False, False, True]
+    assert calls == keys[:2]
 
 
 def test_chunking_change_reuses_parse_cache_and_matching_texts(lab_env, test_cfg):

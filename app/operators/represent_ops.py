@@ -82,9 +82,11 @@ class SummaryParams(BaseModel):
           "청크마다 LLM 으로 요약을 만들어 색인합니다 (요약 인덱스). 청크 수만큼 LLM 을 부르므로 비용이 듭니다. 요약은 캐시됩니다.",
           cache="summary")
 def llm_summary(units: list[Chunk], p: SummaryParams, ctx: Any) -> list[str]:
-    from app.core.generation.providers import get_provider
+    from app.core.generation.providers import get_provider, openai_cache_scope
 
-    provider = get_provider(p.provider, openai_api_key=getattr(ctx, "openai_api_key", None))
+    api_key = getattr(ctx, "openai_api_key", None)
+    provider = get_provider(p.provider, openai_api_key=api_key)
+    scope = (openai_cache_scope(api_key),) if p.provider == "openai" else ()
     out = []
     for c in units:
         messages = [{"role": "system", "content": p.prompt},
@@ -93,7 +95,8 @@ def llm_summary(units: list[Chunk], p: SummaryParams, ctx: Any) -> list[str]:
         def call(messages=messages) -> str:
             return provider.generate(messages, p.model, 0.0, p.max_output_tokens).text.strip()
 
-        summary = ctx.cached("summary", ("summary", messages, p.provider, p.model, p.max_output_tokens), call)
+        parts = ("summary", messages, p.provider, p.model, p.max_output_tokens, *scope)
+        summary = ctx.cached("summary", parts, call)
         head = _path(c, 0) if p.section_path and c.section_path else ""
         out.append((head + "\n" if head else "") + summary)
     return out

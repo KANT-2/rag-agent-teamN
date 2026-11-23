@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import io
 import json
+from contextlib import contextmanager
+from contextvars import ContextVar
 from sqlite3 import Blob
 from datetime import datetime, timezone
 from itertools import islice
@@ -27,6 +29,36 @@ LEGACY_PATTERNS = (
 )
 CATEGORIES = {pattern.split("/", 1)[0] for pattern in LEGACY_PATTERNS}
 FORMATS = {"json", "jsonl", "npy"}
+artifact_work: ContextVar[str | None] = ContextVar("artifact_work", default=None)
+
+
+@contextmanager
+def work_artifacts(work_id: str):
+    token = artifact_work.set(work_id)
+    try:
+        yield
+    finally:
+        artifact_work.reset(token)
+
+
+def _referenced_work(key: str) -> str | None:
+    category, identifier, *_ = key.split("/")
+    conn = db.get_conn()
+    if category == "traces":
+        row = conn.execute("SELECT work_id FROM work_traces WHERE trace_id=?", (identifier,)).fetchone()
+    elif category == "indexes":
+        row = conn.execute("SELECT work_id FROM index_versions WHERE index_version=?", (identifier,)).fetchone()
+    elif category == "runs":
+        row = conn.execute(
+            "SELECT w.work_id FROM runs r JOIN work_traces w USING (trace_id) WHERE r.run_id=?",
+            (Path(identifier).stem,),
+        ).fetchone()
+    elif category == "parsed" and "__step_" in identifier:
+        attempt_id = Path(identifier).stem.rsplit("__", 1)[-1]
+        row = conn.execute("SELECT work_id FROM rag_work_outputs WHERE attempt_id=?", (attempt_id,)).fetchone()
+    else:
+        return None
+    return row["work_id"] if row else None
 
 
 def _key(path: str | Path) -> str:
@@ -44,9 +76,9 @@ def _save(key: str, payload: bytes, updated_at: str, *, overwrite: bool = True) 
     on_conflict = ("DO UPDATE SET byte_count=excluded.byte_count, updated_at=excluded.updated_at, payload=excluded.payload"
                    if overwrite else "DO NOTHING")
     return db.get_conn().execute(
-        "INSERT INTO artifacts (path, category, format, byte_count, updated_at, payload) VALUES (?,?,?,?,?,?) "
+        "INSERT INTO artifacts (path, category, format, byte_count, updated_at, payload, work_id) VALUES (?,?,?,?,?,?,?) "
         f"ON CONFLICT(path) {on_conflict}",
-        (key, category, format_name, len(payload), updated_at, payload),
+        (key, category, format_name, len(payload), updated_at, payload, artifact_work.get() or _referenced_work(key)),
     ).rowcount
 
 
@@ -74,12 +106,14 @@ def artifact_exists(path: str | Path) -> bool:
     return (root / key).resolve().is_file()
 
 
-def list_artifacts(category: str, search: str = "", *, limit: int = 50, offset: int = 0) -> list[dict[str, Any]]:
+def list_artifacts(category: str, search: str = "", *, limit: int = 50, offset: int = 0,
+                   owner: str | None = None) -> list[dict[str, Any]]:
     return db.query(
-        "SELECT path, format, byte_count, updated_at FROM artifacts "
-        "WHERE category=? AND instr(lower(path), lower(?)) > 0 "
-        "ORDER BY updated_at DESC, path LIMIT ? OFFSET ?",
-        (category, search, limit, offset),
+        "SELECT a.path, a.format, a.byte_count, a.updated_at FROM artifacts a "
+        "LEFT JOIN rag_work w ON w.work_id=a.work_id "
+        "WHERE a.category=? AND instr(lower(a.path), lower(?)) > 0 AND (a.work_id IS NULL OR w.owner=?) "
+        "ORDER BY a.updated_at DESC, a.path LIMIT ? OFFSET ?",
+        (category, search, owner, limit, offset),
     )
 
 

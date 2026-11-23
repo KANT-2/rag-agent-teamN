@@ -3,7 +3,7 @@
 단계 순서는 고정이고, 각 단계의 기법은 설정의 연산자(app/operators)로 고른다.
 - index_version = hash(파싱·청킹 계층·인덱스 표현·임베딩 설정 + 원본 PDF 해시). 같은 설정이면 같은 ID → 재사용.
   v1 로 똑같이 표현되는 설정은 예전 index_version 그대로 (기존 인덱스 재사용).
-- 이미 ready 인 인덱스는 다시 만들지 않는다 (덮어쓰기 금지). 설정이 하나라도 다르면 새 인덱스.
+- 재빌드한 인덱스는 별도 버전에 저장한다. 이전 버전은 그대로 읽을 수 있다.
 - 모든 단계가 Trace(stage_type="offline") 로 기록된다.
 
 산출물: artifacts/parsed/<doc>__<parse_hash>.jsonl,
@@ -24,9 +24,10 @@ from app.config import PipelineConfig, Step, git_commit_sha, get_settings, index
 from app.core.chunking.chunkers import chunk_stats
 from app.core.chunking.levels import build_levels, level_stats
 from app.core.chunking.stream import build_stream
+from app.core.generation.providers import openai_cache_scope
 from app.core.parsing.pdf_assets import parsed_pdf_rows
 from app.core.parsing.pymupdf_parser import file_sha256
-from app.observability.tracer import Tracer
+from app.observability.tracer import Tracer, new_id
 from app.operators.embed_ops import embed_key
 from app.operators.parse_ops import parse_config
 from app.pipeline.index_store import ensure_vector_index
@@ -47,6 +48,11 @@ def get_index_row(iv: str) -> dict | None:
     rows = db.query("SELECT * FROM index_versions WHERE index_version=?", (iv,),
                     json_cols=("parse_config", "chunk_config", "embed_config"))
     return rows[0] if rows else None
+
+
+def latest_index_version(build_key: str) -> str:
+    row = db.get_conn().execute("SELECT index_version FROM index_build_heads WHERE build_key=?", (build_key,)).fetchone()
+    return row["index_version"] if row else build_key
 
 
 class BuildContext:
@@ -104,7 +110,7 @@ class PreparedChunks:
 
 def build_index(cfg: PipelineConfig, created_by: str = "unknown", pdfs: list[Path] | None = None,
                 progress: Callable[[str], None] = lambda m: None, *, openai_api_key: str | None = None,
-                prepared: PreparedChunks | None = None) -> IndexVersion:
+                prepared: PreparedChunks | None = None, work_id: str | None = None) -> IndexVersion:
     pdfs = pdfs or list_pdfs()
     if not pdfs:
         raise FileNotFoundError(f"PDF 가 없습니다: {get_settings().pdf_dir}")
@@ -113,11 +119,27 @@ def build_index(cfg: PipelineConfig, created_by: str = "unknown", pdfs: list[Pat
     if prepared is not None:
         if len(pdfs) != 1 or prepared.source_version != ds:
             raise ValueError("PDF가 바뀌었습니다. 새 작업에서 다시 시작하세요.")
-        iv = f"idx_{stable_hash((iv, prepared.attempt_id), 16)}"
-    with db.operation_lock("index_versions", iv) as acquired:
+        iv = f"idx_{stable_hash((iv, prepared.attempt_id, work_id), 16)}"
+    build_key = iv
+    with db.operation_lock("index_build_heads", build_key) as acquired:
         if not acquired:
-            raise RuntimeError(f"인덱스 {iv} 가 이미 빌드 중입니다")
-        return _build_index(cfg, created_by, pdfs, progress, ds, iv, openai_api_key, prepared)
+            raise RuntimeError(f"인덱스 {build_key} 가 이미 빌드 중입니다")
+        latest = latest_index_version(build_key)
+        existing = get_index_row(latest)
+        index_mode = cfg.cache.mode_for("index")
+        ready = existing is not None and existing["status"] == "ready"
+        if ready and cache.readable(index_mode):
+            if existing["embedding_dim"] and ensure_vector_index(latest):
+                progress(f"인덱스 {latest} 의 저장된 벡터를 현재 Qdrant 에 복원했습니다")
+            else:
+                progress(f"인덱스 {latest} 가 이미 존재합니다 (재사용)")
+            return IndexVersion.model_validate(existing)
+        iv = new_id("idx") if ready else latest
+        with db.operation_lock("index_versions", iv) as locked:
+            if not locked:
+                raise RuntimeError(f"인덱스 {iv} 가 이미 빌드 중입니다")
+            return _build_index(cfg, created_by, pdfs, progress, ds, iv, openai_api_key, prepared, work_id,
+                                build_key, index_mode, ready)
 
 
 def parse_cached(pdf: Path, cfg: PipelineConfig, st) -> tuple[Document, list[DocumentPage]]:
@@ -151,6 +173,8 @@ def _embed_cached(texts: list[str], step: Step, ctx: BuildContext, st) -> tuple[
     반환: (벡터 행렬, 임베딩 모델 이름, 캐시 통계)."""
     mode = ctx.cfg.cache.mode_for("embedding")
     ek = embed_key(step.op, step.params)
+    if step.op == "openai":
+        ek = {**ek, "provider_scope": openai_cache_scope(ctx.openai_api_key)}
     keys = [cache.make_key("embedding", "passage", t, ek) for t in texts]
     found = cache.get_many("embedding", keys) if cache.readable(mode) else {}
     missing = [i for i, k in enumerate(keys) if k not in found]
@@ -196,33 +220,25 @@ def _stage_name(base: str, name: str, many: bool) -> str:
 
 def _build_index(cfg: PipelineConfig, created_by: str, pdfs: list[Path],
                  progress: Callable[[str], None], ds: str, iv: str, openai_api_key: str | None,
-                 prepared: PreparedChunks | None = None) -> IndexVersion:
-    existing = get_index_row(iv)
-    index_mode = cfg.cache.mode_for("index")
-    rebuild = bool(existing and existing["status"] == "ready" and not cache.readable(index_mode))
-    if existing and existing["status"] == "ready" and not rebuild:
-        if ensure_vector_index(iv):
-            progress(f"인덱스 {iv} 의 저장된 벡터를 현재 Qdrant 에 복원했습니다")
-        else:
-            progress(f"인덱스 {iv} 가 이미 존재합니다 (재사용)")
-        return IndexVersion.model_validate(existing)
+                 prepared: PreparedChunks | None, work_id: str | None, build_key: str, index_mode: str,
+                 rebuild: bool) -> IndexVersion:
     if rebuild:
         progress(f"캐시 정책(index={index_mode})에 따라 인덱스 {iv} 를 다시 빌드합니다")
-    if existing:  # 실패·중단된 빌드를 복구하거나, 정책에 따라 다시 빌드한다. 기존 Trace는 보존한다.
+    if get_index_row(iv):  # 실패·중단된 빌드만 같은 ID에서 복구한다.
         vector_store.drop(iv)
         db.get_conn().execute("DELETE FROM index_versions WHERE index_version=?", (iv,))
 
     legacy = cfg.legacy_index()
     parse_col, chunk_col, embed_col = index_columns(cfg)
-    tracer = Tracer(stage_type="offline")
+    tracer = Tracer(stage_type="offline", work_id=work_id)
     meta = IndexVersion(index_version=iv, created_by=created_by, dataset_version=ds,
                         parse_config=parse_col, chunk_config=chunk_col,
                         embed_config=embed_col, trace_id=tracer.trace_id, git_commit_sha=git_commit_sha())
     db.get_conn().execute(
         "INSERT INTO index_versions (index_version, created_at, created_by, dataset_version, parse_config,"
-        " chunk_config, embed_config, status, trace_id, git_commit_sha) VALUES (?,?,?,?,?,?,?,?,?,?)",
+        " chunk_config, embed_config, status, trace_id, git_commit_sha, work_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
         (iv, meta.created_at.isoformat(), created_by, ds, db.dumps(meta.parse_config), db.dumps(meta.chunk_config),
-         db.dumps(meta.embed_config), "building", tracer.trace_id, meta.git_commit_sha),
+         db.dumps(meta.embed_config), "building", tracer.trace_id, meta.git_commit_sha, work_id),
     )
     try:
         with tracer.stage("build_index", input={"pdfs": [p.name for p in pdfs], "index_version": iv},
@@ -231,12 +247,11 @@ def _build_index(cfg: PipelineConfig, created_by: str, pdfs: list[Path],
             docs = [prepared.document] if prepared else []
             level_names = [lv.name for lv in cfg.chunking.levels]
             asset_options = {key: cfg.parse.params.get(key, True) for key in ("extract_links", "extract_images")}
-            artifact_key = parse_key(cfg.parse) | {key: value for key, value in asset_options.items() if not value}
             for pdf in ([] if prepared else pdfs):
                 progress(f"파싱: {pdf.name} ({cfg.parse.op})")
                 with tracer.stage("pdf_parsing", input={"file": pdf.name}, config=cfg.parse, after=[]) as st:
                     document, pages = parse_cached(pdf, cfg, st)
-                    out = f"parsed/{document.document_id}__{stable_hash(artifact_key, 8)}.jsonl"
+                    out = f"parsed/{document.document_id}__{iv}.jsonl"
                     write_jsonl(out, parsed_pdf_rows(pdf, pages, **asset_options))
                     st.artifacts.append(out)
                     st.summary = {"pages": len(pages), "failed_pages": [p.pdf_page for p in pages if p.errors],
@@ -348,6 +363,8 @@ def _build_index(cfg: PipelineConfig, created_by: str, pdfs: list[Path],
             write_json(f"indexes/{iv}/manifest.json", manifest)
             conn.execute("UPDATE index_versions SET status='ready', chunk_count=?, embedding_dim=? WHERE index_version=?",
                          (meta.chunk_count, meta.embedding_dim, iv))
+            conn.execute("INSERT INTO index_build_heads VALUES (?, ?) "
+                         "ON CONFLICT(build_key) DO UPDATE SET index_version=excluded.index_version", (build_key, iv))
     except Exception as e:
         db.get_conn().execute("UPDATE index_versions SET status='failed', error=? WHERE index_version=?",
                               (f"{type(e).__name__}: {e}", iv))

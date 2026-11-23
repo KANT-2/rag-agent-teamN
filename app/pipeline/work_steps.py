@@ -97,7 +97,7 @@ class StepExecution:
         if not any(unit.level == self.cfg.indexes[-1].level for unit in prepared.units):
             raise ValueError("색인에 쓸 청크가 없습니다. 청킹 설정을 바꿔 다시 실행하세요.")
         index = build_index(self.cfg, self.work["owner"], [pdf], progress=lambda message: self.progress(message, None, None),
-                            openai_api_key=self.key, prepared=prepared)
+                            openai_api_key=self.key, prepared=prepared, work_id=self.work["work_id"])
         prefix = f"indexes/{index.index_version}"
         return ({"index_version": index.index_version, "chunks": index.chunk_count, "vector_dimension": index.embedding_dim,
                  "artifact": f"{prefix}/vectors.npy"},

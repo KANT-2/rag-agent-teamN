@@ -31,7 +31,13 @@ CREATE TABLE IF NOT EXISTS index_versions (
     status TEXT NOT NULL,
     trace_id TEXT,
     git_commit_sha TEXT,
+    work_id TEXT,
     error TEXT
+);
+
+CREATE TABLE IF NOT EXISTS index_build_heads (
+    build_key TEXT PRIMARY KEY,
+    index_version TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS experiments (
@@ -53,6 +59,7 @@ CREATE TABLE IF NOT EXISTS experiments (
     summary TEXT,                   -- 집계 지표 (JSON)
     adopted INTEGER,                -- 채택 여부
     notes TEXT,
+    active_attempt TEXT,
     error TEXT
 );
 
@@ -85,7 +92,16 @@ CREATE TABLE IF NOT EXISTS rag_work_outputs (
     summary TEXT NOT NULL,
     payload TEXT NOT NULL,
     trace_id TEXT,
-    inputs TEXT
+    inputs TEXT,
+    work_id TEXT,
+    stage TEXT,
+    started_at TEXT,
+    completed_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS work_traces (
+    trace_id TEXT PRIMARY KEY,
+    work_id TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS rag_mcp_snapshots (
@@ -141,6 +157,8 @@ CREATE TABLE IF NOT EXISTS rag_work_jobs (
     progress TEXT NOT NULL,
     error TEXT,
     invalidated TEXT,
+    request TEXT,
+    credential TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
@@ -151,6 +169,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS ix_rag_work_jobs_active ON rag_work_jobs(work_
 CREATE TABLE IF NOT EXISTS runs (
     run_id TEXT PRIMARY KEY,
     experiment_id TEXT,             -- 단일 질문 실행(Playground)은 NULL 가능
+    experiment_attempt TEXT,
     trace_id TEXT NOT NULL,
     question_id TEXT,
     question TEXT,
@@ -238,7 +257,8 @@ CREATE TABLE IF NOT EXISTS artifacts (
     format TEXT NOT NULL,
     byte_count INTEGER NOT NULL,
     updated_at TEXT NOT NULL,
-    payload BLOB NOT NULL
+    payload BLOB NOT NULL,
+    work_id TEXT
 );
 CREATE INDEX IF NOT EXISTS ix_artifacts_category_updated ON artifacts(category, updated_at DESC, path);
 """
@@ -257,9 +277,67 @@ def connect(db_path: Path | None = None) -> sqlite3.Connection:
     _add_missing_columns(conn, "stage_traces", {"cache_hit": "INTEGER", "cache_key": "TEXT",
                                                 "cache_saved_ms": "REAL", "cache_saved_cost": "REAL",
                                                 "depends_on": "TEXT", "operator": "TEXT"})
-    _add_missing_columns(conn, "rag_work_jobs", {"cancel_requested": "INTEGER NOT NULL DEFAULT 0"})
-    _add_missing_columns(conn, "rag_work_outputs", {"inputs": "TEXT"})
+    _migrate_work_records(conn)
     return conn
+
+
+def _migrate_work_records(conn: sqlite3.Connection) -> None:
+    if conn.execute("PRAGMA user_version").fetchone()[0] >= 1:
+        return
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        if conn.execute("PRAGMA user_version").fetchone()[0] < 1:
+            _add_missing_columns(conn, "rag_work_jobs", {"cancel_requested": "INTEGER NOT NULL DEFAULT 0",
+                                                        "request": "TEXT", "credential": "TEXT"})
+            _add_missing_columns(conn, "rag_work_outputs", {"inputs": "TEXT", "work_id": "TEXT", "stage": "TEXT",
+                                                           "started_at": "TEXT", "completed_at": "TEXT"})
+            _add_missing_columns(conn, "artifacts", {"work_id": "TEXT"})
+            _add_missing_columns(conn, "index_versions", {"work_id": "TEXT"})
+            _add_missing_columns(conn, "experiments", {"active_attempt": "TEXT"})
+            _add_missing_columns(conn, "runs", {"experiment_attempt": "TEXT"})
+            conn.execute("""
+                INSERT OR IGNORE INTO work_traces
+                SELECT trace_id, json_extract(input_reference, '$.inline.work_id')
+                FROM stage_traces WHERE stage_name='workbench_step'
+                  AND json_extract(input_reference, '$.inline.work_id') IS NOT NULL
+            """)
+            conn.execute("""
+                UPDATE rag_work_outputs AS o SET (work_id, stage, started_at, completed_at) = (
+                    SELECT w.work_id, json_extract(t.input_reference, '$.inline.stage'), t.start_time, t.end_time
+                    FROM work_traces w JOIN stage_traces t USING (trace_id)
+                    WHERE w.trace_id=o.trace_id AND t.stage_name='workbench_step' LIMIT 1
+                ) WHERE o.work_id IS NULL
+            """)
+            conn.execute("""
+                UPDATE index_versions AS i SET work_id=(
+                    SELECT o.work_id FROM rag_work_outputs o WHERE o.stage='embed'
+                        AND json_extract(o.payload, '$.index_version')=i.index_version LIMIT 1
+                ) WHERE i.work_id IS NULL
+            """)
+            conn.execute("INSERT OR IGNORE INTO work_traces SELECT trace_id, work_id FROM index_versions "
+                         "WHERE work_id IS NOT NULL AND trace_id IS NOT NULL")
+            conn.execute("INSERT OR IGNORE INTO work_traces SELECT r.trace_id, i.work_id FROM runs r "
+                         "JOIN index_versions i USING (index_version) WHERE i.work_id IS NOT NULL")
+            conn.execute("""
+                UPDATE artifacts AS a SET work_id=CASE category
+                    WHEN 'traces' THEN (SELECT w.work_id FROM work_traces w WHERE
+                        w.trace_id=substr(a.path, 8, instr(substr(a.path, 8), '/') - 1))
+                    WHEN 'indexes' THEN (SELECT i.work_id FROM index_versions i WHERE
+                        i.index_version=substr(a.path, 9, instr(substr(a.path, 9), '/') - 1))
+                    WHEN 'parsed' THEN (SELECT w.work_id FROM work_traces w JOIN stage_traces t USING (trace_id),
+                        json_each(CASE WHEN json_valid(t.artifacts) THEN t.artifacts END) AS p WHERE p.value=a.path LIMIT 1)
+                    WHEN 'runs' THEN (SELECT w.work_id FROM runs r JOIN work_traces w USING (trace_id)
+                        WHERE r.result_path=a.path LIMIT 1)
+                    END
+                WHERE work_id IS NULL AND category IN ('traces', 'indexes', 'parsed', 'runs')
+            """)
+            conn.execute("CREATE INDEX IF NOT EXISTS ix_work_outputs_history ON rag_work_outputs(work_id, stage)")
+            conn.execute("CREATE INDEX IF NOT EXISTS ix_runs_attempt ON runs(experiment_id, experiment_attempt)")
+            conn.execute("PRAGMA user_version=1")
+        conn.execute("COMMIT")
+    except BaseException:
+        conn.execute("ROLLBACK")
+        raise
 
 
 def _add_missing_columns(conn: sqlite3.Connection, table: str, columns: dict[str, str]) -> None:

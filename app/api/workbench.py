@@ -2,9 +2,9 @@
 from typing import Annotated
 
 import pymupdf
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 
-from app.api.auth import current_owner
+from app.api.auth import current_owner, google_user
 from app.api.web import OpenAIKey, pdf_page_png
 from app.experiments import workbench
 from app.mcp import oauth, snapshots
@@ -49,9 +49,9 @@ def mcp_prompts(req: snapshots.PromptCopyRequest, owner: Owner, response: Respon
 
 
 @router.post("/mcp/connection")
-def create_mcp_connection(owner: Owner, response: Response) -> dict:
+def create_mcp_connection(owner: Owner, request: Request, response: Response) -> dict:
     response.headers["Cache-Control"] = "no-store"
-    return oauth.issue_connection(owner)
+    return oauth.issue_connection(owner, (google_user(request) or {}).get("hd"))
 
 
 @router.delete("/mcp/connection", status_code=204)
@@ -91,11 +91,8 @@ def run(work_id: str, stage: str, req: workbench.StepRequest, owner: Owner, key:
 
 
 @router.post("/{work_id}/steps/{stage}/start", status_code=202)
-def start(work_id: str, stage: str, req: workbench.StepRequest, owner: Owner, key: OpenAIKey,
-          tasks: BackgroundTasks) -> dict:
-    job = perform(workbench.start_job, work_id, owner, stage, req)
-    tasks.add_task(workbench.run_job, job["job_id"], work_id, owner, stage, req, key)
-    return job
+def start(work_id: str, stage: str, req: workbench.StepRequest, owner: Owner, key: OpenAIKey) -> dict:
+    return perform(workbench.start_job, work_id, owner, stage, req, key)
 
 
 @router.post("/{work_id}/jobs/{job_id}/cancel")
@@ -118,9 +115,9 @@ def pin_mcp_snapshot(work_id: str, owner: Owner, req: snapshots.PinRequest) -> d
 
 
 @router.post("/{work_id}/mcp-snapshots/{snapshot_id}/approval")
-def mcp_snapshot_approval(work_id: str, snapshot_id: str, owner: Owner, response: Response) -> dict:
+def mcp_snapshot_approval(work_id: str, snapshot_id: str, owner: Owner, request: Request, response: Response) -> dict:
     response.headers["Cache-Control"] = "no-store"
-    return perform(oauth.issue_approval, work_id, owner, snapshot_id)
+    return perform(oauth.issue_approval, work_id, owner, snapshot_id, (google_user(request) or {}).get("hd"))
 
 
 @router.get("/{work_id}/mcp-snapshots/{snapshot_id}/evidence/{item}")

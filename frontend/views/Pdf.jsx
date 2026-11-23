@@ -1,4 +1,4 @@
-import { handlePdfDocSelectChange, handlePdfFormSubmit, handlePdfScrollScroll, handlePdfShowTextChange, handlePdfTocPanelToggle, openStageSetting, reloadPdfPreview } from "../features/data.js";
+import { changePdfParser, handlePdfDocSelectChange, handlePdfFormSubmit, handlePdfScrollScroll, handlePdfShowTextChange, handlePdfTocPanelToggle, openStageSetting } from "../features/data.js";
 
 import { openLabHistory, runPdfLab } from "../features/LabHistory.jsx";
 
@@ -26,17 +26,11 @@ export function Pdf({ hidden }) {
           </div>
           <div className="inline-form">
             <label className="inline-label small">파서
-              <select id="pdf-parser" onChange={reloadPdfPreview}>
-                <option value="pymupdf">PyMuPDF 블록</option>
-                <option value="pdfplumber">pdfplumber 줄</option>
-                <option value="pymupdf4llm">Markdown (pymupdf4llm)</option>
-              </select>
+              <select id="pdf-parser" onChange={changePdfParser} />
             </label>
             <label className="checkbox-label"><input id="pdf-show-text" onChange={handlePdfShowTextChange} type="checkbox" defaultChecked /> 추출 텍스트</label>
-            <label className="checkbox-label"><input id="pdf-strip-bc" onChange={reloadPdfPreview} type="checkbox" defaultChecked /> 머리말 경로 제거</label>
-            <label className="checkbox-label"><input id="pdf-extract-tables" onChange={reloadPdfPreview} type="checkbox" /> 표 추출</label>
-            <label className="checkbox-label"><input id="pdf-extract-images" onChange={reloadPdfPreview} type="checkbox" /> 그림 추출</label>
           </div>
+          <div id="pdf-parse-params" />
         </form>
         <p id="pdf-status" className="status-text" role="status"></p>
         <div id="pdf-result" className="pdf-viewer" hidden>

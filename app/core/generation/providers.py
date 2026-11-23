@@ -208,6 +208,13 @@ def get_provider(name: str, *, openai_api_key: str | None = None) -> LLMProvider
     raise ValueError(f"unknown provider {name}")
 
 
+def openai_cache_scope(api_key: str | None) -> tuple[str, str]:
+    settings = get_settings()
+    base_url = OPENAI_API_BASE_URL if api_key else settings.openai_base_url
+    credential = api_key or settings.openai_api_key or ""
+    return base_url.rstrip("/"), hashlib.sha256(credential.encode()).hexdigest()
+
+
 def estimate_cost(model: str, input_tokens: int, output_tokens: int) -> float | None:
     """configs/pricing.yaml:  <model>: {input_per_1m: 0.0, output_per_1m: 0.0}  (USD, 팀이 공식 가격표 확인 후 입력)"""
     p = Path(ROOT / "configs" / "pricing.yaml")

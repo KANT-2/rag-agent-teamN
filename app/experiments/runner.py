@@ -12,12 +12,11 @@ from __future__ import annotations
 import time
 from typing import Any, Callable
 
-from app.config import PipelineConfig, git_commit_sha, index_version_id, stable_hash
+from app.config import PipelineConfig, git_commit_sha, stable_hash
 from app.evaluation import metrics
 from app.evaluation.dataset import load_dataset
 from app.observability.tracer import new_id
-from app.pipeline.index_store import ensure_vector_index
-from app.pipeline.offline import BuildContext, build_index, dataset_version, get_index_row, list_pdfs
+from app.pipeline.offline import BuildContext, build_index
 from app.pipeline.online import run_query
 from app.schemas.models import EvaluationCase, utcnow
 from app.storage import db
@@ -134,15 +133,11 @@ def _run_experiment(exp_id: str, progress: Callable[[str], None], openai_api_key
         cases, dv = _load_questions(exp["dataset_name"], questions)
         if dv != exp["dataset_version"]:
             raise RuntimeError(f"데이터셋 {exp['dataset_name']} 이 실험 생성 이후 변경되었습니다 ({exp['dataset_version']} → {dv})")
-        iv = index_version_id(cfg, dataset_version(list_pdfs()))
+        attempt = new_id("eval")
+        _set_status(exp_id, "running", active_attempt=attempt, index_version=None, summary=None, error=None)
+        iv = build_index(cfg, exp["owner"] or "experiment", progress=progress,
+                         openai_api_key=openai_api_key).index_version
         _set_status(exp_id, "running", index_version=iv)
-        row = get_index_row(iv)
-        if not row or row["status"] != "ready" or cfg.cache.mode_for("index") not in ("read_write", "read"):
-            progress(f"인덱스 {iv} 빌드")
-            build_index(cfg, exp["owner"] or "experiment", progress=progress, openai_api_key=openai_api_key)
-        elif any(r.op == "dense" for st in cfg.retrieval for r in st.retrievers):
-            if ensure_vector_index(iv):
-                progress(f"인덱스 {iv} 의 저장된 벡터를 현재 Qdrant 에 복원했습니다")
 
         warmup_ms = _warmup(cfg, iv, openai_api_key)
         progress(f"warm-up {warmup_ms:.0f} ms (모델/인덱스 로딩 — 질문별 지연 시간에서 제외)")
@@ -156,7 +151,7 @@ def _run_experiment(exp_id: str, progress: Callable[[str], None], openai_api_key
                 out = run_query(case.question, cfg, iv, exp["owner"] or "experiment", experiment_id=exp_id,
                                 question_id=case.question_id, generate=generate,
                                 gold_pages=sorted(gold) if cfg.mode == "gold_context" else None,
-                                openai_api_key=openai_api_key)
+                                openai_api_key=openai_api_key, experiment_attempt=attempt)
                 retrieved = [{"chunk_id": r["chunk_id"], "source_file": r["source_file"], "pdf_pages": r["pdf_pages"],
                               "rank": r["rank"]} for r in out.get("retrieval", [])]
                 rank = metrics.first_relevant_rank(retrieved, gold) if gold else None
@@ -199,6 +194,7 @@ def cache_summary(exp_id: str) -> dict[str, Any]:
     rows = db.query(
         "SELECT s.stage_name, COUNT(*) AS n, SUM(s.cache_hit) AS hits, SUM(COALESCE(s.cache_saved_ms, 0)) AS saved_ms,"
         " SUM(COALESCE(s.cache_saved_cost, 0)) AS saved_cost FROM stage_traces s JOIN runs r ON r.trace_id = s.trace_id"
+        " JOIN experiments e ON e.experiment_id=r.experiment_id AND r.experiment_attempt IS e.active_attempt"
         " WHERE r.experiment_id=? AND s.cache_hit IS NOT NULL GROUP BY s.stage_name ORDER BY MIN(s.seq)", (exp_id,))
     return {r["stage_name"]: {"lookups": r["n"], "hits": r["hits"] or 0,
                               "hit_rate": round((r["hits"] or 0) / r["n"], 4) if r["n"] else None,
@@ -230,8 +226,12 @@ def _warmup(cfg: PipelineConfig, iv: str, openai_api_key: str | None = None) -> 
     return (time.perf_counter() - t0) * 1000
 
 
-def experiment_results(exp_id: str) -> list[dict[str, Any]]:
-    rows = db.query("SELECT result FROM eval_results WHERE experiment_id=? ORDER BY rowid", (exp_id,), json_cols=("result",))
+def experiment_results(exp_id: str, run_id: str | None = None) -> list[dict[str, Any]]:
+    rows = db.query(
+        "SELECT v.result FROM eval_results v JOIN experiments e ON e.experiment_id=v.experiment_id "
+        "LEFT JOIN runs r ON r.run_id=v.run_id WHERE v.experiment_id=? "
+        "AND r.experiment_attempt IS e.active_attempt AND (? IS NULL OR v.run_id=?) ORDER BY v.rowid",
+        (exp_id, run_id, run_id), json_cols=("result",))
     return [r["result"] for r in rows]
 
 
@@ -243,11 +243,10 @@ def _save_results(exp_id: str, summary: dict[str, Any], results: list[dict[str, 
 def set_answer_judgement(exp_id: str, run_id: str, correct: bool | None) -> dict[str, Any]:
     """사람이 답변 정확도를 판정 → 결과 갱신 후 요약 재계산 (판정 자체는 설정이 아니므로 수정 허용)."""
     with db.transaction() as conn:
-        row = db.query("SELECT result FROM eval_results WHERE run_id=? AND experiment_id=?", (run_id, exp_id),
-                       json_cols=("result",))
-        if not row:
+        matches = experiment_results(exp_id, run_id)
+        if not matches:
             raise KeyError(run_id)
-        res = row[0]["result"]
+        res = matches[0]
         res["answer_correct"] = correct
         conn.execute("UPDATE eval_results SET result=? WHERE run_id=?", (db.dumps(res), run_id))
         exp = get_experiment(exp_id)
