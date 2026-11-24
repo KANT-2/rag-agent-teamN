@@ -19,6 +19,7 @@ import os
 import platform
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import time
@@ -129,8 +130,11 @@ def cmd_test(args) -> int:
     if env["dirty_files"] and not args.allow_dirty:
         print("커밋 안 된 코드 변경이 있어 테스트한 SHA 를 확정할 수 없습니다:", *env["dirty_files"], sep="\n  ")
         return 2
+    # 'python' 은 이 스크립트를 실행한 인터프리터(가상환경)로, 나머지는 PATH·상대 경로로 찾는다 (Windows 는 cwd 를 보지 않음).
+    executable = (sys.executable if command[0] in ("python", "python3")
+                  else shutil.which(command[0]) or shutil.which(str(ROOT / command[0])) or command[0])
     started = time.perf_counter()
-    proc = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
+    proc = subprocess.run([executable, *command[1:]], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
                           env={**os.environ, "PYTHONIOENCODING": "utf-8"}, check=False)
     seconds = round(time.perf_counter() - started, 1)
     output = redact((proc.stdout or "") + (proc.stderr or ""))
