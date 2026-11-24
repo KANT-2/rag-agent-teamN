@@ -49,8 +49,8 @@ export function ChunkSetupDialog({ initial, onClose, onQueued, onOpenVersion }) 
       if (invalidField) invalidField();
       else if (matches.data) enqueue();
     } }} footer={<CreateDialogFooter formId="chunk-setup" onClose={onClose} existing={existing} onOpen={onOpenVersion}
-      startLabel="청킹 시작" rerunLabel="다시 청킹" busy={job.busy} disabled={!matches.data}>
-      {editing && <SaveSettingButton stage="chunking" config={chunking}>청킹 설정 저장</SaveSettingButton>}
+      startLabel="청킹 시작" rerunLabel="다시 청킹" busy={job.busy} disabled={!matches.data || Boolean(invalidField)}>
+      {editing && <SaveSettingButton stage="chunking" config={chunking} disabled={Boolean(invalidField)}>청킹 설정 저장</SaveSettingButton>}
     </CreateDialogFooter>}>
     <label className="field">별칭<input value={alias} onChange={(event) => setAlias(event.target.value)} maxLength={120} placeholder="비우면 문서·설정·생성 시각으로 자동 지정" /></label>
     <VersionPicker stage="pdf" label="파싱" legend="입력 파싱 버전" placeholder="문서명, 파서 또는 버전"

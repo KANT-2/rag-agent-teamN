@@ -1,7 +1,7 @@
 /**
  * 연산자 파라미터 폼. 연산자의 JSON Schema 로 그린다:
  * title → 라벨, description → 도움말, minimum/maximum → 입력 범위, x-ref → 인덱스·계층 이름 고르기,
- * x-widget=textarea → 여러 줄, x-embedding-dimensions → 모델별 출력 차원 제한.
+ * x-widget=textarea/json → 여러 줄/JSON 입력, x-embedding-dimensions → 모델별 출력 차원 제한.
  */
 import { useId, useRef, useState } from "react";
 
@@ -35,7 +35,7 @@ function Field({ name, prop, value, refs, onChange, modelKind, dims, onError }) 
   const id = useId();
   const kind = paramKind(prop);
   const [linesDraft, setLinesDraft] = useState(null);
-  const [invalid, setInvalid] = useState(false);
+  const [invalid, setInvalid] = useState(() => kind.kind === "json" && !String(value ?? prop.default ?? "").trim());
   const inputRef = useRef(null);
   useReportInvalid(invalid, () => inputRef.current?.focus());
   const label = prop.title && prop.title.toLowerCase() !== name.replace(/_/g, " ") ? prop.title : name;
@@ -103,6 +103,30 @@ function Field({ name, prop, value, refs, onChange, modelKind, dims, onError }) 
                   }
                 }} />
     );
+  } else if (kind.kind === "json") {
+    const validateJson = (text) => {
+      setLinesDraft(text);
+      try {
+        if (!text.trim()) throw new Error("empty");
+        JSON.parse(text);
+        inputRef.current?.setCustomValidity("");
+        setInvalid(false);
+      } catch {
+        inputRef.current?.setCustomValidity("올바른 JSON을 입력하세요.");
+        setInvalid(true);
+        return;
+      }
+      onChange(text);
+    };
+    input = <div className="form-stack">
+      <textarea id={id} ref={inputRef} rows={12} className="mono" spellCheck={false} value={linesDraft ?? current ?? ""} required
+        aria-describedby={describedBy} aria-invalid={invalid || undefined}
+        placeholder="외부에서 분석한 JSON을 붙여 넣으세요."
+        onChange={(event) => validateJson(event.target.value)}
+        onBlur={(event) => { if (!event.target.checkValidity()) onError("올바른 JSON을 입력하세요."); }} />
+      {prop["x-example"] && <button type="button" className="btn btn-quiet btn-sm"
+        onClick={() => validateJson(prop["x-example"])}>입력 예시 넣기</button>}
+    </div>;
   } else if (kind.kind === "textarea") {
     input = <textarea id={id} rows={5} spellCheck={false} value={current ?? ""} aria-describedby={describedBy}
                       onChange={(e) => onChange(e.target.value)} />;
@@ -113,7 +137,7 @@ function Field({ name, prop, value, refs, onChange, modelKind, dims, onError }) 
                    onChange={(e) => onChange(e.target.value === "" && kind.nullable ? null : e.target.value)} />;
   }
   return (
-    <div className={`cfg-field ${["lines", "textarea"].includes(kind.kind) ? "cfg-wide" : ""}`.trim()}>
+    <div className={`cfg-field ${["lines", "textarea", "json"].includes(kind.kind) ? "cfg-wide" : ""}`.trim()}>
       <label htmlFor={id} className="cfg-label">{label}{range}</label>
       {input}
       {name === "model" && modelKind && <ModelNote kind={modelKind} id={`${id}-models`} />}

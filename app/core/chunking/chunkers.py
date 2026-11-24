@@ -172,6 +172,8 @@ def spans_to_units(stream: DocStream, spans: list[tuple[int, int, str | None]], 
             text=body.strip(), char_start=s, char_end=e, token_count=approx_token_count(body),
             chunk_index=len(chunks), method=method, applicable_models=models, model_scope_basis=basis,
             level=level, parent_id=parent_id,
+            content_types=list(dict.fromkeys(g.kind for g in segs)),
+            conditions=list(dict.fromkeys(condition for g in segs for condition in g.conditions)),
         ))
     return chunks
 

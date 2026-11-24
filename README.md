@@ -171,6 +171,8 @@ parse → chunking.levels[] → indexes[] → query[] → retrieval[] → post[]
 
 ### 새 기법 추가 (개발자)
 
+외부 Codex·Luna의 PDF 분석 결과는 파싱의 **직접 입력 (외부 PDF 분석)**에서 JSON으로 붙여 넣을 수 있습니다. **구조 보존 (표·절차)** 파싱과 **구조 단위 (표 행·절차)** 청킹, **범위를 지키는 작은 청크 병합**, **직접 입력 (외부 청크 목록)**도 연산자로 제공합니다. 입력 형식과 조합은 [외부 PDF 분석 입력 안내](docs/external-pdf-analysis.md)를 참고하세요.
+
 `app/operators/` 아래에 파이썬 파일을 하나 두고 `@operator`로 등록하면, 서버를 다시 시작했을 때 웹의 '단계 추가' 목록·파라미터 폼·설정 검사·Trace 단계·캐시·해시에 자동으로 붙습니다.
 
 ```python

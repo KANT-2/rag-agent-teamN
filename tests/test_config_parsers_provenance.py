@@ -72,7 +72,7 @@ def test_operator_schemas_expose_limits(lab_env):
     bm25 = ops[("retrieve", "bm25")]["schema"]["properties"]
     assert bm25["b"]["minimum"] == 0 and bm25["b"]["maximum"] == 1
     assert ops[("chunk", "recursive")]["schema"]["properties"]["size"]["maximum"] == 20000
-    assert {n for s, n in ops if s == "parse"} == {"pymupdf", "pdfplumber", "pymupdf4llm"}
+    assert {n for s, n in ops if s == "parse"} == {"pymupdf", "pdfplumber", "pymupdf4llm", "layout", "manual"}
     assert ops[("retrieve", "dense")]["needs_embedding"] and ops[("post", "expand_parent")]["result_level"] == "parent"
 
 

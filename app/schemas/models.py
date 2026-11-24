@@ -39,6 +39,20 @@ class TableData(BaseModel):
     bbox: list[float]
     rows: list[list[str | None]]
     markdown: str
+    headers: list[str] = []
+    header_external: bool = False
+
+
+class ContentBlock(BaseModel):
+    """자동 추출 또는 외부 PDF 분석으로 만든 의미 단위. text는 검색에 쓰는 원문이다."""
+    model_config = {"extra": "forbid"}
+    kind: Literal["paragraph", "heading", "table_row", "procedure", "warning", "figure", "error"] = "paragraph"
+    text: str = Field(min_length=1)
+    bbox: tuple[float, float, float, float] | None = None
+    section_path: list[str] | None = None
+    applicable_models: list[str] | None = None
+    conditions: list[str] = []
+    group_id: str | None = None
 
 
 class DocumentPage(BaseModel):
@@ -55,6 +69,7 @@ class DocumentPage(BaseModel):
     models_mentioned: list[str] = [] # 본문에 등장한 모델명 (적용 조건 아님!)
     parse_ms: float = 0.0
     errors: list[str] = []
+    blocks: list[ContentBlock] = []
 
 
 class Chunk(BaseModel):
@@ -78,6 +93,8 @@ class Chunk(BaseModel):
     level: str = "chunk"
     parent_id: str | None = None
     child_ids: list[str] = []
+    content_types: list[str] = []
+    conditions: list[str] = []
 
     @property
     def pdf_page(self) -> int:

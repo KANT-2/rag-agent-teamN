@@ -6,6 +6,7 @@ import { api } from "../../lib/api.js";
 import { useAction } from "../../lib/hooks.js";
 import { newStep, operatorIndex } from "../../lib/pipeline.js";
 import { documents, operators } from "../../lib/resources.js";
+import { InvalidFieldsContext, useInvalidFields } from "../../lib/validity.js";
 import { CreateDialogFooter, useMatches } from "../labs/CreateDialog.jsx";
 import { DocumentSelect, SaveSettingButton } from "../labs/LabControls.jsx";
 
@@ -24,13 +25,14 @@ export function PdfParseDialog({ initial, onClose, onQueued, onOpenVersion }) {
   const [chosenFile, setChosenFile] = useState(initial.filename || "");
   const [draft, setDraft] = useState(initial.parse || null);
   const [inputError, setInputError] = useState(null);
+  const [invalidField, reportInvalid] = useInvalidFields();
   const unavailableDocument = Boolean(chosenFile && !files.includes(chosenFile));
   const filename = chosenFile ? (unavailableDocument ? "" : chosenFile) : files[0] || "";
   const parse = useMemo(() => {
     const name = ops.info("parse", draft?.op)?.name || ops.info("parse", "pymupdf")?.name || ops.forSlot("parse")[0]?.name;
     return name && (draft?.op === name ? draft : defaultParse(ops, name));
   }, [draft, ops]);
-  const matches = useMatches("/data/versions/pdf", { filename, parse }, filename && parse && !inputError);
+  const matches = useMatches("/data/versions/pdf", { filename, parse }, filename && parse && !inputError && !invalidField);
   const [start, job] = useAction(async () => {
     await api("/data/versions/pdf", { method: "POST", body: { filename, parse, alias } });
     onQueued();
@@ -39,12 +41,13 @@ export function PdfParseDialog({ initial, onClose, onQueued, onOpenVersion }) {
   return <Modal open onClose={onClose} title="새 파싱" as="form" id="pdf-new-parse"
     bodyProps={{ id: "pdf-new-parse-form", onSubmit: (event) => {
       event.preventDefault();
-      if (matches.data && !inputError) start();
+      if (invalidField) invalidField();
+      else if (matches.data && !inputError) start();
     } }}
     footer={<CreateDialogFooter formId="pdf-new-parse-form" onClose={onClose} existing={matches.data?.selected}
       onOpen={onOpenVersion} startLabel="파싱 시작" rerunLabel="다시 파싱" busy={job.busy}
-      disabled={!filename || !parse || !matches.data || Boolean(inputError)}>
-      <SaveSettingButton stage="parse" config={parse} disabled={Boolean(inputError)}>파싱 설정 저장</SaveSettingButton>
+      disabled={!filename || !parse || !matches.data || Boolean(inputError || invalidField)}>
+      <SaveSettingButton stage="parse" config={parse} disabled={Boolean(inputError || invalidField)}>파싱 설정 저장</SaveSettingButton>
     </CreateDialogFooter>}>
     <label className="field">별칭<input value={alias} onChange={(event) => setAlias(event.target.value)} maxLength={120} placeholder="비우면 문서·설정·생성 시각으로 자동 지정" /></label>
     <div className="field-grid">
@@ -57,9 +60,11 @@ export function PdfParseDialog({ initial, onClose, onQueued, onOpenVersion }) {
         {parsers.map((item) => <option key={item.name} value={item.name}>{item.label}</option>)}
       </select></label>
     </div>
+    <InvalidFieldsContext.Provider value={reportInvalid}>
     {parse && <ParamForm key={parse.op} schema={ops.info("parse", parse.op)?.schema} params={parse.params}
       onError={(message) => setInputError(new Error(message))}
       onChange={(params) => { setInputError(null); setDraft({ ...parse, params }); }} />}
+    </InvalidFieldsContext.Provider>
     <LoadState loading={filesLoading} error={filesError} retry={documents.reload}>문서 목록을 불러오는 중입니다.</LoadState>
     <LoadState loading={catalogLoading} error={catalogError} retry={operators.reload}>파서 목록을 불러오는 중입니다.</LoadState>
     {unavailableDocument && !filesLoading && !filesError && <p className="note">원본 PDF를 찾을 수 없습니다. {chosenFile}</p>}

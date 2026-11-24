@@ -57,6 +57,7 @@ export function paramKind(prop) {
   if (main.type === "integer" || main.type === "number") {
     return { kind: "number", integer: main.type === "integer", min: main.minimum, max: main.maximum, nullable };
   }
+  if (prop["x-widget"] === "json") return { kind: "json", nullable };
   if (main.type === "array") return { kind: "lines" };
   if (prop["x-widget"] === "textarea") return { kind: "textarea", nullable };
   return { kind: "text", nullable };

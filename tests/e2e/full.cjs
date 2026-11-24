@@ -884,6 +884,48 @@ async function catalogFilters(view) {
         await click("닫기", dialog("원본 PDF"));
       },
     );
+    await step("external analysis: paste JSON, validate, parse and import chunks", async () => {
+      const text = "1. 후면 덮개를 엽니다.\n2. 새 토너를 넣습니다.";
+      const content = JSON.stringify({ pages: [{ source_file: "sample_manual.pdf", pdf_page: 2,
+        blocks: [{ kind: "procedure", text, applicable_models: ["MFC-A100DW"] }] }] });
+      await go("pdf");
+      await click("새 파싱");
+      let root = dialog("새 파싱");
+      await root.locator("#pdf-parse-document").selectOption("sample_manual.pdf");
+      await root.locator("#pdf-parse-parser").selectOption("manual");
+      const field = root.getByRole("textbox", { name: "PDF 분석 결과 (JSON)", exact: true });
+      await expect(button("파싱 시작", root)).toBeDisabled();
+      await click("입력 예시 넣기", root);
+      await expect(field).toHaveValue(/"pages"/);
+      await field.fill("{");
+      await root.getByLabel("별칭", { exact: true }).focus();
+      await expect(field).toHaveAttribute("aria-invalid", "true");
+      await expect(button("파싱 시작", root)).toBeDisabled();
+      await field.fill(content);
+      const parsed = await startData("pdf", "파싱 시작", root);
+      const saved = await api("get", `/labs/history/pdf/result?kind=version&record_id=${parsed.job_id}&pdf_page=2`);
+      assert.ok(saved.result.rows.some((row) => row.text.includes("새 토너")));
+      if (await dialog("파싱 결과").isVisible().catch(() => false)) await click("닫기", dialog("파싱 결과"));
+      await go("chunking");
+      await click("새 청킹");
+      root = dialog("새 청킹");
+      await root.locator('[name="chunk-source"]').first().check();
+      await root.getByLabel("직접 설정", { exact: true }).check();
+      const op = root.locator("select.pe-op").first();
+      await expect(op.locator('option[value="structured"]')).toHaveCount(1);
+      await expect(op.locator('option[value="merge_scoped"]')).toHaveCount(1);
+      await op.selectOption("manual");
+      await root.getByRole("textbox", { name: "청크 목록 (JSON)", exact: true }).fill(JSON.stringify({
+        chunks: [{ source_file: "sample_manual.pdf", pdf_page: 2, text }],
+      }));
+      await root.getByLabel("선택하지 않은 본문 유지", { exact: true }).uncheck();
+      const chunked = await startData("chunking", "청킹 시작", root);
+      const result = await api("get", `/data/versions/chunking/result?kind=version&record_id=${chunked.job_id}`);
+      assert.equal(result.rows.length, 1);
+      assert.equal(result.rows[0].text, text);
+      assert.deepEqual(result.rows[0].pdf_pages, [2]);
+      await page.screenshot({ path: path.join(out, "external-analysis.png"), fullPage: true });
+    });
   } finally {
     if (worker) worker.kill("SIGTERM");
     fs.writeFileSync(

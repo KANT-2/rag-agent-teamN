@@ -14,6 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from app.core.parsing.models_detect import find_models, is_model_only_line
+from app.core.parsing.structured import block_text
 from app.schemas.models import Document, DocumentPage, ModelScopeBasis
 
 FRONT_MATTER_TITLES = {"목차"}
@@ -28,6 +29,9 @@ class Segment:
     section_path: list[str]
     models: list[str]
     basis: ModelScopeBasis
+    kind: str = "paragraph"
+    conditions: tuple[str, ...] = ()
+    group_id: str | None = None
 
 
 @dataclass
@@ -72,6 +76,25 @@ def build_stream(document: Document, pages: list[DocumentPage], skip_front_matte
             block_models = None  # 새 섹션 → 모델 블록 초기화
             prev_section = section
         page_starts[page.pdf_page] = pos
+
+        if page.blocks:
+            # 구조화 결과의 명시적 블록 경계를 쓴다. 표 셀의 모델명을 뒤 본문의 조건으로 해석하지 않는다.
+            for block in page.blocks:
+                piece = block_text(block) + "\n\n"
+                models = block.applicable_models
+                basis = "explicit" if models else "unknown" if models is not None else (
+                    "document_default" if default_models else "unknown")
+                path = block.section_path if block.section_path is not None else page.section_path
+                if section_paths and path != section_paths[-1]:
+                    section_starts.append(pos)
+                    section_paths.append(list(path))
+                prev_section = tuple(path)
+                segments.append(Segment(pos, pos + len(piece), page.pdf_page, page.printed_page,
+                                        list(path), list(default_models if models is None else models), basis,
+                                        block.kind, tuple(block.conditions), block.group_id))
+                parts.append(piece)
+                pos += len(piece)
+            continue
 
         lines = _join_wrapped_model_lines(page.text.split("\n"))
         seg_start = pos

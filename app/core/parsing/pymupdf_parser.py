@@ -92,9 +92,20 @@ def _md_table(rows: list[list[Any]]) -> str:
     return "\n".join(lines)
 
 
-def _pymupdf_tables(page: pymupdf.Page) -> list[TableData]:
+def _pymupdf_tables(page: pymupdf.Page, *, use_layout: bool | None = None) -> list[TableData]:
     with table_extraction_lock:
-        return [TableData(bbox=list(t.bbox), rows=t.extract(), markdown=t.to_markdown()) for t in page.find_tables().tables]
+        tables = page.find_tables(**({} if use_layout is None else {"use_layout": use_layout})).tables
+        text_page = page.get_textpage(flags=pymupdf.TEXTFLAGS_TEXT) if use_layout is False else None
+        out = []
+        for table in tables:
+            # 다른 Markdown 파서의 전역 텍스트 옵션에 영향받지 않고 모델명·오류 코드의 글자 순서를 보존한다.
+            rows = ([[text_page.extractTextbox(pymupdf.Rect(cell)).strip() if cell else None for cell in row.cells]
+                     for row in table.rows] if text_page is not None else table.extract())
+            out.append(TableData(bbox=list(table.bbox), rows=rows,
+                                 markdown=_md_table(rows) if text_page is not None else table.to_markdown(),
+                                 headers=[str(name or "") for name in table.header.names],
+                                 header_external=table.header.external))
+        return out
 
 
 class _PyMuPDFExtractor:
