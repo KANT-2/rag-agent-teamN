@@ -220,11 +220,16 @@ def _merge_config(left, right):
     raise ValueError("함께 사용할 PDF 결과의 단계 설정이 다릅니다. 같은 설정으로 만든 결과를 선택하세요.")
 
 
-def load(work: dict, stage: str, refs: list[VersionRef], owner: str) -> Snapshot:
+def load_saved(stage: str, refs: list[VersionRef], owner: str) -> Snapshot:
+    """계정이 접근 가능한 저장 결과를 읽는다. 특정 작업에 연결하지 않는다."""
     if stage not in DATA_STAGES:
         raise ValueError("이 단계에서는 데이터 탭의 저장 결과를 사용할 수 없습니다.")
     reader = {"parse": _parsed, "chunking": _chunked, "embed": _embedded}[stage]
-    snapshot = _merge([reader(ref, owner) for ref in refs])
+    return _merge([reader(ref, owner) for ref in refs])
+
+
+def load(work: dict, stage: str, refs: list[VersionRef], owner: str) -> Snapshot:
+    snapshot = load_saved(stage, refs, owner)
     pdfs = {path.name: path for path in source_pdfs(work)}
     documents = snapshot.payloads["parse"]["documents"]
     if {doc["source_file"] for doc in documents} != set(pdfs):

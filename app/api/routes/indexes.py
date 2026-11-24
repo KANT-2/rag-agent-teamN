@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from app.api.deps import Owner, actor, http_errors
 from app.pipeline.index_store import visible_chunk_provenance, visible_vector_row
 from app.storage.index_records import list_indexes
+from app.experiments import shared_indexes
 from app.workers.worker import queue_index_build
 
 router = APIRouter()
@@ -29,6 +30,20 @@ class BuildRequest(BaseModel):
 def build(req: BuildRequest, request: Request) -> dict:
     with http_errors():
         return {"job_id": queue_index_build(req.config, actor(request, req.user))}
+
+
+@router.get("/indexes/sources")
+def shared_index_sources(owner: Owner, offset: Annotated[int, Query(ge=0)] = 0,
+                         limit: Annotated[int, Query(ge=1, le=100)] = 6, search: str = "") -> dict:
+    with http_errors():
+        return shared_indexes.list_sources(owner, offset=offset, limit=limit, search=search)
+
+
+@router.post("/indexes/from-results", status_code=202)
+def share_saved_results(req: shared_indexes.SharedIndexRequest, owner: Owner) -> dict:
+    with http_errors():
+        job = shared_indexes.enqueue(req, owner)
+        return {"job_id": job["job_id"], "status": job["status"]}
 
 
 @router.get("/indexes/{index_version}/vectors/{row}")

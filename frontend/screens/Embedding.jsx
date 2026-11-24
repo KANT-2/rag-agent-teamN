@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Button, ScreenTitle, StatusTag } from "../components/ui.jsx";
 import { fmtTime } from "../lib/format.js";
 import { href, setRouteParams, useRoute } from "../lib/router.js";
@@ -5,6 +6,8 @@ import { CatalogFilter, VERSION_STATUS, VersionProgress } from "./labs/VersionCa
 import { CatalogTable, LabCatalogSection, routeVersion, useLabCatalog } from "./labs/LabCatalog.jsx";
 import { EmbeddingConfigDialog } from "./embedding/EmbeddingConfigDialog.jsx";
 import { EmbeddingResultDialog } from "./embedding/EmbeddingResultDialog.jsx";
+import { SharedIndexDialog } from "./SharedIndexDialog.jsx";
+import { useJobs } from "../lib/jobs.js";
 
 const FILTERS = { model: "", status: "", from: "", to: "" };
 const KINDS = new Set(["version", "work", "index"]);
@@ -21,6 +24,9 @@ export function Embedding({ active }) {
   const { params } = useRoute();
   const catalog = useLabCatalog("/data/versions/embedding", FILTERS, active);
   const { creating, setCreating, records } = catalog;
+  const [sharing, setSharing] = useState(false);
+  const { finished } = useJobs();
+  useEffect(() => { if (active) catalog.list.reload(); }, [active, finished]);
   const openVersion = (record) => catalog.open({ version: record.record_id, kind: record.kind });
   const route = routeVersion(params, KINDS, "version");
   const name = (record) => record.filename || record.label || "—";
@@ -28,7 +34,10 @@ export function Embedding({ active }) {
   return <section id="view-embedding" className="view-section">
     <header className="page-head">
       <ScreenTitle>임베딩</ScreenTitle>
-      <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>새 임베딩</Button>
+      <div className="actions">
+        <Button aria-haspopup="dialog" onClick={() => { setCreating(null); setSharing(true); }}>공유 인덱스 만들기</Button>
+        <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>새 임베딩</Button>
+      </div>
     </header>
     <LabCatalogSection catalog={catalog} label="저장된 임베딩 버전" heading="임베딩 버전" filterLabel="임베딩 버전 필터"
       placeholder="별칭, 문서명, 청킹 버전, 모델 또는 버전" loadingText="임베딩 버전을 불러오는 중입니다."
@@ -52,7 +61,8 @@ export function Embedding({ active }) {
     </LabCatalogSection>
     {active && creating && <EmbeddingConfigDialog initial={creating} onClose={() => setCreating(null)}
       onQueued={catalog.queued} onOpenVersion={openVersion} />}
-    {active && !creating && route && <EmbeddingResultDialog key={`${route.kind}-${route.id}`}
+    {active && sharing && <SharedIndexDialog onClose={() => setSharing(false)} onQueued={catalog.queued} />}
+    {active && !creating && !sharing && route && <EmbeddingResultDialog key={`${route.kind}-${route.id}`}
       recordId={route.id} kind={route.kind} onClose={() => setRouteParams({ version: null, kind: null })} />}
   </section>;
 }

@@ -12,6 +12,7 @@ import { LastAnswerResult, StageForm } from "./StageForm.jsx";
 import { WorkResultPanel, WORK_EVIDENCE_STAGES } from "./WorkResults.jsx";
 import { RUN_STAGES, workHref, workJobText, workPageImage, workPath, WORK_PAGE_SIZE } from "./work-api.js";
 import { useWork, useWorkResult } from "./work-hooks.js";
+import { SharedIndexDialog } from "../SharedIndexDialog.jsx";
 
 const stageNames = (keys) => keys.map((key) => STAGE_SETTING_LABELS[key]).join(", ");
 
@@ -62,6 +63,7 @@ function PdfNavigation({ pdf, move, documents }) {
 }
 
 function ResultPane({ work, stage, next, current, requestedOffset, loadingWork, jobStatus, compare, blocked }) {
+  const [sharing, setSharing] = useState(false);
   const { detail, offset, error, loading, retry } = current;
   const { result, baseline, matches_baseline: matches } = detail ?? {};
   const pdf = result?.pdf || baseline?.pdf;
@@ -86,6 +88,8 @@ function ResultPane({ work, stage, next, current, requestedOffset, loadingWork, 
       <div className="block-head">
         <h2 id="work-result-title">실행 결과</h2>
         <div className="actions">
+          {stage?.key === "embed" && result?.attempt_id && <button type="button" className="btn btn-sm"
+            disabled={blocked} onClick={() => setSharing(true)}>공유 인덱스 만들기</button>}
           <a id="work-next" className="btn btn-primary btn-sm" href={next && workHref(workId, next.key)}
             hidden={!result || !next}>다음</a>
           <button id="work-compare" className="btn btn-primary btn-sm" type="button" disabled={blocked}
@@ -113,6 +117,9 @@ function ResultPane({ work, stage, next, current, requestedOffset, loadingWork, 
           onClick={() => go(pdf?.page, offset + WORK_PAGE_SIZE)}>다음</button>
         <LoadState loading={loadingRows} className="work-result-loading">다음 결과를 불러오는 중입니다.</LoadState>
       </div>}
+      {sharing && result?.attempt_id && <SharedIndexDialog initial={[{ kind: "work", record_id: result.attempt_id,
+        filename: [...work.source_files].sort().join(", "), alias: "현재 작업의 임베딩" }]}
+        onClose={() => setSharing(false)} />}
     </section>
   );
 }

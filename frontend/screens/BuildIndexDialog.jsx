@@ -93,7 +93,7 @@ export function BuildIndexDialog({ onClose, onQueued = () => {} }) {
   });
 
   return (
-    <Modal id="pg-build-panel" open onClose={onClose} title="새 인덱스 빌드" size="lg" as="form"
+    <Modal id="pg-build-panel" open onClose={onClose} title="원본 PDF로 공유 인덱스 만들기" size="lg" as="form"
            bodyProps={{ noValidate: true, onSubmit: (e) => {
              e.preventDefault();
              if (invalidField) invalidField();
@@ -101,6 +101,7 @@ export function BuildIndexDialog({ onClose, onQueued = () => {} }) {
            } }}>
       {cfg && (
         <>
+          <p>현재 등록된 원본 PDF를 새로 파싱·청킹·임베딩합니다. 생성한 인덱스와 포함된 문서는 모든 사용자가 조회하고 검색할 수 있습니다.</p>
           <div className="pe-toolbar">
             <label>구조 프리셋{" "}
               <PresetSelect onPick={(preset) => {

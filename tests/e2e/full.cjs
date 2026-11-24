@@ -1349,15 +1349,45 @@ async function extendedScenarios() {
       );
     },
   );
+  await step("shared index: saved embeddings and work result entry points", async () => {
+    async function saved(stage, body) {
+      const job = await api("post", "/data/versions/" + stage, body);
+      return (await poll(() => api("get", "/data/versions/jobs/" + job.job_id), (j) => j.status === "done")).result;
+    }
+    const parsed = await saved("pdf", { filename: "sample_manual.pdf", parse: { op: "pymupdf", params: { extract_images: false } } });
+    const chunked = await saved("chunking", { source: parsed, chunking: config.chunking });
+    const embedded = await saved("embedding", { source: chunked, embed: { op: "hash", params: { dim: 16 } } });
+    await go("embedding");
+    await click("공유 인덱스 만들기");
+    const root = dialog("공유 인덱스 만들기");
+    await expect(root).toContainText("모든 사용자가 조회하고 검색할 수 있습니다");
+    await expect(root.getByRole("button", { name: "공유 인덱스 생성", exact: true })).toBeDisabled();
+    await root.locator('[name="shared-index-source"]').first().check();
+    await root.getByLabel("별칭", { exact: true }).fill("E2E shared index alias");
+    const response = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/indexes/from-results" && r.request().method() === "POST");
+    await click("공유 인덱스 생성", root);
+    const job = await json(await response);
+    const completed = await poll(() => api("get", "/jobs/" + job.job_id), (j) => j.status === "done");
+    await expect(root).toHaveCount(0);
+    await expect(page.locator("#view-embedding .version-alias").filter({ hasText: "E2E shared index alias" })).toBeVisible();
+    assert.ok((await api("get", "/indexes")).some((row) => row.index_version === completed.result.index_version));
+    const work = await api("post", "/rag-work", { source_files: ["sample_manual.pdf"] });
+    await api("post", `/rag-work/${work.work_id}/steps/embed`, { revision: work.revision, config: {}, sources: [embedded] });
+    await go(`rag-work?work=${work.work_id}&stage=embed`);
+    await page.locator("#work-result-pane").getByRole("button", { name: "공유 인덱스 만들기", exact: true }).click();
+    await expect(dialog("공유 인덱스 만들기").getByRole("button", { name: "공유 인덱스 생성", exact: true })).toBeEnabled();
+    await expect(dialog("공유 인덱스 만들기").getByRole("list", { name: "선택한 임베딩" })).toContainText("현재 작업의 임베딩");
+    await click("취소", dialog("공유 인덱스 만들기"));
+  });
   await step(
     "index builder: cache controls, index add/remove, presets and queue",
     async () => {
       await go("retrieval");
-      await click("인덱스 빌드…");
-      let root = dialog("새 인덱스 빌드");
+      await click("원본 PDF로 공유 인덱스 만들기…");
+      let root = dialog("원본 PDF로 공유 인덱스 만들기");
       await click("취소", root);
-      await click("인덱스 빌드…");
-      root = dialog("새 인덱스 빌드");
+      await click("원본 PDF로 공유 인덱스 만들기…");
+      root = dialog("원본 PDF로 공유 인덱스 만들기");
       const preset = root.getByRole("combobox", { name: "구조 프리셋" });
       await preset.selectOption({ index: 1 });
       for (const flow of await root.locator(".pe-flow-btn").all())

@@ -41,7 +41,7 @@ export function Retrieval({ active }) {
     <header className="page-head">
       <ScreenTitle>검색</ScreenTitle>
       <div className="actions">
-        <Button aria-haspopup="dialog" onClick={() => setBuilding(true)}>인덱스 빌드…</Button>
+        <Button aria-haspopup="dialog" onClick={() => setBuilding(true)}>원본 PDF로 공유 인덱스 만들기…</Button>
         <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>새 검색</Button>
       </div>
     </header>
