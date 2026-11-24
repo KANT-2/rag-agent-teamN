@@ -1,0 +1,9 @@
+kind     A_pymupdf        B_pdfplumber     C_pymupdf4llm    D_layout        
+각주       7/7 P0 X0        7/7 P0 X0        7/7 P0 X0        7/7 P0 X0       
+그림       3/3 P0 X0        3/3 P0 X0        3/3 P0 X0        3/3 P0 X0       
+모델명      15/19 P0 X0      15/19 P0 X0      7/19 P0 X12      19/19 P0 X0     
+절차       8/8 P0 X0        7/8 P0 X0        8/8 P0 X0        7/8 P0 X0       
+조건       4/8 P0 X2        3/8 P0 X2        3/8 P0 X4        4/8 P0 X4       
+출처       24/24 P0 X0      24/24 P0 X0      24/24 P0 X0      24/24 P0 X0     
+표        2/20 P1 X0       2/20 P14 X0      14/20 P6 X0      19/20 P0 X0     
+전체       63/89 P1 X2      61/89 P14 X2     66/89 P6 X16     83/89 P0 X4     

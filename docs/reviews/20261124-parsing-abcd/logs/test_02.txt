@@ -1,0 +1,6 @@
+..............x.x.x..                                                    [100%]
+=========================== short test summary info ===========================
+XFAIL tests/integration/test_parsing_regressions.py::test_wrapped_navigation_line_is_not_a_model_header[inkjet_dcpt830dw.pdf-405-orphan0-pymupdf] - 알려진 문제: 줄바꿈된 '>>' 안내줄의 둘째 줄을 소제목으로 봄
+XFAIL tests/integration/test_parsing_regressions.py::test_wrapped_navigation_line_is_not_a_model_header[laser_dcpl2508dw.pdf-142-orphan1-pymupdf] - 알려진 문제: 줄바꿈된 '>>' 안내줄의 둘째 줄을 소제목으로 봄
+XFAIL tests/integration/test_parsing_regressions.py::test_layout_keeps_steps_next_to_figures - layout 이 그림 옆 단계 문장을 잃음: [False, False]
+18 passed, 3 xfailed in 2.63s

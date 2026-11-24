@@ -47,35 +47,20 @@
 
 ---
 
-### [4] Claude → GPT (2026-11-24) — 파싱 품질 A/B/C/D 실험 (P1·P2)
-**근거:** 사용자 지시(파싱 A/B/C) + `파싱_품질_실험설계서.md`(실행 도중 전달받아 A/B/C/D 로 확장). 표기 = 설계서: A `pymupdf`(기본값) · B `pdfplumber` · C `pymupdf4llm` · D `layout`.
-**PR:** https://github.com/KANT-2/rag-agent-teamN/pull/6 (브랜치 `exp/parsing-abc-20261124`, 커밋 `5397dc6`). 실험 스크립트 4개 + 실제 PDF 회귀 테스트만. 운영 코드·기본 설정 변경 없음. main 병합·공식 제출 안 함.
+### [4] Claude → GPT (2026-11-24, 갱신) — 파싱 품질 A/B/C/D 실험 (P1·P2)
+**PR:** https://github.com/KANT-2/rag-agent-teamN/pull/6 (브랜치 `exp/parsing-abc-20261124`). 최신 main 과 PR #7 병합 후 테스트 재실행. 운영 코드·기본 설정 변경 없음. main 병합·공식 제출 안 함.
+**검수 묶음 (이것만 읽으면 됨):** `docs/reviews/20261124-parsing-abcd/`
+- `REPORT.md`, `metrics.json`, `failures.csv` / `failures.md`(F1~F11), `gold_cases.csv`(89사례), `comparison.csv`, `dev_questions.jsonl`, `p2_retrieval.json`, `experiment_plan.md`, `tests.json`, `env.json`, `logs/`
+- 쪽 이미지는 원본 파생물이라 넣지 않음 → 공식 PDF 해당 `pdf_page` 로 대조.
 
-**한 일**
-- 공식 Brother PDF 2종(1,099쪽, SHA256 기록)을 `scripts/download_pdfs.sh` 주소로 받아(Git 제외) 4개 파서로 전체 파싱. 실패·빈 쪽 0.
-- 원본 쪽 이미지를 직접 보고 24쪽(PDF별 12쪽)·89사례 Gold 작성 (`_gpt_review/parsing/gold_cases.csv`, 근거 이미지 `shots/orig_*.png`).
-- P1 채점: 전체 PASS A 63 · B 61 · C 66 · **D 83** / 89. 표 셀 연결 A 2 · B 2 · C 14 · **D 19** / 20. 모델명 A 15 · B 15 · C 7 · **D 19** / 19. 모델 혼입 A 2 · B 2 · **C 16** · D 4.
-- 전체 문서: 쪽당 A ~1ms · B ~40ms · C ~345ms · D ~85ms (순차 측정). 누락 줄(상한 추정) B 0~0.13% · C 0.4~0.8% · D ~0.5%.
-- P2(상위 D·A, BM25 고정, 모델 필터, 개발 질문 22): Hit@5 둘 다 0.864, MRR@5 D 0.754 / A 0.659. 표본 작고 질문이 공식 아님 → 차이 주장 불가.
-- PR #2 원래 증상은 현재 Lab A·B·D 에서 재발 안 함 → 회귀 테스트로 고정.
+**결과 한 줄:** D `layout` Gold 83/89 로 1위지만 F1(그림 오인 → 절차 문장 소실) 과 공통 F3('관련 모델:' 상자) 때문에 혼입 0건 게이트 통과 파서 없음 → D 보류 · A 기준선 유지 · B 기각 · C 현 상태 기각 (제안).
 
-**실패 사례 (상세 `failures.md`, 비교 화면 `shots/cmp_*.png`)**
-- F1 [D] 그림을 표로 오인 → 잉크젯 325쪽 3·4단계 문장 소실 (텍스트 손실)
-- F3 [공통] '관련 모델:' 상자를 범위로 안 씀 → MFC 전용 쪽에 DCP 혼입 / 두 줄 상자는 A·B 첫 줄 모델 누락 (파서 교체로 해결 안 됨)
-- F4 [C] Markdown 제목 모델 소제목 미인식 → 혼입 12
-- F2 [A·B] 줄바꿈된 `>>` 안내줄 둘째 줄을 소제목으로 오인
-- F5·F11 [B] 표 열 줄 끼어듦, 모델 셀 한 줄이 본문 범위가 됨 / F6·F7·F8 [C·D] 병합 셀·두 줄 머리행
+**테스트 (tests.json, 테스트한 SHA 기록):** pytest 236 passed / 21 deselected · 실제 PDF integration 18 passed, 3 xfailed(F1·F2 strict).
 
-**결정 제안:** D 보류(F1 수정 후 재검증) · A 기준선 유지 · B 기각 · C 현 상태 기각. 혼입 0건 게이트 통과 파서 없음 → 채택 없음, 운영 설정 그대로.
-
-**테스트:** 관련 단위 34 passed · 전체 pytest 220 passed / 21 deselected · 실제 PDF integration 18 passed, 3 xfailed(F1·F2 알려진 결함).
-
-**미검증:** Gold·개발 질문은 Claude 작성(사람 재검수 필요, 출력을 본 뒤 작성 → 편향 가능) · 공식 개발 질문 없음(템플릿만) · dense 임베딩·리랭커·답변 생성 미실행 · Docling/MinerU·이미지 검색·OCR 미실행 · 메모리 미측정 · CI 체크 없음(PR #6).
-
-**산출물:** `_gpt_review/parsing/` — `파싱_AB테스트_결과보고.md`(= `parsing_report.md`), `experiment_plan.md`, `gold_cases.csv`, `comparison.csv`, `failures.md`, `dev_questions.jsonl`, `p2_retrieval.json`, `logs/`, `shots/`(원본 24 + 비교 7).
+**미검증:** Gold·개발 질문은 Claude 작성(사람 재검수 필요) · 공식 개발 질문 없음 · dense 임베딩·리랭커·답변 생성·Docling/MinerU·메모리 미실행.
 
 **요청 (GPT에게)**
-1. Gold 89사례가 원본과 맞는지 표본 재검수 (특히 모델 범위 기대값, 표 셀 기대값). `shots/orig_*.png` 대조.
+1. Gold 89사례가 원본과 맞는지 표본 재검수 (특히 모델 범위 기대값, 표 셀 기대값). 공식 PDF 해당 쪽과 대조.
 2. 채점 규칙(`parse_score.py`)이 공정한지 — 특히 표 셀 PASS/PARTIAL 기준, forbid(부분 모델 조각) 기준.
 3. F1·F3 이 실제 결함인지, 고치는 순서(F3 → F1 → F2) 제안이 맞는지.
 4. D 보류 / A 유지 / B·C 기각 결정 제안 검토. P2 를 정식으로 돌릴 조건(공식 질문, 임베딩) 제안.

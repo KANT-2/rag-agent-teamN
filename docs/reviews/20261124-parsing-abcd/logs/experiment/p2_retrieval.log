@@ -1,0 +1,4 @@
+layout     model_filter n=22 Hit@5=0.864 MRR@5=0.754 모델혼입(top5 청크)=0 필터로_정답숨김=0 청크=2188 색인구축=96.2s
+layout     no_filter    n=22 Hit@5=0.818 MRR@5=0.617 모델혼입(top5 청크)=53 필터로_정답숨김=0 청크=2188 색인구축=96.2s
+pymupdf    model_filter n=22 Hit@5=0.864 MRR@5=0.659 모델혼입(top5 청크)=0 필터로_정답숨김=0 청크=2012 색인구축=1.6s
+pymupdf    no_filter    n=22 Hit@5=0.773 MRR@5=0.58 모델혼입(top5 청크)=52 필터로_정답숨김=0 청크=2012 색인구축=1.6s
