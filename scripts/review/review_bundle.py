@@ -278,7 +278,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("bundle")
     p.add_argument("--name")
     p.add_argument("--allow-dirty", action="store_true")
-    p.add_argument("command", nargs=argparse.REMAINDER)
+    p.add_argument("command", nargs="*", help="-- 뒤에 실행할 명령")
     p.set_defaults(fn=cmd_test)
     p = sub.add_parser("check", help="필수 항목·비밀값·테스트 SHA 를 검사한다")
     p.add_argument("bundles", nargs="*")

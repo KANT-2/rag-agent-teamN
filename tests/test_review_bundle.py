@@ -88,3 +88,13 @@ def test_failures_csv_columns(bundle: Path):
 def test_pytest_summary_line():
     out = "....\n=== 224 passed, 21 deselected in 75.65s ===\n"
     assert rb._summary(out) == "224 passed, 21 deselected in 75.65s"
+
+
+def test_test_command_records_run(tmp_path: Path, monkeypatch):
+    target = tmp_path / "bundle"
+    shutil.copytree(rb.TEMPLATE, target)
+    monkeypatch.setattr(rb, "environment", lambda: {"commit": "abc", "dirty_files": [], "recorded_at": "t"})
+    assert rb.main(["test", str(target), "--name", "버전", "--", "python", "-c", "print('3 passed in 0.1s')"]) == 0
+    run = json.loads((target / "tests.json").read_text(encoding="utf-8"))["runs"][0]
+    assert run["name"] == "버전" and run["exit_code"] == 0 and run["summary"] == "3 passed in 0.1s"
+    assert run["commit"] == "abc" and (target / run["log"]).is_file()
