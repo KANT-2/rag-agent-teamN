@@ -46,11 +46,22 @@ jobs:
                   failures.append(url)
                   rows.append(f"| {url} | {type(error).__name__}: {error} |")
                   print(json.dumps({"url": url, "error": type(error).__name__, "detail": str(error)}), flush=True)
+          for route in ("traces?source=manual", "settings", "pdf?doc=inkjet_dcpt830dw.pdf&page=2", "rag-work"):
+              url = "https://brother-rag-lab.dev.crasnec.com/" + route
+              try:
+                  with urllib.request.urlopen(url, timeout=12) as response:
+                      body = response.read().decode()
+                      assert response.status == 200 and 'id="app-root"' in body
+                  rows.append(f"| {url} | HTTP 200, frontend entry |")
+                  print(json.dumps({"screen_url": url, "status": 200}), flush=True)
+              except Exception as error:
+                  failures.append(url)
+                  rows.append(f"| {url} | {type(error).__name__}: {error} |")
           bundle_url = "https://brother-rag-lab.dev.crasnec.com/assets/react-app.js"
           try:
               with urllib.request.urlopen(bundle_url, timeout=15) as response:
                   digest = hashlib.sha256(response.read()).hexdigest()
-              assert digest == "1db0f5f394efcbf163d090e41b61e9ac2469ec9d555d695bfb8d737265adc601", digest
+              assert digest == "b9e4d7aa3045187fd4fca9823da41bdcee8547112a18cfa8a3d0825289af68d4", digest
               rows.append(f"| {bundle_url} | SHA-256 matches deployed release |")
               print(json.dumps({"bundle": bundle_url, "sha256": digest}), flush=True)
           except Exception as error:
