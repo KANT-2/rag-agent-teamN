@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from sqlalchemy import select, update
-from app.storage.models import AgentSubmission, Artifact, IndexVersionRecord, Job, RagWork
+from app.storage.models import AgentSubmission, Artifact, IndexVersionRecord, Job, RagWork, WorkOutput
 
 import hashlib
 import ipaddress
@@ -162,13 +162,16 @@ def _vector_documents(db_path: Path, version: str, index_name: str, updated_at: 
                      if row["index"] == index_name)
 
 
-def _matching_index(cfg: PipelineConfig, row: dict) -> bool:
-    if (row["status"] != IndexStatus.READY or row["work_id"] is not None or row["embedding_dim"] != EMBEDDING_DIMENSIONS
-            or row["dataset_version"] not in _official_datasets() or row["pipeline"] != cfg.index_part()):
+def _matching_index(cfg: PipelineConfig, row: dict, *, work_id: str | None = None, official: bool = True) -> bool:
+    if (row["status"] != IndexStatus.READY or row["work_id"] not in (None, work_id)
+            or row["pipeline"] != cfg.index_part()):
+        return False
+    if official and (row["work_id"] is not None or row["embedding_dim"] != EMBEDDING_DIMENSIONS
+                     or row["dataset_version"] not in _official_datasets()):
         return False
     version = row["index_version"]
     prefix = f"indexes/{version}/"
-    records = db.rows(select(Artifact.path, Artifact.updated_at).where(Artifact.work_id.is_(None), Artifact.path.in_(
+    records = db.rows(select(Artifact.path, Artifact.updated_at).where(Artifact.work_id == row["work_id"], Artifact.path.in_(
         tuple(prefix + name for name in ("manifest.json", "docs.jsonl", "chunks.jsonl", "vectors.npy", "vector_manifest.jsonl")))))
     if len(records) != 5:
         return False
@@ -178,21 +181,49 @@ def _matching_index(cfg: PipelineConfig, row: dict) -> bool:
         embed = manifest["indexes"][index_name]
         filenames = manifest["documents"]
         updated_at = next(record["updated_at"] for record in records if record["path"] == f"{prefix}vector_manifest.jsonl")
+        expected_model = cfg.indexes[0].embedder.params.get("model") if cfg.indexes[0].embedder else None
+        if cfg.indexes[0].embedder and cfg.indexes[0].embedder.op == "hash":
+            expected_model = f"hash-{cfg.indexes[0].embedder.params.get('dim') or 256}"
         return (manifest["status"] == IndexStatus.READY and manifest["index_version"] == version
                 and manifest["pipeline"] == row["pipeline"] and manifest["dataset_version"] == row["dataset_version"]
-                and _official_dataset_version(filenames) == row["dataset_version"]
-                and embed["model"] == EMBEDDING_MODEL and embed["dim"] == EMBEDDING_DIMENSIONS and embed["n"] > 0
+                and (not official or _official_dataset_version(filenames) == row["dataset_version"])
+                and embed["model"] == expected_model and embed["dim"] == row["embedding_dim"] and embed["n"] > 0
                 and _vector_documents(get_settings().db_path, version, index_name, updated_at) == frozenset(filenames))
     except (NoResultFound, FileNotFoundError, KeyError, TypeError, ValueError):
         return False
 
 
-def _ready_indexes(cfg: PipelineConfig) -> list[dict]:
-    rows = db.rows(select(IndexVersionRecord).where(IndexVersionRecord.work_id.is_(None),
-        IndexVersionRecord.status == IndexStatus.READY, IndexVersionRecord.embedding_dim == EMBEDDING_DIMENSIONS,
-        IndexVersionRecord.dataset_version.in_(_official_datasets()))
+def _ready_indexes(cfg: PipelineConfig, work: dict | None = None) -> list[dict]:
+    if work is None:
+        rows = db.rows(select(IndexVersionRecord).where(IndexVersionRecord.work_id.is_(None),
+            IndexVersionRecord.status == IndexStatus.READY, IndexVersionRecord.embedding_dim == EMBEDDING_DIMENSIONS,
+            IndexVersionRecord.dataset_version.in_(_official_datasets()))
+            .order_by(IndexVersionRecord.created_at.desc(), IndexVersionRecord.index_version.desc()))
+        return [_fields(row, _INDEX_COLUMNS) for row in rows if _matching_index(cfg, row)]
+    output = db.row(select(WorkOutput.payload).where(WorkOutput.work_id == work["work_id"],
+        WorkOutput.attempt_id == work["state"]["outputs"].get("embed"), WorkOutput.stage == "embed"))
+    current = (output or {}).get("payload", {}).get("index_version")
+    rows = db.rows(select(IndexVersionRecord).where(IndexVersionRecord.status == IndexStatus.READY,
+        IndexVersionRecord.work_id.is_(None) | ((IndexVersionRecord.work_id == work["work_id"])
+                                               & (IndexVersionRecord.index_version == current)))
         .order_by(IndexVersionRecord.created_at.desc(), IndexVersionRecord.index_version.desc()))
-    return [_fields(row, _INDEX_COLUMNS) for row in rows if _matching_index(cfg, row)]
+    rows.sort(key=lambda row: row["index_version"] != current)
+    result = []
+    for row in rows:
+        if not _matching_index(cfg, row, work_id=work["work_id"], official=False):
+            continue
+        documents = read_json(f"indexes/{row['index_version']}/manifest.json")["documents"]
+        recognized = {official_document_id(name) for name in documents}
+        warnings = []
+        if not {doc.document_id for doc in OFFICIAL_DOCUMENTS} <= recognized:
+            warnings.append({"code": "official_documents", "message": "공식 기준 설명서가 모두 포함되어 있지는 않습니다. 선택한 색인의 문서로 제출합니다."})
+        extra = [name for name in documents if official_document_id(name) is None]
+        if extra:
+            warnings.append({"code": "additional_documents", "message":
+                f"공식 기준 외 문서가 포함되어 있습니다: {', '.join(extra)}. 총 {len(documents)}개 문서를 그대로 사용합니다."})
+        result.append({**_fields(row, _INDEX_COLUMNS), "scope": "work" if row["work_id"] else "shared",
+                       "documents": documents, "warnings": warnings})
+    return result
 
 
 def _index_job(owner: str, work_id: str, revision: int) -> dict | None:
@@ -259,32 +290,31 @@ def overview(owner: str) -> dict:
 
 def candidate(work_id: str, owner: str, commit_sha: str | None) -> dict:
     work = records.get_record(work_id, owner)
-    config, indexes, can_build = None, [], False
+    config, indexes, warnings = None, [], []
     try:
         cfg = _compile_work(work)
     except (NoResultFound, KeyError, TypeError, ValueError):
         issues = [{"code": "pipeline", "message": "저장된 단계 설정을 제출 파이프라인으로 만들 수 없습니다."}]
     else:
         config = cfg.model_dump(mode="json")
-        issues = _config_issues(cfg)
-        if not issues:
-            indexes = _ready_indexes(cfg)
-            if not indexes:
-                issues.append({"code": "index", "message": "공식 설명서 두 개로 만든 호환 공유 색인이 필요합니다."})
-                try:
-                    _official_pdf_paths()
-                except ValueError as exc:
-                    issues.append({"code": "index_build", "message": str(exc)})
-                else:
-                    can_build = True
+        issues = []
+        messages = {
+            "generation_model": f"답변 모델이 공식 기준(OpenAI {GENERATION_MODEL})과 다릅니다.",
+            "embedding_model": f"임베딩 설정이 공식 기준(OpenAI {EMBEDDING_MODEL}, {EMBEDDING_DIMENSIONS}차원)과 다릅니다.",
+            "citations": "인용 검증이 꺼져 있어 제출 답변의 문서·쪽 검증이 제한될 수 있습니다.",
+        }
+        warnings = [{"code": item["code"], "message": messages[item["code"]]} for item in _config_issues(cfg)]
+        indexes = _ready_indexes(cfg, work)
+        if not indexes:
+            issues.append({"code": "index", "message": "사용할 수 있는 완료 색인이 없습니다. 단계별 RAG 작업의 임베딩을 완료하세요."})
     try:
         _ready_to_activate(commit_sha)
     except ValueError as exc:
         issues.append({"code": "deployment", "message": str(exc)})
     return {**_fields(work, _CANDIDATE_COLUMNS), "source_files": work["state"]["source_files"],
             "config": config, "eligible": bool(indexes) and not issues,
-            "issues": issues, "indexes": indexes, "can_build_index": can_build,
-            "index_job": _index_job(owner, work_id, work["revision"])}
+            "issues": issues, "warnings": warnings, "indexes": indexes, "can_build_index": False,
+            "index_job": None}
 
 
 def queue_official_index(work_id: str, revision: int, owner: str, openai_api_key: str | None) -> dict:
@@ -344,10 +374,8 @@ def activate(work_id: str, revision: int, index_version: str, owner: str, commit
         work = records.get_record(work_id, owner)
         records.check_revision(work, revision)
         cfg = _compile_work(work)
-        _require_config(cfg)
-        row = get_index_row(index_version)
-        if row is None or not _matching_index(cfg, row):
-            raise ValueError("선택한 색인이 공식 문서 또는 저장된 단계 설정과 일치하지 않습니다.")
+        if not any(row["index_version"] == index_version for row in _ready_indexes(cfg, work)):
+            raise ValueError("현재 작업에서 사용할 수 있는 완료 색인을 선택하세요.")
         submission_id = new_id("sub")
         db.add(AgentSubmission(submission_id=submission_id, work_id=work_id, work_name=work["name"], revision=revision,
             index_version=index_version, commit_sha=commit_sha, config_hash=cfg.config_hash(), config=cfg.model_dump(),

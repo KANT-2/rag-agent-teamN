@@ -1811,32 +1811,35 @@ async function submissionScenarios() {
     },
   );
   await step(
-    "submission: configure official models, build, confirm/cancel, copy and finish",
+    "submission warnings: four document private index without rebuilding, confirm and finish",
     async () => {
-      // Configure the saved work through the same stage config API; UI actions under test follow.
-      const rules = (await api("get", "/submissions")).rules;
-      for (const [stage, cfg] of [
-        ["embed", { op: "openai", params: { model: rules.embedding_model } }],
-        [
-          "generation",
-          { op: "openai", params: { model: rules.generation_model } },
-        ],
-      ]) {
-        const w = await api("get", "/rag-work/" + workId);
-        await api("put", `/rag-work/${workId}/steps/${stage}/config`, {
-          revision: w.revision,
-          config: cfg,
-        });
+      for (const name of ["QSG-INKJET-CVT830.pdf", "QSG-LASER-CVL2480.pdf"])
+        fs.copyFileSync(path.join(out, "data/pdfs/sample_manual.pdf"), path.join(out, "data/pdfs", name));
+      const files = ["sample_manual.pdf", "second_manual.pdf", "QSG-INKJET-CVT830.pdf", "QSG-LASER-CVL2480.pdf"];
+      const submissionWork = await api("post", "/rag-work", { source_files: files });
+      for (const [stage, cfg] of [["parse", { op: "pymupdf", params: { extract_images: false } }],
+        ["chunking", config.chunking], ["embed", { op: "hash", params: { dim: 16 } }]]) {
+        const w = await api("get", "/rag-work/" + submissionWork.work_id);
+        await api("post", `/rag-work/${w.work_id}/steps/${stage}`, { revision: w.revision, config: cfg });
       }
+      await api("put", "/submissions/grading-key", { key: "sk-e2e-grading-key" });
+      const indexCount = (await api("get", "/indexes")).length;
+      let buildRequests = 0;
+      const trackBuild = (request) => {
+        if (new URL(request.url()).pathname === "/api/submissions/index" && request.method() === "POST") buildRequests++;
+      };
+      page.on("request", trackBuild);
       await go("submission");
       await click("상태 새로고침");
-      await page.locator("#submission-work").selectOption(workId);
-      await click("후보 인덱스 빌드");
-      await poll(
-        () => api("get", "/submissions/candidates/" + workId),
-        (c) => c.eligible,
-      );
-      await click("상태 새로고침");
+      await page.locator("#submission-work").selectOption(submissionWork.work_id);
+      await expect(button("후보 인덱스 빌드")).toHaveCount(0);
+      await expect(page.getByRole("region", { name: "제출 호환성 경고" })).toContainText("제출을 막지 않습니다");
+      await expect(page.getByRole("region", { name: "제출 호환성 경고" })).toContainText("QSG-INKJET-CVT830.pdf");
+      await expect(page.getByRole("group", { name: "제출에 사용할 색인" })).toContainText("문서 4개");
+      await expect(page.getByRole("group", { name: "제출에 사용할 색인" })).toContainText("현재 작업 색인");
+      const ready = await api("get", "/submissions/candidates/" + submissionWork.work_id);
+      const chosenIndex = ready.indexes[0].index_version;
+      assert.equal(ready.indexes[0].scope, "work");
       await expect(
         button("제출", page.locator("#view-submission")),
       ).toBeEnabled();
@@ -1847,6 +1850,10 @@ async function submissionScenarios() {
       await expect(page.locator("#view-submission")).toContainText(
         "제출 잠금 중",
       );
+      assert.equal((await api("get", "/submissions")).active.index_version, chosenIndex);
+      assert.equal((await api("get", "/indexes")).length, indexCount);
+      assert.equal(buildRequests, 0);
+      page.off("request", trackBuild);
       await expect(button("토큰 발급")).toBeDisabled();
       for (const label of ["Base URL", "커밋 SHA", "메모"]) {
         await click(label + " 복사");

@@ -1,22 +1,21 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useConfirm, useToast } from "../components/feedback.jsx";
 import { RawData } from "../components/previews.jsx";
-import { Button, Empty, KvList, LoadState, ScreenTitle, Status, StatusTag, Tag } from "../components/ui.jsx";
-import { api, useWorkingOpenAIKey, useSession } from "../lib/api.js";
+import { Button, Empty, KvList, LoadState, ScreenTitle, Status, Tag } from "../components/ui.jsx";
+import { api } from "../lib/api.js";
 import { fmtTime } from "../lib/format.js";
-import { isJobActive, jobProgress } from "../lib/jobs.js";
 import { PART_LABELS } from "../lib/labels.js";
-import { useAction, useAsync, usePoll } from "../lib/hooks.js";
+import { useAction, useAsync } from "../lib/hooks.js";
 import { operatorIndex, partSummary } from "../lib/pipeline.js";
 import { operators } from "../lib/resources.js";
 
 const PATH = "/submissions";
-const JOB_LABELS = { queued: "빌드 대기", running: "빌드 중", done: "빌드 완료", failed: "빌드 실패", cancelled: "빌드 취소" };
 
 function OfficialRules({ rules }) {
   if (!rules) return null;
   return <section className="block" aria-label="공식 채점 조건">
     <h2>공식 채점 조건</h2>
+    <p className="field-note">공식 기준 안내입니다. 작업의 추가 문서를 제한하지 않으며, 기준과의 차이는 경고로 표시합니다.</p>
     <KvList rows={[
       ["답변 모델", rules.generation_model],
       ["임베딩 모델", rules.embedding_model],
@@ -76,55 +75,27 @@ function CandidateSettings({ candidate }) {
 
 function IndexOptions({ indexes, selected, onSelect, disabled }) {
   return <fieldset className="form-stack submission-index-picker" disabled={disabled}>
-    <legend>공유 인덱스 버전</legend>
+    <legend>제출에 사용할 색인</legend>
     {indexes.map((index) => <label className="submission-index-option" key={index.index_version}>
       <input type="radio" name="submission-index" value={index.index_version} checked={selected === index.index_version}
         onChange={() => onSelect(index.index_version)} />
       <span><code>{index.index_version}</code>
-        <span className="small faint">{[index.created_at && fmtTime(index.created_at),
+        <span className="small faint">{[index.scope === "work" ? "현재 작업 색인" : "공유 색인",
+          index.documents?.length && `문서 ${index.documents.length}개`, index.created_at && fmtTime(index.created_at),
           index.chunk_count != null && `청크 ${index.chunk_count.toLocaleString("ko")}개`,
           index.embedding_dim != null && `${index.embedding_dim.toLocaleString("ko")}차원`].filter(Boolean).join(" · ")}</span>
+        {index.documents?.length > 0 && <span className="small faint">{index.documents.join(", ")}</span>}
       </span>
     </label>)}
   </fieldset>;
 }
 
-function BuildStatus({ job }) {
-  const text = job.progress?.message;
-  const progress = jobProgress(job.progress);
-  return <div className="form-stack submission-build-status" role="status">
-    <div className="actions"><StatusTag status={job.status} label={JOB_LABELS[job.status]} />
-      {isJobActive(job) && text && <span className="small faint">{text}</span>}</div>
-    {isJobActive(job) && <progress aria-label="공유 인덱스 빌드 진행" max={progress?.total || 1} value={progress?.done} />}
-    {job.error && <Status error={job.error} />}
-  </div>;
-}
-
 function Candidate({ workId, revision, keyConfigured, keyRevision, onChanged }) {
   const confirm = useConfirm();
   const toast = useToast();
-  const labKey = useWorkingOpenAIKey();
-  const session = useSession();
-  const hasIndexCredentials = Boolean(labKey || session.server_openai);
   const [index, selectIndex] = useState("");
-  const [queuedId, setQueuedId] = useState(null);
-  const [finishedJob, setFinishedJob] = useState(null);
   const details = useAsync((signal) => api(`${PATH}/candidates/${encodeURIComponent(workId)}`, { signal }), [workId, revision, keyRevision]);
   const candidate = details.data;
-  const reported = candidate?.index_job;
-  const trackedId = queuedId || (isJobActive(reported) && reported.job_id !== finishedJob?.job_id ? reported.job_id : null);
-  const job = useAsync((signal) => api(`/jobs/${encodeURIComponent(trackedId)}`, { signal }), [trackedId], { enabled: Boolean(trackedId) });
-  const tracked = trackedId && job.data?.job_id === trackedId ? job.data : null;
-  const currentJob = tracked || (trackedId && { job_id: trackedId, status: "queued" }) || finishedJob || reported;
-
-  usePoll(job, trackedId && !(tracked && !isJobActive(tracked)), 3000);
-
-  useEffect(() => {
-    if (!tracked || isJobActive(tracked)) return;
-    setFinishedJob(tracked);
-    setQueuedId(null);
-    details.reload();
-  }, [tracked, details.reload]);
 
   const refreshOnConflict = (error) => {
     if (error.status === 409) {
@@ -133,15 +104,10 @@ function Candidate({ workId, revision, keyConfigured, keyRevision, onChanged }) 
     }
     throw error;
   };
-  const [build, building] = useAction(async () => {
-    const response = await api(`${PATH}/index`, { method: "POST", sendKey: true,
-      body: { work_id: workId, revision: candidate.revision } })
-      .catch(refreshOnConflict);
-    setFinishedJob(null);
-    setQueuedId(response.job_id);
-  });
   const indexes = candidate?.indexes || [];
   const indexVersion = indexes.find((item) => item.index_version === index)?.index_version || indexes[0]?.index_version;
+  const selected = indexes.find((item) => item.index_version === indexVersion);
+  const warnings = [...(candidate?.warnings || []), ...(selected?.warnings || [])];
   const [submit, submitting] = useAction(async () => {
     if (!await confirm({ title: "제출 잠금 확인", ok: "제출 확정",
       message: `‘${candidate.name}’의 작업 설정, 인덱스 ${indexVersion}, 현재 배포 버전을 평가 종료까지 고정합니다. Portal 제출은 화면에 표시되는 값으로 직접 진행해 주세요.` })) return;
@@ -149,7 +115,7 @@ function Candidate({ workId, revision, keyConfigured, keyRevision, onChanged }) 
       body: { work_id: workId, revision: candidate.revision, index_version: indexVersion } }).catch(refreshOnConflict);
     onChanged();
   });
-  const blocked = details.loading || Boolean(details.error) || Boolean(trackedId) || Boolean(job.error) || submitting.busy || building.busy;
+  const blocked = details.loading || Boolean(details.error) || submitting.busy;
 
   return <div className="form-stack">
     <LoadState loading={details.loading} error={details.error} retry={details.reload}>선택한 작업의 제출 준비 상태를 확인하는 중입니다.</LoadState>
@@ -164,16 +130,14 @@ function Candidate({ workId, revision, keyConfigured, keyRevision, onChanged }) 
         {candidate.issues?.length > 0 && <ul className="submission-issues">
           {candidate.issues.map(({ code, message }) => <li key={`${code}-${message}`}>{message}</li>)}
         </ul>}
+        {warnings.length > 0 && <section aria-label="제출 호환성 경고" className="note">
+          <strong>확인 사항 · 제출을 막지 않습니다</strong>
+          <ul>{warnings.map(({ code, message }) => <li key={code}>{message}</li>)}</ul>
+        </section>}
         {indexes.length > 0 ? <IndexOptions indexes={indexes} selected={indexVersion} onSelect={selectIndex} disabled={blocked} />
-          : <Empty>제출에 사용할 공유 인덱스가 없습니다.</Empty>}
-        {currentJob && <BuildStatus job={currentJob} />}
-        {trackedId && <LoadState loading={job.loading && !tracked} error={job.error} retry={job.reload}>빌드 상태를 확인하는 중입니다.</LoadState>}
-        {candidate.can_build_index && !hasIndexCredentials && !trackedId && <p className="note">
-          인덱스 빌드용 OpenAI 키를 <a href="/settings">설정</a>에서 입력하세요.
-        </p>}
-        <Status error={building.error || submitting.error} />
+          : <Empty>완료된 작업 색인을 선택할 수 없습니다. 단계별 RAG에서 임베딩을 완료하세요.</Empty>}
+        <Status error={submitting.error} />
         <div className="actions">
-          {candidate.can_build_index && <Button busy={building.busy} disabled={blocked || !hasIndexCredentials} onClick={build}>후보 인덱스 빌드</Button>}
           <Button className="btn btn-primary" aria-haspopup="dialog" busy={submitting.busy}
             disabled={blocked || !candidate.eligible || !indexVersion || !keyConfigured} onClick={submit}>제출</Button>
         </div>
