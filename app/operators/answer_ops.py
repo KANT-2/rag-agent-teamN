@@ -98,6 +98,7 @@ def _generate(name: str):
                               retry_without_reasoning=p.retry_without_reasoning)
         return {"text": r.text, "input_tokens": r.input_tokens, "output_tokens": r.output_tokens,
                 "latency_ms": r.latency_ms, "request": r.request, "notes": r.notes, "raw": r.raw,
+                "http_attempts": r.http_attempts,
                 "cost_usd": estimate_llm_cost(p.model, r.input_tokens, r.output_tokens)}
     return fn
 

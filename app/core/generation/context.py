@@ -20,19 +20,44 @@ def assemble_context(results: list[SearchResult], chunks: dict[str, Chunk], *, t
     selected: list[SearchResult] = []
     excluded: list[ExcludedChunk] = []
     used_tokens = 0
+
+    def same_scope(a: SearchResult, b: SearchResult) -> bool:
+        # Equal text in a different manual/model scope is not interchangeable evidence.
+        return (a.source_file == b.source_file
+                and set(a.applicable_models) == set(b.applicable_models)
+                and a.model_scope_basis == b.model_scope_basis
+                and a.section_path == b.section_path and a.section_title == b.section_title)
+
     for r in results:
+        if not r.text.strip():
+            excluded.append(ExcludedChunk(chunk_id=r.chunk_id, reason="empty_text"))
+            continue
+        t = approx_token_count(r.text)
         if dedupe:
             if any(s.chunk_id == r.chunk_id for s in selected):
                 excluded.append(ExcludedChunk(chunk_id=r.chunk_id, reason="duplicate_id"))
                 continue
-            dup = next((s for s in selected if r.text in s.text or s.text in r.text), None)
+            dup = next((s for s in selected if same_scope(r, s) and r.text in s.text), None)
             if dup is not None:
                 excluded.append(ExcludedChunk(chunk_id=r.chunk_id, reason=f"text_contained_in:{dup.chunk_id}"))
                 continue
+            # A later superset contains NEW evidence. Prefer it over its shorter selected
+            # chunks if it fits, including when the count limit was already reached.
+            contained = [i for i, s in enumerate(selected) if same_scope(r, s) and s.text in r.text]
+            if contained:
+                replacement_tokens = used_tokens - sum(approx_token_count(selected[i].text) for i in contained) + t
+                if replacement_tokens <= max_tokens:
+                    for i in contained:
+                        excluded.append(ExcludedChunk(chunk_id=selected[i].chunk_id,
+                                                      reason=f"replaced_by_superset:{r.chunk_id}"))
+                    at = contained[0]
+                    selected = [s for i, s in enumerate(selected) if i not in contained]
+                    selected.insert(at, r)
+                    used_tokens = replacement_tokens
+                    continue
         if len(selected) >= top_k:
             excluded.append(ExcludedChunk(chunk_id=r.chunk_id, reason=f"beyond_top_k({top_k})"))
             continue
-        t = approx_token_count(r.text)
         if used_tokens + t > max_tokens:
             excluded.append(ExcludedChunk(chunk_id=r.chunk_id, reason=f"token_budget({used_tokens}+{t}>{max_tokens})"))
             continue

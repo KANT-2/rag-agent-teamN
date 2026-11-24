@@ -12,7 +12,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.core.chunking.chunkers import length_fn, recursive_unit_spans, unit_fixed_spans
-from app.core.chunking.stream import DocStream
+from app.core.chunking.stream import DocStream, segment_scope, segments_for_span
 from app.operators import operator
 
 DEFAULT_SEPARATORS = ["\n\n", "\n", ". ", " ", ""]
@@ -182,13 +182,16 @@ class MergeParams(BaseModel):
 
 
 @operator("chunk", "merge_small", "작은 청크 병합", MergeParams,
-          "그림 라벨·짧은 제목만 남은 조각을 이웃 청크와 합칩니다. 같은 부모 안에서, 이어진 구간끼리만 합칩니다.")
+          "그림 라벨·짧은 제목만 남은 조각을 이웃 청크와 합칩니다. 같은 부모·섹션·모델·조건 안에서 이어진 구간끼리만 합칩니다.")
 def merge_small(spans: list[Span], p: MergeParams, ctx: ChunkContext) -> list[Span]:
     length = length_fn(ctx.text, p.unit)
     out: list[Span] = []
     for sp in spans:
         prev = out[-1] if out else None
         joinable = prev is not None and prev.parent == sp.parent and prev.end >= sp.start
+        if joinable:
+            joinable = len({segment_scope(segment) for segment in
+                            segments_for_span(ctx.stream, prev.start, sp.end)}) == 1
         fits = lambda a, b: not p.max_size or length(a, b) <= p.max_size  # noqa: E731
         if joinable and length(sp.start, sp.end) < p.min_size and fits(prev.start, sp.end):
             out[-1] = replace(prev, end=sp.end)

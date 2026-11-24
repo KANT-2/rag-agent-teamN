@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from app.core.parsing.models_detect import find_models, is_model_only_line
+from app.core.parsing.models_detect import model_scope_markers
 from app.core.parsing.structured import block_text
 from app.schemas.models import Document, DocumentPage, ModelScopeBasis
 
@@ -44,17 +44,6 @@ class DocStream:
     page_starts: dict[int, int] = field(default_factory=dict)  # pdf_page → 시작 오프셋
 
 
-def _join_wrapped_model_lines(lines: list[str]) -> list[str]:
-    """'A/B/C/' 다음 줄 'D/E' 처럼 줄바꿈된 모델 헤더를 한 줄로 합친다."""
-    out: list[str] = []
-    for ln in lines:
-        if out and out[-1].rstrip().endswith("/") and is_model_only_line(ln) and is_model_only_line(out[-1]):
-            out[-1] = out[-1].rstrip() + ln.strip()
-        else:
-            out.append(ln)
-    return out
-
-
 def build_stream(document: Document, pages: list[DocumentPage], skip_front_matter: bool = True) -> DocStream:
     parts: list[str] = []
     segments: list[Segment] = []
@@ -81,35 +70,46 @@ def build_stream(document: Document, pages: list[DocumentPage], skip_front_matte
             # 구조화 결과의 명시적 블록 경계를 쓴다. 표 셀의 모델명을 뒤 본문의 조건으로 해석하지 않는다.
             for block in page.blocks:
                 piece = block_text(block) + "\n\n"
-                models = block.applicable_models
-                basis = "explicit" if models else "unknown" if models is not None else (
-                    "document_default" if default_models else "unknown")
                 path = block.section_path if block.section_path is not None else page.section_path
                 if section_paths and path != section_paths[-1]:
                     section_starts.append(pos)
                     section_paths.append(list(path))
+                    block_models = None
                 prev_section = tuple(path)
-                segments.append(Segment(pos, pos + len(piece), page.pdf_page, page.printed_page,
-                                        list(path), list(default_models if models is None else models), basis,
-                                        block.kind, tuple(block.conditions), block.group_id))
+
+                current_models = block.applicable_models if block.applicable_models is not None else block_models
+
+                def append_segment(start: int, end: int) -> None:
+                    models = current_models
+                    basis = "explicit" if models else "unknown" if models is not None else (
+                        "document_default" if default_models else "unknown")
+                    segments.append(Segment(pos + start, pos + end, page.pdf_page, page.printed_page,
+                                            list(path), list(default_models if models is None else models), basis,
+                                            block.kind, tuple(block.conditions), block.group_id))
+
+                cursor = 0
+                # 표의 모델 열은 그 행에만 적용한다. 본문 헤더만 뒤 블록의 범위를 바꾼다.
+                for offset, models in ([] if block.kind == "table_row" else model_scope_markers(piece)):
+                    if offset > cursor:
+                        append_segment(cursor, offset)
+                    block_models = current_models = models
+                    cursor = offset
+                append_segment(cursor, len(piece))
                 parts.append(piece)
                 pos += len(piece)
             continue
 
-        lines = _join_wrapped_model_lines(page.text.split("\n"))
-        seg_start = pos
-        for ln in lines:
-            if is_model_only_line(ln):
-                # 모델 블록 헤더 → 현재까지를 세그먼트로 닫고 새 범위 시작
-                if pos > seg_start:
-                    segments.append(_seg(seg_start, pos, page, block_models, default_models))
-                block_models = find_models(ln)
-                seg_start = pos
-            piece = ln + "\n"
-            parts.append(piece)
-            pos += len(piece)
-        if pos > seg_start:
-            segments.append(_seg(seg_start, pos, page, block_models, default_models))
+        piece = page.text + "\n"
+        cursor = 0
+        for offset, models in model_scope_markers(piece):
+            if offset > cursor:
+                segments.append(_seg(pos + cursor, pos + offset, page, block_models, default_models))
+            block_models = models
+            cursor = offset
+        if len(piece) > cursor:
+            segments.append(_seg(pos + cursor, pos + len(piece), page, block_models, default_models))
+        parts.append(piece)
+        pos += len(piece)
 
     return DocStream(document=document, text="".join(parts), segments=segments,
                      section_starts=section_starts, section_paths=section_paths, page_starts=page_starts)
@@ -124,3 +124,8 @@ def _seg(start: int, end: int, page: DocumentPage, block_models: list[str] | Non
 
 def segments_for_span(stream: DocStream, start: int, end: int) -> list[Segment]:
     return [s for s in stream.segments if s.start < end and s.end > start]
+
+
+def segment_scope(segment: Segment) -> tuple:
+    """검색 단위와 병합이 지켜야 하는 섹션·모델·조건 경계."""
+    return tuple(segment.section_path), tuple(sorted(segment.models)), segment.basis, segment.conditions

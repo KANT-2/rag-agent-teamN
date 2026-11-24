@@ -18,11 +18,11 @@ BODY = r"[A-Z]\d{3,4}[A-Z]{0,4}"
 CANONICAL = rf"(?:{SERIES})-{BODY}"  # 매뉴얼 본문의 정식 표기 (하이픈 있음, 대문자)
 
 # 매뉴얼 본문: 하이픈은 있어도 없어도 된다
-MODEL_RE = re.compile(rf"\b(?:{SERIES})-?{BODY}\b", re.I)
+MODEL_RE = re.compile(rf"(?<![A-Za-z0-9])(?:{SERIES})-?{BODY}(?![A-Za-z0-9])", re.I)
 # 한 줄 전체가 모델명 목록인 블록 헤더: "DCP-T530DW/DCP-T535DW/" (줄바꿈된 헤더 앞부분처럼 / 로 끝나도 된다)
-MODEL_ONLY_LINE_RE = re.compile(rf"^\s*{CANONICAL}(?:\s*/\s*{CANONICAL})*\s*/?\s*$")
+MODEL_ONLY_LINE_RE = re.compile(rf"^\s*{CANONICAL}(?:\s*/\s*{CANONICAL})*\s*/?\s*$", re.I)
 # 질문: 하이픈 대신 공백·밑줄을 쓰거나 아예 붙여 쓴다 ("mfc l2880dw", "MFCL2880DW")
-QUERY_MODEL_RE = re.compile(rf"\b({SERIES})[\s\-_]?({BODY})\b", re.I)
+QUERY_MODEL_RE = re.compile(rf"(?<![A-Za-z0-9])({SERIES})[\s\-_]?({BODY})(?![A-Za-z0-9])", re.I)
 
 
 def canonical_model(series: str, body: str) -> str:
@@ -53,3 +53,43 @@ def find_models_in_query(query: str, known_models: list[str] | None = None) -> l
 
 def is_model_only_line(line: str) -> bool:
     return bool(MODEL_ONLY_LINE_RE.match(line))
+
+
+def model_scope_header(text: str) -> list[str] | None:
+    """명시적 모델 헤더만 범위로 읽는다. 목차 링크·표 셀·인라인 언급은 제외한다."""
+    header = text.strip()
+    if header.startswith((">", "|", "-", "•")):
+        return None
+    header = re.sub(r"^#{1,6}\s+", "", header)
+    # Markdown의 제목/강조 표기만 벗긴다. 문장 속 모델명은 범위 선언이 아니다.
+    header = header.strip("*_").strip()
+    header = re.sub(r"^(?:관련\s*모델|related\s+models?)\s*[:：]\s*", "", header, flags=re.I)
+    header = header.strip("*_").strip()
+    return find_models(header) if is_model_only_line(header) else None
+
+
+def model_scope_markers(text: str) -> list[tuple[int, list[str]]]:
+    """원문을 바꾸지 않고 줄 단위 모델 헤더 위치를 반환한다. 줄바꿈된 탐색 링크는 제외한다."""
+    lines = text.splitlines(keepends=True)
+    markers = []
+    offset = 0
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        navigation = line.lstrip().startswith(">")
+        models = model_scope_header(line.lstrip().lstrip("> ") if navigation else line)
+        consumed = len(line)
+        if models is not None:
+            while line.rstrip().endswith("/") and i + 1 < len(lines):
+                continuation = model_scope_header(lines[i + 1])
+                if continuation is None:
+                    break
+                i += 1
+                line = lines[i]
+                consumed += len(line)
+                models = list(dict.fromkeys([*models, *continuation]))
+            if not navigation:
+                markers.append((offset, models))
+        offset += consumed
+        i += 1
+    return markers

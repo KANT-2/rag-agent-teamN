@@ -48,6 +48,8 @@ def external(method, url, **kwargs):
 
 httpx.get = lambda url, **kwargs: external("GET", url, **kwargs)
 httpx.post = lambda url, **kwargs: external("POST", url, **kwargs)
+from app.core import http as external_http
+external_http._post = lambda url, **kwargs: external("POST", url, **kwargs)
 
 from app.config import get_settings  # noqa: E402
 from app.submission import selection  # noqa: E402

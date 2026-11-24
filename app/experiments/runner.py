@@ -21,7 +21,8 @@ from pydantic import BaseModel
 from app.config import PipelineConfig, git_commit_sha, stable_hash
 from sqlalchemy.exc import NoResultFound
 from app.evaluation import metrics
-from app.evaluation.dataset import load_dataset
+from app.evaluation.dataset import load_dataset, verify_source_fingerprints
+from app.evaluation.scoring import score_output
 from app.experiments import notes
 from app.observability.tracer import new_id
 from app.pipeline.offline import BuildContext, build_index, list_pdfs
@@ -197,6 +198,7 @@ def _run_experiment(exp_id: str, progress: Callable[[str], None], openai_api_key
         cases, dv = _load_questions(exp["dataset_name"], questions)
         if dv != exp["dataset_version"]:
             raise RuntimeError(f"데이터셋 {exp['dataset_name']} 이 실험 생성 이후 변경되었습니다 ({exp['dataset_version']} → {dv})")
+        verify_source_fingerprints(cases)
         attempt = new_id("eval")
         _set_status(exp_id, ExperimentStatus.RUNNING, active_attempt=attempt, index_version=None, summary=None, error=None)
         iv = build_index(cfg, exp["owner"] or "experiment", progress=progress,
@@ -233,26 +235,11 @@ def _evaluate_case(case: EvaluationCase, repeat: int, cfg: PipelineConfig, iv: s
     gold = {(case.gold_source_file, p) for p in case.gold_pdf_pages} if case.gold_source_file else set()
     t0 = time.perf_counter()
     out = run_query(case.question, cfg, iv, exp["owner"] or "experiment", experiment_id=exp["experiment_id"],
-                    question_id=case.question_id, generate=generate,
+                    question_id=case.question_id, generate=generate, include_context=True,
                     gold_pages=sorted(gold) if cfg.mode == "gold_context" else None,
                     openai_api_key=openai_api_key, experiment_attempt=attempt)
-    retrieved = [{"chunk_id": r["chunk_id"], "source_file": r["source_file"], "pdf_pages": r["pdf_pages"],
-                  "rank": r["rank"]} for r in out.get("retrieval", [])]
-    gen = out.get("generation") or {}
-    return {
-        "question_id": case.question_id, "repeat": repeat, "run_id": out["run_id"], "trace_id": out["trace_id"],
-        "question": case.question, "category": case.question_category, "answerable": case.answerable,
-        "has_gold": bool(gold), "gold_pages": sorted(gold), "retrieved": retrieved,
-        **metrics.score_retrieval(retrieved, gold),
-        "answer": gen.get("answer"),
-        "final_answer": out.get("final_answer"),  # 답변 + 시스템이 붙인 출처 목록
-        "reference_answer": case.reference_answer,
-        "validation_status": (out.get("validation") or {}).get("status"),
-        "answer_correct": None,  # 사람이 실험 결과 표에서 판정 (자동 판정 아님)
-        "latency_ms": out.get("total_ms", (time.perf_counter() - t0) * 1000),
-        "input_tokens": gen.get("input_tokens", 0), "output_tokens": gen.get("output_tokens", 0),
-        "cost_usd": gen.get("cost_usd"), "error": out.get("error"),
-    }
+    return score_output(case, out, repeat=repeat, fallback_latency_ms=(time.perf_counter() - t0) * 1000)
+
 
 
 def cache_summary(exp_id: str) -> dict[str, Any]:

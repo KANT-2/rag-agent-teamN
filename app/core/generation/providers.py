@@ -22,7 +22,7 @@ from typing import Any, Protocol
 import httpx
 
 from app.core.generation.prompts import INSUFFICIENT_MARKER, context_blocks
-from app.core.http import post_with_retry
+from app.core.http import collect_http_attempts, post_with_retry
 from app.observability.provider_usage import record_generation
 
 
@@ -35,6 +35,7 @@ class LLMResponse:
     request: dict[str, Any]
     raw: dict[str, Any] = field(default_factory=dict)
     notes: list[str] = field(default_factory=list)
+    http_attempts: list[dict[str, Any]] = field(default_factory=list)
 
 
 class LLMProvider(Protocol):
@@ -76,6 +77,14 @@ class OpenAIProvider:
 
     def generate(self, messages, model, temperature, max_output_tokens, *,
                  retry_without_reasoning: bool = False) -> LLMResponse:
+        with collect_http_attempts() as attempts:
+            result = self._generate(messages, model, temperature, max_output_tokens,
+                                    retry_without_reasoning=retry_without_reasoning)
+        result.http_attempts = attempts
+        return result
+
+    def _generate(self, messages, model, temperature, max_output_tokens, *,
+                  retry_without_reasoning: bool = False) -> LLMResponse:
         if not model:
             raise ValueError("LLM 모델명이 비어 있습니다. 설정의 generation.params.model 을 지정하세요.")
         body: dict[str, Any] = {"model": model, "messages": messages, "max_completion_tokens": max_output_tokens}

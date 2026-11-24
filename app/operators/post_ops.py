@@ -53,7 +53,7 @@ def rerank(hits: list[SearchResult], p: RerankParams, ctx) -> list[SearchResult]
     ctx.note["rerank"] = [x.model_dump() for x in rr]
     out = [orig[x.chunk_id].model_copy(update={
         "score": x.rerank_score, "rank": x.new_rank, "retrieval_method": "rerank",
-        "details": {"original_rank": x.original_rank, "rank_change": x.rank_change,
+        "details": {**orig[x.chunk_id].details, "original_rank": x.original_rank, "rank_change": x.rank_change,
                     "first_stage_score": orig[x.chunk_id].score}}) for x in rr]
     return out[:p.top_k] if p.top_k else out
 
@@ -193,8 +193,38 @@ def mmr(hits: list[SearchResult], p: MMRParams, ctx) -> list[SearchResult]:
         best = max(left, key=lambda i: (gain(i), -i))
         chosen.append(best)
         left.remove(best)
-    return [hits[i].model_copy(update={"rank": n, "details": {**hits[i].details, "mmr_from_rank": hits[i].rank}})
+    return [hits[i].model_copy(update={"rank": n, "details": {
+                **hits[i].details, "mmr_from_rank": hits[i].rank,
+                "original_rank": hits[i].rank, "rank_change": hits[i].rank - n,
+                "mmr_lambda": p.lambda_}})
             for n, i in enumerate(chosen, start=1)]
+
+
+class ClauseCoverageParams(BaseModel):
+    max_promotions: int = Field(3, ge=1, le=5, title="절별 후보 승격 상한")
+    min_coverage: float = Field(0.5, ge=0.5, le=1, title="최소 내용 토큰 일치 비율")
+    min_matches: int = Field(2, ge=2, le=10, title="최소 일치 내용 토큰")
+
+
+@operator("post", "clause_coverage", "복합 질문의 절별 근거 후보 보존", ClauseCoverageParams,
+          "절별 BM25 1위 중 충분한 내용 토큰이 맞는 후보만 제한적으로 앞에 둡니다. 나머지 순위와 전체 후보는 보존합니다.")
+def clause_coverage(hits: list[SearchResult], p: ClauseCoverageParams, ctx) -> list[SearchResult]:
+    promoted: dict[str, list[str]] = {}
+    covered: set[str] = set()
+    for h in hits:
+        queries = [m["query"] for m in h.details.get("clause_hits", [])
+                   if m.get("rank") == 1 and m.get("score", 0) > 0
+                   and m.get("coverage", 0) >= p.min_coverage
+                   and len(m.get("matched_tokens", [])) >= p.min_matches and m["query"] not in covered]
+        if queries and len(promoted) < p.max_promotions:
+            promoted[h.chunk_id] = list(dict.fromkeys(queries))
+            covered.update(queries)
+    ordered = [h for h in hits if h.chunk_id in promoted] + [h for h in hits if h.chunk_id not in promoted]
+    ctx.note["coverage_promotions"] = [{"chunk_id": cid, "queries": queries} for cid, queries in promoted.items()]
+    return [h.model_copy(update={"rank": rank, "details": {
+                **h.details, "coverage_from_rank": h.rank, "rank_change": h.rank - rank,
+                "covered_queries": promoted.get(h.chunk_id, [])}})
+            for rank, h in enumerate(ordered, start=1)]
 
 
 class LimitParams(BaseModel):
