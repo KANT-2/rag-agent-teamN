@@ -18,7 +18,13 @@ from app.core.generation.prompts import ABSTAIN_PHRASES
 from app.schemas.models import Citation, ContextRecord, ValidationReport
 
 LABEL_RE = re.compile(r"\[(C\d+)\]")
-PAGE_RE = re.compile(r"(?:p\.?\s*|페이지\s*)(\d{1,4})|(\d{1,4})\s*(?:페이지|쪽)", re.I)
+# 페이지 접두어는 독립 표기여야 한다. BP60MA/MFC-P123 같은 제품 식별자의 일부는 제외한다.
+# 숫자/접미어 뒤의 한글 조사는 허용한다: "p.57에서", "57페이지의", "57쪽을".
+PAGE_RE = re.compile(
+    r"(?<![\w-])(?:p\.?\s*|페이지\s*)(\d{1,4})(?![A-Za-z0-9_-])"
+    r"|(?<![A-Za-z0-9_-])(\d{1,4})\s*(?:페이지|쪽)(?![A-Za-z0-9_-])",
+    re.I,
+)
 
 
 def validate(answer: str, labels: dict[str, str], context: list[ContextRecord],
