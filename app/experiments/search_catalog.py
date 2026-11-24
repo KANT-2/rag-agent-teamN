@@ -4,6 +4,7 @@ from __future__ import annotations
 from sqlalchemy import case, exists, func, select
 from sqlalchemy.orm import aliased
 from app.storage.models import Artifact, Job, LabRun, RagWork, Run, WorkOutput
+from app.experiments import version_aliases
 from app.experiments.catalog import newest_first, version_jobs
 
 from datetime import datetime
@@ -74,10 +75,14 @@ def _present(row: dict) -> dict:
     }
 
 
+def catalog_records(owner: str) -> list[dict]:
+    return version_aliases.attach([_present(row) for row in _rows(owner)], owner, "search")
+
+
 def list_searches(owner: str, *, offset: int, limit: int, search: str = "", method: str | None = None,
                   status: JobStatus | None = None, source_stage: str | None = None,
                   created_after: datetime | None = None, created_before: datetime | None = None) -> dict:
-    rows = [_present(row) for row in _rows(owner)]
+    rows = catalog_records(owner)
     result = page(rows, offset=offset, limit=limit, search=search, status=status, created_after=created_after,
                   created_before=created_before,
                   searchable=lambda row: (row["question"], (row["source"] or {}).get("record_id"), row["version"],
@@ -99,7 +104,7 @@ def same_search(req: data_versions.VersionSearch, owner: str) -> dict:
         if (inputs.get("question"), inputs.get("stage"), inputs.get("source"), inputs.get("top_k"),
                 inputs.get("level"), inputs.get("index")) == (
                 question, req.stage, req.source.model_dump(), req.top_k, req.level, req.index):
-            return {"selected": _present(row)}
+            return {"selected": version_aliases.attach([_present(row)], owner, "search")[0]}
     return {"selected": None}
 
 

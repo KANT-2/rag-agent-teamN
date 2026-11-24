@@ -13,6 +13,16 @@ class Base(DeclarativeBase):
     pass
 
 
+class VersionAlias(Base):
+    __tablename__ = "version_aliases"
+    owner: Mapped[str] = mapped_column(Text, primary_key=True)
+    stage: Mapped[str] = mapped_column(Text, primary_key=True)
+    kind: Mapped[str] = mapped_column(Text, primary_key=True)
+    record_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    document: Mapped[str] = mapped_column(Text, primary_key=True)
+    alias: Mapped[str] = mapped_column(Text)
+
+
 class IndexVersionRecord(Base):
     __tablename__ = "index_versions"
 

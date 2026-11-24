@@ -707,14 +707,14 @@ button.chunk-row-select:is(:hover, [aria-pressed="true"]) { background: var(--se
 .trace-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .trace-section .sub-label { margin-bottom: 0; }
 .trace-graph { overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 2px; }
-.trace-graph svg { width: auto; max-width: none; }
+.trace-graph svg { width: auto; max-width: none; overflow: hidden; }
 .trace-graph:focus-visible { outline-offset: -2px; }
 .trace-graph .edge { fill: none; stroke: var(--ink-3); stroke-width: 1.5; }
 .trace-graph .edge.ghost { stroke: var(--rule-strong); stroke-dasharray: 4 3; }
 .trace-graph .arrow { fill: var(--ink-3); }
 .trace-graph .arrow.ghost { fill: var(--rule-strong); }
 .trace-graph .node-box { fill: var(--surface); stroke: var(--rule-strong); stroke-width: 1.2; }
-.trace-graph .n-label { fill: var(--ink); font-weight: 600; font-family: var(--sans); }
+.trace-graph .n-label { color: var(--ink); font-size: 12px; line-height: 18px; font-weight: 600; font-family: var(--sans); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 .trace-graph .n-sub { fill: var(--ink-2); font-size: 11px; font-family: var(--mono); }
 .trace-graph .share-bg { fill: var(--sunken); }
 .trace-graph .share { fill: var(--s1); }
@@ -724,11 +724,11 @@ button.chunk-row-select:is(:hover, [aria-pressed="true"]) { background: var(--se
 .trace-graph .trace-node:focus-visible .node-box { stroke: var(--s1); stroke-width: 2.5; }
 .trace-graph .trace-node.slow .node-box { fill: var(--s1-wash); stroke: var(--s1); }
 .trace-graph .trace-node.err .node-box { stroke: var(--crit); stroke-width: 1.8; }
-.trace-graph .trace-node.err .n-label { fill: var(--crit-text); }
+.trace-graph .trace-node.err .n-label { color: var(--crit-text); }
 .trace-graph .trace-node.err .share { fill: var(--crit); }
 .trace-graph .trace-node.selected .node-box { stroke: var(--ink); stroke-width: 2; }
 .trace-graph .trace-node.ghost .node-box { fill: none; stroke-dasharray: 4 3; }
-.trace-graph .trace-node.ghost .n-label, .trace-graph .trace-node.ghost .n-sub { fill: var(--ink-3); font-weight: 400; }
+.trace-graph .trace-node.ghost .n-label, .trace-graph .trace-node.ghost .n-sub { color: var(--ink-3); fill: var(--ink-3); font-weight: 400; }
 .legend i.lg-node { background: var(--surface); border: 1.2px solid var(--rule-strong); }
 .legend i.lg-ghost { background: none; border: 1.2px dashed var(--rule-strong); }
 .legend i.lg-slow { background: var(--s1-wash); border: 1.2px solid var(--s1); }
@@ -1002,3 +1002,8 @@ details.cfg-section[open] > summary { margin-bottom: 8px; }
 .submission-copy-values { display: grid; gap: 10px; width: min(100%, 50rem); }
 .submission-copy-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
 .submission-copy-field :is(input, textarea) { min-width: 0; font-family: var(--mono); }
+
+.version-alias { min-width: 160px; max-width: 220px; overflow-wrap: anywhere; }
+.version-alias .alias-edit { background: none; border: 0; padding: 0; color: var(--ink); font: inherit; cursor: pointer; text-align: left; }
+.version-alias input { width: 100%; min-width: 140px; }
+.mcp-source { display: block; overflow-wrap: anywhere; font-size: 11px; margin-top: 4px; }

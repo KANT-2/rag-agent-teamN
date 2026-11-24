@@ -29,6 +29,7 @@ from app.api.routes import (
     submission_runner,
     submissions,
     workbench,
+    version_aliases,
 )
 from app.api.web import configure_web
 from app.config import ROOT, git_commit_sha
@@ -48,8 +49,8 @@ def create_app(*, serve_web: bool = True) -> FastAPI:
     app.include_router(session.router, prefix="/api")
     app.include_router(submission_runner.router)  # GET /health 와 Runner 프로토콜 (로그인과 무관)
     # browser_access: Google 로그인 세션 또는 개인 API 키(Authorization: Bearer)가 있어야 한다.
-    for module in (pipeline, documents, embedding_versions, search_versions, indexes, runs, experiments, artifacts,
-                   workbench, mcp, api_keys, personal_openai, submission_keys, submissions):
+    for module in (pipeline, version_aliases, documents, embedding_versions, search_versions, indexes, runs,
+                   experiments, artifacts, workbench, mcp, api_keys, personal_openai, submission_keys, submissions):
         app.include_router(module.router, prefix="/api", dependencies=[Depends(browser_access)])
 
     configure_web(app, ROOT / "web", serve_web=serve_web)

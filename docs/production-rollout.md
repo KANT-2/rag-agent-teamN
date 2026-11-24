@@ -244,6 +244,8 @@ docker compose -p "$RAG_PREVIOUS_PROJECT" -f docker-compose.yml \
 
 배포 소스는 `artifacts/.releases/<40자리 SHA>`의 분리된 Git worktree에 고정합니다. 이 worktree에서 프런트엔드를 빌드하고 루트의 `.env`·Python 환경과 원본 PDF를 사용합니다. 새 스키마의 DB와 산출물은 `artifacts/prod-<날짜>-<SHA 앞 7자리>`에 함께 저장하고 API·Worker·MCP에 같은 절대 경로를 전달합니다. 기존 `artifacts/lab.sqlite3`와 기존 Qdrant 디렉터리는 그대로 보존합니다.
 
+일반 코드 업데이트는 현재 운영의 `RAG_DB_PATH`와 `RAG_ARTIFACT_DIR`를 그대로 사용합니다. 실행 중인 작업과 공식 평가가 없는지 확인하고 DB·암호화 키를 백업한 뒤 새 릴리스의 API·Worker·MCP로 교체합니다. 별칭 기능은 ORM의 `version_aliases` 테이블을 추가하며, 새 프로세스가 시작할 때 생성됩니다. 기존 문서·버전·요청·인증 정보는 변환하거나 초기화하지 않습니다. 배포 후 31개 실요청과 사용자 키 수가 유지되는지, 인증 없는 별칭 변경 요청이 거절되는지, Lab·MCP 상태와 제공 번들이 릴리스와 일치하는지 확인합니다. 외부 HTTPS 검사는 GitHub Actions의 별도 운영 검증 브랜치에서 수행합니다.
+
 ### 기존 실요청과 사용자 인증 정보의 선별 이관
 
 현재 운영 저장소에 병합할 때는 `scripts.migrate_submission_history`를 사용합니다. 기본 실행은 계획만 출력합니다. 선택한 종료된 공식 제출의 성공 요청 수를 명시하고, 복제 DB에서 이관·검증한 뒤 API·Worker·MCP를 중지하고 운영에 적용합니다.

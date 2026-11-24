@@ -58,7 +58,7 @@ export function VersionPicker({ stage, label, legend = null, placeholder, query 
     {legend && <legend>{legend}</legend>}
     <div className="inline-form version-catalog-filters" role="search" aria-label={`입력 ${label} 버전 검색`}>
       <label className="inline-label version-catalog-search">{label} 버전 검색
-        <input type="search" placeholder={placeholder} maxLength={240} value={paging.search}
+        <input type="search" placeholder={`별칭, ${placeholder}`} maxLength={240} value={paging.search}
           onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) event.preventDefault(); }}
           onChange={(event) => paging.setSearch(event.target.value)} />
       </label>
@@ -67,7 +67,7 @@ export function VersionPicker({ stage, label, legend = null, placeholder, query 
         paging.setOffset(0);
       }} />}
     </div>
-    {selected && <p className="small version-picker-selection">선택한 {label} 버전 · {selected.filename && `${selected.filename} · `}
+    {selected && <p className="small version-picker-selection">선택한 {label} 버전 · {selected.alias && `${selected.alias} · `}{selected.filename && `${selected.filename} · `}
       <code>{selected.version || selected.record_id}</code></p>}
     <LoadState loading={list.loading} error={list.error} retry={list.reload}>완료된 {label} 버전을 불러오는 중입니다.</LoadState>
     {list.data && !records.length && <Empty>선택할 {label} 버전이 없습니다.</Empty>}
@@ -77,7 +77,7 @@ export function VersionPicker({ stage, label, legend = null, placeholder, query 
         return <li key={keyOf(record)}>
           <label className={optionClass}>
             <input type="radio" name={name} checked={isSelected(record)} onChange={() => onSelect(record)} />
-            <span><strong>{title}</strong><code>{record.version || record.record_id}</code>
+            <span><strong>{record.alias || title}</strong>{record.alias && <span>{title}</span>}<code>{record.version || record.record_id}</code>
               {summary && <span className="small faint">{summary}</span>}</span>
           </label>
         </li>;

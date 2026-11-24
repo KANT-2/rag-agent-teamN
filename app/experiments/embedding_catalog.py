@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from sqlalchemy import exists, or_, select
 from app.storage.models import Artifact, IndexVersionRecord, LabRun, RagWork, WorkOutput
+from app.experiments import version_aliases
 from app.experiments.catalog import version_jobs
 
 from datetime import datetime
@@ -81,7 +82,7 @@ def _source_ref(parent: dict) -> dict:
     return {"kind": parent["kind"], "record_id": parent["record_id"]}
 
 
-def _catalog(owner: str, record_id: str | None = None) -> list[dict]:
+def catalog_records(owner: str, record_id: str | None = None) -> list[dict]:
     chunk_documents = _chunk_documents(owner)
     chunk_documents.update({
         ("index", row["index_version"]): _manifest(
@@ -127,13 +128,13 @@ def _catalog(owner: str, record_id: str | None = None) -> list[dict]:
             "dimension": row["embedding_dim"], "vector_count": sum(counts) if counts else None,
             "created_at": row["created_at"], "status": JobStatus.DONE, "progress": None, "error": None,
         })
-    return newest_first(records)
+    return version_aliases.attach(newest_first(records), owner, "embedding")
 
 
 def list_versions(owner: str, *, offset: int, limit: int, search: str = "", model: str | None = None,
                   status: JobStatus | None = None, created_after: datetime | None = None,
                   created_before: datetime | None = None) -> dict:
-    rows = _catalog(owner)
+    rows = catalog_records(owner)
     result = page(rows, offset=offset, limit=limit, search=search, status=status, created_after=created_after,
                   created_before=created_before,
                   searchable=lambda row: (row["filename"], row["model"], row["version"], row.get("label"),
@@ -150,7 +151,7 @@ def same_settings(req: EmbedVersion, owner: str) -> dict:
     wanted = _normalized(req.embed)
     source = req.source.model_dump()
     candidates = [
-        row for row in _catalog(owner)
+        row for row in catalog_records(owner)
         if row["status"] == JobStatus.DONE and row["kind"] == "version" and row["source"] == source
         and row["provider"] == req.embed.op
     ]
@@ -174,7 +175,7 @@ def same_settings(req: EmbedVersion, owner: str) -> dict:
 
 
 def result(owner: str, source: VersionRef, offset: int, limit: int, vector_row: int | None) -> dict:
-    record = next((row for row in _catalog(owner, source.record_id)
+    record = next((row for row in catalog_records(owner, source.record_id)
                    if row["kind"] == source.kind and row["status"] == JobStatus.DONE), None)
     if record is None:
         raise NoResultFound("저장된 임베딩 결과를 찾을 수 없습니다.")

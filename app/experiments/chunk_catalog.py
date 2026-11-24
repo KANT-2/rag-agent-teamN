@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from sqlalchemy import exists, func, select
 from app.storage.models import Artifact, IndexVersionRecord, LabRun, RagWork, WorkOutput
+from app.experiments import version_aliases
 from app.experiments.catalog import version_jobs
 
 from datetime import datetime
@@ -146,7 +147,7 @@ def _present(row: dict) -> dict:
     }
 
 
-def _catalog(owner: str) -> list[dict]:
+def catalog_records(owner: str) -> list[dict]:
     metadata = {}
     private = _private_versions(owner)
     for row in private:
@@ -158,13 +159,13 @@ def _catalog(owner: str) -> list[dict]:
             metadata[key] = _source_metadata(source, owner)
         row["filename"] = row["filename"] or metadata[key].get("filename")
         row["parse"] = row["parse"] or metadata[key].get("parse")
-    return [_present(row) for row in newest_first(private + _shared_versions())]
+    return version_aliases.attach([_present(row) for row in newest_first(private + _shared_versions())], owner, "chunking")
 
 
 def list_versions(owner: str, *, offset: int, limit: int, search: str = "", parser: str | None = None,
                   method: str | None = None, status: JobStatus | None = None, created_after: datetime | None = None,
                   created_before: datetime | None = None) -> dict:
-    rows = _catalog(owner)
+    rows = catalog_records(owner)
     fields = ("filename", "version", "parse_version", "parser", "parser_label", "method")
     result = page(rows, offset=offset, limit=limit, search=search, status=status, created_after=created_after,
                   created_before=created_before,
@@ -187,7 +188,7 @@ def same_settings(req: data_versions.ChunkVersion, owner: str) -> dict:
         primary = _source_metadata(source, owner).get("filename")
         if primary:
             source["filename"] = primary
-    for row in _catalog(owner):
+    for row in catalog_records(owner):
         if row["status"] != JobStatus.DONE or not row["chunking"]:
             continue
         saved_source = row["source"]

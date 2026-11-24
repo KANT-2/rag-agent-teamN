@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { chromium } = require("playwright");
+const { verifyGraph } = require("./trace-geometry.cjs");
 const { expect } = require("playwright/test");
 const out = process.env.E2E_DIR;
 const baseURL = process.env.E2E_URL;
@@ -507,7 +508,7 @@ async function catalogFilters(view) {
         }
         await click("테스트 실행");
         await expect(page.locator("#work-stage-form")).toContainText(
-          "테스트 결과",
+          "테스트 결과", { timeout: 30000 },
         );
         if (stage === "validation") {
           await click("인용 검증 실행");
@@ -553,6 +554,11 @@ async function catalogFilters(view) {
         const root = dialog("MCP 연결");
         await click("결과 고정", root);
         await expect(root).toContainText("결과를 고정했습니다.");
+        await expect(root.getByRole("region", { name: "MCP 데이터 선택 기준" })).toContainText("가장 최근");
+        await expect(root).toContainText("문서: sample_manual.pdf");
+        await click("MCP 조회 조건 복사", root);
+        const scopeText = await poll(() => page.evaluate(() => navigator.clipboard.readText()), (text) => text.includes("snapshot_ids="));
+        assert.ok(scopeText.includes("snapshot_id: pin_"));
         await click("프롬프트 복사", root);
         await poll(
           () => page.evaluate(() => navigator.clipboard.readText()),
@@ -817,6 +823,7 @@ async function catalogFilters(view) {
         await click("취소", dialog("새 비교 실험"));
       },
     );
+    await aliasScenarios();
     await extendedScenarios();
     await tracesScenarios();
     await artifactsScenarios();
@@ -1115,6 +1122,60 @@ async function notesScenarios() {
       },
     );
 }
+
+async function aliasScenarios() {
+  await step("aliases: edit, cancel, search all catalogs, source pickers and clear", async () => {
+    const stages = [["pdf", "pdf", pdfVersion], ["chunking", "chunking", chunkVersion],
+      ["embedding", "embedding", embedVersion], ["search", "retrieval", searchVersion]];
+    for (const [stage, view, id] of stages) {
+      await go(view);
+      const screen = page.locator(`#view-${view}`);
+      await screen.getByRole("searchbox").fill(id);
+      const row = screen.locator(".version-catalog-table tbody tr").filter({ has: page.locator("code", { hasText: id }) }).first();
+      await row.locator(".alias-edit").click();
+      await row.getByLabel("별칭", { exact: true }).fill("discarded");
+      await click("취소", row);
+      await row.locator(".alias-edit").click();
+      await row.getByLabel("별칭", { exact: true }).fill(`E2E ${stage} alias`);
+      await click("저장", row);
+      await expect(row.getByRole("button", { name: `별칭 편집: E2E ${stage} alias`, exact: true })).toBeVisible();
+      await page.getByRole("search", { name: /필터/ }).getByRole("searchbox").fill(`E2E ${stage} ALIAS`);
+      await expect(screen.locator(".version-catalog-table tbody tr")).toHaveCount(1);
+      await page.reload();
+      await screen.getByRole("searchbox").fill(`E2E ${stage} alias`);
+      await expect(page.getByRole("button", { name: `별칭 편집: E2E ${stage} alias`, exact: true })).toBeVisible();
+      await row.locator("button.link-btn").click();
+      const result = page.getByRole("dialog");
+      await expect(result).toContainText(`E2E ${stage} alias`);
+      await click("닫기", result);
+    }
+    for (const [view, title, alias, method] of [["chunking", "새 청킹", "pdf"], ["embedding", "새 임베딩", "chunking"],
+      ["retrieval", "새 검색", "chunking", "chunking"], ["retrieval", "새 검색", "embedding", "embedding"]]) {
+      await go(view);
+      await click(title);
+      const root = dialog(title);
+      if (method) await root.getByRole("combobox", { name: "검색 방식", exact: true }).selectOption(method);
+      await root.getByRole("searchbox").fill(`E2E ${alias} alias`);
+      const radio = root.locator(".version-picker-options").getByRole("radio");
+      await expect(radio).toHaveCount(1);
+      await radio.check();
+      await expect(root.locator(".version-picker-selection")).toContainText(`E2E ${alias} alias`);
+      await click("취소", root);
+    }
+    for (const [stage, view, id] of stages) {
+      await go(view);
+      const screen = page.locator(`#view-${view}`);
+      await screen.getByRole("searchbox").fill(`E2E ${stage} alias`);
+      const edit = page.getByRole("button", { name: `별칭 편집: E2E ${stage} alias`, exact: true });
+      const row = screen.locator("tr").filter({ has: page.locator("code", { hasText: id }) }).first();
+      await edit.click();
+      await row.getByLabel("별칭", { exact: true }).fill("");
+      await click("저장", row);
+      await expect(screen.locator(".version-catalog-table tbody tr")).toHaveCount(0);
+    }
+  });
+}
+
 
 async function extendedScenarios() {
   await step(
@@ -1467,6 +1528,14 @@ async function tracesScenarios() {
       await go(`traces?source=all&trace=${longTrace.trace_id}`);
       const expand = page.locator(".wf-more");
       if (await expand.count()) await expand.click();
+      await expect(page.locator(".trace-graph .edge").first()).toBeVisible();
+      await verifyGraph(page);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await verifyGraph(page);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2));
+      await page.screenshot({ path: path.join(out, "trace-mobile.png"), fullPage: true });
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      await page.screenshot({ path: path.join(out, "trace-desktop.png"), fullPage: true });
       const nodes = page.locator('.trace-graph [role="button"]');
       for (let i = 0; i < (await nodes.count()); i++)
         if (await nodes.nth(i).isEnabled()) await nodes.nth(i).click();

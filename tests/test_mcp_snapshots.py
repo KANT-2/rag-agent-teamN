@@ -175,6 +175,15 @@ def test_frozen_results_over_authenticated_mcp(lab_env, monkeypatch):
         assert call("read_stage", stage="parse", snapshot_id=snapshot["snapshot_id"])["attempt_id"] == before
         hits = call("search", query="TS-05")["results"]
         assert {hit["id"].split("/")[0] for hit in hits} == {snapshot["snapshot_id"], later["snapshot_id"]}
+        scoped = call("search", query="TS-05", snapshot_ids=[snapshot["snapshot_id"]], source_files=["sample_manual.pdf"])
+        assert {hit["snapshot_id"] for hit in scoped["results"]} == {snapshot["snapshot_id"]}
+        assert scoped["scope"]["selection"] == "explicit_snapshot_ids"
+        assert [pin["snapshot_id"] for pin in scoped["scope"]["snapshots"]] == [snapshot["snapshot_id"]]
+        assert scoped["scope"]["snapshots"][0]["evidence_stage"] == "parse"
+        assert scoped["scope"]["snapshots"][0]["source_files"] == ["sample_manual.pdf"]
+        assert call("search", query="TS-05", source_files=["unselected.pdf"])["results"] == []
+        assert call("read_stage", stage="parse", snapshot_id=snapshot["snapshot_id"])["snapshot"] == snapshot
+        assert rpc("tools/call", {"name": "search", "arguments": {"query": "TS-05", "snapshot_ids": []}}, access).json()["result"]["isError"]
         assert call("fetch", id=hits[0]["id"])["id"] == hits[0]["id"]
 
         app.dependency_overrides[current_owner] = lambda: "another-member"
@@ -189,6 +198,7 @@ def test_frozen_results_over_authenticated_mcp(lab_env, monkeypatch):
             app.dependency_overrides.pop(current_owner)
         assert call("list_snapshots")["snapshots"] == [later, snapshot]
         for name, args in [("get_snapshot", {"snapshot_id": hidden["snapshot_id"]}),
+                           ("search", {"query": "TS-05", "snapshot_ids": [snapshot["snapshot_id"], hidden["snapshot_id"]]}),
                            ("fetch", {"id": f"{hidden['snapshot_id']}/parse:2"})]:
             assert rpc("tools/call", {"name": name, "arguments": args}, access).json()["result"]["isError"]
 

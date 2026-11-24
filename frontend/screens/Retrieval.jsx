@@ -46,7 +46,7 @@ export function Retrieval({ active }) {
       </div>
     </header>
     <LabCatalogSection catalog={catalog} label="저장된 검색 기록" heading="검색 기록" filterLabel="검색 기록 필터"
-      placeholder="질문, 입력 버전 또는 검색 버전" loadingText="검색 기록을 불러오는 중입니다."
+      placeholder="별칭, 질문, 입력 버전 또는 검색 버전" loadingText="검색 기록을 불러오는 중입니다."
       emptyText="표시할 검색 기록이 없습니다." pagerLabel="검색 기록 목록 페이지"
       filters={<>
         <CatalogFilter label="검색 방식" options={catalog.list.data?.methods || []} value={filters.method}
@@ -54,7 +54,7 @@ export function Retrieval({ active }) {
         <CatalogFilter label="입력 유형" options={SOURCE_OPTIONS} value={filters.source_stage}
           onChange={(value) => filter("source_stage", value)} />
       </>}>
-      <CatalogTable className="retrieval-version-table" label="검색 기록 목록" columns={COLUMNS} records={records}
+      <CatalogTable catalog={catalog} className="retrieval-version-table" label="검색 기록 목록" columns={COLUMNS} records={records}
         rowKey={(record) => `${record.kind}-${record.record_id}`} onOpen={openResult}
         name={(record) => <span className="retrieval-version-question">{record.question || "—"}</span>}
         row={(record, question) => <>

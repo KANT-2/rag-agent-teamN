@@ -58,7 +58,7 @@ export function EmbeddingResultDialog({ kind, recordId, onClose }) {
     setSelection(null);
   }
 
-  return <Modal open onClose={onClose} title="임베딩 결과" subtitle={record?.filename || record?.label}
+  return <Modal open onClose={onClose} title="임베딩 결과" subtitle={[record?.alias, record?.filename || record?.label].filter(Boolean).join(" · ")}
     id="embedding-result">
     <div className="form-stack">
       <LoadState loading={result.loading} error={result.error} retry={result.reload}>저장된 임베딩을 불러오는 중입니다.</LoadState>

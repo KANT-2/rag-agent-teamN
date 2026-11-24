@@ -119,7 +119,7 @@ function ChunkDocument({ selection, filename, onDocument }) {
 }
 
 export function ChunkResultDialog({ selection, filename, onDocument, onClose }) {
-  return <Modal open title="청킹 결과" onClose={onClose}>
+  return <Modal open title="청킹 결과" subtitle={selection.alias} onClose={onClose}>
     <ChunkDocument key={filename || ""} selection={selection} filename={filename} onDocument={onDocument} />
   </Modal>;
 }

@@ -48,7 +48,7 @@ export function SearchResultDialog({ record, onClose }) {
   const { kind, record_id } = record;
   const result = useAsync((signal) => api("/data/versions/search/result", { signal, query: { kind, record_id } }),
     [kind, record_id], { keep: false });
-  return <Modal open title="저장된 검색 결과" onClose={onClose}>
+  return <Modal open title="저장된 검색 결과" subtitle={record.alias} onClose={onClose}>
     <LoadState loading={result.loading} error={result.error} retry={result.reload}>검색 결과를 불러오는 중입니다.</LoadState>
     {result.data && <SearchResultBody record={record} result={result.data} />}
   </Modal>;

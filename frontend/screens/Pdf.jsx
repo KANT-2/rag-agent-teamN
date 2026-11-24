@@ -35,11 +35,11 @@ export function Pdf({ active }) {
       <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>새 파싱</Button>
     </header>
     <LabCatalogSection catalog={catalog} label="PDF 파싱 버전" heading="파싱 버전" filterLabel="파싱 버전 필터"
-      placeholder="문서명, 파서 또는 버전" loadingText="파싱 버전을 불러오는 중입니다." emptyText="표시할 파싱 버전이 없습니다."
+      placeholder="별칭, 문서명, 파서 또는 버전" loadingText="파싱 버전을 불러오는 중입니다." emptyText="표시할 파싱 버전이 없습니다."
       pagerLabel="파싱 버전 목록 페이지"
       filters={<CatalogFilter label="파서" value={catalog.filters.parser} options={catalog.list.data?.parsers || []}
         onChange={(value) => catalog.filter("parser", value)} />}>
-      <CatalogTable className="pdf-version-table" label="PDF 파싱 버전 목록" columns={COLUMNS} records={records}
+      <CatalogTable catalog={catalog} className="pdf-version-table" label="PDF 파싱 버전 목록" columns={COLUMNS} records={records}
         rowKey={(record) => `${record.kind}-${record.record_id}-${record.filename}`} onOpen={openVersion}
         name={(record) => record.filename} row={(record, name) => <>
           <td>{name}</td>

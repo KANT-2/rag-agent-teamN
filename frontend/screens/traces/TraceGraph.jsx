@@ -3,6 +3,7 @@ import { fmtMs, fmtShort } from "../../lib/format.js";
 import { useWidth } from "../../lib/hooks.js";
 import { stageLabel, statusLabel } from "../../lib/labels.js";
 import { traceFlow, traceTotalNames } from "./trace-flow.js";
+import { graphLayout } from "./graph-layout.js";
 
 function summarize(stages, flow, totals) {
   const nodes = new Map();
@@ -37,42 +38,20 @@ export function TraceGraph({ stages, selected, onSelect, operatorLabel }) {
     return { flow, ...summarize(stages, flow, totals) };
   }, [stages]);
   const { flow, nodes, total, slowest } = result;
-  const cols = Math.max(1, ...flow.nodes.map((item) => item.col + 1));
-  const w = Math.max(width, cols * 96);
-  const slot = (w - 4) / cols;
-  const nodeW = Math.min(132, slot - 22);
-  const nodeH = 58;
-  const rows = flow.recorded ? Math.max(1, ...flow.nodes.map((item) => item.rows))
-    : flow.nodes.some((item) => item.row !== "mid") ? 2 : 1;
-  const top = 6;
-  const gap = 16;
-  const bottom = top + (rows - 1) * (nodeH + gap);
-  const h = bottom + nodeH + 6;
-  const positions = new Map(flow.nodes.map((item) => [item.code, {
-    x: 2 + item.col * slot + (slot - nodeW) / 2,
-    y: typeof item.row === "number" ? top + ((rows - item.rows) / 2 + item.row) * (nodeH + gap)
-      : item.row === "top" ? top : item.row === "bottom" ? bottom : (top + bottom) / 2,
-  }]));
+  const { w, h, nodeW, nodeH, positions, edges } = graphLayout(flow, width);
   const selectedName = stages[selected]?.stage_name;
   const target = flow.grouped.has(selectedName) ? "__other" : selectedName;
   return <>
     <div ref={ref} id="trace-graph" className="chart trace-graph" role="region" tabIndex={0} aria-label="파이프라인 흐름도">
       {flow.nodes.length ? <svg width={w} height={h} role="group" aria-label="파이프라인 흐름">
         <defs>{["arrow", "ghost"].map((kind) => <marker key={kind} id={`${markerId}-${kind}`}
-          viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+          viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
           <path className={kind === "ghost" ? "arrow ghost" : "arrow"} d="M0,0 L8,4 L0,8 Z" />
         </marker>)}</defs>
-        {flow.edges.map(([from, to]) => {
-          const a = positions.get(from);
-          const b = positions.get(to);
-          const x1 = a.x + nodeW;
-          const y1 = a.y + nodeH / 2;
-          const x2 = b.x - 2;
-          const y2 = b.y + nodeH / 2;
-          const mid = (x1 + x2) / 2;
+        {edges.map(({ from, to, d }) => {
           const live = nodes.has(from) && nodes.has(to);
           return <path key={`${from}-${to}`} className={live ? "edge" : "edge ghost"}
-            d={`M${x1},${y1} C${mid},${y1} ${mid},${y2} ${x2},${y2}`} markerEnd={`url(#${markerId}-${live ? "arrow" : "ghost"})`} />;
+            data-from={from} data-to={to} d={d} markerEnd={`url(#${markerId}-${live ? "arrow" : "ghost"})`} />;
         })}
         {flow.nodes.map(({ code, label }) => {
           const node = nodes.get(code);
@@ -94,9 +73,11 @@ export function TraceGraph({ stages, selected, onSelect, operatorLabel }) {
               if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); }
             } : undefined}>
             <rect className="node-box" x={x} y={y} width={nodeW} height={nodeH} rx={6} />
-            <text className="n-label" x={x + 9} y={y + 19} fontSize={nodeW < 88 ? 11 : 12}>{node?.error ? "× " : ""}{name}</text>
-            <text className="n-sub" x={x + 9} y={y + 36}>{node ? `${fmtShort(node.duration)}${node.count > 1 ? ` · ${node.count}회` : ""}` : "안 씀"}</text>
-            {node?.cached && <text className="n-cache" x={x + nodeW - 7} y={y + 14} textAnchor="end">캐시</text>}
+            <foreignObject x={x + 9} y={y + 8} width={nodeW - 18} height={36}>
+              <div className="n-label" title={name}>{node?.error ? "× " : ""}{name}</div>
+            </foreignObject>
+            <text className="n-sub" x={x + 9} y={y + 59}>{node ? `${fmtShort(node.duration)}${node.count > 1 ? ` · ${node.count}회` : ""}` : "안 씀"}</text>
+            {node?.cached && <text className="n-cache" x={x + nodeW - 9} y={y + 59} textAnchor="end">캐시</text>}
             {node && <>
               <rect className="share-bg" x={x + 9} y={y + nodeH - 12} width={nodeW - 18} height={4} rx={2} />
               <rect className="share" x={x + 9} y={y + nodeH - 12} width={Math.max(1.5, (nodeW - 18) * share)} height={4} rx={2} />

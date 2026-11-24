@@ -26,14 +26,14 @@ export function Chunking({ active }) {
       <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>새 청킹</Button>
     </header>
     <LabCatalogSection catalog={catalog} label="청킹 버전" heading="청킹 버전" filterLabel="청킹 버전 필터"
-      placeholder="문서명, 파싱 버전 또는 청킹 버전" loadingText="청킹 버전을 불러오는 중입니다."
+      placeholder="별칭, 문서명, 파싱 버전 또는 청킹 버전" loadingText="청킹 버전을 불러오는 중입니다."
       emptyText="표시할 청킹 버전이 없습니다." pagerLabel="청킹 버전 목록 페이지"
       filters={<>
         <CatalogFilter label="파서" value={filters.parser} options={catalog.list.data?.parsers || []} onChange={(value) => filter("parser", value)} />
         <CatalogFilter label="분할 방식" value={filters.method} options={catalog.list.data?.methods || []}
           onChange={(value) => filter("method", value)} />
       </>}>
-      <CatalogTable className="chunk-version-table" label="청킹 버전 목록" columns={COLUMNS} records={records}
+      <CatalogTable catalog={catalog} className="chunk-version-table" label="청킹 버전 목록" columns={COLUMNS} records={records}
         rowKey={(record) => `${record.kind}-${record.record_id}`} onOpen={openVersion}
         name={(record) => record.filename || "—"} row={(record, name) => {
           const sourceLink = record.source && href("pdf", { kind: record.source.kind, version: record.source.record_id });

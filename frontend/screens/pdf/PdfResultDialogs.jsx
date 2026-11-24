@@ -72,7 +72,7 @@ export function PdfVersionDialog({ selection, onPage, onClose }) {
   }), [selection.kind, selection.record_id, page, filename]);
 
   return (
-    <Modal id="pdf-version-result" open onClose={onClose} title="파싱 결과">
+    <Modal id="pdf-version-result" open onClose={onClose} title="파싱 결과" subtitle={selection.alias}>
       <div className="pdf-page-feedback">
         <LoadState loading={result.loading} error={result.error} retry={result.reload}>
           {result.data ? `${page}쪽을 불러오는 중입니다.` : "파싱 결과를 불러오는 중입니다."}

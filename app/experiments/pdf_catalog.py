@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from sqlalchemy import select
 from app.storage.models import Artifact, RagWork, WorkOutput
+from app.experiments import version_aliases
 from app.experiments.catalog import version_jobs
 
 from datetime import datetime
@@ -65,8 +66,8 @@ def _shared_versions() -> list[dict]:
     return rows
 
 
-def _catalog(owner: str) -> list[dict]:
-    return newest_first(_private_versions(owner) + _shared_versions())
+def catalog_records(owner: str) -> list[dict]:
+    return version_aliases.attach([_present(row) for row in newest_first(_private_versions(owner) + _shared_versions())], owner, "pdf")
 
 
 def _present(row: dict) -> dict:
@@ -84,7 +85,7 @@ def _present(row: dict) -> dict:
 def list_versions(owner: str, *, offset: int, limit: int, search: str = "", parser: str | None = None,
                   status: JobStatus | None = None, reusable: bool = False, created_after: datetime | None = None,
                   created_before: datetime | None = None) -> dict:
-    rows = [_present(row) for row in _catalog(owner)]
+    rows = catalog_records(owner)
     result = page(rows, offset=offset, limit=limit, search=search, status=status, created_after=created_after,
                   created_before=created_before,
                   searchable=lambda row: (row[key] for key in ("filename", "parser", "parser_label", "version")),
@@ -96,7 +97,7 @@ def list_versions(owner: str, *, offset: int, limit: int, search: str = "", pars
 def same_settings(req: data_versions.ParseVersion, owner: str) -> dict:
     wanted = data_versions.normalize_parse(req.parse)
     documents = {}
-    for row in _catalog(owner):
+    for row in catalog_records(owner):
         parse = row["parse"] or {}
         if row["status"] != JobStatus.DONE or parse.get("op") != wanted.op or row["filename"] in documents:
             continue
@@ -105,5 +106,5 @@ def same_settings(req: data_versions.ParseVersion, owner: str) -> dict:
         except (NoResultFound, ValueError):
             continue
         if same:
-            documents[row["filename"]] = _present(row)
+            documents[row["filename"]] = row
     return {"documents": list(documents.values()), "selected": documents.get(req.filename)}

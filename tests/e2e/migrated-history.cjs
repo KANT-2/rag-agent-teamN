@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { verifyGraph } = require("./trace-geometry.cjs");
 const { expect } = require("playwright/test");
 
 (async () => {
@@ -31,6 +32,8 @@ const { expect } = require("playwright/test");
       await page.locator('.file-list[aria-label="Trace 목록"] button').filter({ hasText: run.question }).click();
       await expect(page).toHaveURL(new RegExp(`/traces\\?trace=${run.trace_id}$`));
       await expect(page.locator("#trace-detail-title")).toHaveText(run.question);
+      await expect(page.locator(".trace-graph .edge").first()).toBeVisible();
+      await verifyGraph(page);
       const stages = await (await page.request.get(`/api/traces/${run.trace_id}`)).json();
       const generation = stages.findIndex((stage) => stage.stage_name === "llm_generation");
       assert.ok(generation >= 0);
@@ -40,6 +43,10 @@ const { expect } = require("playwright/test");
       await expect(page.locator("#stage-view .answer-box")).toContainText(detail.result.generation.answer.trim().slice(0, 40));
       verified += 1;
     }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await verifyGraph(page);
+    await page.screenshot({ path: path.join(output, "trace-mobile.png"), fullPage: true });
+    await page.setViewportSize({ width: 1440, height: 1000 });
     await page.screenshot({ path: path.join(output, "migrated-requests.png"), fullPage: true });
     await page.goto("/rag-work");
     await expect(page.locator("#work-list")).toContainText("아직 시작한 작업이 없습니다.");

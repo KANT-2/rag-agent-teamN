@@ -31,12 +31,12 @@ export function Embedding({ active }) {
       <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>새 임베딩</Button>
     </header>
     <LabCatalogSection catalog={catalog} label="저장된 임베딩 버전" heading="임베딩 버전" filterLabel="임베딩 버전 필터"
-      placeholder="문서명, 청킹 버전, 모델 또는 버전" loadingText="임베딩 버전을 불러오는 중입니다."
+      placeholder="별칭, 문서명, 청킹 버전, 모델 또는 버전" loadingText="임베딩 버전을 불러오는 중입니다."
       emptyText="표시할 임베딩 버전이 없습니다." pagerLabel="임베딩 버전 목록 페이지"
       filters={<CatalogFilter label="모델" value={catalog.filters.model}
         options={(catalog.list.data?.models || []).map((model) => ({ name: model, label: model }))}
         onChange={(value) => catalog.filter("model", value)} />}>
-      <CatalogTable className="embedding-version-table" label="임베딩 버전 목록" columns={COLUMNS} records={records}
+      <CatalogTable catalog={catalog} className="embedding-version-table" label="임베딩 버전 목록" columns={COLUMNS} records={records}
         rowKey={(record) => `${record.kind}-${record.record_id}`} onOpen={openVersion} name={name}
         row={(record, nameCell) => <>
           <td>{nameCell}</td>

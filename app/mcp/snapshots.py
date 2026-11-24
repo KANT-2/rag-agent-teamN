@@ -39,8 +39,12 @@ def public_url() -> str | None:
 
 
 def _metadata(snapshot: dict) -> dict:
+    attempts = [snapshot["outputs"][stage] for stage in ("parse", "chunking") if stage in snapshot["outputs"]]
+    summaries = db.rows(select(WorkOutput.summary).where(WorkOutput.attempt_id.in_(attempts))) if attempts else []
+    files = list(dict.fromkeys(filename for row in summaries for filename in row["summary"].get("documents", [])))
     return {**{key: snapshot[key] for key in ("snapshot_id", "work_id", "revision", "side", "created_at", "name",
                                             "source_file", "question")},
+            "source_files": files or [snapshot["source_file"]],
             "stages": [{"key": key, "label": STAGE_LABELS[key]} for key in STAGE_LABELS if key in snapshot["outputs"]]}
 
 
@@ -135,7 +139,7 @@ def read_stage(snapshot_id: str, stage: str, offset: int, limit: int, char_offse
     detail = {key: payload[key] for key in ("query", "answer", "labels", "index_version") if key in payload}
     if stage == "parse":
         rows = payload["rows"]
-        selected = [{key: row[key] for key in ("pdf_page", "printed_page", "text", "section_title", "section_path")
+        selected = [{key: row[key] for key in ("source_file", "pdf_page", "printed_page", "text", "section_title", "section_path")
                      if key in row} for row in rows[offset:offset + limit]]
         total = len(rows)
     elif stage == "embed":
@@ -157,7 +161,7 @@ def read_stage(snapshot_id: str, stage: str, offset: int, limit: int, char_offse
                              "char_offset": start, "next_char_offset": end if end < len(content) else None})
     else:
         messages = [_bounded(row, 2500) for row in selected]
-    result = {"stage": stage, "attempt_id": record["attempt_id"], "offset": offset, "total": total,
+    result = {"snapshot": _metadata(snapshot), "stage": stage, "attempt_id": record["attempt_id"], "offset": offset, "total": total,
               "next_offset": offset + limit if offset + limit < total else None,
               "config": record["config"], "summary": record["summary"], **detail,
               "rows": messages}
@@ -202,10 +206,13 @@ def _title(snapshot: dict, row: dict) -> str:
     return f"{text} · PDF {', '.join(map(str, pages))}쪽" if pages else text
 
 
-def _search_snapshot(snapshot: dict, tokens: set[str], preloaded: dict[str, dict] | None = None) -> list[dict]:
+def _search_snapshot(snapshot: dict, tokens: set[str], preloaded: dict[str, dict] | None = None,
+                     source_files: list[str] | None = None) -> list[dict]:
     stage, rows = _evidence_rows(snapshot, preloaded)
     scores = []
     for i, row in enumerate(rows):
+        if source_files is not None and (row.get("source_file") or snapshot["source_file"]) not in source_files:
+            continue
         haystack = " ".join((row.get("section_title") or "", row.get("text") or "")).casefold()
         score = sum(token in haystack for token in tokens)
         if score:
@@ -213,7 +220,9 @@ def _search_snapshot(snapshot: dict, tokens: set[str], preloaded: dict[str, dict
     results = []
     for score, i in sorted(scores, key=lambda item: (-item[0], item[1]))[:10]:
         item = f"{stage}:{i}"
-        results.append({"id": item, "title": _title(snapshot, rows[i]), "url": _url(snapshot, item), "score": score})
+        results.append({"id": item, "title": _title(snapshot, rows[i]), "url": _url(snapshot, item), "score": score,
+                        "snapshot_id": snapshot["snapshot_id"], "stage": stage,
+                        "source_file": rows[i].get("source_file") or snapshot["source_file"]})
     return results
 
 
@@ -225,18 +234,29 @@ def search(snapshot_id: str, query: str) -> dict:
     return {"results": _search_snapshot(lookup(snapshot_id), _tokens(query))}
 
 
-def search_library(owner: str, query: str, limit: int = 10) -> dict:
-    """owner 가 고정한 모든 결과에서 찾는다. 결과 ID 는 '<snapshot_id>/<근거 ID>'."""
-    pinned = _pinned(owner)
+def search_library(owner: str, query: str, limit: int = 10, *, snapshot_ids: list[str] | None = None,
+                   source_files: list[str] | None = None) -> dict:
+    """지정한 고정 결과·문서만 검색한다. 생략 시 내 고정 결과 전체가 범위다."""
+    pinned = _pinned(owner) if snapshot_ids is None else [lookup(key, owner=owner) for key in dict.fromkeys(snapshot_ids)]
+    if snapshot_ids is not None:
+        pinned.sort(key=lambda row: (row["created_at"], row["snapshot_id"]), reverse=True)
     preloaded = _first_evidence_payloads(pinned)
     tokens = _tokens(query)
     matches = []
+    searched = []
     for snapshot in pinned:
         pin_id = snapshot["snapshot_id"]
-        for rank, hit in enumerate(_search_snapshot(snapshot, tokens, preloaded)):
+        stage, _ = _evidence_rows(snapshot, preloaded)
+        searched.append({**_metadata(snapshot), "evidence_stage": stage})
+        for rank, hit in enumerate(_search_snapshot(snapshot, tokens, preloaded, source_files)):
             matches.append(((-hit["score"], rank),
                             {**hit, "id": f"{pin_id}/{hit['id']}", "title": f"{snapshot['name']} · {hit['title']}"}))
-    return {"results": [hit for _, hit in sorted(matches, key=lambda item: item[0])[:limit]]}
+    return {"results": [hit for _, hit in sorted(matches, key=lambda item: item[0])[:limit]],
+            "scope": {"selection": "all_owned_pins" if snapshot_ids is None else "explicit_snapshot_ids",
+                      "snapshots": searched, "source_files": source_files,
+                      "evidence_stage_priority": list(EVIDENCE_STAGES),
+                      "ranking": "Matched keyword count descending; then row rank; then newest pin. Up to 10 results. "
+                                 "Only the first stage with saved text in each pin is searched."}}
 
 
 def fetch(snapshot_id: str, item: str, *, work_id: str | None = None, owner: str | None = None) -> dict:
