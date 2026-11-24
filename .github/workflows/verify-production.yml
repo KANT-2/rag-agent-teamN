@@ -11,7 +11,7 @@ permissions:
 jobs:
   external-health:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 10
     steps:
       - name: Check public HTTPS from an external network
         shell: bash
@@ -94,3 +94,27 @@ jobs:
               summary.write("## Production HTTPS checks\n\n| Endpoint | Result |\n|---|---|\n" + "\n".join(rows) + "\n")
           sys.exit(bool(failures))
           PY
+      - name: Run the reported Trace URL in a real browser
+        shell: bash
+        run: |
+          browser_check_dir="$RUNNER_TEMP/rag-production-browser"
+          mkdir -p "$browser_check_dir"
+          cd "$browser_check_dir"
+          npm install --no-save playwright@1.64.1
+          npx playwright install --with-deps chromium
+          node - <<'JS'
+          const { chromium } = require('playwright');
+          (async () => {
+            const browser = await chromium.launch();
+            const page = await browser.newPage();
+            const errors = [], failed = [];
+            page.on('pageerror', error => errors.push(error.message));
+            page.on('requestfailed', request => failed.push({url: request.url(), error: request.failure()?.errorText}));
+            const response = await page.goto('https://brother-rag-lab.dev.crasnec.com/traces?trace=tr_20261123093907_74b8b6a9', {waitUntil: 'networkidle'});
+            const app = await page.locator('#app-root').innerText();
+            const noScriptVisible = await page.locator('noscript').isVisible();
+            console.log(JSON.stringify({status: response.status(), url: page.url(), noScriptVisible, app, errors, failed}));
+            if (response.status() !== 200 || noScriptVisible || !app.includes('Google') || errors.length || failed.length) process.exitCode = 1;
+            await browser.close();
+          })().catch(error => {console.error(error);process.exitCode = 1;});
+          JS
