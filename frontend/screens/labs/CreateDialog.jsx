@@ -42,15 +42,15 @@ const keyOf = (record) => record && `${record.kind}:${record.record_id}:${record
  * describe(record) → { title, summary }, sameFile: 같은 버전이라도 문서까지 맞아야 고른 것으로 본다.
  */
 export function VersionPicker({ stage, label, legend = null, placeholder, query = {}, filter = null, sameFile = false,
-  name, optionClass = "chunk-source-option", selected, onSelect, describe }) {
+  name, optionClass = "chunk-source-option", selected, onSelect, describe, path = null, multiple = false }) {
   const paging = useCatalogPaging(6);
   const [filterValue, setFilterValue] = useState("");
   const { offset, size } = paging;
-  const list = useAsync((signal) => api(`/data/versions/${stage}`, { signal, query: {
+  const list = useAsync((signal) => api(path || `/data/versions/${stage}`, { signal, query: {
     status: "done", ...query, search: paging.query, ...(filter ? { [filter.name]: filterValue } : {}), offset, limit: size,
-  } }), [stage, JSON.stringify(query), paging.query, filterValue, offset], { keep: false });
+  } }), [path, stage, JSON.stringify(query), paging.query, filterValue, offset], { keep: false });
   const records = list.data?.records || [];
-  const isSelected = (record) => (sameFile ? keyOf(record) === keyOf(selected)
+  const isSelected = (record) => multiple ? selected.some((item) => keyOf(item) === keyOf(record)) : (sameFile ? keyOf(record) === keyOf(selected)
     : record.kind === selected?.kind && record.record_id === selected?.record_id);
   const Wrapper = legend ? "fieldset" : "div";
 
@@ -67,7 +67,7 @@ export function VersionPicker({ stage, label, legend = null, placeholder, query 
         paging.setOffset(0);
       }} />}
     </div>
-    {selected && <p className="small version-picker-selection">선택한 {label} 버전 · {selected.alias && `${selected.alias} · `}{selected.filename && `${selected.filename} · `}
+    {!multiple && selected && <p className="small version-picker-selection">선택한 {label} 버전 · {selected.alias && `${selected.alias} · `}{selected.filename && `${selected.filename} · `}
       <code>{selected.version || selected.record_id}</code></p>}
     <LoadState loading={list.loading} error={list.error} retry={list.reload}>완료된 {label} 버전을 불러오는 중입니다.</LoadState>
     {list.data && !records.length && <Empty>선택할 {label} 버전이 없습니다.</Empty>}
@@ -76,7 +76,7 @@ export function VersionPicker({ stage, label, legend = null, placeholder, query 
         const { title, summary } = describe(record);
         return <li key={keyOf(record)}>
           <label className={optionClass}>
-            <input type="radio" name={name} checked={isSelected(record)} onChange={() => onSelect(record)} />
+            <input type={multiple ? "checkbox" : "radio"} name={name} checked={isSelected(record)} onChange={() => onSelect(record)} />
             <span><strong>{record.alias || title}</strong>{record.alias && <span>{title}</span>}<code>{record.version || record.record_id}</code>
               {summary && <span className="small faint">{summary}</span>}</span>
           </label>

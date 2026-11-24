@@ -10,7 +10,7 @@ from app.api.deps import OpenAIKey, Owner, http_errors
 from app.api.responses import pdf_image_response
 from app.cancellation import DeadlineExceeded
 from app.core.parsing.pdf_assets import page_png
-from app.experiments.workbench import jobs, records, results, steps
+from app.experiments.workbench import jobs, records, results, source_results, steps
 
 router = APIRouter(prefix="/rag-work")
 
@@ -57,6 +57,14 @@ def run(work_id: str, stage: str, req: steps.StepRequest, owner: Owner, key: Ope
     """단계를 이 요청 안에서 끝까지 실행한다 (스크립트·테스트용). 화면은 /start 로 작업 큐에 넣는다."""
     with http_errors():
         return steps.run(work_id, owner, stage, req, key)
+
+
+@router.get("/{work_id}/steps/{stage}/sources")
+def saved_sources(work_id: str, stage: str, owner: Owner,
+                  offset: Annotated[int, Query(ge=0)] = 0, limit: Annotated[int, Query(ge=1, le=100)] = 6,
+                  search: str = "") -> dict:
+    with http_errors():
+        return source_results.list_sources(records.get_record(work_id, owner), stage, owner, offset, limit, search)
 
 
 @router.get("/{work_id}/steps/{stage}/config")

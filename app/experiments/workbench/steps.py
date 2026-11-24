@@ -23,9 +23,13 @@ from app.experiments.workbench.records import (
     run_inputs,
 )
 from app.experiments.workbench.results import latest_generation
+from app.experiments.workbench import source_results
+from app.experiments.data_versions import VersionRef
 from app.observability.tracer import Tracer, new_id
 from app.pipeline import stages
-from app.pipeline.work_steps import StepExecution, pipeline_config
+from app.pipeline.work_steps import StepExecution, pipeline_config, source_pdfs
+from app.pipeline.offline import PreparedChunks, build_index
+from app.schemas.models import Chunk
 from app.schemas.models import ContextRecord, utcnow
 from app.storage import db
 from app.workers import queue
@@ -35,6 +39,7 @@ Progress = Callable[[str, int | None, int | None], None]
 
 class StepRequest(StageConfigRequest):
     question: QuestionText | None = None
+    sources: list[VersionRef] | None = None
 
 
 class StagePreviewRequest(StageConfigRequest):
@@ -101,6 +106,10 @@ def check_step(work: dict, stage: str, req: StepRequest) -> None:
     check_revision(work, req.revision)
     if req.question is not None and stage != "generation":
         raise ValueError("답변 생성 단계에서 질문을 입력하세요.")
+    if req.sources is not None:
+        if stage not in stages.OFFLINE or not req.sources or len(req.sources) > len(work["state"]["source_files"]):
+            raise ValueError("PDF 분석·청킹·임베딩 단계에서 PDF마다 저장 결과를 한 개씩 선택하세요.")
+        return
     if stage in stages.ONLINE and not (req.question or work["question"]):
         raise ValueError("질문을 입력하세요.")
     outputs = work["state"]["outputs"]
@@ -120,6 +129,8 @@ def run(work_id: str, owner: str, stage: str, req: StepRequest, key: str | None,
             raise Conflict("이 작업에서 다른 단계가 실행 중입니다.")
         work = get_record(work_id, owner)
         check_step(work, stage, req)
+        if req.sources is not None:
+            return _use_sources(work, stage, req, owner, progress, job_id)
         state = work["state"]
         outputs, configs = state["outputs"], state["configs"]
         configs[stage] = stages.normalize(stage, req.config)
@@ -172,3 +183,61 @@ def run(work_id: str, owner: str, stage: str, req: StepRequest, key: str | None,
             if job_id is not None:
                 queue.finish(job_id, invalidated=invalidated, progress=queue.progress_value("실행 완료", 1, 1), session=session)
         return {"work": overview({**work, "revision": work["revision"] + 1}), "invalidated": invalidated}
+
+
+def _use_sources(work: dict, stage: str, req: StepRequest, owner: str, progress: Progress,
+                 job_id: str | None) -> dict:
+    progress("데이터 탭의 저장 결과를 읽는 중", 0, 1)
+    snapshot = source_results.load(work, stage, req.sources, owner)
+    checkpoint()
+    state = work["state"]
+    outputs = state["outputs"]
+    replaced = list(snapshot.configs)
+    invalidated = [key for key in stages.downstream("parse") if key in outputs and key not in replaced]
+    # 선택 결과의 원래 입력을 복사하므로 기존 결과와 섞이지 않는다. 예전 실행 기록은 보존한다.
+    outputs.clear()
+    state["configs"].update(snapshot.configs)
+    if snapshot.represent is not None:
+        state["base"]["indexes"][-1]["represent"] = snapshot.represent
+    cfg = pipeline_config(PipelineConfig.model_validate(state["base"]), state["configs"])
+    attempts = []
+    sources = [ref.model_dump() for ref in req.sources]
+    tracer = Tracer(stage_type="offline", work_id=work["work_id"])
+    with tracer.stage("workbench_step", input={"work_id": work["work_id"], "stage": stage, "sources": sources},
+                      config=snapshot.configs[stage]) as trace:
+        for key in replaced:
+            checkpoint()
+            attempt_id = new_id("step")
+            if key == "embed":
+                data = snapshot.payloads["chunking"]
+                prepared = PreparedChunks(attempt_id, work["source_version"],
+                                          [Chunk.model_validate(row).model_copy(update={"vector_row": None})
+                                           for row in data["rows"]],
+                                          data["documents"], snapshot.vectors, snapshot.model)
+                index = build_index(cfg, owner, source_pdfs(work),
+                                    progress=lambda message: progress(message, None, None),
+                                    prepared=prepared, work_id=work["work_id"])
+                summary = {"index_version": index.index_version, "chunks": index.chunk_count,
+                           "vector_dimension": index.embedding_dim, "reused_vectors": True}
+                payload = {"index_version": index.index_version, "index_trace_id": index.trace_id}
+            else:
+                payload = snapshot.payloads[key]
+                summary = source_results.summary(key, payload)
+            summary["sources"] = sources
+            now = utcnow().isoformat()
+            attempts.append(WorkOutput(attempt_id=attempt_id, work_id=work["work_id"], stage=key,
+                                       config=state["configs"][key], summary=summary, payload=payload,
+                                       trace_id=tracer.trace_id, inputs=dict(outputs), started_at=now, completed_at=now))
+            outputs[key] = attempt_id
+        trace.summary = {"stage": stage, "steps": replaced, "reused_results": True}
+    state["configured"] = list(dict.fromkeys([*state.get("configured", []), *replaced]))
+    work["updated_at"] = utcnow().isoformat()
+    with db.transaction() as session:
+        checkpoint()
+        session.add_all(attempts)
+        session.execute(update(RagWork).where(RagWork.work_id == work["work_id"]).values(
+            revision=RagWork.revision + 1, state=state, updated_at=work["updated_at"]))
+        if job_id is not None:
+            queue.finish(job_id, invalidated=invalidated,
+                         progress=queue.progress_value("저장 결과 적용 완료", 1, 1), session=session)
+    return {"work": overview({**work, "revision": work["revision"] + 1}), "invalidated": invalidated}

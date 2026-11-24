@@ -8,6 +8,7 @@ import { SettingPicker, useSaveStageSetting } from "../../components/StageSettin
 import { LoadState, Status } from "../../components/ui.jsx";
 import { StageEditor } from "./StageEditor.jsx";
 import { WorkResultPanel } from "./WorkResults.jsx";
+import { DataResultPicker, sourceRefs, sourceSelection } from "./DataResultPicker.jsx";
 import { RUN_STAGES, workHref, workPath } from "./work-api.js";
 
 /** 설정 단계에서 최근 답변 실행의 이 단계 결과 (펼칠 때 받는다) */
@@ -34,6 +35,9 @@ export function StageForm({ work, stage, catalog, operatorCatalog, detail, setti
   const [draft, setDraft] = useState(detail.config);
   const [preferred, setPreferred] = useState("");
   const [version, setVersion] = useState(0);
+  const [useData, setUseData] = useState(false);
+  const [selectedSources, setSelectedSources] = useState([]);
+  const hasData = ["parse", "chunking", "embed"].includes(stage.key);
   const generation = stage.key === "generation";
   const query = stage.key === "query";
   const validation = stage.key === "validation";
@@ -72,6 +76,12 @@ export function StageForm({ work, stage, catalog, operatorCatalog, detail, setti
   return (
     <form id="work-stage-form" className="form-stack" onSubmit={(event) => {
       event.preventDefault();
+      if (useData) {
+        if (!blocked && sourceSelection(work, selectedSources)) {
+          run(detail.config, detail.revision, undefined, sourceRefs(selectedSources, stage.key));
+        }
+        return;
+      }
       if (blocked || testing.busy || (canRun ? !ready : !testReady)) return;
       if (generation && !question.trim()) {
         setError("질문을 입력하세요.");
@@ -83,6 +93,20 @@ export function StageForm({ work, stage, catalog, operatorCatalog, detail, setti
       if (canRun) run(config, detail.revision, generation ? question.trim() : undefined);
       else test(config, testQuestion.trim());
     }}>
+      {hasData && <fieldset className="form-stack work-input-mode" disabled={blocked}>
+        <legend className="sub-label">실행 방식</legend>
+        <div className="actions">
+        <label className="checkbox-label"><input type="radio" name="work-input-mode" checked={!useData}
+          onChange={() => setUseData(false)} />새로 실행</label>
+        <label className="checkbox-label"><input type="radio" name="work-input-mode" checked={useData}
+          onChange={() => setUseData(true)} />데이터 탭 결과 사용</label>
+        </div>
+      </fieldset>}
+      {useData ? <>
+        <DataResultPicker work={work} stage={stage.key} selected={selectedSources} onChange={setSelectedSources} blocked={blocked} />
+        <button id="work-use-data" className="btn btn-primary" type="submit"
+          disabled={blocked || !sourceSelection(work, selectedSources)}>선택한 결과 사용</button>
+      </> : <>
       {generation && <label className="field">질문
         <textarea name="question" rows={3} maxLength={2000} value={question} disabled={blocked}
           onChange={(event) => onQuestionChange(event.target.value)} required />
@@ -128,6 +152,7 @@ export function StageForm({ work, stage, catalog, operatorCatalog, detail, setti
       {tested && <>
         <WorkResultPanel stage={stage.key} result={tested} label="테스트 결과" offset={0} source={source} />
         {tested.total > tested.rows.length && <p className="small faint">전체 {tested.total}개 중 처음 {tested.rows.length}개를 표시합니다.</p>}
+      </>}
       </>}
       <Status id="work-stage-status" error={error} />
     </form>

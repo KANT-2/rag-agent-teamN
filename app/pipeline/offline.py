@@ -112,6 +112,9 @@ class PreparedChunks:
     source_version: str
     units: list[Chunk]
     documents: list[dict[str, Any]]
+    # 데이터 탭에서 만든 벡터를 사용할 때는 청크 ID별로 받아 모델을 다시 호출하지 않는다.
+    vectors: dict[str, np.ndarray] | None = None
+    model: str | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -120,8 +123,10 @@ class PreparedChunks:
 def parse_pdf_cached(pdf: Path, cfg: PipelineConfig, st: StageHandle) -> tuple[Document, list[DocumentPage]]:
     """(PDF SHA256, 파싱 연산자·파라미터) 가 같으면 파싱 결과를 재사용한다."""
     op = operators.get("parse", cfg.parse.op)
+    # 직접 입력은 JSON의 source_file로 내용을 고른다. 파일 내용이 같아도 이름별 교정 내용은 다를 수 있다.
+    file_scope = (pdf.name,) if cfg.parse.op == "manual" else ()
     found = cache.cached(
-        "pdf_parsing", cfg.cache.mode_for("pdf_parsing"), (file_sha256(pdf), cfg.parse.model_dump()),
+        "pdf_parsing", cfg.cache.mode_for("pdf_parsing"), (file_sha256(pdf), cfg.parse.model_dump(), *file_scope),
         lambda: op.fn(pdf, op.parse(cfg.parse.params), None),
         encode=lambda v: {"document": v[0].model_dump(mode="json"), "pages": [p.model_dump(mode="json") for p in v[1]]},
         decode=lambda v: (Document.model_validate(v["document"]), [DocumentPage.model_validate(p) for p in v["pages"]]))
@@ -389,7 +394,18 @@ def _build(cfg: PipelineConfig, meta: IndexVersion, pdfs: list[Path], progress: 
             if ix.embedder is None or not members:
                 continue
             progress(f"임베딩: 인덱스 '{ix.name}' {len(members)} 청크 ({ix.embedder.op}:{ix.embedder.params.get('model', '')})")
-            vecs, embed_summary[ix.name] = embed_index(ix, texts, ctx, tracer, many)
+            if prepared is not None and prepared.vectors is not None:
+                with tracer.stage(_stage_name("embedding", ix.name, many),
+                                  input={"index": ix.name, "n_chunks": len(texts)},
+                                  config=ix.embedder, after=[_stage_name("index_text", ix.name, many)]) as st:
+                    vecs = np.stack([prepared.vectors[unit.chunk_id] for unit in members])
+                    if vecs.ndim != 2 or not vecs.shape[1] or not np.isfinite(vecs).all():
+                        raise ValueError("저장된 임베딩 벡터의 차원 또는 값이 올바르지 않습니다.")
+                    st.summary = {"index": ix.name, "model": prepared.model, "dim": int(vecs.shape[1]),
+                                  "n": len(members), "reused_vectors": True}
+                    embed_summary[ix.name] = st.summary
+            else:
+                vecs, embed_summary[ix.name] = embed_index(ix, texts, ctx, tracer, many)
             rows.add(ix.name, members, texts, vecs)
 
         vecs = rows.matrix()

@@ -170,10 +170,10 @@ export function WorkDetail({ workId, catalog, params, active }) {
     throw failure;
   }
 
-  const [startRun, running] = useAction(async (config, revision, question) => {
+  const [startRun, running] = useAction(async (config, revision, question, sources) => {
     const started = await api(`${workPath(workId, stage.key)}/start`, {
-      method: "POST", body: { config, revision, question }, keepalive: true,
-      sendKey: stage.key === "embed" || stage.key === "generation",
+      method: "POST", body: { config, revision, question, sources }, keepalive: true,
+      sendKey: !sources && (stage.key === "embed" || stage.key === "generation"),
     }).catch(reloadOnConflict);
     if (question !== undefined) setDraftQuestion(question);
     workState.set((prior) => ({ ...prior, job: started }));
@@ -222,14 +222,16 @@ export function WorkDetail({ workId, catalog, params, active }) {
     comparing.reset();
   }
 
-  async function run(config, revision, question) {
-    const invalidates = detail.invalidates ?? [];
+  async function run(config, revision, question, sources) {
+    const offline = ["parse", "chunking", "embed"];
+    const replaced = offline.slice(0, offline.indexOf(stage.key) + 1);
+    const invalidates = sources ? work.completed.filter((key) => !replaced.includes(key)) : detail.invalidates ?? [];
     if (stage.key !== "generation" && invalidates.length && !await confirm({ title: "단계 다시 실행",
       message: `이 설정으로 실행하면 다음 결과를 다시 계산해야 합니다. ${stageNames(invalidates)}`,
       ok: "다시 실행" })) return;
     clearStageErrors();
     cancelling.reset();
-    startRun(config, revision, question);
+    startRun(config, revision, question, sources);
   }
 
   function goNext(config, revision) {

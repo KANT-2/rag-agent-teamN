@@ -884,6 +884,57 @@ async function catalogFilters(view) {
         await click("닫기", dialog("원본 PDF"));
       },
     );
+    await step("work data sources: select saved PDF, chunk and embedding results", async () => {
+      await go("rag-work");
+      const files = ["sample_manual.pdf", "second_manual.pdf"];
+      const refs = {};
+      for (const filename of files) {
+        let source;
+        for (const [stage, settings] of [
+          ["pdf", { filename, parse: { op: "pymupdf", params: { extract_images: false } } }],
+          ["chunking", { chunking: config.chunking }],
+          ["embedding", { embed: { op: "hash", params: { dim: 16 } } }],
+        ]) {
+          const alias = `Reuse ${stage} ${filename}`;
+          const job = await api("post", `/data/versions/${stage}`, {
+            ...settings, ...(source ? { source } : {}), alias,
+          });
+          const completed = await poll(() => api("get", `/data/versions/jobs/${job.job_id}`), (value) => value.status === "done");
+          refs[`${stage}:${filename}`] = { ...completed.result, alias };
+          source = completed.result;
+        }
+      }
+      const work = await api("post", "/rag-work", { source_files: files, name: "Reuse data results" });
+      for (const [stage, dataStage] of [["parse", "pdf"], ["chunking", "chunking"], ["embed", "embedding"]]) {
+        await go(`rag-work?work=${work.work_id}&stage=${stage}`);
+        await page.getByLabel("데이터 탭 결과 사용", { exact: true }).check();
+        const use = page.locator("#work-use-data");
+        await expect(use).toBeDisabled();
+        for (const filename of files) {
+          await page.getByRole("checkbox", { name: new RegExp(refs[`${dataStage}:${filename}`].alias.replaceAll(".", "\\.")) }).check();
+        }
+        await expect(use).toBeEnabled();
+        const posted = page.waitForResponse((response) => response.request().method() === "POST"
+          && new URL(response.url()).pathname.endsWith(`/steps/${stage}/start`));
+        await use.click();
+        const job = await json(await posted);
+        const current = await poll(() => api("get", `/rag-work/${work.work_id}`),
+          (value) => value.job?.job_id === job.job_id && value.job.status === "done");
+        assert.ok(current.completed.includes(stage));
+        await expect(page.locator("#work-run")).toBeVisible();
+        const detail = await api("get", `/rag-work/${work.work_id}/steps/${stage}?preview=true`);
+        assert.equal(detail.result.summary.sources.length, 2);
+        assert.ok(detail.result.rows.length);
+        if (stage === "embed") assert.equal(detail.result.summary.reused_vectors, true);
+      }
+      await page.screenshot({ path: path.join(out, "work-data-sources.png"), fullPage: true });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.getByLabel("데이터 탭 결과 사용", { exact: true }).check();
+      await expect(page.getByRole("checkbox").first()).toBeVisible();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      await page.screenshot({ path: path.join(out, "work-data-sources-mobile.png"), fullPage: true });
+      await page.setViewportSize({ width: 1440, height: 1000 });
+    });
     await step("external analysis: paste JSON, validate, parse and import chunks", async () => {
       const text = "1. 후면 덮개를 엽니다.\n2. 새 토너를 넣습니다.";
       const content = JSON.stringify({ pages: [{ source_file: "sample_manual.pdf", pdf_page: 2,
