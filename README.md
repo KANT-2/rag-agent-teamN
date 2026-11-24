@@ -223,7 +223,7 @@ def keep_top_section(hits, p, ctx):
 
 SQLite 테이블·제약·인덱스는 `app/storage/models.py`의 SQLAlchemy ORM 모델로 정의합니다. `app/storage/db.py`가 세션 수명과 트랜잭션을 관리하며 JSON 열은 객체로 읽고 씁니다. 이전 스키마를 자동 변환하지 않으므로, 스키마 변경 전 DB가 있다면 API·Worker·MCP를 중지한 뒤 보존하고 로컬 실행의 `RAG_DB_PATH`를 새 파일 경로로 바꿉니다. Docker 실행은 [운영 적용 절차](docs/production-rollout.md)의 Compose override를 사용합니다. 모든 프로세스가 같은 DB 경로를 사용해야 합니다.
 
-## 실험하는 법 (한 번에 하나의 변수)
+## 실험하는 법
 
 ```bash
 python -m scripts.run_experiment --dataset smoke --name dense --owner 홍길동
