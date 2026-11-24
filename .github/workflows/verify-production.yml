@@ -61,7 +61,7 @@ jobs:
           try:
               with urllib.request.urlopen(bundle_url, timeout=15) as response:
                   digest = hashlib.sha256(response.read()).hexdigest()
-              assert digest == "c66ac2348a393fa16ed237eea78146bd8940f47cc5732d2ce07f091cb1b7d409", digest
+              assert digest == "095656d58862b62f4ebc14e402abfe71c352c1550e5d98fc539f1b827abb7f29", digest
               rows.append(f"| {bundle_url} | SHA-256 matches deployed release |")
               print(json.dumps({"bundle": bundle_url, "sha256": digest}), flush=True)
           except Exception as error:
