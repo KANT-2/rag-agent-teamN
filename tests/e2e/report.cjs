@@ -38,6 +38,9 @@ for (const dir of directories) {
   unexpected.push(...read(dir, "unexpected-responses.json", []));
 }
 const results = [...outcomes.values()];
+const inventory = read(directories.at(-1), "inventory.json", []);
+if (!inventory.length) throw new Error("The latest E2E inventory is required");
+const currentSites = new Map(inventory.map((item) => [item.id + ":" + item.tag, item.code]));
 const excluded = {
   "frontend/components/ui.jsx:160":
     "Button 공통 래퍼. 호출 위치의 식별자가 DOM에 전달되므로 각 호출 위치에서 집계.",
@@ -47,7 +50,7 @@ const excluded = {
     "현재 화면에서 retrieval 편집기를 여는 호출 경로가 없음.",
 };
 const buttons = [...controls.values()].filter((i) =>
-  ["button", "Button"].includes(i.tag),
+  ["button", "Button"].includes(i.tag) && currentSites.get(i.id + ":" + i.tag) === i.code,
 );
 const targets = buttons.filter((i) => !excluded[i.id]);
 const tested = targets.filter((i) => i.interacted);

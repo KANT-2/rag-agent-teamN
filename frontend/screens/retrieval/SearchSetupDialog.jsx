@@ -13,6 +13,7 @@ export const SEARCH_SOURCES = {
 };
 
 export function SearchSetupDialog({ initial, onClose, onQueued, onOpenResult }) {
+  const [alias, setAlias] = useState("");
   const [stage, setStage] = useState(initial.source?.stage || "chunking");
   const [source, setSource] = useState(initial.source || null);
   const [question, setQuestion] = useState(initial.question || "");
@@ -36,7 +37,7 @@ export function SearchSetupDialog({ initial, onClose, onQueued, onOpenResult }) 
   const matches = useMatches("/data/versions/search", body, valid);
   const existing = matches.data?.selected;
   const [enqueue, job] = useAction(async () => {
-    await api("/data/versions/search/jobs", { method: "POST", sendKey: true, body });
+    await api("/data/versions/search/jobs", { method: "POST", sendKey: true, body: { ...body, alias } });
     onQueued();
   });
 
@@ -47,6 +48,7 @@ export function SearchSetupDialog({ initial, onClose, onQueued, onOpenResult }) 
     },
   }} footer={<CreateDialogFooter formId="search-setup" onClose={onClose} existing={existing} onOpen={onOpenResult}
     openLabel="기존 결과 열기" startLabel="검색 시작" rerunLabel="다시 검색" busy={job.busy} disabled={!matches.data} />}>
+    <label className="field">별칭<input value={alias} onChange={(event) => setAlias(event.target.value)} maxLength={120} placeholder="비우면 문서·설정·생성 시각으로 자동 지정" /></label>
     <fieldset className="form-stack chunk-source-picker">
       <legend>입력 버전</legend>
       <label className="inline-label">검색 방식

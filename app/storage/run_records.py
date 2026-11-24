@@ -6,10 +6,10 @@ from sqlalchemy.exc import NoResultFound
 from app.schemas.models import utcnow
 from app.storage import access, db
 from app.storage.artifacts import read_json
-from app.storage.models import Experiment, Run, StageTrace
+from app.storage.models import Experiment, Run, StageTrace, WorkTrace, RagWork
 
 RunSource = Literal["all", "manual", "experiment"]
-TraceSource = Literal["all", "manual", "experiment", "index"]
+TraceSource = Literal["all", "manual", "work", "experiment", "index"]
 
 
 def create_run(run_id: str, *, trace_id: str, question: str, created_by: str, config_hash: str,
@@ -52,22 +52,29 @@ def get_run(run_id: str, owner: str) -> dict:
 
 
 def list_traces(owner: str, *, limit: int, offset: int, search: str,
-                source: TraceSource, errors_only: bool) -> tuple[list[dict], int]:
+                source: TraceSource, errors_only: bool, trace_id: str | None = None) -> tuple[list[dict], int]:
     stages = select(StageTrace.trace_id, func.min(StageTrace.start_time).label("started_at"),
         func.min(StageTrace.run_id).label("run_id"), func.min(StageTrace.stage_type).label("stage_type"),
         func.count().label("stages"), func.max(case((StageTrace.status == "error", 1), else_=0)).label("has_error"),
         func.max(case((StageTrace.parent_stage_id.is_(None), StageTrace.duration_ms))).label("total_ms"))\
         .group_by(StageTrace.trace_id).subquery()
-    query = select(stages, Run.question, Run.experiment_id, Run.status.label("run_status"), Run.index_version)\
-        .outerjoin(Run, Run.run_id == stages.c.run_id).where(access.trace_visible(stages.c.trace_id, owner))
+    question = func.coalesce(Run.question, func.nullif(RagWork.question, ""), RagWork.name)
+    query = select(stages, question.label("question"), Run.experiment_id, Run.status.label("run_status"), Run.index_version)\
+        .outerjoin(Run, Run.run_id == stages.c.run_id)\
+        .outerjoin(WorkTrace, WorkTrace.trace_id == stages.c.trace_id)\
+        .outerjoin(RagWork, RagWork.work_id == WorkTrace.work_id).where(access.trace_visible(stages.c.trace_id, owner))
+    if trace_id:
+        query = query.where(stages.c.trace_id == trace_id)
     if source == "manual":
         query = query.where(stages.c.stage_type == "online", Run.experiment_id.is_(None))
     elif source == "experiment":
         query = query.where(Run.experiment_id.is_not(None))
     elif source == "index":
         query = query.where(stages.c.stage_type == "offline")
+    elif source == "work":
+        query = query.where(WorkTrace.work_id.is_not(None))
     if search.strip():
-        query = query.where(Run.question.like(f"%{search.strip()}%"))
+        query = query.where(question.like(f"%{search.strip()}%"))
     if errors_only:
         query = query.where(or_(stages.c.has_error == 1, Run.status == "error"))
     total = db.scalar(select(func.count()).select_from(query.subquery()))

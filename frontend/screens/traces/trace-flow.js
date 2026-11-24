@@ -69,7 +69,17 @@ function recordedFlow(stages, totals) {
     return { code, col, row };
   });
   for (const n of nodes) n.rows = perCol.get(n.col);
-  const edges = names.flatMap((n) => [...deps.get(n)].map((d) => [d, n]));
+  const edges = names.flatMap((n) => [...deps.get(n)].map((d) => [d, n])).filter(([from, to]) => {
+    // Keep the recorded dependencies, but omit a direct arrow when another path already explains it.
+    const reaches = (node, target, seen = new Set()) => {
+      if (node === target) return true;
+      if (seen.has(node)) return false;
+      seen.add(node);
+      return [...deps.get(node)].some((parent) => reaches(parent, target, seen));
+    };
+    if (reaches(from, to)) return true; // A cycle cannot be reduced as a DAG.
+    return ![...deps.get(to)].some((parent) => parent !== from && reaches(parent, from));
+  });
   return { root, nodes, edges, grouped: new Set(), recorded: true };
 }
 

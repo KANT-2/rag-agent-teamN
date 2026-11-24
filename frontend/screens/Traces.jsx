@@ -12,7 +12,7 @@ import { StageDetail } from "./traces/StageDetail.jsx";
 import { TraceGraph } from "./traces/TraceGraph.jsx";
 
 const PAGE_SIZE = 50;
-const SOURCES = { manual: "직접 실행한 질의", experiment: "실험 실행", index: "인덱스 빌드", all: "전체" };
+const SOURCES = { all: "전체", manual: "직접 실행한 질의", work: "개인 작업 단계", experiment: "실험 실행", index: "인덱스 빌드" };
 const TABS = [["stages", "단계"], ["compare", "실행 비교"]];
 
 function traceTitle(trace, available) {
@@ -99,15 +99,21 @@ function tracePages(state, { filters, page, items }) {
 function StageTab({ active, params, refresh, available }) {
   // 필터는 주소 값 (q·source·err) 에서 읽는다. 입력 칸은 찾기를 누르기 전까지의 초안만 따로 둔다.
   const search = params.get("q") || "";
-  const source = Object.hasOwn(SOURCES, params.get("source")) ? params.get("source") : "manual";
+  const source = Object.hasOwn(SOURCES, params.get("source")) ? params.get("source") : "all";
   const errors = params.get("err") === "1";
   const filters = JSON.stringify([search, source, errors]);
   const [draft, setDraft] = useState({ search, text: search });
   const query = draft.search === search ? draft.text : search;
-  const [paging, setPaging] = useState({ filters, page: 0 });
-  const page = paging.filters === filters ? paging.page : 0;
+  const [paging, setPaging] = useState({ filters, refresh, page: 0 });
+  const page = paging.filters === filters && paging.refresh === refresh ? paging.page : 0;
   const [list, receive] = useReducer(tracePages, { filters, items: [] });
-  const traces = list.items;
+  const paged = list.filters === filters ? list.items : [];
+  const requested = params.get("trace");
+  const selectedTrace = useAsync((signal) => api("/traces", { signal, query: { trace_id: requested, limit: 1 } }),
+    [requested, refresh], { enabled: Boolean(active && requested && !paged.some((item) => item.trace_id === requested)), keep: false });
+  const extra = selectedTrace.data?.[0];
+  const traces = extra && !paged.some((item) => item.trace_id === extra.trace_id) ? [extra, ...paged] : paged;
+  const listPane = useRef(null);
   const [reveal, setReveal] = useState(false);
   const current = params.get("trace") || traces[0]?.trace_id;
   const response = useAsync(async (signal) => {
@@ -117,15 +123,25 @@ function StageTab({ active, params, refresh, available }) {
     return result;
   }, [filters, page, refresh], { enabled: active, keep: false });
 
+  useEffect(() => {
+    if (!active) return;
+    const selected = listPane.current?.querySelector('[aria-current="true"]');
+    const list = selected?.closest("ul");
+    if (!list) return;
+    const item = selected.getBoundingClientRect(), bounds = list.getBoundingClientRect();
+    if (item.bottom > bounds.bottom) list.scrollTop += item.bottom - bounds.bottom;
+    else if (item.top < bounds.top) list.scrollTop -= bounds.top - item.top;
+  }, [active, current, traces.length]);
+
   function filter(nextSearch, nextSource, nextErrors) {
     setDraft({ search: nextSearch.trim(), text: nextSearch.trim() });
     setPaging({ filters: null, page: 0 });
     setReveal(false);
-    setRouteParams({ q: nextSearch.trim(), source: nextSource === "manual" ? null : nextSource, err: nextErrors ? "1" : null, trace: null });
+    setRouteParams({ q: nextSearch.trim(), source: nextSource === "all" ? null : nextSource, err: nextErrors ? "1" : null, trace: null });
     response.reload();
   }
   return <>
-    <section className="list-pane" aria-label="Trace 목록">
+    <section ref={listPane} className="list-pane" aria-label="Trace 목록">
       <form id="trace-filter" className="filter keep" role="search" onSubmit={(e) => { e.preventDefault(); filter(query, source, errors); }}>
         <div className="query-bar small-bar"><label htmlFor="trace-search" className="sr-only">질문으로 찾기</label>
           <input id="trace-search" type="search" placeholder="질문으로 찾기" value={query} onChange={(e) => setDraft({ search, text: e.target.value })} />
@@ -141,15 +157,16 @@ function StageTab({ active, params, refresh, available }) {
       <Status id="trace-list-status" error={response.error} loading={response.loading}>
         {response.loading ? "목록을 불러오는 중입니다." : !traces.length && "조건에 맞는 Trace가 없습니다."}
       </Status>
-      <p className="small faint list-count">{response.data?.total > 0 && `${response.data.total.toLocaleString("ko")}건 중 ${traces.length.toLocaleString("ko")}건`}</p>
+      <p className="small faint list-count">{response.data?.total > 0 && `${response.data.total.toLocaleString("ko")}건 중 ${paged.length.toLocaleString("ko")}건`}
+        {traces.length > paged.length && " · 선택한 Trace 1건 별도 표시"}</p>
       <SelectableList label="Trace 목록" current={current} onSelect={(id) => { setReveal(true); setRouteParams({ trace: id }); }}
         items={traces.map((trace) => ({
           key: trace.trace_id, label: traceTitle(trace, available), error: Boolean(trace.has_error) || trace.run_status === "error",
           meta: [trace.has_error && "오류", trace.run_status === "cancelled" && statusLabel(trace.run_status), fmtTime(trace.started_at), TRACE_TYPE_LABELS[trace.stage_type] || trace.stage_type,
             trace.experiment_id && "실험", trace.total_ms != null ? fmtShort(trace.total_ms) : `${trace.stages}단계`].filter(Boolean).join(" · "),
         }))} />
-      {traces.length < (response.data?.total || 0) && <Button id="trace-more" className="btn btn-quiet btn-sm more-btn"
-        busy={response.loading} onClick={() => setPaging({ filters, page: page + 1 })}>더 보기</Button>}
+      {paged.length < (response.data?.total || 0) && <Button id="trace-more" className="btn btn-quiet btn-sm more-btn"
+        busy={response.loading} onClick={() => setPaging({ filters, refresh, page: page + 1 })}>더 보기</Button>}
     </section>
     {current ? <TraceDetail key={current} id={current} trace={traces.find((item) => item.trace_id === current)}
       available={available} refresh={refresh} active={active} reveal={reveal || Boolean(params.get("trace"))} />

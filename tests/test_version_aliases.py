@@ -12,10 +12,13 @@ def test_aliases_search_matches_clear_and_owner_isolation(lab_env, test_cfg, as_
 
     def save(stage, request):
         path = f"{root}/{stage}" + ("/jobs" if stage == "search" else "")
-        response = client.post(path, json=request)
+        response = client.post(path, json={**request, "alias": f"생성 {stage} 이름"})
         assert response.status_code == 202, response.text
+        queued = client.get(f"{root}/{stage}").json()["records"][0]
+        assert queued["alias"] == f"생성 {stage} 이름"
         assert run_next()
         row, = client.get(f"{root}/{stage}").json()["records"]
+        assert row["alias"] == f"생성 {stage} 이름"
         return row
 
     parse_req = {"filename": "sample_manual.pdf", "parse": {"op": "pymupdf"}}
@@ -47,6 +50,24 @@ def test_aliases_search_matches_clear_and_owner_isolation(lab_env, test_cfg, as_
         cleared = client.put(path + "/alias", json={**body, "alias": " "})
         assert cleared.is_success and cleared.json()["alias"] == ""
         assert client.get(path, params={"search": alias}).json()["records"] == []
+        automatic, = client.get(path).json()["records"]
+        assert automatic["alias"] and automatic["record_id"][-6:] in automatic["alias"]
+
+    from app.config import PipelineConfig
+    from app.experiments import setup
+    from sqlalchemy.exc import NoResultFound
+    import pytest
+
+    choices = {stage: {**ref(row), "filename": row.get("filename")} for stage, row in
+               [("parse", parsed), ("chunking", chunked), ("embed", embedded), ("retrieval", searched)]}
+    request = setup.Comparison(name="저장된 버전 비교", questions=["용지 걸림"], a=choices, b={"embed": None})
+    pair = setup.create_comparison(request, "local", None)
+    config = client.get(f"/api/experiments/{pair['experiments'][0]}/config").json()
+    assert config["parse"]["op"] == "pymupdf"
+    assert any(index["embedder"]["op"] == "hash" for index in config["indexes"])
+    assert PipelineConfig.model_validate(config).chunking == test_cfg.chunking
+    with pytest.raises(NoResultFound):
+        setup.create_comparison(request, "another-member", None)
 
 
 def test_shared_aliases_are_personal_and_pdf_documents_have_separate_names(lab_env, test_cfg, as_owner):
@@ -60,7 +81,7 @@ def test_shared_aliases_are_personal_and_pdf_documents_have_separate_names(lab_e
     body = {"kind": row["kind"], "record_id": row["record_id"], "filename": row["filename"], "alias": "내 공유 매뉴얼"}
     assert client.put(path + "/alias", json=body).is_success
     with as_owner("another-member"):
-        assert client.get(path).json()["records"][0]["alias"] == ""
+        assert client.get(path).json()["records"][0]["alias"] not in ("", body["alias"])
         assert client.put(path + "/alias", json={**body, "alias": "다른 이름"}).is_success
     assert client.get(path).json()["records"][0]["alias"] == body["alias"]
 

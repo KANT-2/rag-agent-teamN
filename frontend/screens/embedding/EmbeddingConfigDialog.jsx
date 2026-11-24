@@ -30,6 +30,7 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
   const providers = ops.forSlot("embed");
   const apiKey = useWorkingOpenAIKey();
   const session = useSession();
+  const [alias, setAlias] = useState("");
   const [source, setSource] = useState(() => initial.source ? { ...initial.source, filename: initial.filename } : null);
   const [level, setLevel] = useState(initial.level || "");
   const [draft, setDraft] = useState(initial.embed || null);
@@ -54,7 +55,7 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
   const matches = useMatches("/data/versions/embedding", body, source && embed && modelAvailable && !inputError);
 
   const [start, job] = useAction(async () => {
-    await api("/data/versions/embedding", { method: "POST", sendKey: true, body });
+    await api("/data/versions/embedding", { method: "POST", sendKey: true, body: { ...body, alias } });
     onQueued();
   });
   const canStart = Boolean(source && embed && modelAvailable && hasCredential && matches.data && !inputError);
@@ -73,6 +74,7 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
       onOpen={onOpenVersion} startLabel="임베딩 시작" rerunLabel="다시 임베딩" busy={job.busy} disabled={!canStart}>
       <SaveSettingButton stage="embed" config={embed} disabled={Boolean(inputError) || !modelAvailable}>임베딩 설정 저장</SaveSettingButton>
     </CreateDialogFooter>}>
+    <label className="field">별칭<input value={alias} onChange={(event) => setAlias(event.target.value)} maxLength={120} placeholder="비우면 문서·설정·생성 시각으로 자동 지정" /></label>
     <div className="form-stack">
       <VersionPicker stage="chunking" label="청킹" legend="입력 청킹 버전" placeholder="문서명, 청킹 방식 또는 버전"
         filter={METHOD_FILTER} name="embedding-chunk-source" selected={chunkVersion}

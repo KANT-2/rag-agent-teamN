@@ -1004,6 +1004,4 @@ details.cfg-section[open] > summary { margin-bottom: 8px; }
 .submission-copy-field :is(input, textarea) { min-width: 0; font-family: var(--mono); }
 
 .version-alias { min-width: 160px; max-width: 220px; overflow-wrap: anywhere; }
-.version-alias .alias-edit { background: none; border: 0; padding: 0; color: var(--ink); font: inherit; cursor: pointer; text-align: left; }
-.version-alias input { width: 100%; min-width: 140px; }
 .mcp-source { display: block; overflow-wrap: anywhere; font-size: 11px; margin-top: 4px; }

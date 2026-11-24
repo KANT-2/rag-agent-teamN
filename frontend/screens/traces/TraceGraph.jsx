@@ -38,7 +38,7 @@ export function TraceGraph({ stages, selected, onSelect, operatorLabel }) {
     return { flow, ...summarize(stages, flow, totals) };
   }, [stages]);
   const { flow, nodes, total, slowest } = result;
-  const { w, h, nodeW, nodeH, positions, edges } = graphLayout(flow, width);
+  const { w, h, nodeW, nodeH, positions, edges } = useMemo(() => graphLayout(flow, width), [flow, width]);
   const selectedName = stages[selected]?.stage_name;
   const target = flow.grouped.has(selectedName) ? "__other" : selectedName;
   return <>
@@ -51,7 +51,9 @@ export function TraceGraph({ stages, selected, onSelect, operatorLabel }) {
         {edges.map(({ from, to, d }) => {
           const live = nodes.has(from) && nodes.has(to);
           return <path key={`${from}-${to}`} className={live ? "edge" : "edge ghost"}
-            data-from={from} data-to={to} d={d} markerEnd={`url(#${markerId}-${live ? "arrow" : "ghost"})`} />;
+            data-from={from} data-to={to} d={d} markerEnd={`url(#${markerId}-${live ? "arrow" : "ghost"})`}>
+            <title>{stageLabel(from, operatorLabel)} → {stageLabel(to, operatorLabel)}</title>
+          </path>;
         })}
         {flow.nodes.map(({ code, label }) => {
           const node = nodes.get(code);
@@ -79,8 +81,8 @@ export function TraceGraph({ stages, selected, onSelect, operatorLabel }) {
             <text className="n-sub" x={x + 9} y={y + 59}>{node ? `${fmtShort(node.duration)}${node.count > 1 ? ` · ${node.count}회` : ""}` : "안 씀"}</text>
             {node?.cached && <text className="n-cache" x={x + nodeW - 9} y={y + 59} textAnchor="end">캐시</text>}
             {node && <>
-              <rect className="share-bg" x={x + 9} y={y + nodeH - 12} width={nodeW - 18} height={4} rx={2} />
-              <rect className="share" x={x + 9} y={y + nodeH - 12} width={Math.max(1.5, (nodeW - 18) * share)} height={4} rx={2} />
+              <rect className="share-bg" x={x + 9} y={y + nodeH - 10} width={nodeW - 18} height={3} rx={1.5} />
+              <rect className="share" x={x + 9} y={y + nodeH - 10} width={Math.max(1.5, (nodeW - 18) * share)} height={3} rx={1.5} />
             </>}
           </g>;
         })}

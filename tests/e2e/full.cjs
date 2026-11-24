@@ -617,6 +617,7 @@ async function catalogFilters(view) {
         await go("pdf");
         await click("새 파싱");
         let root = dialog("새 파싱");
+        await root.getByLabel("별칭", { exact: true }).fill("E2E pdf alias");
         await saveSetting("E2E PDF dialog", root, "파싱 설정 저장");
         await startData("pdf", "파싱 시작", root);
         pdfVersion = (await dataRecord("pdf")).record_id;
@@ -658,6 +659,7 @@ async function catalogFilters(view) {
           .getByRole("button", { name: /번째 단계 빼기/ })
           .last()
           .click();
+        await root.getByLabel("별칭", { exact: true }).fill("E2E chunking alias");
         await saveSetting("E2E chunk dialog", root, "청킹 설정 저장");
         await startData("chunking", "청킹 시작", root);
         chunkVersion = (await dataRecord("chunking")).record_id;
@@ -677,6 +679,7 @@ async function catalogFilters(view) {
         await root
           .getByRole("combobox", { name: "임베딩 공급자", exact: true })
           .selectOption("hash");
+        await root.getByLabel("별칭", { exact: true }).fill("E2E embedding alias");
         await saveSetting("E2E embed dialog", root, "임베딩 설정 저장");
         await startData("embedding", "임베딩 시작", root);
         embedVersion = (await dataRecord("embedding")).record_id;
@@ -705,6 +708,7 @@ async function catalogFilters(view) {
           await root
             .getByLabel("질문", { exact: true })
             .fill("용지 걸림 " + mode);
+          await root.getByLabel("별칭", { exact: true }).fill(`E2E search ${mode} alias`);
           await startData("search", "검색 시작", root);
           searchVersion = (await dataRecord("search")).record_id;
           await go(`retrieval?kind=preview&version=${searchVersion}`);
@@ -1124,30 +1128,22 @@ async function notesScenarios() {
 }
 
 async function aliasScenarios() {
-  await step("aliases: edit, cancel, search all catalogs, source pickers and clear", async () => {
-    const stages = [["pdf", "pdf", pdfVersion], ["chunking", "chunking", chunkVersion],
-      ["embedding", "embedding", embedVersion], ["search", "retrieval", searchVersion]];
-    for (const [stage, view, id] of stages) {
+  await step("aliases: creation names, existing automatic names and source pickers", async () => {
+    for (const [stage, view, id, alias] of [["pdf", "pdf", pdfVersion, "E2E pdf alias"],
+      ["chunking", "chunking", chunkVersion, "E2E chunking alias"],
+      ["embedding", "embedding", embedVersion, "E2E embedding alias"],
+      ["search", "retrieval", searchVersion, "E2E search embedding alias"]]) {
       await go(view);
       const screen = page.locator(`#view-${view}`);
-      await screen.getByRole("searchbox").fill(id);
+      await screen.getByRole("searchbox").fill(alias);
       const row = screen.locator(".version-catalog-table tbody tr").filter({ has: page.locator("code", { hasText: id }) }).first();
-      await row.locator(".alias-edit").click();
-      await row.getByLabel("별칭", { exact: true }).fill("discarded");
-      await click("취소", row);
-      await row.locator(".alias-edit").click();
-      await row.getByLabel("별칭", { exact: true }).fill(`E2E ${stage} alias`);
-      await click("저장", row);
-      await expect(row.getByRole("button", { name: `별칭 편집: E2E ${stage} alias`, exact: true })).toBeVisible();
-      await page.getByRole("search", { name: /필터/ }).getByRole("searchbox").fill(`E2E ${stage} ALIAS`);
-      await expect(screen.locator(".version-catalog-table tbody tr")).toHaveCount(1);
-      await page.reload();
-      await screen.getByRole("searchbox").fill(`E2E ${stage} alias`);
-      await expect(page.getByRole("button", { name: `별칭 편집: E2E ${stage} alias`, exact: true })).toBeVisible();
+      await expect(row.locator(".version-alias")).toHaveText(alias);
+      assert.equal(await screen.getByRole("button", {name: "별칭 지정", exact: true}).count(), 0);
       await row.locator("button.link-btn").click();
-      const result = page.getByRole("dialog");
-      await expect(result).toContainText(`E2E ${stage} alias`);
-      await click("닫기", result);
+      await expect(page.getByRole("dialog")).toContainText(alias);
+      await click("닫기", page.getByRole("dialog"));
+      const records = await api("get", `/data/versions/${stage}?limit=100`);
+      assert.ok(records.records.every(record => record.alias));
     }
     for (const [view, title, alias, method] of [["chunking", "새 청킹", "pdf"], ["embedding", "새 임베딩", "chunking"],
       ["retrieval", "새 검색", "chunking", "chunking"], ["retrieval", "새 검색", "embedding", "embedding"]]) {
@@ -1162,17 +1158,15 @@ async function aliasScenarios() {
       await expect(root.locator(".version-picker-selection")).toContainText(`E2E ${alias} alias`);
       await click("취소", root);
     }
-    for (const [stage, view, id] of stages) {
-      await go(view);
-      const screen = page.locator(`#view-${view}`);
-      await screen.getByRole("searchbox").fill(`E2E ${stage} alias`);
-      const edit = page.getByRole("button", { name: `별칭 편집: E2E ${stage} alias`, exact: true });
-      const row = screen.locator("tr").filter({ has: page.locator("code", { hasText: id }) }).first();
-      await edit.click();
-      await row.getByLabel("별칭", { exact: true }).fill("");
-      await click("저장", row);
-      await expect(screen.locator(".version-catalog-table tbody tr")).toHaveCount(0);
+    await go("experiments");
+    await page.locator("#exp-toggle-create").click();
+    const root = dialog("새 비교 실험");
+    for (const [stage, alias] of [["parse", "pdf"], ["chunking", "chunking"], ["embed", "embedding"]]) {
+      await root.locator(`#exp-compare-a-${stage}-search`).fill(`E2E ${alias} alias`);
+      await expect(root.getByRole("option", { name: `E2E ${alias} alias`, exact: true })).toBeVisible();
+      await root.getByRole("option", { name: `E2E ${alias} alias`, exact: true }).click();
     }
+    await click("취소", root);
   });
 }
 
@@ -1482,6 +1476,20 @@ async function recoveryScenarios() {
   );
 }
 async function tracesScenarios() {
+  await step("traces: default all, work records, selected list item and refresh paging", async () => {
+    const workTraces = await api("get", "/traces?source=work&limit=200");
+    assert.ok(workTraces.length > 0);
+    await go(`traces?trace=${workTraces[0].trace_id}`);
+    await expect(page.locator("#trace-source")).toHaveValue("all");
+    await expect(page.locator('.file-list[aria-label="Trace 목록"] button[aria-current="true"]')).toHaveCount(1);
+    await page.locator("#trace-source").selectOption("work");
+    await expect(page.locator('.file-list[aria-label="Trace 목록"] > li')).toHaveCount(Math.min(50, workTraces.length));
+    await page.locator("#trace-source").selectOption("all");
+    await page.locator("#trace-more").click();
+    await expect(page.locator('.file-list[aria-label="Trace 목록"] > li')).toHaveCount(100);
+    await page.locator("#traces-refresh").click();
+    await expect(page.locator('.file-list[aria-label="Trace 목록"] > li')).toHaveCount(50);
+  });
   await step(
     "traces: filters, graph, waterfall, tabs and run comparison",
     async () => {
@@ -1528,7 +1536,7 @@ async function tracesScenarios() {
       await go(`traces?source=all&trace=${longTrace.trace_id}`);
       const expand = page.locator(".wf-more");
       if (await expand.count()) await expand.click();
-      await expect(page.locator(".trace-graph .edge").first()).toBeVisible();
+      await expect(page.locator(".trace-graph svg")).toBeVisible();
       await verifyGraph(page);
       await page.setViewportSize({ width: 390, height: 844 });
       await verifyGraph(page);
@@ -1760,7 +1768,7 @@ async function googleScenarios() {
         await page.evaluate(() => sessionStorage.getItem("rag-openai-api-key")),
         null,
       );
-      await page.locator("#google-logout").click();
+      await Promise.all([page.waitForNavigation({ waitUntil: "networkidle" }), page.locator("#google-logout").click()]);
       await expect(page.locator("#google-login")).toBeVisible();
     },
   );
@@ -1776,7 +1784,7 @@ async function googleScenarios() {
       const denied = await page.request.get("/api/rag-work/" + work.work_id);
       assert.equal(denied.status(), 404);
       await go("settings");
-      await page.locator("#google-logout").click();
+      await Promise.all([page.waitForNavigation({ waitUntil: "networkidle" }), page.locator("#google-logout").click()]);
       const unauth = await page.request.get("/api/rag-work");
       assert.equal(unauth.status(), 401);
     },

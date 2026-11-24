@@ -54,7 +54,7 @@ export function Retrieval({ active }) {
         <CatalogFilter label="입력 유형" options={SOURCE_OPTIONS} value={filters.source_stage}
           onChange={(value) => filter("source_stage", value)} />
       </>}>
-      <CatalogTable catalog={catalog} className="retrieval-version-table" label="검색 기록 목록" columns={COLUMNS} records={records}
+      <CatalogTable className="retrieval-version-table" label="검색 기록 목록" columns={COLUMNS} records={records}
         rowKey={(record) => `${record.kind}-${record.record_id}`} onOpen={openResult}
         name={(record) => <span className="retrieval-version-question">{record.question || "—"}</span>}
         row={(record, question) => <>

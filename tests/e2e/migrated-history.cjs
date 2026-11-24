@@ -27,12 +27,19 @@ const { expect } = require("playwright/test");
     const runs = await response.json();
     assert.equal(runs.length, 31);
     await page.goto("/traces");
-    await expect(page.locator('.file-list[aria-label="Trace 목록"] > li')).toHaveCount(31);
+    const traces = await (await page.request.get('/api/traces?limit=200')).json();
+    await expect(page.locator('.file-list[aria-label="Trace 목록"] > li')).toHaveCount(traces.length);
+    await expect(page.locator('#trace-source')).toHaveValue('all');
+    for (const trace of traces.filter(trace => !runs.some(run => run.trace_id === trace.trace_id))) {
+      await page.goto(`/traces?trace=${trace.trace_id}`);
+      await expect(page.locator('.trace-graph svg')).toBeVisible();
+      await verifyGraph(page);
+    }
     for (const run of runs) {
       await page.locator('.file-list[aria-label="Trace 목록"] button').filter({ hasText: run.question }).click();
       await expect(page).toHaveURL(new RegExp(`/traces\\?trace=${run.trace_id}$`));
       await expect(page.locator("#trace-detail-title")).toHaveText(run.question);
-      await expect(page.locator(".trace-graph .edge").first()).toBeVisible();
+      await expect(page.locator(".trace-graph svg")).toBeVisible();
       await verifyGraph(page);
       const stages = await (await page.request.get(`/api/traces/${run.trace_id}`)).json();
       const generation = stages.findIndex((stage) => stage.stage_name === "llm_generation");
@@ -43,8 +50,14 @@ const { expect } = require("playwright/test");
       await expect(page.locator("#stage-view .answer-box")).toContainText(detail.result.generation.answer.trim().slice(0, 40));
       verified += 1;
     }
+    await page.goto('/traces?trace=tr_20261123093907_74b8b6a9');
+    await expect(page.locator('.file-list[aria-label="Trace 목록"] button[aria-current="true"]')).toContainText('대기 모드 소비 전력');
+    await verifyGraph(page);
+    await expect(page.locator('.edge[data-from="query_processing"][data-to="dense_retrieval"]')).toHaveCount(0);
+    await page.getByRole('region', {name:'파이프라인 흐름', exact:true}).screenshot({path:path.join(output, 'graph-desktop.png')});
     await page.setViewportSize({ width: 390, height: 844 });
     await verifyGraph(page);
+    await page.getByRole('region', {name:'파이프라인 흐름', exact:true}).screenshot({path:path.join(output, 'graph-mobile.png')});
     await page.screenshot({ path: path.join(output, "trace-mobile.png"), fullPage: true });
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.screenshot({ path: path.join(output, "migrated-requests.png"), fullPage: true });

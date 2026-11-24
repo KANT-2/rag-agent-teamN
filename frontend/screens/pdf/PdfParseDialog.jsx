@@ -20,6 +20,7 @@ export function PdfParseDialog({ initial, onClose, onQueued, onOpenVersion }) {
   const { data: catalog, error: catalogError, loading: catalogLoading } = operators.use();
   const ops = useMemo(() => operatorIndex(catalog), [catalog]);
   const parsers = ops.forSlot("parse");
+  const [alias, setAlias] = useState("");
   const [chosenFile, setChosenFile] = useState(initial.filename || "");
   const [draft, setDraft] = useState(initial.parse || null);
   const [inputError, setInputError] = useState(null);
@@ -31,7 +32,7 @@ export function PdfParseDialog({ initial, onClose, onQueued, onOpenVersion }) {
   }, [draft, ops]);
   const matches = useMatches("/data/versions/pdf", { filename, parse }, filename && parse && !inputError);
   const [start, job] = useAction(async () => {
-    await api("/data/versions/pdf", { method: "POST", body: { filename, parse } });
+    await api("/data/versions/pdf", { method: "POST", body: { filename, parse, alias } });
     onQueued();
   });
 
@@ -45,6 +46,7 @@ export function PdfParseDialog({ initial, onClose, onQueued, onOpenVersion }) {
       disabled={!filename || !parse || !matches.data || Boolean(inputError)}>
       <SaveSettingButton stage="parse" config={parse} disabled={Boolean(inputError)}>파싱 설정 저장</SaveSettingButton>
     </CreateDialogFooter>}>
+    <label className="field">별칭<input value={alias} onChange={(event) => setAlias(event.target.value)} maxLength={120} placeholder="비우면 문서·설정·생성 시각으로 자동 지정" /></label>
     <div className="field-grid">
       <DocumentSelect id="pdf-parse-document" files={files} value={filename} onChange={setChosenFile}
         placeholder={unavailableDocument && files.length > 0 ? "문서를 선택하세요" : undefined} />

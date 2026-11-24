@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from app.config import PipelineConfig, Step, baseline_config, get_settings
 from sqlalchemy.exc import NoResultFound
-from app.experiments import runner
+from app.experiments import runner, data_versions, pdf_catalog, chunk_catalog, embedding_catalog, search_catalog
 from app.observability.tracer import new_id
 from app.pipeline import stages
 from app.pipeline.presets import apply_quick
@@ -50,8 +50,8 @@ class AnswerSetting(BaseModel):
 class Comparison(BaseModel):
     name: str = ""
     questions: list[Nonempty] = Field(min_length=1)
-    a: dict[Stage, str | None]
-    b: dict[Stage, str | None]
+    a: dict[Stage, str | data_versions.VersionRef | None]
+    b: dict[Stage, str | data_versions.VersionRef | None]
     provider: Literal["mock", "openai"] = "mock"
     model: str = ""
 
@@ -107,6 +107,26 @@ def create_comparison(req: Comparison, owner: str, key: str | None) -> dict:
         names["answer"] = "Mock 테스트 답변" if req.provider == "mock" else "OpenAI 답변"
         for stage, setting_id in choices.items():
             if setting_id is None:
+                continue
+            if isinstance(setting_id, data_versions.VersionRef):
+                module = {"parse": pdf_catalog, "chunking": chunk_catalog, "embed": embedding_catalog,
+                          "retrieval": search_catalog}.get(stage)
+                if module is None:
+                    raise ValueError("이 단계는 저장된 데이터 버전을 선택할 수 없습니다.")
+                row = next((item for item in module.catalog_records(owner) if item["kind"] == setting_id.kind
+                            and item["record_id"] == setting_id.record_id and item["status"] == "done"
+                            and (stage != "parse" or not setting_id.filename or item["filename"] == setting_id.filename)), None)
+                if row is None:
+                    raise NoResultFound("선택한 데이터 버전을 찾을 수 없습니다.")
+                if stage == "retrieval":
+                    result = search_catalog.result(owner, setting_id)
+                    selected[stage] = SearchSetting.model_validate({**result["settings"], "method": row["method"]}).model_dump()
+                else:
+                    config = row.get({"parse": "parse", "chunking": "chunking", "embed": "embed"}[stage])
+                    if not config:
+                        raise ValueError("단일 단계 설정을 확인할 수 없는 버전입니다.")
+                    selected[stage] = config
+                names[stage] = row["alias"]
                 continue
             setting = by_id.get(setting_id)
             if setting is None:

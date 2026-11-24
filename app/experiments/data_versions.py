@@ -42,23 +42,27 @@ class VersionRef(BaseModel):
     filename: str | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
-class ParseVersion(BaseModel):
+class NamedVersion(BaseModel):
+    alias: str = Field(default="", max_length=120, pattern=r"^[^\x00-\x1f]*$")
+
+
+class ParseVersion(NamedVersion):
     filename: str
     parse: Step
 
 
-class ChunkVersion(BaseModel):
+class ChunkVersion(NamedVersion):
     source: VersionRef
     chunking: ChunkingSpec
 
 
-class EmbedVersion(BaseModel):
+class EmbedVersion(NamedVersion):
     source: VersionRef
     embed: Step
     level: str | None = None
 
 
-class VersionSearch(BaseModel):
+class VersionSearch(NamedVersion):
     stage: SearchStage
     source: VersionRef
     question: str = Field(min_length=1, max_length=4000)

@@ -36,7 +36,7 @@ export function Embedding({ active }) {
       filters={<CatalogFilter label="모델" value={catalog.filters.model}
         options={(catalog.list.data?.models || []).map((model) => ({ name: model, label: model }))}
         onChange={(value) => catalog.filter("model", value)} />}>
-      <CatalogTable catalog={catalog} className="embedding-version-table" label="임베딩 버전 목록" columns={COLUMNS} records={records}
+      <CatalogTable className="embedding-version-table" label="임베딩 버전 목록" columns={COLUMNS} records={records}
         rowKey={(record) => `${record.kind}-${record.record_id}`} onOpen={openVersion} name={name}
         row={(record, nameCell) => <>
           <td>{nameCell}</td>

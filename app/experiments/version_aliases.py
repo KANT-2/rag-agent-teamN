@@ -6,10 +6,17 @@ from app.storage import db
 from app.storage.models import VersionAlias
 
 
+def default_alias(row: dict) -> str:
+    subject = (row.get("question") or row.get("filename") or row.get("label") or "결과").removesuffix(".pdf")
+    method = row.get("parser_label") or row.get("method_label") or row.get("method") or row.get("model")
+    created = (row.get("created_at") or "")[5:16].replace("T", " ")
+    return " · ".join(str(part) for part in (subject[:24], method and method[:20], created, row["record_id"][-6:]) if part)[:120]
+
+
 def attach(rows: list[dict], owner: str, stage: str) -> list[dict]:
     aliases = {(row["kind"], row["record_id"], row["document"]): row["alias"]
                for row in db.rows(select(VersionAlias).where(VersionAlias.owner == owner, VersionAlias.stage == stage))}
-    return [{**row, "alias": aliases.get((row["kind"], row["record_id"], row["filename"] if stage == "pdf" else ""), "")}
+    return [{**row, "alias": aliases.get((row["kind"], row["record_id"], row["filename"] if stage == "pdf" else "")) or default_alias(row)}
             for row in rows]
 
 

@@ -15,6 +15,7 @@ const PARSER_FILTER = { name: "parser", label: "파서", options: (data) => data
 export function ChunkSetupDialog({ initial, onClose, onQueued, onOpenVersion }) {
   const base = defaultConfig.use();
   const catalog = operators.use();
+  const [alias, setAlias] = useState("");
   const [invalidField, reportInvalid] = useInvalidFields();
   const [source, setSource] = useState(() => initial.source && !(initial.documents?.length > 1) && {
     ...initial.source, filename: initial.source.filename || initial.filename, version: initial.parse_version,
@@ -38,7 +39,7 @@ export function ChunkSetupDialog({ initial, onClose, onQueued, onOpenVersion }) 
   const matches = useMatches("/data/versions/chunking", { source: sourceRef, chunking }, source && chunking);
   const existing = matches.data?.selected;
   const [enqueue, job] = useAction(async () => {
-    await api("/data/versions/chunking", { method: "POST", body: { source: sourceRef, chunking } });
+    await api("/data/versions/chunking", { method: "POST", body: { source: sourceRef, chunking, alias } });
     onQueued();
   });
 
@@ -51,6 +52,7 @@ export function ChunkSetupDialog({ initial, onClose, onQueued, onOpenVersion }) 
       startLabel="청킹 시작" rerunLabel="다시 청킹" busy={job.busy} disabled={!matches.data}>
       {editing && <SaveSettingButton stage="chunking" config={chunking}>청킹 설정 저장</SaveSettingButton>}
     </CreateDialogFooter>}>
+    <label className="field">별칭<input value={alias} onChange={(event) => setAlias(event.target.value)} maxLength={120} placeholder="비우면 문서·설정·생성 시각으로 자동 지정" /></label>
     <VersionPicker stage="pdf" label="파싱" legend="입력 파싱 버전" placeholder="문서명, 파서 또는 버전"
       query={{ reusable: true }} filter={PARSER_FILTER} sameFile name="chunk-source" selected={source} onSelect={setSource}
       describe={(record) => ({ title: record.filename,

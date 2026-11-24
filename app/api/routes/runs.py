@@ -34,10 +34,11 @@ def run_detail(run_id: str, owner: Owner) -> dict:
 @router.get("/traces")
 def traces(response: Response, owner: Owner, limit: Annotated[int, Query(ge=1, le=200)] = 100,
            offset: Annotated[int, Query(ge=0)] = 0, search: str = "",
-           source: run_records.TraceSource = "all", errors_only: bool = False) -> list[dict]:
+           source: run_records.TraceSource = "all", errors_only: bool = False,
+           trace_id: Annotated[str | None, Query(max_length=120)] = None) -> list[dict]:
     """Trace 목록(최근 순). 질문·오류 여부·전체 시간을 함께 준다. 전체 건수는 X-Total-Count 헤더."""
     rows, total = run_records.list_traces(
-        owner, limit=limit, offset=offset, search=search, source=source, errors_only=errors_only,
+        owner, limit=limit, offset=offset, search=search, source=source, errors_only=errors_only, trace_id=trace_id,
     )
     response.headers["X-Total-Count"] = str(total)
     return rows

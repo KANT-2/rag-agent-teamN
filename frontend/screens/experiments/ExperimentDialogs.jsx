@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Modal } from "../../components/Modal.jsx";
 import { SearchFields, quickSearch } from "../../components/SearchSettings.jsx";
 import { SettingPicker } from "../../components/StageSettings.jsx";
+import { PipelineEditor } from "../../components/pipeline/PipelineEditor.jsx";
 import { Button, Status } from "../../components/ui.jsx";
 import { api, useSession } from "../../lib/api.js";
 import { fmtTime } from "../../lib/format.js";
@@ -14,6 +15,18 @@ import { STAGE_SETTING_ROUTES, stageSettingSummary } from "../../lib/stage-setti
 export function ComparisonDialog({ close, created }) {
   const { data: catalog } = operators.use();
   const settings = stageSettings.use();
+  const versions = useAsync(async (signal) => Object.fromEntries(await Promise.all(
+    [["parse", "pdf"], ["chunking", "chunking"], ["embed", "embedding"], ["retrieval", "search"]].map(async ([stage, path]) => {
+      const rows = [];
+      for (let offset = 0; ; offset += 100) {
+        const result = await api(`/data/versions/${path}`, { signal, query: { status: "done", offset, limit: 100 } });
+        rows.push(...result.records);
+        if (offset + 100 >= result.total) break;
+      }
+      return [stage, rows.filter((row) => stage === "retrieval" ? ["bm25", "dense", "hybrid"].includes(row.method)
+        : Boolean(row[{ parse: "parse", chunking: "chunking", embed: "embed" }[stage]]))];
+    }))), [], { keep: false });
+  const versionKey = (row) => `version:${JSON.stringify([row.kind, row.record_id, row.filename])}`;
   const [values, setValues] = useState({});
   const stages = Object.entries(STAGE_SETTING_LABELS).filter(([stage]) =>
     stage === "answer" || stage in STAGE_SETTING_ROUTES || settings.data?.some((item) => item.stage === stage));
@@ -22,7 +35,9 @@ export function ComparisonDialog({ close, created }) {
     if (!questions.length) throw new Error("비교할 질문을 입력하세요.");
     const selections = (arm) => Object.fromEntries(stages.flatMap(([stage]) => {
       const value = values[`${arm}-${stage}`] || (arm === "a" ? "default" : "same");
-      return value === "same" ? [] : [[stage, value === "default" ? null : value]];
+      const record = versions.data?.[stage]?.find((row) => versionKey(row) === value);
+      return value === "same" ? [] : [[stage, record ? { kind: record.kind, record_id: record.record_id, filename: record.filename }
+        : value === "default" ? null : value]];
     }));
     const result = await api("/experiments/comparison", { method: "POST", sendKey: true, body: {
       name: fields.get("name").trim(), questions, a: selections("a"), b: selections("b"),
@@ -34,12 +49,14 @@ export function ComparisonDialog({ close, created }) {
     bodyProps={{ id: "exp-comparison-form", onSubmit: (e) => { e.preventDefault(); submit(new FormData(e.currentTarget)); } }}
     footer={<><Button className="btn btn-quiet" onClick={close}>취소</Button>
       <Button id="exp-comparison-submit" form="exp-comparison-form" type="submit" className="btn btn-primary"
-        disabled={!settings.data} busy={state.busy}>비교 실행</Button></>}>
+        disabled={!settings.data || versions.loading || Boolean(versions.error)} busy={state.busy}>비교 실행</Button></>}>
     <div className="form-stack">
       <label className="field">실험 이름<input id="exp-comparison-name" name="name" placeholder="비우면 첫 질문을 이름으로 사용" /></label>
       <div id="exp-comparison-settings" className="form-stack">{stages.map(([stage, label]) => {
         const saved = settings.data?.filter((item) => item.stage === stage) || [];
         const choices = [{ value: "default", name: stage === "answer" ? "Mock 테스트 답변" : "팀 기본 설정" },
+          ...(versions.data?.[stage] || []).map((item) => ({ value: versionKey(item), name: item.alias,
+            summary: `${item.filename || item.question || ""} · ${item.version}` })),
           ...saved.map((item) => ({ value: item.setting_id, name: item.name, summary: stageSettingSummary(stage, item.config, catalog) }))];
         const picker = (arm) => {
           const field = `${arm}-${stage}`;
@@ -55,7 +72,8 @@ export function ComparisonDialog({ close, created }) {
       })}</div>
       <label className="field"><span>비교할 질문 <span className="faint">· 한 줄에 한 질문</span></span>
         <textarea id="exp-comparison-questions" name="questions" rows={4} required placeholder="TS-05 오류가 뜨면 무엇을 확인하나요?" /></label>
-      <Status id="exp-comparison-status" error={state.error || settings.error} loading={settings.loading}>{settings.loading && "설정을 불러오는 중입니다."}</Status>
+      <Status id="exp-comparison-status" error={state.error || settings.error || versions.error} loading={settings.loading || versions.loading}>
+        {(settings.loading || versions.loading) && "설정과 저장된 데이터 버전을 불러오는 중입니다."}</Status>
     </div>
   </Modal>;
 }
@@ -70,6 +88,8 @@ export function DatasetDialog({ list, clone, close, created }) {
     [parent], { keep: false });
   const initial = cfg.data && quickSearch(cfg.data);
   const [draft, setDraft] = useState(null);
+  const [pipelineDraft, setPipelineDraft] = useState(null);
+  const config = pipelineDraft && pipelineDraft.source === cfg.data ? pipelineDraft.config : cfg.data;
   const quick = draft && draft.source === cfg.data ? draft.fields : initial;
   const [submit, state] = useAction(async (fields) => {
     const name = fields.get("name").trim();
@@ -77,7 +97,7 @@ export function DatasetDialog({ list, clone, close, created }) {
     const changes = Object.fromEntries(Object.entries(quick).filter(([key, value]) =>
       value !== initial[key] && !(key === "method" && value === "custom")));
     const result = await api("/experiments", { method: "POST", body: {
-      name, owner: fields.get("owner")?.trim() || "web", dataset: selected, config: cfg.data, quick: changes,
+      name, owner: fields.get("owner")?.trim() || "web", dataset: selected, config, quick: changes,
       purpose: fields.get("purpose").trim(), hypothesis: fields.get("hypothesis").trim(), parent_experiment_id: parent || null,
       expected_result: fields.get("expected_result").trim(), falsification_criteria: fields.get("falsification_criteria").trim(),
       repeats: Number(fields.get("repeats")) || 1, generate: fields.has("generate"), enqueue: true,
@@ -105,6 +125,8 @@ export function DatasetDialog({ list, clone, close, created }) {
         </select></label>
         {!session.google_user && <label className="field">담당자<input id="exp-ds-owner" name="owner" defaultValue={clone?.owner || "web"} /></label>}
       </div>
+      {config && <PipelineEditor value={config} onChange={(next) => setPipelineDraft({ source: cfg.data, config: next })}
+        parts={["parse", "chunking", "indexes"]} open={["parse"]} scope="all" />}
       <label className="field">목적<input id="exp-ds-purpose" name="purpose" defaultValue={clone?.purpose || ""} /></label>
       <label className="field">가설<input id="exp-ds-hypothesis" name="hypothesis" defaultValue={clone?.hypothesis || ""} /></label>
       <label className="field">예상 결과<input id="exp-ds-expected" name="expected_result" maxLength={20000} /></label>

@@ -9,7 +9,7 @@ from typing import Any
 from pydantic import BaseModel
 
 from app.core.parsing.pdf_assets import page_count
-from app.experiments import data_versions, lab_history
+from app.experiments import data_versions, lab_history, version_aliases
 from app.pipeline.offline import require_pdf
 from app.storage import db
 from app.storage.status import JobStatus
@@ -19,8 +19,13 @@ from app.workers.queue import DATA_VERSION, Progress, progress_value
 
 def enqueue(stage: lab_history.LabStage, req: BaseModel, owner: str, key: str | None = None, *,
             total: int) -> dict:
-    job = queue.enqueue(DATA_VERSION, req.model_dump(mode="json"), owner, key=key, stage=stage,
-                        progress=progress_value("실행 대기 중", 0, total))
+    with db.transaction():
+        job = queue.enqueue(DATA_VERSION, req.model_dump(mode="json"), owner, key=key, stage=stage,
+                            progress=progress_value("실행 대기 중", 0, total))
+        if req.alias.strip():
+            version_aliases.save(owner, "search" if stage == "retrieval" else stage,
+                                 {"kind": "preview" if stage == "retrieval" else "version", "record_id": job["job_id"],
+                                  "filename": getattr(req, "filename", None)}, req.alias.strip())
     return {"job_id": job["job_id"], "status": job["status"]}
 
 
