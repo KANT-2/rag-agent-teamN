@@ -61,12 +61,22 @@ jobs:
           try:
               with urllib.request.urlopen(bundle_url, timeout=15) as response:
                   digest = hashlib.sha256(response.read()).hexdigest()
-              assert digest == "b9e4d7aa3045187fd4fca9823da41bdcee8547112a18cfa8a3d0825289af68d4", digest
+              assert digest == "424a7ae45981dcd80646bb7d9e7d2b16c38f490730a751ea1a40732930e83cab", digest
               rows.append(f"| {bundle_url} | SHA-256 matches deployed release |")
               print(json.dumps({"bundle": bundle_url, "sha256": digest}), flush=True)
           except Exception as error:
               failures.append(bundle_url)
               rows.append(f"| {bundle_url} | {type(error).__name__}: {error} |")
+          style_url = "https://brother-rag-lab.dev.crasnec.com/assets/styles.css"
+          try:
+              with urllib.request.urlopen(style_url, timeout=15) as response:
+                  digest = hashlib.sha256(response.read()).hexdigest()
+              assert digest == "82cae08ace12917d28881ba451def295068f2571d0e9c4694232fdac928767bd", digest
+              rows.append(f"| {style_url} | SHA-256 matches deployed release |")
+              print(json.dumps({"stylesheet": style_url, "sha256": digest}), flush=True)
+          except Exception as error:
+              failures.append(style_url)
+              rows.append(f"| {style_url} | {type(error).__name__}: {error} |")
           protected_url = "https://brother-rag-lab.dev.crasnec.com/api/rag-work/catalog"
           try:
               urllib.request.urlopen(protected_url, timeout=12)
