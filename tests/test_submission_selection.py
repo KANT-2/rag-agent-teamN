@@ -61,8 +61,8 @@ def control(lab_env, set_env, monkeypatch):
         yield client
 
 
-def _work(owner=MEMBER, *, official_model=True):
-    work = records.create(records.WorkRequest(source_file="sample_manual.pdf",
+def _work(owner=MEMBER, *, official_model=True, source_files=None):
+    work = records.create(records.WorkRequest(source_files=source_files or ["sample_manual.pdf"],
                                               question="OLD QUESTION", name="manual support"), owner)
     if official_model:
         configs = records.get_record(work["work_id"], owner)["state"]["configs"]
@@ -95,7 +95,7 @@ def test_browser_controls_pin_only_the_approved_shared_index(control):
     assert control.get(f"/api/submissions/candidates/{other_work['work_id']}").status_code == 404
 
     initial = control.get(path).json()
-    assert initial["can_build_index"] and not initial["eligible"] and not initial["indexes"]
+    assert not initial["can_build_index"] and not initial["eligible"] and not initial["indexes"]
     config = initial["config"]
     assert "OLD QUESTION" not in str(config) and not config["cache"]["enabled"]
     stage = config["retrieval"][0]
@@ -143,13 +143,13 @@ def test_rejects_wrong_models_corpus_and_manifest(control, monkeypatch):
     control.get(f"/test/login/{MEMBER}")
     unsuitable = _work(official_model=False)
     wrong = control.get(f"/api/submissions/candidates/{unsuitable['work_id']}").json()
-    assert {"generation_model", "embedding_model"} <= {issue["code"] for issue in wrong["issues"]}
+    assert {"generation_model", "embedding_model"} <= {issue["code"] for issue in wrong["warnings"]}
     assert control.post("/api/submissions/index", json=unsuitable).status_code == 422
     no_citations = _work()
     configured = _configure(no_citations, MEMBER, "validation", {"steps": []})
     no_citations = {"work_id": configured["work_id"], "revision": configured["revision"]}
     issue = control.get(f"/api/submissions/candidates/{no_citations['work_id']}").json()
-    assert "citations" in {item["code"] for item in issue["issues"]}
+    assert "citations" in {item["code"] for item in issue["warnings"]}
     assert control.post("/api/submissions/index", json=no_citations).status_code == 422
     valid = _work()
     path = f"/api/submissions/candidates/{valid['work_id']}"
@@ -157,7 +157,7 @@ def test_rejects_wrong_models_corpus_and_manifest(control, monkeypatch):
     data = second_pdf.read_bytes()
     second_pdf.write_bytes(b"not the official PDF")
     wrong = control.get(path).json()
-    assert not wrong["can_build_index"] and any(issue["code"] == "index_build" for issue in wrong["issues"])
+    assert not wrong["can_build_index"] and any(issue["code"] == "index" for issue in wrong["issues"])
     assert control.post("/api/submissions/index", json=valid).status_code == 422
     second_pdf.write_bytes(data)
     queued = control.post("/api/submissions/index", json=valid)
@@ -187,7 +187,7 @@ def test_index_build_tab_key_stays_out_of_job_payload_and_is_removed(control, se
     control.get(f"/test/login/{MEMBER}")
     work = _work()
     set_env(OPENAI_API_KEY=None)
-    assert control.get(f"/api/submissions/candidates/{work['work_id']}").json()["can_build_index"]
+    assert not control.get(f"/api/submissions/candidates/{work['work_id']}").json()["can_build_index"]
     assert control.post("/api/submissions/index", json=work).status_code == 422
     tab_key = "fixture-tab-key"
     headers = {"X-OpenAI-Api-Key": tab_key}
@@ -214,6 +214,60 @@ def test_index_build_tab_key_stays_out_of_job_payload_and_is_removed(control, se
     assert worker.run_next()
     assert queue.get(second_job, kinds=queue.TEAM_KINDS)["status"] == "done"
     assert db.scalar(select(func.count()).select_from(Job).where(Job.credential.is_not(None))) == 0
+
+
+def test_four_document_private_work_is_submittable_with_warnings_without_rebuilding(control, monkeypatch):
+    from sqlalchemy import update
+    from app.experiments.workbench import steps
+    from app.storage.models import IndexVersionRecord
+
+    control.get(f"/test/login/{MEMBER}")
+    extra = ["QSG-INKJET-CVT830.pdf", "QSG-LASER-CVL2480.pdf"]
+    for name in extra:
+        make_sample_pdf(get_settings().pdf_dir / name)
+    filenames = [doc.aliases[0] for doc in selection.OFFICIAL_DOCUMENTS] + extra
+    work = _work(source_files=filenames)
+    for stage in ("parse", "chunking", "embed"):
+        saved = records.get_record(work["work_id"], MEMBER)
+        result = steps.run(work["work_id"], MEMBER, stage,
+                           steps.StepRequest(revision=work["revision"], config=saved["state"]["configs"][stage]), None)
+        work = {"work_id": work["work_id"], "revision": result["work"]["revision"]}
+    # Policy differences are warnings even though index integrity is required.
+    configured = _configure(work, MEMBER, "generation", {"op": "openai", "params": {"model": "other-model"}})
+    work["revision"] = configured["revision"]
+    configured = _configure(work, MEMBER, "validation", {"steps": []})
+    work["revision"] = configured["revision"]
+    old_job = queue.enqueue(selection.INDEX_JOB, {**work, "config_yaml": "unused"}, MEMBER)
+    db.execute(update(Job).where(Job.job_id == old_job["job_id"]).values(status="failed", error="PDF 25쪽의 분석 결과가 없습니다."))
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("제출 준비나 활성화에서 색인을 다시 빌드했습니다.")
+
+    monkeypatch.setattr(selection, "build_index", unexpected)
+    monkeypatch.setattr(offline, "parse_document", unexpected)
+    monkeypatch.setattr(offline, "embed_index", unexpected)
+    before = db.scalar(select(func.count()).select_from(IndexVersionRecord))
+    jobs = db.scalar(select(func.count()).select_from(Job))
+    candidate = control.get(f"/api/submissions/candidates/{work['work_id']}").json()
+    assert candidate["eligible"] and not candidate["issues"]
+    assert {"generation_model", "citations"} <= {warning["code"] for warning in candidate["warnings"]}
+    assert not candidate["can_build_index"] and candidate["index_job"] is None
+    selected = candidate["indexes"][0]
+    assert selected["scope"] == "work" and set(selected["documents"]) == set(filenames)
+    assert "additional_documents" in {warning["code"] for warning in selected["warnings"]}
+    version = selected["index_version"]
+    assert offline.get_index_row(version)["work_id"] == work["work_id"]
+    # A different account cannot use this private index as its submission.
+    control.get(f"/test/login/{OTHER}")
+    other = _work(OTHER, source_files=filenames)
+    assert control.post("/api/submissions/activate", json={**other, "index_version": version}).status_code == 422
+    control.get(f"/test/login/{MEMBER}")
+    response = control.post("/api/submissions/activate", json={**work, "index_version": version})
+    assert response.status_code == 201, response.text
+    assert response.json()["index_version"] == version
+    assert offline.get_index_row(version)["work_id"] == work["work_id"]
+    assert db.scalar(select(func.count()).select_from(IndexVersionRecord)) == before
+    assert db.scalar(select(func.count()).select_from(Job)) == jobs
 
 
 @pytest.mark.parametrize("address", [

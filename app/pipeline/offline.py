@@ -115,6 +115,7 @@ class PreparedChunks:
     # 데이터 탭에서 만든 벡터를 사용할 때는 청크 ID별로 받아 모델을 다시 호출하지 않는다.
     vectors: dict[str, np.ndarray] | None = None
     model: str | None = None
+    parsed: dict[str, Any] | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -367,6 +368,16 @@ def _build(cfg: PipelineConfig, meta: IndexVersion, pdfs: list[Path], progress: 
                       config=cfg.index_part()) as root:
         units = list(prepared.units) if prepared else []
         docs = list(prepared.documents) if prepared else []
+        if prepared and prepared.parsed:
+            for document in prepared.parsed["documents"]:
+                rows = [row for row in prepared.parsed["rows"] if row["source_file"] == document["source_file"]]
+                path = f"parsed/{Path(document['source_file']).stem}__{iv}.jsonl"
+                with tracer.stage("pdf_parsing", input={"pdf": document["source_file"], "saved_result": True},
+                                  config=cfg.parse) as st:
+                    write_jsonl(path, rows, work_id=work_id)
+                    st.artifacts.append(path)
+                    st.summary = {"pages": len(rows), "reused_parsing": True}
+                    st.output = {"document": document, "artifact": path}
         for pdf in ([] if prepared else pdfs):
             progress(f"파싱: {pdf.name} ({cfg.parse.op})")
             parsed = parse_document(pdf, cfg, tracer, iv, work_id)

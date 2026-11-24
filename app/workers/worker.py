@@ -44,6 +44,11 @@ def queue_index_build(config: dict[str, Any], owner: str) -> str:
 def _build_index(job: dict[str, Any], key: str | None, progress: Progress) -> dict:
     from app.pipeline.offline import build_index
 
+    if "source_versions" in job["payload"]:
+        from app.experiments import shared_indexes
+
+        return shared_indexes.build(shared_indexes.SharedIndexRequest.model_validate(job["payload"]["source_versions"]),
+                                    job["owner"], progress)
     cfg = PipelineConfig.from_yaml_str(job["payload"]["config_yaml"])
     iv = build_index(cfg, job["owner"], progress=progress)
     return {"index_version": iv.index_version, "chunks": iv.chunk_count}
