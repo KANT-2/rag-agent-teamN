@@ -236,6 +236,28 @@ python -m scripts.run_experiment --dataset smoke --name hybrid --owner 홍길동
 - `--generate` 없이 실행하면 검색 지표만 계산합니다 (API 비용 0).
 - 식별자: `experiment_id`, `run_id`, `trace_id`, `index_version`, `dataset_version`, `pipeline_config_hash`, `git_commit_sha`.
 
+## 검수 인계 (GPT ↔ Claude)
+
+실험이나 테스트가 끝나면 결과를 **PR 브랜치에 함께 커밋**합니다. 검수자는 파일을 따로 받지 않고 PR만 보고 검수합니다.
+
+1. [`HANDOFF.md`](HANDOFF.md): 차례(`## 차례: GPT|Claude`), PR, 검수 묶음 경로, 요청, 답변. 최신 항목이 위에 오고, 차례인 쪽만 작업합니다.
+2. `docs/reviews/<YYYYMMDD>-<이름>/`: `REPORT.md`, `metrics.json`, `failures.csv`, `tests.json`(명령·결과·테스트한 커밋 SHA), `env.json`(OS·Python·패키지), `logs/`
+
+```bash
+python scripts/review/review_bundle.py init <이름>                                  # 템플릿 복사
+python scripts/review/review_bundle.py test docs/reviews/<묶음> -- python -m pytest -q  # 테스트 결과·환경 기록
+python scripts/review/review_bundle.py check --all                                  # 누락·비밀값·SHA 검사
+```
+
+- 보고서는 [템플릿](docs/reviews/_template/REPORT.md)의 13개 절을 모두 채웁니다. 무엇을·왜 바꿨는지, 고정 조건, 측정값과 증거, 반대 결과, 결정, 다음 실험과의 연결, 테스트, 실행 환경, 커밋, 검증되지 않은 항목, GPT 검수 요청이 들어갑니다.
+- PR에서 이 경로가 바뀌면 GitHub Actions `review-bundle`이 같은 검사를 실행합니다.
+- 다음은 넣지 않습니다:
+  - 키·토큰·이메일·고객 정보
+  - 원본 PDF·쪽 이미지·청크·임베딩
+  - Hidden 평가 문항
+- 검수 승인은 main 병합·배포·공식 제출 승인이 아닙니다.
+- 자세한 규칙은 [docs/reviews/README.md](docs/reviews/README.md)에 있습니다.
+
 ## 평가 데이터
 
 `data/eval/<이름>.jsonl` (한 줄 = 한 문항, 스키마는 `app/schemas/models.py: EvaluationCase`).

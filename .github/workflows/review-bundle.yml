@@ -1,0 +1,26 @@
+name: review-bundle
+
+# 검수 묶음(docs/reviews)과 HANDOFF.md 의 누락·비밀값·테스트 SHA 검사. 표준 라이브러리만 사용.
+on:
+  pull_request:
+    paths:
+      - "docs/reviews/**"
+      - "HANDOFF.md"
+      - "scripts/review/**"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 병합 미리보기가 아닌 PR 브랜치 끝을 검사해야 "테스트한 SHA 이후 변경" 판정이 main 변경에 흔들리지 않는다.
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/review/review_bundle.py check --all
