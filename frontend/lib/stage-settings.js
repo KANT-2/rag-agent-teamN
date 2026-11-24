@@ -2,7 +2,7 @@ import { methodLabel } from "./labels.js";
 import { operatorIndex, partSummary, stepShort } from "./pipeline.js";
 
 export const STAGE_SETTING_ROUTES = {
-  parse: "#pdf", chunking: "#chunking", embed: "#embedding", retrieval: "#retrieval",
+  parse: "/pdf", chunking: "/chunking", embed: "/embedding", retrieval: "/retrieval",
 };
 
 export function stageSettingSummary(stage, config, catalog) {

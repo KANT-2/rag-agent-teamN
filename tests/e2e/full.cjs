@@ -47,13 +47,18 @@ const api = async (method, route, data) =>
       headers: { Origin: baseURL },
     }),
   );
-const go = async (hash) => {
-  if (!page.url().startsWith(baseURL + "/#")) await page.goto("/#" + hash);
+const go = async (route) => {
+  const target = new URL(route === "home" ? "/" : "/" + route, baseURL);
+  if (!page.url().startsWith(baseURL + "/")) await page.goto(target.href);
   else
-    await page.evaluate((h) => {
-      location.hash = h;
-    }, hash);
-  await page.waitForURL((url) => url.hash === "#" + hash);
+    await page.evaluate((href) => {
+      const link = document.createElement("a");
+      link.href = href;
+      document.body.append(link);
+      link.click();
+      link.remove();
+    }, target.href);
+  await page.waitForURL(target.href);
   await page.evaluate(
     () =>
       new Promise((resolve) =>
@@ -256,7 +261,7 @@ async function catalogFilters(view) {
                 el.innerText?.slice(0, 100) ||
                 el.name ||
                 el.id,
-              url: location.hash,
+              url: location.pathname + location.search,
               disabled: el.disabled || false,
             });
         },
@@ -276,7 +281,7 @@ async function catalogFilters(view) {
                 el.name ||
                 el.id,
               disabled: Boolean(el.disabled),
-              url: location.hash,
+              url: location.pathname + location.search,
             })),
         ),
       400,
@@ -326,15 +331,64 @@ async function catalogFilters(view) {
         ]) {
           if (view === "artifacts") await go(view);
           else
-            await page.locator(`.sidebar a[href="#${view}"]`).first().click();
+            await page.locator(`.sidebar a[href="${view === "home" ? "/" : `/${view}`}"]`).first().click();
           await expect(page.locator("h1:visible")).toHaveCount(1);
-          await expect(page).toHaveURL(new RegExp("#" + view));
+          await expect(page).toHaveURL(baseURL + (view === "home" ? "/" : `/${view}`));
         }
         await page.keyboard.press("Tab");
         await page.screenshot({
           path: path.join(out, "desktop-home.png"),
           fullPage: true,
         });
+      },
+    );
+    await step(
+      "routing: clean URLs, direct loads, reload, history and draft state",
+      async () => {
+        const probe = await context.newPage();
+        try {
+          await probe.goto("/settings");
+          await expect(probe.locator("#openai-key")).toBeVisible();
+          await probe.locator("#openai-key").fill("sk-e2e-unsaved-route-draft");
+          await probe.evaluate(() => { window.e2eRouteMarker = "same-document"; });
+          await probe.locator(".brand").click();
+          await expect(probe).toHaveURL(baseURL + "/");
+          assert.equal(await probe.evaluate(() => window.e2eRouteMarker), "same-document");
+          await probe.goBack();
+          await expect(probe).toHaveURL(baseURL + "/settings");
+          await expect(probe.locator("#openai-key")).toHaveValue("sk-e2e-unsaved-route-draft");
+          await probe.goForward();
+          await expect(probe).toHaveURL(baseURL + "/");
+          await probe.evaluate(() => {
+            const link = document.createElement("a");
+            link.id = "e2e-new-tab";
+            link.href = "/settings";
+            link.target = "_blank";
+            link.textContent = "Open settings in a new tab";
+            document.body.append(link);
+          });
+          const popup = context.waitForEvent("page");
+          await probe.locator("#e2e-new-tab").click();
+          const tab = await popup;
+          await tab.waitForURL(baseURL + "/settings");
+          await tab.close();
+          await expect(probe).toHaveURL(baseURL + "/");
+          for (const path of ["/rag-work", "/traces", "/experiments", "/submission", "/pdf",
+            "/chunking", "/embedding", "/retrieval", "/artifacts", "/settings"]) {
+            const response = await probe.goto(path);
+            assert.equal(response.status(), 200);
+            await expect(probe.locator("h1:visible")).toHaveCount(1);
+            assert.equal(new URL(probe.url()).hash, "");
+          }
+          const pdf = "/pdf?doc=sample_manual.pdf&page=2";
+          await probe.goto(pdf);
+          await expect(probe.locator("h1:visible")).toHaveCount(1);
+          await probe.reload();
+          await expect(probe).toHaveURL(baseURL + pdf);
+          await expect(probe.locator("h1:visible")).toHaveCount(1);
+        } finally {
+          await probe.close();
+        }
       },
     );
     await step(
@@ -376,7 +430,7 @@ async function catalogFilters(view) {
         await page.locator("#work-name").fill("E2E main work");
         await page.locator("#work-create-submit").click();
         await page.locator("#work-run").waitFor();
-        workId = new URL(page.url()).hash.match(/work=([^&]+)/)[1];
+        workId = new URL(page.url()).searchParams.get("work");
         await page.locator("#work-run").click();
         await expect(page.locator("#work-job-cancel")).toBeVisible();
         await page.locator("#work-job-cancel").click();
@@ -472,9 +526,9 @@ async function catalogFilters(view) {
         await runStage("generation");
         await page.locator("#work-compare:visible").click();
         await page.waitForURL(
-          (url) => url.hash.includes("work=") && !url.hash.includes(workId),
+          (url) => url.searchParams.has("work") && url.searchParams.get("work") !== workId,
         );
-        comparisonId = new URL(page.url()).hash.match(/work=([^&]+)/)[1];
+        comparisonId = new URL(page.url()).searchParams.get("work");
         await expect(page.locator("#work-result")).toContainText(
           "A에서 가져온 결과",
         );
@@ -485,8 +539,8 @@ async function catalogFilters(view) {
           .first()
           .click();
         await page.locator("#work-steps a").nth(2).click();
-        await page.locator('a[href="#settings"]').first().click();
-        await page.locator('a[href="#rag-work"]').first().click();
+        await page.locator('a[href="/settings"]').first().click();
+        await page.locator('a[href="/rag-work"]').first().click();
         await page.locator("#work-list a").first().click();
         await expect(page.locator("#work-title")).toBeVisible();
       },
@@ -676,7 +730,7 @@ async function catalogFilters(view) {
         await page.locator("#exp-ds-name").fill("E2E dataset");
         await page.locator("#exp-ds-submit").click();
         await page.waitForURL(/exp=/);
-        experimentId = new URL(page.url()).hash.match(/exp=([^&]+)/)[1];
+        experimentId = new URL(page.url()).searchParams.get("exp");
         await poll(
           () => api("get", "/experiments/" + experimentId),
           (x) => x.experiment.status === "done",
@@ -750,7 +804,7 @@ async function catalogFilters(view) {
           .fill("용지 걸림\nTS-05 오류");
         await page.locator("#exp-comparison-submit").click();
         await page.waitForURL(/exp=/);
-        const exp = new URL(page.url()).hash.match(/exp=([^&]+)/)[1];
+        const exp = new URL(page.url()).searchParams.get("exp");
         await poll(
           () => api("get", "/experiments/" + exp),
           (x) => x.experiment.status === "done",
@@ -1105,6 +1159,10 @@ async function extendedScenarios() {
         () => api("get", "/experiments/" + a),
         (x) => x.experiment.status === "done",
       );
+      await poll(
+        () => api("get", "/experiments/" + b),
+        (x) => x.experiment.status === "done",
+      );
       await page.locator("#exp-refresh").click();
       await expect(button("답변 나란히 보기").first()).toBeEnabled();
     },
@@ -1282,7 +1340,7 @@ async function extendedScenarios() {
         .locator("button.hbar")
         .first()
         .click();
-      await expect(page).toHaveURL(/#experiments/);
+      await expect(page).toHaveURL(/\/experiments(?:\?|$)/);
       await go("home");
       const cache = page.getByRole("region", { name: "캐시", exact: true });
       await cache
@@ -1299,7 +1357,7 @@ async function extendedScenarios() {
       await click("비우기", dialog("캐시 비우기"));
       await click("알림 닫기");
       await page.getByRole("link", { name: "Trace 전체", exact: true }).click();
-      await expect(page).toHaveURL(/#traces/);
+      await expect(page).toHaveURL(/\/traces(?:\?|$)/);
     },
   );
 }

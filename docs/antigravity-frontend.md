@@ -18,7 +18,7 @@ Brother RAG Research Lab은 Brother 프린터 매뉴얼의 검색과 답변 생�
 
 ## 기존 화면과 API 연결
 
-`frontend/`의 React 코드를 `npm run build`로 빌드합니다. FastAPI는 `web/`의 HTML, 스타일시트, React 번들을 제공하며 앱은 `#pdf?doc=…&page=…` 같은 해시 경로를 사용합니다. `frontend/screens/`에서 화면 상태를 관리하고, `frontend/components/`에서 편집기와 미리보기를 공유합니다. HTTP 호출은 `frontend/lib/api.js`를 통합니다. 단계별 작업에서 PDF 쪽과 결과 행을 이동하면 해당 결과만 요청하고, 브라우저의 뒤로·앞으로 가기로 같은 위치를 다시 열 수 있습니다.
+`frontend/`의 React 코드를 `npm run build`로 빌드합니다. FastAPI는 `web/`의 HTML, 스타일시트, React 번들을 제공하며 앱은 `/pdf?doc=…&page=…` 같은 일반 경로를 사용합니다. `frontend/lib/router.js`는 History API로 같은 출처의 화면 링크를 처리하고 뒤로·앞으로 가기와 화면 상태를 유지합니다. 직접 접속·새로고침 시에도 FastAPI가 각 화면에 같은 진입 HTML을 제공합니다. `frontend/screens/`에서 화면 상태를 관리하고, `frontend/components/`에서 편집기와 미리보기를 공유합니다. HTTP 호출은 `frontend/lib/api.js`를 통합니다. 단계별 작업에서 PDF 쪽과 결과 행을 이동하면 해당 결과만 요청합니다.
 
 내비게이션에서 개요, 단계별 RAG 작업, Trace, 실험, PDF 분석, 청킹, 임베딩, 검색을 열 수 있습니다. 개요에서 최근 질의를 확인하고, 검색 탭에서 인덱스 빌드를 요청합니다. 원본 산출물과 벡터 행은 Trace와 검색 결과의 링크에서 엽니다. 모든 화면은 반응형 레이아웃과 키보드 접근성을 갖추고 빈 목록, 로딩, 오류, 저장 성공 상태를 명확히 표현해야 합니다. 실제 API를 호출해 데이터를 표시하며, 임의의 더미 실험 결과를 하드코딩하지 않습니다.
 
@@ -51,7 +51,7 @@ Brother RAG Research Lab은 Brother 프린터 매뉴얼의 검색과 답변 생�
 
 ### 문서(PDF) / 분석 Lab
 - **PDF 분석**은 `GET /api/data/versions/pdf`에서 문서 전체 파싱 버전과 작업 상태를 조회합니다. 새 파싱 모달은 `POST /api/data/versions/pdf/matches`에서 같은 설정으로 파싱한 문서를 확인하고 `POST /api/data/versions/pdf`에서 파싱을 대기열에 추가합니다.
-- **PDF 결과** 모달은 `GET /api/labs/history/pdf/result`에서 저장된 쪽의 텍스트를 조회하고 원본 이미지와 나란히 표시합니다. 공유 문서의 원본 이미지는 `GET /api/documents/{filename}/pages/{page}/image`에서 받습니다. `#pdf?doc=…&page=…` 링크는 해당 원본 쪽을 엽니다.
+- **PDF 결과** 모달은 `GET /api/labs/history/pdf/result`에서 저장된 쪽의 텍스트를 조회하고 원본 이미지와 나란히 표시합니다. 공유 문서의 원본 이미지는 `GET /api/documents/{filename}/pages/{page}/image`에서 받습니다. `/pdf?doc=…&page=…` 링크는 해당 원본 쪽을 엽니다.
 
 저장된 결과 한 건은 `GET /api/labs/history/{stage}/result?kind=&record_id=`에서 조회합니다 (`stage`: `pdf|chunking|embedding|retrieval`). 단계별 RAG 작업과 단계 작업 큐는 `/api/rag-work`를 사용합니다.
 

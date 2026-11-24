@@ -23,6 +23,31 @@ def test_home_serves_the_web_app():
     assert client.get("/api/config/default").status_code == 200
 
 
+@pytest.mark.parametrize("path", [
+    "/home", "/rag-work?work=example&stage=parse", "/traces?trace=example", "/experiments?exp=example",
+    "/submission", "/pdf?doc=sample_manual.pdf&page=2", "/chunking", "/embedding", "/retrieval",
+    "/artifacts?path=indexes%2Fexample%2Fvectors.npy&row=2", "/settings",
+])
+def test_screen_urls_serve_the_app_on_direct_load_and_refresh(path):
+    from app.api.main import app
+
+    client = TestClient(app)
+    for _ in range(2):
+        response = client.get(path)
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/html")
+        assert 'id="app-root"' in response.text and '/assets/react-app.js' in response.text
+        assert response.headers["cache-control"] == "no-cache"
+
+
+@pytest.mark.parametrize("path", ["/unknown-screen", "/api/not-a-route", "/api/runs/not/a/route"])
+def test_frontend_routes_do_not_swallow_missing_api_or_unknown_paths(path):
+    from app.api.main import app
+
+    response = TestClient(app).get(path)
+    assert response.status_code == 404 and "app-root" not in response.text
+
+
 def test_api_only_host_does_not_serve_the_web_app():
     from app.api.main import create_app
 
@@ -30,6 +55,8 @@ def test_api_only_host_does_not_serve_the_web_app():
     home = client.get("/", follow_redirects=False)
     assert home.status_code == 307 and home.headers["location"] == "/docs"
     assert client.get("/assets/styles.css").status_code == 404
+    assert client.get("/pdf").status_code == 404
+    assert client.get("/settings").status_code == 404
     assert client.get("/docs").status_code == 200
     assert client.get("/api/config/default").status_code == 200
 

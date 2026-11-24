@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { Button, ScreenTitle, Status } from "../components/ui.jsx";
-import { api, apiUrl, setOpenAIKey, setPersonalOpenAIConfigured, useOpenAIKey, useSession } from "../lib/api.js";
+import { api, apiUrl, session, setOpenAIKey, setPersonalOpenAIConfigured, useOpenAIKey, useSession } from "../lib/api.js";
 import { useAction } from "../lib/hooks.js";
 import { catalogFreshness, loadModels, useModels } from "../lib/models.js";
 import { savedTheme, setTheme } from "../lib/theme.js";
@@ -17,6 +17,7 @@ export function Settings({ active, authError }) {
   const models = useModels(active && canUseApi);
   const [logout, logoutState] = useAction(async () => {
     await api("/auth/logout", { method: "POST", as: "none" });
+    session.set((prior) => ({ ...prior, google_user: null, personal_openai: false }));
     setOpenAIKey("");
     location.reload();
   });

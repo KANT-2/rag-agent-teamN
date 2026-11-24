@@ -25,10 +25,11 @@ const { expect } = require("playwright/test");
     assert.equal(response.status(), 200);
     const runs = await response.json();
     assert.equal(runs.length, 31);
-    await page.goto("/#traces");
+    await page.goto("/traces");
     await expect(page.locator('.file-list[aria-label="Trace 목록"] > li')).toHaveCount(31);
     for (const run of runs) {
-      await page.evaluate((id) => { location.hash = `#traces?trace=${id}`; }, run.trace_id);
+      await page.locator('.file-list[aria-label="Trace 목록"] button').filter({ hasText: run.question }).click();
+      await expect(page).toHaveURL(new RegExp(`/traces\\?trace=${run.trace_id}$`));
       await expect(page.locator("#trace-detail-title")).toHaveText(run.question);
       const stages = await (await page.request.get(`/api/traces/${run.trace_id}`)).json();
       const generation = stages.findIndex((stage) => stage.stage_name === "llm_generation");
@@ -40,7 +41,7 @@ const { expect } = require("playwright/test");
       verified += 1;
     }
     await page.screenshot({ path: path.join(output, "migrated-requests.png"), fullPage: true });
-    await page.goto("/#rag-work");
+    await page.goto("/rag-work");
     await expect(page.locator("#work-list")).toContainText("아직 시작한 작업이 없습니다.");
     assert.deepEqual(await (await page.request.get("/api/rag-work")).json(), []);
     assert.deepEqual(await (await page.request.get("/api/experiments")).json(), []);

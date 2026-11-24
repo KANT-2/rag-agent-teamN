@@ -9,6 +9,8 @@ const catalog = createStore({ data: null, until: 0, loading: false });
 let controller = null;
 
 export function loadModels({ refresh = false } = {}) {
+  const info = session.get();
+  if (!info.loaded || (info.google_enabled && !info.google_user)) return;
   const current = catalog.get();
   if (!refresh && (current.loading || (current.data && Date.now() < current.until))) return;
   controller?.abort();

@@ -164,7 +164,7 @@ function PdfPagePreview({ file, page, passage, saved = null, onClose, onNavigate
   return (
     <Modal id="pg-citation-preview" open onClose={onClose} title={page ? `PDF ${page}쪽` : "인용 근거"} subtitle={meta}
            actions={file && page ? (
-             <button type="button" className="btn btn-sm" onClick={() => { onNavigate(); navigate("pdf", { doc: file, page }); }}>
+             <button type="button" className="btn btn-sm" onClick={() => { onNavigate(); navigate(href("pdf", { doc: file, page })); }}>
                PDF 분석 열기
              </button>
            ) : null}>

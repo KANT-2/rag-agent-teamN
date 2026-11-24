@@ -4,7 +4,7 @@ import { useAction, useCompactLayout } from "../../lib/hooks.js";
 import { isJobActive } from "../../lib/jobs.js";
 import { STAGE_SETTING_LABELS } from "../../lib/labels.js";
 import { operators, stageSettings } from "../../lib/resources.js";
-import { navigate, parseHash } from "../../lib/router.js";
+import { navigate, readRoute } from "../../lib/router.js";
 import { useConfirm, useToast } from "../../components/feedback.jsx";
 import { LoadState, ScreenTitle, Status } from "../../components/ui.jsx";
 import { McpConnections } from "./McpConnections.jsx";
@@ -71,9 +71,9 @@ function ResultPane({ work, stage, next, current, requestedOffset, loadingWork, 
   const workId = work?.work_id;
   const go = (page, start = 0, filename = pdf?.filename) => {
     const target = workHref(workId, stage.key, { page, offset: start, filename });
-    if (target === location.hash) {
+    if (target === location.pathname + location.search) {
       if (error) retry();
-    } else location.hash = target;
+    } else navigate(target);
   };
   const source = {
     filename: pdf?.filename,
@@ -180,15 +180,15 @@ export function WorkDetail({ workId, catalog, params, active }) {
   });
 
   const [applyConfig, applying] = useAction(async (config, revision) => {
-    const from = parseHash().params.get("stage");
+    const from = readRoute().params.get("stage");
     const saved = await api(`${workPath(workId, stage.key)}/config`, { method: "PUT", body: { config, revision } })
       .catch(reloadOnConflict);
     workState.set(saved);
     toast("설정 완료");
     // 저장하는 동안 다른 단계나 화면으로 옮기지 않았을 때만 다음 단계로 간다
-    const route = parseHash();
+    const route = readRoute();
     if (next && route.view === "rag-work" && route.params.get("work") === workId && route.params.get("stage") === from) {
-      navigate("rag-work", { work: workId, stage: next.key });
+      navigate(workHref(workId, next.key));
     }
   });
 
@@ -201,9 +201,9 @@ export function WorkDetail({ workId, catalog, params, active }) {
 
   const [createComparison, comparing] = useAction(async () => {
     const created = await api(`${workPath(workId)}/comparison`, { method: "POST", body: { revision: detail.revision } });
-    const route = parseHash();
+    const route = readRoute();
     if (route.view === "rag-work" && route.params.get("work") === workId) {
-      navigate("rag-work", { work: created.work_id, stage: stage.key });
+      navigate(workHref(created.work_id, stage.key));
     }
   });
 
@@ -262,7 +262,7 @@ export function WorkDetail({ workId, catalog, params, active }) {
         <ScreenTitle id="work-title">{work?.name || "단계별 RAG 작업"}</ScreenTitle>
         <div className="actions">
           {work && <McpConnections work={work} />}
-          <a id="work-back" className="btn" href="#rag-work">내 작업 목록</a>
+          <a id="work-back" className="btn" href="/rag-work">내 작업 목록</a>
         </div>
       </header>
       <Status id="work-status" error={loadError} />

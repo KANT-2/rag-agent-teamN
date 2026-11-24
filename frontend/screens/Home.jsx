@@ -17,7 +17,7 @@ function RecentRuns({ runs, indexes }) {
     <section className="block" aria-label="최근 질문 실행">
       <div className="block-head">
         <h2>최근 질의</h2>
-        <a href="#traces" className="small">Trace 전체</a>
+        <a href={href("traces")} className="small">Trace 전체</a>
       </div>
       {runs.length ? (
         <>
@@ -25,7 +25,7 @@ function RecentRuns({ runs, indexes }) {
             value: run.total_ms, err: run.status === "error",
             tip: `${run.question || "질문 없음"}\n${fmtTime(run.created_at)} · ${statusLabel(run.status)} · ${fmtMs(run.total_ms)}`
               + `${run.summary?.validation ? ` · ${statusLabel(run.summary.validation)}` : ""}`,
-            onClick: () => navigate("traces", { trace: run.trace_id || "" }),
+            onClick: () => navigate(href("traces", { trace: run.trace_id || "" })),
           }))} />
           <div className="chart-caption" aria-hidden="true"><span>← 이전</span><span>최근 →</span></div>
         </>
@@ -73,7 +73,7 @@ function ExperimentChart({ experiments }) {
           <PairBar key={e.experiment_id} wide max={1} a={e.summary["hit@5"]} b={e.summary["mrr@10"]}
                    label={sameName(e.name) ? `${e.name} · ${fmtTime(e.created_at)}` : e.name}
                    tip={`${e.name} · ${fmtTime(e.created_at)} (${e.dataset_name})\nHit@5 ${fmtRatio(e.summary["hit@5"])} · MRR@10 ${fmtRatio(e.summary["mrr@10"])}`}
-                   onClick={() => navigate("experiments", { exp: e.experiment_id })} />
+                   onClick={() => navigate(href("experiments", { exp: e.experiment_id }))} />
         )) : <div className="chart-empty">완료된 실험이 없습니다.</div>}
       </div>
     </section>

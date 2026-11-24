@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { qs } from "../../lib/api.js";
+import { href } from "../../lib/router.js";
 import { fmtRatio } from "../../lib/format.js";
 import { statusLabel } from "../../lib/labels.js";
 import { operators } from "../../lib/resources.js";
@@ -266,7 +266,7 @@ export function WorkResultPanel({ stage, result, label, offset, source }) {
         <div className="actions">
           {artifact && result.rows.length > 0 && <ArtifactLink path={artifact} row={result.pdf?.artifact_row ?? offset + 1}
             label={summary.pages ? "PDF 추출물 보기" : "벡터 행 보기"} />}
-          {result.trace_id && <a className="btn btn-sm" href={`#traces${qs({ trace: result.trace_id })}`}>Trace 보기</a>}
+          {result.trace_id && <a className="btn btn-sm" href={href("traces", { trace: result.trace_id })}>Trace 보기</a>}
         </div>
         <WorkResultBody stage={stage} result={result} offset={offset} source={source} />
       </div> : <p className="empty">아직 실행하지 않았습니다.</p>}

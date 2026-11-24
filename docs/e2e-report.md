@@ -1,14 +1,14 @@
 # 전체 E2E 검사 결과
 
-실행일: 2026-11-23. Playwright 1.64.1과 Chromium, 1440×1000 및 390×844 화면, 격리된 합성 PDF·SQLite·실제 API·워커를 사용했습니다.
+실행일: 2026-11-24. History API 기반 일반 경로 라우팅으로 전환한 뒤 검사했습니다. 해시 라우팅과 예전 해시 주소를 변환하는 코드는 포함하지 않습니다.
 
-단순 위임·중복 함수 제거 후 전체 회귀 테스트 181건(실제 PDF 통합 2건 포함), 프런트엔드 빌드, Python/JavaScript 정적 검사와 `git diff --check`가 통과했습니다. 알 수 없는 작업 종류도 실패 상태로 끝나고 인증정보를 삭제하는 회귀 검사를 추가했습니다.
+모든 화면의 직접 접속·새로고침, 화면 전환 중 입력 유지, 뒤로·앞으로 가기, 새 탭 열기, 쿼리 값 유지가 통과했습니다. 로그아웃 시 세션을 먼저 비워 보호된 모델 목록 API가 다시 호출되지 않도록 수정했습니다. Python 회귀 검사 204건, 프런트엔드 빌드와 정적 검사도 통과했습니다.
 
-로그인 E2E는 키 삭제 완료 표시를 기다린 뒤 다음 탭 키 저장 검사를 시작하도록 수정했습니다. 수정 후 로그인 시나리오 2건이 모두 통과했습니다. 일반 시나리오 49건과 합쳐 아래 결과를 기록합니다.
+전체 일반 E2E 50개 중 비교 실험 재개 검사에서 B 실행이 끝나기 전에 버튼을 검사하던 대기 조건을 수정했습니다. 양쪽 완료를 기다린 재검사 결과를 반영했으며 이전 실패는 아래 재검사 이력에 남겼습니다. 로그인 E2E 2개와 합쳐 총 52개 시나리오를 검증했습니다.
 
-재실행 방법은 [E2E 실행 안내](../tests/e2e/README.md)를 참고하세요. 원시 실행 기록은 `.uitest/e2e-1795469233172824997`와 `.uitest/e2e-1795469454988861927`에 있습니다. 최초 로그인 검사 경합 기록은 `.uitest/e2e-1795469389221094124`에 보존했습니다.
+운영 DB 복제본에서도 보존한 실제 요청 31개를 일반 경로로 모두 열어 답변·Trace 표시를 확인했습니다. 해당 별도 결과는 `.uitest/path-routing-31/migration-browser.json`에 있습니다. 실행 방법은 [E2E 안내](../tests/e2e/README.md)를 참고하세요.
 
-- 시나리오: 51 통과 / 0 실패
+- 시나리오: 52 통과 / 0 실패
 - 브라우저 실행 오류: 0건, 예상하지 않은 HTTP 오류: 0건
 - 현재 화면의 명시적 버튼 구현 위치: 122/122 클릭 확인
 - 공통 래퍼·현재 호출 경로 없는 코드: 3개 별도 분류
@@ -19,57 +19,64 @@
 
 | 결과 | 검사 | 시간 |
 |---|---|---|
-| 통과 | navigation: all 11 screens, sidebar links and empty states | 0.87초 |
+| 통과 | navigation: all 11 screens, sidebar links and empty states | 0.93초 |
+| 통과 | routing: clean URLs, direct loads, reload, history and draft state | 0.96초 |
 | 통과 | settings: save, change, clear tab key; model refresh; all themes | 0.36초 |
-| 통과 | work: invalid creation, multiple PDFs, queued cancellation | 0.60초 |
-| 통과 | work: execute parse | 3.73초 |
-| 통과 | work: execute chunking | 2.27초 |
-| 통과 | work: execute embed | 2.02초 |
-| 통과 | work: execute generation | 4.49초 |
-| 통과 | work: preview, save preset and apply query_embedding | 0.68초 |
-| 통과 | work: preview, save preset and apply query | 0.58초 |
-| 통과 | work: preview, save preset and apply dense | 0.56초 |
-| 통과 | work: preview, save preset and apply bm25 | 4.38초 |
-| 통과 | work: preview, save preset and apply fusion | 0.77초 |
-| 통과 | work: preview, save preset and apply rerank | 0.55초 |
-| 통과 | work: preview, save preset and apply context | 0.61초 |
-| 통과 | work: preview, save preset and apply prompt | 0.65초 |
-| 통과 | work: preview, save preset and apply validation | 0.76초 |
-| 통과 | work: compare result, baseline and navigation persistence | 2.29초 |
-| 통과 | MCP: pin result, prompt copy, URL/code copy, revoke and close | 1.71초 |
-| 통과 | work: rerun confirmation, cancel and PDF figures/internal links | 1.88초 |
-| 통과 | PDF: create version, save setting, result pages and existing version | 2.25초 |
-| 통과 | chunking: source picker, direct editor actions, save and run | 2.02초 |
-| 통과 | embedding: source selection, hash default, full vector show/hide | 1.39초 |
-| 통과 | retrieval: chunking search, match and source links | 1.18초 |
-| 통과 | retrieval: embedding search, match and source links | 1.20초 |
-| 통과 | catalog filters: pdf | 0.74초 |
-| 통과 | catalog filters: chunking | 0.79초 |
-| 통과 | catalog filters: embedding | 0.84초 |
-| 통과 | catalog filters: retrieval | 0.80초 |
-| 통과 | experiments: dataset run, quick config, results, judgement and sorting | 3.83초 |
+| 통과 | work: invalid creation, multiple PDFs, queued cancellation | 0.64초 |
+| 통과 | work: execute parse | 3.38초 |
+| 통과 | work: execute chunking | 2.24초 |
+| 통과 | work: execute embed | 2.00초 |
+| 통과 | work: execute generation | 4.17초 |
+| 통과 | work: preview, save preset and apply query_embedding | 0.58초 |
+| 통과 | work: preview, save preset and apply query | 0.59초 |
+| 통과 | work: preview, save preset and apply dense | 0.58초 |
+| 통과 | work: preview, save preset and apply bm25 | 2.81초 |
+| 통과 | work: preview, save preset and apply fusion | 0.55초 |
+| 통과 | work: preview, save preset and apply rerank | 0.77초 |
+| 통과 | work: preview, save preset and apply context | 0.72초 |
+| 통과 | work: preview, save preset and apply prompt | 0.60초 |
+| 통과 | work: preview, save preset and apply validation | 0.66초 |
+| 통과 | work: compare result, baseline and navigation persistence | 1.91초 |
+| 통과 | MCP: pin result, prompt copy, URL/code copy, revoke and close | 1.46초 |
+| 통과 | work: rerun confirmation, cancel and PDF figures/internal links | 1.44초 |
+| 통과 | PDF: create version, save setting, result pages and existing version | 2.23초 |
+| 통과 | chunking: source picker, direct editor actions, save and run | 1.69초 |
+| 통과 | embedding: source selection, hash default, full vector show/hide | 2.00초 |
+| 통과 | retrieval: chunking search, match and source links | 1.20초 |
+| 통과 | retrieval: embedding search, match and source links | 1.15초 |
+| 통과 | catalog filters: pdf | 0.85초 |
+| 통과 | catalog filters: chunking | 0.82초 |
+| 통과 | catalog filters: embedding | 0.88초 |
+| 통과 | catalog filters: retrieval | 0.79초 |
+| 통과 | experiments: dataset run, quick config, results, judgement and sorting | 4.20초 |
 | 통과 | notes: all fields, causes, evidence, save, history and close | 1.06초 |
-| 통과 | notes: restored draft discard, both conflict choices and save retry | 1.15초 |
-| 통과 | notes: edits during delayed save; draft storage true | 0.60초 |
-| 통과 | notes: edits during delayed save; draft storage false | 0.43초 |
-| 통과 | experiments: comparison A/B run and answer dialog | 14.51초 |
-| 통과 | experiments: resume a comparison interrupted before background execution | 4.45초 |
-| 통과 | pagination: 105 real question results, experiments, traces and artifacts | 25.72초 |
-| 통과 | index builder: cache controls, index add/remove, presets and queue | 2.16초 |
-| 통과 | catalog pagination, source pagination and rerun/existing result actions | 7.03초 |
-| 통과 | versions: failed embedding retry and existing version link | 2.21초 |
-| 통과 | home: score chart, trace links, cache stage/all clear and toast close | 1.42초 |
-| 통과 | traces: filters, graph, waterfall, tabs and run comparison | 5.33초 |
-| 통과 | artifacts: all categories, search, row jump and download | 1.20초 |
-| 통과 | previews: nested vector/PDF/artifact dialogs, row jump and downloads | 1.66초 |
-| 통과 | submission: runner issue, copy, rotate, disable; grading key | 1.32초 |
-| 통과 | submission: configure official models, build, confirm/cancel, copy and finish | 2.70초 |
-| 통과 | recovery: work result retry and PDF first-page recovery | 0.92초 |
-| 통과 | recovery buttons: experiment note and note comparison load retry | 0.99초 |
-| 통과 | responsive: mobile navigation, work layout and all screens | 0.91초 |
-| 통과 | error states: missing work, missing PDF and retry | 0.33초 |
-| 통과 | Google session: encrypted personal key save/change/delete and logout | 0.88초 |
-| 통과 | Google session: two-owner work isolation and unauthenticated guard | 0.28초 |
+| 통과 | notes: restored draft discard, both conflict choices and save retry | 1.21초 |
+| 통과 | notes: edits during delayed save; draft storage true | 0.42초 |
+| 통과 | notes: edits during delayed save; draft storage false | 0.42초 |
+| 통과 | experiments: comparison A/B run and answer dialog | 6.60초 |
+| 통과 | experiments: resume a comparison interrupted before background execution | 3.69초 |
+| 통과 | pagination: 105 real question results, experiments, traces and artifacts | 38.92초 |
+| 통과 | index builder: cache controls, index add/remove, presets and queue | 1.91초 |
+| 통과 | catalog pagination, source pagination and rerun/existing result actions | 6.30초 |
+| 통과 | versions: failed embedding retry and existing version link | 4.09초 |
+| 통과 | home: score chart, trace links, cache stage/all clear and toast close | 1.26초 |
+| 통과 | traces: filters, graph, waterfall, tabs and run comparison | 7.37초 |
+| 통과 | artifacts: all categories, search, row jump and download | 1.51초 |
+| 통과 | previews: nested vector/PDF/artifact dialogs, row jump and downloads | 1.55초 |
+| 통과 | submission: runner issue, copy, rotate, disable; grading key | 1.30초 |
+| 통과 | submission: configure official models, build, confirm/cancel, copy and finish | 3.65초 |
+| 통과 | recovery: work result retry and PDF first-page recovery | 0.57초 |
+| 통과 | recovery buttons: experiment note and note comparison load retry | 0.67초 |
+| 통과 | responsive: mobile navigation, work layout and all screens | 0.73초 |
+| 통과 | error states: missing work, missing PDF and retry | 0.31초 |
+| 통과 | Google session: encrypted personal key save/change/delete and logout | 1.03초 |
+| 통과 | Google session: two-owner work isolation and unauthenticated guard | 0.34초 |
+
+## 재검사 이력
+
+같은 시나리오는 입력한 디렉터리 순서의 마지막 실행 결과로 집계합니다. 이전 실패 기록은 원래 디렉터리에 보존합니다.
+
+- experiments: resume a comparison interrupted before background execution: failed → passed. 이전 기록: /workspace/brother-rag-lab/.uitest/e2e-1795478718145927446, 재검사: /workspace/brother-rag-lab/.uitest/e2e-1795478895234132971
 
 ## 버튼별 확인
 
@@ -98,7 +105,7 @@
 | frontend/components/previews.jsx:318 | 클릭 확인 | 이동 |
 | frontend/components/previews.jsx:82 | 클릭 확인 | 추출된 그림 1 크게 보기 |
 | frontend/components/StageSettings.jsx:38 | 클릭 확인 | 저장 |
-| frontend/components/ui.jsx:136 | 클릭 확인 | TS-05 오류 해결 11/23 21:29 · 질의 · 실험 · 485ms, runs/run_20261123212902_4ea05c02.json JSON · 22 KB, experiments/exp_20261123212901_7be23507/results.json JSON · 10 KB, traces/tr_20261123212820_ce95edf0/03_dense_retrieval.output.json JSON · 7 KB, indexes/idx_b17d07a4bb/manifest.json JSON · 3 KB, parsed/second_manual__idx_b17d07a4bb.jsonl JSONL · 4 KB |
+| frontend/components/ui.jsx:136 | 클릭 확인 | TS-05 오류 해결 11/24 00:07 · 질의 · 실험 · 932ms, runs/run_20261124000717_0738a2fb.json JSON · 22 KB, experiments/exp_20261124000715_7d91a3f4/results.json JSON · 10 KB, traces/tr_20261124000620_474d6d4d/03_dense_retrieval.output.json JSON · 7 KB, indexes/idx_00b712891c/manifest.json JSON · 3 KB, parsed/second_manual__idx_00b712891c.jsonl JSONL · 4 KB |
 | frontend/components/ui.jsx:160 | Button 공통 래퍼. 호출 위치의 식별자가 DOM에 전달되므로 각 호출 위치에서 집계. |  |
 | frontend/components/ui.jsx:40 | 클릭 확인 | 다시 시도 |
 | frontend/screens/Artifacts.jsx:115 | 클릭 확인 | 찾기 |
@@ -109,7 +116,7 @@
 | frontend/screens/BuildIndexDialog.jsx:129 | 클릭 확인 | 대기열에 추가 |
 | frontend/screens/Chunking.jsx:26 | 클릭 확인 | 새 청킹 |
 | frontend/screens/Embedding.jsx:31 | 클릭 확인 | 새 임베딩 |
-| frontend/screens/embedding/EmbeddingConfigDialog.jsx:114 | 클릭 확인 | sample_manual.pdf, second_manual.pdf · job_20261123212858_b2a15be5 |
+| frontend/screens/embedding/EmbeddingConfigDialog.jsx:114 | 클릭 확인 | sample_manual.pdf, second_manual.pdf · job_20261124000712_0f848142 |
 | frontend/screens/embedding/EmbeddingResultDialog.jsx:27 | 클릭 확인 | 전체 벡터 값 보기, 전체 벡터 값 닫기 |
 | frontend/screens/embedding/EmbeddingResultDialog.jsx:78 | 클릭 확인 | 청크 2 |
 | frontend/screens/embedding/EmbeddingResultDialog.jsx:92 | 클릭 확인 | 이전 |
@@ -153,18 +160,18 @@
 | frontend/screens/labs/VersionCatalog.jsx:40 | 클릭 확인 | 다음 |
 | frontend/screens/labs/VersionCatalog.jsx:94 | 클릭 확인 | 다시 임베딩 |
 | frontend/screens/Pdf.jsx:35 | 클릭 확인 | 새 파싱 |
-| frontend/screens/pdf/PdfParseDialog.jsx:72 | 클릭 확인 | sample_manual.pdf · job_20261123212854_bf685d28 |
+| frontend/screens/pdf/PdfParseDialog.jsx:72 | 클릭 확인 | sample_manual.pdf · job_20261124000706_6ea3cd61 |
 | frontend/screens/pdf/PdfResultDialogs.jsx:21 | 클릭 확인 | 이전 쪽 |
 | frontend/screens/pdf/PdfResultDialogs.jsx:24 | 클릭 확인 | 이동 |
 | frontend/screens/pdf/PdfResultDialogs.jsx:25 | 클릭 확인 | 다음 쪽 |
 | frontend/screens/pdf/PdfResultDialogs.jsx:80 | 클릭 확인 | 첫 쪽 보기 |
 | frontend/screens/Retrieval.jsx:44 | 클릭 확인 | 인덱스 빌드… |
 | frontend/screens/Retrieval.jsx:45 | 클릭 확인 | 새 검색 |
-| frontend/screens/Settings.jsx:57 | 클릭 확인 | 로그아웃 |
-| frontend/screens/Settings.jsx:80 | 클릭 확인 | 저장, 키 변경 |
-| frontend/screens/Settings.jsx:83 | 클릭 확인 | 지우기 |
-| frontend/screens/Settings.jsx:84 | 클릭 확인 | 이 탭의 키 저장 |
-| frontend/screens/Settings.jsx:93 | 클릭 확인 | 모델 목록 갱신 |
+| frontend/screens/Settings.jsx:58 | 클릭 확인 | 로그아웃 |
+| frontend/screens/Settings.jsx:81 | 클릭 확인 | 저장, 키 변경 |
+| frontend/screens/Settings.jsx:84 | 클릭 확인 | 지우기 |
+| frontend/screens/Settings.jsx:85 | 클릭 확인 | 이 탭의 키 저장 |
+| frontend/screens/Settings.jsx:94 | 클릭 확인 | 모델 목록 갱신 |
 | frontend/screens/Submission.jsx:176 | 클릭 확인 | 후보 인덱스 빌드 |
 | frontend/screens/Submission.jsx:177 | 클릭 확인 | 제출 |
 | frontend/screens/Submission.jsx:192 | 클릭 확인 | Runner Bearer 토큰 복사, Base URL 복사, 커밋 SHA 복사, 메모 복사 |

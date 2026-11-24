@@ -1,29 +1,44 @@
-/** 주소의 #화면?값=… 로 화면과 화면 안의 선택(문서·쪽·Trace 등)을 나타낸다. */
+/** 일반 경로와 쿼리로 화면과 화면 안의 선택(문서·쪽·Trace 등)을 나타낸다. */
 import { useMemo, useState, useSyncExternalStore } from "react";
 
 import { qs } from "./api.js";
 
 const ROUTE_CHANGED = "route-changed";
+const VIEW_PATHS = new Set(["/", "/home", "/rag-work", "/traces", "/experiments", "/submission",
+  "/pdf", "/chunking", "/embedding", "/retrieval", "/artifacts", "/settings"]);
+let subscribers = 0;
+
+function followLink(event) {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = event.target.closest?.("a[href]");
+  if (!link || link.hasAttribute("download") || (link.target && link.target !== "_self")) return;
+  const url = new URL(link.href);
+  if (url.origin !== location.origin || url.hash || !VIEW_PATHS.has(url.pathname)) return;
+  event.preventDefault();
+  navigate(url.pathname + url.search);
+}
 
 function subscribe(listener) {
-  window.addEventListener("hashchange", listener);
+  if (subscribers++ === 0) document.addEventListener("click", followLink);
+  window.addEventListener("popstate", listener);
   window.addEventListener(ROUTE_CHANGED, listener);
   return () => {
-    window.removeEventListener("hashchange", listener);
+    if (--subscribers === 0) document.removeEventListener("click", followLink);
+    window.removeEventListener("popstate", listener);
     window.removeEventListener(ROUTE_CHANGED, listener);
   };
 }
 
 /** 주소의 화면 이름과 값. 없는 화면 이름은 main.jsx 의 화면 목록이 걸러 낸다. */
-export function parseHash(hash = location.hash) {
-  const [viewPart, query] = hash.replace(/^#/, "").split("?");
-  return { view: viewPart || "home", params: new URLSearchParams(query || "") };
+export function readRoute(path = location.href) {
+  const url = new URL(path, location.origin);
+  return { view: url.pathname.replace(/^\/+|\/+$/g, "") || "home", params: url.searchParams };
 }
 
 /** 지금 화면과 주소 값. 주소가 바뀌면 다시 그린다. */
 export function useRoute() {
-  const hash = useSyncExternalStore(subscribe, () => location.hash);
-  return parseHash(hash);
+  const path = useSyncExternalStore(subscribe, () => location.pathname + location.search);
+  return readRoute(path);
 }
 
 /**
@@ -39,22 +54,27 @@ export function useScreenParams(active) {
   return useMemo(() => new URLSearchParams(current), [current]);
 }
 
-export const href = (view, params = {}) => `#${view}${qs(params)}`;
+export const href = (view, params = {}) => `${view === "home" ? "/" : `/${view}`}${qs(params)}`;
 
-export function navigate(view, params = {}) {
-  location.hash = href(view, params);
+export function navigate(path, { replace = false, notify = true } = {}) {
+  const url = new URL(path, location.origin);
+  if (url.origin !== location.origin || !VIEW_PATHS.has(url.pathname)) {
+    location.assign(url.href);
+    return;
+  }
+  const target = url.pathname + url.search;
+  if (target === location.pathname + location.search) return;
+  history[replace ? "replaceState" : "pushState"](null, "", target);
+  if (notify) window.dispatchEvent(new Event(ROUTE_CHANGED));
 }
 
 /** 지금 화면의 선택을 주소에 남긴다 (새로고침·링크 공유용). 기록(뒤로 가기)은 늘리지 않는다. */
 export function setRouteParams(updates, { notify = true } = {}) {
-  const { view, params } = parseHash();
+  const url = new URL(location.href);
+  const params = url.searchParams;
   for (const [key, value] of Object.entries(updates)) {
     if (value === null || value === undefined || value === "" || value === false) params.delete(key);
     else params.set(key, String(value));
   }
-  const query = params.toString();
-  const hash = `#${view}${query ? `?${query}` : ""}`;
-  if (hash === location.hash) return;
-  history.replaceState(null, "", hash);
-  if (notify) window.dispatchEvent(new Event(ROUTE_CHANGED));
+  navigate(url.pathname + url.search, { replace: true, notify });
 }

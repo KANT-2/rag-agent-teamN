@@ -20,10 +20,10 @@ import { Workbench } from "./screens/workbench/Workbench.jsx";
 import { api, session, useWorkingOpenAIKey, useSession } from "./lib/api.js";
 import { jobProgress, onJobFinished, pollJobs, useJobs } from "./lib/jobs.js";
 import { JOB_KIND_LABELS, statusLabel } from "./lib/labels.js";
-import { href, useRoute } from "./lib/router.js";
+import { href, navigate, useRoute } from "./lib/router.js";
 import { applyTheme, savedTheme } from "./lib/theme.js";
 
-/** 화면 목록 (주소 #이름). nav 가 있으면 사이드바 그 묶음에 label 로 보인다. */
+/** 화면 목록 (주소 /이름). nav 가 있으면 사이드바 그 묶음에 label 로 보인다. */
 const VIEWS = [
   { name: "home", Screen: Home, nav: "실행", label: "개요" },
   { name: "rag-work", Screen: Workbench, nav: "실행", label: "단계별 RAG 작업" },
@@ -55,7 +55,7 @@ function JobBadge() {
   const progress = running ? jobProgress(running.progress) : null;
   const tip = active.map((j) => `${JOB_KIND_LABELS[j.kind] || j.kind} · ${statusLabel(j.status)}${j.progress?.message ? ` · ${j.progress.message}` : ""}`).join("\n");
   return (
-    <a className="job-badge" href="#home" data-tip={tip}>
+    <a className="job-badge" href={href("home")} data-tip={tip}>
       <span className="job-spinner" aria-hidden="true" />
       <span>작업 {active.length}건 진행 중{progress ? ` · ${progress.done}/${progress.total}` : ""}</span>
     </a>
@@ -78,7 +78,7 @@ function Sidebar({ active }) {
   const openai = key ? "OpenAI 키 있음 (이 탭)" : sess.server_openai ? "OpenAI 서버 키 사용" : "OpenAI 키 없음";
   return (
     <aside className="sidebar">
-      <a className="brand" href="#home">
+      <a className="brand" href={href("home")}>
         <strong>Brother RAG Lab</strong>
         <span>프린터 매뉴얼 검색 실험</span>
       </a>
@@ -87,7 +87,7 @@ function Sidebar({ active }) {
           <div key={label} className="nav-block" role="group" aria-label={label}>
             <span className="nav-group" aria-hidden="true">{label}</span>
             {links.map(([view, text]) => (
-              <a key={view} href={`#${view}`} aria-current={active === view ? "page" : undefined}>{text}</a>
+              <a key={view} href={href(view)} aria-current={active === view ? "page" : undefined}>{text}</a>
             ))}
           </div>
         ))}
@@ -98,7 +98,7 @@ function Sidebar({ active }) {
         {!personalKeySaved && (
           <StatusPill label={openai} ready={Boolean(key || sess.server_openai)} />
         )}
-        <a className="btn btn-quiet btn-sm sidebar-settings" href="#settings" aria-current={active === "settings" ? "page" : undefined}>설정</a>
+        <a className="btn btn-quiet btn-sm sidebar-settings" href={href("settings")} aria-current={active === "settings" ? "page" : undefined}>설정</a>
       </div>
     </aside>
   );
@@ -140,9 +140,7 @@ function App() {
       const failure = url.searchParams.get("auth");
       if (data.google_enabled && failure) {
         setAuthError(AUTH_ERRORS[failure] || AUTH_ERRORS.failed);
-        url.searchParams.delete("auth");
-        history.replaceState(null, "", url);
-        location.replace(href("settings"));
+        navigate(href("settings"), { replace: true });
       }
     }).catch(() => session.set((s) => ({ ...s, loaded: true })));
   }, []);
@@ -152,7 +150,7 @@ function App() {
   }, [allowed]);
 
   useEffect(() => {
-    if (screen !== view) location.replace(href(screen));
+    if (screen !== view) navigate(href(screen), { replace: true });
   }, [screen, view]);
 
   useEffect(() => {

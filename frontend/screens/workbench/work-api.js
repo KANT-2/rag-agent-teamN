@@ -1,12 +1,13 @@
 import { STAGE_SETTING_LABELS } from "../../lib/labels.js";
 import { api, qs } from "../../lib/api.js";
+import { href } from "../../lib/router.js";
 
 export const WORK_PAGE_SIZE = 8;
 /** 실행해 결과를 저장하는 단계 (그 밖의 단계는 설정만 고르고 테스트한다) */
 export const RUN_STAGES = new Set(["parse", "chunking", "embed", "generation"]);
 
 export function workHref(workId, stage = null, { page = null, offset = 0, filename = null } = {}) {
-  return `#rag-work${qs({ work: workId, stage, filename, page, offset: offset || null })}`;
+  return href("rag-work", { work: workId, stage, filename, page, offset: offset || null });
 }
 
 export function workPath(workId, stage = null) {

@@ -169,7 +169,7 @@ function Candidate({ workId, revision, keyConfigured, keyRevision, onChanged }) 
         {currentJob && <BuildStatus job={currentJob} />}
         {trackedId && <LoadState loading={job.loading && !tracked} error={job.error} retry={job.reload}>빌드 상태를 확인하는 중입니다.</LoadState>}
         {candidate.can_build_index && !hasIndexCredentials && !trackedId && <p className="note">
-          인덱스 빌드용 OpenAI 키를 <a href="#settings">설정</a>에서 입력하세요.
+          인덱스 빌드용 OpenAI 키를 <a href="/settings">설정</a>에서 입력하세요.
         </p>}
         <Status error={building.error || submitting.error} />
         <div className="actions">

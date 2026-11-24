@@ -10,8 +10,9 @@ const read = (dir, name, fallback) => {
     : fallback;
 };
 const controls = new Map();
-const results = [],
-  events = [],
+const outcomes = new Map();
+const retries = [];
+const events = [],
   errors = [],
   unexpected = [];
 for (const dir of directories) {
@@ -24,11 +25,19 @@ for (const dir of directories) {
       observed: item.observed || previous?.observed,
     });
   }
-  results.push(...read(dir, "results.json", []));
+  for (const result of read(dir, "results.json", [])) {
+    const previous = outcomes.get(result.name);
+    if (previous?.status === "failed") retries.push({
+      name: result.name, previous: previous.status, current: result.status,
+      previousDirectory: previous.directory, currentDirectory: path.resolve(dir),
+    });
+    outcomes.set(result.name, { ...result, directory: path.resolve(dir) });
+  }
   events.push(...read(dir, "events.json", []));
   errors.push(...read(dir, "browser-errors.json", { errors: [] }).errors);
   unexpected.push(...read(dir, "unexpected-responses.json", []));
 }
+const results = [...outcomes.values()];
 const excluded = {
   "frontend/components/ui.jsx:160":
     "Button 공통 래퍼. 호출 위치의 식별자가 DOM에 전달되므로 각 호출 위치에서 집계.",
@@ -55,6 +64,11 @@ markdown += `- 실제 Google OAuth 왕복, 외부 MCP 클라이언트, Portal �
 markdown += "## 시나리오\n\n| 결과 | 검사 | 시간 |\n|---|---|---|\n";
 for (const r of results)
   markdown += `| ${r.status === "passed" ? "통과" : "실패"} | ${cell(r.name)} | ${(r.ms / 1000).toFixed(2)}초 |\n`;
+if (retries.length) {
+  markdown += "\n## 재검사 이력\n\n같은 시나리오는 입력한 디렉터리 순서의 마지막 실행 결과로 집계합니다. 이전 실패 기록은 원래 디렉터리에 보존합니다.\n\n";
+  for (const retry of retries)
+    markdown += `- ${cell(retry.name)}: ${retry.previous} → ${retry.current}. 이전 기록: ${retry.previousDirectory}, 재검사: ${retry.currentDirectory}\n`;
+}
 markdown +=
   "\n## 버튼별 확인\n\n같은 구현에서 생성되는 반복 행은 구현 위치 하나로 집계합니다. 링크·SVG 버튼·입력·설정 선택은 events.json과 controls.json에 별도로 기록합니다.\n\n";
 markdown += "| 소스 위치 | 결과 | 실제 클릭한 이름 |\n|---|---|---|\n";
@@ -86,6 +100,7 @@ fs.writeFileSync(
       clickedButtonSites: tested.length,
       missingButtonSites: missing.map((i) => i.id),
       excluded,
+      retries,
       directories: directories.map((d) => path.resolve(d)),
     },
     null,

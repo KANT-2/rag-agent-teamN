@@ -1,7 +1,7 @@
 import { api } from "../../lib/api.js";
 import { useAction } from "../../lib/hooks.js";
 import { isJobActive } from "../../lib/jobs.js";
-import { navigate, parseHash } from "../../lib/router.js";
+import { navigate, readRoute } from "../../lib/router.js";
 import { Button, LoadState, ScreenTitle, Status } from "../../components/ui.jsx";
 import { useWorkList } from "./work-hooks.js";
 import { workHref, workJobText } from "./work-api.js";
@@ -15,8 +15,8 @@ export function WorkList({ catalog, active }) {
     if (!sourceFiles.length) throw new Error("PDF를 한 개 이상 선택하세요.");
     const work = await api("/rag-work", { method: "POST", body: { source_files: sourceFiles, name: fields.get("name") } });
     // 기다리는 동안 다른 화면이나 작업으로 옮겼으면 그대로 둔다
-    const route = parseHash();
-    if (route.view === "rag-work" && !route.params.has("work")) navigate("rag-work", { work: work.work_id, stage: "parse" });
+    const route = readRoute();
+    if (route.view === "rag-work" && !route.params.has("work")) navigate(workHref(work.work_id, "parse"));
   });
   return (
     <>
