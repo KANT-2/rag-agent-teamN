@@ -174,3 +174,57 @@ def test_temperature_fallback_exposes_both_http_attempts(provider, monkeypatch):
     monkeypatch.setattr(external_http, "_post", fake)
     result = provider.generate([{"role": "user", "content": "q"}], "m", 0, 300)
     assert [r["status_code"] for r in result.http_attempts] == [400, 200]
+
+
+
+@pytest.mark.parametrize("failure,statuses,error_type", [
+    ("authentication", [401], RuntimeError),
+    ("transport_timeout", [None], httpx.ReadTimeout),
+    ("retry_exhausted", [503, 503, 503, 503], RuntimeError),
+])
+def test_failed_generation_attempts_persist_in_trace(
+        failure, statuses, error_type, lab_env, test_cfg, monkeypatch):
+    from app.config import Step
+    from app.observability.tracer import Tracer
+    from app.pipeline.online import QueryContext, call_op
+    from app.storage import trace_records
+
+    transport_error = httpx.ReadTimeout("transport unavailable")
+
+    def timeout(*args, **kwargs):
+        raise transport_error
+
+    fake = timeout if failure == "transport_timeout" else FakePost([
+        (status, {"error": {"message": "upstream unavailable"}}) for status in statuses
+    ])
+    monkeypatch.setattr(external_http, "_post", fake)
+    monkeypatch.setattr(external_http.time, "sleep", lambda _: None)
+    tracer = Tracer()
+    ctx = QueryContext(test_cfg, None, tracer, "q", openai_api_key="sk-test-secret")
+    step = Step(op="openai", params={"model": "m", "temperature": None, "max_output_tokens": 20})
+    messages = [{"role": "user", "content": "private-request-body"}]
+
+    with external_http.collect_http_attempts() as outer, pytest.raises(error_type) as error:
+        call_op(ctx, "generate", step, (messages,), name="llm_generation", after=None,
+                input_view={"message_count": 1}, key_input=messages)
+
+    stage, = trace_records.load_stages(tracer.trace_id)
+    reference = stage["output_reference"]
+    records = reference["inline"]["http_attempts"]
+    assert stage["status"] == "error"
+    assert reference["summary"]["http_attempt_count"] == len(statuses)
+    assert records == error.value.http_attempts == outer
+    assert [r["status_code"] for r in records] == statuses
+    assert [r["sequence"] for r in records] == list(range(1, len(statuses) + 1))
+    assert [r["retry_attempt"] for r in records] == list(range(1, len(statuses) + 1))
+    assert all(r["latency_ms"] >= 0 for r in records)
+    assert all(set(r) == {"sequence", "retry_attempt", "status_code", "error_type", "latency_ms"}
+               for r in records)
+    assert "private-request-body" not in str(reference) and "sk-test-secret" not in str(reference)
+    assert "https://" not in str(reference) and "Authorization" not in str(reference)
+    assert ctx.stage is None and ctx.note == {}
+    if failure == "transport_timeout":
+        assert error.value is transport_error
+        assert records[0]["error_type"] == "ReadTimeout"
+    else:
+        assert all(r["error_type"] is None for r in records)

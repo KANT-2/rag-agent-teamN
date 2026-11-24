@@ -21,6 +21,7 @@ import numpy as np
 from app import operators
 from app.cancellation import DeadlineExceeded, JobCancelled, checkpoint
 from app.config import PipelineConfig, RetrievalStage, Step
+from app.core.http import http_attempts_snapshot
 from app.core.validation.citations import answer_with_sources
 from app.observability.tracer import SNIPPET_CHARS, VECTOR_HEAD, StageHandle, Tracer, new_id
 from app.operators._scope import provider_scope
@@ -317,6 +318,13 @@ def call_op(ctx: QueryContext, slot: str, step: Step, args: tuple, *, name: str,
                 stored, hit = found.value, bool(found.hit)
             else:
                 stored, hit = compute(), False
+        except BaseException as exc:
+            attempts = getattr(exc, "http_attempts", None)
+            if attempts is not None:
+                records = http_attempts_snapshot(attempts)
+                st.output = {**(st.output if isinstance(st.output, dict) else {}), "http_attempts": records}
+                st.summary = {**st.summary, "http_attempt_count": len(records)}
+            raise
         finally:
             ctx.note, ctx.stage = {}, None
         value = io.decode(stored["v"])

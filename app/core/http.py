@@ -62,15 +62,26 @@ def _post(url: str, **kwargs) -> httpx.Response:
     return get_http_client().post(url, **kwargs)
 
 
+def http_attempts_snapshot(attempts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Copy only the status/timing fields emitted by the HTTP attempt recorder."""
+    fields = ("sequence", "retry_attempt", "status_code", "error_type", "latency_ms")
+    return [{field: attempt[field] for field in fields if field in attempt} for attempt in attempts]
+
+
 @contextmanager
 def collect_http_attempts():
-    """Record status/timing only. URLs, headers, credentials and bodies are never collected."""
+    """Record status/timing only; merge nested calls even when they fail."""
+    parent = _attempts.get()
     attempts: list[dict[str, Any]] = []
     token = _attempts.set(attempts)
     try:
         yield attempts
     finally:
         _attempts.reset(token)
+        if parent is not None:
+            for record in http_attempts_snapshot(attempts):
+                record["sequence"] = len(parent) + 1
+                parent.append(record)
 
 
 def _record_attempt(attempt: int, started: float, *, status: int | None = None,

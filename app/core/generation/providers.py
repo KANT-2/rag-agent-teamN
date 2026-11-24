@@ -22,7 +22,7 @@ from typing import Any, Protocol
 import httpx
 
 from app.core.generation.prompts import INSUFFICIENT_MARKER, context_blocks
-from app.core.http import collect_http_attempts, post_with_retry
+from app.core.http import collect_http_attempts, http_attempts_snapshot, post_with_retry
 from app.observability.provider_usage import record_generation
 
 
@@ -78,9 +78,14 @@ class OpenAIProvider:
     def generate(self, messages, model, temperature, max_output_tokens, *,
                  retry_without_reasoning: bool = False) -> LLMResponse:
         with collect_http_attempts() as attempts:
-            result = self._generate(messages, model, temperature, max_output_tokens,
-                                    retry_without_reasoning=retry_without_reasoning)
-        result.http_attempts = attempts
+            try:
+                result = self._generate(messages, model, temperature, max_output_tokens,
+                                        retry_without_reasoning=retry_without_reasoning)
+            except BaseException as exc:
+                # Preserve diagnostics without wrapping the original error/cancellation.
+                exc.http_attempts = http_attempts_snapshot(attempts)
+                raise
+        result.http_attempts = http_attempts_snapshot(attempts)
         return result
 
     def _generate(self, messages, model, temperature, max_output_tokens, *,

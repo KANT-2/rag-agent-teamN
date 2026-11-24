@@ -71,3 +71,34 @@ def test_attempt_collectors_do_not_mix_concurrent_requests(monkeypatch):
     with ThreadPoolExecutor(max_workers=2) as pool:
         results = list(pool.map(run, [200, 400]))
     assert [[r["status_code"] for r in result] for result in results] == [[200], [400]]
+
+
+
+def test_nested_collectors_merge_failures_once_and_renumber_parent(monkeypatch):
+    monkeypatch.setattr(http, "_post", lambda *a, **k: httpx.Response(k["json"]["status"]))
+
+    def post(status):
+        http.post_with_retry("https://private.example.test", json={"status": status},
+                             headers={"Authorization": "private-key"}, timeout=2)
+
+    with http.collect_http_attempts() as outer:
+        post(200)
+        with pytest.raises(RuntimeError, match="nested failure"):
+            with http.collect_http_attempts() as inner:
+                post(400)
+                # A snapshot must whitelist fields even if a caller adds diagnostics.
+                inner[0]["headers"] = {"Authorization": "private-key"}
+                inner[0]["url"] = "https://private.example.test"
+                inner[0]["body"] = "private-body"
+                with http.collect_http_attempts() as deepest:
+                    post(401)
+                    raise RuntimeError("nested failure")
+        post(200)
+
+    assert [r["status_code"] for r in outer] == [200, 400, 401, 200]
+    assert [r["sequence"] for r in outer] == [1, 2, 3, 4]
+    assert [r["sequence"] for r in inner] == [1, 2]
+    assert [r["sequence"] for r in deepest] == [1]
+    assert outer[1] is not inner[0] and inner[1] is not deepest[0]
+    assert "private" not in str(outer)
+    assert http._attempts.get() is None
