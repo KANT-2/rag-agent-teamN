@@ -419,6 +419,37 @@ def test_stage_job_persists_completion_and_failure(lab_env):
     assert work["completed"] == ["parse"] and work["revision"] == 1
 
 
+def test_work_overview_reads_outputs_and_job_from_one_snapshot(lab_env, monkeypatch):
+    import threading
+
+    from app.api.main import app
+    from app.experiments.workbench import records
+    from app.workers.worker import run_next
+
+    client = TestClient(app)
+    path = "/api/rag-work"
+    steps = {item["key"]: item["config"] for item in client.get(f"{path}/catalog").json()["workflow"]}
+    work = client.post(path, json={"source_file": "sample_manual.pdf", "question": "사용 방법"}).json()
+    path = f"{path}/{work['work_id']}"
+    assert client.post(f"{path}/steps/parse/start", json={"revision": 0, "config": steps["parse"]}).status_code == 202
+    latest_for_work = records.queue.latest_for_work
+
+    def finish_then_read(work_id):
+        # 작업 행을 읽은 직후 워커가 단계 결과와 작업 완료를 커밋하는 순간을 재현한다
+        worker = threading.Thread(target=run_next, args=("steps",))
+        worker.start()
+        worker.join(timeout=60)
+        assert not worker.is_alive(), "worker did not finish"
+        return latest_for_work(work_id)
+
+    monkeypatch.setattr(records.queue, "latest_for_work", finish_then_read)
+    seen = client.get(path).json()
+    assert (seen["job"]["status"] == "done") == ("parse" in seen["completed"]), seen
+    monkeypatch.undo()
+    done = client.get(path).json()
+    assert done["job"]["status"] == "done" and done["completed"] == ["parse"]
+
+
 def test_cancel_queued_and_running_jobs_without_replacing_results(lab_env, monkeypatch):
     from concurrent.futures import ThreadPoolExecutor
     from threading import Event

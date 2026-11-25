@@ -127,16 +127,17 @@ export function RankStrip({ rank }) {
   );
 }
 
-/** 고르는 목록 (왼쪽 목록 → 오른쪽 상세). items: [{key, label, meta, bar, error}] */
+/** 고르는 목록 (왼쪽 목록 → 오른쪽 상세). items: [{key, label, meta, tags, bar, error}] — tags 는 상태 표시 노드 목록 */
 export function SelectableList({ items, current, onSelect, label, className = "file-list" }) {
   return (
     <ul className={className} aria-label={label}>
-      {items.map(({ key, label: text, meta, bar, error }) => (
+      {items.map(({ key, label: text, meta, tags, bar, error }) => (
         <li key={key}>
           <button type="button" className={error ? "has-error" : undefined}
                   aria-current={key === current ? "true" : undefined} onClick={() => onSelect(key)}>
             {text}
             {meta && <small>{meta}</small>}
+            {tags?.length > 0 && <span className="list-tags">{tags}</span>}
             {bar && (
               <span className="mini" data-tip={bar.tip || undefined}>
                 <Track pct={bar.pct} />
