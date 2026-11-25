@@ -1,3 +1,5 @@
+import { OPTION_COPY } from "../../lib/option-copy.js";
+import { operatorName } from "../../lib/help-copy.js";
 import { Term } from "../../components/Glossary.jsx";
 import { glossary } from "../../lib/glossary.js";
 import { STARTERS, BUILTIN_CHOICES } from "../../lib/experiment-starters.js";
@@ -117,6 +119,13 @@ function describeData(data) {
 }
 
 /** 서버가 확인한 실행 계획: A 재사용 여부, A·B 데이터, B 에서 바뀌는 항목 */
+function planValue(value) {
+  if (value == null) return '사용 안 함';
+  if (typeof value === 'boolean') return value ? '켜기' : '끄기';
+  if (Array.isArray(value)) return value.map(planValue).join(', ') || '없음';
+  if (typeof value === 'object') return value.op ? planValue(value.op) : Object.values(value).map(planValue).join(', ');
+  return operatorName(String(value),String(value));
+}
 function PlanPreview({ preview, loading, error }) {
   if (error) return <Status id="exp-plan-error" error={error} />;
   if (!preview) return loading ? <Status loading>실행 계획을 확인하는 중이에요.</Status> : null;
@@ -134,7 +143,7 @@ function PlanPreview({ preview, loading, error }) {
       <div className="table-wrap"><table className="data-table" aria-label="A와 B의 설정 차이">
         <thead><tr><th scope="col">항목</th><th scope="col">A</th><th scope="col">B</th></tr></thead>
         <tbody>{b.changes.map((change) => <tr key={change.path}>
-          <td><code>{change.path}</code></td><td>{String(change.a ?? "없음")}</td><td>{String(change.b ?? "없음")}</td>
+          <td tabIndex={0} data-tip={change.path}>{OPTION_COPY[change.path.split(".").at(-1)]?.[0] || STAGE_SETTING_LABELS[change.path.split(".")[0]] || "바뀐 세부 설정"}</td><td>{planValue(change.a)}</td><td>{planValue(change.b)}</td>
         </tr>)}</tbody>
       </table></div>
     </>}
@@ -177,8 +186,8 @@ export function NewExperimentDialog({ list, base = null, initial = "chunks", clo
   const [repeats, setRepeats] = useState(base?.notes?.repeats || 1);
   const [generate, setGenerate] = useState(Boolean(base?.notes?.generate));
   const settings = stageSettings.use();
-  const stageList = Object.keys(STAGE_SETTING_LABELS).filter((key) => BASELINE_STAGES.has(key) || key in VERSION_PATHS
-    || settings.data?.some((item) => item.stage === key));
+  const stageList = Object.keys(STAGE_SETTING_LABELS).filter((key) => key !== "answer" && (BASELINE_STAGES.has(key) || key in VERSION_PATHS
+    || settings.data?.some((item) => item.stage === key)));
   const bChoices = useStageChoices(stage, { withVersions: true });
   const chosenValue = bChoices.choices.find((item) => item.value === value);
 
