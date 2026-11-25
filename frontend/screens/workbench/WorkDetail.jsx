@@ -1,3 +1,5 @@
+import { WorkMap } from "./WorkMap.jsx";
+import { plain } from "../../lib/glossary.js";
 import { Field, Select, TextInput } from "../../components/form.jsx";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "../../lib/api.js";
@@ -139,10 +141,7 @@ export function WorkDetail({ workId, catalog, params, active }) {
   const [draftQuestion, setDraftQuestion] = useState(null);
   const [testQuestion, setTestQuestion] = useState("");
   const [formError, setFormError] = useState("");
-  const workflow = catalog ? [
-    ...catalog.workflow.filter((item) => item.key !== "generation"),
-    ...catalog.workflow.filter((item) => item.key === "generation"),
-  ] : [];
+  const workflow = catalog?.workflow || [];
   // 주소에 단계가 없으면 처음 연 때 아직 실행하지 않은 첫 단계를 고르고, 실행이 끝나도 그 단계에 머문다
   const firstOpen = work && catalog
     ? workflow.find((item) => RUN_STAGES.has(item.key) && !work.completed.includes(item.key))?.key ?? "generation" : null;
@@ -276,23 +275,11 @@ export function WorkDetail({ workId, catalog, params, active }) {
       </header>
       <Status id="work-status" error={loadError} />
       <article id="work-detail" className="form-stack" hidden={Boolean(loadError)}>
-        <nav aria-label="작업 단계">
-          <ol id="work-steps" className="work-steps">
-            {workflow.map((item) => (
-              <li key={item.key}>
-                <a href={workHref(workId, item.key)} aria-current={item.key === stage?.key ? "step" : undefined}>
-                  <span>{item.label}</span>
-                  <small>{!RUN_STAGES.has(item.key) ? work?.configured?.includes(item.key) ? "설정 완료" : "설정 전" :
-                    work?.completed.includes(item.key) ? "완료" : work?.ready.includes(item.key) ? "실행 가능" : "대기"}</small>
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
+        <WorkMap work={work} workId={workId} stage={stage?.key} />
         {jobActive && !currentJob && <WorkJobStatus job={job} cancelling={cancelling.busy} cancel={cancel} error={jobError} />}
         <div className={showResults ? `work-columns${visual ? " work-visual-results" : ""}` : "form-stack"}>
           <section className="block" hidden={!stage}>
-            <div><h2 id="work-stage-title" ref={heading} tabIndex={-1}>{stage?.label}</h2><p id="work-stage-note" className="note">{stage?.help}</p></div>
+            <div><h2 id="work-stage-title" ref={heading} tabIndex={-1}>{stage && plain(stage.key)}</h2><p id="work-stage-note" className="note">{stage?.help}</p></div>
             <Status id="work-settings-status" error={operatorError || settingsError} />
             {!showResults && <LoadState loading={current.loading} error={current.error} retry={current.retry}>
               단계 설정을 불러오는 중입니다.
