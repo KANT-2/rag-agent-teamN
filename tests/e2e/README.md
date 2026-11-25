@@ -38,3 +38,18 @@ npm run test:e2e -- --only 'settings'
 ```
 
 홈 시나리오는 합성 데이터로 직접 질문과 공식 제출 분리, 최근/이전 실패, 재실행, 실제 질문 API, 역의 키보드 이동, 모바일 너비와 다크 모드를 검사합니다. 1440px와 390px 스크린샷은 `.uitest/home-transit/home-1440.png`, `home-390.png`에 저장하며 Git에 포함하지 않습니다. 전 화면 메뉴는 `--only 'navigation:'`, 모바일 전 화면 배치는 `--only 'responsive:'`로 선택할 수 있습니다. 서버 소켓이나 Chromium 실행을 차단하는 환경에서는 브라우저 검증을 진행할 수 없습니다.
+
+현재 샌드박스에서는 Chromium과 TestClient를 실행하지 않아요. 이 환경에서는 E2E를 작성하고 `node --check`로 문법만 확인해요. 사람이 브라우저가 허용된 환경에서 아래 시나리오를 실행해 주세요. 의존성 설치는 이 작업에서 하지 않아요.
+
+```bash
+npm run test:e2e -- --only 'layout: no shift on navigation'
+npm run test:e2e -- --only 'beginner:'
+```
+
+레이아웃 시나리오는 새 탭에서 처음 방문하는 경로와 다시 방문하는 경로를 모두 검사해요. 각 메뉴 클릭 뒤 3초 동안 `layout-shift`를 합하고 `hadRecentInput`도 포함해요. 합이 0.001 미만인지와 상단 링크 x좌표가 같은지 확인해요. 느린 응답에서도 확인하도록 API 응답을 지연해요.
+
+pytest는 TestClient 호출과 관련 fixture를 수집 단계에서 건너뛰는 선택형 플러그인으로 실행할 수 있어요. 일반 실행에는 영향을 주지 않아요. 운영 경로와 분리한 임시 경로를 먼저 지정해 주세요.
+
+```bash
+PYTHONPATH=tests:. RAG_SKIP_DOTENV=1 RAG_DATA_DIR=/tmp/beginner-pytest/data RAG_ARTIFACT_DIR=/tmp/beginner-pytest/artifacts RAG_DB_PATH=/tmp/beginner-pytest/artifacts/test.sqlite3 .venv/bin/python -m pytest -p sandbox_guard -q
+```
