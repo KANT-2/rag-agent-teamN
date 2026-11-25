@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from collections import Counter
+from functools import lru_cache
+import re
 import threading
 
 import numpy as np
@@ -76,7 +78,7 @@ def neighbours(vectors, query, count=5, exclude=None):
 
 
 # Versioned so older noisy vocabularies cannot silently survive in the cache.
-VOCABULARY_VERSION = 2
+VOCABULARY_VERSION = 3
 _STOP = set("""다음 가능한 가능 추가 사용 경우 위해 해당 아래 위 대한 통해 이후 이전
 있습니다 합니다 하세요 있는 없는 있음 없음 있습니다 없습니다 하십시오 하세요
 합니다 됩니다 입니다 있습니다 것입니다 것 이것 그것 여기 저기 모든 각각 기타 또는
@@ -97,9 +99,13 @@ _TAILS = sorted(set("""으로부터 에서부터 에게서 까지는 으로는 �
 을 를 은 는 이 가 에 의 와 과 도 만 로 한 할 된""".split()), key=lambda tail: (-len(tail), tail))
 
 
+_STOP.update('제품 그림 중인 진행중 사용중 있는 없는 위의 아래의 앞의 뒤의 위한 관련 해당 통한 대한 대해 누르기 넣기 선택하기'.split())
+_COMPOUND_LEADS = set('제품 그림 중인 진행 사용 기본 일반 기타 앞 뒤 관련 지원 편집 home brother windows mac'.split())
+
 _NOUNS = set('해상도 농도 속도 온도 강도 전원 토너 카트리지 드럼 걸림 용지 무선 유선 팩스 유닛 인쇄 스캔 컬러 레이저 대기열 트레이 스캐너 크기 모드 코드 컴퓨터 주소 양면 오류'.split())
 
 
+@lru_cache(maxsize=32768)
 def content_word(token: str) -> str | None:
     import re
     token = token.lower()
@@ -123,20 +129,75 @@ def content_word(token: str) -> str | None:
     return token
 
 
-def vocabulary(texts: list[str], limit=300) -> list[str]:
-    import re
-    frequencies = Counter()
-    compounds = Counter()
-    for text in texts:
-        # Keep gaps left by function words: do not invent phrases across them.
+# Only terms actually found in the corpus are eligible. The small domain
+# lexicon protects rare but important printer parts and error/menu labels from
+# being drowned out by a much longer manual for another kind of printer.
+_DOMAIN = {
+    'parts': '토너|토너 카트리지|카트리지|드럼|드럼 유닛|드럼 장치|벨트 유닛|폐토너 통|정착기|급지 롤러|분리 패드|소모품|용지함|트레이|스캐너|수동 급지|급지대|프린트 헤드|잉크 탱크|잉크 카트리지'.split('|'),
+    'errors': '용지 걸림|토너 부족|토너 교체|토너 없음|드럼 교체|드럼 수명|덮개 열림|인쇄 불가|스캔 불가|메모리 부족'.split('|'),
+    'menus': '인쇄 품질|인쇄 농도|인쇄 해상도|용지 크기|용지 종류|양면 인쇄|무선 LAN|무선 네트워크|네트워크 설정|네트워크 초기화|팩스 번호|팩스 수신|팩스 송신|액세스 포인트|Wi-Fi Direct'.split('|'),
+}
+_PATTERNS = {term: re.compile(r'\s*'.join(map(re.escape, term.split())),re.I) for group in _DOMAIN.values() for term in group}
+_AUDIT_TERMS = ['토너','토너 카트리지','드럼 유닛','드럼 장치','카트리지','드럼','용지 걸림','무선 LAN','팩스 수신']
+_TOKEN = re.compile(r'[가-힣A-Za-z0-9]+(?:[-][A-Za-z0-9]+)*')
+_MODEL = re.compile(r'\b[A-Za-z]{1,8}-[A-Za-z]*[0-9][A-Za-z0-9-]{1,24}\b')
+_MENU = re.compile(r'[\[「『“]([^\]」』”\n]{2,32})[\]」』”]')
+
+
+def compound_ok(left, right):
+    return bool(left and right and left != right and left not in _COMPOUND_LEADS and
+                not left.endswith(('중인','하는','되는','있는','없는')))
+
+
+def vocabulary_details(texts: list[str], limit=300) -> dict:
+    frequencies, compounds = Counter(), Counter()
+    domain = {group:Counter() for group in _DOMAIN}
+    models, quoted = Counter(), Counter()
+    first_window = Counter()
+    for position,text in enumerate(texts):
+        if position % 32 == 0: checkpoint()
         for line in text.splitlines():
-            tokens = [content_word(token) for token in re.findall(r'[가-힣A-Za-z0-9]+(?:[-][A-Za-z0-9]+)*', line)]
+            tokens=[content_word(token) for token in _TOKEN.findall(line)]
             frequencies.update(token for token in tokens if token)
-            compounds.update(' '.join((left, right)) for left, right in zip(tokens, tokens[1:]) if left and right and left != right)
-    candidates = {**frequencies, **{term: count for term, count in compounds.items() if count >= 2 or
-                  re.search(r'(토너|드럼|용지|무선|유선|팩스|인쇄|스캔|네트워크|LAN|USB)', term)}}
-    ranked = sorted(candidates, key=lambda term: (-candidates[term] * (1.6 if ' ' in term else 1), term))
-    return ranked[:max(0,min(limit,300))]
+            compounds.update(f'{left} {right}' for left,right in zip(tokens,tokens[1:]) if compound_ok(left,right))
+        for group,terms in _DOMAIN.items():
+            for term in terms:
+                domain[group][term] += len(_PATTERNS[term].findall(text))
+        if position < 2000:
+            first_window.update({term:len(_PATTERNS[term].findall(text[:4000])) for term in _AUDIT_TERMS})
+        models.update(match.upper() for match in _MODEL.findall(text))
+        for phrase in _MENU.findall(text):
+            tokens=[content_word(token) for token in _TOKEN.findall(phrase)]
+            if tokens and all(tokens) and len(tokens)<=4 and tokens[0] not in _COMPOUND_LEADS:
+                quoted[' '.join(tokens)] += 1
+    candidates = {**frequencies, **{term:count for term,count in compounds.items() if count>=2 or
+                  re.search(r'(토너|드럼|용지|무선|유선|팩스|인쇄|스캔|네트워크|LAN|USB)',term)}}
+    for values in [*domain.values(),models,quoted]:
+        for term,count in values.items():
+            if count: candidates[term]=max(count,candidates.get(term,0))
+    # Protect source-backed terms by category, then fill the remaining spaces
+    # with frequent content words. Category quotas also prevent model numbers
+    # or hundreds of quoted UI strings from occupying the entire vocabulary.
+    selected=[]
+    capacity=max(0,min(limit,300))
+    for values,quota in [*( (values,50) for values in domain.values()),(models,35),(quoted,35)]:
+        eligible=sorted((term for term,count in values.items() if count),key=lambda term:(-values[term],term))[:quota]
+        for term in eligible:
+            if term not in selected and len(selected)<capacity: selected.append(term)
+    frequency_order=sorted(candidates,key=lambda term:(-candidates[term]*(1.6 if ' ' in term else 1),term))
+    reserved=len(selected)
+    for term in frequency_order:
+        if term not in selected and len(selected)<capacity: selected.append(term)
+    counts={term:next((values.get(term,0) for values in domain.values() if term in values),0) for term in _AUDIT_TERMS}
+    return {'terms':selected,'audit':{'scanned_texts':len(texts),'previous_window':min(2000,len(texts)),
+            'candidates':len(candidates),'reserved':reserved,'policy':VOCABULARY_VERSION,
+            'domain':{term:{'count':counts[term],'first_2000_count':first_window[term],
+                           'selected':term in selected,'frequency_rank':frequency_order.index(term)+1 if term in frequency_order else None}
+                      for term in _AUDIT_TERMS}}}
+
+
+def vocabulary(texts: list[str], limit=300) -> list[str]:
+    return vocabulary_details(texts,limit)['terms']
 
 
 def index_data(version: str | None, owner: str, name: str | None = None, source_kind=None, record_id=None):
@@ -240,7 +301,13 @@ def map_view(version, owner, name=None, query='', selected=0, confirmed=False, k
 def word_view(version, owner, name=None, query='', confirmed=False, key=None,source_kind=None,record_id=None):
     idx, info, _, _ = index_data(version,owner,name,source_kind,record_id)
     version=idx.index_version
-    terms=vocabulary([text[:4000] for text in info.texts[:2000]])
+    selection_path=cache_file('vocabulary',[VOCABULARY_VERSION,version,info.name,owner])
+    selection=read_cached(selection_path)
+    if selection is None:
+        selection=vocabulary_details(info.texts)
+        write_cached(selection_path,selection)
+    terms=selection['terms']
+    audit=selection['audit']
     step=info.embedder
     identity=[VOCABULARY_VERSION,version,info.name,step.model_dump(),digest(terms),owner]
     path=cache_file('words',identity)
@@ -248,7 +315,7 @@ def word_view(version, owner, name=None, query='', confirmed=False, key=None,sou
         cached=read_cached(path)
         if cached is None:
             if step.op=='openai' and not confirmed:
-                return {'terms':terms,'count':len(terms),'requires_confirmation':True,'estimate':estimate(step.model_dump(),terms),'neighbours':[]}
+                return {'terms':terms,'audit':audit,'count':len(terms),'requires_confirmation':True,'estimate':estimate(step.model_dump(),terms),'neighbours':[]}
             model=get_embedder(step.op,step.params,openai_api_key=key)
             vectors=model.embed_passages(terms).tolist() if terms else []
             cached={'terms':terms,'vectors':vectors}
@@ -261,9 +328,9 @@ def word_view(version, owner, name=None, query='', confirmed=False, key=None,sou
         position=None
         target=same_model_vector(step,query,owner,version,confirmed,key,passage=True)
         if target is None:
-            return {'terms':terms,'count':len(terms),'query':query,'requires_confirmation':True,'estimate':estimate(step.model_dump(),[query]),'neighbours':[],'cached':True}
+            return {'terms':terms,'audit':audit,'count':len(terms),'query':query,'requires_confirmation':True,'estimate':estimate(step.model_dump(),[query]),'neighbours':[],'cached':True}
     else:
         target=None; position=None
     nearest=neighbours(cached['vectors'],target,8,position) if target is not None and terms else []
-    return {'terms':terms,'count':len(terms),'query':query,'cached':True,'requires_confirmation':False,
+    return {'terms':terms,'audit':audit,'count':len(terms),'query':query,'cached':True,'requires_confirmation':False,
             'neighbours':[{**row,'word':terms[row['position']]} for row in nearest]}

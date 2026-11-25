@@ -113,3 +113,29 @@ def test_same_model_prefix_paths_for_questions_and_words(lab_env, monkeypatch):
     embedding.same_model_vector(step,'용지 걸림','learner','iv',False)
     assert calls[0][0] == calls[1][0] == 'passage: '
     assert calls[-1][0] == 'query: '
+
+
+@pytest.mark.parametrize('prefix',['중인','제품','제품은','사용하는','진행중인','위의','아래의','home','brother'])
+def test_compounds_do_not_begin_with_function_words_or_generic_subjects(prefix):
+    terms=embedding.vocabulary([f'{prefix} 팩스 {prefix} 무선 LAN']*10)
+    assert f'{prefix} 팩스' not in terms and f'{prefix} 무선' not in terms
+    assert '팩스' in terms and '무선 LAN' in terms
+
+
+def test_rare_printer_terms_survive_the_300_limit_and_the_old_window():
+    texts=[f'내용어{i} 내용어{i}' for i in range(2100)]
+    texts+=['토너 카트리지를 꺼내요. 드럼 장치를 교체해요. 용지 걸림 TS-05 [인쇄 품질]']
+    result=embedding.vocabulary_details(texts)
+    assert len(result['terms'])==300
+    assert {'토너','토너 카트리지','카트리지','드럼','드럼 장치','용지 걸림','TS-05','인쇄 품질'} <= set(result['terms'])
+    assert result['audit']['domain']['토너']['first_2000_count']==0
+    assert result['audit']['domain']['토너']['count']>0
+    assert result['audit']['domain']['토너']['selected']
+    assert result['audit']['domain']['토너']['frequency_rank']>300
+    assert '드럼 유닛' not in result['terms'], 'absent terms must never be invented'
+
+
+def test_domain_compounds_cross_pdf_line_breaks_without_inventing_words():
+    result=embedding.vocabulary_details(['토너\n카트리지', '드럼\n장치'])
+    assert {'토너 카트리지','드럼 장치'} <= set(result['terms'])
+    assert '드럼 유닛' not in result['terms']
