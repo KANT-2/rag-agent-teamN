@@ -1,3 +1,4 @@
+import { helpCopy, operatorName } from "./help-copy.js";
 /**
  * 파이프라인 설정 다루기 (화면용 순수 함수).
  * 설정 = 고정 골격 + 칸마다 연산자 {op, params}. 연산자 목록과 파라미터 스키마는 서버(/api/operators)가 준다.
@@ -22,7 +23,7 @@ export const NAME_PATTERN = "^[a-z][a-z0-9_]{0,23}$";
 
 /** 연산자 목록 도우미: ops.forSlot("post"), ops.info("embed", "openai"), ops.label("post", "mmr") */
 export function operatorIndex(catalog) {
-  const all = catalog?.operators || [];
+  const all = (catalog?.operators || []).map(item => ({ ...item, label:operatorName(item.name,item.label), description:helpCopy(item.description) }));
   const info = (slot, name) => all.find((o) => o.slot === slot && o.name === name);
   return {
     forSlot: (slot) => all.filter((o) => o.slot === slot),

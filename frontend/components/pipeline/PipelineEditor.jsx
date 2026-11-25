@@ -207,7 +207,7 @@ function IndexesEditor({ ops, cfg, edit, refs, onError }) {
         c.indexes.push({ name: uniqueName(c.indexes.map((x) => x.name), levelNames[0] === levelNames.at(-1) ? "extra" : levelNames[0]),
           level: levelNames[0], represent: { op: "lead", params: {} }, embedder: embedder ? structuredClone(embedder) : null });
       })}>＋ 인덱스 추가</button>
-      <FieldNote>인덱스끼리 벡터 차원이 같아야 합니다.</FieldNote>
+      <FieldNote>인덱스끼리 벡터 차원이 같아야 해요.</FieldNote>
     </>
   );
 }

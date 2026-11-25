@@ -1,3 +1,4 @@
+import { helpCopy } from "../../lib/help-copy.js";
 import { OPTION_COPY, BASIC_OPTIONS } from "../../lib/option-copy.js";
 import { Checkbox, Field, FieldGrid, FieldNote, Select, TextArea, TextInput } from "../form.jsx";
 /**
@@ -48,8 +49,8 @@ function ParamField({ name, prop, value, stored, refs, onChange, modelKind, dims
   });
   const originalLabel = prop.title && prop.title.toLowerCase() !== name.replace(/_/g, " ") ? prop.title : name;
   const label = OPTION_COPY[name]?.[0] || originalLabel;
-  const hintText = OPTION_COPY[name]?.[1] || prop.description;
-  const recommendation = kind.kind === "number" ? ` 추천값: ${prop.default ?? '기본값'}${kind.min != null || kind.max != null ? ` · 범위: ${kind.min ?? '제한 없음'}~${kind.max ?? '제한 없음'}` : ''}.` : '';
+  const hintText = OPTION_COPY[name]?.[1] || helpCopy(prop.description);
+  const recommendation = kind.kind === "number" ? ` 추천값: ${prop.default ?? value ?? '기본값'}${kind.min != null || kind.max != null ? ` · 범위: ${kind.min ?? '제한 없음'}~${kind.max ?? '제한 없음'}` : ''}.` : '';
   const hint = hintText || recommendation ? <FieldNote id={`${id}-hint`} as="span">{hintText}{recommendation}</FieldNote> : null;
   const describedBy = hint ? `${id}-hint` : undefined;
   const current = value ?? prop.default;
