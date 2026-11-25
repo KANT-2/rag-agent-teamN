@@ -67,8 +67,8 @@ async function learningScenarios({page,step,go,api,poll,config}) {
   await step('traces: answer sources verdict first, station cards and separated lists',async()=>{
     const version=await preparedIndex();
     let runs=await api('get','/runs?source=all&limit=100');
-    if(!runs.some(item=>item.status==='ok')){const template=await api('post','/experiments',{name:'학습 화면용 답',dataset:'smoke',config,generate:true,enqueue:true});await poll(()=>api('get',`/experiments/${template.experiment_id || template}`),value=>value.experiment?.status==='done');runs=await api('get','/runs?source=all&limit=100');}
-    const run=runs.find(item=>item.status==='ok');assert.ok(run,'completed fixture run required');
+    if(!runs.some(item=>item.status==='ok' && item.summary?.validation)){const template=await api('post','/experiments',{name:'학습 화면용 답',dataset:'smoke',config,generate:true,enqueue:true});await poll(()=>api('get',`/experiments/${template.experiment_id || template}`),value=>value.experiment?.status==='done');runs=await api('get','/runs?source=all&limit=100');}
+    const run=runs.find(item=>item.status==='ok' && item.summary?.validation);assert.ok(run,'completed fixture run required');
     await go(`traces?trace=${run.trace_id}`);
     await expect(page.locator('.trace-answer-card')).toContainText('모델 답');
     await expect(page.locator('.trace-answer-card')).toContainText('정답 쪽');
