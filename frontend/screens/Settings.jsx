@@ -101,7 +101,7 @@ export function Settings({ active, authError }) {
       )}
       <section className="block" aria-labelledby="settings-theme">
         <h2 id="settings-theme">화면 테마</h2>
-        <Field label="색상 모드"><Select value={theme} onChange={(e) => { setThemeChoice(e.target.value); setTheme(e.target.value); }}>
+        <Field label="색상 모드"><Select fit value={theme} onChange={(e) => { setThemeChoice(e.target.value); setTheme(e.target.value); }}>
             <option value="system">시스템 설정 따르기</option>
             <option value="light">라이트</option>
             <option value="dark">다크</option>

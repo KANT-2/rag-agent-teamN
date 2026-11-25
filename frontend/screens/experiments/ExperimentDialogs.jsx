@@ -313,10 +313,10 @@ export function NewExperimentDialog({ list, base = null, close, created }) {
         <Field label="목적"><TextInput id="exp-new-purpose" name="purpose" defaultValue={base?.purpose || ""} /></Field>
         <Field label="가설"><TextInput id="exp-new-hypothesis" name="hypothesis" defaultValue={base?.hypothesis || ""} /></Field>
         <Field label="예상 결과"><TextArea id="exp-new-expected" key={`expected-${preLoading}`} name="expected_result"
-          className="note-text" rows={2} maxLength={20000} defaultValue={pre.expected_result || ""} readOnly={preLoading}
+          prose rows={2} maxLength={20000} defaultValue={pre.expected_result || ""} readOnly={preLoading}
           placeholder={preLoading ? "기준 실험의 기록을 불러오는 중" : undefined} /></Field>
         <Field label="반증 기준 (이 결과면 가설이 틀렸다고 본다)"><TextArea id="exp-new-falsification"
-          key={`falsification-${preLoading}`} name="falsification_criteria" className="note-text" rows={2} maxLength={20000}
+          key={`falsification-${preLoading}`} name="falsification_criteria" prose rows={2} maxLength={20000}
           defaultValue={pre.falsification_criteria || ""} readOnly={preLoading}
           placeholder={preLoading ? "기준 실험의 기록을 불러오는 중" : undefined} /></Field>
         <FieldNote>가설·예상 결과·반증 기준은 {plan.change ? "B 실험의 " : ""}실행 전 기록으로 남고, 실행 뒤에는 바꿀 수 없습니다.</FieldNote>

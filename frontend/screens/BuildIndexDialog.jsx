@@ -111,7 +111,7 @@ export function BuildIndexDialog({ onClose, onQueued = () => {} }) {
             <PipelineEditor value={cfg} onChange={setCfg} parts={OFFLINE_PARTS} scope="offline" open={OFFLINE_PARTS}
                             onResolved={setResolved} />
           </InvalidFieldsContext.Provider>
-          <details className="options">
+          <details>
             <summary>캐시 정책</summary>
             <div className="cfg-form"><CachePolicy cache={cache} onChange={setCache} /></div>
           </details>

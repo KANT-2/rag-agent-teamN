@@ -113,7 +113,7 @@ export function Artifacts({ active }) {
             {Object.entries(CATEGORIES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </Select>
           <div className="query-bar small-bar"><label htmlFor="artifact-search" className="sr-only">이름 또는 ID</label>
-            <TextInput id="artifact-search" name="search" type="search" placeholder="이름 또는 ID" /><button className="btn">찾기</button></div>
+            <TextInput compact id="artifact-search" name="search" type="search" placeholder="이름 또는 ID" /><button className="btn">찾기</button></div>
         </form>
         <Status id="artifact-status" error={list.error} loading={list.loading}>
           {list.loading ? "목록을 불러오는 중입니다." : !visible.length && "조건에 맞는 산출물이 없습니다."}

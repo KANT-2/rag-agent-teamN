@@ -120,7 +120,7 @@ export function ProvenanceLine({ hit, indexVersion, pdfSource }) {
   ].filter(Boolean);
   return (
     <div className="prov-line">
-      <span className="prov-bits" data-tip={hit.section_path?.length ? hit.section_path.join(" > ") : undefined}>
+      <span data-tip={hit.section_path?.length ? hit.section_path.join(" > ") : undefined}>
         {bits.join(" · ")}
       </span>
       <span className="prov-links">
@@ -328,7 +328,7 @@ export function RowJump({ row, rows, onJump }) {
   const [value, setValue] = useState(String(row));
   return (
     <form className="inline-form row-form" onSubmit={(e) => { e.preventDefault(); onJump(Number(value)); }}>
-      <Field label="행"><TextInput type="number" min="1" max={rows} step="1" required value={value}
+      <Field label="행"><TextInput controlWidth="7rem" type="number" min="1" max={rows} step="1" required value={value}
                        onChange={(e) => setValue(e.target.value)} /></Field>
       <span className="small faint">총 {fmtCount(rows)}행</span>
       <button type="submit" className="btn btn-sm">이동</button>

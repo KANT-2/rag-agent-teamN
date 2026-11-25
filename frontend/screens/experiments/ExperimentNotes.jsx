@@ -44,7 +44,7 @@ function causeSummary(content, codes = {}) {
 }
 
 function NoteTextArea({ id, label, value, onChange, disabled, hint, rows = 2 }) {
-  return <Field htmlFor={id} label={label} note={hint}><TextArea id={id} className="note-text" rows={rows} value={value} disabled={disabled} maxLength={20000}
+  return <Field htmlFor={id} label={label} note={hint}><TextArea id={id} prose rows={rows} value={value} disabled={disabled} maxLength={20000}
       onChange={(e) => onChange(e.target.value)} />
   </Field>;
 }
@@ -93,7 +93,7 @@ function CauseEditor({ causes, codes, onChange, disabled }) {
         </Select></Field>
         <Button className="btn btn-quiet btn-sm" disabled={disabled} onClick={() => onChange(causes.filter((_, j) => j !== i))}>빼기</Button>
       </div>
-      <TextArea className="note-text" rows={2} value={cause.detail} disabled={disabled} maxLength={20000}
+      <TextArea prose rows={2} value={cause.detail} disabled={disabled} maxLength={20000}
         aria-label={`${cause.code} 내용`} placeholder={cause.status === "verified" ? "무엇으로 확인했는지 (필수)" : "왜 그렇게 추정하는지"}
         onChange={(e) => set(i, { detail: e.target.value })} />
     </div>)}
@@ -135,7 +135,7 @@ function EvidenceEditor({ evidence, results, metrics, onChange, disabled, focusL
           maxLength={300} placeholder={item.kind === "search" ? "질문 ID·청크 ID·쪽 등" : "참조"} onChange={(e) => set(i, { ref: e.target.value })} /></Field>}
         <Button className="btn btn-quiet btn-sm" disabled={disabled} onClick={() => onChange(evidence.filter((_, j) => j !== i))}>빼기</Button>
       </div>
-      <TextArea className="note-text" rows={2} value={item.note} disabled={disabled} maxLength={20000} aria-label="근거 설명"
+      <TextArea prose rows={2} value={item.note} disabled={disabled} maxLength={20000} aria-label="근거 설명"
         placeholder="이 근거에서 무엇을 봤는지" onChange={(e) => set(i, { note: e.target.value })} />
     </div>)}
     {evidenceHint(results, metrics)}
@@ -158,7 +158,7 @@ function evidenceHint(results, metrics) {
 function NoteView({ note, experiment, codes }) {
   const c = note.content;
   const text = (value) => value?.trim() ? value : <span className="faint">-</span>;
-  return <div className="form-stack note-view">
+  return <div className="form-stack">
     <h4 className="sub-label">실행 후 결과</h4>
     <Facts rows={[["판단", VERDICTS[c.verdict]], ["실패 단계", causeSummary(c, codes)],
       ["실제 관찰 결과", text(c.observed_result), true], ["예상과 달랐던 점", text(c.unexpected), true]]} />

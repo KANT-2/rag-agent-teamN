@@ -25,11 +25,12 @@ function useControl(props) {
     "aria-describedby": describedBy(props["aria-describedby"], field?.describedBy),
     "aria-invalid": props["aria-invalid"] ?? (field?.error ? true : undefined) };
 }
-export function TextInput({ className, ...props }) {
-  return <input className={classes("ui-input", className)} {...useControl(props)} />;
+export function TextInput({ controlWidth, compact = false, monospace = false, ellipsis = false, className, style, ...props }) {
+  return <input className={classes("ui-input", controlWidth && "ui-input-sized", compact && "ui-input-compact", monospace && "ui-input-mono", ellipsis && "ui-input-ellipsis", className)}
+    style={controlWidth ? { "--ui-control-width": controlWidth, ...style } : style} {...useControl(props)} />;
 }
-export function Select({ className, ...props }) {
-  return <select className={classes("ui-select", className)} {...useControl(props)} />;
+export function Select({ fit = false, className, ...props }) {
+  return <select className={classes("ui-select", fit && "ui-select-fit", className)} {...useControl(props)} />;
 }
 export function TextArea({ compact = false, prose = false, className, ...props }) {
   return <textarea className={classes("ui-textarea", compact && "ui-textarea-compact", prose && "ui-textarea-prose", className)} {...useControl(props)} />;

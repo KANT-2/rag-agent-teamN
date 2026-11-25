@@ -69,7 +69,7 @@ function RunPicker({ slot, source, run, choose, active }) {
   return <div className="combo" id={`cmp-combo-${key}`}>
     <label htmlFor={`cmp-${key}-input`} className="combo-label"><span className={`slot${key === "b" ? " b" : ""}`}>{slot}</span>실행</label>
     <div className="combo-box">
-      <TextInput id={`cmp-${key}-input`} role="combobox" aria-autocomplete="list" aria-controls={listId} aria-expanded={open}
+      <TextInput ellipsis id={`cmp-${key}-input`} role="combobox" aria-autocomplete="list" aria-controls={listId} aria-expanded={open}
         aria-activedescendant={open && cursor < count ? `${listId}-${cursor}` : undefined} autoComplete="off" spellCheck={false}
         placeholder="질문으로 찾기" value={draft ?? label} onFocus={openPicker} onClick={() => { if (!open) openPicker(); }} onBlur={close}
         onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => {
@@ -150,7 +150,7 @@ function ComparisonSections({ pair }) {
   ];
   return <div id="cmp-sections" className="cmp-rows">{sections.map(([label, render]) => <Fragment key={label}>
     <div className="cmp-label">{label}</div>
-    {pair.map((item, i) => <div key={i} className={`cmp-cell ${i ? "b" : "a"}`}>
+    {pair.map((item, i) => <div key={i} className={`cmp-cell${i ? " b" : ""}`}>
       <h3 className="cmp-side-label">실행 {i ? "B" : "A"}</h3>{render(item, i)}</div>)}
   </Fragment>)}</div>;
 }

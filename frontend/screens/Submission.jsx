@@ -149,7 +149,7 @@ function CopyField({ label, value, onCopy, multiline = false }) {
   const select = (event) => event.currentTarget.select();
   return <div className="submission-copy-field">
     <Field label={label}>{multiline ? <TextArea readOnly rows={4} value={value} onFocus={select} />
-        : <TextInput readOnly value={value} onFocus={select} />}
+        : <TextInput monospace readOnly value={value} onFocus={select} />}
     </Field>
     <Button className="btn btn-sm" disabled={!value} onClick={() => onCopy(value)}>{label} 복사</Button>
   </div>;

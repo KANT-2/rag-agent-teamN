@@ -101,7 +101,7 @@ function NameInput({ value, label, onRename }) {
   const [invalid, setInvalid] = useState(false);
   useReportInvalid(invalid, () => input.current?.reportValidity());
   return (
-    <Field htmlFor={id} label={label} inline className="pe-inline"><TextInput id={id} ref={input} type="text" className="mono pe-name" defaultValue={value} key={value} pattern={NAME_PATTERN} spellCheck={false}
+    <Field htmlFor={id} label={label} inline><TextInput id={id} ref={input} type="text" className="mono" controlWidth="9rem" defaultValue={value} key={value} pattern={NAME_PATTERN} spellCheck={false}
              onChange={(e) => setInvalid(!e.target.validity.valid)}
              onBlur={(e) => { if (e.target.value.trim() !== value) onRename(e.target.value.trim()); }} />
     </Field>
@@ -138,7 +138,7 @@ function LevelsEditor({ ops, cfg, edit, refs, onError }) {
                 for (const o of c.chunking.levels) if (o.within === old) o.within = now;
                 for (const ix of c.indexes) if (ix.level === old) ix.level = now;
               })} />
-              <Field label="자를 범위" inline className="pe-inline"><Select value={lv.within || ""} onChange={(e) => edit((c) => { c.chunking.levels[i].within = e.target.value || null; })}>
+              <Field label="자를 범위" inline><Select value={lv.within || ""} onChange={(e) => edit((c) => { c.chunking.levels[i].within = e.target.value || null; })}>
                   <option value="">문서 전체</option>
                   {levels.slice(0, i).map((p) => <option key={p.name} value={p.name}>{p.name} 안에서</option>)}
                 </Select>
@@ -181,7 +181,7 @@ function IndexesEditor({ ops, cfg, edit, refs, onError }) {
                 c.indexes[i].name = now;
                 for (const st of c.retrieval || []) for (const r of st.retrievers) if (r.params?.index === old) r.params.index = now;
               })} />
-              <Field label="색인할 계층" inline className="pe-inline"><Select value={ix.level} onChange={(e) => edit((c) => { c.indexes[i].level = e.target.value; })}>
+              <Field label="색인할 계층" inline><Select value={ix.level} onChange={(e) => edit((c) => { c.indexes[i].level = e.target.value; })}>
                   {levelNames.map((n) => <option key={n} value={n}>{n}</option>)}
                   {!levelNames.includes(ix.level) && <option value={ix.level}>{ix.level} (없음)</option>}
                 </Select>
@@ -229,12 +229,12 @@ function StagesEditor({ ops, cfg, edit, refs, onError }) {
                   c.retrieval[i].name = now;
                   for (const o of c.retrieval) if (o.scope === old) o.scope = now;
                 })} />
-                <Field label="범위" inline className="pe-inline"><Select value={st.scope || ""} onChange={(e) => edit((c) => { c.retrieval[i].scope = e.target.value || null; })}>
+                <Field label="범위" inline><Select value={st.scope || ""} onChange={(e) => edit((c) => { c.retrieval[i].scope = e.target.value || null; })}>
                     <option value="">전체 인덱스에서</option>
                     {stages.slice(0, i).map((p) => <option key={p.name} value={p.name}>'{p.name}' 결과 안에서</option>)}
                   </Select>
                 </Field>
-                <Field label="Top-K" inline className="pe-inline"><TextInput type="number" min={1} max={500} className="narrow-input" value={st.top_k}
+                <Field label="Top-K" inline><TextInput type="number" min={1} max={500} controlWidth="5.5rem" value={st.top_k}
                          onChange={(e) => edit((c) => { c.retrieval[i].top_k = Number(e.target.value); }, false)} />
                 </Field>
                 <Checkbox checked={st.use_model_filter !== false} onChange={(e) => edit((c) => { c.retrieval[i].use_model_filter = e.target.checked; }, false)}>
@@ -288,7 +288,7 @@ function PartBody({ ops, part, cfg, edit, refs, onError }) {
   return (
     <>
       {part === "generation" && (
-        <Field label="생성 모드" inline className="pe-inline"><Select value={cfg.mode || "rag"} onChange={(e) => edit((c) => { c.mode = e.target.value; }, false)}>
+        <Field label="생성 모드" inline><Select value={cfg.mode || "rag"} onChange={(e) => edit((c) => { c.mode = e.target.value; }, false)}>
             {Object.entries(MODE_LABELS).map(([v, t]) => <option key={v} value={v}>{t} ({v})</option>)}
           </Select>
         </Field>

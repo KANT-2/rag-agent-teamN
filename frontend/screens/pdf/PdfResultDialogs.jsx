@@ -15,12 +15,12 @@ function positivePage(value) {
 function PageNavigation({ page, total, goTo }) {
   if (total <= 1) return null;
   return (
-    <form className="actions work-pdf-navigation" onSubmit={(event) => {
+    <form className="actions" onSubmit={(event) => {
       event.preventDefault();
       goTo(positivePage(new FormData(event.currentTarget).get("page")));
     }}>
       <Button className="btn btn-sm" disabled={page <= 1} onClick={() => goTo(page - 1)}>이전 쪽</Button>
-      <Field label="쪽 번호"><TextInput key={page} name="page" type="number" min={1} max={total} step={1} defaultValue={page} required /></Field>
+      <Field label="쪽 번호" inline><TextInput controlWidth="4.5rem" key={page} name="page" type="number" min={1} max={total} step={1} defaultValue={page} required /></Field>
       <span className="small faint">/ {total}쪽</span>
       <Button className="btn btn-sm" type="submit">이동</Button>
       <Button className="btn btn-sm" disabled={page >= total} onClick={() => goTo(page + 1)}>다음 쪽</Button>

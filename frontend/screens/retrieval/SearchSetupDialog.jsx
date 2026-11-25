@@ -82,7 +82,7 @@ export function SearchSetupDialog({ initial, onClose, onQueued, onOpenResult }) 
           onChange={(event) => setQuestion(event.target.value)} />
       </Field>
       <div className="inline-form">
-        <Field label="결과 수 (Top-K)"><TextInput className="retrieval-top-k" type="number" min={1} max={500} value={topK} required
+        <Field label="결과 수 (Top-K)"><TextInput controlWidth="6rem" type="number" min={1} max={500} value={topK} required
             onChange={(event) => setTopK(event.target.value)} />
         </Field>
         {inputOptions.length > 0 && <Field label={inputLabel} inline><Select aria-label={inputLabel} value={input} onChange={(event) => setInput(event.target.value)}>

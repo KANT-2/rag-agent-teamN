@@ -42,17 +42,17 @@ function WorkJobStatus({ job, submitting, cancelling, cancel, error, sectionRef 
 
 function PdfNavigation({ pdf, move, documents }) {
   return (
-    <form id="work-pdf-navigation" className="actions work-pdf-navigation" onSubmit={(event) => {
+    <form id="work-pdf-navigation" className="actions" onSubmit={(event) => {
       event.preventDefault();
       move(event.currentTarget.elements.namedItem("page").valueAsNumber);
     }}>
-      {documents.length > 1 && <Field label="문서"><Select value={pdf.filename} onChange={(event) => move(null, 0, event.target.value)}>
+      {documents.length > 1 && <Field label="문서" inline><Select value={pdf.filename} onChange={(event) => move(null, 0, event.target.value)}>
           {documents.map((filename) => <option key={filename} value={filename}>{filename}</option>)}
         </Select>
       </Field>}
       <button id="work-pdf-prev" className="btn btn-sm" type="button" disabled={pdf.page <= 1}
         onClick={() => move(pdf.page - 1)}>이전 쪽</button>
-      <Field label="PDF"><TextInput id="work-pdf-page" key={`${pdf.filename}:${pdf.page}`} name="page" type="number" min={1} max={pdf.page_count}
+      <Field label="PDF" inline><TextInput controlWidth="4.5rem" id="work-pdf-page" key={`${pdf.filename}:${pdf.page}`} name="page" type="number" min={1} max={pdf.page_count}
         defaultValue={pdf.page} step={1} required /></Field>
       <span id="work-pdf-total" className="small faint">/ {pdf.page_count}쪽</span>
       <button className="btn btn-sm" type="submit">이동</button>
