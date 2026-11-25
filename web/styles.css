@@ -1283,3 +1283,34 @@ button, .btn { min-height: 44px; }
 @media (prefers-reduced-motion: reduce) {
   .transit-train { animation: none; opacity: 0; }
 }
+
+/* 노선 색은 모든 테마에서 유지한다. 배경과 읽는 색만 바꾼다. */
+:root[data-theme="dark"] {
+  --page: #101827;
+  --surface: #18243A;
+  --sunken: #22314A;
+  --ink: #EEF3FC;
+  --ink-2: #C5D0E3;
+  --ink-3: #ACBBD2;
+  --rule: #30405B;
+  --rule-strong: #5A6C89;
+  --station-ink: #C5D0E3;
+  --question-text: #7DDDB6;
+  --link: #9EC3FF;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page: #101827;
+    --surface: #18243A;
+    --sunken: #22314A;
+    --ink: #EEF3FC;
+    --ink-2: #C5D0E3;
+    --ink-3: #ACBBD2;
+    --rule: #30405B;
+    --rule-strong: #5A6C89;
+    --station-ink: #C5D0E3;
+    --question-text: #7DDDB6;
+    --link: #9EC3FF;
+  }
+}
+.top-nav a[aria-current="page"], .arrival-tabs .btn[aria-pressed="true"] { background: #1B2A4A; border-color: #1B2A4A; color: white; }
