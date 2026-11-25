@@ -1,9 +1,5 @@
 {
   "legacy": {
-    "frontend/components/SearchSettings.jsx": "Stage 2: migrate the remaining screen group to shared form controls.",
-    "frontend/components/StageSettings.jsx": "Stage 2: migrate the remaining screen group to shared form controls.",
-    "frontend/components/pipeline/ParamForm.jsx": "Stage 2: migrate the remaining screen group to shared form controls.",
-    "frontend/components/pipeline/PipelineEditor.jsx": "Stage 2: migrate the remaining screen group to shared form controls.",
     "frontend/screens/BuildIndexDialog.jsx": "Stage 2: migrate the remaining screen group to shared form controls.",
     "frontend/screens/Settings.jsx": "Stage 2: migrate the remaining screen group to shared form controls.",
     "frontend/screens/SharedIndexDialog.jsx": "Stage 2: migrate the remaining screen group to shared form controls.",
@@ -12,12 +8,7 @@
     "frontend/screens/embedding/EmbeddingConfigDialog.jsx": "Stage 2: migrate the remaining screen group to shared form controls.",
     "frontend/screens/experiments/ExperimentNotes.jsx": "Stage 2: migrate the remaining screen group to shared form controls.",
     "frontend/screens/pdf/PdfParseDialog.jsx": "Stage 2: migrate the remaining screen group to shared form controls.",
-    "frontend/screens/retrieval/SearchSetupDialog.jsx": "Stage 2: migrate the remaining screen group to shared form controls.",
-    "frontend/screens/workbench/McpConnections.jsx": "Stage 2: migrate the remaining screen group to shared form controls.",
-    "frontend/screens/workbench/StageEditor.jsx": "Stage 2: migrate the remaining screen group to shared form controls.",
-    "frontend/screens/workbench/StageForm.jsx": "Stage 2: migrate the remaining screen group to shared form controls.",
-    "frontend/screens/workbench/WorkList.jsx": "Stage 2: migrate the remaining screen group to shared form controls.",
-    "frontend/screens/workbench/WorkResults.jsx": "Stage 2: migrate the remaining screen group to shared form controls."
+    "frontend/screens/retrieval/SearchSetupDialog.jsx": "Stage 2: migrate the remaining screen group to shared form controls."
   },
   "missing": {
     "prov-bits": "Existing class debt, resolved in the CSS cleanup (stage 3).",

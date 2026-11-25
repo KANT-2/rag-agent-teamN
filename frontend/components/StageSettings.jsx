@@ -1,4 +1,4 @@
-import { Combobox } from "./form.jsx";
+import { Combobox, Field, TextInput } from "./form.jsx";
 import { createContext, useContext, useState } from "react";
 import { api } from "../lib/api.js";
 import { useAction } from "../lib/hooks.js";
@@ -39,7 +39,7 @@ function SaveDialog({ stage, config, onSaved, onClose }) {
     } }} footer={<Button id="stage-save-submit" form="stage-save-form" type="submit" className="btn btn-primary" busy={busy}>저장</Button>}>
     <div className="form-stack">
       <p id="stage-save-summary" className="small faint">{stageSettingSummary(stage, config, catalog)}</p>
-      <label className="field">설정 이름<input id="stage-save-name" name="name" required maxLength={120} /></label>
+      <Field label="설정 이름"><TextInput id="stage-save-name" name="name" required maxLength={120} /></Field>
       <Status id="stage-save-status" error={error} />
     </div>
   </Modal>;

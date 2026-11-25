@@ -207,7 +207,16 @@ textarea { min-height: 8rem; resize: vertical; font-family: var(--mono); font-si
 
 /* ---------- 기본 부품 (ui-*) : 필드·입력 ---------- */
 .ui-field { display: grid; align-content: start; gap: 4px; min-width: 0; font-size: 12px; color: var(--ink-2); }
+.ui-field-inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ui-field-inline > .ui-select { width: auto; max-width: min(16rem, 100%); padding-block: 3px; }
+.ui-field-narrow { width: 6.5rem; }
+.ui-field-grow { flex: 1 1 14rem; }
 .ui-input, .ui-select, .ui-textarea { min-width: 0; }
+.ui-textarea-compact { min-height: 6rem; }
+.ui-textarea-prose { font-family: var(--sans); font-size: 13.5px; line-height: 1.6; min-height: 3.6rem; width: 100%; }
+@supports (field-sizing: content) { .ui-textarea-prose { field-sizing: content; max-height: 22rem; } }
+@supports not (field-sizing: content) { .ui-textarea-prose { min-height: 5.5rem; } }
+.ui-input[aria-invalid="true"], .ui-select[aria-invalid="true"], .ui-textarea[aria-invalid="true"] { border-color: var(--crit); box-shadow: 0 0 0 2px color-mix(in srgb, var(--crit) 20%, transparent); }
 .ui-field-note { font-size: 11.5px; color: var(--ink-2); line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; }
 .ui-field-error { font-size: 11.5px; color: var(--crit-text); overflow-wrap: anywhere; }
 .ui-field-grid { display: grid; grid-template-columns: repeat(var(--ui-field-columns), minmax(0, 1fr)); gap: 10px 12px; }
@@ -231,7 +240,7 @@ textarea { min-height: 8rem; resize: vertical; font-family: var(--mono); font-si
 .ui-option-card > .ui-control { margin-top: 3px; }
 .ui-option-card:has(input:disabled), .ui-toggle:has(input:disabled) { cursor: default; }
 .ui-option-content { display: grid; justify-items: start; min-width: 0; overflow-wrap: anywhere; }
-.ui-option-summary { font-size: 12px; color: var(--ink-3); }
+.ui-option-summary { display: grid; font-size: 12px; color: var(--ink-3); }
 
 /* ---------- 기본 부품 (ui-*) : 검색 선택 ---------- */
 .ui-combobox { display: grid; align-content: start; gap: 4px; min-width: 0; }
@@ -241,8 +250,8 @@ textarea { min-height: 8rem; resize: vertical; font-family: var(--mono); font-si
 .ui-combobox-option:hover, .ui-combobox-option[aria-selected="true"] { background: var(--select); }
 .ui-combobox-active { outline: 1px solid var(--rule-strong); outline-offset: -1px; }
 .ui-combobox-empty { padding: 10px 8px; font-size: 12px; color: var(--ink-3); }
-@media (max-width: 1100px) { .ui-field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.modal .ui-field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .ui-field-grid { grid-template-columns: repeat(var(--ui-field-compact-columns), minmax(0, 1fr)); } }
+.modal .ui-field-grid { grid-template-columns: repeat(var(--ui-field-compact-columns), minmax(0, 1fr)); }
 @media (max-width: 560px) { .ui-field-grid, .modal .ui-field-grid { grid-template-columns: minmax(0, 1fr); } }
 /* ---------- 기본 부품 끝 ---------- */
 

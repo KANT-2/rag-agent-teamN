@@ -1,3 +1,4 @@
+import { Checkbox, Field, Select, TextArea, TextInput } from "../../components/form.jsx";
 import { useId, useRef, useState } from "react";
 import { api } from "../../lib/api.js";
 import { useAsync } from "../../lib/hooks.js";
@@ -9,13 +10,12 @@ const hasPrompt = (item) => item.stages.some((stage) => stage.key === "prompt");
 
 function ConnectionField({ label, value, onCopy }) {
   const id = useId();
-  return <div className="field">
-    <label htmlFor={id}>{label}</label>
+  return <Field label={label} htmlFor={id}>
     <div className="query-bar">
-      <input id={id} type="text" className="mono" readOnly value={value} onFocus={(event) => event.currentTarget.select()} />
+      <TextInput id={id} type="text" className="mono" readOnly value={value} onFocus={(event) => event.currentTarget.select()} />
       <button className="btn btn-sm" type="button" onClick={onCopy} aria-label={`${label} 복사`}>복사</button>
     </div>
-  </div>;
+  </Field>;
 }
 
 export function McpConnections({ work }) {
@@ -121,31 +121,28 @@ export function McpConnections({ work }) {
         <section className="modal-section">
           <h3>고정 결과</h3>
           <div className="actions">
-            {work.comparison && <label className="inline-label">대상
-              <select value={side} onChange={(event) => setSide(event.target.value)}>
+            {work.comparison && <Field label="대상" inline><Select value={side} onChange={(event) => setSide(event.target.value)}>
                 <option value="current">현재 결과</option>
                 <option value="baseline">A 기준 결과</option>
-              </select>
-            </label>}
+              </Select>
+            </Field>}
             <button type="button" className="btn" disabled={busy || library.loading || !work.completed.length} onClick={pin}>결과 고정</button>
           </div>
           {data.snapshots.length > 0 && <>
             <p className="note">아래 선택은 복사할 조회 조건과 프롬프트에 사용합니다. MCP 연결은 내 고정 결과 전체를 읽을 수 있습니다.</p>
             <ul className="rows mcp-prompt-list">
               {data.snapshots.map((item) => <li key={item.snapshot_id}>
-                <label className="checkbox-label">
-                  <input type="checkbox" checked={selected.includes(item.snapshot_id)} disabled={busy}
-                    onChange={(event) => {
+                <Checkbox checked={selected.includes(item.snapshot_id)} disabled={busy} onChange={(event) => {
                       const checked = event.target.checked;
                       setCopiedText("");
                       select((previous) => checked ? [...previous, item.snapshot_id] : previous.filter((id) => id !== item.snapshot_id));
-                    }} />
+                    }}>
                   <span>{item.name} · {item.side === "baseline" ? "A 기준" : "현재 결과"} · 버전 {item.revision}
                     {!hasPrompt(item) && <small className="faint"> · 프롬프트 작성 전</small>}
                     <small className="mcp-source">문서: {item.source_files.join(", ")}</small>
                     <code className="mcp-source">{item.snapshot_id}</code>
                   </span>
-                </label>
+                </Checkbox>
               </li>)}
             </ul>
             <div className="actions">
@@ -153,7 +150,7 @@ export function McpConnections({ work }) {
               <button type="button" className="btn btn-primary" disabled={busy || !promptIds.length}
                 onClick={copyPrompts}>프롬프트 복사{promptIds.length > 1 ? ` (${promptIds.length}개)` : ""}</button>
             </div>
-            {copiedText && <textarea aria-label="복사할 프롬프트" readOnly value={copiedText}
+            {copiedText && <TextArea aria-label="복사할 프롬프트" readOnly value={copiedText}
               onFocus={(event) => event.currentTarget.select()} />}
           </>}
         </section>

@@ -1,3 +1,4 @@
+import { Checkbox, Field, FieldGrid, FieldNote, Select, TextArea, TextInput } from "../form.jsx";
 /**
  * 연산자 파라미터 폼. 연산자의 JSON Schema 로 그린다:
  * title → 라벨, description → 도움말, minimum/maximum → 입력 범위, x-ref → 인덱스·계층 이름 고르기,
@@ -28,12 +29,12 @@ function ModelNote({ kind, id }) {
   return (
     <>
       <ModelOptions id={id} data={models} kind={kind} />
-      {message && <span className="field-note">{message}</span>}
+      {message && <FieldNote as="span">{message}</FieldNote>}
     </>
   );
 }
 
-function Field({ name, prop, value, stored, refs, onChange, modelKind, dims, onError }) {
+function ParamField({ name, prop, value, stored, refs, onChange, modelKind, dims, onError }) {
   const id = useId();
   const kind = paramKind(prop);
   const [linesDraft, setLinesDraft] = useState(null);
@@ -42,17 +43,16 @@ function Field({ name, prop, value, stored, refs, onChange, modelKind, dims, onE
   const inputRef = useRef(null);
   useReportInvalid(invalid, () => inputRef.current?.focus());
   const label = prop.title && prop.title.toLowerCase() !== name.replace(/_/g, " ") ? prop.title : name;
-  const hint = prop.description ? <span className="field-note" id={`${id}-hint`}>{prop.description}</span> : null;
+  const hint = prop.description ? <FieldNote id={`${id}-hint`} as="span">{prop.description}</FieldNote> : null;
   const describedBy = hint ? `${id}-hint` : undefined;
   const current = value ?? prop.default;
 
   if (kind.kind === "bool") {
     return (
-      <div className="cfg-field cfg-bool">
-        <label className="checkbox-label" htmlFor={id}>
-          <input id={id} type="checkbox" aria-describedby={describedBy} checked={Boolean(current)}
-                 onChange={(e) => onChange(e.target.checked)} />{label}
-        </label>
+      <div className="cfg-bool">
+        <Checkbox id={id} aria-describedby={describedBy} checked={Boolean(current)} onChange={(e) => onChange(e.target.checked)}>
+          {label}
+        </Checkbox>
         {hint}
       </div>
     );
@@ -63,12 +63,12 @@ function Field({ name, prop, value, stored, refs, onChange, modelKind, dims, onE
   if (kind.kind === "select" || kind.kind === "ref") {
     const options = kind.kind === "ref" ? (refs[kind.ref] || []) : kind.options;
     input = (
-      <select id={id} value={current ?? ""} aria-describedby={describedBy}
+      <Select id={id} value={current ?? ""} aria-describedby={describedBy}
               onChange={(e) => onChange(e.target.value === "" ? (kind.nullable ? null : undefined) : e.target.value)}>
         {kind.nullable && <option value="">{kind.ref === "level" ? "바로 위 부모" : "(기본값)"}</option>}
         {options.map((o) => <option key={o} value={o}>{o}</option>)}
         {current != null && current !== "" && !options.includes(current) && <option value={current}>{current} (없음)</option>}
-      </select>
+      </Select>
     );
   } else if (kind.kind === "number") {
     const isDim = dims && name === "dim";
@@ -76,7 +76,7 @@ function Field({ name, prop, value, stored, refs, onChange, modelKind, dims, onE
     const min = isDim ? (dims.fixed ?? dims.min ?? 1) : kind.min;
     const max = isDim ? (dims.fixed ?? dims.max) : kind.max;
     input = (
-      <input id={id} ref={inputRef} type="number" min={min} max={max} step={kind.integer ? 1 : "any"} aria-describedby={describedBy}
+      <TextInput id={id} ref={inputRef} type="number" min={min} max={max} step={kind.integer ? 1 : "any"} aria-describedby={describedBy}
              aria-invalid={invalid || undefined}
              disabled={isDim && dims.fixed != null}
              placeholder={isDim ? (dims.fixed != null ? String(dims.fixed) : dims.default ? `기본 ${dims.default}차원` : "비우면 모델 기본값")
@@ -92,7 +92,7 @@ function Field({ name, prop, value, stored, refs, onChange, modelKind, dims, onE
   } else if (kind.kind === "lines") {
     const text = linesDraft ?? (current || []).map((x) => JSON.stringify(x)).join("\n");
     input = (
-      <textarea id={id} ref={inputRef} rows={4} className="mono" spellCheck={false} value={text} aria-describedby={describedBy}
+      <TextArea compact id={id} ref={inputRef} rows={4} className="mono" spellCheck={false} value={text} aria-describedby={describedBy}
                 aria-invalid={invalid || undefined}
                 onChange={(e) => setLinesDraft(e.target.value)}
                 onBlur={(e) => {
@@ -129,9 +129,9 @@ function Field({ name, prop, value, stored, refs, onChange, modelKind, dims, onE
       onChange(text);
     };
     input = <div className="form-stack">
-      {stored && !(linesDraft ?? current) && <p className="field-note">
-        저장된 입력 사용 중 · {stored.chars.toLocaleString("ko")}자. 바꾸려면 새 JSON을 붙여 넣으세요.</p>}
-      <textarea id={id} ref={inputRef} rows={12} className="mono" spellCheck={false} value={linesDraft ?? current ?? ""}
+      {stored && !(linesDraft ?? current) && <FieldNote>
+        저장된 입력 사용 중 · {stored.chars.toLocaleString("ko")}자. 바꾸려면 새 JSON을 붙여 넣으세요.</FieldNote>}
+      <TextArea compact id={id} ref={inputRef} rows={12} className="mono" spellCheck={false} value={linesDraft ?? current ?? ""}
         required={!stored} aria-describedby={describedBy} aria-invalid={invalid || undefined}
         placeholder={stored ? "비워 두면 저장된 입력을 그대로 씁니다." : "외부에서 분석한 JSON을 붙여 넣으세요."}
         onChange={(event) => validateJson(event.target.value)}
@@ -153,21 +153,20 @@ function Field({ name, prop, value, stored, refs, onChange, modelKind, dims, onE
       </div>
     </div>;
   } else if (kind.kind === "textarea") {
-    input = <textarea id={id} rows={5} spellCheck={false} value={current ?? ""} aria-describedby={describedBy}
+    input = <TextArea compact id={id} rows={5} spellCheck={false} value={current ?? ""} aria-describedby={describedBy}
                       onChange={(e) => onChange(e.target.value)} />;
   } else {
     const modelList = name === "model" && modelKind;
-    input = <input id={id} type="text" autoComplete="off" spellCheck={false} value={current ?? ""} aria-describedby={describedBy}
+    input = <TextInput id={id} type="text" autoComplete="off" spellCheck={false} value={current ?? ""} aria-describedby={describedBy}
                    list={modelList ? `${id}-models` : undefined}
                    onChange={(e) => onChange(e.target.value === "" && kind.nullable ? null : e.target.value)} />;
   }
   return (
-    <div className={`cfg-field ${["lines", "textarea", "json"].includes(kind.kind) ? "cfg-wide" : ""}`.trim()}>
-      <label htmlFor={id} className="cfg-label">{label}{range}</label>
+    <Field htmlFor={id} label={<>{label}{range}</>} className={["lines", "textarea", "json"].includes(kind.kind) ? "cfg-wide" : ""}>
       {input}
       {name === "model" && modelKind && <ModelNote kind={modelKind} id={`${id}-models`} />}
       {hint}
-    </div>
+    </Field>
   );
 }
 
@@ -189,13 +188,13 @@ export function ParamForm({ schema, params, onChange, refs = {}, modelKind = nul
     onChange(next);
   };
   return (
-    <div className="cfg-grid pe-params">
+    <FieldGrid columns={2} className="pe-params">
       {props.map(([key, prop]) => (
-        <Field key={key} name={key} prop={prop} value={params[key]} stored={prop["x-stored-in"] ? params[prop["x-stored-in"]] : null}
+        <ParamField key={key} name={key} prop={prop} value={params[key]} stored={prop["x-stored-in"] ? params[prop["x-stored-in"]] : null}
                refs={refs} modelKind={modelKind} dims={dims}
                onChange={(value) => set(key, value)} onError={onError} />
       ))}
-      {dims?.note && <p className="field-note cfg-wide">{dims.note}</p>}
-    </div>
+      {dims?.note && <FieldNote className="cfg-wide">{dims.note}</FieldNote>}
+    </FieldGrid>
   );
 }

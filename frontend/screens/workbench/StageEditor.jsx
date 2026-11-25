@@ -1,3 +1,4 @@
+import { Field, FieldNote, Select } from "../../components/form.jsx";
 import { useState } from "react";
 import { ParamForm } from "../../components/pipeline/ParamForm.jsx";
 import { PipelineEditor } from "../../components/pipeline/PipelineEditor.jsx";
@@ -35,8 +36,7 @@ export function StageEditor({ stage, workflow, catalog, value, onChange, onError
     update(unchanged ? step : { op: "custom", params });
   };
   return <>
-    <label className="field">기법
-      <select value={step?.op || ""} onChange={(event) => {
+    <Field label="기법"><Select value={step?.op || ""} onChange={(event) => {
         const next = event.target.value ? newStep(ops, stage.slot, event.target.value) : null;
         if (stage.key === "generation" && next?.op === "mock") next.params.model = "mock";
         setManualPrompt(null);
@@ -44,9 +44,9 @@ export function StageEditor({ stage, workflow, catalog, value, onChange, onError
       }}>
         {stage.kind === "optional" && <option value="">사용 안 함</option>}
         {choices.map(({ name, label }) => <option key={name} value={name}>{label}</option>)}
-      </select>
-    </label>
-    {info?.description && <p className="field-note pe-desc">{info.description}</p>}
+      </Select>
+    </Field>
+    {info?.description && <FieldNote className="pe-desc">{info.description}</FieldNote>}
     {schema && <ParamForm key={step.op} schema={schema} params={step.params || {}} onError={onError}
       modelKind={openaiModelKind(stage.slot, step.op)} onChange={editStep} />}
     {prompt && <ParamForm schema={promptSchema} params={manualPrompt ? value.params : prompt} onError={onError}

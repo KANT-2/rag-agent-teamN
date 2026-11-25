@@ -1,3 +1,4 @@
+import { Field, Select, TextInput } from "../../components/form.jsx";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "../../lib/api.js";
 import { useAction, useCompactLayout } from "../../lib/hooks.js";
@@ -45,15 +46,14 @@ function PdfNavigation({ pdf, move, documents }) {
       event.preventDefault();
       move(event.currentTarget.elements.namedItem("page").valueAsNumber);
     }}>
-      {documents.length > 1 && <label>문서
-        <select value={pdf.filename} onChange={(event) => move(null, 0, event.target.value)}>
+      {documents.length > 1 && <Field label="문서"><Select value={pdf.filename} onChange={(event) => move(null, 0, event.target.value)}>
           {documents.map((filename) => <option key={filename} value={filename}>{filename}</option>)}
-        </select>
-      </label>}
+        </Select>
+      </Field>}
       <button id="work-pdf-prev" className="btn btn-sm" type="button" disabled={pdf.page <= 1}
         onClick={() => move(pdf.page - 1)}>이전 쪽</button>
-      <label>PDF <input id="work-pdf-page" key={`${pdf.filename}:${pdf.page}`} name="page" type="number" min={1} max={pdf.page_count}
-        defaultValue={pdf.page} step={1} required /></label>
+      <Field label="PDF"><TextInput id="work-pdf-page" key={`${pdf.filename}:${pdf.page}`} name="page" type="number" min={1} max={pdf.page_count}
+        defaultValue={pdf.page} step={1} required /></Field>
       <span id="work-pdf-total" className="small faint">/ {pdf.page_count}쪽</span>
       <button className="btn btn-sm" type="submit">이동</button>
       <button id="work-pdf-next" className="btn btn-sm" type="button" disabled={pdf.page >= pdf.page_count}

@@ -1,3 +1,4 @@
+import { Checkbox, Field, FieldNote, Select, TextInput } from "../form.jsx";
 /**
  * 파이프라인 단계 편집기.
  *
@@ -40,15 +41,15 @@ function StepEditor({ ops, slot, step, onChange, refs, allowNone = false, noneLa
       <div className="pe-op-row">
         {lead}
         <label htmlFor={id} className="sr-only">{ops.slotLabel(slot)} 연산자</label>
-        <select id={id} className="pe-op" value={step?.op || ""}
+        <Select id={id} className="pe-op" value={step?.op || ""}
                 onChange={(e) => onChange(newStep(ops, slot, e.target.value), true)}>
           {allowNone && <option value="">{noneLabel}</option>}
           {ops.forSlot(slot).map((o) => <option key={o.name} value={o.name}>{o.label}</option>)}
-        </select>
+        </Select>
         {info?.cache && <span className="tag" data-tip={`캐시 정책: ${info.cache}`}>캐시됨</span>}
         {tail}
       </div>
-      {info?.description && <p className="field-note pe-desc">{info.description}</p>}
+      {info?.description && <FieldNote className="pe-desc">{info.description}</FieldNote>}
       {step && info && (
         <ParamForm schema={info.schema} params={step.params || {}} refs={refs} modelKind={openaiModelKind(slot, step.op)}
                    onError={onError} onChange={(params) => onChange({ ...step, params }, false)} />
@@ -85,11 +86,11 @@ function StepList({ ops, slot, list, onChange, refs, min = 0, addLabel = "단계
         ))}
       </ol>
       <label htmlFor={addId} className="sr-only">{addLabel}</label>
-      <select id={addId} className="pe-add" value=""
+      <Select id={addId} className="pe-add" value=""
               onChange={(e) => e.target.value && edit((next) => next.push(makeStep ? makeStep(e.target.value) : newStep(ops, slot, e.target.value)))}>
         <option value="">＋ {addLabel}…</option>
         {ops.forSlot(slot).map((o) => <option key={o.name} value={o.name}>{o.label}</option>)}
-      </select>
+      </Select>
     </div>
   );
 }
@@ -100,11 +101,10 @@ function NameInput({ value, label, onRename }) {
   const [invalid, setInvalid] = useState(false);
   useReportInvalid(invalid, () => input.current?.reportValidity());
   return (
-    <label htmlFor={id} className="pe-inline">{label}{" "}
-      <input id={id} ref={input} type="text" className="mono pe-name" defaultValue={value} key={value} pattern={NAME_PATTERN} spellCheck={false}
+    <Field htmlFor={id} label={label} inline className="pe-inline"><TextInput id={id} ref={input} type="text" className="mono pe-name" defaultValue={value} key={value} pattern={NAME_PATTERN} spellCheck={false}
              onChange={(e) => setInvalid(!e.target.validity.valid)}
              onBlur={(e) => { if (e.target.value.trim() !== value) onRename(e.target.value.trim()); }} />
-    </label>
+    </Field>
   );
 }
 
@@ -123,11 +123,9 @@ function LevelsEditor({ ops, cfg, edit, refs, onError }) {
                     }, structural)} />
       </div>
       {!cfg.chunking.stream && (
-        <label className="checkbox-label" htmlFor={skipId}>
-          <input id={skipId} type="checkbox" checked={cfg.chunking.skip_front_matter !== false}
-                 onChange={(e) => edit((c) => { c.chunking.skip_front_matter = e.target.checked; }, false)} />
+        <Checkbox id={skipId} checked={cfg.chunking.skip_front_matter !== false} onChange={(e) => edit((c) => { c.chunking.skip_front_matter = e.target.checked; }, false)}>
           표지·목차 쪽 빼기
-        </label>
+        </Checkbox>
       )}
       <ol className="pe-cards">
         {levels.map((lv, i) => (
@@ -140,12 +138,11 @@ function LevelsEditor({ ops, cfg, edit, refs, onError }) {
                 for (const o of c.chunking.levels) if (o.within === old) o.within = now;
                 for (const ix of c.indexes) if (ix.level === old) ix.level = now;
               })} />
-              <label className="pe-inline">자를 범위{" "}
-                <select value={lv.within || ""} onChange={(e) => edit((c) => { c.chunking.levels[i].within = e.target.value || null; })}>
+              <Field label="자를 범위" inline className="pe-inline"><Select value={lv.within || ""} onChange={(e) => edit((c) => { c.chunking.levels[i].within = e.target.value || null; })}>
                   <option value="">문서 전체</option>
                   {levels.slice(0, i).map((p) => <option key={p.name} value={p.name}>{p.name} 안에서</option>)}
-                </select>
-              </label>
+                </Select>
+              </Field>
               <button type="button" className="btn btn-quiet btn-sm" disabled={levels.length <= 1} onClick={() => edit((c) => {
                 const [gone] = c.chunking.levels.splice(i, 1);
                 for (const o of c.chunking.levels) if (o.within === gone.name) o.within = gone.within;
@@ -165,7 +162,7 @@ function LevelsEditor({ ops, cfg, edit, refs, onError }) {
         ls.push({ name: uniqueName(ls.map((l) => l.name), "child"), within: ls.at(-1).name,
           steps: [{ op: "recursive", params: { ...schemaDefaults(ops.info("chunk", "recursive")?.schema), size: 400, overlap: 80 } }] });
       })}>＋ 하위 계층 추가</button>
-      <p className="field-note">하위 계층은 부모 청크 안에서만 자릅니다.</p>
+      <FieldNote>하위 계층은 부모 청크 안에서만 자릅니다.</FieldNote>
     </>
   );
 }
@@ -184,12 +181,11 @@ function IndexesEditor({ ops, cfg, edit, refs, onError }) {
                 c.indexes[i].name = now;
                 for (const st of c.retrieval || []) for (const r of st.retrievers) if (r.params?.index === old) r.params.index = now;
               })} />
-              <label className="pe-inline">색인할 계층{" "}
-                <select value={ix.level} onChange={(e) => edit((c) => { c.indexes[i].level = e.target.value; })}>
+              <Field label="색인할 계층" inline className="pe-inline"><Select value={ix.level} onChange={(e) => edit((c) => { c.indexes[i].level = e.target.value; })}>
                   {levelNames.map((n) => <option key={n} value={n}>{n}</option>)}
                   {!levelNames.includes(ix.level) && <option value={ix.level}>{ix.level} (없음)</option>}
-                </select>
-              </label>
+                </Select>
+              </Field>
               <button type="button" className="btn btn-quiet btn-sm" disabled={cfg.indexes.length <= 1}
                       onClick={() => edit((c) => c.indexes.splice(i, 1))}>인덱스 빼기</button>
             </div>
@@ -211,7 +207,7 @@ function IndexesEditor({ ops, cfg, edit, refs, onError }) {
         c.indexes.push({ name: uniqueName(c.indexes.map((x) => x.name), levelNames[0] === levelNames.at(-1) ? "extra" : levelNames[0]),
           level: levelNames[0], represent: { op: "lead", params: {} }, embedder: embedder ? structuredClone(embedder) : null });
       })}>＋ 인덱스 추가</button>
-      <p className="field-note">인덱스끼리 벡터 차원이 같아야 합니다.</p>
+      <FieldNote>인덱스끼리 벡터 차원이 같아야 합니다.</FieldNote>
     </>
   );
 }
@@ -233,20 +229,17 @@ function StagesEditor({ ops, cfg, edit, refs, onError }) {
                   c.retrieval[i].name = now;
                   for (const o of c.retrieval) if (o.scope === old) o.scope = now;
                 })} />
-                <label className="pe-inline">범위{" "}
-                  <select value={st.scope || ""} onChange={(e) => edit((c) => { c.retrieval[i].scope = e.target.value || null; })}>
+                <Field label="범위" inline className="pe-inline"><Select value={st.scope || ""} onChange={(e) => edit((c) => { c.retrieval[i].scope = e.target.value || null; })}>
                     <option value="">전체 인덱스에서</option>
                     {stages.slice(0, i).map((p) => <option key={p.name} value={p.name}>'{p.name}' 결과 안에서</option>)}
-                  </select>
-                </label>
-                <label className="pe-inline">Top-K{" "}
-                  <input type="number" min={1} max={500} className="narrow-input" value={st.top_k}
+                  </Select>
+                </Field>
+                <Field label="Top-K" inline className="pe-inline"><TextInput type="number" min={1} max={500} className="narrow-input" value={st.top_k}
                          onChange={(e) => edit((c) => { c.retrieval[i].top_k = Number(e.target.value); }, false)} />
-                </label>
-                <label className="checkbox-label">
-                  <input type="checkbox" checked={st.use_model_filter !== false}
-                         onChange={(e) => edit((c) => { c.retrieval[i].use_model_filter = e.target.checked; }, false)} />모델명 필터
-                </label>
+                </Field>
+                <Checkbox checked={st.use_model_filter !== false} onChange={(e) => edit((c) => { c.retrieval[i].use_model_filter = e.target.checked; }, false)}>
+                  모델명 필터
+                </Checkbox>
                 <MoveButtons list={stages} index={i} onMove={(a, b) => edit((c) => swap(c.retrieval, a, b))} />
                 <button type="button" className="btn btn-quiet btn-sm" disabled={stages.length <= 1} onClick={() => edit((c) => {
                   const [gone] = c.retrieval.splice(i, 1);
@@ -278,7 +271,7 @@ function StagesEditor({ ops, cfg, edit, refs, onError }) {
           use_model_filter: true, fuse: null,
           retrievers: [{ op: leaf?.embedder ? "dense" : "bm25", params: { index: leaf?.name || indexNames[0] } }] });
       })}>＋ 검색 단계 추가</button>
-      <p className="field-note">뒤 단계는 '범위'로 고른 앞 단계 결과 안에서만 찾습니다.</p>
+      <FieldNote>뒤 단계는 '범위'로 고른 앞 단계 결과 안에서만 찾습니다.</FieldNote>
     </>
   );
 }
@@ -295,11 +288,10 @@ function PartBody({ ops, part, cfg, edit, refs, onError }) {
   return (
     <>
       {part === "generation" && (
-        <label className="pe-inline">생성 모드{" "}
-          <select value={cfg.mode || "rag"} onChange={(e) => edit((c) => { c.mode = e.target.value; }, false)}>
+        <Field label="생성 모드" inline className="pe-inline"><Select value={cfg.mode || "rag"} onChange={(e) => edit((c) => { c.mode = e.target.value; }, false)}>
             {Object.entries(MODE_LABELS).map(([v, t]) => <option key={v} value={v}>{t} ({v})</option>)}
-          </select>
-        </label>
+          </Select>
+        </Field>
       )}
       <StepEditor ops={ops} slot={meta.slot} step={cfg[part]} refs={refs} onError={onError}
                   onChange={(s, structural) => edit((c) => { c[part] = s; }, structural)} />
@@ -401,7 +393,7 @@ export function PipelineEditor({ value, onChange, parts, locked = [], lockNote =
       {parts.map((part) => {
         const isLocked = locked.includes(part);
         const body = isLocked
-          ? <p className="field-note">{lockNote || "이 칸은 고른 인덱스를 따릅니다."}</p>
+          ? <FieldNote>{lockNote || "이 칸은 고른 인덱스를 따릅니다."}</FieldNote>
           : <PartBody ops={ops} part={part} cfg={value} edit={edit} refs={refs} onError={setInputError} />;
         if (parts.length === 1) return <div key={part} className="pe-part pe-solo" data-part={part}><div className="pe-part-body">{body}</div></div>;
         return (
@@ -432,12 +424,12 @@ export function PipelineEditor({ value, onChange, parts, locked = [], lockNote =
 export function PresetSelect({ onPick }) {
   const { data = [], error, loading } = presetList.use();
   return (
-    <select value="" disabled={!data.length} onChange={(e) => {
+    <Select value="" disabled={!data.length} onChange={(e) => {
       const preset = data.find((p) => p.id === e.target.value);
       if (preset) onPick(preset);
     }}>
       <option value="">{error ? "구조 프리셋을 불러오지 못했습니다" : loading && !data.length ? "구조 프리셋을 불러오는 중…" : "구조 프리셋 적용…"}</option>
       {data.map((p) => <option key={p.id} value={p.id} title={p.description}>{p.label}</option>)}
-    </select>
+    </Select>
   );
 }

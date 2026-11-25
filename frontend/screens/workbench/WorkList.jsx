@@ -1,3 +1,4 @@
+import { Checkbox, Field, FieldSet, TextInput } from "../../components/form.jsx";
 import { api } from "../../lib/api.js";
 import { useAction } from "../../lib/hooks.js";
 import { isJobActive } from "../../lib/jobs.js";
@@ -29,15 +30,13 @@ export function WorkList({ catalog, active }) {
             event.preventDefault();
             create(new FormData(event.currentTarget));
           }}>
-            <fieldset id="work-source" className="form-stack">
-              <legend>사용할 PDF</legend>
-              {documents.map((name) => <label key={name} className="checkbox-label">
-                <input name="source_files" type="checkbox" value={name} defaultChecked /> {name}
-              </label>)}
-            </fieldset>
-            <label className="field">작업 이름
-              <input id="work-name" name="name" maxLength={120} placeholder="비우면 PDF 이름을 사용" />
-            </label>
+            <FieldSet id="work-source" legend="사용할 PDF">
+              {documents.map((name) => <Checkbox key={name} name="source_files" value={name} defaultChecked>
+                 {name}
+              </Checkbox>)}
+            </FieldSet>
+            <Field label="작업 이름"><TextInput id="work-name" name="name" maxLength={120} placeholder="비우면 PDF 이름을 사용" />
+            </Field>
             <div className="actions">
               <Button id="work-create-submit" className="btn btn-primary" type="submit" disabled={creating.busy || !documents.length}>작업 시작</Button>
             </div>

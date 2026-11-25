@@ -6,12 +6,12 @@ const classes = (...values) => values.filter(Boolean).join(" ");
 const describedBy = (...values) => [...new Set(values.filter(Boolean).flatMap((value) => value.split(/\s+/)))].join(" ") || undefined;
 
 /** One labelled control, with optional help/error text connected to its accessible description. */
-export function Field({ label, note, error, htmlFor, id, className, children, ...props }) {
+export function Field({ label, note, error, htmlFor, id, inline = false, width, className, children, ...props }) {
   const uid = useId();
   const control = Children.toArray(children).find((child) => isValidElement(child) && [TextInput, Select, TextArea, Combobox].includes(child.type));
-  const controlId = htmlFor || control?.props.id || `${uid}-input`;
+  const controlId = htmlFor || (control?.type === Combobox && control.props.id ? `${control.props.id}-search` : control?.props.id) || `${uid}-input`;
   const context = { id: controlId, describedBy: describedBy(note && `${uid}-note`, error && `${uid}-error`), error };
-  return <div id={id} className={classes("ui-field", className)} {...props}>
+  return <div id={id} className={classes("ui-field", inline && "ui-field-inline", width === "narrow" && "ui-field-narrow", width === "grow" && "ui-field-grow", className)} {...props}>
     {label != null && <label htmlFor={controlId}>{label}</label>}
     <FieldContext.Provider value={context}>{children}</FieldContext.Provider>
     {note && <FieldNote as="span" id={`${uid}-note`}>{note}</FieldNote>}
@@ -31,8 +31,8 @@ export function TextInput({ className, ...props }) {
 export function Select({ className, ...props }) {
   return <select className={classes("ui-select", className)} {...useControl(props)} />;
 }
-export function TextArea({ className, ...props }) {
-  return <textarea className={classes("ui-textarea", className)} {...useControl(props)} />;
+export function TextArea({ compact = false, prose = false, className, ...props }) {
+  return <textarea className={classes("ui-textarea", compact && "ui-textarea-compact", prose && "ui-textarea-prose", className)} {...useControl(props)} />;
 }
 export function FieldNote({ as: Tag = "p", className, ...props }) {
   return <Tag className={classes("ui-field-note", className)} {...props} />;
@@ -78,7 +78,7 @@ export function FieldSet({ legend, variant = "bordered", className, children, ..
   </fieldset>;
 }
 export function FieldGrid({ columns = 4, className, style, ...props }) {
-  return <div className={classes("ui-field-grid", className)} style={{ "--ui-field-columns": columns, ...style }} {...props} />;
+  return <div className={classes("ui-field-grid", className)} style={{ "--ui-field-columns": columns, "--ui-field-compact-columns": Math.min(columns, 2), ...style }} {...props} />;
 }
 
 /** Searchable single selection. The list takes space inside the scrolling body of a modal. */
