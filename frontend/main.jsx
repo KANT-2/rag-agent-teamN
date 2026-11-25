@@ -1,3 +1,5 @@
+import { GlossaryPanel } from "./components/Glossary.jsx";
+import { glossary, plain } from "./lib/glossary.js";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -39,8 +41,7 @@ const VIEWS = [
   { name: "settings", Screen: Settings },
 ];
 const SCREENS = Object.fromEntries(VIEWS.map((item) => [item.name, item.Screen]));
-const DATA_LINKS = [["pdf", "문서 읽기", "PDF 분석"], ["chunking", "조각 나누기", "청킹"],
-  ["embedding", "검색용 변환", "임베딩"], ["retrieval", "찾아보기", "검색"]];
+const DATA_LINKS = ["pdf", "chunking", "embedding", "retrieval"].map(key => [key, plain(key), glossary(key).term]);
 const NAV = [["home", "노선도"], ["rag-work", "단계별로 만들기", "question"], ["pdf", "데이터 준비", "prep"],
   ["experiments", "비교 실험", "compare"], ["traces", "실행 기록"], ["submission", "공식 제출"]];
 
@@ -66,7 +67,7 @@ function TopBar({ active }) {
     <nav ref={nav} className="top-nav" aria-label="작업 공간">{NAV.map(([view, label, line]) => <a key={view} href={href(view)}
       aria-current={(view === "pdf" ? dataActive : active === view) ? "page" : undefined}>
       {line && <span className={`nav-line ${line}`} aria-hidden="true" />}{label}</a>)}</nav>
-    <div className="top-account"><span className="my-nickname"><Avatar name={nickname} /><span>{nickname} 님</span></span>
+    <div className="top-account"><GlossaryPanel /><span className="my-nickname"><Avatar name={nickname} /><span>{nickname} 님</span></span>
       <a href={href("settings")} aria-current={active === "settings" ? "page" : undefined}>설정</a></div>
     {dataActive && <nav className="data-nav" aria-label="데이터 준비 단계">{DATA_LINKS.map(([view, label, term]) => <a key={view} href={href(view)} aria-current={active === view ? "page" : undefined}>{label}<small>{term}</small></a>)}</nav>}
   </header>;

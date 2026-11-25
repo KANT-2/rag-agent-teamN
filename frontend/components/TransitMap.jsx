@@ -1,3 +1,4 @@
+import { glossary, LINES } from "../lib/glossary.js";
 import { href } from "../lib/router.js";
 
 const STOPS = [
@@ -9,7 +10,7 @@ const STOPS = [
   { key: "generation", name: "답 쓰기", term: "생성", x: 760, y: 260, labelY: 300, line: "question" },
   { key: "validation", name: "근거 확인", term: "인용 검증", x: 960, y: 260, labelY: 300, line: "question" },
   { key: "arrival", name: "답변 도착", term: "실행 기록", x: 1110, y: 260, labelY: 312, line: "question", transfer: true },
-];
+].map(stop => ({ ...stop, name: glossary(stop.key).plain, term: glossary(stop.key).term }));
 const stopHref = (key) => key === "question" ? "#home-question" : href(
   ["generation"].includes(key) ? "rag-work" : ["validation", "arrival"].includes(key) ? "traces" : key);
 
@@ -20,9 +21,9 @@ export function TransitMap({ failures = {}, answers = 0, submissionAnswers = 0, 
   const mobileStops = [...STOPS.slice(0, 3), STOPS[4], ...STOPS.slice(5)];
   return <section className="transit-card" aria-label="노선도">
     <ul className="transit-legend" aria-label="노선 안내">
-      <li><span className="line-sample prep" aria-hidden="true" /><strong>준비 노선</strong><span>문서를 찾을 수 있게 만드는 길</span></li>
-      <li><span className="line-sample question" aria-hidden="true" /><strong>질문 노선</strong><span>질문이 답이 되는 길</span></li>
-      <li><span className={`line-sample compare ${experiments ? "open" : ""}`} aria-hidden="true" /><strong>비교 노선</strong><span>{comparison}</span></li>
+      <li><span className="line-sample prep" aria-hidden="true" /><strong>{LINES.prep}</strong><span>문서를 찾을 수 있게 만드는 길</span></li>
+      <li><span className="line-sample question" aria-hidden="true" /><strong>{LINES.question}</strong><span>질문이 답이 되는 길</span></li>
+      <li><span className={`line-sample compare ${experiments ? "open" : ""}`} aria-hidden="true" /><strong>{LINES.compare}</strong><span>{comparison}</span></li>
     </ul>
     <svg className="horizontal-map" viewBox="0 0 1200 430" width="100%" role="group" aria-label="준비 노선과 질문 노선은 찾아보기역에서 만나요">
       <path d="M260 90 V340 a40 40 0 0 0 40 40 H760" fill="none" stroke="var(--line-compare)" strokeWidth="10" strokeLinecap="round" strokeDasharray={experiments ? undefined : "18 14"} />

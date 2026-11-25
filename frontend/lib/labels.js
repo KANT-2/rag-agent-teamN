@@ -1,3 +1,4 @@
+import { glossary, plain } from "./glossary.js";
 /** 내부 코드 → 화면 이름. 코드와 ID 는 화면에 그대로 쓰지 않고, 필요하면 툴팁(data-tip)으로만 보여 준다. */
 import { fmtTime, shortModel } from "./format.js";
 
@@ -31,13 +32,15 @@ export const CACHE_MODE_LABELS = { read_write: "읽고 쓰기", read: "읽기만
 export const MODE_LABELS = { rag: "검색한 문맥으로 답변", llm_only: "검색 없이 답변", gold_context: "지정한 쪽으로 답변" };
 
 /** 파이프라인 설정의 칸 (편집기·설정 경로·작업 설정 요약) */
-export const PART_LABELS = {
+const LEGACY_PART_LABELS = {
   parse: "파싱", chunking: "청킹", indexes: "인덱스", query: "질문 처리", retrieval: "검색", post: "후처리",
   context: "문맥 구성", prompt: "프롬프트", generation: "답변 생성", validation: "검증",
 };
 
+export const PART_LABELS = Object.fromEntries(Object.keys(LEGACY_PART_LABELS).map(key => [key, glossary(key)?.plain || LEGACY_PART_LABELS[key]]));
+
 /** 단계별 RAG 작업과 저장한 단계 설정의 단계 */
-export const STAGE_SETTING_LABELS = {
+const LEGACY_STAGE_SETTINGS = {
   parse: PART_LABELS.parse, chunking: PART_LABELS.chunking, embed: STAGE_LABELS.embedding, retrieval: PART_LABELS.retrieval,
   answer: "답변", query: PART_LABELS.query, query_embedding: STAGE_LABELS.query_embedding,
   dense: STAGE_LABELS.dense_retrieval, bm25: STAGE_LABELS.bm25_retrieval, fusion: STAGE_LABELS.rrf_fusion,
@@ -46,10 +49,13 @@ export const STAGE_SETTING_LABELS = {
 };
 
 /** 데이터 실험 화면(PDF·청킹·임베딩·검색 버전)의 단계 */
-export const LAB_STAGE_LABELS = {
+const LEGACY_LAB_STAGES = {
   pdf: STAGE_LABELS.pdf_parsing, chunking: STAGE_LABELS.chunking, embedding: STAGE_LABELS.embedding,
   retrieval: PART_LABELS.retrieval, index: "공유 인덱스",
 };
+
+export const STAGE_SETTING_LABELS = Object.fromEntries(Object.keys(LEGACY_STAGE_SETTINGS).map(key => [key, plain(key)]));
+export const LAB_STAGE_LABELS = Object.fromEntries(Object.keys(LEGACY_LAB_STAGES).map(key => [key, glossary(key)?.plain || LEGACY_LAB_STAGES[key]]));
 
 export const statusLabel = (code) => STATUS_LABELS[code] || code;
 export const methodLabel = (code) => METHOD_LABELS[code] || code;
@@ -65,11 +71,12 @@ export function statusClass(status) {
  *  opLabel(이름) 은 STAGE_LABELS 에 없는 새 연산자의 라벨을 연산자 목록에서 찾는다. */
 export function stageLabel(code, opLabel = null) {
   if (!code) return "";
+  if (glossary(code)) return plain(code);
   if (STAGE_LABELS[code]) return STAGE_LABELS[code];
   const [prefix, rest] = code.includes("/") ? code.split(/\/(.*)/s) : [null, code];
   const [baseRep, nth] = rest.split("#");
   const [base, sub] = baseRep.split(":");
-  const label = `${STAGE_LABELS[base] || opLabel?.(base) || base}${sub ? ` (${sub})` : ""}${nth ? ` ${nth}` : ""}`;
+  const label = `${glossary(base)?.plain || STAGE_LABELS[base] || opLabel?.(base) || base}${sub ? ` (${sub})` : ""}${nth ? ` ${nth}` : ""}`;
   return prefix ? `${prefix} · ${label}` : label;
 }
 
