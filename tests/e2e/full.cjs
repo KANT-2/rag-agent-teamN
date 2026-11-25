@@ -348,8 +348,10 @@ async function catalogFilters(view) {
           "home",
         ]) {
           if (view === "artifacts") await go(view);
-          else
-            await page.locator(`.top-bar a[href="${view === "home" ? "/" : `/${view}`}"]`).first().click();
+          else {
+            const menu=['chunking','embedding','retrieval'].includes(view) ? '#main-content > div:not([hidden]) .data-nav' : '.top-bar';
+            await page.locator(`${menu} a[href="${view === "home" ? "/" : `/${view}`}"]`).first().click();
+          }
           await expect(page.locator("h1:visible")).toHaveCount(1);
           await expect(page).toHaveURL(baseURL + (view === "home" ? "/" : `/${view}`));
         }
