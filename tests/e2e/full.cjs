@@ -5,6 +5,7 @@ const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { chromium } = require("playwright");
 const { verifyGraph } = require("./trace-geometry.cjs");
+const { learningScenarios } = require("./learning.cjs");
 const { beginnerScenarios } = require("./beginner-lab.cjs");
 const { homeScenarios } = require("./home-transit.cjs");
 const { formScenarios } = require("./form-geometry.cjs");
@@ -855,6 +856,7 @@ async function catalogFilters(view) {
     await artifactsScenarios();
     await submissionScenarios();
     await recoveryScenarios();
+    await learningScenarios({step,page,go,api,poll,config});
     await beginnerScenarios({ step, page, go, api, poll, config });
     await homeScenarios({ step, page, go, api, poll });
     await step(
@@ -1749,7 +1751,7 @@ async function recoveryScenarios() {
 }
 async function tracesScenarios() {
   await step("traces: default all, work records, selected list item and refresh paging", async () => {
-    const workTraces = await api("get", "/traces?source=work&limit=200");
+    const workTraces = (await api("get", "/learning/trace-list?source=work&category=questions&limit=100")).records;
     assert.ok(workTraces.length > 0);
     await go(`traces?trace=${workTraces[0].trace_id}`);
     await expect(page.locator("#trace-source")).toHaveValue("all");
@@ -1806,9 +1808,10 @@ async function tracesScenarios() {
         .first()
         .click();
       await go(`traces?source=all&trace=${longTrace.trace_id}`);
+      await page.locator("summary").filter({hasText:"시간 자세히"}).click();
       const expand = page.locator(".wf-more");
       if (await expand.count()) await expand.click();
-      await expect(page.locator(".trace-graph svg")).toBeVisible();
+      await expect(page.locator(".trace-route")).toBeVisible();
       await verifyGraph(page);
       await page.setViewportSize({ width: 390, height: 844 });
       await verifyGraph(page);
@@ -1816,7 +1819,7 @@ async function tracesScenarios() {
       await page.screenshot({ path: path.join(out, "trace-mobile.png"), fullPage: true });
       await page.setViewportSize({ width: 1440, height: 1000 });
       await page.screenshot({ path: path.join(out, "trace-desktop.png"), fullPage: true });
-      const nodes = page.locator('.trace-graph [role="button"]');
+      const nodes = page.locator('.trace-graph .trace-node');
       for (let i = 0; i < (await nodes.count()); i++)
         if (await nodes.nth(i).isEnabled()) await nodes.nth(i).click();
       for (const row of await page.locator(".wf-row").all())
@@ -1841,7 +1844,7 @@ async function tracesScenarios() {
         .first()
         .click();
       await page.locator("#cmp-run-btn").click();
-      await page.getByRole("tab", { name: "지나온 단계", exact: true }).click();
+      await page.getByRole("tab", { name: "질문 실행", exact: true }).click();
     },
   );
 }

@@ -53,3 +53,13 @@ pytest는 TestClient 호출과 관련 fixture를 수집 단계에서 건너뛰�
 ```bash
 PYTHONPATH=tests:. RAG_SKIP_DOTENV=1 RAG_DATA_DIR=/tmp/beginner-pytest/data RAG_ARTIFACT_DIR=/tmp/beginner-pytest/artifacts RAG_DB_PATH=/tmp/beginner-pytest/artifacts/test.sqlite3 .venv/bin/python -m pytest -p sandbox_guard -q
 ```
+
+옵션 예시·뜻 지도·답 중심 실행 기록 시나리오는 다음처럼 골라 실행해요. 이 작업의 샌드박스에서는 작성과 문법 검사만 했어요.
+
+```bash
+npm run test:e2e -- --only 'examples:'
+npm run test:e2e -- --only 'embedding learning:'
+npm run test:e2e -- --only 'traces:'
+```
+
+옵션 시나리오는 실제 PDF 표, 조각 경계, 후보 수의 버리는 선을 검사해요. 뜻 지도는 점의 키보드 선택과 단어 칩 탐색 동작을 검사해요. 연습용 hash 모델의 동의어 품질은 검사하지 않아요. 실행 기록은 첫 요약의 답·근거·판정, 역의 조각 카드, 질문/준비 작업 탭을 검사해요. 새 노선은 옆으로 움직여도 항상 왼쪽에서 오른쪽으로 읽어요.

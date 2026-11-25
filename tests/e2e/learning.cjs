@@ -1,0 +1,84 @@
+const assert=require('node:assert/strict');
+const {expect}=require('playwright/test');
+async function learningScenarios({page,step,go,api,poll,config}) {
+  let work;
+  const prepare=async()=>work || (work=await api('post','/rag-work',{source_files:['sample_manual.pdf'],name:'옵션을 눈으로 비교해요'}));
+  await step('examples: chunk size changes actual boundaries after debounce',async()=>{
+    await prepare();await go(`rag-work?work=${work.work_id}&stage=chunking`);
+    const panel=page.getByRole('complementary',{name:'바꾸면 이렇게 돼요'});
+    await expect(panel.locator('.example-side').first()).toContainText('조각');
+    const editor=page.locator('#work-editor');
+    await editor.getByRole('spinbutton',{name:/앞 조각과 겹칠 길이/}).fill('0');
+    const response=page.waitForResponse(response=>response.url().endsWith('/learning/examples') && response.request().postDataJSON()?.changed?.levels?.at(-1)?.steps?.some(item=>item.params?.size===80));
+    await editor.getByRole('spinbutton',{name:/조각 하나의 크기/}).fill('80');
+    const data=await (await response).json();
+    assert.ok(data.changed.count>data.current.count);
+    await expect(panel.locator('.example-changed').first()).toBeVisible();
+    assert.ok(data.source.page>1);
+  });
+  await step('examples: table extraction shows actual Markdown table',async()=>{
+    await prepare();await go(`rag-work?work=${work.work_id}&stage=parse`);
+    const editor=page.locator('#work-editor');
+    for(const summary of await editor.locator('details:not([open]) > summary').all())await summary.click();
+    const panel=page.getByRole('complementary',{name:'바꾸면 이렇게 돼요'});
+    const response=page.waitForResponse(response=>response.url().endsWith('/learning/examples') && response.request().postDataJSON()?.changed?.params?.extract_tables===true);
+    await editor.getByRole('checkbox',{name:'표 추출',exact:true}).check();
+    const data=await (await response).json();assert.ok(data.changed.tables.length);
+    await expect(panel.locator('.example-side').nth(1)).toContainText('|');
+  });
+  await step('examples: top-k moves the discard line',async()=>{
+    await prepare();await go(`rag-work?work=${work.work_id}&stage=bm25`);
+    const panel=page.getByRole('complementary',{name:'바꾸면 이렇게 돼요'});
+    await panel.getByRole('textbox',{name:'예시 질문',exact:true}).fill('Printer');
+    const response=page.waitForResponse(response=>response.url().endsWith('/learning/examples') && response.request().postDataJSON()?.changed?.step?.params?.top_k===1);
+    await page.locator('#work-editor').getByRole('spinbutton',{name:/먼저 고를 조각 수/}).fill('1');
+    const data=await (await response).json();assert.equal(data.changed.cutoff,1);
+    await expect(panel.locator('.example-side').nth(1)).toContainText('이 아래는 버려져요');
+  });
+  let index;
+  const preparedIndex=async()=>{
+    if(index)return index;
+    let found=(await api('get','/indexes')).find(item=>item.pipeline?.indexes?.some(ix=>ix.embedder?.op==='hash'));
+    if(!found){const queued=await api('post','/indexes',{config,user:'e2e'});await poll(()=>api('get',`/jobs/${queued.job_id}`),job=>job.status==='done');found=(await api('get','/indexes')).find(item=>item.pipeline?.indexes?.some(ix=>ix.embedder?.op==='hash'));}
+    assert.ok(found,'hash fixture index must exist');index=found.index_version;return index;
+  };
+  await step('embedding learning: choose a map point and read its original text',async()=>{
+    const version=await preparedIndex();await go(`embedding?kind=index&version=${version}`);
+    const root=page.locator('.embedding-learning');
+    await expect(root.locator('.meaning-point').first()).toBeVisible();
+    await root.locator('.meaning-point').nth(1).focus();await page.keyboard.press('Enter');
+    await expect(root.locator('.meaning-selection')).toContainText('고른 조각');
+    await expect(root.locator('.meaning-selection')).toContainText('PDF');
+    await page.keyboard.press('ArrowRight');
+    await expect(root.locator('.meaning-point[aria-pressed="true"]')).toHaveCount(1);
+    await page.getByRole('dialog').getByRole('button',{name:'닫기',exact:true}).click();
+  });
+  await step('embedding learning: word input shows clickable neighbouring word chips',async()=>{
+    const version=await preparedIndex();await go(`embedding?kind=index&version=${version}`);
+    const root=page.locator('.embedding-learning');
+    await root.getByRole('textbox',{name:'뜻이 가까운 단어 찾기'}).fill('토너');
+    await root.getByRole('button',{name:'가까운 단어 보기',exact:true}).click();
+    await expect(root.locator('.nearby-words > .word-chips button').first()).toBeVisible();
+    // Hash embeddings test interaction only; no synonym or semantic-quality assertions.
+    await root.locator('.nearby-words > .word-chips button').first().click();
+    await expect(root.getByRole('textbox',{name:'뜻이 가까운 단어 찾기'})).not.toHaveValue('');
+    await page.getByRole('dialog').getByRole('button',{name:'닫기',exact:true}).click();
+  });
+  await step('traces: answer sources verdict first, station cards and separated lists',async()=>{
+    const version=await preparedIndex();
+    let runs=await api('get','/runs?source=all&limit=100');
+    if(!runs.some(item=>item.status==='ok')){const template=await api('post','/experiments',{name:'학습 화면용 답',dataset:'smoke',config,generate:true,enqueue:true});await poll(()=>api('get',`/experiments/${template.experiment_id || template}`),value=>value.experiment?.status==='done');runs=await api('get','/runs?source=all&limit=100');}
+    const run=runs.find(item=>item.status==='ok');assert.ok(run,'completed fixture run required');
+    await go(`traces?trace=${run.trace_id}`);
+    await expect(page.locator('.trace-answer-card')).toContainText('모델 답');
+    await expect(page.locator('.trace-answer-card')).toContainText('정답 쪽');
+    await expect(page.locator('.trace-citation-chips').first()).not.toBeEmpty();
+    await page.locator('.trace-node').filter({hasText:'근거 모으기'}).click();
+    await expect(page.locator('.trace-readable-output')).toContainText('문서 조각');
+    await page.getByRole('tab',{name:'색인 만들기·작업',exact:true}).click();
+    await expect(page.locator('.list-count')).toContainText('색인 만들기·작업');
+    await page.getByRole('tab',{name:'질문 실행',exact:true}).click();
+    await expect(page.locator('.list-count')).toContainText('질문 실행');
+  });
+}
+module.exports={learningScenarios};
