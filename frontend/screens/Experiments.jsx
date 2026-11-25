@@ -177,7 +177,7 @@ export function Experiments({ active }) {
   const recentJobs = [...queue.values()].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
 
   return <section id="view-experiments" className="view-section">
-    <header className="page-head"><ScreenTitle>비교 실험</ScreenTitle><div className="actions">
+    <header className="page-head"><ScreenTitle>{plain("experiments")}</ScreenTitle><div className="actions">
       <Button id="exp-refresh" className="btn btn-quiet" onClick={reload}>새로고침</Button>
       <Button id="exp-new" className="btn btn-primary" onClick={() => setDialog({ kind: "new" })}>새 실험</Button>
     </div></header>

@@ -1,3 +1,4 @@
+import { plain } from "../../lib/glossary.js";
 import { Checkbox, Field, FieldSet, TextInput } from "../../components/form.jsx";
 import { api } from "../../lib/api.js";
 import { useAction } from "../../lib/hooks.js";
@@ -24,7 +25,7 @@ export function WorkList({ catalog, active }) {
   });
   return (
     <>
-      <header className="page-head"><ScreenTitle id="work-title">단계별로 만들기</ScreenTitle></header>
+      <header className="page-head"><ScreenTitle id="work-title">{plain("workbench")}</ScreenTitle></header>
       <Status id="work-status" error={creating.error} />
       <div id="work-start" className="two-col">
         <section className="block">

@@ -1,6 +1,12 @@
 /** 화면 어휘의 단일 출처. key는 실제 workbench 단계 키예요. */
 const entry = (key, plain, term, what, analogy, effect) => ({ key, plain, term, what, analogy, effect });
 export const GLOSSARY = [
+  entry('home', '노선도', '홈', '문서 준비부터 답과 비교까지 가는 길을 보여 줘요.', '실험실의 노선 안내판이에요.', '역을 누르면 그 단계로 바로 갈 수 있어요.'),
+  entry('workbench', '단계별로 만들기', '워크벤치', '역 하나씩 설정과 결과를 확인해요.', '직접 운전해 보는 연습 노선이에요.', '기본값으로 끝까지 실행한 뒤 한 가지씩 바꿔 보세요.'),
+  entry('data', '데이터 준비', '데이터', '문서를 읽고 조각을 나눠 검색할 준비를 해요.', '질문 노선에 보낼 재료를 준비해요.', '한 번 준비한 결과를 다른 작업에서 다시 쓸 수 있어요.'),
+  entry('experiments', '비교 실험', 'A/B 실험', '같은 질문에 설정 한 가지를 바꿔 비교해요.', '두 갈래 노선에서 어느 길이 잘 찾는지 봐요.', '정답 쪽을 찾은 질문 수로 설정을 비교할 수 있어요.'),
+  entry('hybrid', '뜻과 단어로 함께 찾기', '하이브리드 검색', '뜻으로 찾기와 단어로 찾기를 함께 써요.', '두 사람이 고른 책을 함께 살펴봐요.', '뜻이 비슷한 글과 정확한 오류 코드를 함께 찾을 수 있어요.'),
+  entry('build_index', '검색 색인 만들기', '인덱스 빌드', '문서 조각을 검색할 수 있도록 모아 둬요.', '질문을 받을 책장을 준비해요.', '준비한 문서와 모델로 질문에 맞는 조각을 찾을 수 있어요.'),
   entry('parse', '문서 읽기', '파싱', 'PDF에서 글과 표를 꺼내요.', '책을 펼쳐 필요한 글을 옮겨 적는 단계예요.', '읽는 방법을 바꾸면 표와 문장의 모양이 달라져요.'),
   entry('chunking', '조각 나누기', '청킹', '긴 글을 찾기 좋은 크기로 잘라요.', '책에 작은 메모지를 붙이는 것과 같아요.', '작게 나누면 정확히 찾기 쉽고, 크게 나누면 앞뒤 내용을 함께 볼 수 있어요.'),
   entry('embed', '검색용 변환·색인', '문서 임베딩·색인', '조각을 뜻이 비슷하면 가까워지는 숫자로 바꿔 모아 둬요.', '뜻에 따라 책을 꽂는 책장이에요.', '변환 모델을 바꾸면 뜻이 비슷하다고 판단하는 기준과 시간이 달라져요.'),
@@ -28,7 +34,7 @@ export const GLOSSARY = [
   entry('question', '질문', '출발', '매뉴얼에 궁금한 내용을 물어봐요.', '답을 향해 출발하는 역이에요.', '모델명과 상황을 적으면 필요한 근거를 찾기 쉬워요.'),
   entry('arrival', '답변 도착', '실행 기록', '답과 근거, 지나온 단계를 확인해요.', '답을 만나는 도착역이에요.', '근거 쪽수를 열어 답을 확인할 수 있어요.'),
 ];
-const aliases = { pdf:'parse', pdf_parsing:'parse', embedding:'embed', indexes:'embed', vector_indexing:'embed', query_processing:'query', dense_retrieval:'dense', bm25_retrieval:'bm25', rrf_fusion:'fusion', weighted_fusion:'fusion', reranking:'rerank', post:'rerank', context_assembly:'context', prompt_construction:'prompt', llm_generation:'generation', answer:'generation', citation_validation:'validation', build_index:'index', online:'question', offline:'index' };
+const aliases = { pdf:'parse', pdf_parsing:'parse', embedding:'embed', indexes:'embed', vector_indexing:'embed', query_processing:'query', dense_retrieval:'dense', bm25_retrieval:'bm25', rrf_fusion:'fusion', weighted_fusion:'fusion', reranking:'rerank', post:'rerank', context_assembly:'context', prompt_construction:'prompt', llm_generation:'generation', answer:'generation', citation_validation:'validation', online:'question', offline:'index' };
 export const glossary = (key) => GLOSSARY.find(item => item.key === (aliases[key] || key));
 export const plain = (key) => glossary(key)?.plain || key;
 export const explanation = (key) => { const item = glossary(key); return item ? `${item.term} · ${item.what} ${item.effect}` : ''; };

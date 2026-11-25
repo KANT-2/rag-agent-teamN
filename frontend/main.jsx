@@ -42,8 +42,8 @@ const VIEWS = [
 ];
 const SCREENS = Object.fromEntries(VIEWS.map((item) => [item.name, item.Screen]));
 const DATA_LINKS = ["pdf", "chunking", "embedding", "retrieval"].map(key => [key, plain(key), glossary(key).term]);
-const NAV = [["home", "노선도"], ["rag-work", "단계별로 만들기", "question"], ["pdf", "데이터 준비", "prep"],
-  ["experiments", "비교 실험", "compare"], ["traces", plain("trace")], ["submission", plain("submission")]];
+const NAV = [["home", plain("home")], ["rag-work", plain("workbench"), "question"], ["pdf", plain("data"), "prep"],
+  ["experiments", plain("experiments"), "compare"], ["traces", plain("trace")], ["submission", plain("submission")]];
 
 const AUTH_ERRORS = {
   failed: "Google 로그인 응답을 확인하지 못했어요. 다시 시도하세요.",

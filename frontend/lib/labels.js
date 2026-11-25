@@ -19,15 +19,16 @@ const STATUS_LABELS = {
   valid: "인용 정상", no_citation: "인용 없음", invalid_citation: "잘못된 인용", page_mismatch: "쪽 번호 불일치",
   model_mismatch: "다른 모델 근거", insufficient_evidence: "근거 부족", ambiguous_page: "인용 쪽 미확정",
 };
-const METHOD_LABELS = { dense: "벡터", bm25: "BM25", hybrid: "하이브리드", rrf: "하이브리드" };
-export const JOB_KIND_LABELS = { run_experiment: "실험 실행", build_index: "인덱스 빌드",
-  build_submission_index: "공식 인덱스 빌드" };
+const METHOD_LABELS = { dense: plain("dense"), bm25: plain("bm25"), hybrid: plain("hybrid"), rrf: plain("hybrid") };
+export const JOB_KIND_LABELS = { run_experiment: plain("experiments"), build_index: plain("build_index"),
+  build_submission_index: "공식 제출용 검색 색인 만들기" };
 export const TRACE_TYPE_LABELS = { online: "질문에 답하기", offline: "검색 색인 만들기" };
 export const BASIS_LABELS = { explicit: "본문에 모델 명시", document_default: "문서 기본 모델", unknown: "근거 없음" };
-export const CACHE_STAGE_LABELS = {
+const LEGACY_CACHE_STAGE_LABELS = {
   pdf_parsing: "PDF 파싱", embedding: "청크 임베딩", index: "인덱스 재사용", query_embedding: "질문 임베딩",
   retrieval: "검색 (검색기·융합)", reranking: "재정렬", llm_generation: "LLM 생성", summary: "LLM 요약 (인덱스)",
 };
+export const CACHE_STAGE_LABELS = Object.fromEntries(Object.entries(LEGACY_CACHE_STAGE_LABELS).map(([key,value]) => [key, glossary(key)?.plain || value]));
 export const CACHE_MODE_LABELS = { read_write: "읽고 쓰기", read: "읽기만", write: "새로 계산해 덮어쓰기", bypass: "사용 안 함" };
 export const MODE_LABELS = { rag: "검색한 문맥으로 답변", llm_only: "검색 없이 답변", gold_context: "지정한 쪽으로 답변" };
 

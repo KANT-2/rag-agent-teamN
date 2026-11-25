@@ -1,6 +1,7 @@
+import { glossary } from "./glossary.js";
 /** 기술 옵션을 보여 주는 모든 공통 폼에서 쓰는 짧은 안내예요. */
 export const OPTION_COPY = {
- top_k: ['먼저 고를 조각 수', '많을수록 빠뜨리는 게 줄지만 느려져요.'],
+ top_k: [glossary('top_k').plain, glossary('top_k').effect],
  size: ['조각 하나의 크기', '작으면 좁고 정확하게, 크면 앞뒤 내용을 함께 찾아요.'],
  overlap: ['앞 조각과 겹칠 길이', '경계에서 문장이 끊기는 걸 줄여요.'],
  exact: ['모든 조각을 빠짐없이 비교하기', '더 꼼꼼히 찾지만 오래 걸려요.'],
