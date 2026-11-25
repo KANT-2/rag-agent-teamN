@@ -100,6 +100,20 @@ Selection = str | data_versions.VersionRef
 def selection_config(stage: str, choice: Selection, owner: str, by_id: dict[str, dict] | None = None) -> tuple[dict, str]:
     """실험 화면에서 고른 단계 값 → (그 단계 설정, 표시 이름).
     choice 는 저장한 단계 설정 ID 이거나, 데이터 탭에 저장한 버전(그 버전을 만든 설정을 가져온다)이다."""
+    if isinstance(choice, str) and choice.startswith("builtin:"):
+        if stage == "chunking" and choice in {"builtin:chunk400", "builtin:chunk900"}:
+            size = 400 if choice.endswith("400") else 900
+            config = baseline_config().chunking.model_dump()
+            # Keep every other setting identical so this is a one-variable comparison.
+            config["levels"][-1]["steps"] = [
+                *[step for step in config["levels"][-1]["steps"] if step["op"] != "recursive"],
+                {"op": "recursive", "params": {"size": size, "overlap": 80}},
+            ]
+            return stages.normalize(stage, config), f"조각 {size}자"
+        if stage == "retrieval" and choice in {"builtin:dense", "builtin:hybrid"}:
+            method = choice.split(":")[1]
+            return SearchSetting(method=method).model_dump(), "뜻으로만 찾기" if method == "dense" else "단어도 함께 찾기"
+        raise ValueError("이 단계에서 쓸 수 없는 추천 설정이에요.")
     if isinstance(choice, data_versions.VersionRef):
         module = {"parse": pdf_catalog, "chunking": chunk_catalog, "embed": embedding_catalog,
                   "retrieval": search_catalog}.get(stage)

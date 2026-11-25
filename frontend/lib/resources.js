@@ -50,6 +50,7 @@ export const presets = sharedResource(async () =>
   api("/config/presets", { method: "POST", body: { config: await defaultConfig.ensure() } }));
 /** 저장한 단계 설정 (파싱·청킹·임베딩·답변 등). 새로 저장하면 다시 받는다. */
 export const stageSettings = sharedResource(async () => (await api("/stage-settings")).settings);
+export const datasetCatalog = sharedResource(() => api("/datasets/catalog"));
 export const datasets = sharedResource(() => api("/datasets"));
 /** 팀 실험 목록 (설정 본문 제외) */
 export const experiments = sharedResource(() => api("/experiments", { query: { compact: true } }));

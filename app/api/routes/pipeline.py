@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from app import operators
 from app.api.deps import OpenAIKey, Owner, http_errors
 from app.config import PipelineConfig, baseline_config
-from app.evaluation.dataset import list_datasets
+from app.evaluation.dataset import list_datasets, load_dataset
 from app.pipeline import presets, resolve
 from app.storage import cache, input_blobs
 from app.storage.model_catalog import openai_model_catalog
@@ -87,6 +87,18 @@ def refresh_llm_models(response: Response, key: OpenAIKey = None) -> dict:
 @router.get("/datasets")
 def datasets() -> list[str]:
     return list_datasets()
+
+
+@router.get("/datasets/catalog")
+def dataset_catalog() -> list[dict]:
+    rows = []
+    for name in list_datasets():
+        try:
+            questions, _ = load_dataset(name)
+            rows.append({"name": name, "questions": len(questions)})
+        except (ValueError, OSError):
+            rows.append({"name": name, "questions": None})
+    return rows
 
 
 @router.get("/cache")
