@@ -31,9 +31,8 @@ export function WorkList({ catalog, active }) {
         <Button id="work-quick-start" className="btn btn-primary" busy={creating.busy} disabled={!documents.length || creating.busy} onClick={()=>{const fields=new FormData();fields.append('source_files',documents[0].filename);create(fields);}}>작은 매뉴얼로 바로 시작</Button>
       </header>
       <MiniJourney/>
-      <p className="note">문서 목록이 준비되면 바로 시작할 수 있어요. 가장 작은 문서 하나를 먼저 골라요.</p>
       <Status id="work-status" error={creating.error} />
-      <SettledContent identity="work-start" ready={Boolean(catalog && (data || error))}><div id="work-start" className="two-col">
+      <SettledContent identity="work-start" ready={Boolean(catalog && (data || error))} loadingLabel={!catalog?'문서 목록이 준비되면 바로 시작할 수 있어요.':'내 작업을 불러오고 있어요.'}><div id="work-start" className="two-col">
         <section className="journey-card work-create-card">
           <h2>새 작업</h2>
           <form id="work-create" className="form-stack" onSubmit={(event) => {

@@ -161,6 +161,36 @@ async function uxRound2Scenarios({ page, step, go, api }) {
     } finally { await page.setViewportSize({width:1440,height:1000}); }
   });
 
+  await step('ux2 W8: document hint disappears on load and miniature tracks cross station centres', async () => {
+    const probe=await page.context().newPage();
+    let release;
+    const gate=new Promise(resolve=>{release=resolve;});
+    try {
+      await probe.route('**/api/rag-work/catalog',async route=>{
+        const response=await route.fetch();
+        await gate;
+        await route.fulfill({response});
+      });
+      await probe.goto('/rag-work');
+      const hint=probe.getByText('문서 목록이 준비되면 바로 시작할 수 있어요.',{exact:true});
+      await expect(hint).toBeVisible();
+      await expect(probe.locator('#work-source input').first()).toBeHidden();
+      release();
+      await expect(probe.locator('#work-source input').first()).toBeVisible();
+      await expect(hint).toHaveCount(0);
+      for(const width of [1440,900,390]) {
+        await probe.setViewportSize({width,height:1000});
+        const offsets=await probe.locator('.mini-journey li').evaluateAll(nodes=>nodes.map(node=>{
+          const ring=node.querySelector('.station-symbol').getBoundingClientRect(),line=getComputedStyle(node,'::before');
+          const transform=line.transform==='none'?0:new DOMMatrixReadOnly(line.transform).m42;
+          const centre=node.getBoundingClientRect().y+parseFloat(line.top)+parseFloat(line.height)/2+transform;
+          return Math.abs(centre-(ring.y+ring.height/2));
+        }));
+        assert.ok(offsets.length>=5 && offsets.every(offset=>offset<0.5),`track must cross every station centre at ${width}px`);
+      }
+    } finally { release(); await probe.close(); }
+  });
+
 }
 
 module.exports = { uxRound2Scenarios };

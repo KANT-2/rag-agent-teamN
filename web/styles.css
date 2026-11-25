@@ -1549,7 +1549,7 @@ body { overflow-x: clip; }
 /* V3: five approachable stations, rather than thirteen implementation steps. */
 .mini-journey { --journey-line:var(--line-question); display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); list-style:none; margin:0; padding:12px 0; gap:0; }
 .mini-journey li { position:relative; display:flex; flex-direction:column; align-items:center; gap:8px; min-width:0; text-align:center; font-size:12px; }
-.mini-journey li::before { content:''; position:absolute; top:9px; left:0; right:0; height:4px; background:var(--line-question); }
+.mini-journey li::before { content:''; position:absolute; top:10px; transform:translateY(-50%); left:0; right:0; height:4px; background:var(--line-question); }
 .mini-journey .station-symbol { position:relative; z-index:1; }
 .mini-journey [aria-current="step"] .station-symbol { background:var(--line-question); box-shadow:0 0 0 4px var(--sunken); }
 #work-source { height:auto; overflow:visible; }
