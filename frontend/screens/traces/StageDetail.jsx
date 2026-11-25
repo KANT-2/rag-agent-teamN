@@ -169,7 +169,7 @@ export function StageDetail({ stage, stages, index, heading, operatorLabel }) {
   return <div id="trace-stage-detail" className="stage-detail">
     <div className="block-head">
       <h3 id="stage-name-title" className="mono" tabIndex={-1} ref={heading} data-tip={stage.stage_name}>{stageLabel(stage.stage_name, operatorLabel)}</h3>
-      <div className="meta-line"><StatusTag status={stage.status} /><Tag>{fmtMs(stage.duration_ms)}</Tag>
+      <div className="meta-line"><StatusTag status={stage.status} /><Tag>{((stage.duration_ms||0)/1000).toFixed(3)}초</Tag>
         {(stage.cache_hit != null || CACHEABLE.has(stageKind(stage.stage_name))) && <Tag className={stage.cache_hit === 1 ? "tag-ok" : ""}
           data-tip={stage.cache_key}>{stage.cache_hit === 1 ? `캐시 적중 · 약 ${fmtShort(stage.cache_saved_ms || 0)} 절약`
             : stage.cache_hit === 0 ? "캐시 미적중 (저장함)" : "캐시 안 씀"}</Tag>}</div>

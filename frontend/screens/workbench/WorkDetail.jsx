@@ -279,6 +279,7 @@ export function WorkDetail({ workId, catalog, params, active }) {
         </div>
       </header>
       <Status id="work-status" error={loadError} />
+      {params.get("from_trace") && <p className="note">이전 실행의 설정을 복사했어요. 단계별 작업은 마지막 검색 계층을 살펴봐요. 여러 검색 계층을 그대로 다시 실행하려면 실행 기록에서 “이 질문 다시 실행”을 눌러 주세요.</p>}
       <article id="work-detail" className="form-stack" hidden={Boolean(loadError)}>
         {work && catalog && <DefaultRun work={work} catalog={catalog} onWork={workState.set} blocked={blocked} onRunning={setAutoRunning} />}
         <WorkMap work={work} workId={workId} stage={stage?.key} runningStage={jobActive ? job.stage === "generation" ? workflow.filter(item => !["parse","chunking","embed"].includes(item.key))[job.progress?.completed ?? 0]?.key : job.stage : null} />

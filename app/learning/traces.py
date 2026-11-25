@@ -189,10 +189,27 @@ def view(trace_id,owner):
             from app.experiments.workbench.records import get_record
             work=get_record(work_link['work_id'],owner)
             config=work['state']['base']
+            from app.storage.models import WorkOutput
+            from app.experiments.workbench.records import read_output
+            from app.pipeline import stages as stage_specs
+            answer=db.row(select(WorkOutput).where(WorkOutput.trace_id==trace_id,WorkOutput.stage=='generation'))
+            if answer:
+                configs={key:read_output(attempt)['config'] for key,attempt in answer['inputs'].items()}
+                configs['generation']=answer['config']
+                validation=db.row(select(WorkOutput.config).where(WorkOutput.trace_id==trace_id,WorkOutput.stage=='validation'))
+                if validation:configs['validation']=validation['config']
+                offline=stage_specs.single_index_config(__import__('app.config',fromlist=['PipelineConfig']).PipelineConfig.model_validate(config),parse=configs.get('parse'),chunking=configs.get('chunking'),embedder=configs.get('embed'))
+                config=stage_specs.apply(offline,{key:value for key,value in configs.items() if key in stage_specs.ONLINE})
     hydrated=[{**stage,'input':hydrate(stage.get('input_reference')),'output':hydrate(stage.get('output_reference'))} for stage in stages]
     summary=summarize(hydrated,result,record['question'] if record else '',load_cases(),config)
     summary['config_hash']=(record or {}).get('pipeline_config_hash') or result.get('config_hash'); summary['run_id']=(record or {}).get('run_id'); summary['index_version']=(record or {}).get('index_version') or result.get('index_version')
     summary['work_id']=db.scalar(select(WorkTrace.work_id).where(WorkTrace.trace_id==trace_id))
+    if not summary['index_version'] and summary['work_id']:
+        from app.storage.models import WorkOutput
+        from app.experiments.workbench.records import read_output
+        answer=db.row(select(WorkOutput.inputs).where(WorkOutput.trace_id==trace_id,WorkOutput.stage=='generation'))
+        attempt=(answer or {}).get('inputs',{}).get('embed')
+        if attempt:summary['index_version']=read_output(attempt)['summary'].get('index_version')
     return summary
 
 

@@ -58,3 +58,25 @@ def test_request_size_guard_without_testclient():
     request=Request({'type':'http','headers':[]},receive)
     with pytest.raises(HTTPException) as caught:asyncio.run(body(request,examples.ExampleRequest))
     assert caught.value.status_code==413
+
+
+def test_private_work_vectors_and_trace_snapshot_stay_owner_scoped(lab_env,test_cfg,monkeypatch):
+    from app.experiments.workbench import records,steps
+    monkeypatch.setattr(records,'baseline_config',lambda:test_cfg)
+    created=records.create(records.WorkRequest(source_files=['sample_manual.pdf']),'alice')
+    work_id=created['work_id']
+    for stage in ('parse','chunking','embed','generation'):
+        record=records.get_record(work_id,'alice')
+        config=record['state']['configs'][stage]
+        steps.run(work_id,'alice',stage,steps.StepRequest(config=config,revision=record['revision'],question='용지 걸림' if stage=='generation' else None),None)
+    record=records.get_record(work_id,'alice')
+    generation=records.read_output(record['state']['outputs']['generation'])
+    index=records.read_output(record['state']['outputs']['embed'])['summary']['index_version']
+    with pytest.raises(NoResultFound):embedding.map_view(index,'bob')
+    with pytest.raises(NoResultFound):traces.view(generation['trace_id'],'bob')
+    snapshot=traces.view(generation['trace_id'],'alice')
+    assert snapshot['index_version']==index and snapshot['answer'] and snapshot['citations']
+    config=record['state']['configs']['generation']
+    changed={**config,'params':{**config.get('params',{}),'temperature':1.5}}
+    records.apply_stage_config(work_id,'alice','generation',records.StageConfigRequest(config=changed,revision=record['revision']))
+    assert traces.view(generation['trace_id'],'alice')['config']['generation']==snapshot['config']['generation']

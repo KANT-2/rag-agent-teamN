@@ -51,7 +51,7 @@ function TraceDetail({ id, trace, available, refresh, active, reveal }) {
     const name = stageLabel(item.stage_name, anySlot);
     return {
       key, label: name, ms: item.duration_ms, start: Date.parse(item.start_time) - start, depth, err: item.status === "error", cache: item.cache_hit === 1,
-      tip: `${name} (${item.stage_name})\n${statusLabel(item.status)} · ${fmtMs(item.duration_ms)}`,
+      tip: `${name} (${item.stage_name})\n${statusLabel(item.status)} · ${((item.duration_ms||0)/1000).toFixed(3)}초`,
     };
   });
 

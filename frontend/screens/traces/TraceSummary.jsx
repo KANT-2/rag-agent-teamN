@@ -24,7 +24,7 @@ export function TraceSummary({ data, traceId }) {
       navigate(href('traces',{trace:result.trace_id}));return;
     }
     const created=await api(`/learning/traces/${encodeURIComponent(traceId)}/work`,{method:'POST'});
-    navigate(href('rag-work',{work:created.work_id,stage:created.stage || 'parse',example:'1'}));
+    navigate(href('rag-work',{work:created.work_id,stage:created.stage || 'parse',example:'1',from_trace:traceId}));
   });
   return <section className="trace-answer-card" aria-label="질문 답 근거 판정">
     <h3>질문 → 답 → 근거 → 맞았나</h3>

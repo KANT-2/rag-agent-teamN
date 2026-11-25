@@ -47,3 +47,15 @@ def test_summary_answer_citations_verdict_and_seconds():
 def test_unknown_gold_and_conflicting_sets():
     assert gold_for('Q',[{'question':'Q','gold_source_file':'a.pdf','gold_pdf_pages':[1]},{'question':'Q','gold_source_file':'b.pdf','gold_pdf_pages':[2]}])==([],True)
     assert diagnose(stations(),[])['first_failure'] is None
+
+
+@pytest.mark.parametrize('key',['mmr','expand_parent','expand_section','expand_neighbors'])
+def test_expansion_and_diversity_losses_are_not_skipped(key):
+    stations=[{'kind':'dense','rows':[HIT],'recorded':True},{'kind':'fusion','rows':[HIT],'recorded':True},{'kind':key,'rows':[],'recorded':True}]
+    assert diagnose(stations,GOLD)['first_failure']==key
+
+
+def test_summary_keeps_error_and_does_not_grade_search_only():
+    summary=summarize([{'stage_name':'dense_retrieval','output':{'results':[HIT]},'duration_ms':20,'error_message':'fixture timeout'}],{},'Q',[{'question':'Q','gold_source_file':'manual.pdf','gold_pdf_pages':[212]}])
+    assert summary['error']=='fixture timeout' and summary['gold_used'] is None
+    assert '보류' in summary['verdict']
