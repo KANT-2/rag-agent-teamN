@@ -1,3 +1,4 @@
+import { Field, Select, TextInput } from "../../components/form.jsx";
 import { useEffect, useState } from "react";
 import { Button } from "../../components/ui.jsx";
 import { api } from "../../lib/api.js";
@@ -54,12 +55,11 @@ export function useCatalogList(path, paging, filters, active) {
 }
 
 export function CatalogFilter({ label, options, value, onChange }) {
-  return <label className="inline-label">{label}
-    <select value={value} onChange={(event) => onChange(event.target.value)}>
+  return <Field label={label} inline><Select value={value} onChange={(event) => onChange(event.target.value)}>
       <option value="">전체</option>
       {options.map((item) => <option key={item.name} value={item.name}>{item.label}</option>)}
-    </select>
-  </label>;
+    </Select>
+  </Field>;
 }
 
 const STATUS_OPTIONS = Object.entries(VERSION_STATUS).map(([name, label]) => ({ name, label }));
@@ -67,16 +67,15 @@ const STATUS_OPTIONS = Object.entries(VERSION_STATUS).map(([name, label]) => ({ 
 export function CatalogFilters({ label, placeholder, paging, filters, onFilter, children }) {
   const { status, from, to } = filters;
   return <div className="inline-form version-catalog-filters" role="search" aria-label={label}>
-    <label className="inline-label version-catalog-search">버전 검색
-      <input type="search" value={paging.search} placeholder={placeholder} maxLength={240}
+    <Field label="버전 검색" className="version-catalog-search"><TextInput type="search" value={paging.search} placeholder={placeholder} maxLength={240}
         onChange={(event) => paging.setSearch(event.target.value)} />
-    </label>
+    </Field>
     <CatalogFilter label="상태" options={STATUS_OPTIONS} value={status} onChange={(value) => onFilter("status", value)} />
     {children}
-    <label className="inline-label">생성 시작일<input type="date" value={from} max={to || undefined}
-      onChange={(event) => onFilter("from", event.target.value)} /></label>
-    <label className="inline-label">생성 종료일<input type="date" value={to} min={from || undefined}
-      onChange={(event) => onFilter("to", event.target.value)} /></label>
+    <Field label="생성 시작일"><TextInput type="date" value={from} max={to || undefined}
+      onChange={(event) => onFilter("from", event.target.value)} /></Field>
+    <Field label="생성 종료일"><TextInput type="date" value={to} min={from || undefined}
+      onChange={(event) => onFilter("to", event.target.value)} /></Field>
   </div>;
 }
 

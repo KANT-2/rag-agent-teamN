@@ -1,3 +1,4 @@
+import { Field, Select } from "../components/form.jsx";
 /** 개요: 저장소 현황, 최근 질의, 실험 성능, 작업 큐, 캐시. */
 import { useState } from "react";
 
@@ -58,11 +59,10 @@ function ExperimentChart({ experiments }) {
       <div className="block-head">
         <h2>실험별 검색 성능</h2>
         {datasets.length > 1 && (
-          <label className="inline-label small">데이터셋
-            <select value={dataset} onChange={(e) => setChosen(e.target.value)}>
+          <Field label="데이터셋" inline className="small"><Select value={dataset} onChange={(e) => setChosen(e.target.value)}>
               {datasets.map((d) => <option key={d} value={d}>{d}</option>)}
-            </select>
-          </label>
+            </Select>
+          </Field>
         )}
       </div>
       {top.length > 0 && (

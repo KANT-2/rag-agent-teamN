@@ -1,3 +1,4 @@
+import { Field, FieldNote, Select, TextInput } from "../../components/form.jsx";
 /** 실험 고르기: 관련 있는 실험을 묶어 먼저 보여 주고, 실험이 많으면 이름·데이터셋으로 좁혀 고를 수 있게 한다. */
 import { useId, useState } from "react";
 import { fmtTime } from "../../lib/format.js";
@@ -26,7 +27,7 @@ function groups(list, base, dataset) {
 }
 
 export function ExperimentSelect({ id, label, value, onChange, list, base = null, dataset = null, emptyLabel = "없음",
-  className = "inline-label", showDataset = true }) {
+  className = "", inline = true, grow = false, showDataset = true }) {
   const [query, setQuery] = useState("");
   const searchId = useId();
   const q = query.trim().toLocaleLowerCase();
@@ -36,20 +37,19 @@ export function ExperimentSelect({ id, label, value, onChange, list, base = null
   const count = list.filter((item) => item.experiment_id !== base?.experiment_id && hit(item)).length;
   const option = (item) => <option key={item.experiment_id} value={item.experiment_id}>
     {item.name}{showDataset ? ` · ${item.dataset_name}` : ""} · {fmtTime(item.created_at)}</option>;
-  return <div className={`exp-select ${className}`}>
-    <label htmlFor={id}>{label}</label>
+  return <Field className={`exp-select ${className}`} inline={inline} width={grow ? "grow" : undefined} htmlFor={id} label={label}>
     <div className="exp-select-controls">
       {list.length >= SEARCH_FROM && <>
         <label htmlFor={searchId} className="sr-only">{label} 찾기</label>
-        <input id={searchId} type="search" className="exp-select-search" placeholder="찾기" value={query}
+        <TextInput id={searchId} type="search" className="exp-select-search" placeholder="찾기" value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} />
       </>}
-      <select id={id} value={value || ""} onChange={(e) => onChange(e.target.value)}>
+      <Select id={id} value={value || ""} onChange={(e) => onChange(e.target.value)}>
         <option value="">{emptyLabel}</option>
         {grouped.map(([group, items]) => <optgroup key={group} label={group}>{items.map(option)}</optgroup>)}
-      </select>
+      </Select>
     </div>
-    {q && <span className="field-note">{count ? `${count}개 일치` : "일치하는 실험이 없습니다"}</span>}
-  </div>;
+    {q && <FieldNote as="span">{count ? `${count}개 일치` : "일치하는 실험이 없습니다"}</FieldNote>}
+  </Field>;
 }

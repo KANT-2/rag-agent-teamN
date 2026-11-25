@@ -1,3 +1,4 @@
+import { Checkbox, Field, FieldGrid, FieldNote, FieldSet, Select, TextInput } from "../components/form.jsx";
 /** 새 인덱스 빌드: 파싱 → 청킹 계층 → 인덱스(색인 텍스트·임베딩) 편집 + 캐시 정책 → 팀 작업 큐에 넣기. */
 import { useState } from "react";
 
@@ -26,34 +27,28 @@ function CachePolicy({ cache, onChange }) {
   const props = schema?.$defs?.CacheConfig?.properties;
   if (!props) return null;
   return (
-    <fieldset className="cfg-section">
-      <legend>캐시</legend>
-      <div className="cfg-grid">
+    <FieldSet legend="캐시">
+      <FieldGrid columns={2}>
         {Object.entries(CACHE_FIELDS).map(([key, { label, help }]) => {
           const id = `build-cache-${key}`;
           const bool = props[key].type === "boolean";
           return (
-            <div key={key} className={bool ? "cfg-field cfg-bool" : "cfg-field"}>
+            <Field key={key} label={bool ? undefined : label} htmlFor={id} note={bool ? undefined : help}>
               {bool ? (
-                <label className="checkbox-label" htmlFor={id}>
-                  <input id={id} type="checkbox" checked={cache[key]} onChange={(e) => onChange({ ...cache, [key]: e.target.checked })} />
+                <Checkbox id={id} checked={cache[key]} note={help} onChange={(e) => onChange({ ...cache, [key]: e.target.checked })}>
                   {label}
-                </label>
+                </Checkbox>
               ) : (
-                <>
-                  <label className="cfg-label" htmlFor={id}>{label}</label>
-                  <select id={id} value={cache[key]} onChange={(e) => onChange({ ...cache, [key]: e.target.value })}>
-                    {props[key].enum.map((v) => <option key={v} value={v}>{CACHE_MODE_LABELS[v] || v}</option>)}
-                  </select>
-                </>
+                <Select id={id} value={cache[key]} onChange={(e) => onChange({ ...cache, [key]: e.target.value })}>
+                  {props[key].enum.map((v) => <option key={v} value={v}>{CACHE_MODE_LABELS[v] || v}</option>)}
+                </Select>
               )}
               <code className="cfg-key">cache.{key}</code>
-              {help && <span className="field-note">{help}</span>}
-            </div>
+            </Field>
           );
         })}
-      </div>
-    </fieldset>
+      </FieldGrid>
+    </FieldSet>
   );
 }
 
@@ -94,41 +89,40 @@ export function BuildIndexDialog({ onClose, onQueued = () => {} }) {
 
   return (
     <Modal id="pg-build-panel" open onClose={onClose} title="원본 PDF로 공유 인덱스 만들기" size="lg" as="form"
-           bodyProps={{ noValidate: true, onSubmit: (e) => {
+           bodyProps={{ id: "pg-build-form", noValidate: true, onSubmit: (e) => {
              e.preventDefault();
              if (invalidField) invalidField();
              else if (cfg && !state.busy && e.currentTarget.reportValidity()) submit();
-           } }}>
+           } }} footer={<>
+             <button type="button" className="btn btn-quiet" onClick={onClose}>취소</button>
+             <button type="submit" form="pg-build-form" className="btn btn-primary" disabled={state.busy || !cfg}>대기열에 추가</button>
+           </>}>
       {cfg && (
         <>
           <p>현재 등록된 원본 PDF를 새로 파싱·청킹·임베딩합니다. 생성한 인덱스와 포함된 문서는 모든 사용자가 조회하고 검색할 수 있습니다.</p>
           <div className="pe-toolbar">
-            <label>구조 프리셋{" "}
-              <PresetSelect onPick={(preset) => {
+            <Field label="구조 프리셋"><PresetSelect onPick={(preset) => {
                 setCfg({ ...cfg, chunking: preset.config.chunking, indexes: preset.config.indexes });
                 setNote(`'${preset.label}' 구조를 적용했습니다. ${preset.description}`);
               }} />
-            </label>
+            </Field>
           </div>
           <InvalidFieldsContext.Provider value={reportInvalid}>
             <PipelineEditor value={cfg} onChange={setCfg} parts={OFFLINE_PARTS} scope="offline" open={OFFLINE_PARTS}
                             onResolved={setResolved} />
           </InvalidFieldsContext.Provider>
-          <details className="options">
+          <details>
             <summary>캐시 정책</summary>
             <div className="cfg-form"><CachePolicy cache={cache} onChange={setCache} /></div>
           </details>
-          <p className="field-note">{matchNote(resolved, cache, all)}</p>
+          <FieldNote>{matchNote(resolved, cache, all)}</FieldNote>
           {!sess.google_user && (
-            <label className="field">요청자 <input type="text" value={user} onChange={(e) => setUser(e.target.value)} /></label>
+            <Field label="요청자"><TextInput type="text" value={user} onChange={(e) => setUser(e.target.value)} /></Field>
           )}
         </>
       )}
       <Status error={state.error} loading={state.busy}>{state.busy ? "등록하는 중…" : note}</Status>
-      <footer className="modal-foot">
-        <button type="button" className="btn btn-quiet" onClick={onClose}>취소</button>
-        <button type="submit" className="btn btn-primary" disabled={state.busy || !cfg}>대기열에 추가</button>
-      </footer>
+
     </Modal>
   );
 }

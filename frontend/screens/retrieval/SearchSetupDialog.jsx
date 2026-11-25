@@ -1,3 +1,4 @@
+import { Field, FieldSet, Select, TextArea, TextInput } from "../../components/form.jsx";
 import { useState } from "react";
 import { Modal } from "../../components/Modal.jsx";
 import { LoadState, Status } from "../../components/ui.jsx";
@@ -48,21 +49,19 @@ export function SearchSetupDialog({ initial, onClose, onQueued, onOpenResult }) 
     },
   }} footer={<CreateDialogFooter formId="search-setup" onClose={onClose} existing={existing} onOpen={onOpenResult}
     openLabel="기존 결과 열기" startLabel="검색 시작" rerunLabel="다시 검색" busy={job.busy} disabled={!matches.data} />}>
-    <label className="field">별칭<input value={alias} onChange={(event) => setAlias(event.target.value)} maxLength={120} placeholder="비우면 문서·설정·생성 시각으로 자동 지정" /></label>
-    <fieldset className="form-stack chunk-source-picker">
-      <legend>입력 버전</legend>
-      <label className="inline-label">검색 방식
-        <select aria-label="검색 방식" value={stage} onChange={(event) => {
+    <Field label="별칭"><TextInput value={alias} onChange={(event) => setAlias(event.target.value)} maxLength={120} placeholder="비우면 문서·설정·생성 시각으로 자동 지정" /></Field>
+    <FieldSet legend="입력 버전">
+      <Field label="검색 방식" inline><Select aria-label="검색 방식" value={stage} onChange={(event) => {
           setStage(event.target.value);
           setSource(null);
           setInput("");
         }}>
           {Object.entries(SEARCH_SOURCES).map(([id, { method }]) =>
             <option key={id} value={id}>{method} · {LAB_STAGE_LABELS[id]} 버전</option>)}
-        </select>
-      </label>
+        </Select>
+      </Field>
       <VersionPicker key={stage} stage={stage} label={LAB_STAGE_LABELS[stage]} placeholder="문서명 또는 버전"
-        name="retrieval-source" optionClass="retrieval-source-option"
+        name="retrieval-source"
         selected={record} onSelect={(selected) => {
           setSource(selected);
           if (selected.kind !== source?.kind || selected.record_id !== source?.record_id) setInput("");
@@ -74,29 +73,25 @@ export function SearchSetupDialog({ initial, onClose, onQueued, onOpenResult }) 
               total != null && `${SEARCH_SOURCES[stage].count} ${total.toLocaleString("ko")}개`),
           };
         }} />
-    </fieldset>
-    <fieldset className="form-stack retrieval-setup-section">
-      <legend>검색 설정</legend>
+    </FieldSet>
+    <FieldSet legend="검색 설정">
       <LoadState loading={retrySource.loading} error={retrySource.error} retry={retrySource.reload}>
         선택한 입력 버전의 설정을 불러오는 중입니다.
       </LoadState>
-      <label className="field">질문
-        <textarea value={question} rows={3} maxLength={4000} placeholder="예: 토너 교체 방법" required
+      <Field label="질문"><TextArea value={question} rows={3} maxLength={4000} placeholder="예: 토너 교체 방법" required
           onChange={(event) => setQuestion(event.target.value)} />
-      </label>
+      </Field>
       <div className="inline-form">
-        <label className="inline-label">결과 수 (Top-K)
-          <input className="retrieval-top-k" type="number" min={1} max={500} value={topK} required
+        <Field label="결과 수 (Top-K)"><TextInput controlWidth="6rem" type="number" min={1} max={500} value={topK} required
             onChange={(event) => setTopK(event.target.value)} />
-        </label>
-        {inputOptions.length > 0 && <label className="inline-label">{inputLabel}
-          <select aria-label={inputLabel} value={input} onChange={(event) => setInput(event.target.value)}>
+        </Field>
+        {inputOptions.length > 0 && <Field label={inputLabel} inline><Select aria-label={inputLabel} value={input} onChange={(event) => setInput(event.target.value)}>
             <option value="">기본값</option>
             {inputOptions.map((name) => <option key={name}>{name}</option>)}
-          </select>
-        </label>}
+          </Select>
+        </Field>}
       </div>
-    </fieldset>
+    </FieldSet>
     <LoadState loading={matches.loading} error={matches.error} retry={matches.reload}>같은 입력과 설정의 검색 기록을 확인하는 중입니다.</LoadState>
     {existing && <p className="note version-metadata">같은 질문, 입력 버전과 설정으로 저장한 검색 결과가 있습니다.
       {" "}<code>{existing.version || existing.record_id}</code></p>}

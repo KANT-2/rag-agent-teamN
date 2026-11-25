@@ -1,3 +1,4 @@
+import { Field, Select, TextInput } from "../components/form.jsx";
 import { useState } from "react";
 
 import { Button, ScreenTitle, Status } from "../components/ui.jsx";
@@ -72,12 +73,12 @@ export function Settings({ active, authError }) {
           const key = draft.trim();
           if (key) saveKey(key);
         }}>
-          <label className="grow">
+          <Field label={<>
             <span className="sr-only">OpenAI API 키</span>
-            <input id="openai-key" type="password" placeholder="sk-…" autoComplete="off" value={draft}
+            </>} width="grow"><TextInput id="openai-key" type="password" placeholder="sk-…" autoComplete="off" value={draft}
                    disabled={keyBusy} maxLength={512} required
                    onChange={(e) => setDraft(e.target.value)} />
-          </label>
+          </Field>
           <Button type="submit" className="btn btn-primary" busy={saving.busy} disabled={removing.busy}>
             {configured ? "키 변경" : "저장"}
           </Button>
@@ -100,13 +101,12 @@ export function Settings({ active, authError }) {
       )}
       <section className="block" aria-labelledby="settings-theme">
         <h2 id="settings-theme">화면 테마</h2>
-        <label className="field">색상 모드
-          <select value={theme} onChange={(e) => { setThemeChoice(e.target.value); setTheme(e.target.value); }}>
+        <Field label="색상 모드"><Select fit value={theme} onChange={(e) => { setThemeChoice(e.target.value); setTheme(e.target.value); }}>
             <option value="system">시스템 설정 따르기</option>
             <option value="light">라이트</option>
             <option value="dark">다크</option>
-          </select>
-        </label>
+          </Select>
+        </Field>
       </section>
     </section>
   );

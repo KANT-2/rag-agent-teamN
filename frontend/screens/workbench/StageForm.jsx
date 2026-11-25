@@ -1,3 +1,4 @@
+import { Field, FieldSet, Radio, RadioGroup, TextArea } from "../../components/form.jsx";
 import { useState } from "react";
 import { api } from "../../lib/api.js";
 import { useAction, useAsync } from "../../lib/hooks.js";
@@ -93,28 +94,23 @@ export function StageForm({ work, stage, catalog, operatorCatalog, detail, setti
       if (canRun) run(config, detail.revision, generation ? question.trim() : undefined);
       else test(config, testQuestion.trim());
     }}>
-      {hasData && <fieldset className="form-stack work-input-mode" disabled={blocked}>
-        <legend className="sub-label">실행 방식</legend>
-        <div className="actions">
-        <label className="checkbox-label"><input type="radio" name="work-input-mode" checked={!useData}
-          onChange={() => setUseData(false)} />새로 실행</label>
-        <label className="checkbox-label"><input type="radio" name="work-input-mode" checked={useData}
-          onChange={() => setUseData(true)} />데이터 탭 결과 사용</label>
-        </div>
-      </fieldset>}
+      {hasData && <FieldSet disabled={blocked} legend="실행 방식" variant="plain">
+        <RadioGroup>
+        <Radio name="work-input-mode" checked={!useData} onChange={() => setUseData(false)}>새로 실행</Radio>
+        <Radio name="work-input-mode" checked={useData} onChange={() => setUseData(true)}>데이터 탭 결과 사용</Radio>
+        </RadioGroup>
+      </FieldSet>}
       {useData ? <>
         <DataResultPicker work={work} stage={stage.key} selected={selectedSources} onChange={setSelectedSources} blocked={blocked} />
         <button id="work-use-data" className="btn btn-primary" type="submit"
           disabled={blocked || !sourceSelection(work, selectedSources)}>선택한 결과 사용</button>
       </> : <>
-      {generation && <label className="field">질문
-        <textarea name="question" rows={3} maxLength={2000} value={question} disabled={blocked}
+      {generation && <Field label="질문"><TextArea name="question" rows={3} maxLength={2000} value={question} disabled={blocked}
           onChange={(event) => onQuestionChange(event.target.value)} required />
-      </label>}
-      {!canRun && !query && <label className="field">테스트 질문
-        <textarea name="test-question" rows={3} maxLength={2000} value={testQuestion} disabled={blocked || testing.busy}
+      </Field>}
+      {!canRun && !query && <Field label="테스트 질문"><TextArea name="test-question" rows={3} maxLength={2000} value={testQuestion} disabled={blocked || testing.busy}
           onChange={(event) => onTestQuestionChange(event.target.value)} />
-      </label>}
+      </Field>}
       {query && (testQuestion.trim() ? <p className="note">테스트 질문 · {testQuestion}</p>
         : <p className="note"><a href={workHref(work.work_id, "query_embedding")}>질문 임베딩</a>에서 테스트 질문을 입력할 수 있습니다.</p>)}
       {(generation || !canRun) && !hasIndex && <p className="note">실행하려면 문서 임베딩·색인을 먼저 완료하세요.</p>}

@@ -1,3 +1,4 @@
+import { Field, FieldNote, Select, TextArea, TextInput } from "../../components/form.jsx";
 /** 사람이 쓰는 실험 결과 기록 (가설·관찰·실패 원인·결정)과 두 실험의 기록 비교.
  *  자동 실행 결과(지표·Trace)는 읽기만 한다. 저장 전 내용은 이 브라우저에 임시 저장해 화면을 옮기거나 새로고침해도 남긴다. */
 import { useEffect, useImperativeHandle, useReducer, useRef, useState } from "react";
@@ -42,12 +43,10 @@ function causeSummary(content, codes = {}) {
     .filter(Boolean).join(" · ");
 }
 
-function TextArea({ id, label, value, onChange, disabled, hint, rows = 2 }) {
-  return <label className="field note-field" htmlFor={id}>{label}
-    <textarea id={id} className="note-text" rows={rows} value={value} disabled={disabled} maxLength={20000}
+function NoteTextArea({ id, label, value, onChange, disabled, hint, rows = 2 }) {
+  return <Field htmlFor={id} label={label} note={hint}><TextArea id={id} prose rows={rows} value={value} disabled={disabled} maxLength={20000}
       onChange={(e) => onChange(e.target.value)} />
-    {hint && <span className="field-note">{hint}</span>}
-  </label>;
+  </Field>;
 }
 
 function Facts({ rows }) {
@@ -86,22 +85,22 @@ function CauseEditor({ causes, codes, onChange, disabled }) {
   return <div className="form-stack">
     {causes.map((cause, i) => <div key={i} className="note-item">
       <div className="inline-form">
-        <label className="inline-label">분류<select value={cause.code} disabled={disabled} onChange={(e) => set(i, { code: e.target.value })}>
+        <Field label="분류"><Select value={cause.code} disabled={disabled} onChange={(e) => set(i, { code: e.target.value })}>
           {Object.entries(codes).map(([code, label]) => <option key={code} value={code}>{code} · {label}</option>)}
-        </select></label>
-        <label className="inline-label">확인 정도<select value={cause.status} disabled={disabled} onChange={(e) => set(i, { status: e.target.value })}>
+        </Select></Field>
+        <Field label="확인 정도"><Select value={cause.status} disabled={disabled} onChange={(e) => set(i, { status: e.target.value })}>
           {Object.entries(CAUSE_STATUS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-        </select></label>
+        </Select></Field>
         <Button className="btn btn-quiet btn-sm" disabled={disabled} onClick={() => onChange(causes.filter((_, j) => j !== i))}>빼기</Button>
       </div>
-      <textarea className="note-text" rows={2} value={cause.detail} disabled={disabled} maxLength={20000}
+      <TextArea prose rows={2} value={cause.detail} disabled={disabled} maxLength={20000}
         aria-label={`${cause.code} 내용`} placeholder={cause.status === "verified" ? "무엇으로 확인했는지 (필수)" : "왜 그렇게 추정하는지"}
         onChange={(e) => set(i, { detail: e.target.value })} />
     </div>)}
     {!causes.length && <p className="small faint">원인을 적지 않으면 실패 단계는 '미확인'으로 표시됩니다.</p>}
     <div><Button className="btn btn-sm" disabled={disabled}
       onClick={() => onChange([...causes, { code: "F-RETR", status: "suspected", detail: "" }])}>원인 추가</Button></div>
-    <p className="field-note">{NOT_OFFICIAL} 추정은 '추정', 로그·Trace 로 확인했으면 '확인됨'으로 고르세요.</p>
+    <FieldNote>{NOT_OFFICIAL} 추정은 '추정', 로그·Trace 로 확인했으면 '확인됨'으로 고르세요.</FieldNote>
   </div>;
 }
 
@@ -120,23 +119,23 @@ function EvidenceEditor({ evidence, results, metrics, onChange, disabled, focusL
   return <div className="form-stack">
     {evidence.map((item, i) => <div key={i} className="note-item" ref={i === evidence.length - 1 ? last : undefined}>
       <div className="inline-form">
-        <label className="inline-label">종류<select value={item.kind} disabled={disabled} onChange={(e) => set(i, { kind: e.target.value, ref: "" })}>
+        <Field label="종류"><Select value={item.kind} disabled={disabled} onChange={(e) => set(i, { kind: e.target.value, ref: "" })}>
           {Object.entries(EVIDENCE_KINDS).filter(([key]) => key !== "trace" || item.kind === "trace")
             .map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-        </select></label>
-        {item.kind === "run" && <label className="inline-label grow">실행<select value={item.ref} disabled={disabled} onChange={(e) => set(i, { ref: e.target.value })}>
+        </Select></Field>
+        {item.kind === "run" && <Field label="실행" inline width="grow"><Select value={item.ref} disabled={disabled} onChange={(e) => set(i, { ref: e.target.value })}>
           <option value="">문항 고르기</option>
           {runs.map((row) => <option key={row.run_id} value={row.run_id}>{row.question_id} · {row.question}</option>)}
-        </select></label>}
-        {item.kind === "metric" && <label className="inline-label">지표<select value={item.ref} disabled={disabled} onChange={(e) => set(i, { ref: e.target.value })}>
+        </Select></Field>}
+        {item.kind === "metric" && <Field label="지표" inline><Select value={item.ref} disabled={disabled} onChange={(e) => set(i, { ref: e.target.value })}>
           <option value="">지표 고르기</option>
           {metrics.map(([key, value]) => <option key={key} value={key}>{key} = {fmtRatio(value)}</option>)}
-        </select></label>}
-        {["search", "other", "trace"].includes(item.kind) && <label className="inline-label grow">참조<input value={item.ref} disabled={disabled}
-          maxLength={300} placeholder={item.kind === "search" ? "질문 ID·청크 ID·쪽 등" : "참조"} onChange={(e) => set(i, { ref: e.target.value })} /></label>}
+        </Select></Field>}
+        {["search", "other", "trace"].includes(item.kind) && <Field label="참조" inline width="grow"><TextInput value={item.ref} disabled={disabled}
+          maxLength={300} placeholder={item.kind === "search" ? "질문 ID·청크 ID·쪽 등" : "참조"} onChange={(e) => set(i, { ref: e.target.value })} /></Field>}
         <Button className="btn btn-quiet btn-sm" disabled={disabled} onClick={() => onChange(evidence.filter((_, j) => j !== i))}>빼기</Button>
       </div>
-      <textarea className="note-text" rows={2} value={item.note} disabled={disabled} maxLength={20000} aria-label="근거 설명"
+      <TextArea prose rows={2} value={item.note} disabled={disabled} maxLength={20000} aria-label="근거 설명"
         placeholder="이 근거에서 무엇을 봤는지" onChange={(e) => set(i, { note: e.target.value })} />
     </div>)}
     {evidenceHint(results, metrics)}
@@ -145,8 +144,8 @@ function EvidenceEditor({ evidence, results, metrics, onChange, disabled, focusL
       <Button className="btn btn-sm" disabled={disabled || !metrics.length} onClick={() => add({ kind: "metric", ref: "", note: "" })}>지표 근거</Button>
       <Button className="btn btn-sm" disabled={disabled} onClick={() => add({ kind: "search", ref: "", note: "" })}>검색 결과·기타</Button>
     </div>
-    {runs.length > 0 && <p className="field-note">문항별 결과 표의 '근거로 추가'를 누르면 그 실행을 바로 근거로 붙일 수 있습니다.</p>}
-    <p className="field-note">지표 값은 저장할 때 서버가 이 실험의 자동 평가 요약에서 그대로 옮겨 적습니다.</p>
+    {runs.length > 0 && <FieldNote>문항별 결과 표의 '근거로 추가'를 누르면 그 실행을 바로 근거로 붙일 수 있습니다.</FieldNote>}
+    <FieldNote>지표 값은 저장할 때 서버가 이 실험의 자동 평가 요약에서 그대로 옮겨 적습니다.</FieldNote>
   </div>;
 }
 
@@ -159,7 +158,7 @@ function evidenceHint(results, metrics) {
 function NoteView({ note, experiment, codes }) {
   const c = note.content;
   const text = (value) => value?.trim() ? value : <span className="faint">-</span>;
-  return <div className="form-stack note-view">
+  return <div className="form-stack">
     <h4 className="sub-label">실행 후 결과</h4>
     <Facts rows={[["판단", VERDICTS[c.verdict]], ["실패 단계", causeSummary(c, codes)],
       ["실제 관찰 결과", text(c.observed_result), true], ["예상과 달랐던 점", text(c.unexpected), true]]} />
@@ -198,14 +197,14 @@ function PreThoughts({ experiment, context, note, content, update, editing }) {
     <div className="block-head"><h4 className="sub-label">실험 전 사고 기록</h4>{tag}</div>
     <Facts rows={[["실험 목적", experiment.purpose || "-", true],
       !own && ["최초 가설 (실험 생성 때 기록 · 수정 불가)", experiment.hypothesis, true]]} />
-    {own && (editing ? <TextArea id="note-hypothesis" label="가설 (실험 생성 때 비어 있음)" value={content.hypothesis} disabled={off}
+    {own && (editing ? <NoteTextArea id="note-hypothesis" label="가설 (실험 생성 때 비어 있음)" value={content.hypothesis} disabled={off}
       onChange={(v) => update({ hypothesis: v })} rows={2}
       hint={experiment.status === "created" || experiment.status === "queued" ? null : "실행 후에 적는 가설은 '실행 후 작성'으로 표시됩니다."} />
       : <Facts rows={[["가설", content.hypothesis || "-", true]]} />)}
     {editing ? <>
-      <TextArea id="note-expected" label="예상 결과" value={content.expected_result} disabled={off}
+      <NoteTextArea id="note-expected" label="예상 결과" value={content.expected_result} disabled={off}
         onChange={(v) => update({ expected_result: v })} />
-      <TextArea id="note-falsification" label="가설이 틀렸다고 판단할 반증 기준" value={content.falsification_criteria} disabled={off}
+      <NoteTextArea id="note-falsification" label="가설이 틀렸다고 판단할 반증 기준" value={content.falsification_criteria} disabled={off}
         onChange={(v) => update({ falsification_criteria: v })} hint={locked ? "달라진 생각은 아래 '예상과 달랐던 점'에 적으세요." : null} />
     </> : <Facts rows={[["예상 결과", content.expected_result || "-", true], ["반증 기준", content.falsification_criteria || "-", true]]} />}
   </div>;
@@ -449,11 +448,11 @@ export function ExperimentNote({ experiment, results, list, indexes, onSaved, do
     <div className="note-form-body form-stack">
       <PreThoughts experiment={experiment} context={context} note={note} content={content} update={update} editing />
       <h4 className="sub-label">실험 후 결과 기록</h4>
-      <TextArea id="note-observed" label="실제 관찰 결과" value={content.observed_result} rows={3} onChange={(v) => update({ observed_result: v })} />
-      <TextArea id="note-unexpected" label="예상과 달랐던 점" value={content.unexpected} onChange={(v) => update({ unexpected: v })} />
-      <label className="inline-label">성공·실패 판단<select id="note-verdict" value={content.verdict} onChange={(e) => update({ verdict: e.target.value })}>
+      <NoteTextArea id="note-observed" label="실제 관찰 결과" value={content.observed_result} rows={3} onChange={(v) => update({ observed_result: v })} />
+      <NoteTextArea id="note-unexpected" label="예상과 달랐던 점" value={content.unexpected} onChange={(v) => update({ unexpected: v })} />
+      <Field label="성공·실패 판단" inline><Select id="note-verdict" value={content.verdict} onChange={(e) => update({ verdict: e.target.value })}>
         {Object.entries(VERDICTS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-      </select></label>
+      </Select></Field>
       <h4 className="sub-label">실패 단계·원인 <span className="small faint">({causeSummary(content, codes)})</span></h4>
       <CauseEditor causes={content.causes} codes={codes} onChange={(causes) => update({ causes })} />
       <h4 className="sub-label">근거 (Trace·검색 결과·평가 지표)</h4>
@@ -461,21 +460,21 @@ export function ExperimentNote({ experiment, results, list, indexes, onSaved, do
         onChange={(evidence) => update({ evidence })} />
       <h4 className="sub-label">의사결정</h4>
       <div className="inline-form">
-        <label className="inline-label">결정<select id="note-decision" value={content.decision} onChange={(e) => update({ decision: e.target.value })}>
+        <Field label="결정"><Select id="note-decision" value={content.decision} onChange={(e) => update({ decision: e.target.value })}>
           {Object.entries(DECISIONS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-        </select></label>
-        <label className="inline-label">재검증<select id="note-revalidate" value={content.revalidate == null ? "" : String(content.revalidate)}
+        </Select></Field>
+        <Field label="재검증"><Select id="note-revalidate" value={content.revalidate == null ? "" : String(content.revalidate)}
           onChange={(e) => update({ revalidate: e.target.value === "" ? null : e.target.value === "true" })}>
           <option value="">미정</option><option value="true">필요</option><option value="false">불필요</option>
-        </select></label>
-        <ExperimentSelect id="note-next" label="다음 실험" value={content.next_experiment_id} className="inline-label grow"
+        </Select></Field>
+        <ExperimentSelect id="note-next" label="다음 실험" value={content.next_experiment_id} grow
           onChange={(value) => update({ next_experiment_id: value })} list={list} base={experiment} />
       </div>
-      <TextArea id="note-rationale" label="판단 근거" value={content.decision_rationale} onChange={(v) => update({ decision_rationale: v })} />
-      <TextArea id="note-next-plan" label="다음 개선 계획 (다음 실험으로 이어진 이유)" value={content.next_plan} onChange={(v) => update({ next_plan: v })} />
+      <NoteTextArea id="note-rationale" label="판단 근거" value={content.decision_rationale} onChange={(v) => update({ decision_rationale: v })} />
+      <NoteTextArea id="note-next-plan" label="다음 개선 계획 (다음 실험으로 이어진 이유)" value={content.next_plan} onChange={(v) => update({ next_plan: v })} />
 
-      {!session.google_user && <label className="inline-label">작성자<input id="note-author" value={author} maxLength={300}
-        onChange={(e) => setAuthor(e.target.value)} placeholder="이름" /></label>}
+      {!session.google_user && <Field label="작성자" inline><TextInput id="note-author" value={author} maxLength={300}
+        onChange={(e) => setAuthor(e.target.value)} placeholder="이름" /></Field>}
       {session.google_user && <p className="small faint">작성자: {session.google_user.email}</p>}
 
       {phase === "conflict" && <div className="notice" role="alert">

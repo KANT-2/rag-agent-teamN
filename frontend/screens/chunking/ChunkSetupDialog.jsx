@@ -1,3 +1,4 @@
+import { Field, FieldSet, Radio, RadioGroup, Select, TextInput } from "../../components/form.jsx";
 import { useMemo, useState } from "react";
 import { Modal } from "../../components/Modal.jsx";
 import { PipelineEditor } from "../../components/pipeline/PipelineEditor.jsx";
@@ -52,19 +53,16 @@ export function ChunkSetupDialog({ initial, onClose, onQueued, onOpenVersion }) 
       startLabel="청킹 시작" rerunLabel="다시 청킹" busy={job.busy} disabled={!matches.data || Boolean(invalidField)}>
       {editing && <SaveSettingButton stage="chunking" config={chunking} disabled={Boolean(invalidField)}>청킹 설정 저장</SaveSettingButton>}
     </CreateDialogFooter>}>
-    <label className="field">별칭<input value={alias} onChange={(event) => setAlias(event.target.value)} maxLength={120} placeholder="비우면 문서·설정·생성 시각으로 자동 지정" /></label>
+    <Field label="별칭"><TextInput value={alias} onChange={(event) => setAlias(event.target.value)} maxLength={120} placeholder="비우면 문서·설정·생성 시각으로 자동 지정" /></Field>
     <VersionPicker stage="pdf" label="파싱" legend="입력 파싱 버전" placeholder="문서명, 파서 또는 버전"
       query={{ reusable: true }} filter={PARSER_FILTER} sameFile name="chunk-source" selected={source} onSelect={setSource}
       describe={(record) => ({ title: record.filename,
         summary: versionSummary(record, record.parser_label, record.page_count != null && `${record.page_count}쪽`) })} />
-    <fieldset className="form-stack chunk-setup-method">
-      <legend>청킹 설정</legend>
-      <div className="actions">
-        <label className="checkbox-label"><input type="radio" name="chunk-mode" checked={!editing}
-          onChange={() => setMode("preset")} />프리셋 적용</label>
-        <label className="checkbox-label"><input type="radio" name="chunk-mode" checked={editing}
-          onChange={() => setMode("direct")} />직접 설정</label>
-      </div>
+    <FieldSet legend="청킹 설정">
+      <RadioGroup>
+        <Radio name="chunk-mode" checked={!editing} onChange={() => setMode("preset")}>프리셋 적용</Radio>
+        <Radio name="chunk-mode" checked={editing} onChange={() => setMode("direct")}>직접 설정</Radio>
+      </RadioGroup>
       <LoadState loading={base.loading} error={base.error} retry={defaultConfig.reload}>기본 설정을 불러오는 중입니다.</LoadState>
       {editing ? <>
         <LoadState loading={catalog.loading} error={catalog.error} retry={operators.reload}>청킹 설정 항목을 불러오는 중입니다.</LoadState>
@@ -74,16 +72,16 @@ export function ChunkSetupDialog({ initial, onClose, onQueued, onOpenVersion }) 
       </> : <>
         <LoadState loading={presetList.loading} error={presetList.error} retry={presets.reload}>기본 프리셋을 불러오는 중입니다.</LoadState>
         <LoadState loading={savedList.loading} error={savedList.error} retry={stageSettings.reload}>저장한 프리셋을 불러오는 중입니다.</LoadState>
-        <div className="field"><label htmlFor="chunk-setup-preset">청킹 프리셋</label>
-          <select id="chunk-setup-preset" value={presetKey} onChange={(event) => setPresetKey(event.target.value)}>
+        <Field label="청킹 프리셋" htmlFor="chunk-setup-preset">
+          <Select id="chunk-setup-preset" value={presetKey} onChange={(event) => setPresetKey(event.target.value)}>
             <option value="">프리셋을 선택하세요</option>
             {[{ label: "기본 프리셋", items: builtins }, { label: "저장한 청킹 설정", items: saved }].map(({ label, items }) => items.length > 0 &&
               <optgroup label={label} key={label}>{items.map((item) => <option value={item.id} key={item.id}>{item.label}</option>)}</optgroup>)}
-          </select>
-        </div>
+          </Select>
+        </Field>
         {preset && <p className="small faint">{stageSettingSummary("chunking", preset.chunking, catalog.data)}</p>}
       </>}
-    </fieldset>
+    </FieldSet>
     <LoadState loading={matches.loading} error={matches.error} retry={matches.reload}>같은 입력과 설정의 청킹 버전을 확인하는 중입니다.</LoadState>
     {existing && <p className="note version-metadata">같은 파싱 버전과 설정으로 저장한 청킹 결과가 있습니다. <code>{existing.version || existing.record_id}</code></p>}
     <Status error={job.error} />

@@ -5,6 +5,7 @@ const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { chromium } = require("playwright");
 const { verifyGraph } = require("./trace-geometry.cjs");
+const { formScenarios } = require("./form-geometry.cjs");
 const { expect } = require("playwright/test");
 const out = process.env.E2E_DIR;
 const baseURL = process.env.E2E_URL;
@@ -288,6 +289,10 @@ async function catalogFilters(view) {
       400,
     );
   });
+  if (process.env.UI_FORM_BASELINE_ASSETS) {
+    for (const name of ["styles.css", "react-app.js"])
+      await context.route(`**/assets/${name}`, (route) => route.fulfill({ path: path.join(process.env.UI_FORM_BASELINE_ASSETS, name) }));
+  }
   page = await context.newPage();
   page.setDefaultTimeout(10000);
   page.on("pageerror", (error) => errors.push(error.message));
@@ -831,6 +836,8 @@ async function catalogFilters(view) {
         await click("취소", dialog("새 실험"));
       },
     );
+    await step("form geometry: five dialogs, controls and combobox in both themes and widths",
+      () => formScenarios({ page, go, click, dialog }));
     await aliasScenarios();
     await extendedScenarios();
     await tracesScenarios();
@@ -1693,6 +1700,9 @@ async function recoveryScenarios() {
         (e) => e.experiment_id !== experimentId,
       ).experiment_id;
       await go(`experiments?exp=${experimentId}&cmp=${other}`);
+      // Finish the initial loads before installing one-shot failures for the reload.
+      await expect(page.locator("#exp-note-edit")).toBeVisible();
+      await expect(page.locator("#exp-note-compare table").first()).toBeVisible();
       await page.route(
         `**/api/experiments/${experimentId}/note`,
         (route) =>

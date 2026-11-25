@@ -14,7 +14,7 @@ function SearchResultBody({ result, record }) {
   const hits = search.retrieval || [];
   const method = record.method_label || METHODS[settings.method] || settings.method;
   const indexVersion = search.index_version || (source?.kind === "index" ? source.record_id : null);
-  return <div className="work-preview-columns retrieval-result-columns">
+  return <div className="work-preview-columns">
     <section className="form-stack" aria-label="검색 입력 및 설정">
       <div className="block-head version-metadata"><h3>검색 입력</h3><code className="small faint">{record.record_id}</code></div>
       <p className="retrieval-result-question">{search.question || record.question || "—"}</p>

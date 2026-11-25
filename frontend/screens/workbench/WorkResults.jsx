@@ -1,3 +1,4 @@
+import { Field, Select } from "../../components/form.jsx";
 import { useRef, useState } from "react";
 import { href } from "../../lib/router.js";
 import { fmtRatio } from "../../lib/format.js";
@@ -158,14 +159,13 @@ function Evidence({ rows, embed = false, source }) {
   };
   return (
     <div className="form-stack">
-      <label className="field">원본에서 확인할 근거
-        <select value={entries[selected] ? selected : 0} onChange={(event) => select(Number(event.target.value))}>
+      <Field label="원본에서 확인할 근거"><Select value={entries[selected] ? selected : 0} onChange={(event) => select(Number(event.target.value))}>
           {entries.map(({ row, chunk, page, ordinal }, index) => <option key={index} value={index}>
             {embed ? `벡터 ${row.vector_row}행` : row.rank ? `${row.rank}위` : `근거 ${ordinal}`}
             {!source.filename && chunk.source_file ? ` · ${chunk.source_file}` : ""} · PDF {page}쪽
           </option>)}
-        </select>
-      </label>
+        </Select>
+      </Field>
       <p className="small faint">{sourcePageLabel(pageSource)}</p>
       <div className="work-evidence-source">
         <PdfFigure pdf={{ page }} source={evidenceSource} />

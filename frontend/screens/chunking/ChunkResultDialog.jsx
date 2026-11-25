@@ -1,3 +1,4 @@
+import { Field, Select } from "../../components/form.jsx";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Modal } from "../../components/Modal.jsx";
 import { Empty, LoadState } from "../../components/ui.jsx";
@@ -72,9 +73,9 @@ function ChunkDocument({ selection, filename, onDocument }) {
     <LoadState loading={first.loading} error={first.error} retry={first.reload}>저장된 청킹 결과를 불러오는 중입니다.</LoadState>
     {response && <>
       <div className="actions small version-metadata">
-        {response.documents?.length > 1 ? <label>문서 <select value={response.filename} onChange={(event) => onDocument(event.target.value)}>
+        {response.documents?.length > 1 ? <Field label="문서"><Select value={response.filename} onChange={(event) => onDocument(event.target.value)}>
           {response.documents.map((name) => <option key={name} value={name}>{name}</option>)}
-        </select></label> : <strong>{response.filename || selection.filename}</strong>}
+        </Select></Field> : <strong>{response.filename || selection.filename}</strong>}
         <span className="faint">버전 <code>{response.version || selection.version || id}</code></span>
         {settings?.parse?.op && <span>파서 · {label("parse", settings.parse.op)}</span>}
       </div>
