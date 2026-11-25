@@ -11,7 +11,7 @@ export function CacheBlock({ active }) {
   const { data, error, reload } = useAsync((signal) => api("/cache", { signal }), [active], { enabled: active });
   const clear = async (stage, label, entries) => {
     const what = stage ? `'${label}' 캐시 ${fmtCount(entries)}개` : "모든 캐시";
-    if (!await confirm({ title: "캐시 비우기", message: `${what}를 비울까요? 인덱스·실행 기록·산출물은 그대로 둡니다.`, ok: "비우기" })) return;
+    if (!await confirm({ title: "캐시 비우기", message: `${what}를 비울까요? 색인과 실행 기록, 저장한 결과는 그대로예요.`, ok: "비우기" })) return;
     try {
       const res = await api("/cache", { method: "DELETE", query: { stage } });
       toast(`${stage ? label : "전체"} 캐시 ${fmtCount(res.deleted)}개를 비웠습니다.`);
@@ -22,7 +22,7 @@ export function CacheBlock({ active }) {
   };
   const summary = (c) => `${fmtCount(c.entries)}개, ${sizeLabel(c.bytes)}`
     + (c.hits ? `, 적중 ${fmtCount(c.hits)}회, 약 ${fmtShort(c.saved_ms)} 절약` : "")
-    + `${c.saved_cost ? ` · $${c.saved_cost.toFixed(4)} 절약` : ""}`;
+    + `${c.saved_cost ? `, $${c.saved_cost.toFixed(4)} 절약` : ""}`;
   const total = data?.total;
   return (
     <section className="block" aria-label="캐시">
