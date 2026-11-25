@@ -431,6 +431,7 @@ async function catalogFilters(view) {
       "work: invalid creation, multiple PDFs, queued cancellation",
       async () => {
         await go("rag-work");
+        await page.locator('[name="source_files"]').first().waitFor({state:"visible"});
         for (const checkbox of await page
           .locator('[name="source_files"]')
           .all())
@@ -1055,6 +1056,7 @@ async function catalogFilters(view) {
       ([404, 503].includes(r.status) && r.scenario.startsWith("recovery:")) ||
       (r.status === 503 && r.scenario.startsWith("recovery buttons:")) ||
       (r.status === 404 && r.scenario.startsWith("error states:")) ||
+      (r.status === 503 && r.scenario === "beginner: default work journey, failure station and resume" && /\/steps\/parse\/start$/.test(r.path)) ||
       ([401, 404].includes(r.status) &&
         r.scenario.startsWith("Google session: two-owner"));
     const unexpected = responses.filter((r) => !expected(r));
