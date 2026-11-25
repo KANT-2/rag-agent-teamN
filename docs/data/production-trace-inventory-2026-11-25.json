@@ -1,0 +1,64 @@
+{
+  "observed_at_kst": "2026-11-25T12:21:27.787772+09:00",
+  "source_database": "artifacts/prod-20261123-7a5df82/lab.sqlite3",
+  "access": "SQLite read-only / query_only",
+  "query_runs": 185,
+  "unique_questions": 91,
+  "query_trace_ids": 185,
+  "all_trace_ids": 240,
+  "stage_events": 2319,
+  "run_status_counts": [
+    {
+      "status": "ok",
+      "count": 185
+    }
+  ],
+  "runs_by_index": [
+    {
+      "index_version": "idx_e1e26a0e548d2fbd",
+      "count": 123
+    },
+    {
+      "index_version": "idx_db61f86ea3",
+      "count": 31
+    },
+    {
+      "index_version": "idx_3e2ad23ebbdbfe8d",
+      "count": 31
+    }
+  ],
+  "notes": [
+    "Query runs and all traces are different denominators: all traces include offline index/stage work.",
+    "The 43-question diagnostic is a selected subset of 41 unique insufficient-evidence questions plus two positive controls."
+  ],
+  "submission_snapshots": [
+    {
+      "submission_id": "sub_20261123093616_45283afb",
+      "work_id": "work_20261121105443_ea6643dc",
+      "index_version": "idx_db61f86ea3",
+      "config_hash": "a30bbfc4ff24",
+      "finished_at": "2026-11-23T09:58:07.781485+00:00"
+    },
+    {
+      "submission_id": "sub_20261124091311_db1c304a",
+      "work_id": "work_20261124050825_a653feaa",
+      "index_version": "idx_3e2ad23ebbdbfe8d",
+      "config_hash": "aa0b7c09e2c8",
+      "finished_at": "2026-11-24T09:25:37.346128+00:00"
+    },
+    {
+      "submission_id": "sub_20261124092548_771637b7",
+      "work_id": "work_20261124092106_63c6841f",
+      "index_version": "idx_e1e26a0e548d2fbd",
+      "config_hash": "41281bdb12e6",
+      "finished_at": "2026-11-24T09:35:06.545816+00:00"
+    },
+    {
+      "submission_id": "sub_20261124093819_09e11350",
+      "work_id": "work_20261124092106_63c6841f",
+      "index_version": "idx_e1e26a0e548d2fbd",
+      "config_hash": "b21abc7ae76f",
+      "finished_at": null
+    }
+  ]
+}

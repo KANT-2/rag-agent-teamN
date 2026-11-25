@@ -1,0 +1,319 @@
+{
+  "schema": "rag-final-deployment-v1",
+  "checked_at": "2026-11-25T03:41:06.571009+00:00",
+  "application": {
+    "name": "brother-rag-documents",
+    "url": "https://brother-rag-documents.dev.crasnec.com",
+    "port": 18503,
+    "visibility": "private",
+    "state": "deployed_and_http_verified"
+  },
+  "snapshot": {
+    "code_sha": "c7dd82c530a17132c4d412685e1a2cafb309410b",
+    "fixed_snapshot": true,
+    "includes_user_pdf_response_optimization": true,
+    "excluded_later_changes": [
+      "fc22bc1 (PR8 memo UX)",
+      "subsequent uncommitted working-tree changes"
+    ],
+    "main_branch_or_user_changes_modified_by_preparation": false
+  },
+  "configuration": {
+    "benchmark_config_hash": "a24794efdea9",
+    "work_config_hash": "7521c89d0d86",
+    "manual_json_serialization_or_page_order_only_difference": true,
+    "post_order": [
+      "mmr",
+      "expand_parent"
+    ],
+    "mmr_lambda": 0.85,
+    "context_top_k": 24,
+    "experimental_parent_first_order_adopted": false,
+    "semantic_reranker_adopted": false
+  },
+  "identity": {
+    "shared_index": "idx_20261125031144_53542d22",
+    "work_index": "idx_711c7dd6e106575c",
+    "work_id": "work_20261125031950_5ebffd63",
+    "submission_id": "sub_20261125032254_d0b1971e",
+    "active": true,
+    "finished_at": null
+  },
+  "normal_build": {
+    "source_index": "idx_51377901b0",
+    "new_shared_index": "idx_20261125031144_53542d22",
+    "normal_pipeline_build": true,
+    "source_index_metadata_preserved": true,
+    "plan_id": "ee9df4d36b4a4389f4f78e974eecc58c2e68f574e3b314f362dee606b8ec0f76",
+    "unique_embedding_inputs_reused": 1668,
+    "represented_vector_rows": 1767,
+    "embedding_dimensions": 1536,
+    "embedding_provider_calls": 0,
+    "generation_provider_calls": 0,
+    "provider_http_attempts": 0,
+    "elapsed_ms": 17763.066149011138
+  },
+  "preservation": {
+    "chunks": 2862,
+    "chunks_identical_to_source": true,
+    "representations_identical": true,
+    "vector_manifest_identical": true,
+    "vectors_identical": true,
+    "vector_dtype": "float32",
+    "vector_array_sha256": "88fbdded3621c1dc6f60415f6631d1dc8395e733372722974344bbbb8a80a263",
+    "parsed_pages": 1108,
+    "normal_reparse_all_substantive_fields_identical": true,
+    "normal_reparse_runtime_only_difference": {
+      "field": "parse_ms",
+      "changed_pages": 1108,
+      "old_and_new_values_recorded_privately": true
+    },
+    "saved_source_import_all_original_fields_preserved": true,
+    "saved_source_import_preserves_parse_ms": true,
+    "provenance_records": 1082,
+    "import_metadata_records": 1082,
+    "added_fidelity_warnings": 0,
+    "page_roles": {
+      "body": 1069,
+      "cover": 2,
+      "toc": 11,
+      "None": 26
+    },
+    "document_body_and_existing_metadata_identical": true,
+    "added_and_verified_document_fields": [
+      "page_starts",
+      "page_labels"
+    ],
+    "physical_page_boundary_counts": {
+      "QSG-INKJET-CVT830.pdf": 7,
+      "QSG-LASER-CVL2480.pdf": 2,
+      "inkjet_dcpt830dw.pdf": 460,
+      "laser_dcpl2508dw.pdf": 626
+    },
+    "source_pdf_copies": [
+      {
+        "source_file": "QSG-INKJET-CVT830.pdf",
+        "sha256": "9c48b9b77861f38384c260dc3156bbc616ab35d113d21de8aad74b7b90891c10",
+        "bytes": 8463180
+      },
+      {
+        "source_file": "QSG-LASER-CVL2480.pdf",
+        "sha256": "46ae3f930e39901434c11ebaf7dd18d31102f2bff567b783cf2aa074eb1ee43b",
+        "bytes": 2087017
+      },
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+        "bytes": 8739442
+      },
+      {
+        "source_file": "laser_dcpl2508dw.pdf",
+        "sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+        "bytes": 6680155
+      }
+    ]
+  },
+  "saved_import_and_activation": {
+    "normal_work_import": true,
+    "normal_selection_activate": true,
+    "provider_calls": 0,
+    "import_plan_id": "9eea62a83b007449a676558f5683661cfd26f665dd4021d82508e9122813f8db",
+    "fresh_runner_identity_created": true,
+    "unrelated_user_or_auth_rows_copied": false
+  },
+  "previous_submissions": {
+    "all_three_unchanged": true,
+    "checks": [
+      {
+        "database_label": "production",
+        "submission_rows": 4,
+        "before_sha256": "8d4babb136e35d37cae7c3486f1994568960300431c7126b78bcf79671e695f2",
+        "after_sha256": "8d4babb136e35d37cae7c3486f1994568960300431c7126b78bcf79671e695f2",
+        "unchanged": true
+      },
+      {
+        "database_label": "quality_validation",
+        "submission_rows": 1,
+        "before_sha256": "6f1fee1d4bf91fa09012946a429aab1d1750c22c22f698087f2ca67e1a89ef55",
+        "after_sha256": "6f1fee1d4bf91fa09012946a429aab1d1750c22c22f698087f2ca67e1a89ef55",
+        "unchanged": true
+      },
+      {
+        "database_label": "previous_44_canary",
+        "submission_rows": 1,
+        "before_sha256": "c31e418509c7d45517820bbc835dae9218c69dbd3fbdc631a8ac1dd18569cee3",
+        "after_sha256": "c31e418509c7d45517820bbc835dae9218c69dbd3fbdc631a8ac1dd18569cee3",
+        "unchanged": true
+      }
+    ]
+  },
+  "evaluation_ui": {
+    "http_path": "/api/datasets",
+    "http_status": 200,
+    "listed_dataset_names": [
+      "audit_20261124",
+      "audit_controls_20261124",
+      "golden_500_20261125",
+      "golden_500_dev_20261125",
+      "golden_500_holdout_20261125",
+      "smoke"
+    ],
+    "golden_sets": [
+      {
+        "dataset_name": "golden_500_20261125",
+        "filename": "golden_500_20261125.jsonl",
+        "listed_by_deployed_app": true,
+        "cases": 500,
+        "sha256": "1a239b4fbb32eec6320cc915f6315b2597ac0d33a3e3f674e578b5e5fdd24ef6"
+      },
+      {
+        "dataset_name": "golden_500_dev_20261125",
+        "filename": "golden_500_dev_20261125.jsonl",
+        "listed_by_deployed_app": true,
+        "cases": 400,
+        "sha256": "912f9cce9c1211b0faa558524bf0f3ce08239cf30244c71e711e57ae8e6045f8"
+      },
+      {
+        "dataset_name": "golden_500_holdout_20261125",
+        "filename": "golden_500_holdout_20261125.jsonl",
+        "listed_by_deployed_app": true,
+        "cases": 100,
+        "sha256": "99a660bca564213eb9eda33fc19671259118ac51bcafdb6545326697a76df255"
+      }
+    ],
+    "case_count_basis": "Normal dataset loader, JSONL row count, and exact runtime-file hash; the HTTP list endpoint returns dataset names without extensions.",
+    "other_copied_files": [
+      {
+        "filename": "audit_20261124.jsonl",
+        "sha256": "8186fec5822386b7a9eb3db7f9f41bdf5f1f900d8ebb1d6deebad3d558ae105d",
+        "cases": 41
+      },
+      {
+        "filename": "audit_controls_20261124.jsonl",
+        "sha256": "dfbb5c2dde5a04550114ab6d95a8ea94037d4a9f69d111d5e9719f6aec3dcb8b",
+        "cases": 2
+      },
+      {
+        "filename": "smoke.jsonl",
+        "sha256": "2068f303bab46719fa5dd350dba99b7bd213010ffe1b533c10b145a1ec0004bb",
+        "cases": 6
+      },
+      {
+        "filename": "README.md",
+        "sha256": "4c5e5c3c4783659429aa49eb971134252c8cd7c4c9acda3611ba90ab2df1e4cb"
+      }
+    ],
+    "all_copied_files_sha256_verified": true,
+    "jsonl_files_verified": 6,
+    "readme_revision": {
+      "runtime_matches_preparation_manifest": true,
+      "runtime_sha256": "4c5e5c3c4783659429aa49eb971134252c8cd7c4c9acda3611ba90ab2df1e4cb",
+      "current_repository_sha256": "a8f3f2bd00fa698b38404a754dfebc8e15d34c184bf1155434ba7aaac14227eb",
+      "different_document_revision": true,
+      "note": "The runtime README preserves the preparation revision. The repository README subsequently gained generic validation CLI instructions; the six JSONL datasets remain identical."
+    }
+  },
+  "frontend": {
+    "html_http_status": 200,
+    "script_referenced_in_html": "/assets/react-app.js",
+    "script_http_status": 200,
+    "script_content_type": "text/javascript; charset=utf-8",
+    "script_bytes": 553355,
+    "script_sha256": "e37237ed247c426bdf2dabdfce6891dfc243ac9c937003104ff8f5c536cf97b3",
+    "served_script_matches_pinned_build": true,
+    "dependency_installations": 0,
+    "downloads": 0
+  },
+  "actual_rag_http_smoke": {
+    "source_record_checked_at": "2026-11-25T03:28:05.972074+00:00",
+    "transport": "Actual HTTP to the deployed private application on localhost:18503",
+    "requests": 2,
+    "live_query_embedding": true,
+    "precomputed_query_vectors": false,
+    "not_part_of_zero_api_build": true,
+    "tests": [
+      {
+        "question_id": "audit-36",
+        "expected_corpus_answerability": "full",
+        "http_status": 200,
+        "latency_ms": 8699.194,
+        "abstained": false,
+        "evidence": [
+          {
+            "document_id": "MAN-LASER-CVL2508",
+            "pdf_page": 161
+          },
+          {
+            "document_id": "MAN-LASER-CVL2508",
+            "pdf_page": 505
+          }
+        ],
+        "usage": {
+          "model": "gpt-6-luna",
+          "input_tokens": 17835,
+          "output_tokens": 159,
+          "total_tokens": 17994,
+          "embedding_model": "text-embedding-3-small",
+          "cache_hit": false
+        }
+      },
+      {
+        "question_id": "audit-02",
+        "expected_corpus_answerability": "absent",
+        "http_status": 200,
+        "latency_ms": 3464.782,
+        "abstained": true,
+        "evidence": [],
+        "usage": {
+          "model": "gpt-6-luna",
+          "input_tokens": 18118,
+          "output_tokens": 154,
+          "total_tokens": 18272,
+          "embedding_model": "text-embedding-3-small",
+          "cache_hit": false
+        }
+      }
+    ],
+    "source_grounded_positive_observation": {
+      "case": "audit-36",
+      "maximum_delayed_faxes": 50,
+      "time_window_hours": 24,
+      "evidence_pdf_pages": [
+        161,
+        505
+      ]
+    },
+    "appropriate_absence_observation": {
+      "case": "audit-02",
+      "abstained": true,
+      "evidence_count": 0
+    },
+    "individual_underlying_provider_request_counts": "Not recorded by this HTTP response schema; do not equate the two client requests with exact provider-attempt counts."
+  },
+  "readiness": {
+    "health_status": 200,
+    "work_status": 200,
+    "unauthenticated_rag_invocation_status": 401
+  },
+  "final_read_only_checks": {
+    "successful_verification_batch_http_gets": 3,
+    "paths": [
+      "/api/datasets",
+      "/",
+      "/assets/react-app.js"
+    ],
+    "new_generation_requests": 0,
+    "new_embedding_requests": 0
+  },
+  "limitations": [
+    "The two smoke requests are deployment checks, not an answer-accuracy benchmark.",
+    "Golden500 datasets are exposed and schema-validated; this report does not claim 500 generated answers were evaluated.",
+    "HTTP verification used loopback access to the deployed app; an external browser/proxy path was not separately exercised here.",
+    "The c7 snapshot intentionally excludes later merged and uncommitted user changes."
+  ],
+  "sanitization": {
+    "allowlisted_fields_only": true,
+    "secret_values_included": false,
+    "credential_or_runner_secret_file_locations_included": false
+  }
+}

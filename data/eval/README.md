@@ -86,3 +86,45 @@ For fresh retrieval-only experiments use the existing experiment runner with
 `--no-cache` and the audit dataset. It now builds final context even when
 generation is disabled. Measure warm-model/cache-disabled runs separately
 from cache hits and process startup. Paid generation is an independent step.
+
+## Golden Answer 500 (2026-11-25)
+
+- golden_500_20261125.jsonl: 500 original-PDF-grounded, fully answerable questions.
+- golden_500_dev_20261125.jsonl: 400 development questions.
+- golden_500_holdout_20261125.jsonl: 100 page-group-separated questions (53 laser, 47 inkjet).
+
+The full set covers 372 physical pages, 540 required evidence units and 1,567 literal
+anchors. It contains reference answers, source/printed pages, model conditions,
+answer rubrics, source hashes and AI-assisted review provenance. Two authoring
+subagents worked independently on the two manuals and cross-reviewed 20 high-risk
+cases each. QSG questions were reviewed separately. These are not official or
+human-approved gold labels.
+
+Questions sharing a source evidence page stay together, including transitive
+multi-page connections. Holdout evidence pages do not overlap development or the
+previous diagnostic audit. All QSG questions stay in development because those
+short guides were inspected during tuning. This is a same-corpus split, not an
+unseen-document benchmark. The set was manually sampled, not drawn randomly from
+production traffic. Use the existing audit's absence, partial and false-premise
+controls alongside it; the new 500 are all source-answerable.
+
+Before evaluation, load with load_dataset_path and call verify_source_fingerprints.
+Literal-anchor presence does not prove answer entailment. Page hits score the
+annotated source pages; equivalent evidence in an unannotated page is not silently
+added to the gold set after seeing results.
+
+See [all questions and answers](../../docs/golden-answers-500-2026-11-25.md) and
+[the validation/split manifest](../../docs/data/golden-500-manifest-2026-11-25.json).
+
+## Validate a source-grounded answer set
+
+```bash
+.venv/bin/python scripts/validate_golden_dataset.py \
+  --dataset data/eval/golden_500_20261125.jsonl \
+  --pdf-dir data/pdfs \
+  --output /tmp/golden-validation.json
+```
+
+The CLI requires source fingerprints, positive evidence units and answer rubrics.
+It validates literal source presence, not semantic answer correctness. A failed
+schema, source hash, duplicate ID/question, page bound or anchor check exits 1.

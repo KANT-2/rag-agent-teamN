@@ -1,0 +1,2490 @@
+{
+  "schema_version": "golden500-development-misses-review-v1",
+  "reviewed_at_utc": "2026-11-25T03:33:51.256566+00:00",
+  "reviewer": "AI-assisted original-PDF and frozen-index review; not official or human-approved",
+  "scope": {
+    "selection": "variant == baseline AND context_page_hit == false; all selected rows are development",
+    "reviewed_question_ids": [
+      "gold500-inkjet-024",
+      "gold500-inkjet-216",
+      "gold500-qsg-017",
+      "gold500-qsg-023"
+    ],
+    "reviewed_count": 4,
+    "partition": "development",
+    "retrieval_only": true,
+    "generated_answers_available": false,
+    "answer_correctness_evaluated": false,
+    "additional_api_calls": 0,
+    "embedding_api_calls": 0,
+    "generation_api_calls": 0,
+    "database_writes": 0,
+    "gold_answers_modified": false,
+    "config_modified": false,
+    "holdout_modified": false,
+    "code_modified": false,
+    "strict_metrics_modified": false
+  },
+  "identity": {
+    "code_sha": "892311340fbe9446cda53bd660c400fa7b6e4b53",
+    "index_version": "idx_51377901b0",
+    "dataset_sha256": "1a239b4fbb32eec6320cc915f6315b2597ac0d33a3e3f674e578b5e5fdd24ef6",
+    "dataset_version": "dv_1a239b4fbb",
+    "config_sha256": {
+      "baseline": "5cdf0f9ef9c533d8b2b43539613135882bf44bbde5e37467e9bec325a16899c3",
+      "parent_then_mmr": "dbdfb048e4752dead193b26dc3bc44d9f1061998a0e589b305604de9667f3114"
+    },
+    "embedding_input_sha256": "3e92fcad35f270a235cdca234a98157c200c87b5ed31e36592e03d2c293d522d",
+    "embedding_model": "text-embedding-3-small",
+    "embedding_dim": 1536
+  },
+  "inputs": {
+    "case_results": "/workspace/brother-rag-lab/artifacts/.deployments/20261125-luna-refine/golden-500/retrieval-validation/cases.jsonl",
+    "stage_trace": "/workspace/brother-rag-lab/artifacts/.deployments/20261125-luna-refine/golden-500/development-misses-traces.private.json",
+    "baseline_config": "/workspace/brother-rag-lab/artifacts/.deployments/20261125-luna-refine/candidate-config.json",
+    "frozen_code": "/workspace/brother-rag-lab/artifacts/.releases/892311340fbe9446cda53bd660c400fa7b6e4b53",
+    "readonly_index_database": "/workspace/brother-rag-lab/artifacts/.deployments/20261124-rag-quality/validation/lab.sqlite3",
+    "index_version": "idx_51377901b0",
+    "query_vectors_sha256": "94ca9211b9de7b071660913be32c9fc3c105be99fd6755c2ff0bef90fc68793c",
+    "source_documents": [
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "path": "/workspace/brother-rag-lab/data/pdfs/inkjet_dcpt830dw.pdf",
+        "sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+        "pdf_pages": 466
+      },
+      {
+        "source_file": "laser_dcpl2508dw.pdf",
+        "path": "/workspace/brother-rag-lab/data/pdfs/laser_dcpl2508dw.pdf",
+        "sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+        "pdf_pages": 633
+      },
+      {
+        "source_file": "QSG-INKJET-CVT830.pdf",
+        "path": "/workspace/brother-rag-lab/data/pdfs/QSG-INKJET-CVT830.pdf",
+        "sha256": "9c48b9b77861f38384c260dc3156bbc616ab35d113d21de8aad74b7b90891c10",
+        "pdf_pages": 7
+      },
+      {
+        "source_file": "QSG-LASER-CVL2480.pdf",
+        "path": "/workspace/brother-rag-lab/data/pdfs/QSG-LASER-CVL2480.pdf",
+        "sha256": "46ae3f930e39901434c11ebaf7dd18d31102f2bff567b783cf2aa074eb1ee43b",
+        "pdf_pages": 2
+      }
+    ]
+  },
+  "method": [
+    "원본 PDF의 physical 1-based page native text를 다시 읽고 source SHA256 및 총 쪽수를 확인했다. printed page는 별도 기록했다.",
+    "기존 idx_51377901b0의 검색 청크와 parent 쪽 본문을 읽기 전용으로 로드하여 원문 사실/모델 범위/앵커 보존을 대조했다.",
+    "기존 query-vectors.npy를 사용해 frozen code의 baseline을 재생했다. 새 검색 서비스나 embedding/generation API를 호출하지 않았으며 네트워크 연결은 차단했다.",
+    "4개 모두 재생된 context chunk ID/source/page 순서가 기존 cases.jsonl과 정확히 일치함을 확인했다.",
+    "분류에는 실제 pipeline 단계 trace 순위만 사용했다. private trace의 별도 full_rank_diagnostic은 실제 BM25 변형 쿼리 순위와 다를 수 있어 이 결론에 사용하지 않았다.",
+    "실제 문맥 24개씩을 source page/body로 확인하여 정답의 모든 핵심 조건을 함께 만족하는지 검토했다. 단순 숫자나 용어의 부분 문자열 일치를 충분 근거로 처리하지 않았다."
+  ],
+  "visual_review": {
+    "new_direct_visual_review_performed": false,
+    "method_used": "native_text plus exact indexed text and stage trace",
+    "limitation": "이번 네 문항 진단에서 새 시각 검토 완료를 주장하지 않는다. 원문 표/그림 자체의 포괄적 재감사도 아니다."
+  },
+  "baseline_search_structure": {
+    "query": [
+      {
+        "op": "normalize",
+        "params": {
+          "lowercase": false
+        }
+      },
+      {
+        "op": "detect_models",
+        "params": {}
+      }
+    ],
+    "retrieval": [
+      {
+        "name": "search",
+        "retrievers": [
+          {
+            "op": "dense",
+            "params": {
+              "index": "chunk",
+              "top_k": 30,
+              "weight": 1.0,
+              "exact": false
+            }
+          },
+          {
+            "op": "bm25",
+            "params": {
+              "index": "chunk",
+              "top_k": 30,
+              "weight": 1.0,
+              "k1": 1.5,
+              "b": 0.75,
+              "tokenizer": "kiwi_v3",
+              "idf": "lucene",
+              "model_terms": "filter_only"
+            }
+          }
+        ],
+        "fuse": {
+          "op": "rrf",
+          "params": {
+            "k": 60
+          }
+        },
+        "top_k": 40,
+        "scope": null,
+        "use_model_filter": true
+      }
+    ],
+    "post": [
+      {
+        "op": "mmr",
+        "params": {
+          "lambda_": 0.85,
+          "top_k": null
+        }
+      },
+      {
+        "op": "expand_parent",
+        "params": {
+          "level": "page"
+        }
+      }
+    ],
+    "context": {
+      "op": "budget",
+      "params": {
+        "top_k": 24,
+        "max_tokens": 30000,
+        "order": "relevance",
+        "dedupe": true
+      }
+    }
+  },
+  "summary": {
+    "source_absence": 0,
+    "semantic_parsing_omission_of_required_facts": 0,
+    "supporting_gold_chunk_model_filter_exclusion": 0,
+    "candidate_or_context_selection_loss_with_incomplete_context": 2,
+    "complete_equivalent_evidence_with_strict_gold_source_page_mismatch": 2,
+    "literal_anchor_order_difference_without_semantic_loss": 1,
+    "context_replays_exactly_reproduced": 4,
+    "interpretation": "4개 strict context-page miss 중 2개는 실제 필수 정보가 문맥에서 빠졌고, 2개는 다른 원본 문서의 동등한 근거가 문맥에 있다. 이는 검색 진단 분류이며 새 정확도 점수나 생성 정답률이 아니다.",
+    "no_retroactive_credit_or_metric_adjustment": true
+  },
+  "items": [
+    {
+      "question_id": "gold500-inkjet-024",
+      "partition": "development",
+      "question": "DCP-T530DW에서 말린 용지를 사용할 때 설명서가 제시하는 용지 걸림 위험 기준은 얼마인가요?",
+      "target_model": "DCP-T530DW",
+      "question_category": "numeric",
+      "gold_source_file": "inkjet_dcpt830dw.pdf",
+      "gold_pdf_pages": [
+        58
+      ],
+      "saved_strict_context_page_hit": false,
+      "saved_context_evidence": {
+        "n_evidence_units": 1,
+        "n_matched_evidence_units": 0,
+        "evidence_unit_recall": 0.0,
+        "evidence_complete": false,
+        "evidence_matches": [
+          {
+            "unit_id": "gold500-inkjet-024-p58",
+            "matched": false,
+            "records": []
+          }
+        ],
+        "evidence_check_kind": "source_page_and_literal_anchors_v1"
+      },
+      "checks": {
+        "required_facts_present_in_original": true,
+        "required_facts_semantically_preserved_in_index": true,
+        "supporting_gold_chunk_contains_target_model": true,
+        "supporting_gold_chunk_not_excluded_by_model_filter": true,
+        "saved_context_reproduced_exactly": true
+      },
+      "model_filter": [
+        "DCP-T530DW"
+      ],
+      "gold_index_evidence": [
+        {
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00051",
+          "level": "page",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            58
+          ],
+          "printed_pages": [
+            "52"
+          ],
+          "section_title": "인쇄 용지 취급 및 사용",
+          "applicable_models": [
+            "DCP-T530DW",
+            "DCP-T535DW",
+            "DCP-T536DW",
+            "DCP-T730DW",
+            "DCP-T735DW",
+            "DCP-T830DW",
+            "DCP-T835DW",
+            "MFC-T930DW",
+            "MFC-T935DW"
+          ],
+          "model_scope_basis": "document_default",
+          "all_of_matches": [
+            {
+              "anchor": "2mm 이상 말리면 용지 걸림이 발생할 수 있습니다",
+              "present": true
+            },
+            {
+              "anchor": "손상되었거나 말렸거나 구겨졌거나 모양이 불규칙한 용지",
+              "present": true
+            }
+          ],
+          "allowed_by_model_filter": null
+        },
+        {
+          "chunk_id": "inkjet_dcpt830dw-chu97bae0-00063",
+          "level": "chunk",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            58
+          ],
+          "printed_pages": [
+            "52"
+          ],
+          "section_title": "인쇄 용지 취급 및 사용",
+          "applicable_models": [
+            "DCP-T530DW",
+            "DCP-T535DW",
+            "DCP-T536DW",
+            "DCP-T730DW",
+            "DCP-T735DW",
+            "DCP-T830DW",
+            "DCP-T835DW",
+            "MFC-T930DW",
+            "MFC-T935DW"
+          ],
+          "model_scope_basis": "document_default",
+          "all_of_matches": [
+            {
+              "anchor": "2mm 이상 말리면 용지 걸림이 발생할 수 있습니다",
+              "present": true
+            },
+            {
+              "anchor": "손상되었거나 말렸거나 구겨졌거나 모양이 불규칙한 용지",
+              "present": true
+            }
+          ],
+          "allowed_by_model_filter": true
+        }
+      ],
+      "primary_indexed_evidence_text": "# 인쇄 용지 취급 및 사용\n\n- 용지를 원래 포장지에 넣어 밀봉된 상태로 보관하십시오. 용지를 반듯한 상태로 유지하고 습기, 직사광선 및 열을 피하십시오.\n\n- 인화지의 광택면(코팅면)을 만지지 않도록 하십시오.\n\n- 일부 봉투용지 크기의 경우 응용 프로그램에서 여백을 설정해야 합니다. 많은 봉투용지를 인쇄하려면 먼저 테스트 인쇄를 수행해야 합니다.\n\n## 중요\n\n다음과 같은 종류의 용지는 사용하지 마십시오.\n\n      - 손상되었거나 말렸거나 구겨졌거나 모양이 불규칙한 용지\n\n1\n1\n\n   1. 2mm 이상 말리면 용지 걸림이 발생할 수 있습니다.\n\n      - 광택이 심하거나 많은 섬유가 함유된 용지\n\n      - 가지런히 정리해서 쌓을 수 없는 용지\n\n      - 접착면이 있는 용지\n\n다음과 같은 봉투용지는 사용하지 마십시오.\n\n      - 느슨한 구성의 봉투용지\n\n      - 창이 있는 봉투용지\n\n      - 양각 무늬를 넣은 봉투용지(점자를 새긴 봉투용지)\n\n      - 고리가 달려 있거나 스테이플이 찍힌 봉투용지\n\n      - 내부가 미리 인쇄된 봉투용지\n\n      - 자체 접착식\n\n      - 이중 플랩이 있음\n\n### 자체 접착식이중 봉합부\n\n사용 중인 봉투용지의 두께, 크기 및 봉투면 모양으로 인한 급지 문제가 발생할 수도 있습니다.",
+      "stage_path": [
+        {
+          "stage_name": "dense_retrieval",
+          "n_records": 30,
+          "gold_matches": [],
+          "first_gold_rank": null
+        },
+        {
+          "stage_name": "bm25_retrieval",
+          "n_records": 30,
+          "gold_matches": [
+            {
+              "rank": 26,
+              "chunk_id": "inkjet_dcpt830dw-chu97bae0-00063",
+              "pdf_pages": [
+                58
+              ]
+            }
+          ],
+          "first_gold_rank": 26
+        },
+        {
+          "stage_name": "rrf_fusion",
+          "n_records": 40,
+          "gold_matches": [],
+          "first_gold_rank": null
+        },
+        {
+          "stage_name": "mmr",
+          "n_records": 40,
+          "gold_matches": [],
+          "first_gold_rank": null
+        },
+        {
+          "stage_name": "expand_parent",
+          "n_records": 37,
+          "gold_matches": [],
+          "first_gold_rank": null
+        },
+        {
+          "stage_name": "context_assembly",
+          "n_records": 24,
+          "gold_matches": [],
+          "first_gold_rank": null
+        }
+      ],
+      "gold_related_exclusions": [
+        {
+          "chunk_id": "inkjet_dcpt830dw-chu97bae0-00063",
+          "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+        }
+      ],
+      "actual_context_pages": [
+        {
+          "context_rank": 1,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00311",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            318
+          ],
+          "printed_pages": [
+            "312"
+          ],
+          "section_title": "제품에서 용지가 걸림(용지 걸림)"
+        },
+        {
+          "context_rank": 2,
+          "chunk_id": "QSG-INKJET-CVT830-pag016847-00000",
+          "source_file": "QSG-INKJET-CVT830.pdf",
+          "pdf_pages": [
+            1
+          ],
+          "printed_pages": [
+            "1"
+          ],
+          "section_title": "2 용지함에 일반 A4 용지 넣기"
+        },
+        {
+          "context_rank": 3,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00035",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            42
+          ],
+          "printed_pages": [
+            "36"
+          ],
+          "section_title": "용지함에 봉투용지 넣기"
+        },
+        {
+          "context_rank": 4,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00038",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            45
+          ],
+          "printed_pages": [
+            "39"
+          ],
+          "section_title": "수동 공급 슬롯에 용지 적재"
+        },
+        {
+          "context_rank": 5,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00313",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            320
+          ],
+          "printed_pages": [
+            "314"
+          ],
+          "section_title": "제품에서 용지가 걸림(용지 걸림)"
+        },
+        {
+          "context_rank": 6,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00310",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            317
+          ],
+          "printed_pages": [
+            "311"
+          ],
+          "section_title": "프린터 용지 걸림 또는 용지 걸림"
+        },
+        {
+          "context_rank": 7,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00054",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            61
+          ],
+          "printed_pages": [
+            "55"
+          ],
+          "section_title": "용지함 용량"
+        },
+        {
+          "context_rank": 8,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00293",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            300
+          ],
+          "printed_pages": [
+            "294"
+          ],
+          "section_title": "오류 및 유지보수 메시지"
+        },
+        {
+          "context_rank": 9,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00046",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            53
+          ],
+          "printed_pages": [
+            "47"
+          ],
+          "section_title": "용지 크기 및 용지 유형 변경"
+        },
+        {
+          "context_rank": 10,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00330",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            337
+          ],
+          "printed_pages": [
+            "331"
+          ],
+          "section_title": "용지가 다용도 용지함 안쪽 및 내부에서 걸림(용지 걸림/안쪽/MP 걸림)"
+        },
+        {
+          "context_rank": 11,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00452",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            459
+          ],
+          "printed_pages": [
+            "453"
+          ],
+          "section_title": "사양"
+        },
+        {
+          "context_rank": 12,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00328",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            335
+          ],
+          "printed_pages": [
+            "329"
+          ],
+          "section_title": "용지가 다용도 용지함에서 걸림(다용도 용지함 걸림)"
+        },
+        {
+          "context_rank": 13,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00053",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            60
+          ],
+          "printed_pages": [
+            "54"
+          ],
+          "section_title": "각 작업에 맞는 용지 종류 및 용지 크기"
+        },
+        {
+          "context_rank": 14,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00335",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            342
+          ],
+          "printed_pages": [
+            "336"
+          ],
+          "section_title": "용지 취급 문제"
+        },
+        {
+          "context_rank": 15,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00453",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            460
+          ],
+          "printed_pages": [
+            "454"
+          ],
+          "section_title": "사양"
+        },
+        {
+          "context_rank": 16,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00138",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            145
+          ],
+          "printed_pages": [
+            "139"
+          ],
+          "section_title": "문서 복사"
+        },
+        {
+          "context_rank": 17,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00326",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            333
+          ],
+          "printed_pages": [
+            "327"
+          ],
+          "section_title": "제품의 뒤쪽에서 용지가 걸림(후면 걸림)"
+        },
+        {
+          "context_rank": 18,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00032",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            39
+          ],
+          "printed_pages": [
+            "33"
+          ],
+          "section_title": "용지함에 인화지 넣기"
+        },
+        {
+          "context_rank": 19,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00323",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            330
+          ],
+          "printed_pages": [
+            "324"
+          ],
+          "section_title": "제품 앞쪽에서 용지가 걸림(전면 걸림)"
+        },
+        {
+          "context_rank": 20,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00312",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            319
+          ],
+          "printed_pages": [
+            "313"
+          ],
+          "section_title": "제품에서 용지가 걸림(용지 걸림)"
+        },
+        {
+          "context_rank": 21,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00037",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            44
+          ],
+          "printed_pages": [
+            "38"
+          ],
+          "section_title": "수동 공급 슬롯에 용지 적재"
+        },
+        {
+          "context_rank": 22,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00451",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            458
+          ],
+          "printed_pages": [
+            "452"
+          ],
+          "section_title": "사양"
+        },
+        {
+          "context_rank": 23,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00398",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            405
+          ],
+          "printed_pages": [
+            "399"
+          ],
+          "section_title": "용지 급지를 조정하여 세로선 지우기"
+        },
+        {
+          "context_rank": 24,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00336",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            343
+          ],
+          "printed_pages": [
+            "337"
+          ],
+          "section_title": "용지 취급 문제"
+        }
+      ],
+      "primary_cause": "candidate_loss_at_rrf_fusion",
+      "cause_family": "filter_or_candidate_omission",
+      "semantic_context_availability": "incomplete_required_information",
+      "finding": "원문과 idx_51377901b0에 2mm 이상 말림 조건이 보존되어 있으나, BM25 26위로 검색된 해당 청크가 RRF 상위 40개 제한에서 탈락하여 실제 문맥에 들어가지 않았다.",
+      "primary_supporting_chunk_id": "inkjet_dcpt830dw-chu97bae0-00063",
+      "decisive_exclusion": "rrf_fusion:beyond_fusion_top_k(40)",
+      "gold_original_evidence": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 58,
+          "printed_page": "52",
+          "section": "인쇄 용지 취급 및 사용",
+          "review_method": "native_text",
+          "quotes": [
+            {
+              "quote": "손상되었거나 말렸거나 구겨졌거나 모양이 불규칙한 용지",
+              "matches_original_native_text": true
+            },
+            {
+              "quote": "2mm 이상 말리면 용지 걸림이 발생할 수 있습니다.",
+              "matches_original_native_text": true
+            }
+          ],
+          "native_page_text_sha256": "d3a869c89fd2b81a1c27d374b6bfd433cf67d96ef186ff02832bf8500f0ee629",
+          "quote_matching": "app.evaluation.evidence.normalize_anchor_text; layout whitespace and punctuation normalized"
+        }
+      ],
+      "context_review": {
+        "required_facts": [
+          "말림이 2mm 이상이면 용지 걸림 위험이 있다.",
+          "손상되거나 말리거나 구겨지거나 모양이 불규칙한 용지를 사용하지 말라는 조건이다."
+        ],
+        "missing_facts": [
+          "2mm 이상이라는 말림 위험 기준"
+        ],
+        "related_but_insufficient": [
+          {
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_page": 342,
+            "finding": "말린 용지를 펴라는 일반 급지 문제 조치가 있으나 2mm 기준을 제시하지 않는다."
+          },
+          {
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              60,
+              61
+            ],
+            "finding": "문자열 2mm의 일부 일치는 330.2mm 용지 치수 또는 0.52mm 봉투 두께에 포함된 부분 문자열이다. 말림의 2mm 기준 근거로 사용할 수 없다."
+          }
+        ],
+        "complete_equivalent_context_evidence": []
+      },
+      "general_followup_areas": [
+        "서로 보완하는 lexical/dense 후보가 합쳐지는 단계의 근거 손실을 별도 측정한다.",
+        "수치와 그 수치가 수식하는 조건의 결합을 보존하는 검색 품질을 점검한다."
+      ],
+      "limitations": [
+        "이 문항에서 발견된 RRF 탈락만으로 특정 검색 설정 변경의 전체 성능 개선을 단정할 수 없다."
+      ]
+    },
+    {
+      "question_id": "gold500-inkjet-216",
+      "partition": "development",
+      "question": "DCP-T830DW 프린터 사양에 명시된 자동 양면 인쇄용 용지 종류와 크기는 무엇인가요?",
+      "target_model": "DCP-T830DW",
+      "question_category": "condition",
+      "gold_source_file": "inkjet_dcpt830dw.pdf",
+      "gold_pdf_pages": [
+        462
+      ],
+      "saved_strict_context_page_hit": false,
+      "saved_context_evidence": {
+        "n_evidence_units": 1,
+        "n_matched_evidence_units": 0,
+        "evidence_unit_recall": 0.0,
+        "evidence_complete": false,
+        "evidence_matches": [
+          {
+            "unit_id": "gold500-inkjet-216-p462",
+            "matched": false,
+            "records": []
+          }
+        ],
+        "evidence_check_kind": "source_page_and_literal_anchors_v1"
+      },
+      "checks": {
+        "required_facts_present_in_original": true,
+        "required_facts_semantically_preserved_in_index": true,
+        "supporting_gold_chunk_contains_target_model": true,
+        "supporting_gold_chunk_not_excluded_by_model_filter": true,
+        "saved_context_reproduced_exactly": true
+      },
+      "model_filter": [
+        "DCP-T830DW"
+      ],
+      "gold_index_evidence": [
+        {
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00455",
+          "level": "page",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            462
+          ],
+          "printed_pages": [
+            "456"
+          ],
+          "section_title": "사양",
+          "applicable_models": [
+            "DCP-T530DW",
+            "DCP-T535DW",
+            "DCP-T536DW",
+            "DCP-T730DW",
+            "DCP-T735DW",
+            "DCP-T830DW",
+            "DCP-T835DW",
+            "MFC-T930DW",
+            "MFC-T935DW"
+          ],
+          "model_scope_basis": "document_default",
+          "all_of_matches": [
+            {
+              "anchor": "자동 양면 인쇄용지 종류일반 용지, 재생 용지",
+              "present": true
+            },
+            {
+              "anchor": "용지 크기A4, Letter, Executive, A5",
+              "present": true
+            }
+          ],
+          "allowed_by_model_filter": null
+        },
+        {
+          "chunk_id": "inkjet_dcpt830dw-chu97bae0-00681",
+          "level": "chunk",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            462
+          ],
+          "printed_pages": [
+            "456"
+          ],
+          "section_title": "사양",
+          "applicable_models": [
+            "DCP-T530DW",
+            "DCP-T535DW",
+            "DCP-T536DW",
+            "DCP-T730DW",
+            "DCP-T735DW",
+            "DCP-T830DW",
+            "DCP-T835DW",
+            "MFC-T930DW",
+            "MFC-T935DW"
+          ],
+          "model_scope_basis": "document_default",
+          "all_of_matches": [
+            {
+              "anchor": "자동 양면 인쇄용지 종류일반 용지, 재생 용지",
+              "present": true
+            },
+            {
+              "anchor": "용지 크기A4, Letter, Executive, A5",
+              "present": true
+            }
+          ],
+          "allowed_by_model_filter": true
+        }
+      ],
+      "primary_indexed_evidence_text": "| 열 1 | 열 2 | 열 3 |\n| --- | --- | --- |\n| 테두리 없음 | 테두리 없음 | A4, Letter, A6, Photo(10 x 15cm), Photo L(9 x 13cm), Photo 2L(13 x 18cm), 인덱스 카드(13 x 20cm) |\n| 자동 양면 인쇄 | 용지 종류 | 일반 용지, 재생 용지 |\n| 자동 양면 인쇄 | 용지 크기 | A4, Letter, Executive, A5 |\n| 인쇄 속도 | 인쇄 속도 | 현지 Brother 웹 사이트에서 사용하시는 모델의 페이지를 참조하십시오. |\n\n- 1 A4 크기 용지에 인쇄할 경우.\n\n- 2 테두리 없음 기능이 On으로 설정된 경우.\n\n# 인터페이스 사양\n\n| 항목 | 내용 |\n| --- | --- |\n| USB 1 2 | 2m 이하의 USB 2.0 인터페이스 케이블(A/B형)을 사용하십시오. |\n| LAN (DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW) | 이더넷 UTP 케이블 범주 5 이상을 사용하십시오. |\n| 무선 LAN | IEEE 802.11a/b/g/n(인프라) IEEE 802.11a/g/n(Wi-Fi Direct) |\n\n- 1 구입하신 제품에는 USB 2.0 Hi-Speed 인터페이스가 있습니다. 본 제품을 USB 1.1 인터페이스가 있는 컴퓨터에 연결할 수도 있습니다. 2 타사 USB 포트는 지원되지 않습니다.\n\n# 네트워크 사양\n\n- (DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T830DW/DCP-T835DW)\n\n   네트워크 인쇄 및 네트워크 스캔을 위해 제품을 네트워크에 연결할 수 있습니다.\n\n- (MFC-T930DW/MFC-T935DW)\n\n- 네트워크 인쇄, 네트워크 스캔, PC-Fax 송신 및 PC-Fax 수신(Windows만 해당)을 위해 제품을 네트워크에 연결할 수 있습니다.\n\n| 열 1 | 열 2 | 열 3 |\n| --- | --- | --- |\n| 네트워크 보안(유선) (DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW) | 네트워크 보안(유선) (DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW) | SSL/TLS(IPPS, HTTPS) |\n| 네트워크 보안(무선) | 네트워크 보안(무선) | SSL/TLS(IPPS, HTTPS) |\n| 무선 네트워크 보안 1 | 무선 네트워크 보안 1 | WEP 64/128비트, WPA-PSK(TKIP/AES), WPA2-PSK(TKIP/AES), WPA3-SAE(AES) |\n| 무선 설정 지원 유틸리티 | WPS | 예 |\n\n- 1 Wi-Fi Direct는 WPA2-PSK(AES)만 지원합니다.\n\n# 컴퓨터 요구 사항 사양\n\n# 지원되는 운영 체제 및 소프트웨어 기능\n\n| 열 1 | 열 2 | 열 3 | 열 4 | 열 5 | 열 6 | 열 7 | 열 8 |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n| 컴퓨터 플랫폼 및 운영 체제 버전 | 컴퓨터 플랫폼 및 운영 체제 버전 | PC 인터페이스 | 유선 LAN 3 | WLAN(Wi- Fi) | 프로세서 | 설치할 하드 디스크 공간 1 | 응용 프로그램의 경우 (드라이버 포함) |\n| 컴퓨터 플랫폼 및 운영 체제 버전 | 컴퓨터 플랫폼 및 운영 체제 버전 | USB 2 | 유선 LAN 3 | WLAN(Wi- Fi) | 프로세서 | 드라이버 | 응용 프로그램의 경우 (드라이버 포함) |\n| Windows 운영 체제 | Windows 10 Home 4 5 | 인쇄 PC Fax 6 스캔 | 인쇄 PC Fax 6 스캔 | 인쇄 PC Fax 6 스캔 | 32비트(x86) 또는 64비트 | 650 MB | 1.3 GB |",
+      "stage_path": [
+        {
+          "stage_name": "dense_retrieval",
+          "n_records": 30,
+          "gold_matches": [],
+          "first_gold_rank": null
+        },
+        {
+          "stage_name": "bm25_retrieval",
+          "n_records": 30,
+          "gold_matches": [
+            {
+              "rank": 17,
+              "chunk_id": "inkjet_dcpt830dw-chu97bae0-00681",
+              "pdf_pages": [
+                462
+              ]
+            }
+          ],
+          "first_gold_rank": 17
+        },
+        {
+          "stage_name": "rrf_fusion",
+          "n_records": 40,
+          "gold_matches": [
+            {
+              "rank": 33,
+              "chunk_id": "inkjet_dcpt830dw-chu97bae0-00681",
+              "pdf_pages": [
+                462
+              ]
+            }
+          ],
+          "first_gold_rank": 33
+        },
+        {
+          "stage_name": "mmr",
+          "n_records": 40,
+          "gold_matches": [
+            {
+              "rank": 32,
+              "chunk_id": "inkjet_dcpt830dw-chu97bae0-00681",
+              "pdf_pages": [
+                462
+              ]
+            }
+          ],
+          "first_gold_rank": 32
+        },
+        {
+          "stage_name": "expand_parent",
+          "n_records": 39,
+          "gold_matches": [
+            {
+              "rank": 31,
+              "chunk_id": "inkjet_dcpt830dw-pag016847-00455",
+              "pdf_pages": [
+                462
+              ]
+            }
+          ],
+          "first_gold_rank": 31
+        },
+        {
+          "stage_name": "context_assembly",
+          "n_records": 24,
+          "gold_matches": [],
+          "first_gold_rank": null
+        }
+      ],
+      "gold_related_exclusions": [
+        {
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00455",
+          "reason": "beyond_top_k(24)"
+        }
+      ],
+      "actual_context_pages": [
+        {
+          "context_rank": 1,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00040",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            47
+          ],
+          "printed_pages": [
+            "41"
+          ],
+          "section_title": "다용도 용지함에 용지 적재"
+        },
+        {
+          "context_rank": 2,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00046",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            53
+          ],
+          "printed_pages": [
+            "47"
+          ],
+          "section_title": "용지 크기 및 용지 유형 변경"
+        },
+        {
+          "context_rank": 3,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00453",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            460
+          ],
+          "printed_pages": [
+            "454"
+          ],
+          "section_title": "사양"
+        },
+        {
+          "context_rank": 4,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00027",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            34
+          ],
+          "printed_pages": [
+            "28"
+          ],
+          "section_title": "용지함에 Legal 크기 용지 넣기"
+        },
+        {
+          "context_rank": 5,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00079",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            86
+          ],
+          "printed_pages": [
+            "80"
+          ],
+          "section_title": "프린터 드라이버 설정(Windows)"
+        },
+        {
+          "context_rank": 6,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00031",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            38
+          ],
+          "printed_pages": [
+            "32"
+          ],
+          "section_title": "용지함에 인화지 넣기"
+        },
+        {
+          "context_rank": 7,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00024",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            31
+          ],
+          "printed_pages": [
+            "25"
+          ],
+          "section_title": "용지함에 낱장 용지 또는 Photo 2L 용지 넣기"
+        },
+        {
+          "context_rank": 8,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00449",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            456
+          ],
+          "printed_pages": [
+            "450"
+          ],
+          "section_title": "사양"
+        },
+        {
+          "context_rank": 9,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00424",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            431
+          ],
+          "printed_pages": [
+            "425"
+          ],
+          "section_title": "설정 테이블(1줄 LCD)"
+        },
+        {
+          "context_rank": 10,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00078",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            85
+          ],
+          "printed_pages": [
+            "79"
+          ],
+          "section_title": "프린터 드라이버 설정(Windows)"
+        },
+        {
+          "context_rank": 11,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00452",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            459
+          ],
+          "printed_pages": [
+            "453"
+          ],
+          "section_title": "사양"
+        },
+        {
+          "context_rank": 12,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00338",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            345
+          ],
+          "printed_pages": [
+            "339"
+          ],
+          "section_title": "인쇄 문제"
+        },
+        {
+          "context_rank": 13,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00087",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            94
+          ],
+          "printed_pages": [
+            "88"
+          ],
+          "section_title": "Brother iPrint&Scan을 사용하여 용지의 양면에 자동으로 인쇄(자동 양면 인쇄)(Windows/Mac)"
+        },
+        {
+          "context_rank": 14,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00068",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            75
+          ],
+          "printed_pages": [
+            "69"
+          ],
+          "section_title": "용지의 양면에 자동으로 인쇄(자동 양면 인쇄)(Windows)"
+        },
+        {
+          "context_rank": 15,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00451",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            458
+          ],
+          "printed_pages": [
+            "452"
+          ],
+          "section_title": "사양"
+        },
+        {
+          "context_rank": 16,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00062",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            69
+          ],
+          "printed_pages": [
+            "63"
+          ],
+          "section_title": "컴퓨터에서 인쇄(Windows)"
+        },
+        {
+          "context_rank": 17,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00053",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            60
+          ],
+          "printed_pages": [
+            "54"
+          ],
+          "section_title": "각 작업에 맞는 용지 종류 및 용지 크기"
+        },
+        {
+          "context_rank": 18,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00313",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            320
+          ],
+          "printed_pages": [
+            "314"
+          ],
+          "section_title": "제품에서 용지가 걸림(용지 걸림)"
+        },
+        {
+          "context_rank": 19,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00398",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            405
+          ],
+          "printed_pages": [
+            "399"
+          ],
+          "section_title": "용지 급지를 조정하여 세로선 지우기"
+        },
+        {
+          "context_rank": 20,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00064",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            71
+          ],
+          "printed_pages": [
+            "65"
+          ],
+          "section_title": "문서 인쇄(Windows)"
+        },
+        {
+          "context_rank": 21,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00069",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            76
+          ],
+          "printed_pages": [
+            "70"
+          ],
+          "section_title": "용지의 양면에 자동으로 인쇄(자동 양면 인쇄)(Windows)"
+        },
+        {
+          "context_rank": 22,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00032",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            39
+          ],
+          "printed_pages": [
+            "33"
+          ],
+          "section_title": "용지함에 인화지 넣기"
+        },
+        {
+          "context_rank": 23,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00311",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            318
+          ],
+          "printed_pages": [
+            "312"
+          ],
+          "section_title": "제품에서 용지가 걸림(용지 걸림)"
+        },
+        {
+          "context_rank": 24,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00057",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            64
+          ],
+          "printed_pages": [
+            "58"
+          ],
+          "section_title": "자동 문서 공급장치(ADF)에 문서를 넣습니다."
+        }
+      ],
+      "primary_cause": "context_top_k_cutoff",
+      "cause_family": "filter_or_candidate_omission",
+      "semantic_context_availability": "incomplete_required_information",
+      "finding": "자동 양면 인쇄에 결합된 용지 종류와 네 크기가 원문/인덱스 표에 남아 있다. 해당 청크는 BM25 17위, RRF 33위, MMR 32위, parent 31위였으며 문맥의 상위 24개 제한에서 제외되었다.",
+      "primary_supporting_chunk_id": "inkjet_dcpt830dw-chu97bae0-00681",
+      "decisive_exclusion": "beyond_top_k(24)",
+      "gold_original_evidence": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 462,
+          "printed_page": "456",
+          "section": "프린터 사양",
+          "review_method": "native_text",
+          "quotes": [
+            {
+              "quote": "자동 양면 인쇄용지 종류일반 용지, 재생 용지",
+              "matches_original_native_text": true
+            },
+            {
+              "quote": "용지 크기A4, Letter, Executive, A5",
+              "matches_original_native_text": true
+            }
+          ],
+          "native_page_text_sha256": "32b18ce1078167e662abdbc312c853027e755122623464a70bd6e424ca0a6d80",
+          "quote_matching": "app.evaluation.evidence.normalize_anchor_text; layout whitespace and punctuation normalized"
+        }
+      ],
+      "context_review": {
+        "required_facts": [
+          "자동 양면 인쇄용 용지 종류: 일반 용지, 재생 용지",
+          "자동 양면 인쇄용 용지 크기: A4, Letter, Executive, A5"
+        ],
+        "missing_facts": [
+          "재생 용지 및 네 용지 크기가 자동 양면 인쇄의 사양이라는 결합 관계"
+        ],
+        "related_but_insufficient": [
+          {
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_page": 75,
+            "finding": "자동 양면 인쇄 절차와 일반 용지 안내는 있지만 재생 용지 및 네 크기를 모두 제시하는 해당 사양 표는 없다."
+          },
+          {
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_page": 459,
+            "finding": "일반 용지함 매체 사양의 재생 용지/Executive/A5 등은 자동 양면 인쇄 허용 범위라는 근거가 아니다."
+          },
+          {
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_page": 86,
+            "finding": "양면 인쇄 설정 절차이며 해당 종류·크기 사양을 완성하지 않는다."
+          }
+        ],
+        "complete_equivalent_context_evidence": []
+      },
+      "general_followup_areas": [
+        "문맥 선택 단계에서 필요한 조건과 표 행 관계의 포괄성을 점검한다.",
+        "parent 순위와 실제 문맥 상한 사이에서 근거가 탈락하는 빈도를 별도 진단한다."
+      ],
+      "limitations": [
+        "명시된 제외 사유는 top_k(24)이다. 토큰 예산 소진이 원인이라고 판단하지 않았다.",
+        "일반 용지함 사양을 자동 양면 인쇄 사양으로 전용하지 않았다."
+      ]
+    },
+    {
+      "question_id": "gold500-qsg-017",
+      "partition": "development",
+      "question": "MFC-T935DW의 설정 관리에 쓰는 출고 암호는 어디서 확인하고 최초 설정 후 어떻게 하는 것이 좋나요?",
+      "target_model": "MFC-T935DW",
+      "question_category": "procedure",
+      "gold_source_file": "QSG-INKJET-CVT830.pdf",
+      "gold_pdf_pages": [
+        6
+      ],
+      "saved_strict_context_page_hit": false,
+      "saved_context_evidence": {
+        "n_evidence_units": 1,
+        "n_matched_evidence_units": 0,
+        "evidence_unit_recall": 0.0,
+        "evidence_complete": false,
+        "evidence_matches": [
+          {
+            "unit_id": "qsg-017-essential",
+            "matched": false,
+            "records": []
+          }
+        ],
+        "evidence_check_kind": "source_page_and_literal_anchors_v1"
+      },
+      "checks": {
+        "required_facts_present_in_original": true,
+        "required_facts_semantically_preserved_in_index": true,
+        "supporting_gold_chunk_contains_target_model": true,
+        "supporting_gold_chunk_not_excluded_by_model_filter": true,
+        "saved_context_reproduced_exactly": true
+      },
+      "model_filter": [
+        "MFC-T935DW"
+      ],
+      "gold_index_evidence": [
+        {
+          "chunk_id": "QSG-INKJET-CVT830-pag016847-00005",
+          "level": "page",
+          "source_file": "QSG-INKJET-CVT830.pdf",
+          "pdf_pages": [
+            6
+          ],
+          "printed_pages": [
+            "6"
+          ],
+          "section_title": "13 수동 무선 설정",
+          "applicable_models": [
+            "DCP-T530DW",
+            "DCP-T535DW",
+            "DCP-T536DW",
+            "DCP-T730DW",
+            "DCP-T735DW",
+            "DCP-T830DW",
+            "DCP-T835DW",
+            "MFC-T930DW",
+            "MFC-T935DW"
+          ],
+          "model_scope_basis": "document_default",
+          "all_of_matches": [
+            {
+              "anchor": "기본 암호는 제품 뒷면",
+              "present": true
+            },
+            {
+              "anchor": "“Pwd”",
+              "present": true
+            },
+            {
+              "anchor": "즉시 기본 암호를 변경",
+              "present": false
+            }
+          ],
+          "allowed_by_model_filter": null
+        },
+        {
+          "chunk_id": "QSG-INKJET-CVT830-chu97bae0-00013",
+          "level": "chunk",
+          "source_file": "QSG-INKJET-CVT830.pdf",
+          "pdf_pages": [
+            6
+          ],
+          "printed_pages": [
+            "6"
+          ],
+          "section_title": "13 수동 무선 설정",
+          "applicable_models": [
+            "DCP-T530DW",
+            "DCP-T535DW",
+            "DCP-T536DW",
+            "DCP-T730DW",
+            "DCP-T735DW",
+            "DCP-T830DW",
+            "DCP-T835DW",
+            "MFC-T930DW",
+            "MFC-T935DW"
+          ],
+          "model_scope_basis": "document_default",
+          "all_of_matches": [
+            {
+              "anchor": "기본 암호는 제품 뒷면",
+              "present": true
+            },
+            {
+              "anchor": "“Pwd”",
+              "present": true
+            },
+            {
+              "anchor": "즉시 기본 암호를 변경",
+              "present": false
+            }
+          ],
+          "allowed_by_model_filter": true
+        },
+        {
+          "chunk_id": "QSG-INKJET-CVT830-chu97bae0-00014",
+          "level": "chunk",
+          "source_file": "QSG-INKJET-CVT830.pdf",
+          "pdf_pages": [
+            6
+          ],
+          "printed_pages": [
+            "6"
+          ],
+          "section_title": "13 수동 무선 설정",
+          "applicable_models": [
+            "DCP-T530DW",
+            "DCP-T535DW",
+            "DCP-T536DW",
+            "DCP-T730DW",
+            "DCP-T735DW",
+            "DCP-T830DW",
+            "DCP-T835DW"
+          ],
+          "model_scope_basis": "explicit",
+          "all_of_matches": [
+            {
+              "anchor": "기본 암호는 제품 뒷면",
+              "present": false
+            },
+            {
+              "anchor": "“Pwd”",
+              "present": false
+            },
+            {
+              "anchor": "즉시 기본 암호를 변경",
+              "present": false
+            }
+          ],
+          "allowed_by_model_filter": true
+        }
+      ],
+      "primary_indexed_evidence_text": "# 11. 인쇄 정렬 조정 — 계속\n\n조정 시트를 아래를 향하도록 스캐너 유리 위에 놓습니다. 그림과 같이 검은색 동그라미가 스캐너 유리의 왼쪽 상단 모서리에 있는지 확인합니다.\n\nLCD 지침에 따라 정렬을 완료합니다. 종료되면 스캐너 유리에서 조정 시트를 제거하십시오.\n\n**그림 설명:** 조정 시트를 인쇄면이 아래로 향하게 놓고 검은색 원을 유리의 왼쪽 위 모서리에 맞춥니다.\n\n## 12. 제품에 컴퓨터 또는 모바일 장치 연결(필요한 경우)\n\n[setup.brother.com](https://setup.brother.com)에서 앱 또는 소프트웨어를 다운로드하십시오.\n\n**참고 — USB 연결:**\n\n- DCP-T530DW / DCP-T535DW / DCP-T536DW / DCP-T730DW / DCP-T735DW는 그림과 같이 제품 측면에서 올바른 포트를 찾으십시오.\n- DCP-T830DW / DCP-T835DW / MFC-T930DW / MFC-T935DW는 유선 네트워크 또는 USB 연결 시 제품 안쪽에 보이는 포트 중 사용하는 케이블에 맞는 포트를 찾으십시오.\n\n**그림 설명:** 휴대전화 또는 컴퓨터에서 설정 사이트에 접속하는 방법과 QR 코드가 표시됩니다. 모델별 그림은 USB 포트가 제품 측면에 있는 경우와 스캐너 내부에 있는 경우를 구분합니다.\n\n## 설정 완료\n\n이제 이 제품에서 인쇄하거나 스캔할 준비가 되었습니다.\n\n> **네트워크 보안에 대한 중요 알림:** 본 제품의 설정을 관리하는 데 필요한 기본 암호는 제품 뒷면에 있으며 “Pwd”로 표시되어 있습니다. 무단 액세스로부터 제품을 보호하기 위해 기본 암호를 즉시 변경하는 것이 좋습니다.\n\n## 13. 수동 무선 설정\n\n무선 연결에 성공하지 못하면 수동 연결을 설정해 보십시오.\n\n무선 액세스 포인트/라우터의 SSID(네트워크 이름)와 네트워크 키(암호)를 찾습니다. 이 정보를 찾을 수 없으면 네트워크 관리자나 무선 액세스 포인트/라우터 제조업체에 문의하십시오.\n\n**그림 설명:** 무선 액세스 포인트와 라우터에서 SSID와 네트워크 키를 확인하는 예입니다. 그림의 값은 실제 자격 증명이 아닌 마스킹된 자리표시자입니다.",
+      "stage_path": [
+        {
+          "stage_name": "dense_retrieval",
+          "n_records": 30,
+          "gold_matches": [],
+          "first_gold_rank": null
+        },
+        {
+          "stage_name": "bm25_retrieval",
+          "n_records": 30,
+          "gold_matches": [
+            {
+              "rank": 17,
+              "chunk_id": "QSG-INKJET-CVT830-chu97bae0-00013",
+              "pdf_pages": [
+                6
+              ]
+            }
+          ],
+          "first_gold_rank": 17
+        },
+        {
+          "stage_name": "rrf_fusion",
+          "n_records": 40,
+          "gold_matches": [
+            {
+              "rank": 30,
+              "chunk_id": "QSG-INKJET-CVT830-chu97bae0-00013",
+              "pdf_pages": [
+                6
+              ]
+            }
+          ],
+          "first_gold_rank": 30
+        },
+        {
+          "stage_name": "mmr",
+          "n_records": 40,
+          "gold_matches": [
+            {
+              "rank": 26,
+              "chunk_id": "QSG-INKJET-CVT830-chu97bae0-00013",
+              "pdf_pages": [
+                6
+              ]
+            }
+          ],
+          "first_gold_rank": 26
+        },
+        {
+          "stage_name": "expand_parent",
+          "n_records": 39,
+          "gold_matches": [
+            {
+              "rank": 25,
+              "chunk_id": "QSG-INKJET-CVT830-pag016847-00005",
+              "pdf_pages": [
+                6
+              ]
+            }
+          ],
+          "first_gold_rank": 25
+        },
+        {
+          "stage_name": "context_assembly",
+          "n_records": 24,
+          "gold_matches": [],
+          "first_gold_rank": null
+        }
+      ],
+      "gold_related_exclusions": [
+        {
+          "chunk_id": "QSG-INKJET-CVT830-pag016847-00005",
+          "reason": "beyond_top_k(24)"
+        }
+      ],
+      "actual_context_pages": [
+        {
+          "context_rank": 1,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00447",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            454
+          ],
+          "printed_pages": [
+            "448"
+          ],
+          "section_title": "웹 기반 관리를 사용하여 제품의 주소록 설정"
+        },
+        {
+          "context_rank": 2,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00361",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            368
+          ],
+          "printed_pages": [
+            "362"
+          ],
+          "section_title": "재설정 기능 개요"
+        },
+        {
+          "context_rank": 3,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00244",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            251
+          ],
+          "printed_pages": [
+            "245"
+          ],
+          "section_title": "SSID가 동보 전송이 아닐 때 무선 네트워크용으로 제품 구성"
+        },
+        {
+          "context_rank": 4,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00237",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            244
+          ],
+          "printed_pages": [
+            "238"
+          ],
+          "section_title": "제품의 제어판 설정 마법사를 사용하여 제품의 무선 네트워크 구성"
+        },
+        {
+          "context_rank": 5,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00363",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            370
+          ],
+          "printed_pages": [
+            "364"
+          ],
+          "section_title": "제품 재설정"
+        },
+        {
+          "context_rank": 6,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00404",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            411
+          ],
+          "printed_pages": [
+            "405"
+          ],
+          "section_title": "제품 암호 확인"
+        },
+        {
+          "context_rank": 7,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00358",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            365
+          ],
+          "printed_pages": [
+            "359"
+          ],
+          "section_title": "제품 정보 확인"
+        },
+        {
+          "context_rank": 8,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00197",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            204
+          ],
+          "printed_pages": [
+            "198"
+          ],
+          "section_title": "다중 회선 연결(PBX)"
+        },
+        {
+          "context_rank": 9,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00443",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            450
+          ],
+          "printed_pages": [
+            "444"
+          ],
+          "section_title": "웹 기반 관리 액세스"
+        },
+        {
+          "context_rank": 10,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00228",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            235
+          ],
+          "printed_pages": [
+            "229"
+          ],
+          "section_title": "지원되는 기본 네트워크 기능"
+        },
+        {
+          "context_rank": 11,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00359",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            366
+          ],
+          "printed_pages": [
+            "360"
+          ],
+          "section_title": "제품의 펌웨어 업데이트"
+        },
+        {
+          "context_rank": 12,
+          "chunk_id": "QSG-INKJET-CVT830-pag016847-00006",
+          "source_file": "QSG-INKJET-CVT830.pdf",
+          "pdf_pages": [
+            7
+          ],
+          "printed_pages": [
+            "7"
+          ],
+          "section_title": "13 수동 무선 설정"
+        },
+        {
+          "context_rank": 13,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00446",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            453
+          ],
+          "printed_pages": [
+            "447"
+          ],
+          "section_title": "웹 기반 관리를 사용하여 로그인 암호 변경"
+        },
+        {
+          "context_rank": 14,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00256",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            263
+          ],
+          "printed_pages": [
+            "257"
+          ],
+          "section_title": "제어판을 사용하여 웹 기반 관리 실행/해제"
+        },
+        {
+          "context_rank": 15,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00262",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            269
+          ],
+          "printed_pages": [
+            "263"
+          ],
+          "section_title": "네트워크 설정을 출하 시 기본 설정으로 재설정"
+        },
+        {
+          "context_rank": 16,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00413",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            420
+          ],
+          "printed_pages": [
+            "414"
+          ],
+          "section_title": "시간대 설정"
+        },
+        {
+          "context_rank": 17,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00445",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            452
+          ],
+          "printed_pages": [
+            "446"
+          ],
+          "section_title": "웹 기반 관리 액세스"
+        },
+        {
+          "context_rank": 18,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00441",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            448
+          ],
+          "printed_pages": [
+            "442"
+          ],
+          "section_title": "웹 기반 관리란?"
+        },
+        {
+          "context_rank": 19,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00005",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            12
+          ],
+          "printed_pages": [
+            "6"
+          ],
+          "section_title": "중요 참고"
+        },
+        {
+          "context_rank": 20,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00258",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            265
+          ],
+          "printed_pages": [
+            "259"
+          ],
+          "section_title": "웹 기반 관리를 사용하여 프록시 서버 설정 구성"
+        },
+        {
+          "context_rank": 21,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00403",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            410
+          ],
+          "printed_pages": [
+            "404"
+          ],
+          "section_title": "제품 설정"
+        },
+        {
+          "context_rank": 22,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00346",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            353
+          ],
+          "printed_pages": [
+            "347"
+          ],
+          "section_title": "전화 및 팩스 문제"
+        },
+        {
+          "context_rank": 23,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00414",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            421
+          ],
+          "printed_pages": [
+            "415"
+          ],
+          "section_title": "LCD 백라이트 밝기 조정"
+        },
+        {
+          "context_rank": 24,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00444",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            451
+          ],
+          "printed_pages": [
+            "445"
+          ],
+          "section_title": "웹 기반 관리 액세스"
+        }
+      ],
+      "primary_cause": "equivalent_evidence_outside_annotated_source_page",
+      "cause_family": "duplicate_equivalent_expression_gold_page_mismatch",
+      "semantic_context_availability": "complete_equivalent_evidence",
+      "finding": "주석이 지정한 QSG 6쪽은 parent 25위에서 문맥 상위 24개 제한으로 제외됐지만, 실제 문맥의 본문 매뉴얼 411쪽(6위)과 453쪽(13위)에 제품 뒤 Pwd 표시 및 즉시 기본 암호 변경 권고가 모두 들어 있다.",
+      "primary_supporting_chunk_id": "QSG-INKJET-CVT830-chu97bae0-00013",
+      "secondary_cause": "gold_source_page_excluded_by_context_top_k",
+      "decisive_exclusion": "beyond_top_k(24)",
+      "gold_original_evidence": [
+        {
+          "source_file": "QSG-INKJET-CVT830.pdf",
+          "pdf_page": 6,
+          "printed_page": "6",
+          "section": "네트워크 보안에 대한 중요 알림",
+          "review_method": "native_text",
+          "quotes": [
+            {
+              "quote": "기본 암호는 제품 뒷면",
+              "matches_original_native_text": true
+            },
+            {
+              "quote": "“Pwd”",
+              "matches_original_native_text": true
+            },
+            {
+              "quote": "즉시 기본 암호를 변경",
+              "matches_original_native_text": true
+            }
+          ],
+          "native_page_text_sha256": "feb239ad6d353dd05c4462ee4364f7a5759bdcfd9cbc6c04a17dee36da5101b0",
+          "quote_matching": "app.evaluation.evidence.normalize_anchor_text; layout whitespace and punctuation normalized"
+        }
+      ],
+      "context_review": {
+        "required_facts": [
+          "제품 뒷면의 Pwd 표시에 출고 기본 암호가 있다.",
+          "무단 액세스 방지를 위해 기본 암호를 즉시 변경하는 것이 좋다."
+        ],
+        "missing_facts": [],
+        "complete_equivalent_context_evidence": [
+          {
+            "context_rank": 6,
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_page": 411,
+            "printed_page": "405",
+            "section": "제품 암호 확인",
+            "review_method": "native_text",
+            "quotes": [
+              {
+                "quote": "본 제품의 설정을 관리하는 데 필요한 기본 암호는 제품 뒷면에 있으며 \"Pwd\"로 표시되어 있습니다.",
+                "matches_original_native_text": true
+              },
+              {
+                "quote": "무단 액세스로부터 제품을 보호하기 위해 즉시 기본 암호를 변경하는 것이 좋습니다.",
+                "matches_original_native_text": true
+              }
+            ],
+            "native_page_text_sha256": "ca1a36332e48b41194e83c4dea6a371de4911f77492514505d2e64855bd4e35c",
+            "quote_matching": "app.evaluation.evidence.normalize_anchor_text; layout whitespace and punctuation normalized",
+            "indexed_chunk_id": "inkjet_dcpt830dw-pag016847-00404",
+            "indexed_applicable_models": [
+              "DCP-T530DW",
+              "DCP-T535DW",
+              "DCP-T536DW",
+              "DCP-T730DW",
+              "DCP-T735DW",
+              "DCP-T830DW",
+              "DCP-T835DW",
+              "MFC-T930DW",
+              "MFC-T935DW"
+            ],
+            "indexed_model_scope_basis": "document_default",
+            "also_matches_actual_indexed_context": true
+          },
+          {
+            "context_rank": 13,
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_page": 453,
+            "printed_page": "447",
+            "section": "웹 기반 관리를 사용하여 로그인 암호 변경",
+            "review_method": "native_text",
+            "quotes": [
+              {
+                "quote": "본 제품의 설정을 관리하는 데 필요한 기본 암호는 제품 뒷면에 있으며 “Pwd”로 표시되어 있습니다.",
+                "matches_original_native_text": true
+              },
+              {
+                "quote": "처음 로그인할 때 화면 지침에 따라 기본 암호를 변경하십시오.",
+                "matches_original_native_text": true
+              },
+              {
+                "quote": "무단 액세스로부터 제품을 보호하기 위해 즉시 기본 암호를 변경하는 것이 좋습니다.",
+                "matches_original_native_text": true
+              }
+            ],
+            "native_page_text_sha256": "f5f440c723f4b00edf10adcff362a474e68b35ce1ae64fa71388013de970767f",
+            "quote_matching": "app.evaluation.evidence.normalize_anchor_text; layout whitespace and punctuation normalized",
+            "indexed_chunk_id": "inkjet_dcpt830dw-pag016847-00446",
+            "indexed_applicable_models": [
+              "DCP-T530DW",
+              "DCP-T535DW",
+              "DCP-T536DW",
+              "DCP-T730DW",
+              "DCP-T735DW",
+              "DCP-T830DW",
+              "DCP-T835DW",
+              "MFC-T930DW",
+              "MFC-T935DW"
+            ],
+            "indexed_model_scope_basis": "document_default",
+            "also_matches_actual_indexed_context": true
+          }
+        ],
+        "model_binding": "동등 본문 근거의 document_default 범위에 MFC-T935DW가 포함되어 있다."
+      },
+      "secondary_literal_anchor_observation": {
+        "gold_original_anchor": "즉시 기본 암호를 변경",
+        "indexed_semantically_preserved_wording": "기본 암호를 즉시 변경",
+        "literal_anchor_present_in_gold_indexed_chunk": false,
+        "interpretation": "어순이 달라 literal all_of 앵커는 일치하지 않으나 의미 누락은 아니다. gold QSG 쪽을 문맥에 넣더라도 이 앵커의 문자 일치 제한은 별도 문제로 남는다. 현재 금답·앵커·점수를 수정하지 않았다."
+      },
+      "general_followup_areas": [
+        "향후 별도 버전의 평가 설계에서 원문과 모델 적용 범위를 검증한 동등 출처를 명시적으로 다룰 수 있다.",
+        "엄격한 출처·쪽 적중과 실제 문맥의 답 근거 가용성을 구분해 보고한다.",
+        "정제 중의 의미 보존과 literal 앵커 어순 변화의 영향을 별도로 추적한다."
+      ],
+      "limitations": [
+        "동등한 근거가 문맥에 있다는 사실만으로 생성 모델이 올바른 답을 했다고 판단할 수 없다.",
+        "현재 frozen gold alternatives와 strict 점수는 그대로 유지한다."
+      ]
+    },
+    {
+      "question_id": "gold500-qsg-023",
+      "partition": "development",
+      "question": "레이저 제품의 첫 용지 적재에서 용지 조정대와 최대 적재 표시는 어떻게 맞춰야 하나요?",
+      "target_model": null,
+      "question_category": "procedure",
+      "gold_source_file": "QSG-LASER-CVL2480.pdf",
+      "gold_pdf_pages": [
+        1
+      ],
+      "saved_strict_context_page_hit": false,
+      "saved_context_evidence": {
+        "n_evidence_units": 1,
+        "n_matched_evidence_units": 0,
+        "evidence_unit_recall": 0.0,
+        "evidence_complete": false,
+        "evidence_matches": [
+          {
+            "unit_id": "qsg-023-essential",
+            "matched": false,
+            "records": []
+          }
+        ],
+        "evidence_check_kind": "source_page_and_literal_anchors_v1"
+      },
+      "checks": {
+        "required_facts_present_in_original": true,
+        "required_facts_semantically_preserved_in_index": true,
+        "supporting_gold_chunk_contains_target_model": null,
+        "supporting_gold_chunk_not_excluded_by_model_filter": true,
+        "saved_context_reproduced_exactly": true
+      },
+      "model_filter": [],
+      "gold_index_evidence": [
+        {
+          "chunk_id": "QSG-LASER-CVL2480-pag016847-00000",
+          "level": "page",
+          "source_file": "QSG-LASER-CVL2480.pdf",
+          "pdf_pages": [
+            1
+          ],
+          "printed_pages": [
+            "1"
+          ],
+          "section_title": "설치 단계 1–4",
+          "applicable_models": [
+            "MFC-L2885DW",
+            "HL-L2464DW",
+            "DCP-L2605DW",
+            "DCP-L2600D",
+            "DCP-L2625DW",
+            "DCP-L2640DW",
+            "DCP-L2680DW",
+            "HL-L2480DW",
+            "MFC-L2800DW",
+            "MFC-L2805DW",
+            "MFC-L2806DW",
+            "MFC-L2820DW",
+            "MFC-L2861DW",
+            "MFC-L2886DW",
+            "MFC-L2880DW",
+            "MFC-L2880DWXL",
+            "MFC-L2920DW"
+          ],
+          "model_scope_basis": "document_default",
+          "all_of_matches": [
+            {
+              "anchor": "용지 조정대를",
+              "present": true
+            },
+            {
+              "anchor": "조절합니다",
+              "present": true
+            },
+            {
+              "anchor": "이 표시를 초과하지 마십시오",
+              "present": true
+            }
+          ],
+          "allowed_by_model_filter": null
+        },
+        {
+          "chunk_id": "QSG-LASER-CVL2480-chu97bae0-00000",
+          "level": "chunk",
+          "source_file": "QSG-LASER-CVL2480.pdf",
+          "pdf_pages": [
+            1
+          ],
+          "printed_pages": [
+            "1"
+          ],
+          "section_title": "설치 단계 1–4",
+          "applicable_models": [
+            "MFC-L2885DW",
+            "HL-L2464DW",
+            "DCP-L2605DW",
+            "DCP-L2600D",
+            "DCP-L2625DW",
+            "DCP-L2640DW",
+            "DCP-L2680DW",
+            "HL-L2480DW",
+            "MFC-L2800DW",
+            "MFC-L2805DW",
+            "MFC-L2806DW",
+            "MFC-L2820DW",
+            "MFC-L2861DW",
+            "MFC-L2886DW",
+            "MFC-L2880DW",
+            "MFC-L2880DWXL",
+            "MFC-L2920DW"
+          ],
+          "model_scope_basis": "document_default",
+          "all_of_matches": [
+            {
+              "anchor": "용지 조정대를",
+              "present": true
+            },
+            {
+              "anchor": "조절합니다",
+              "present": true
+            },
+            {
+              "anchor": "이 표시를 초과하지 마십시오",
+              "present": true
+            }
+          ],
+          "allowed_by_model_filter": true
+        }
+      ],
+      "primary_indexed_evidence_text": "# 빠른 설정 가이드\n\n**문서 코드:** D02WJC001-00 · KOR · 버전 0  \n**언어:** KO\n\n**적용 모델:** HL-L2464DW / DCP-L2605DW / DCP-L2600D / DCP-L2625DW / DCP-L2640DW / DCP-L2680DW / HL-L2480DW / MFC-L2800DW / MFC-L2805DW / MFC-L2806DW / MFC-L2820DW / MFC-L2861DW / MFC-L2885DW / MFC-L2886DW / MFC-L2880DW / MFC-L2880DWXL / MFC-L2920DW\n\n먼저 제품 안전 가이드를 읽은 다음 올바른 설치 절차를 위해 이 빠른 설정 가이드를 읽어 주시기 바랍니다.\n\n일부 모델은 일부 국가에서 이용할 수 없습니다.\n\n최신 매뉴얼은 Brother 지원 웹사이트에서 이용하실 수 있습니다: support.brother.com/manuals\n\n## 제품 포장 풀기 및 구성품 점검\n\n장치 및 소모품을 덮고 있는 보호 테이프 또는 필름을 제거합니다.\n\n그림에는 제품 본체, 토너 카트리지 및 드럼 유니트 어셈블리, AC 전원 코드, 빠른 설정 가이드, 제품 안전 가이드가 표시되어 있습니다.\n\n### 참고\n\n- 상자에 포함된 구성품은 국가에 따라 다를 수 있습니다.\n- 사용 가능한 연결 인터페이스는 모델에 따라 다릅니다. 유선 연결을 사용할 경우, 사용하려는 인터페이스에 맞는 케이블을 구입해야 합니다.\n  - **USB 케이블:** 2m 이하의 USB 2.0 케이블(유형 A/B)을 사용하는 것이 좋습니다.\n  - **네트워크 케이블 (유선 네트워크 모델만 해당):** 스트레이트 쓰루 카테고리 5(이상) 이중 나선 케이블을 사용하십시오.\n- 이 빠른 설정 가이드의 화면 또는 이미지는 MFC-L2885DW를 보여줍니다.\n- 기기를 운송해야 하는 경우를 대비해 모든 포장재와 상자를 보관하십시오.\n\n## 1. 포장재를 제거하고 토너 카트리지와 드럼 유니트 어셈블리를 설치합니다\n\n**그림 설명:** 원본 그림은 제품 전면부에서 토너 카트리지 및 드럼 유니트 어셈블리를 꺼내 포장을 벗기고, 주황색 부품을 분리한 뒤 어셈블리를 다시 장착해 덮개를 닫는 순서를 화살표와 번호 1·2로 보여줍니다.\n\n- 주황색 부품을 분리하십시오.\n- 단단히 누릅니다.\n\n## 2. 용지함에 용지를 넣으십시오\n\n**그림 설명:** 원본 그림은 용지함을 빼서 용지 조정대를 조절하고 용지를 넣은 뒤 용지함을 다시 장착하는 순서를 보여줍니다. 확대 표시는 조정대 위치와 용지 한도를 가리킵니다.\n\n- 용지 조정대를 조절합니다.\n- 이 표시를 초과하지 마십시오.\n\n## 3. 전원 코드를 연결하고 제품의 전원을 켭니다\n\n**그림 설명:** 전원 코드를 제품 뒤쪽과 전원 콘센트에 연결한 다음 제품 앞쪽의 전원 버튼을 누르는 원본 그림입니다. 그림에는 `뒤쪽`과 `앞쪽` 위치가 표시되어 있습니다.\n\n## 4. 국가/언어를 선택합니다 (초기 설정만 해당)\n\n제품을 켠 후 국가 또는 언어를 설정해야 할 수 있습니다(제품에 따라 다름). 필요한 경우 화면 지침을 따르십시오.",
+      "stage_path": [
+        {
+          "stage_name": "dense_retrieval",
+          "n_records": 30,
+          "gold_matches": [],
+          "first_gold_rank": null
+        },
+        {
+          "stage_name": "bm25_retrieval",
+          "n_records": 30,
+          "gold_matches": [],
+          "first_gold_rank": null
+        },
+        {
+          "stage_name": "rrf_fusion",
+          "n_records": 40,
+          "gold_matches": [],
+          "first_gold_rank": null
+        },
+        {
+          "stage_name": "mmr",
+          "n_records": 40,
+          "gold_matches": [],
+          "first_gold_rank": null
+        },
+        {
+          "stage_name": "expand_parent",
+          "n_records": 38,
+          "gold_matches": [],
+          "first_gold_rank": null
+        },
+        {
+          "stage_name": "context_assembly",
+          "n_records": 24,
+          "gold_matches": [],
+          "first_gold_rank": null
+        }
+      ],
+      "gold_related_exclusions": [],
+      "actual_context_pages": [
+        {
+          "context_rank": 1,
+          "chunk_id": "laser_dcpl2508dw-pag016847-00031",
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_pages": [
+            39
+          ],
+          "printed_pages": [
+            "32"
+          ],
+          "section_title": "용지함에 용지 적재"
+        },
+        {
+          "context_rank": 2,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00028",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            35
+          ],
+          "printed_pages": [
+            "29"
+          ],
+          "section_title": "용지함에 Legal 크기 용지 넣기"
+        },
+        {
+          "context_rank": 3,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00042",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            49
+          ],
+          "printed_pages": [
+            "43"
+          ],
+          "section_title": "다용도 용지함에 용지 적재"
+        },
+        {
+          "context_rank": 4,
+          "chunk_id": "laser_dcpl2508dw-pag016847-00032",
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_pages": [
+            40
+          ],
+          "printed_pages": [
+            "33"
+          ],
+          "section_title": "용지함에 용지 적재"
+        },
+        {
+          "context_rank": 5,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00040",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            47
+          ],
+          "printed_pages": [
+            "41"
+          ],
+          "section_title": "다용도 용지함에 용지 적재"
+        },
+        {
+          "context_rank": 6,
+          "chunk_id": "laser_dcpl2508dw-pag016847-00030",
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_pages": [
+            38
+          ],
+          "printed_pages": [
+            "31"
+          ],
+          "section_title": "용지 적재"
+        },
+        {
+          "context_rank": 7,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00035",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            42
+          ],
+          "printed_pages": [
+            "36"
+          ],
+          "section_title": "용지함에 봉투용지 넣기"
+        },
+        {
+          "context_rank": 8,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00022",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            29
+          ],
+          "printed_pages": [
+            "23"
+          ],
+          "section_title": "용지 적재"
+        },
+        {
+          "context_rank": 9,
+          "chunk_id": "laser_dcpl2508dw-pag016847-00036",
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_pages": [
+            44
+          ],
+          "printed_pages": [
+            "37"
+          ],
+          "section_title": "수동 공급 슬롯을 사용하여 두꺼운 용지와 라벨 적재 및 인쇄"
+        },
+        {
+          "context_rank": 10,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00024",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            31
+          ],
+          "printed_pages": [
+            "25"
+          ],
+          "section_title": "용지함에 낱장 용지 또는 Photo 2L 용지 넣기"
+        },
+        {
+          "context_rank": 11,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00037",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            44
+          ],
+          "printed_pages": [
+            "38"
+          ],
+          "section_title": "수동 공급 슬롯에 용지 적재"
+        },
+        {
+          "context_rank": 12,
+          "chunk_id": "laser_dcpl2508dw-pag016847-00034",
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_pages": [
+            42
+          ],
+          "printed_pages": [
+            "35"
+          ],
+          "section_title": "수동 공급 슬롯에 일반 용지, 얇은 용지, 재생 용지 및 본드지 적재 및 인쇄"
+        },
+        {
+          "context_rank": 13,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00029",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            36
+          ],
+          "printed_pages": [
+            "30"
+          ],
+          "section_title": "용지함에 Legal 크기 용지 넣기"
+        },
+        {
+          "context_rank": 14,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00031",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            38
+          ],
+          "printed_pages": [
+            "32"
+          ],
+          "section_title": "용지함에 인화지 넣기"
+        },
+        {
+          "context_rank": 15,
+          "chunk_id": "laser_dcpl2508dw-pag016847-00033",
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_pages": [
+            41
+          ],
+          "printed_pages": [
+            "34"
+          ],
+          "section_title": "용지함을 사용하여 미리 인쇄된 용지에 인쇄하도록 제품 설정 변경"
+        },
+        {
+          "context_rank": 16,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00025",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            32
+          ],
+          "printed_pages": [
+            "26"
+          ],
+          "section_title": "용지함에 낱장 용지 또는 Photo 2L 용지 넣기"
+        },
+        {
+          "context_rank": 17,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00043",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            50
+          ],
+          "printed_pages": [
+            "44"
+          ],
+          "section_title": "다용도 용지함에 용지 적재"
+        },
+        {
+          "context_rank": 18,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00055",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            62
+          ],
+          "printed_pages": [
+            "56"
+          ],
+          "section_title": "용지함 용량"
+        },
+        {
+          "context_rank": 19,
+          "chunk_id": "laser_dcpl2508dw-pag016847-00455",
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_pages": [
+            463
+          ],
+          "printed_pages": [
+            "456"
+          ],
+          "section_title": "용지함에 용지 걸림"
+        },
+        {
+          "context_rank": 20,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00038",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            45
+          ],
+          "printed_pages": [
+            "39"
+          ],
+          "section_title": "수동 공급 슬롯에 용지 적재"
+        },
+        {
+          "context_rank": 21,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00294",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            301
+          ],
+          "printed_pages": [
+            "295"
+          ],
+          "section_title": "오류 및 유지보수 메시지"
+        },
+        {
+          "context_rank": 22,
+          "chunk_id": "laser_dcpl2508dw-pag016847-00038",
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_pages": [
+            46
+          ],
+          "printed_pages": [
+            "39"
+          ],
+          "section_title": "수동 급지 슬롯에 봉투용지 적재 및 인쇄"
+        },
+        {
+          "context_rank": 23,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00046",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            53
+          ],
+          "printed_pages": [
+            "47"
+          ],
+          "section_title": "용지 크기 및 용지 유형 변경"
+        },
+        {
+          "context_rank": 24,
+          "chunk_id": "inkjet_dcpt830dw-pag016847-00032",
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            39
+          ],
+          "printed_pages": [
+            "33"
+          ],
+          "section_title": "용지함에 인화지 넣기"
+        }
+      ],
+      "primary_cause": "equivalent_evidence_outside_annotated_source_page",
+      "cause_family": "duplicate_equivalent_expression_gold_page_mismatch",
+      "semantic_context_availability": "complete_equivalent_evidence",
+      "finding": "QSG 1쪽 자체는 dense/BM25 상위 30개 후보에 들지 않았다. 실제 문맥의 레이저 본문 39쪽(1위)과 40쪽(4위)이 용지 조정대를 용지에 맞추고 최대 적재 표시 아래로 채우는 두 조건을 모두 제공한다.",
+      "primary_supporting_chunk_id": "QSG-LASER-CVL2480-chu97bae0-00000",
+      "secondary_cause": "gold_source_page_absent_from_dense_and_bm25_candidate_windows",
+      "decisive_exclusion": "not_in_dense_top30_or_bm25_top30",
+      "gold_original_evidence": [
+        {
+          "source_file": "QSG-LASER-CVL2480.pdf",
+          "pdf_page": 1,
+          "printed_page": "1",
+          "section": "2 용지함에 용지를 넣으십시오",
+          "review_method": "native_text",
+          "quotes": [
+            {
+              "quote": "용지함에 용지를 넣으십시오",
+              "matches_original_native_text": true
+            },
+            {
+              "quote": "용지 조정대를",
+              "matches_original_native_text": true
+            },
+            {
+              "quote": "조절합니다.",
+              "matches_original_native_text": true
+            },
+            {
+              "quote": "이 표시를 초과하지 마십시오.",
+              "matches_original_native_text": true
+            }
+          ],
+          "native_page_text_sha256": "306601019051ccf35973ca81f54fa5f0da8ffde26c20f32ed0fac07a59b2bf55",
+          "quote_matching": "app.evaluation.evidence.normalize_anchor_text; layout whitespace and punctuation normalized"
+        }
+      ],
+      "context_review": {
+        "required_facts": [
+          "용지 조정대를 적재할 용지에 맞춘다.",
+          "용지가 최대 적재 표시를 넘지 않도록 한다."
+        ],
+        "missing_facts": [],
+        "complete_equivalent_context_evidence": [
+          {
+            "context_rank": 1,
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_page": 39,
+            "printed_page": "32",
+            "section": "용지함에 용지 적재",
+            "review_method": "native_text",
+            "quotes": [
+              {
+                "quote": "용지 조정대를 누르고 밀어 용지에 맞춥니다. 녹색 잠금 해제 레버를 눌러 용지 조정대를 밉니다.",
+                "matches_original_native_text": true
+              }
+            ],
+            "native_page_text_sha256": "660a70a5daea61aa881fbac59fbf2fa460d2dbd60e54f6d0ced265a257baaf86",
+            "quote_matching": "app.evaluation.evidence.normalize_anchor_text; layout whitespace and punctuation normalized",
+            "indexed_chunk_id": "laser_dcpl2508dw-pag016847-00031",
+            "indexed_applicable_models": [
+              "HL-L2464DW",
+              "DCP-L2605DW",
+              "DCP-L2640DW",
+              "HL-L2480DW",
+              "DCP-L2680DW",
+              "MFC-L2800DW",
+              "MFC-L2805DW",
+              "MFC-L2820DW",
+              "MFC-L2885DW",
+              "MFC-L2880DW",
+              "MFC-L2880DWXL",
+              "MFC-L2920DW"
+            ],
+            "indexed_model_scope_basis": "document_default",
+            "also_matches_actual_indexed_context": true
+          },
+          {
+            "context_rank": 4,
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_page": 40,
+            "printed_page": "33",
+            "section": "용지함에 용지 적재",
+            "review_method": "native_text",
+            "quotes": [
+              {
+                "quote": "용지가 최대 용지 표시 아래에 있는지 확인합니다",
+                "matches_original_native_text": true
+              },
+              {
+                "quote": "용지함에 용지를 너무 많이 넣으면 용지 걸림이 발생할 수 있습니다.",
+                "matches_original_native_text": true
+              }
+            ],
+            "native_page_text_sha256": "9b8e6de3fe388cf0755651b86eab0910ac38936a4769da474adecfdd864395c2",
+            "quote_matching": "app.evaluation.evidence.normalize_anchor_text; layout whitespace and punctuation normalized",
+            "indexed_chunk_id": "laser_dcpl2508dw-pag016847-00032",
+            "indexed_applicable_models": [
+              "HL-L2464DW",
+              "DCP-L2605DW",
+              "DCP-L2640DW",
+              "HL-L2480DW",
+              "DCP-L2680DW",
+              "MFC-L2800DW",
+              "MFC-L2805DW",
+              "MFC-L2820DW",
+              "MFC-L2885DW",
+              "MFC-L2880DW",
+              "MFC-L2880DWXL",
+              "MFC-L2920DW"
+            ],
+            "indexed_model_scope_basis": "document_default",
+            "also_matches_actual_indexed_context": true
+          }
+        ],
+        "model_binding": "질문 target_model은 null이고 제품군은 레이저로 명시된다. 위 실제 근거는 레이저 본문 문서이며 해당 본문 지원 모델 범위에 속한다. 일부 잉크젯 쪽도 문맥에 있으나 정답 근거로 쓰지 않았다."
+      },
+      "general_followup_areas": [
+        "문서가 달라도 동일한 절차를 제공하는 경우 strict 출처 적중과 의미 근거 가용성을 구분한다.",
+        "모델명이 없는 제품군 질문에서 문서군 의도와 검색 문맥 구성의 일관성을 점검한다."
+      ],
+      "limitations": [
+        "본문 매뉴얼의 모델 목록은 QSG 모델 목록과 완전히 같지 않다. 이 진단은 실제 레이저 본문에서 두 일반 절차의 동등함을 확인한 것이며, QSG에만 등장하는 모든 모델을 본문만으로 새로 입증하지 않는다.",
+        "이번 진단은 native text 대조를 사용했다. QSG의 최대 적재 표시 그림을 새로 직접 시각 판독했다고 주장하지 않는다.",
+        "생성 답안은 없으므로 답안의 제품군 선택이나 인용 정확성을 평가할 수 없다."
+      ]
+    }
+  ],
+  "general_limitations": [
+    "오직 4개 development baseline miss만의 원인 분석이다. holdout에 맞춘 설정 탐색이나 새로운 후보 비교를 수행하지 않았다.",
+    "생성 답안이 없으므로 raw/Runner 정답성, 환각, 최종 인용 정확도는 이 자료로 판단할 수 없다.",
+    "동등 근거 검토는 실제 문맥과 원본 범위 안의 의미 비교다. frozen gold source/page/anchor 조건을 변경하거나 strict 점수를 소급 보정하지 않았다.",
+    "저장 벡터를 사용하는 읽기 전용 재생이며 live ANN 서비스의 모든 실행 특성을 새로 검증한 것은 아니다. 다만 선택한 4개 실제 저장 문맥은 동일하게 재현됐다.",
+    "구체적인 설정값 추천이나 이 네 질문에 대한 특수 규칙을 만들지 않았다. 후속 영역은 일반 진단 및 미래 평가 설계 방향이다.",
+    "source/anchor가 존재한다는 사실만으로 답의 모델 적용성이나 표의 행 결합을 자동 승인하지 않고 문맥 의미를 별도 대조했다."
+  ],
+  "input_integrity_during_report_write": {
+    "before": {
+      "artifacts/.deployments/20261125-luna-refine/golden-500/retrieval-validation/cases.jsonl": "fe3de1b84cdff29c92855b67d8999a8ba22ebdc5ddfa9350087c876261e2561a",
+      "artifacts/.deployments/20261125-luna-refine/golden-500/retrieval-validation/query-vectors.json": "b6f02018aaad84d83b44b5854b5c7c7d7fbaef52ad1c541d36bdeaf12dafe050",
+      "artifacts/.deployments/20261125-luna-refine/golden-500/retrieval-validation/query-vectors.npy": "94ca9211b9de7b071660913be32c9fc3c105be99fd6755c2ff0bef90fc68793c",
+      "artifacts/.deployments/20261125-luna-refine/candidate-config.json": "5cdf0f9ef9c533d8b2b43539613135882bf44bbde5e37467e9bec325a16899c3",
+      "data/eval/golden_500_20261125.jsonl": "1a239b4fbb32eec6320cc915f6315b2597ac0d33a3e3f674e578b5e5fdd24ef6",
+      "data/eval/golden_500_dev_20261125.jsonl": "912f9cce9c1211b0faa558524bf0f3ce08239cf30244c71e711e57ae8e6045f8",
+      "data/eval/golden_500_holdout_20261125.jsonl": "99a660bca564213eb9eda33fc19671259118ac51bcafdb6545326697a76df255",
+      "artifacts/.deployments/20261125-luna-refine/golden-500/development-misses-traces.private.json": "ab495c0ad21ad00158ef1096d81f686a3873f7c549c66b439f945f6c72845cf9"
+    },
+    "after": {
+      "artifacts/.deployments/20261125-luna-refine/golden-500/retrieval-validation/cases.jsonl": "fe3de1b84cdff29c92855b67d8999a8ba22ebdc5ddfa9350087c876261e2561a",
+      "artifacts/.deployments/20261125-luna-refine/golden-500/retrieval-validation/query-vectors.json": "b6f02018aaad84d83b44b5854b5c7c7d7fbaef52ad1c541d36bdeaf12dafe050",
+      "artifacts/.deployments/20261125-luna-refine/golden-500/retrieval-validation/query-vectors.npy": "94ca9211b9de7b071660913be32c9fc3c105be99fd6755c2ff0bef90fc68793c",
+      "artifacts/.deployments/20261125-luna-refine/candidate-config.json": "5cdf0f9ef9c533d8b2b43539613135882bf44bbde5e37467e9bec325a16899c3",
+      "data/eval/golden_500_20261125.jsonl": "1a239b4fbb32eec6320cc915f6315b2597ac0d33a3e3f674e578b5e5fdd24ef6",
+      "data/eval/golden_500_dev_20261125.jsonl": "912f9cce9c1211b0faa558524bf0f3ce08239cf30244c71e711e57ae8e6045f8",
+      "data/eval/golden_500_holdout_20261125.jsonl": "99a660bca564213eb9eda33fc19671259118ac51bcafdb6545326697a76df255",
+      "artifacts/.deployments/20261125-luna-refine/golden-500/development-misses-traces.private.json": "ab495c0ad21ad00158ef1096d81f686a3873f7c549c66b439f945f6c72845cf9"
+    },
+    "all_unchanged": true
+  }
+}

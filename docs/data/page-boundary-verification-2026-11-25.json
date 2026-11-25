@@ -1,0 +1,153 @@
+{
+  "method": "SQLite URI mode=ro; normal loader read functions bound to a read-only SQLAlchemy connection; network blocked",
+  "external_calls": 0,
+  "production_writes": 0,
+  "results": [
+    {
+      "index_version": "idx_e1e26a0e548d2fbd",
+      "database_scope": "production",
+      "all_units": 1003,
+      "cross_page_units": 87,
+      "resolved_cross_page_units": 87,
+      "citation_slices_from_cross_page_units": 150,
+      "unresolved": [],
+      "page_boundaries_by_document": {
+        "laser_dcpl2508dw": 625,
+        "inkjet_dcpt830dw": 460,
+        "QSG-LASER-CVL2480": 1,
+        "QSG-INKJET-CVT830": 6
+      },
+      "index_source_sha256": {
+        "indexes/idx_e1e26a0e548d2fbd/chunks.jsonl": "0196721361f6aa81a3c48c6bd75a1247b634323a3ad1fbf7e5e10f4754cb6bf8",
+        "indexes/idx_e1e26a0e548d2fbd/docs.jsonl": "f0fa32fcdcb4ada23bfd9ee85ea8aecbc9a01a8dd9b0198551c949e7ad800ef6"
+      },
+      "examples": [
+        {
+          "chunk_id": "laser_dcpl2508dw-chufbe614-00016",
+          "original_pages": [
+            25,
+            26
+          ],
+          "slices": [
+            {
+              "chunk_id": "laser_dcpl2508dw-chufbe614-00016#pdf-25-8861-9413",
+              "source_file": "laser_dcpl2508dw.pdf",
+              "pdf_pages": [
+                25
+              ],
+              "printed_pages": [
+                "18"
+              ],
+              "section_title": "터치스크린 LCD 개요",
+              "applicable_models": [
+                "HL-L2464DW",
+                "DCP-L2605DW",
+                "DCP-L2640DW",
+                "HL-L2480DW",
+                "DCP-L2680DW",
+                "MFC-L2800DW",
+                "MFC-L2805DW",
+                "MFC-L2820DW",
+                "MFC-L2885DW",
+                "MFC-L2880DW",
+                "MFC-L2880DWXL",
+                "MFC-L2920DW"
+              ],
+              "text": "터치스크린 LCD 탐색 방법\n\n관련 모델 : HL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW\n\n손가락으로 LCD를 눌러 조작합니다. 모든 옵션을 표시하고 액세스하려면 LCD에서 ◀ ▶ 또는 ▲ ▼ 을 눌러 스크롤합니다.\n\n다음 단계는 제품의 설정 변경을 탐색하는 방법을 설명합니다. 이 예에서는 LCD 백라이트 설정이 `[ 밝게 ]` 에서 `[ 중간 ]` 로 변경됩니다.\n\n중요\n\n펜이나 스타일러스와 같은 날카로운 물건으로 LCD를 누르지 마십시오. 제품이 손상될 수 있습니다.\n\n참고\n\n전원 코드를 꽂거나 제품을 켠 직후에 LCD를 만지지 마십시오. 그러면 오류가 발생할 수 있습니다.\n\n1. ( `[ 설정 ]` )을 누릅니다.\n\n2. `[ 모든 설정 ]` 을 누릅니다.\n\n3. ▲ 또는 ▼ 를 눌러 `[ 일반 설정 ]` 옵션을 표시한 다음 `[ 일반 설정 ]` 를 누릅니다.\n\n4. ▲ 또는 ▼ 를 눌러 `[LCD 설정 ]` 옵션을 표시한 다음 `[LCD 설정 ]` 를 누릅니다.",
+              "token_count": 190,
+              "vector_row": null,
+              "char_start": 8861,
+              "char_end": 9413,
+              "model_scope_basis": "unknown",
+              "level": "chunk",
+              "expanded_from": [
+                "laser_dcpl2508dw-chufbe614-00016"
+              ],
+              "citation_source_chunk_id": "laser_dcpl2508dw-chufbe614-00016"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chufbe614-00016#pdf-26-9415-9472",
+              "source_file": "laser_dcpl2508dw.pdf",
+              "pdf_pages": [
+                26
+              ],
+              "printed_pages": [
+                "19"
+              ],
+              "section_title": "터치스크린 LCD 개요",
+              "applicable_models": [
+                "HL-L2464DW",
+                "DCP-L2605DW",
+                "DCP-L2640DW",
+                "HL-L2480DW",
+                "DCP-L2680DW",
+                "MFC-L2800DW",
+                "MFC-L2805DW",
+                "MFC-L2820DW",
+                "MFC-L2885DW",
+                "MFC-L2880DW",
+                "MFC-L2880DWXL",
+                "MFC-L2920DW"
+              ],
+              "text": "5. [ 조명 ] 을 누릅니다.\n\n6. [ 중간 ] 을 누릅니다.\n\n7. 를 누릅니다.\n\n- 제품 소개",
+              "token_count": 24,
+              "vector_row": null,
+              "char_start": 9415,
+              "char_end": 9472,
+              "model_scope_basis": "unknown",
+              "level": "chunk",
+              "expanded_from": [
+                "laser_dcpl2508dw-chufbe614-00016"
+              ],
+              "citation_source_chunk_id": "laser_dcpl2508dw-chufbe614-00016"
+            }
+          ],
+          "sample_answer": "LCD 설정에서 조명, 중간을 누릅니다. [C2]",
+          "validation": {
+            "citations": [
+              {
+                "chunk_id": "laser_dcpl2508dw-chufbe614-00016#pdf-26-9415-9472",
+                "source_file": "laser_dcpl2508dw.pdf",
+                "pdf_page": 26,
+                "printed_page": "19",
+                "exists_in_context": true,
+                "model_applicable": null,
+                "notes": []
+              }
+            ],
+            "has_citations": true,
+            "all_citations_exist": true,
+            "all_models_applicable": null,
+            "declared_insufficient": false,
+            "pages_match": null,
+            "status": "valid",
+            "notes": []
+          }
+        }
+      ],
+      "source_artifacts_unchanged": true
+    },
+    {
+      "index_version": "idx_51377901b0",
+      "database_scope": "refined",
+      "all_units": 2862,
+      "cross_page_units": 0,
+      "resolved_cross_page_units": 0,
+      "citation_slices_from_cross_page_units": 0,
+      "unresolved": [],
+      "page_boundaries_by_document": {
+        "QSG-INKJET-CVT830": 7,
+        "QSG-LASER-CVL2480": 2,
+        "inkjet_dcpt830dw": 460,
+        "laser_dcpl2508dw": 626
+      },
+      "index_source_sha256": {
+        "indexes/idx_51377901b0/chunks.jsonl": "18ce8deb8e724cb71166377a9db43223b715192be1149085296f35d5ddb839cd",
+        "indexes/idx_51377901b0/docs.jsonl": "8add280fa3f8e843fc74fa2596e1bbd77738659578f53f93bdc3140a10038d6c"
+      },
+      "examples": [],
+      "all_43_context_lists_and_formatting_unchanged": true,
+      "source_artifacts_unchanged": true
+    }
+  ]
+}

@@ -1,0 +1,923 @@
+{
+  "artifact": "laser-cross-review.json",
+  "review_date": "2026-11-25",
+  "reviewer": "golden_inkjet independent AI-assisted original-PDF review; not official or human-approved",
+  "reviewed_dataset_sha256": "be62eae80dc648d8482bfaadd550bf81ba278da72f1fc43d96fb977d1da44fbe",
+  "source_file": "laser_dcpl2508dw.pdf",
+  "source_sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+  "source_pdf_pages": 633,
+  "selection_method": "20 numeric/comparison/condition cases selected for distinct model mappings, units, limits, exceptions, multi-page footnotes and specification table risk",
+  "summary": {
+    "reviewed": 20,
+    "pass": 20,
+    "answer_errors": 0,
+    "required_corrections": 0,
+    "nonblocking_advisories": 4,
+    "anchor_checks": 77,
+    "anchors_passed": 77,
+    "unique_original_pages": 17
+  },
+  "direct_visual_review": {
+    "performed": true,
+    "physical_pages": [
+      622,
+      623,
+      626,
+      627
+    ],
+    "scope": "Memory/power row associations, dimension diagram axes, weights, fax capacity, scanner resolutions, mono/duplex speed model groups and footnotes. All other selected original pages were read as fresh native text."
+  },
+  "candidate_mutation_performed": false,
+  "limitations": "20-case independent sample; no claim of exhaustive laser250 independent re-review. String anchors supplement and do not replace original-source semantic review.",
+  "items": [
+    {
+      "question_id": "gold500-laser-015",
+      "question_category": "numeric",
+      "question": "DCP-L2640DW의 ADF에는 표준 용지를 최대 몇 장 넣을 수 있고 설명서가 기준으로 제시하는 용지 무게는 얼마인가요?",
+      "reviewed_reference_answer": "ADF는 최대 50매를 담으며 기준 표준 용지는 80 g/m²이다.",
+      "verdict": "pass",
+      "answer_correct": true,
+      "conditions_complete_for_question": true,
+      "model_scope_verified": true,
+      "numeric_unit_mapping_verified": true,
+      "independent_reasoning": "DCP-L2640DW가 p52 관련 모델 목록에 명시됨. ADF 최대 50매와 표준 80 g/m²가 같은 절에 있으며 정답은 기준 종이 조건까지 포함함.",
+      "reviewed_models": [
+        "DCP-L2640DW"
+      ],
+      "evidence": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 52,
+          "printed_page": 45,
+          "review_method": "native_text",
+          "original_anchors": [
+            {
+              "anchor": "최대 50매",
+              "matched": true
+            },
+            {
+              "anchor": "표준 80 g/m2 용지",
+              "matched": true
+            }
+          ]
+        }
+      ],
+      "required_correction": null,
+      "advisories": []
+    },
+    {
+      "question_id": "gold500-laser-016",
+      "question_category": "numeric",
+      "question": "MFC-L2885DW ADF로 읽을 수 있는 원고의 길이·너비·무게 범위는 얼마인가요?",
+      "reviewed_reference_answer": "길이는 147.3–355.6 mm, 너비는 105–215.9 mm, 무게는 60–105 g/m²이다.",
+      "verdict": "pass",
+      "answer_correct": true,
+      "conditions_complete_for_question": true,
+      "model_scope_verified": true,
+      "numeric_unit_mapping_verified": true,
+      "independent_reasoning": "MFC-L2885DW가 p52 관련 모델 목록에 포함됨. 지원 문서 표의 길이 147.3~355.6 mm, 너비 105~215.9 mm, 중량 60~105 g/m² 세 축을 혼동하지 않음.",
+      "reviewed_models": [
+        "MFC-L2885DW"
+      ],
+      "evidence": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 52,
+          "printed_page": 45,
+          "review_method": "native_text",
+          "original_anchors": [
+            {
+              "anchor": "147.3에서 355.6 mm",
+              "matched": true
+            },
+            {
+              "anchor": "105에서 215.9 mm",
+              "matched": true
+            },
+            {
+              "anchor": "60 에서 105 g/m²",
+              "matched": true
+            }
+          ]
+        }
+      ],
+      "required_correction": null,
+      "advisories": []
+    },
+    {
+      "question_id": "gold500-laser-047",
+      "question_category": "numeric",
+      "question": "DCP-L2640DW로 ID 카드를 복사할 때 유리의 위쪽과 왼쪽 가장자리에서 얼마 이상 띄워 놓아야 하나요?",
+      "reviewed_reference_answer": "카드를 아래로 향하게 왼쪽 상단에 놓되 위쪽과 왼쪽에서 각각 4.0 mm 이상 띄운다.",
+      "verdict": "pass",
+      "answer_correct": true,
+      "conditions_complete_for_question": true,
+      "model_scope_verified": true,
+      "numeric_unit_mapping_verified": true,
+      "independent_reasoning": "p143 DCP 계열 절과 그림 옆 원문에서 인쇄면 아래, 왼쪽 상단, 위쪽과 왼쪽 4.0 mm 이상을 확인함. 잉크젯의 3 mm와 혼동하지 않음.",
+      "reviewed_models": [
+        "DCP-L2640DW"
+      ],
+      "evidence": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 143,
+          "printed_page": 136,
+          "review_method": "native_text",
+          "original_anchors": [
+            {
+              "anchor": "ID 카드가 아래로 향하도록",
+              "matched": true
+            },
+            {
+              "anchor": "4.0 mm 이상(위쪽, 왼쪽)",
+              "matched": true
+            }
+          ]
+        }
+      ],
+      "required_correction": null,
+      "advisories": []
+    },
+    {
+      "question_id": "gold500-laser-053",
+      "question_category": "numeric",
+      "question": "DCP-L2640DW의 FTP 스캔 프로파일 이름과 호스트 주소에는 각각 몇 자까지 입력할 수 있나요?",
+      "reviewed_reference_answer": "프로파일 이름은 영숫자 최대 15자이며 LCD에 표시된다. 호스트 주소는 최대 64자이고 IP 주소를 입력할 수도 있다.",
+      "verdict": "pass",
+      "answer_correct": true,
+      "conditions_complete_for_question": true,
+      "model_scope_verified": true,
+      "numeric_unit_mapping_verified": true,
+      "independent_reasoning": "p100 관련 모델에 DCP-L2640DW가 포함됨. Profile Name의 영숫자 15자와 Host Address의 64자/IP 대안을 각각 올바른 행에 연결함.",
+      "reviewed_models": [
+        "DCP-L2640DW"
+      ],
+      "evidence": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 100,
+          "printed_page": 93,
+          "review_method": "native_text",
+          "original_anchors": [
+            {
+              "anchor": "최대 15자의 영숫자",
+              "matched": true
+            },
+            {
+              "anchor": "이름을 LCD에 표시",
+              "matched": true
+            },
+            {
+              "anchor": "최대 64자",
+              "matched": true
+            },
+            {
+              "anchor": "또는 IP 주소",
+              "matched": true
+            }
+          ]
+        }
+      ],
+      "required_correction": null,
+      "advisories": []
+    },
+    {
+      "question_id": "gold500-laser-055",
+      "question_category": "numeric",
+      "question": "DCP-L2640DW FTP 스캔의 저장 디렉토리 경로 길이 제한과 첫 문자 작성 규칙은 무엇인가요?",
+      "reviewed_reference_answer": "저장 폴더 경로는 최대 60자이다. 경로 앞에 슬래시를 넣지 않으며 brother/abc처럼 입력한다.",
+      "verdict": "pass",
+      "answer_correct": true,
+      "conditions_complete_for_question": true,
+      "model_scope_verified": true,
+      "numeric_unit_mapping_verified": true,
+      "independent_reasoning": "p100 절 모델 범위와 p101 Store Directory 행을 연속으로 확인함. 최대 60자, 선행 슬래시 금지, brother/abc 예가 원문과 일치함.",
+      "reviewed_models": [
+        "DCP-L2640DW"
+      ],
+      "evidence": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 100,
+          "printed_page": 93,
+          "review_method": "native_text",
+          "original_anchors": [
+            {
+              "anchor": "관련 모델: DCP-L2640DW",
+              "matched": true
+            }
+          ]
+        },
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 101,
+          "printed_page": 94,
+          "review_method": "native_text",
+          "original_anchors": [
+            {
+              "anchor": "폴더 경로(최대 60자)",
+              "matched": true
+            },
+            {
+              "anchor": "경로 시작에 슬래시 기호를 입력하지",
+              "matched": true
+            },
+            {
+              "anchor": "brother/",
+              "matched": true
+            }
+          ]
+        }
+      ],
+      "required_correction": null,
+      "advisories": []
+    },
+    {
+      "question_id": "gold500-laser-063",
+      "question_category": "comparison",
+      "question": "Windows TWAIN의 사진·웹·텍스트 프리셋은 해상도와 컬러 방식이 어떻게 다른가요?",
+      "reviewed_reference_answer": "사진은 300×300 dpi와 24비트 색, 웹은 100×100 dpi와 24비트 색, 텍스트는 200×200 dpi와 흑백이다.",
+      "verdict": "pass",
+      "answer_correct": true,
+      "conditions_complete_for_question": true,
+      "model_scope_verified": true,
+      "numeric_unit_mapping_verified": true,
+      "independent_reasoning": "p121 TWAIN 표에서 사진 300×300/24비트, 웹 100×100/24비트, 텍스트 200×200/흑백의 행·열 대응이 일치함. 원문은 제품별 항목명/가능 값 차이가 있을 수 있다고 전제하므로 일반 표에 대한 질문으로 해석함.",
+      "reviewed_models": [],
+      "evidence": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 121,
+          "printed_page": 114,
+          "review_method": "native_text",
+          "original_anchors": [
+            {
+              "anchor": "300 x 300dpi",
+              "matched": true
+            },
+            {
+              "anchor": "100 x 100dpi",
+              "matched": true
+            },
+            {
+              "anchor": "200 x 200dpi",
+              "matched": true
+            },
+            {
+              "anchor": "24비트 색",
+              "matched": true
+            },
+            {
+              "anchor": "흑백",
+              "matched": true
+            }
+          ]
+        }
+      ],
+      "required_correction": null,
+      "advisories": []
+    },
+    {
+      "question_id": "gold500-laser-065",
+      "question_category": "condition",
+      "question": "TWAIN 드라이버의 노이즈 줄이기는 어떤 컬러 설정과 해상도에서 사용할 수 있나요?",
+      "reviewed_reference_answer": "24비트 색을 선택하고 해상도가 300×300, 400×400 또는 600×600 dpi일 때 사용할 수 있다.",
+      "verdict": "pass",
+      "answer_correct": true,
+      "conditions_complete_for_question": true,
+      "model_scope_verified": true,
+      "numeric_unit_mapping_verified": true,
+      "independent_reasoning": "p123 첫 문단은 노이즈 줄이기가 24비트 색과 지정한 세 해상도 300/400/600의 정사각 dpi 조합에서만 가능하다고 명시함. 정답의 AND/OR 조건이 정확함.",
+      "reviewed_models": [],
+      "evidence": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 123,
+          "printed_page": 116,
+          "review_method": "native_text",
+          "original_anchors": [
+            {
+              "anchor": "노이즈 줄이기 옵션은 24비트 색",
+              "matched": true
+            },
+            {
+              "anchor": "300 x 300dpi, 400 x 400dpi 또는 600 x 600dpi",
+              "matched": true
+            }
+          ]
+        }
+      ],
+      "required_correction": null,
+      "advisories": []
+    },
+    {
+      "question_id": "gold500-laser-070",
+      "question_category": "condition",
+      "question": "MFC-L2885DW에서 실시간 팩스 전송을 켜면 양면 스캔과 스캐너 유리 자동 재다이얼에 어떤 제한이 생기나요?",
+      "reviewed_reference_answer": "실시간 전송이 On이면 양면 문서 스캔 옵션을 사용할 수 없다. 스캐너 유리에서 실시간 전송하면 자동 재다이얼도 작동하지 않는다.",
+      "verdict": "pass",
+      "answer_correct": true,
+      "conditions_complete_for_question": true,
+      "model_scope_verified": true,
+      "numeric_unit_mapping_verified": true,
+      "independent_reasoning": "p160의 관련 모델 목록에 MFC-L2885DW가 포함됨. On일 때 양면 스캔 불가와 유리에서 실시간 송신 시 자동 재다이얼 불가라는 별도 조건을 정확히 유지함.",
+      "reviewed_models": [
+        "MFC-L2885DW"
+      ],
+      "evidence": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 160,
+          "printed_page": 153,
+          "review_method": "native_text",
+          "original_anchors": [
+            {
+              "anchor": "양면 문서 스캔 옵션을 사용할 수 없습니다",
+              "matched": true
+            },
+            {
+              "anchor": "실시간 전송 시 자동 재다이얼 기능이 작동하지",
+              "matched": true
+            }
+          ]
+        }
+      ],
+      "required_correction": null,
+      "advisories": []
+    },
+    {
+      "question_id": "gold500-laser-178",
+      "question_category": "numeric",
+      "question": "Windows 방화벽이 레이저 제품의 네트워크 스캔과 PC-FAX 수신을 막을 때 각각 허용할 포트와 프로토콜은 무엇인가요?",
+      "reviewed_reference_answer": "네트워크 스캔은 UDP 54925, 네트워크 PC-FAX 수신은 UDP 54926이다. 해당 기능이 지원되는 제품에 대해 타사 보안·방화벽 프로그램에 각각 추가한다.",
+      "verdict": "pass",
+      "answer_correct": true,
+      "conditions_complete_for_question": true,
+      "model_scope_verified": true,
+      "numeric_unit_mapping_verified": true,
+      "independent_reasoning": "p495 Windows의 타사 보안/방화벽 설정에서 스캔은 54925 UDP, PC-FAX 수신은 54926 UDP로 각각 확인함. 정답은 지원 기능에 한함을 명시함.",
+      "reviewed_models": [],
+      "evidence": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 495,
+          "printed_page": 488,
+          "review_method": "native_text",
+          "original_anchors": [
+            {
+              "anchor": "네트워크 스캔용 포트 54925",
+              "matched": true
+            },
+            {
+              "anchor": "PC-Fax 수신용 포트 54926",
+              "matched": true
+            },
+            {
+              "anchor": "UDP가 선택된 상태",
+              "matched": true
+            }
+          ]
+        }
+      ],
+      "required_correction": null,
+      "advisories": [
+        {
+          "type": "question_wording",
+          "severity": "nonblocking",
+          "proposal": "원문은 Windows에서 타사 보안/방화벽 소프트웨어 설정을 설명하므로 질문을 “Windows에서 보안·방화벽 소프트웨어가 …”로 쓰면 플랫폼과 제품명 구분이 더 명확해짐. 포트/프로토콜 정답은 정확함."
+        }
+      ]
+    },
+    {
+      "question_id": "gold500-laser-185",
+      "question_category": "numeric",
+      "question": "설명서의 평균 드럼 수명 약 15,000페이지는 어떤 인쇄 조건에 따른 수치이며 최소 보장량인가요?",
+      "reviewed_reference_answer": "이상적인 조건에서 작업당 한 페이지, A4/Letter 단면 페이지를 기준으로 약 15,000페이지이다. 실제 수명은 온도·습도·용지·토너 등 여러 요인에 달라져 최소 페이지 수를 보장하지 않는다.",
+      "verdict": "pass",
+      "answer_correct": true,
+      "conditions_complete_for_question": true,
+      "model_scope_verified": true,
+      "numeric_unit_mapping_verified": true,
+      "independent_reasoning": "p514 약 15,000페이지는 이상적인 조건·작업당 1페이지·A4/Letter 단면 기준임. 최소 인쇄량을 보장할 수 없다는 조건과 실제 수명 영향요인도 정답에 포함됨.",
+      "reviewed_models": [],
+      "evidence": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 514,
+          "printed_page": 507,
+          "review_method": "native_text",
+          "original_anchors": [
+            {
+              "anchor": "작업당 1페이지(A4/Letter 크기 단면 페이지)",
+              "matched": true
+            },
+            {
+              "anchor": "15,000페이지",
+              "matched": true
+            },
+            {
+              "anchor": "최소 페이지 수를 보장할 수는 없습니다",
+              "matched": true
+            }
+          ]
+        }
+      ],
+      "required_correction": null,
+      "advisories": []
+    },
+    {
+      "question_id": "gold500-laser-203",
+      "question_category": "comparison",
+      "question": "정전 시 MFC-L2805DW와 MFC-L2885DW가 날짜·시간을 유지하는 시간은 어떻게 다른가요?",
+      "reviewed_reference_answer": "MFC-L2805DW는 약 2시간 유지한다. MFC-L2885DW는 약 60시간 동안 날짜·시간 및 프로그래밍된 팩스 타이머 작업을 유지한다. 이 설명은 정전 시 메모리 저장 조건이다.",
+      "verdict": "pass",
+      "answer_correct": true,
+      "conditions_complete_for_question": true,
+      "model_scope_verified": true,
+      "numeric_unit_mapping_verified": true,
+      "independent_reasoning": "p534 모델별 두 문단을 대조함. MFC-L2805DW 약 2시간, MFC-L2885DW 약 60시간이며 후자에는 프로그래밍된 팩스 타이머 작업이 포함됨. 다른 팩스 작업 보관과 날짜 시간 보존을 혼동하지 않음.",
+      "reviewed_models": [
+        "MFC-L2805DW",
+        "MFC-L2885DW"
+      ],
+      "evidence": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 534,
+          "printed_page": 527,
+          "review_method": "native_text",
+          "original_anchors": [
+            {
+              "anchor": "MFC-L2800DW/MFC-L2805DW",
+              "matched": true
+            },
+            {
+              "anchor": "약 2시간",
+              "matched": true
+            },
+            {
+              "anchor": "MFC-L2820DW/MFC-L2885DW",
+              "matched": true
+            },
+            {
+              "anchor": "약 60시간",
+              "matched": true
+            },
+            {
+              "anchor": "프로그래밍된 팩스 타이머 작업",
+              "matched": true
+            }
+          ]
+        }
+      ],
+      "required_correction": null,
+      "advisories": [
+        {
+          "type": "metadata_scope",
+          "severity": "nonblocking",
+          "proposal": "명시적 모델 비교이므로 required_models에 검수한 두 모델을 기입하면 검수 범위가 더 명확해짐. 현재 정답 내용·원문 anchors는 정확함."
+        }
+      ]
+    },
+    {
+      "question_id": "gold500-laser-206",
+      "question_category": "numeric",
+      "question": "DCP-L2640DW에서 절전 진입 대기 시간은 최대 얼마이며 인쇄 작업을 받으면 타이머는 어떻게 되나요?",
+      "reviewed_reference_answer": "최대 50분으로 설정할 수 있다. 인쇄 작업 수신 같은 작업을 수행하면 타이머가 다시 시작된다. 메뉴 → 일반 설정 → 환경보호 → 절전 시간에서 설정한다.",
+      "verdict": "pass",
+      "answer_correct": true,
+      "conditions_complete_for_question": true,
+      "model_scope_verified": true,
+      "numeric_unit_mapping_verified": true,
+      "independent_reasoning": "p541 DCP-L2640DW가 속한 제어판 절에서 최대 50분, 작업 수신 시 재시작, 메뉴→일반 설정→환경보호→절전 시간을 확인함.",
+      "reviewed_models": [
+        "DCP-L2640DW"
+      ],
+      "evidence": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 541,
+          "printed_page": 534,
+          "review_method": "native_text",
+          "original_anchors": [
+            {
+              "anchor": "최대 50분",
+              "matched": true
+            },
+            {
+              "anchor": "타이머가 재시작",
+              "matched": true
+            },
+            {
+              "anchor": "[환경보호]",
+              "matched": true
+            },
+            {
+              "anchor": "[절전 시간]",
+              "matched": true
+            }
+          ]
+        }
+      ],
+      "required_correction": null,
+      "advisories": []
+    },
+    {
+      "question_id": "gold500-laser-226",
+      "question_category": "comparison",
+      "question": "HL-L2464DW와 MFC-L2885DW의 표준 메모리 용량은 각각 얼마인가요?",
+      "reviewed_reference_answer": "HL-L2464DW는 128 MB이고 MFC-L2885DW는 256 MB이다.",
+      "verdict": "pass",
+      "answer_correct": true,
+      "conditions_complete_for_question": true,
+      "model_scope_verified": true,
+      "numeric_unit_mapping_verified": true,
+      "independent_reasoning": "p622 원문 표와 렌더 이미지에서 HL-L2464DW 128 MB 행, MFC-L2885DW 256 MB 행을 독립 확인함. 공통 표 안에 나타나는 다른 모델을 적용 모델로 혼입하지 않음.",
+      "reviewed_models": [
+        "HL-L2464DW",
+        "MFC-L2885DW"
+      ],
+      "evidence": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 622,
+          "printed_page": 615,
+          "review_method": "rendered_page",
+          "original_anchors": [
+            {
+              "anchor": "HL-L2464DW/MFC-L2800DW/MFC-L2820DW",
+              "matched": true
+            },
+            {
+              "anchor": "128 MB",
+              "matched": true
+            },
+            {
+              "anchor": "MFC-L2805DW/MFC-L2885DW",
+              "matched": true
+            },
+            {
+              "anchor": "256 MB",
+              "matched": true
+            }
+          ]
+        }
+      ],
+      "required_correction": null,
+      "advisories": [
+        {
+          "type": "metadata_scope",
+          "severity": "nonblocking",
+          "proposal": "명시적 모델 비교이므로 required_models에 검수한 두 모델을 기입하면 검수 범위가 더 명확해짐. 현재 정답 내용·원문 anchors는 정확함."
+        }
+      ]
+    },
+    {
+      "question_id": "gold500-laser-229",
+      "question_category": "numeric",
+      "question": "MFC-L2885DW의 일반 인쇄 평균 소비전력은 어느 온도에서 얼마로 제시되며 측정 네트워크 조건은 무엇인가요?",
+      "reviewed_reference_answer": "25°C에서 약 470 W이다. ENERGY STAR Ver. 3.1 테스트 방법과 동일한 네트워크 연결을 사용하는 조건에서 측정했다.",
+      "verdict": "pass",
+      "answer_correct": true,
+      "conditions_complete_for_question": true,
+      "model_scope_verified": true,
+      "numeric_unit_mapping_verified": true,
+      "independent_reasoning": "p622 렌더에서 MFC-L2885DW가 일반 인쇄 약 470 W(25°C) 그룹에 속함을 확인함. p624 각주2의 ENERGY STAR Ver.3.1과 동일한 네트워크 연결 조건을 연결함. 복사 490 W와 구분됨.",
+      "reviewed_models": [
+        "MFC-L2885DW"
+      ],
+      "evidence": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 622,
+          "printed_page": 615,
+          "review_method": "rendered_page",
+          "original_anchors": [
+            {
+              "anchor": "MFC-L2885DW/MFC-L2880DW",
+              "matched": true
+            },
+            {
+              "anchor": "25 °C에서 약 470 W",
+              "matched": true
+            }
+          ]
+        },
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 624,
+          "printed_page": 617,
+          "review_method": "native_text",
+          "original_anchors": [
+            {
+              "anchor": "ENERGY STAR Ver. 3.1 테스트 방법과 동일한 네트워크 연결",
+              "matched": true
+            }
+          ]
+        }
+      ],
+      "required_correction": null,
+      "advisories": []
+    },
+    {
+      "question_id": "gold500-laser-230",
+      "question_category": "numeric",
+      "question": "MFC-L2885DW의 일반적인 외형 크기를 폭·깊이·높이 순서로 쓰고 비품 포함 중량도 알려 주세요.",
+      "reviewed_reference_answer": "폭 410 mm × 깊이 399 mm × 높이 319 mm이며 비품 포함 중량은 11.8 kg이다.",
+      "verdict": "pass",
+      "answer_correct": true,
+      "conditions_complete_for_question": true,
+      "model_scope_verified": true,
+      "numeric_unit_mapping_verified": true,
+      "independent_reasoning": "p623 렌더 그림에서 *는 폭, **는 높이, ***는 깊이임을 직접 확인함. 해당 모델 행은 410/319/399 mm이므로 질문 순서 폭·깊이·높이=410/399/319가 정확하며 비품 포함 11.8 kg도 같은 모델 행과 일치함.",
+      "reviewed_models": [
+        "MFC-L2885DW"
+      ],
+      "evidence": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 623,
+          "printed_page": 616,
+          "review_method": "rendered_page",
+          "original_anchors": [
+            {
+              "anchor": "DCP-L2640DW/MFC-L2800DW/MFC-L2805DW",
+              "matched": true
+            },
+            {
+              "anchor": "MFC-L2820DW/MFC-L2885DW",
+              "matched": true
+            },
+            {
+              "anchor": "* : 410",
+              "matched": true
+            },
+            {
+              "anchor": "** : 319",
+              "matched": true
+            },
+            {
+              "anchor": "*** : 399",
+              "matched": true
+            },
+            {
+              "anchor": "MFC-L2885DW/MFC-L2880DW/MFC-L2920DW",
+              "matched": true
+            },
+            {
+              "anchor": "11.8 kg",
+              "matched": true
+            }
+          ]
+        }
+      ],
+      "required_correction": null,
+      "advisories": []
+    },
+    {
+      "question_id": "gold500-laser-234",
+      "question_category": "numeric",
+      "question": "표준 용지함의 지원 용지 무게와 최대 적재량은 얼마이며 105 g/m² 이상 용지는 어떤 출력 경로를 쓰나요?",
+      "reviewed_reference_answer": "표준 용지함은 60–163 g/m²를 지원하며 80 g/m² 일반 용지는 최대 250매이다. 105 g/m² 이상이면 후면 커버를 열어 페이스업 배지용지함을 사용한다.",
+      "verdict": "pass",
+      "answer_correct": true,
+      "conditions_complete_for_question": true,
+      "model_scope_verified": true,
+      "numeric_unit_mapping_verified": true,
+      "independent_reasoning": "p625 표준 용지함 행 60~163 g/m²와 80 g/m² 최대250매를 확인함. 각주1은 105 g/m² 이상일 때 후면 커버를 열어 페이스업 출력함을 사용하도록 하므로 정답의 경계 포함도 정확함.",
+      "reviewed_models": [],
+      "evidence": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 625,
+          "printed_page": 618,
+          "review_method": "native_text",
+          "original_anchors": [
+            {
+              "anchor": "60 - 163 g/m2",
+              "matched": true
+            },
+            {
+              "anchor": "일반 용지(80 g/m2) 최대 250매",
+              "matched": true
+            },
+            {
+              "anchor": "105 g/m2 이상인 경우 뒷면 커버를 열어",
+              "matched": true
+            }
+          ]
+        }
+      ],
+      "required_correction": null,
+      "advisories": []
+    },
+    {
+      "question_id": "gold500-laser-240",
+      "question_category": "comparison",
+      "question": "MFC-L2805DW와 MFC-L2885DW의 용지 부족 팩스 수신 메모리 용량은 얼마이며 페이지 수는 어떤 시험 문서를 기준으로 하나요?",
+      "reviewed_reference_answer": "MFC-L2805DW는 최대 400페이지, MFC-L2885DW는 최대 500페이지이다. ITU-T 테스트 차트 문서 No.1의 일반 비즈니스 레터, 표준 해상도, JBIG 코드를 기준으로 한다.",
+      "verdict": "pass",
+      "answer_correct": true,
+      "conditions_complete_for_question": true,
+      "model_scope_verified": true,
+      "numeric_unit_mapping_verified": true,
+      "independent_reasoning": "p626 원문과 렌더에서 용지 부족 수신 행 MFC-L2805DW 최대400, MFC-L2885DW 최대500을 확인함. 각주1 ITU-T No.1·일반 비즈니스 레터·표준 해상도·JBIG 조건이 정답에 포함됨.",
+      "reviewed_models": [
+        "MFC-L2805DW",
+        "MFC-L2885DW"
+      ],
+      "evidence": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 626,
+          "printed_page": 619,
+          "review_method": "rendered_page",
+          "original_anchors": [
+            {
+              "anchor": "용지 부족 수신",
+              "matched": true
+            },
+            {
+              "anchor": "MFC-L2800DW/MFC-L2805DW/MFC-L2820DW",
+              "matched": true
+            },
+            {
+              "anchor": "최대 400페이지",
+              "matched": true
+            },
+            {
+              "anchor": "MFC-L2885DW/MFC-L2880DW",
+              "matched": true
+            },
+            {
+              "anchor": "최대 500페이지",
+              "matched": true
+            },
+            {
+              "anchor": "ITU-T 테스트 차트 문서 No.1",
+              "matched": true
+            },
+            {
+              "anchor": "표준 해상도, JBIG 코드",
+              "matched": true
+            }
+          ]
+        }
+      ],
+      "required_correction": null,
+      "advisories": [
+        {
+          "type": "metadata_scope",
+          "severity": "nonblocking",
+          "proposal": "명시적 모델 비교이므로 required_models에 검수한 두 모델을 기입하면 검수 범위가 더 명확해짐. 현재 정답 내용·원문 anchors는 정확함."
+        }
+      ]
+    },
+    {
+      "question_id": "gold500-laser-242",
+      "question_category": "comparison",
+      "question": "MFC-L2885DW의 스캐너 유리·ADF·보간 해상도는 각각 얼마이며 Windows WIA의 기본 최대 해상도는 얼마인가요?",
+      "reviewed_reference_answer": "스캐너 유리는 최대 1200×1200 dpi, ADF는 최대 600×600 dpi, 보간은 최대 19200×19200 dpi이다. Windows 10/11의 WIA 드라이버는 최대 1200×1200 dpi이며 스캐너 유틸리티를 사용해 19200×19200 dpi 이하를 선택할 수 있다.",
+      "verdict": "pass",
+      "answer_correct": true,
+      "conditions_complete_for_question": true,
+      "model_scope_verified": true,
+      "numeric_unit_mapping_verified": true,
+      "independent_reasoning": "p626 렌더의 보간/유리/ADF 행 및 p627 렌더 각주2를 대조함. 19200²,1200²,600² dpi와 WIA1200², 스캐너 유틸리티의 보간 선택 한계가 정확함. MFC-L2885DW는 p627 자동 양면 ADF 모델 목록에 명시됨.",
+      "reviewed_models": [
+        "MFC-L2885DW"
+      ],
+      "evidence": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 626,
+          "printed_page": 619,
+          "review_method": "rendered_page",
+          "original_anchors": [
+            {
+              "anchor": "최대 19200 x 19200 dpi (보간법)",
+              "matched": true
+            },
+            {
+              "anchor": "최대 1200 x 1200 dpi(스캐너 유리에서)",
+              "matched": true
+            },
+            {
+              "anchor": "최대 600 x 600 dpi(ADF에서)",
+              "matched": true
+            }
+          ]
+        },
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 627,
+          "printed_page": 620,
+          "review_method": "rendered_page",
+          "original_anchors": [
+            {
+              "anchor": "MFC-L2885DW/MFC-L2880DW",
+              "matched": true
+            },
+            {
+              "anchor": "WIA 드라이버를 사용하여 최대 1200 x 1200 dpi",
+              "matched": true
+            },
+            {
+              "anchor": "스캐너 유틸리티를 사용하여 19200",
+              "matched": true
+            }
+          ]
+        }
+      ],
+      "required_correction": null,
+      "advisories": []
+    },
+    {
+      "question_id": "gold500-laser-244",
+      "question_category": "numeric",
+      "question": "MFC-L2885DW의 단면 인쇄 속도는 A4와 Letter에서 각각 얼마이며 어떤 주의 조건이 있나요?",
+      "reviewed_reference_answer": "A4는 분당 최대 34페이지, Letter는 분당 최대 36페이지이다. ISO/IEC 24734에 따른 단면 측정값이며 문서 종류에 따라 달라지고 무선 LAN에서는 더 느려질 수 있다.",
+      "verdict": "pass",
+      "answer_correct": true,
+      "conditions_complete_for_question": true,
+      "model_scope_verified": true,
+      "numeric_unit_mapping_verified": true,
+      "independent_reasoning": "p627 렌더에서 MFC-L2885DW의 단면 그룹은 A4최대34, Letter최대36페이지/분임. 각주1·2의 문서 종류/무선 LAN 제한과 각주3의 단면 ISO/IEC24734 조건을 확인함.",
+      "reviewed_models": [
+        "MFC-L2885DW"
+      ],
+      "evidence": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 627,
+          "printed_page": 620,
+          "review_method": "rendered_page",
+          "original_anchors": [
+            {
+              "anchor": "MFC-L2805DW/MFC-L2885DW",
+              "matched": true
+            },
+            {
+              "anchor": "분당 최대 34페이지(A4 크기)",
+              "matched": true
+            },
+            {
+              "anchor": "분당 최대 36페이지(Letter 크기)",
+              "matched": true
+            },
+            {
+              "anchor": "ISO/IEC 24734",
+              "matched": true
+            },
+            {
+              "anchor": "무선 LAN으로 연결되면 인쇄 속도가 느려질",
+              "matched": true
+            }
+          ]
+        }
+      ],
+      "required_correction": null,
+      "advisories": []
+    },
+    {
+      "question_id": "gold500-laser-245",
+      "question_category": "numeric",
+      "question": "MFC-L2885DW의 A4 자동 양면 인쇄 속도를 분당 인쇄면 수와 종이 매수로 각각 알려 주세요.",
+      "reviewed_reference_answer": "최대 16페이지(면)/분, 즉 최대 8매/분이다. 한 장 양면을 각각 한 페이지로 계산한 수치이며 실제 속도는 문서 종류나 무선 연결 조건에 따라 달라질 수 있다.",
+      "verdict": "pass",
+      "answer_correct": true,
+      "conditions_complete_for_question": true,
+      "model_scope_verified": true,
+      "numeric_unit_mapping_verified": true,
+      "independent_reasoning": "p627 렌더에서 MFC-L2885DW는 A4최대16페이지/분=8매/분 그룹임. 페이지(면)와 종이 매수를 구분했으며 Letter17/8.5와 혼동하지 않음. 실제속도 문서/무선 조건을 유지함.",
+      "reviewed_models": [
+        "MFC-L2885DW"
+      ],
+      "evidence": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 627,
+          "printed_page": 620,
+          "review_method": "rendered_page",
+          "original_anchors": [
+            {
+              "anchor": "MFC-L2820DW/MFC-L2885DW",
+              "matched": true
+            },
+            {
+              "anchor": "최대 16페이지/분(최대 8매/분)(A4 크기)",
+              "matched": true
+            },
+            {
+              "anchor": "문서 종류에 따라 다를",
+              "matched": true
+            }
+          ]
+        }
+      ],
+      "required_correction": null,
+      "advisories": []
+    }
+  ]
+}
