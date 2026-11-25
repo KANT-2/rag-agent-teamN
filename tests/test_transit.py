@@ -48,3 +48,13 @@ def test_shared_index_failures_offer_existing_build_api_and_tolerate_old_yaml(la
     assert failures[good["job_id"]]["retry"] == {"kind": "index", "config": test_cfg.model_dump()}
     assert failures[bad["job_id"]]["retry"] is None
     assert "sk-retry-test" not in str(failures)
+
+
+def test_private_submission_index_retry_only_returns_to_its_owner(lab_env):
+    from app.experiments.home_overview import overview
+    from app.workers import queue
+    job = queue.enqueue(queue.BUILD_SUBMISSION_INDEX, {"work_id": "private_work"}, "alice")
+    with queue.claim(job_id=job["job_id"]):
+        queue.fail(job["job_id"], ValueError("OpenAI 키가 없어요"))
+    assert overview("alice")["failures"][0]["retry"] == {"kind": "submission_index", "work_id": "private_work"}
+    assert overview("bob")["failures"][0]["retry"] is None

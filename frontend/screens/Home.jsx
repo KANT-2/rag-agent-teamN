@@ -53,6 +53,20 @@ function Failure({ job, old = false, onRetried }) {
       onRetried();
       return;
     }
+    if (job.retry.kind === "submission_index") {
+      const work = await api(`/rag-work/${encodeURIComponent(job.retry.work_id)}`);
+      const result = await api("/submissions/index", { method: "POST", sendKey: true,
+        body: { work_id: job.retry.work_id, revision: work.revision } });
+      watchJob(result.job_id);
+      onRetried();
+      return;
+    }
+    if (job.retry.kind === "shared_results") {
+      const result = await api("/indexes/from-results", { method: "POST", body: job.retry.sources });
+      watchJob(result.job_id);
+      onRetried();
+      return;
+    }
     const { work_id, stage } = job.retry;
     const base = `/rag-work/${encodeURIComponent(work_id)}`;
     const detail = await api(`${base}/steps/${encodeURIComponent(stage)}/config`);

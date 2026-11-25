@@ -48,6 +48,10 @@ def overview(owner: str) -> dict:
                 pass  # 읽을 수 없는 과거 설정은 단계 화면에서 고친다.
             else:
                 item["retry"] = {"kind": "index", "config": config}
+        if job["kind"] == queue.BUILD_SUBMISSION_INDEX and job["owner"] == owner and job["payload"].get("work_id"):
+            item["retry"] = {"kind": "submission_index", "work_id": job["payload"]["work_id"]}
+        if job["kind"] == queue.BUILD_INDEX and job["owner"] == owner and job["payload"].get("source_versions"):
+            item["retry"] = {"kind": "shared_results", "sources": job["payload"]["source_versions"]}
         failures.append(item)
     submission = db.row(select(AgentSubmission).order_by(AgentSubmission.activated_at.desc()).limit(1))
     active = submission if submission and not submission["finished_at"] else None
