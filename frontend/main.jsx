@@ -1,3 +1,4 @@
+import { Modal } from "./components/Modal.jsx";
 import { DATA_VIEWS } from './components/DataNav.jsx';
 import { GlossaryPanel } from "./components/Glossary.jsx";
 import { glossary, plain } from "./lib/glossary.js";
@@ -9,7 +10,7 @@ import { FeedbackProvider, useToast } from "./components/feedback.jsx";
 import { PreviewProvider } from "./components/previews.jsx";
 import { StageSettingsProvider } from "./components/StageSettings.jsx";
 import { Tooltip } from "./components/Tooltip.jsx";
-import { ScreenTitleContext } from "./components/ui.jsx";
+import { Button, ScreenTitleContext } from "./components/ui.jsx";
 import { Artifacts } from "./screens/Artifacts.jsx";
 import { Chunking } from "./screens/Chunking.jsx";
 import { Embedding } from "./screens/Embedding.jsx";
@@ -57,6 +58,7 @@ const AUTH_ERRORS = {
 function TopBar({ active }) {
   const sess = useSession();
   const jobs = useJobs();
+  const [menuOpen,setMenuOpen]=useState(false);
   const nav = useRef(null);
   const dataActive = DATA_VIEWS.includes(active);
   useEffect(() => {
@@ -71,6 +73,8 @@ function TopBar({ active }) {
     <nav ref={nav} className="top-nav" aria-label="작업 공간">{NAV.map(([view, label, line]) => <a key={view} href={href(view)}
       aria-current={(view === "pdf" ? dataActive : active === view) ? "page" : undefined}>
       {line && <span className={`nav-line ${line}`} aria-hidden="true" />}{label}</a>)}</nav>
+    <div className="mobile-route-menu"><span>{dataActive?`${plain('data')} · ${plain(active)}`:NAV.find(([name])=>name===active)?.[1] || (active==='settings'?'설정':'만든 결과물')}</span><Button aria-haspopup="dialog" aria-expanded={menuOpen} onClick={()=>setMenuOpen(true)}>메뉴</Button></div>
+    {menuOpen && <Modal open title="화면 메뉴" id="mobile-menu" size="sm" onClose={()=>setMenuOpen(false)}><nav className="mobile-menu-links" aria-label="화면 고르기">{[...NAV,['settings','설정']].map(([view,label,line])=><a key={view} className="btn" href={href(view)} aria-current={(view==='pdf'?dataActive:active===view)?'page':undefined} onClick={()=>setMenuOpen(false)}>{line && <span className={`nav-line ${line}`} aria-hidden="true"/>}{label}</a>)}</nav></Modal>}
     <div className="top-account"><a className="job-badge" href={href("jobs")} aria-label={`작업 큐, 진행 중 ${jobs.active.length}개`}>작업 {jobs.active.length}</a><GlossaryPanel /><span className="my-nickname"><Avatar name={nickname} /><span>{nickname} 님</span></span>
       <a href={href("settings")} aria-current={active === "settings" ? "page" : undefined}>설정</a></div>
   </header>;

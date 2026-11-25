@@ -40,6 +40,26 @@ async function uxScenarios({page,step,go,api}) {
       await expect(dialog.locator('#exp-new-value-search')).toHaveValue('조각 900자');
     } finally {await probe.close();}
   });
+  await step('ux: mobile menu exposes every destination and returns focus',async()=>{
+    await page.setViewportSize({width:390,height:844});
+    try {
+      for(const [path,label] of [['jobs','작업 큐'],['traces','실행 기록'],['experiments','비교 실험'],['submission','공식 제출'],['pdf','데이터 준비'],['rag-work','단계별로 만들기'],['home','노선도']]) {
+        const menuButton=page.getByRole('button',{name:'메뉴',exact:true});
+        assert.ok((await menuButton.boundingBox()).height>=44);
+        await menuButton.click();
+        const menu=page.getByRole('dialog',{name:'화면 메뉴',exact:true});
+        await expect(menu.getByRole('link')).toHaveCount(8);
+        await menu.getByRole('link',{name:label,exact:true}).click();
+        await page.waitForURL(path==='home'?/\/$/:new RegExp('/'+path+'$'));
+        await expect(menu).toHaveCount(0);
+        await expect(page.locator('.mobile-route-menu')).toContainText(label);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      }
+      await page.getByRole('button',{name:'메뉴',exact:true}).click();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('button',{name:'메뉴',exact:true})).toBeFocused();
+    } finally {await page.setViewportSize({width:1440,height:1000});}
+  });
   await step('ux: version cards, date chips and latest embedding on arrival',async()=>{
     for(const view of ['pdf','chunking','embedding','retrieval']) {
       await go(view);
