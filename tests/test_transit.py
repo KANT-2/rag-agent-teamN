@@ -23,7 +23,7 @@ def test_overview_scopes_failures_and_folds_older_than_24_hours(lab_env):
         ("shared", "bob", 1, "build_index", None),
     ):
         date = (now - timedelta(hours=hours)).isoformat()
-        db.add(Job(job_id=name, kind=kind, owner=owner, stage=stage, status="failed", payload={},
+        db.add(Job(job_id=name, kind=kind, owner=owner, stage=stage, status="failed", payload={}, progress={},
                    error="키가 없어요", created_at=date, updated_at=date))
     data = overview("alice")
     assert {j["job_id"] for j in data["failures"]} == {"recent", "shared"}
