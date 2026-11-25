@@ -1559,3 +1559,18 @@ body { overflow-x: clip; }
 #work-status { position:absolute; top:0; right:0; }
 #work-list .work-list-link { text-decoration:none; }
 @media(max-width:600px) { .pdf-start-cards { grid-template-columns:minmax(0,1fr); } .mini-journey li { font-size:11px; } }
+
+/* V4: a compact connected route, with detail only after choosing a station. */
+.trace-summary-slot { height:auto; overflow:visible; border-radius:22px; }
+.trace-route { grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr)); column-gap:0; row-gap:20px; }
+.trace-route-group { gap:14px; padding-top:24px; }
+.trace-route-order { position:absolute; top:0; left:10px; font-size:11px; color:var(--ink-3); }
+.trace-route .trace-node { position:relative; min-height:124px; padding:0 10px 10px; border:0; border-radius:0; background:transparent; align-content:start; font-size:12px; }
+.trace-node::before { content:''; position:absolute; height:4px; left:0; right:0; top:8px; background:var(--line-question); }
+.trace-station-ring { position:relative; z-index:1; }
+.trace-route .trace-node.selected { outline:0; border-radius:14px; background:var(--sunken); }
+.trace-node.selected .trace-station-ring { box-shadow:0 0 0 4px var(--station-ink); }
+.trace-node[data-slowest="true"] strong { color:var(--question-text); }
+.trace-parallel { border-inline:2px solid var(--line-question); border-radius:16px; }
+.trace-stage-extra { min-width:0; }
+@media(max-width:600px) { .trace-route { grid-template-columns:repeat(2,minmax(0,1fr)); } }

@@ -107,9 +107,11 @@ window.show("work-exact");
     });
     await run("trace validation preserves unresolved range and resolved second-page link", async () => {
       await page.evaluate(() => window.show("trace-ambiguous"));
+      await page.locator(".trace-stage-extra:not([open]) > summary").click();
       await expect(page.locator("#stage-view")).toContainText("PDF 1–2쪽 · 인용 쪽 미확정");
       assert.deepEqual(await pages(page.locator("#stage-view")), [1, 2]);
       await page.evaluate(() => window.show("trace-exact"));
+      await page.locator(".trace-stage-extra:not([open]) > summary").click();
       await expect(page.locator("#stage-view")).toContainText("인용 정상");
       assert.deepEqual(await pages(page.locator("#stage-view")), [2]);
     });

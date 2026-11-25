@@ -12,6 +12,20 @@ async function uxScenarios({page,step,go,api}) {
     assert.deepEqual(work.source_files,[smallest.filename]);
     assert.ok(work.name && !/^[0-9a-f]{12,}$/.test(work.name));
   });
+  await step('ux: unknown gold has one notice and station details start closed',async()=>{
+    await go('home');
+    await page.locator('#home-question').fill('UX 판정 없는 새 질문 2718');
+    await page.getByRole('button',{name:'질문하기',exact:true}).click();
+    await page.locator('.arrival-row').first().click();
+    const card=page.locator('.trace-answer-card');
+    await expect(card).toContainText('정답 데이터에 없어 맞았는지 판정하지 않아요');
+    await expect(page.locator('.trace-diagnosis')).toHaveCount(0);
+    await expect(page.locator('#trace-stage-detail')).toHaveCount(0);
+    assert.equal(await page.locator('.trace-question').count(),1);
+    await page.locator('.trace-node').first().click();
+    await expect(page.locator('.trace-readable-output')).toBeVisible();
+    await expect(page.locator('.trace-stage-extra')).not.toHaveAttribute('open');
+  });
   await step('ux: version cards, date chips and latest embedding on arrival',async()=>{
     for(const view of ['pdf','chunking','embedding','retrieval']) {
       await go(view);

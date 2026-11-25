@@ -38,7 +38,7 @@ const { expect } = require("playwright/test");
     for (const run of runs) {
       await page.locator('.file-list[aria-label="실행 기록 목록"] button').filter({ hasText: run.question }).click();
       await expect(page).toHaveURL(new RegExp(`/traces\\?trace=${run.trace_id}$`));
-      await expect(page.locator("#trace-detail-title")).toHaveText(run.question);
+      await expect(page.locator(".trace-question")).toContainText(run.question);
       await expect(page.locator(".trace-route")).toBeVisible();
       await verifyGraph(page);
       const stages = await (await page.request.get(`/api/traces/${run.trace_id}`)).json();
@@ -48,6 +48,7 @@ const { expect } = require("playwright/test");
       await page.locator("summary").filter({hasText:"시간 자세히"}).click();
       await page.locator(".wf-row").nth(generation).click();
       const detail = await (await page.request.get(`/api/runs/${run.run_id}`)).json();
+      await page.locator(".trace-stage-extra > summary").click();
       await expect(page.locator("#stage-view .answer-box")).toContainText(detail.result.generation.answer.trim().slice(0, 40));
       verified += 1;
     }

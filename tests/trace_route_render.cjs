@@ -15,7 +15,7 @@ const output=buildSync({stdin:{contents:`
 const mod={exports:{}};
 new Function('require','module','exports',output.outputFiles[0].text)(require,mod,mod.exports);
 const {html,rootHtml}=mod.exports;
-assert.equal((html.match(/class="trace-route-group"/g)||[]).length,4);
+assert.equal((html.match(/class="trace-route-group(?: trace-parallel)? ?"/g)||[]).length,4);
 assert.ok(html.indexOf('data-code="query_embedding"')<html.indexOf('data-code="dense_retrieval"'),'nested vector calculation precedes the search that uses it');
 assert.match(html,/두 방법으로 찾아요/,'dense and BM25 are parallel stations');
 assert.doesNotMatch(html,/출력을 확인해요|출력 글을 확인해요|옆으로 움직여/);

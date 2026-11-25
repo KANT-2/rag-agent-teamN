@@ -1859,6 +1859,7 @@ async function tracesScenarios() {
         if (await nodes.nth(i).isEnabled()) await nodes.nth(i).click();
       for (const row of await page.locator(".wf-row").all())
         if ((await row.getAttribute("type")) === "button") await row.click();
+      await page.locator(".trace-stage-extra > summary").click();
       await page.locator("#stage-raw summary").click();
       await page.getByRole("tab", { name: "두 실행 비교", exact: true }).click();
       await page.locator("#cmp-source").selectOption("all");
