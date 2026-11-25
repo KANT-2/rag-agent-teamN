@@ -17,7 +17,7 @@ export function TransitMap({ failures = {}, answers = 0, submissionAnswers = 0, 
   const comparison = experiments ? (best ? `최고 Hit@5 ${(best.hit_at_5 * 100).toFixed(1)}%` : "비교 결과를 기다려요") : "개통 전";
   const status = (stop) => failures[stop.key] ? `오늘 멈춘 작업 ${failures[stop.key]}건` : "운행 가능";
   const aria = (stop) => `${stop.name}, ${stop.term}, ${status(stop)}${stop.key === "arrival" ? `, 답변 ${answers}건` : ""}`;
-  const mobileStops = [...STOPS.slice(0, 3), STOPS[4], STOPS[3], ...STOPS.slice(5)];
+  const mobileStops = [...STOPS.slice(0, 3), STOPS[4], ...STOPS.slice(5)];
   return <section className="transit-card" aria-label="노선도">
     <ul className="transit-legend" aria-label="노선 안내">
       <li><span className="line-sample prep" aria-hidden="true" /><strong>준비 노선</strong><span>문서를 찾을 수 있게 만드는 길</span></li>
@@ -47,7 +47,9 @@ export function TransitMap({ failures = {}, answers = 0, submissionAnswers = 0, 
         <rect className="station-target" x="718" y="338" width="370" height="84" rx="12" fill="transparent" />
         <circle className="station-ring" cx="760" cy="380" r="15" fill="var(--surface)" stroke="var(--line-compare)" strokeWidth="5" strokeDasharray={experiments ? undefined : "6 5"} />
         <text x="800" y="376" className="station-name">비교 결과</text>
-        <text x="800" y="398" className="station-term">{experiments ? comparison : "개통 전, 눌러서 첫 비교 만들기"}{failures.experiments ? " (멈춤)" : ""}</text>
+        <text x="800" y="398" className="station-term">{experiments ? comparison : "개통 전, 눌러서 첫 비교 만들기"}</text>
+        {failures.experiments > 0 && <g><rect x="784" y="336" width="54" height="26" rx="13" fill="var(--line-stop)" />
+          <text x="811" y="354" textAnchor="middle" fill="white" fontSize="13" fontWeight="700">멈춤</text></g>}
       </a>
       <circle className="transit-train" cx="90" cy="260" r="10" fill="var(--line-question)" stroke="var(--surface)" strokeWidth="4" pointerEvents="none" aria-hidden="true" />
     </svg>
