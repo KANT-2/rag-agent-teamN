@@ -31,9 +31,11 @@ const smoothScroll = () => (matchMedia("(prefers-reduced-motion: reduce)").match
 function JobQueue({ jobs, request }) {
   const running = jobs.filter((job) => ACTIVE_JOB.includes(job.status)).length;
   const [open, setOpen] = useState(null);
-  return <details className="job-queue" aria-label="작업 큐" open={open ?? running > 0}
-    onToggle={(e) => setOpen(e.currentTarget.open)}>
-    <summary className="sub-label list-sub">작업 큐 <span className="faint">{running ? `· 진행 중 ${running}` : jobs.length ? `· 최근 ${jobs.length}` : ""}</span></summary>
+  const auto = running > 0;
+  // 사람이 직접 열고 닫은 것만 기억한다 (진행 중이라 자동으로 펼친 것까지 기억하면 작업이 끝나도 계속 열려 있다)
+  return <details className="job-queue" open={open ?? auto}
+    onToggle={(e) => { if (open !== null || e.currentTarget.open !== auto) setOpen(e.currentTarget.open); }}>
+    <summary><h2 className="sub-label list-sub">작업 큐 <span className="faint">{running ? `· 진행 중 ${running}` : jobs.length ? `· 최근 ${jobs.length}` : ""}</span></h2></summary>
     <LoadState loading={request.loading && !jobs.length} error={request.error} retry={request.reload}>
       작업을 불러오는 중입니다.
     </LoadState>
@@ -46,11 +48,18 @@ function JobQueue({ jobs, request }) {
   </details>;
 }
 
-/** 긴 상세 화면에서 구역으로 바로 옮겨 가는 줄 */
+/** 긴 상세 화면에서 구역으로 바로 옮겨 가는 줄. 키보드·화면 읽기 사용자도 따라가게 초점도 옮긴다. */
+function jumpTo(target) {
+  const node = document.getElementById(target);
+  if (!node) return;
+  if (!node.hasAttribute("tabindex")) node.setAttribute("tabindex", "-1");
+  node.focus({ preventScroll: true });
+  node.scrollIntoView({ block: "start", behavior: smoothScroll() });
+}
+
 function SectionNav({ sections }) {
   return <nav className="detail-nav" aria-label="실험 상세 구역">{sections.filter(Boolean).map(([target, label]) =>
-    <button key={target} type="button" className="detail-nav-btn"
-      onClick={() => document.getElementById(target)?.scrollIntoView({ block: "start", behavior: smoothScroll() })}>{label}</button>)}
+    <button key={target} type="button" className="detail-nav-btn" onClick={() => jumpTo(target)}>{label}</button>)}
   </nav>;
 }
 
@@ -88,7 +97,8 @@ export function Experiments({ active }) {
   const visible = filtered.slice(0, limit);
   // 고른 실험이 없으면 가장 최근 실험을 보여 준다 (찾기·필터를 바꿀 때마다 상세가 바뀌지 않게 전체 목록 기준)
   const id = selection || all[0]?.experiment_id;
-  const hiddenSelection = Boolean(experimentList.data && id && !filtered.some((exp) => exp.experiment_id === id));
+  // 필터를 지우면 다시 보이는 경우만 알린다 (없는 실험 ID 로 들어온 경우는 필터와 상관없다)
+  const hiddenSelection = Boolean(id && all.some((exp) => exp.experiment_id === id) && !filtered.some((exp) => exp.experiment_id === id));
   const detail = useAsync((signal) => api(`/experiments/${encodeURIComponent(id)}`, { signal }),
     [id, finished], { enabled: Boolean(active && id) });
   const data = detail.data?.experiment.experiment_id === id ? detail.data : null;
@@ -148,7 +158,8 @@ export function Experiments({ active }) {
     choose(exp, cmp, true);
     reload();
   }
-  const docked = noteStatus.editing && !compact && Boolean(data);
+  // 다른 화면으로 옮겨도 이 화면은 숨긴 채 남아 있으므로 active 일 때만 붙인다 (넓힌 페이지 폭이 다른 화면에 번지지 않게)
+  const docked = active && noteStatus.editing && !compact && Boolean(data);
   const evidence = noteStatus.editing ? {
     runs: new Set(noteStatus.evidenceRuns),
     add: (runId) => noteHandle.current?.addRunEvidence(runId),

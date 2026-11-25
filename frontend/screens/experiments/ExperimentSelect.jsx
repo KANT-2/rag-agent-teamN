@@ -30,10 +30,10 @@ export function ExperimentSelect({ id, label, value, onChange, list, base = null
   const [query, setQuery] = useState("");
   const searchId = useId();
   const q = query.trim().toLocaleLowerCase();
-  const matches = (item) => !q || item.experiment_id === value ||
-    [item.name, item.dataset_name, item.owner, item.experiment_id].some((text) => text?.toLocaleLowerCase().includes(q));
-  const grouped = groups(list.filter(matches), base, dataset);
-  const count = grouped.reduce((n, [, items]) => n + items.length, 0);
+  const hit = (item) => !q || [item.name, item.dataset_name, item.owner, item.experiment_id].some((text) => text?.toLocaleLowerCase().includes(q));
+  // 이미 고른 실험은 찾기와 맞지 않아도 남겨 둔다 (select 값이 사라지지 않게). 개수에는 세지 않는다.
+  const grouped = groups(list.filter((item) => hit(item) || item.experiment_id === value), base, dataset);
+  const count = list.filter((item) => item.experiment_id !== base?.experiment_id && hit(item)).length;
   const option = (item) => <option key={item.experiment_id} value={item.experiment_id}>
     {item.name}{showDataset ? ` · ${item.dataset_name}` : ""} · {fmtTime(item.created_at)}</option>;
   return <div className={`exp-select ${className}`}>
@@ -42,7 +42,8 @@ export function ExperimentSelect({ id, label, value, onChange, list, base = null
       {list.length >= SEARCH_FROM && <>
         <label htmlFor={searchId} className="sr-only">{label} 찾기</label>
         <input id={searchId} type="search" className="exp-select-search" placeholder="찾기" value={query}
-          onChange={(e) => setQuery(e.target.value)} />
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} />
       </>}
       <select id={id} value={value || ""} onChange={(e) => onChange(e.target.value)}>
         <option value="">{emptyLabel}</option>

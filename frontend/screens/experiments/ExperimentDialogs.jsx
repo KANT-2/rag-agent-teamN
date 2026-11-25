@@ -13,15 +13,22 @@ import { STAGE_SETTING_ROUTES, stageSettingSummary } from "../../lib/stage-setti
 import { ExperimentSelect } from "./ExperimentSelect.jsx";
 
 const VERSION_PAGE = 100;
+const VERSION_PARALLEL = 4;
 
-/** 저장된 데이터 버전 전체: 첫 쪽에서 총 개수를 보고 나머지 쪽은 한꺼번에 받는다 (차례로 받으면 대화상자가 늦게 열린다). */
+/**
+ * 저장된 데이터 버전 전체: 첫 쪽에서 총 개수를 보고 나머지 쪽은 몇 개씩 묶어 함께 받는다
+ * (차례로 받으면 대화상자가 늦게 열리고, 한꺼번에 다 보내면 서버에 요청이 몰린다).
+ */
 async function allVersions(path, signal) {
-  const query = (offset) => ({ status: "done", offset, limit: VERSION_PAGE });
-  const first = await api(`/data/versions/${path}`, { signal, query: query(0) });
+  const page = (offset) => api(`/data/versions/${path}`, { signal, query: { status: "done", offset, limit: VERSION_PAGE } });
+  const first = await page(0);
+  const pages = [first];
   const offsets = [];
   for (let offset = VERSION_PAGE; offset < first.total; offset += VERSION_PAGE) offsets.push(offset);
-  const rest = await Promise.all(offsets.map((offset) => api(`/data/versions/${path}`, { signal, query: query(offset) })));
-  return [first, ...rest].flatMap((page) => page.records);
+  for (let i = 0; i < offsets.length; i += VERSION_PARALLEL) {
+    pages.push(...await Promise.all(offsets.slice(i, i + VERSION_PARALLEL).map(page)));
+  }
+  return pages.flatMap((result) => result.records);
 }
 
 export function ComparisonDialog({ close, created }) {
@@ -97,6 +104,8 @@ export function DatasetDialog({ list, clone, close, created }) {
   const cloneNote = useAsync((signal) => api(`/experiments/${encodeURIComponent(clone.experiment_id)}/note`, { signal }),
     [clone?.experiment_id], { enabled: Boolean(clone) });
   const pre = cloneNote.data?.note?.content || {};
+  // 원래 기록을 받기 전에 쓴 내용이 받은 값으로 덮이지 않게, 받을 때까지는 읽기 전용으로 둔다
+  const preLoading = Boolean(clone) && cloneNote.data === undefined && !cloneNote.error;
   const initial = cfg.data && quickSearch(cfg.data);
   const [draft, setDraft] = useState(null);
   const [pipelineDraft, setPipelineDraft] = useState(null);
@@ -139,10 +148,12 @@ export function DatasetDialog({ list, clone, close, created }) {
         parts={["parse", "chunking", "indexes"]} open={["parse"]} scope="all" />}
       <label className="field">목적<input id="exp-ds-purpose" name="purpose" defaultValue={clone?.purpose || ""} /></label>
       <label className="field">가설<input id="exp-ds-hypothesis" name="hypothesis" defaultValue={clone?.hypothesis || ""} /></label>
-      <label className="field">예상 결과<textarea id="exp-ds-expected" key={`expected-${Boolean(cloneNote.data)}`} name="expected_result"
-        className="note-text" rows={2} maxLength={20000} defaultValue={pre.expected_result || ""} /></label>
-      <label className="field">반증 기준 (이 결과면 가설이 틀렸다고 본다)<textarea id="exp-ds-falsification" key={`falsification-${Boolean(cloneNote.data)}`}
-        name="falsification_criteria" className="note-text" rows={2} maxLength={20000} defaultValue={pre.falsification_criteria || ""} /></label>
+      <label className="field">예상 결과<textarea id="exp-ds-expected" key={`expected-${preLoading}`} name="expected_result"
+        className="note-text" rows={2} maxLength={20000} defaultValue={pre.expected_result || ""} readOnly={preLoading}
+        placeholder={preLoading ? "원래 실험의 기록을 불러오는 중" : undefined} /></label>
+      <label className="field">반증 기준 (이 결과면 가설이 틀렸다고 본다)<textarea id="exp-ds-falsification" key={`falsification-${preLoading}`}
+        name="falsification_criteria" className="note-text" rows={2} maxLength={20000} defaultValue={pre.falsification_criteria || ""}
+        readOnly={preLoading} placeholder={preLoading ? "원래 실험의 기록을 불러오는 중" : undefined} /></label>
       <p className="field-note">가설·예상 결과·반증 기준은 실행 전 기록으로 남고, 실행 뒤에는 바꿀 수 없습니다.</p>
       <div className="inline-form">
         {quick && <SearchFields prefix="exp-ds" value={quick} onChange={(fields) => setDraft({ source: cfg.data, fields })} />}

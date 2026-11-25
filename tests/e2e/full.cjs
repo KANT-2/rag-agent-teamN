@@ -1244,10 +1244,27 @@ async function notesScenarios() {
       await page.screenshot({ path: path.join(out, "exp-note-docked.png") });
       if (await page.locator("#note-author").isVisible())
         await page.locator("#note-author").fill("E2E dock tester");
-      await page.locator("#note-observed").press("Control+s");
+      // 폼 밖(결과 표)에 초점이 있어도 단축키로 기록을 저장한다
+      await page.locator('[data-sort="rank"]').focus();
+      await page.keyboard.press("Control+s");
       await expect(page.locator("#exp-note-state")).toContainText("저장 완료");
+      // 저장 직후에도 방금 저장한 내용이 그대로 보여야 한다 (이전 기록으로 잠깐 되돌아가면 그 위에 고쳐 쓰게 된다)
+      await expect(items.last().locator("textarea")).toHaveValue("결과 표에서 붙인 근거", { timeout: 300 });
       const note = (await api("get", `/experiments/${experimentId}/note`)).note;
       assert.ok(note.content.evidence.some((item) => item.kind === "run" && item.note === "결과 표에서 붙인 근거"));
+
+      // 초안을 남겨 두고 편집 패널만 닫으면 실험 목록이 돌아오고, 다시 열어 이어서 쓴다
+      await page.locator("#note-observed").fill("parked draft");
+      await click("초안 두고 닫기", page.locator("#exp-note-form"));
+      await expect(dock).toHaveCount(0);
+      await expect(page.locator('[aria-label="실험 목록"]').first()).toBeVisible();
+      await expect(page.locator("#exp-note-state")).toContainText("저장 안 된 초안");
+      await expect(page.locator("#exp-note-edit")).toBeFocused();
+      await page.locator("#exp-note-edit").click();
+      await expect(page.locator("#note-observed")).toHaveValue("parked draft");
+      await click("변경 취소", page.locator("#exp-note-form"));
+      await expect(page.locator("#exp-note-edit")).toBeVisible();
+      await page.locator("#exp-note-edit").click();
       await click("닫기", page.locator("#exp-note-form"));
       await expect(dock).toHaveCount(0);
       await expect(page.locator("#exp-results-tbody")).not.toContainText("근거로 추가");
