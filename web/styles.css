@@ -1328,3 +1328,7 @@ button, .btn { min-height: 44px; }
 .glossary-panel dd p { margin: .5rem 0; }
 .stage-intro { padding: .8rem; border-left: 4px solid var(--line-prep); background: var(--surface); }
 .stage-intro p { margin: .4rem 0; }
+
+/* A1: reserve the desktop scrollbar, including short routes. */
+html { scrollbar-gutter: stable; overflow-y: auto; }
+body { overflow-x: clip; }
