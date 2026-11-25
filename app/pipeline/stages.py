@@ -147,7 +147,8 @@ def single_index_config(base: PipelineConfig, *, parse: dict | None = None, chun
 
 def apply(data: dict, settings: dict[str, dict]) -> dict:
     """검색 이후 단계 설정(settings: 단계 key → normalize() 결과)을 파이프라인 설정 dict 에 옮긴다.
-    dense·bm25·fusion 은 마지막 검색 단계의 검색기·융합으로, rerank 는 후처리 맨 앞으로 들어간다."""
+    dense·bm25·fusion 은 마지막 검색 단계의 검색기·융합으로 옮긴다.
+    rerank 는 기존 후처리 위치에서 교체하고, 기존 항목이 없을 때만 맨 앞에 추가한다."""
     for key in ("context", "prompt", "generation"):
         if key in settings:
             data[key] = settings[key]
@@ -158,9 +159,18 @@ def apply(data: dict, settings: dict[str, dict]) -> dict:
         config = QueryEmbeddingConfig.model_validate(settings["query_embedding"])
         data["query_embedding"] = config.model_dump() if config.model_dump(exclude_defaults=True) else None
     if "rerank" in settings:
-        current = [step for step in data["post"] if step["op"] not in BY_KEY["rerank"].choices]
+        current = []
+        insertion = None
+        for step in data["post"]:
+            if step["op"] in BY_KEY["rerank"].choices:
+                if insertion is None:
+                    insertion = len(current)
+            else:
+                current.append(step)
         chosen = settings["rerank"]["step"]
-        data["post"] = [chosen, *current] if chosen else current
+        if chosen is not None:
+            current.insert(insertion if insertion is not None else 0, chosen)
+        data["post"] = current
 
     if not any(key in settings for key in ("dense", "bm25", "fusion")):
         return data
