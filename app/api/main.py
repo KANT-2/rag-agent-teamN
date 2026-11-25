@@ -20,6 +20,9 @@ from app.api.routes import (
     embedding_versions,
     experiments,
     indexes,
+    learning,
+    embedding_learning,
+    trace_learning,
     mcp,
     personal_openai,
     pipeline,
@@ -60,7 +63,7 @@ def create_app(*, serve_web: bool = True) -> FastAPI:
     app.include_router(session.router, prefix="/api")
     app.include_router(submission_runner.router)  # GET /health 와 Runner 프로토콜 (로그인과 무관)
     # browser_access: Google 로그인 세션 또는 개인 API 키(Authorization: Bearer)가 있어야 한다.
-    for module in (team_members, pipeline, version_aliases, documents, embedding_versions, search_versions, indexes, runs,
+    for module in (learning, embedding_learning, trace_learning, team_members, pipeline, version_aliases, documents, embedding_versions, search_versions, indexes, runs,
                    experiments, artifacts, workbench, mcp, api_keys, personal_openai, submission_keys, submissions):
         app.include_router(module.router, prefix="/api", dependencies=[Depends(browser_access)])
 

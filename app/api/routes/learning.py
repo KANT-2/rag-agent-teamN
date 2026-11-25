@@ -1,0 +1,36 @@
+"""Bounded, authenticated learning requests. Automatic requests cannot spend money."""
+import time
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query, Request
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.api.deps import OpenAIKey, Owner, http_errors
+from app.api.http import read_body
+from app.cancellation import DeadlineExceeded, deadline_scope
+from app.learning import examples
+
+router=APIRouter(prefix='/learning')
+
+
+async def body(request: Request, model):
+    raw=await read_body(request,65536)
+    if raw is None:
+        raise HTTPException(413,'예시 입력은 64KB 안으로 보내 주세요.')
+    return model.model_validate_json(raw)
+
+
+@router.post('/examples')
+async def compare_examples(request: Request, owner: Owner, key: OpenAIKey=None):
+    from starlette.concurrency import run_in_threadpool
+    with http_errors():
+        req=await body(request,examples.ExampleRequest)
+        def compute():
+            try:
+                with deadline_scope(time.monotonic()+ (50 if req.execute else 12)):
+                    return examples.compare(req,owner,key)
+            except DeadlineExceeded:
+                raise HTTPException(504,'예시 계산이 오래 걸려 멈췄어요. 더 작은 문서나 설정으로 다시 해 보세요.') from None
+        return await run_in_threadpool(compute)
+
+
