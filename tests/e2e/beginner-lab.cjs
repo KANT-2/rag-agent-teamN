@@ -10,7 +10,7 @@ async function beginnerScenarios({ page, step, go, api, config, poll }) {
       await route.fulfill({ response });
     });
     try {
-      await probe.goto(new URL('/',page.url()).href);
+      await probe.goto(new URL('/',process.env.E2E_URL).href);
       await expect(probe.locator('#home-title')).toBeVisible();
       await probe.waitForLoadState('networkidle');
       await probe.evaluate(() => document.fonts.ready);
