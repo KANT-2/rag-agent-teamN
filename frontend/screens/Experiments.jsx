@@ -31,14 +31,13 @@ function noteTag(note) {
 const ACTIVE_JOB = ["queued", "running"];
 const smoothScroll = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 
-/** 진행 중인 작업이 있으면 펼쳐 두고, 없으면 접어 목록을 가리지 않는다. */
+/** Queue arrivals update the summary; only a user action expands the body. */
 function JobQueue({ jobs, request }) {
   const running = jobs.filter((job) => ACTIVE_JOB.includes(job.status)).length;
-  const [open, setOpen] = useState(null);
-  const auto = running > 0;
+  const [open, setOpen] = useState(false);
   // 사람이 직접 열고 닫은 것만 기억한다 (진행 중이라 자동으로 펼친 것까지 기억하면 작업이 끝나도 계속 열려 있다)
-  return <details className="job-queue" open={open ?? auto}
-    onToggle={(e) => { if (open !== null || e.currentTarget.open !== auto) setOpen(e.currentTarget.open); }}>
+  return <details className="job-queue" open={open}
+    onToggle={(e) => setOpen(e.currentTarget.open)}>
     <summary className="sub-label list-sub"><h2>작업 큐 <span className="faint">{running ? `· 진행 중 ${running}` : jobs.length ? `· 최근 ${jobs.length}` : ""}</span></h2></summary>
     <LoadState loading={request.loading && !jobs.length} error={request.error} retry={request.reload}>
       작업을 불러오는 중이에요.
@@ -200,11 +199,10 @@ export function Experiments({ active }) {
             </Select>
           </div>
         </form>
-        <div id="exp-status">
-          <LoadState loading={!experimentList.data && (experimentList.loading || !experimentList.error)}
-            error={experimentList.error} retry={experiments.reload}>실험을 불러오는 중이에요.</LoadState>
-        </div>
-        {experimentList.data && <p className="small faint list-count">{filtered.length}개 실험</p>}
+        <p id="exp-status" className="small faint list-count" aria-busy={experimentList.loading}>
+          <LoadState error={experimentList.error} retry={experiments.reload}/>
+          {experimentList.data ? `${filtered.length}개 실험` : '실험 목록을 불러오고 있어요.'}
+        </p>
         {hiddenSelection && <p className="small notice list-hidden">보고 있는 실험이 지금 찾기·필터 결과에 없어요.
           {" "}<button type="button" className="link-btn" onClick={clearFilters}>필터 지우기</button></p>}
         <SelectableList label="실험 목록" current={id} onSelect={(key) => choose(key, null, true)}
@@ -230,12 +228,15 @@ export function Experiments({ active }) {
         <Status id="exp-detail-status" loading={detail.loading || compare.loading} error={detail.error || compare.error}>
           {detail.loading && !data && "불러오는 중"}
         </Status>
-        {!data && !detail.loading && <section className="block experiment-empty" aria-label="첫 비교 안내">
+        {experimentList.data && !data && !detail.loading && <section className="block experiment-empty" aria-label="첫 비교 안내">
           <p>비교 실험은 같은 질문에 두 설정을 써 보는 일이에요. 한 가지를 바꾸면 정답 쪽을 더 잘 찾는지 알 수 있어요.</p>
           <Button className="btn btn-primary" onClick={() => setDialog({kind:'new'})}>첫 비교 만들기</Button>
           <h3>처음에는 이 비교를 해 보세요</h3>
           {Object.entries(STARTERS).map(([key,item]) => <Button key={key} onClick={() => setDialog({kind:'new',initial:key})}>{item.label}</Button>)}
         </section>}
+        {!data && (detail.loading || !experimentList.data) && <div className="experiment-detail-skeleton" aria-label="실험 결과를 불러오고 있어요" aria-busy="true">
+          <div className="skeleton-line"/><div className="skeleton-summary"/><div className="skeleton-summary"/>
+        </div>}
         {data && <>
           <SectionNav sections={[["exp-summary-grid", "요약"], b && ["exp-note-compare", "기록 비교"], ["exp-note", "결과 기록"],
             pair && ["exp-paired-answers", "답변 비교"], data.results?.length > 0 && ["exp-results-wrap", "문항별 결과"]]} />

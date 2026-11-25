@@ -1362,7 +1362,14 @@ body { overflow-x: clip; }
 #work-source { min-height: 10rem; }
 #view-submission > .load-state { top: 3rem; }
 #view-submission > .submission-skeleton { height: 36rem; background: var(--sunken); border-radius: 12px; }
-#view-experiments .job-queue { height: 6rem; overflow: auto; }
+#view-experiments .job-queue { min-height: 44px; }
+#view-experiments .job-queue > summary { min-height: 44px; padding-block: 10px; }
+#exp-status { margin: 0; line-height: 1.5rem; position: relative; }
+#exp-detail-status { position: absolute; right: 0; top: 0; z-index: 2; }
+.experiment-detail-skeleton { display: grid; gap: 16px; }
+.skeleton-line, .skeleton-summary { background: var(--sunken); border: 1px solid var(--rule); border-radius: 8px; }
+.skeleton-line { height: 38px; }
+.skeleton-summary { height: 300px; }
 .list-count { min-height: 1.5rem; }
 /* A4: option text cannot resize catalog filters after arrival. */
 .filter .ui-field-inline { flex: 0 0 16rem; width: 16rem; max-width: 100%; }
@@ -1408,7 +1415,7 @@ body { overflow-x: clip; }
 .data-nav { min-height: 62px; }
 .cache-overview { height: 360px; overflow-y: auto; }
 #view-settings [aria-labelledby="settings-openai-models"] .status-text { min-height: 3rem; }
-#view-experiments .detail-head { min-height: 88px; }
+#view-experiments .detail-head { height: 88px; min-height: 88px; overflow: auto; }
 
 /* F: A reserved viewport keeps option previews from moving nearby controls. */
 .options-with-example { display: grid; grid-template-columns: minmax(0,1fr) minmax(20rem,1fr); gap: 1.2rem; align-items: start; }

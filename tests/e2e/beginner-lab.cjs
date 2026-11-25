@@ -28,7 +28,14 @@ async function beginnerScenarios({ page, step, go, api, config, poll }) {
         const selector = ['chunking','embedding','retrieval'].includes(route) ? '.data-nav' : route === 'settings' ? '.top-account' : '.top-nav';
         await probe.evaluate(() => { window.shiftObserver.takeRecords(); window.navigationShifts = []; });
         await probe.locator(`${selector} a[href="${route === 'home' ? '/' : '/'+route}"]`).click();
+        const before = route === 'experiments' ? await probe.locator('#exp-search').boundingBox() : null;
         await probe.waitForTimeout(3000);
+        if(before) {
+          const after=await probe.locator('#exp-search').boundingBox();
+          assert.ok(Math.abs(before.y-after.y)<.5,'experiment search must stay in place as the queue loads');
+          const queue=await probe.locator('#view-experiments .job-queue').boundingBox();
+          assert.ok(after.y-queue.y-queue.height < 20,'no empty loading strip between queue and search');
+        }
         await expect(probe.locator('.data-nav')).toHaveCount(['pdf','chunking','embedding','retrieval'].includes(route) ? 1 : 0);
         const shifts = await probe.evaluate(() => window.navigationShifts);
         assert.ok(shifts.reduce((sum,e) => sum+e.value,0) < .001, `${route}: ${JSON.stringify(shifts)}`);
