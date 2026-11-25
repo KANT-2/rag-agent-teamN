@@ -23,7 +23,11 @@ export function Modal({ open, onClose, title, subtitle = null, size = "lg", acti
     <dialog id={id} ref={ref} className={`modal modal-${size}`} aria-labelledby={titleId}
             onClose={() => { if (open) onClose(); }}
             onCancel={(event) => { event.preventDefault(); onClose(); }}
-            onPointerDown={(event) => { backdropPress.current = event.target === event.currentTarget; }}
+            onPointerDown={(event) => {
+              const box=event.currentTarget.getBoundingClientRect();
+              backdropPress.current = event.target===event.currentTarget &&
+                (event.clientX<box.left || event.clientX>box.right || event.clientY<box.top || event.clientY>box.bottom);
+            }}
             onClick={(event) => {
               if (backdropPress.current && event.target === event.currentTarget) onClose();
               backdropPress.current = false;

@@ -513,6 +513,14 @@ async function catalogFilters(view) {
       "validation",
     ])
       await step("work: preview, save preset and apply " + stage, async () => {
+        // Applying each prior setting invalidates the stored answer. Validation
+        // of that answer requires a fresh real generation with those settings.
+        if(stage === 'validation') {
+          await go(`rag-work?work=${workId}&stage=validation`);
+          await expect(button('근거 확인 실행',page.locator('#work-stage-form'))).toBeDisabled();
+          await expect(page.locator('#work-stage-form')).toContainText('답 쓰기를 먼저 끝내야');
+          await runStage('generation');
+        }
         await go(`rag-work?work=${workId}&stage=${stage}`);
         await page.locator("#work-stage-form").waitFor();
         const question = page.locator('[name="test-question"]');
@@ -530,7 +538,10 @@ async function catalogFilters(view) {
           "테스트 결과", { timeout: 30000 },
         );
         if (stage === "validation") {
-          await click("근거 확인 실행");
+          await expect(button("근거 확인 실행",page.locator('#work-stage-form'))).toBeEnabled();
+          const validationResponse=page.waitForResponse(response=>response.url().includes('/steps/validation/preview') && response.request().postDataJSON()?.question===null);
+          await click("근거 확인 실행",page.locator('#work-stage-form'));
+          assert.ok((await (await validationResponse).json()).summary.status,'stored-answer validation must return a judgment');
           await expect(page.locator("#work-stage-form")).toContainText(
             "테스트 결과",
           );

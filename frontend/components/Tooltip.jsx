@@ -7,33 +7,41 @@ export function Tooltip() {
   const [tip, setTip] = useState(null);
 
   useEffect(() => {
+    let focused=null, hovered=null, pointer={x:0,y:0};
     const target = (event) => event.target.closest?.("[data-tip]");
+    const show = () => {
+      const t=focused || hovered;
+      if(!t) { setTip(null); return; }
+      const box=focused ? t.getBoundingClientRect() : null;
+      setTip({text:t.getAttribute('data-tip'),x:box ? box.left : pointer.x,
+        y:box ? box.bottom-8 : pointer.y,host:t.closest('dialog[open]')});
+    };
     const onOver = (event) => {
-      const t = target(event);
-      setTip(t ? { text: t.getAttribute("data-tip"), x: event.clientX, y: event.clientY, host: t.closest("dialog[open]") } : null);
+      hovered=target(event);pointer={x:event.clientX,y:event.clientY};
+      if(!focused)show();
     };
-    const onMove = (event) => setTip((current) => (current ? { ...current, x: event.clientX, y: event.clientY } : current));
+    const onMove = (event) => { pointer={x:event.clientX,y:event.clientY}; if(!focused && hovered)show(); };
     const onFocus = (event) => {
-      const t = target(event);
-      if (!t) return setTip(null);
-      const r = t.getBoundingClientRect();
-      return setTip({ text: t.getAttribute("data-tip"), x: r.left, y: r.bottom - 8, host: t.closest("dialog[open]") });
+      focused=target(event);hovered=null;show();
     };
-    const hide = () => setTip(null);
+    const hide = () => { focused=null;hovered=null;setTip(null); };
+    const onScroll = () => { if(focused)show();else hide(); };
     const onKey = event => { if (event.key === "Escape") hide(); };
     document.addEventListener("keydown",onKey);
     document.addEventListener("pointerover", onOver);
     document.addEventListener("pointermove", onMove);
     document.addEventListener("focusin", onFocus);
     document.addEventListener("focusout", hide);
-    window.addEventListener("scroll", hide, { passive: true });
+    document.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", onScroll);
     return () => {
       document.removeEventListener("keydown",onKey);
       document.removeEventListener("pointerover", onOver);
       document.removeEventListener("pointermove", onMove);
       document.removeEventListener("focusin", onFocus);
       document.removeEventListener("focusout", hide);
-      window.removeEventListener("scroll", hide);
+      document.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", onScroll);
     };
   }, []);
 

@@ -112,8 +112,10 @@ async function beginnerScenarios({ page, step, go, api, config, poll }) {
     await expect(panel).not.toBeVisible();
     await expect(page.getByRole('button',{name:'용어',exact:true})).toBeFocused();
     await go('pdf');
-    const term=page.locator('.stage-intro .glossary-term').first();
-    await term.focus(); await expect(page.getByRole('tooltip')).toContainText('PDF에서 글과 표를 꺼내요');
+    const term=page.locator('#view-pdf .stage-intro .glossary-term').first();
+    await page.locator('#view-pdf .page-head button').focus();
+    await page.keyboard.press('Tab');
+    await expect(term).toBeFocused(); await expect(page.getByRole('tooltip')).toContainText('PDF에서 글과 표를 꺼내요');
     await term.hover(); await expect(page.getByRole('tooltip')).toBeVisible();
     await page.getByRole('button',{name:'용어',exact:true}).click();
     await panel.getByRole('button',{name:'처음 둘러보기 다시 보기'}).click();

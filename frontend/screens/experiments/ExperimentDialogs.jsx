@@ -127,12 +127,11 @@ function planValue(value) {
   if (typeof value === 'object') return value.op ? planValue(value.op) : Object.values(value).map(planValue).join(', ');
   return operatorName(String(value),String(value));
 }
-function PlanPreview({ preview, loading, error }) {
-  if (error) return <Status id="exp-plan-error" error={error} />;
-  if (!preview) return loading ? <Status loading>실행 계획을 확인하는 중이에요.</Status> : null;
-  const { a, b } = preview;
-  return <section id="exp-plan-preview" className="block form-stack" aria-live="polite" aria-busy={loading}>
+function PlanPreview({ preview, loading, error, missing }) {
+  const { a, b } = preview || {};
+  return <section id="exp-plan-preview" className="block form-stack experiment-plan-slot" aria-live="polite" aria-busy={loading}>
     <h3>실행 계획</h3>
+    {missing ? <FieldNote>{missing}</FieldNote> : error ? <Status id="exp-plan-error" error={error}/> : !preview ? <p role="status">실행 계획을 확인하는 중이에요.</p> : <>
     <ul className="rows compact">
       <li>문항 {preview.questions}개</li>
       <li><strong>A</strong> · {a.reuse ? <>이전에 채점한 결과를 그대로 써요</> : "새로 실행"}
@@ -149,6 +148,7 @@ function PlanPreview({ preview, loading, error }) {
       </table></div>
     </>}
     {preview.notes.map((note) => <p key={note} className="notice">{note}</p>)}
+    </>}
   </section>;
 }
 
@@ -288,8 +288,8 @@ export function NewExperimentDialog({ list, base = null, initial = "chunks", clo
       <section hidden={step !== 3} className="form-stack" aria-label="확인하고 실행">
         <Field label="실험 이름"><TextInput id="exp-new-name" name="name" placeholder="예: 작은 조각과 큰 조각 비교" /></Field>
         <p>내 닉네임으로 실행 기록을 남겨요. {session.profile?.display_name}</p>
-        {missing.length ? <FieldNote>{missing[0]}</FieldNote> : <PlanPreview preview={stale ? null : preview.data} loading={stale || preview.loading} error={preview.error} />}
-        {preview.data && <p className="note">예상 {Math.max(1,Math.ceil(preview.data.questions * Number(repeats) * (generate ? 4 : 1)/60))}~{Math.max(3,Math.ceil(preview.data.questions * Number(repeats) * (generate ? 12 : 3)/60))}분이에요. 문서를 새로 준비하거나 외부 모델을 쓰면 더 걸릴 수 있어요.</p>}
+        <PlanPreview missing={missing[0]} preview={missing.length || stale ? null : preview.data} loading={stale || preview.loading} error={preview.error} />
+        <p className="note experiment-estimate">{preview.data ? <>예상 {Math.max(1,Math.ceil(preview.data.questions * Number(repeats) * (generate ? 4 : 1)/60))}~{Math.max(3,Math.ceil(preview.data.questions * Number(repeats) * (generate ? 12 : 3)/60))}분이에요. 문서를 새로 준비하거나 외부 모델을 쓰면 더 걸릴 수 있어요.</> : '실행 계획을 확인하면 예상 시간을 보여 드려요.'}</p>
         <details className="details-block"><summary>시작 설정과 준비한 데이터 바꾸기 (고급 설정)</summary>
           <p>A는 먼저 써 볼 설정이에요. 처음이면 팀 기본 설정으로 시작하세요.</p>
           <RadioGroup><Radio name="exp-new-start" checked={start === 'default'} onChange={() => setStart('default')}>팀 기본 설정에서 시작</Radio><Radio name="exp-new-start" checked={start === 'experiment'} onChange={() => setStart('experiment')}>기존 실험에서 시작</Radio></RadioGroup>

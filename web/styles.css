@@ -1484,3 +1484,7 @@ body { overflow-x: clip; }
 
 /* S1: loading and settled trace messages occupy the same grid row. */
 :is(#trace-list-status, #trace-detail-status).status-text { position:relative; width:auto; height:auto; min-height:1.5rem; clip-path:none; overflow:visible; white-space:normal; }
+
+/* S2: a delayed plan must not move the advanced settings during a click. */
+.experiment-plan-slot { height:320px; overflow:auto; scrollbar-gutter:stable; }
+.experiment-estimate { height:3.5rem; overflow:auto; }

@@ -73,8 +73,12 @@ async function formScenarios({ page, go, click, dialog }) {
           if (key === "experiment") {
             await root.locator("#exp-wizard-next").click();
             await root.locator("#exp-wizard-next").click();
+            await expect(root.locator('#exp-wizard-heading')).toContainText('3/3');
+            await expect(root.locator('#exp-plan-preview')).toContainText('실행 계획');
             await root.locator('summary').filter({hasText:'시작 설정과 준비한 데이터'}).click();
             await root.getByLabel("이미 준비한 조각으로 시작하기", { exact: true }).check();
+            await expect(root).toBeVisible();
+            await expect(root.getByLabel("이미 준비한 조각으로 시작하기",{exact:true})).toBeChecked();
             await expect(root.locator(".version-picker-options input").first()).toBeAttached();
             await capture("-data");
             await root.getByRole('button',{name:'이전',exact:true}).click();
