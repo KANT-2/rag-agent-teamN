@@ -1004,6 +1004,8 @@ async function catalogFilters(view) {
       let root = dialog("문서 읽기");
       await root.locator("#pdf-parse-document").selectOption("sample_manual.pdf");
       await root.locator("#pdf-parse-parser").selectOption("manual");
+      await expect(root.locator('.option-examples .example-summary')).toContainText('외부에서 분석한 결과를 가져와요');
+      await expect(root.locator('.option-examples .status-text.error')).toHaveCount(0);
       await expandAdvanced(root);
       const field = root.getByRole("textbox", { name: "PDF 분석 결과 (JSON)", exact: true });
       await expect(button("문서 읽기 실행", root)).toBeDisabled();

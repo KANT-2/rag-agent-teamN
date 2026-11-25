@@ -40,3 +40,8 @@ def test_meaning_map_uses_matching_colours_and_distinct_shapes():
 def test_queue_badge_prioritises_stopped_jobs_and_keeps_zero_empty():
     root = Path(__file__).resolve().parents[1]
     subprocess.run(['node', 'tests/queue_badge.cjs'], cwd=root, check=True)
+
+
+def test_external_imports_do_not_call_local_preview_during_debounce():
+    root = Path(__file__).resolve().parents[1]
+    subprocess.run(['node', 'tests/example_requests.cjs'], cwd=root, check=True)
