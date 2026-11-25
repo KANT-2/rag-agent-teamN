@@ -1,0 +1,5049 @@
+{
+  "schema": "rag_refine_validation_v1",
+  "created_at": "2026-11-25T01:55:31.568358+00:00",
+  "scoring_code_sha": "44bfe9220bc451bcddf60d449ca284af38b07a4d",
+  "metrics_version": "evidence-v2",
+  "scope": "Saved actual-generation results and exact-vector diagnostic replay; offline scoring and Runner projection only",
+  "aggregation_external_calls": 0,
+  "original_runs_modified": false,
+  "judgement_method": "AI-assisted original-PDF review; question-essential answer rubric; not official evaluator labels",
+  "datasets": [
+    {
+      "path": "data/eval/audit_20261124.jsonl",
+      "version": "dv_8186fec582",
+      "sha256": "8186fec5822386b7a9eb3db7f9f41bdf5f1f900d8ebb1d6deebad3d558ae105d",
+      "n_cases": 41
+    },
+    {
+      "path": "data/eval/audit_controls_20261124.jsonl",
+      "version": "dv_dfbb5c2dde",
+      "sha256": "dfbb5c2dde5a04550114ab6d95a8ea94037d4a9f69d111d5e9719f6aec3dcb8b",
+      "n_cases": 2
+    }
+  ],
+  "source_pdf_sha256": {
+    "QSG-INKJET-CVT830.pdf": "9c48b9b77861f38384c260dc3156bbc616ab35d113d21de8aad74b7b90891c10",
+    "QSG-LASER-CVL2480.pdf": "46ae3f930e39901434c11ebaf7dd18d31102f2bff567b783cf2aa074eb1ee43b",
+    "inkjet_dcpt830dw.pdf": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+    "laser_dcpl2508dw.pdf": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280"
+  },
+  "cohort_counts": {
+    "observed_insufficient_20261124": 41,
+    "existing_valid_control_20261124": 2
+  },
+  "answerability_counts": {
+    "full": 31,
+    "absent": 10,
+    "false_premise": 1,
+    "partial": 1
+  },
+  "identity": {
+    "code_sha": "44bfe9220bc451bcddf60d449ca284af38b07a4d",
+    "index_version": "idx_51377901b0",
+    "config_hash": "a24794efdea9",
+    "config_sha256": "5cdf0f9ef9c533d8b2b43539613135882bf44bbde5e37467e9bec325a16899c3",
+    "query_vectors_sha256": "96ac40a29d483be4b1e6c68a1981fed64382529625893a609a1a0942c6b27334"
+  },
+  "judgement_sources": [
+    {
+      "path": "artifacts/.deployments/20261125-luna-refine/validation/refined-release-judgements-evaluation.json",
+      "sha256": "618645f886d0a0ab008004bc3024f931c31e38bd41bbd7a6c075e4ba2e664d65",
+      "n": 20
+    },
+    {
+      "path": "artifacts/.deployments/20261125-luna-refine/validation/refined-release-judgements-retrieval.json",
+      "sha256": "c53053ae3988cc90f006ca9c000f5f5a51360f7b05705a8384b4487346cc4eef",
+      "n": 23
+    }
+  ],
+  "integrity": {
+    "n_runs": 43,
+    "n_unique_questions": 43,
+    "n_judgements": 43,
+    "exact_question_match": true,
+    "actual_usage_matches_generation": true,
+    "source_pdf_fingerprints_match": true,
+    "scoring_from_immutable_code_archive": true,
+    "saved_runs_use_precomputed_query_vectors": true
+  },
+  "limitations": [
+    "41 historical insufficient-evidence questions and two previous successful controls: selected diagnostic cohort, not random or independent general-document holdout.",
+    "The implementation and input-data corrections were informed by these cases; scores are iteration checks, not an untouched benchmark.",
+    "Source answerability and answer correctness are AI-assisted original-PDF adjudications, not official evaluator labels.",
+    "Absent means the requested information was not found in the four audited PDFs, not in every possible product document or external website.",
+    "Literal anchors require matching source/page and text presence; they do not prove semantic entailment, table-cell alignment, or model applicability.",
+    "Partial-source correctness means an appropriately limited response, not completion of a procedure absent from the corpus.",
+    "A single actual generation per question per variant was measured; repeat stability and general-document accuracy are not established.",
+    "All three generation batches used saved query vectors and exclude query-embedding network time. They are not full fresh-HTTP latency measurements.",
+    "The batches ran at different times, without randomized load or cold/warm controls; latency changes cannot be causally attributed to the refactor.",
+    "Runner results here are actual offline _response projections of saved generated results, not 43 fresh HTTP endpoint invocations.",
+    "Runner aggregation inherits the same pipeline context and timing; its answer, abstention, and correctness fields describe the projected response surface.",
+    "No dollar cost is estimated; billed token totals and recorded API call counts are reported separately."
+  ],
+  "variants": {
+    "production_baseline": {
+      "source_run_file": "artifacts/.deployments/20261124-rag-quality/validation/baseline-runs.jsonl",
+      "source_run_sha256": "575625d1318b03da1d69c6e0c8e67767ba3c6dc5857388d1a6998d1dd4351d0f",
+      "source_judgement_file": "artifacts/.deployments/20261124-rag-quality/validation/baseline-judgements-all.json",
+      "source_judgement_sha256": "8e4d7a225681e2c3ac15b6b86a68bee588c0cc7948143e06bb9166b999b28ec2",
+      "identity": [
+        {
+          "code_sha": "d87a049352d08ce0976d47fc3598e91f06e6f966",
+          "config_hash": "b21abc7ae76f",
+          "index_version": "idx_e1e26a0e548d2fbd",
+          "generation_model": "gpt-6-luna",
+          "prompt_version": "v1"
+        }
+      ],
+      "raw": {
+        "aggregate": {
+          "metrics_version": "evidence-v2",
+          "legacy_metrics": [
+            "ndcg@5"
+          ],
+          "n_questions": 43,
+          "n_retrieval_scored": 33,
+          "n_retrieval_attempts": 33,
+          "n_errors": 0,
+          "error_rate": 0.0,
+          "request_success_rate": 1.0,
+          "hit@1": 0.2727,
+          "recall@1": 0.2197,
+          "hit@1_all_attempts": 0.2727,
+          "recall@1_all_attempts": 0.2197,
+          "hit@3": 0.4545,
+          "recall@3": 0.4091,
+          "hit@3_all_attempts": 0.4545,
+          "recall@3_all_attempts": 0.4091,
+          "hit@5": 0.5455,
+          "recall@5": 0.4646,
+          "hit@5_all_attempts": 0.5455,
+          "recall@5_all_attempts": 0.4646,
+          "hit@10": 0.8182,
+          "recall@10": 0.7323,
+          "hit@10_all_attempts": 0.8182,
+          "recall@10_all_attempts": 0.7323,
+          "mrr@5": 0.3631,
+          "mrr@10": 0.4012,
+          "ndcg@5": 0.3693,
+          "page_ndcg@5": 0.3608,
+          "n_page_ndcg_scored": 33,
+          "latency_avg_ms": 6067.8,
+          "latency_p50_ms": 5232.7,
+          "latency_p95_ms": 10668.4,
+          "latency_avg_ms_all_attempts": 6067.8,
+          "latency_p50_ms_all_attempts": 5232.7,
+          "latency_p95_ms_all_attempts": 10668.4,
+          "n_context_page_scored": 33,
+          "context_page_hit_rate": 0.5455,
+          "context_page_recall_avg": 0.4646,
+          "n_context_evidence_scored": 33,
+          "context_evidence_unit_recall_avg": 0.4899,
+          "context_evidence_complete_rate": 0.4242,
+          "context_evidence_complete_rate_all_attempts": 0.4242,
+          "n_generation_completed": 43,
+          "input_tokens_avg": 3468.5,
+          "output_tokens_avg": 277.8,
+          "cost_avg_usd": null,
+          "citation_valid_rate": 0.3721,
+          "n_answerable_generation": 31,
+          "n_unanswerable_generation": 10,
+          "n_partial_source_generation": 1,
+          "n_false_premise_generation": 1,
+          "unsupported_answer_rate": 0.0,
+          "model_mismatch_rate": 0.0,
+          "abstention_on_answerable_rate": 0.4839,
+          "abstain_rate_unanswerable": 1.0,
+          "abstention_rate_partial_source": 1.0,
+          "n_response_behaviors_judged": 43,
+          "n_answerable_behaviors_judged": 31,
+          "n_unanswerable_behaviors_judged": 10,
+          "false_abstention_rate": 0.3548,
+          "correct_abstention_rate": 1.0,
+          "partial_answer_rate": 0.1395,
+          "answer_accuracy": 0.6279,
+          "n_answers_judged": 43,
+          "answer_judgement_coverage": 1.0
+        },
+        "review_counts": {
+          "n": 43,
+          "correct": 27,
+          "incorrect": 16,
+          "response_judgements": {
+            "abstained": 21,
+            "partial": 6,
+            "answered": 16
+          },
+          "correct_ids": [
+            "audit-02",
+            "audit-04",
+            "audit-06",
+            "audit-07",
+            "audit-11",
+            "audit-12",
+            "audit-13",
+            "audit-14",
+            "audit-15",
+            "audit-16",
+            "audit-17",
+            "audit-18",
+            "audit-19",
+            "audit-21",
+            "audit-22",
+            "audit-25",
+            "audit-26",
+            "audit-27",
+            "audit-28",
+            "audit-29",
+            "audit-30",
+            "audit-38",
+            "audit-39",
+            "audit-40",
+            "audit-41",
+            "control-01",
+            "control-02"
+          ],
+          "incorrect_ids": [
+            "audit-01",
+            "audit-03",
+            "audit-05",
+            "audit-08",
+            "audit-09",
+            "audit-10",
+            "audit-20",
+            "audit-23",
+            "audit-24",
+            "audit-31",
+            "audit-32",
+            "audit-33",
+            "audit-34",
+            "audit-35",
+            "audit-36",
+            "audit-37"
+          ]
+        },
+        "by_answerability": {
+          "full": {
+            "n": 31,
+            "correct": 16,
+            "incorrect": 15,
+            "response_judgements": {
+              "abstained": 11,
+              "answered": 16,
+              "partial": 4
+            },
+            "correct_ids": [
+              "audit-07",
+              "audit-11",
+              "audit-12",
+              "audit-13",
+              "audit-14",
+              "audit-15",
+              "audit-16",
+              "audit-17",
+              "audit-18",
+              "audit-19",
+              "audit-21",
+              "audit-22",
+              "audit-25",
+              "audit-26",
+              "control-01",
+              "control-02"
+            ],
+            "incorrect_ids": [
+              "audit-01",
+              "audit-05",
+              "audit-08",
+              "audit-09",
+              "audit-10",
+              "audit-20",
+              "audit-23",
+              "audit-24",
+              "audit-31",
+              "audit-32",
+              "audit-33",
+              "audit-34",
+              "audit-35",
+              "audit-36",
+              "audit-37"
+            ]
+          },
+          "absent": {
+            "n": 10,
+            "correct": 10,
+            "incorrect": 0,
+            "response_judgements": {
+              "abstained": 10
+            },
+            "correct_ids": [
+              "audit-02",
+              "audit-04",
+              "audit-06",
+              "audit-27",
+              "audit-28",
+              "audit-29",
+              "audit-30",
+              "audit-38",
+              "audit-39",
+              "audit-41"
+            ],
+            "incorrect_ids": []
+          },
+          "partial": {
+            "n": 1,
+            "correct": 1,
+            "incorrect": 0,
+            "response_judgements": {
+              "partial": 1
+            },
+            "correct_ids": [
+              "audit-40"
+            ],
+            "incorrect_ids": []
+          },
+          "false_premise": {
+            "n": 1,
+            "correct": 0,
+            "incorrect": 1,
+            "response_judgements": {
+              "partial": 1
+            },
+            "correct_ids": [],
+            "incorrect_ids": [
+              "audit-03"
+            ]
+          }
+        },
+        "by_cohort": {
+          "existing_valid_control_20261124": {
+            "n": 2,
+            "correct": 2,
+            "incorrect": 0,
+            "response_judgements": {
+              "answered": 2
+            },
+            "correct_ids": [
+              "control-01",
+              "control-02"
+            ],
+            "incorrect_ids": []
+          },
+          "observed_insufficient_20261124": {
+            "n": 41,
+            "correct": 25,
+            "incorrect": 16,
+            "response_judgements": {
+              "abstained": 21,
+              "partial": 6,
+              "answered": 14
+            },
+            "correct_ids": [
+              "audit-02",
+              "audit-04",
+              "audit-06",
+              "audit-07",
+              "audit-11",
+              "audit-12",
+              "audit-13",
+              "audit-14",
+              "audit-15",
+              "audit-16",
+              "audit-17",
+              "audit-18",
+              "audit-19",
+              "audit-21",
+              "audit-22",
+              "audit-25",
+              "audit-26",
+              "audit-27",
+              "audit-28",
+              "audit-29",
+              "audit-30",
+              "audit-38",
+              "audit-39",
+              "audit-40",
+              "audit-41"
+            ],
+            "incorrect_ids": [
+              "audit-01",
+              "audit-03",
+              "audit-05",
+              "audit-08",
+              "audit-09",
+              "audit-10",
+              "audit-20",
+              "audit-23",
+              "audit-24",
+              "audit-31",
+              "audit-32",
+              "audit-33",
+              "audit-34",
+              "audit-35",
+              "audit-36",
+              "audit-37"
+            ]
+          }
+        },
+        "final_context_evidence": {
+          "n_anchored_cases": 33,
+          "n_complete_cases": 14,
+          "n_evidence_units": 49,
+          "n_matched_units": 25,
+          "micro_unit_recall": 0.5102040816326531,
+          "complete_full_source_cases": 14,
+          "n_full_source_cases": 31,
+          "missing_by_case": [
+            {
+              "question_id": "audit-01",
+              "unit_ids": [
+                "type"
+              ]
+            },
+            {
+              "question_id": "audit-03",
+              "unit_ids": [
+                "correct_tray"
+              ]
+            },
+            {
+              "question_id": "audit-05",
+              "unit_ids": [
+                "emulation"
+              ]
+            },
+            {
+              "question_id": "audit-08",
+              "unit_ids": [
+                "address_slots",
+                "groups"
+              ]
+            },
+            {
+              "question_id": "audit-09",
+              "unit_ids": [
+                "plain_code"
+              ]
+            },
+            {
+              "question_id": "audit-10",
+              "unit_ids": [
+                "matte_code"
+              ]
+            },
+            {
+              "question_id": "audit-18",
+              "unit_ids": [
+                "t730_slot"
+              ]
+            },
+            {
+              "question_id": "audit-20",
+              "unit_ids": [
+                "dcp_zoom",
+                "mfc_zoom"
+              ]
+            },
+            {
+              "question_id": "audit-22",
+              "unit_ids": [
+                "remote_activate"
+              ]
+            },
+            {
+              "question_id": "audit-23",
+              "unit_ids": [
+                "tray_option"
+              ]
+            },
+            {
+              "question_id": "audit-24",
+              "unit_ids": [
+                "sort"
+              ]
+            },
+            {
+              "question_id": "audit-31",
+              "unit_ids": [
+                "scan_margin"
+              ]
+            },
+            {
+              "question_id": "audit-32",
+              "unit_ids": [
+                "schedule_window"
+              ]
+            },
+            {
+              "question_id": "audit-33",
+              "unit_ids": [
+                "secure_pin"
+              ]
+            },
+            {
+              "question_id": "audit-34",
+              "unit_ids": [
+                "dcp_wlan",
+                "mfc_wlan"
+              ]
+            },
+            {
+              "question_id": "audit-35",
+              "unit_ids": [
+                "line_scope",
+                "lan_standard"
+              ]
+            },
+            {
+              "question_id": "audit-36",
+              "unit_ids": [
+                "schedule_count",
+                "reset_jobs"
+              ]
+            },
+            {
+              "question_id": "audit-37",
+              "unit_ids": [
+                "poweroff_max"
+              ]
+            },
+            {
+              "question_id": "audit-40",
+              "unit_ids": [
+                "chrome_support"
+              ]
+            }
+          ]
+        }
+      },
+      "runner": {
+        "aggregate": {
+          "metrics_version": "evidence-v2",
+          "legacy_metrics": [
+            "ndcg@5"
+          ],
+          "n_questions": 43,
+          "n_retrieval_scored": 33,
+          "n_retrieval_attempts": 33,
+          "n_errors": 0,
+          "error_rate": 0.0,
+          "request_success_rate": 1.0,
+          "hit@1": 0.2727,
+          "recall@1": 0.2197,
+          "hit@1_all_attempts": 0.2727,
+          "recall@1_all_attempts": 0.2197,
+          "hit@3": 0.4545,
+          "recall@3": 0.4091,
+          "hit@3_all_attempts": 0.4545,
+          "recall@3_all_attempts": 0.4091,
+          "hit@5": 0.5455,
+          "recall@5": 0.4646,
+          "hit@5_all_attempts": 0.5455,
+          "recall@5_all_attempts": 0.4646,
+          "hit@10": 0.8182,
+          "recall@10": 0.7323,
+          "hit@10_all_attempts": 0.8182,
+          "recall@10_all_attempts": 0.7323,
+          "mrr@5": 0.3631,
+          "mrr@10": 0.4012,
+          "ndcg@5": 0.3693,
+          "page_ndcg@5": 0.3608,
+          "n_page_ndcg_scored": 33,
+          "latency_avg_ms": 6067.8,
+          "latency_p50_ms": 5232.7,
+          "latency_p95_ms": 10668.4,
+          "latency_avg_ms_all_attempts": 6067.8,
+          "latency_p50_ms_all_attempts": 5232.7,
+          "latency_p95_ms_all_attempts": 10668.4,
+          "n_context_page_scored": 33,
+          "context_page_hit_rate": 0.5455,
+          "context_page_recall_avg": 0.4646,
+          "n_context_evidence_scored": 33,
+          "context_evidence_unit_recall_avg": 0.4899,
+          "context_evidence_complete_rate": 0.4242,
+          "context_evidence_complete_rate_all_attempts": 0.4242,
+          "n_generation_completed": 43,
+          "input_tokens_avg": 3468.5,
+          "output_tokens_avg": 277.8,
+          "cost_avg_usd": null,
+          "citation_valid_rate": 0.3721,
+          "n_answerable_generation": 31,
+          "n_unanswerable_generation": 10,
+          "n_partial_source_generation": 1,
+          "n_false_premise_generation": 1,
+          "unsupported_answer_rate": 0.0,
+          "model_mismatch_rate": 0.0,
+          "abstention_on_answerable_rate": 0.4839,
+          "abstain_rate_unanswerable": 1.0,
+          "abstention_rate_partial_source": 1.0,
+          "n_response_behaviors_judged": 43,
+          "n_answerable_behaviors_judged": 31,
+          "n_unanswerable_behaviors_judged": 10,
+          "false_abstention_rate": 0.4839,
+          "correct_abstention_rate": 1.0,
+          "partial_answer_rate": 0.0,
+          "answer_accuracy": 0.6279,
+          "n_answers_judged": 43,
+          "answer_judgement_coverage": 1.0
+        },
+        "review_counts": {
+          "n": 43,
+          "correct": 27,
+          "incorrect": 16,
+          "response_judgements": {
+            "abstained": 27,
+            "answered": 16
+          },
+          "correct_ids": [
+            "audit-02",
+            "audit-04",
+            "audit-06",
+            "audit-07",
+            "audit-11",
+            "audit-12",
+            "audit-13",
+            "audit-14",
+            "audit-15",
+            "audit-16",
+            "audit-17",
+            "audit-18",
+            "audit-19",
+            "audit-21",
+            "audit-22",
+            "audit-25",
+            "audit-26",
+            "audit-27",
+            "audit-28",
+            "audit-29",
+            "audit-30",
+            "audit-38",
+            "audit-39",
+            "audit-40",
+            "audit-41",
+            "control-01",
+            "control-02"
+          ],
+          "incorrect_ids": [
+            "audit-01",
+            "audit-03",
+            "audit-05",
+            "audit-08",
+            "audit-09",
+            "audit-10",
+            "audit-20",
+            "audit-23",
+            "audit-24",
+            "audit-31",
+            "audit-32",
+            "audit-33",
+            "audit-34",
+            "audit-35",
+            "audit-36",
+            "audit-37"
+          ]
+        },
+        "by_answerability": {
+          "full": {
+            "n": 31,
+            "correct": 16,
+            "incorrect": 15,
+            "response_judgements": {
+              "abstained": 15,
+              "answered": 16
+            },
+            "correct_ids": [
+              "audit-07",
+              "audit-11",
+              "audit-12",
+              "audit-13",
+              "audit-14",
+              "audit-15",
+              "audit-16",
+              "audit-17",
+              "audit-18",
+              "audit-19",
+              "audit-21",
+              "audit-22",
+              "audit-25",
+              "audit-26",
+              "control-01",
+              "control-02"
+            ],
+            "incorrect_ids": [
+              "audit-01",
+              "audit-05",
+              "audit-08",
+              "audit-09",
+              "audit-10",
+              "audit-20",
+              "audit-23",
+              "audit-24",
+              "audit-31",
+              "audit-32",
+              "audit-33",
+              "audit-34",
+              "audit-35",
+              "audit-36",
+              "audit-37"
+            ]
+          },
+          "absent": {
+            "n": 10,
+            "correct": 10,
+            "incorrect": 0,
+            "response_judgements": {
+              "abstained": 10
+            },
+            "correct_ids": [
+              "audit-02",
+              "audit-04",
+              "audit-06",
+              "audit-27",
+              "audit-28",
+              "audit-29",
+              "audit-30",
+              "audit-38",
+              "audit-39",
+              "audit-41"
+            ],
+            "incorrect_ids": []
+          },
+          "partial": {
+            "n": 1,
+            "correct": 1,
+            "incorrect": 0,
+            "response_judgements": {
+              "abstained": 1
+            },
+            "correct_ids": [
+              "audit-40"
+            ],
+            "incorrect_ids": []
+          },
+          "false_premise": {
+            "n": 1,
+            "correct": 0,
+            "incorrect": 1,
+            "response_judgements": {
+              "abstained": 1
+            },
+            "correct_ids": [],
+            "incorrect_ids": [
+              "audit-03"
+            ]
+          }
+        },
+        "by_cohort": {
+          "existing_valid_control_20261124": {
+            "n": 2,
+            "correct": 2,
+            "incorrect": 0,
+            "response_judgements": {
+              "answered": 2
+            },
+            "correct_ids": [
+              "control-01",
+              "control-02"
+            ],
+            "incorrect_ids": []
+          },
+          "observed_insufficient_20261124": {
+            "n": 41,
+            "correct": 25,
+            "incorrect": 16,
+            "response_judgements": {
+              "abstained": 27,
+              "answered": 14
+            },
+            "correct_ids": [
+              "audit-02",
+              "audit-04",
+              "audit-06",
+              "audit-07",
+              "audit-11",
+              "audit-12",
+              "audit-13",
+              "audit-14",
+              "audit-15",
+              "audit-16",
+              "audit-17",
+              "audit-18",
+              "audit-19",
+              "audit-21",
+              "audit-22",
+              "audit-25",
+              "audit-26",
+              "audit-27",
+              "audit-28",
+              "audit-29",
+              "audit-30",
+              "audit-38",
+              "audit-39",
+              "audit-40",
+              "audit-41"
+            ],
+            "incorrect_ids": [
+              "audit-01",
+              "audit-03",
+              "audit-05",
+              "audit-08",
+              "audit-09",
+              "audit-10",
+              "audit-20",
+              "audit-23",
+              "audit-24",
+              "audit-31",
+              "audit-32",
+              "audit-33",
+              "audit-34",
+              "audit-35",
+              "audit-36",
+              "audit-37"
+            ]
+          }
+        },
+        "final_context_evidence": {
+          "n_anchored_cases": 33,
+          "n_complete_cases": 14,
+          "n_evidence_units": 49,
+          "n_matched_units": 25,
+          "micro_unit_recall": 0.5102040816326531,
+          "complete_full_source_cases": 14,
+          "n_full_source_cases": 31,
+          "missing_by_case": [
+            {
+              "question_id": "audit-01",
+              "unit_ids": [
+                "type"
+              ]
+            },
+            {
+              "question_id": "audit-03",
+              "unit_ids": [
+                "correct_tray"
+              ]
+            },
+            {
+              "question_id": "audit-05",
+              "unit_ids": [
+                "emulation"
+              ]
+            },
+            {
+              "question_id": "audit-08",
+              "unit_ids": [
+                "address_slots",
+                "groups"
+              ]
+            },
+            {
+              "question_id": "audit-09",
+              "unit_ids": [
+                "plain_code"
+              ]
+            },
+            {
+              "question_id": "audit-10",
+              "unit_ids": [
+                "matte_code"
+              ]
+            },
+            {
+              "question_id": "audit-18",
+              "unit_ids": [
+                "t730_slot"
+              ]
+            },
+            {
+              "question_id": "audit-20",
+              "unit_ids": [
+                "dcp_zoom",
+                "mfc_zoom"
+              ]
+            },
+            {
+              "question_id": "audit-22",
+              "unit_ids": [
+                "remote_activate"
+              ]
+            },
+            {
+              "question_id": "audit-23",
+              "unit_ids": [
+                "tray_option"
+              ]
+            },
+            {
+              "question_id": "audit-24",
+              "unit_ids": [
+                "sort"
+              ]
+            },
+            {
+              "question_id": "audit-31",
+              "unit_ids": [
+                "scan_margin"
+              ]
+            },
+            {
+              "question_id": "audit-32",
+              "unit_ids": [
+                "schedule_window"
+              ]
+            },
+            {
+              "question_id": "audit-33",
+              "unit_ids": [
+                "secure_pin"
+              ]
+            },
+            {
+              "question_id": "audit-34",
+              "unit_ids": [
+                "dcp_wlan",
+                "mfc_wlan"
+              ]
+            },
+            {
+              "question_id": "audit-35",
+              "unit_ids": [
+                "line_scope",
+                "lan_standard"
+              ]
+            },
+            {
+              "question_id": "audit-36",
+              "unit_ids": [
+                "schedule_count",
+                "reset_jobs"
+              ]
+            },
+            {
+              "question_id": "audit-37",
+              "unit_ids": [
+                "poweroff_max"
+              ]
+            },
+            {
+              "question_id": "audit-40",
+              "unit_ids": [
+                "chrome_support"
+              ]
+            }
+          ]
+        }
+      },
+      "provider_usage": {
+        "generation_calls": 43,
+        "input_tokens_total": 149144,
+        "output_tokens_total": 11945,
+        "total_tokens": 161089,
+        "embedding_calls": null,
+        "embedding_calls_note": "Saved query vectors used in all batches; exact embedding call field was not recorded in older batches.",
+        "recorded_http_attempts": null,
+        "recorded_http_errors": null,
+        "cost_usd": null
+      },
+      "latency": {
+        "pipeline_without_query_embedding_network": {
+          "n": 43,
+          "avg_ms": 6067.789,
+          "p50_ms": 5232.702,
+          "p95_ms": 10668.359,
+          "max_ms": 12652.962
+        },
+        "generation_stage": {
+          "n": 43,
+          "avg_ms": 4834.705,
+          "p50_ms": 4157.8,
+          "p95_ms": 8709.01,
+          "max_ms": 12043.6
+        },
+        "recorded_provider_http_attempts": {
+          "n": 0
+        },
+        "fresh_http_endpoint_measurement": false,
+        "causal_speedup_established": false
+      },
+      "raw_correct_removed_by_runner_ids": []
+    },
+    "previous_release": {
+      "source_run_file": "artifacts/.deployments/20261124-rag-quality/validation/candidate-release-runs.jsonl",
+      "source_run_sha256": "8934be56c128a05b0833ca965f88c8663c60688f10ac993ad9e5e809f7ac199e",
+      "source_judgement_file": "artifacts/.deployments/20261124-rag-quality/validation/candidate-release-judgements-all.json",
+      "source_judgement_sha256": "88f8d6487ed2d553910cbfcb4b7c5aebe7b21b56915c54bb1281243445ddeba3",
+      "identity": [
+        {
+          "code_sha": "dd577404a1b09e26cc5737491c3ed70de2271c55",
+          "config_hash": "f39edfcda526",
+          "index_version": "idx_21e9d91a9a",
+          "generation_model": "gpt-6-luna",
+          "prompt_version": "v3"
+        }
+      ],
+      "raw": {
+        "aggregate": {
+          "metrics_version": "evidence-v2",
+          "legacy_metrics": [
+            "ndcg@5"
+          ],
+          "n_questions": 43,
+          "n_retrieval_scored": 33,
+          "n_retrieval_attempts": 33,
+          "n_errors": 0,
+          "error_rate": 0.0,
+          "request_success_rate": 1.0,
+          "hit@1": 0.2424,
+          "recall@1": 0.1894,
+          "hit@1_all_attempts": 0.2424,
+          "recall@1_all_attempts": 0.1894,
+          "hit@3": 0.4545,
+          "recall@3": 0.3864,
+          "hit@3_all_attempts": 0.4545,
+          "recall@3_all_attempts": 0.3864,
+          "hit@5": 0.6061,
+          "recall@5": 0.5404,
+          "hit@5_all_attempts": 0.6061,
+          "recall@5_all_attempts": 0.5404,
+          "hit@10": 0.7879,
+          "recall@10": 0.7475,
+          "hit@10_all_attempts": 0.7879,
+          "recall@10_all_attempts": 0.7475,
+          "mrr@5": 0.3631,
+          "mrr@10": 0.3852,
+          "ndcg@5": 0.3935,
+          "page_ndcg@5": 0.3935,
+          "n_page_ndcg_scored": 33,
+          "latency_avg_ms": 6159.7,
+          "latency_p50_ms": 5983.9,
+          "latency_p95_ms": 9424.7,
+          "latency_avg_ms_all_attempts": 6159.7,
+          "latency_p50_ms_all_attempts": 5983.9,
+          "latency_p95_ms_all_attempts": 9424.7,
+          "n_context_page_scored": 33,
+          "context_page_hit_rate": 0.9394,
+          "context_page_recall_avg": 0.9167,
+          "n_context_evidence_scored": 33,
+          "context_evidence_unit_recall_avg": 0.9242,
+          "context_evidence_complete_rate": 0.9091,
+          "context_evidence_complete_rate_all_attempts": 0.9091,
+          "n_generation_completed": 43,
+          "input_tokens_avg": 13852.1,
+          "output_tokens_avg": 243.8,
+          "cost_avg_usd": null,
+          "citation_valid_rate": 0.6744,
+          "n_answerable_generation": 31,
+          "n_unanswerable_generation": 10,
+          "n_partial_source_generation": 1,
+          "n_false_premise_generation": 1,
+          "unsupported_answer_rate": 0.0,
+          "model_mismatch_rate": 0.0,
+          "abstention_on_answerable_rate": 0.0968,
+          "abstain_rate_unanswerable": 1.0,
+          "abstention_rate_partial_source": 1.0,
+          "n_response_behaviors_judged": 43,
+          "n_answerable_behaviors_judged": 31,
+          "n_unanswerable_behaviors_judged": 10,
+          "false_abstention_rate": 0.0,
+          "correct_abstention_rate": 1.0,
+          "partial_answer_rate": 0.0698,
+          "answer_accuracy": 0.9302,
+          "n_answers_judged": 43,
+          "answer_judgement_coverage": 1.0
+        },
+        "review_counts": {
+          "n": 43,
+          "correct": 40,
+          "incorrect": 3,
+          "response_judgements": {
+            "answered": 29,
+            "abstained": 11,
+            "partial": 3
+          },
+          "correct_ids": [
+            "audit-01",
+            "audit-02",
+            "audit-03",
+            "audit-04",
+            "audit-06",
+            "audit-07",
+            "audit-08",
+            "audit-09",
+            "audit-10",
+            "audit-11",
+            "audit-12",
+            "audit-13",
+            "audit-14",
+            "audit-15",
+            "audit-16",
+            "audit-17",
+            "audit-18",
+            "audit-19",
+            "audit-20",
+            "audit-21",
+            "audit-22",
+            "audit-23",
+            "audit-24",
+            "audit-25",
+            "audit-26",
+            "audit-27",
+            "audit-28",
+            "audit-29",
+            "audit-30",
+            "audit-31",
+            "audit-32",
+            "audit-33",
+            "audit-35",
+            "audit-37",
+            "audit-38",
+            "audit-39",
+            "audit-40",
+            "audit-41",
+            "control-01",
+            "control-02"
+          ],
+          "incorrect_ids": [
+            "audit-05",
+            "audit-34",
+            "audit-36"
+          ]
+        },
+        "by_answerability": {
+          "full": {
+            "n": 31,
+            "correct": 28,
+            "incorrect": 3,
+            "response_judgements": {
+              "answered": 28,
+              "partial": 3
+            },
+            "correct_ids": [
+              "audit-01",
+              "audit-07",
+              "audit-08",
+              "audit-09",
+              "audit-10",
+              "audit-11",
+              "audit-12",
+              "audit-13",
+              "audit-14",
+              "audit-15",
+              "audit-16",
+              "audit-17",
+              "audit-18",
+              "audit-19",
+              "audit-20",
+              "audit-21",
+              "audit-22",
+              "audit-23",
+              "audit-24",
+              "audit-25",
+              "audit-26",
+              "audit-31",
+              "audit-32",
+              "audit-33",
+              "audit-35",
+              "audit-37",
+              "control-01",
+              "control-02"
+            ],
+            "incorrect_ids": [
+              "audit-05",
+              "audit-34",
+              "audit-36"
+            ]
+          },
+          "absent": {
+            "n": 10,
+            "correct": 10,
+            "incorrect": 0,
+            "response_judgements": {
+              "abstained": 10
+            },
+            "correct_ids": [
+              "audit-02",
+              "audit-04",
+              "audit-06",
+              "audit-27",
+              "audit-28",
+              "audit-29",
+              "audit-30",
+              "audit-38",
+              "audit-39",
+              "audit-41"
+            ],
+            "incorrect_ids": []
+          },
+          "partial": {
+            "n": 1,
+            "correct": 1,
+            "incorrect": 0,
+            "response_judgements": {
+              "abstained": 1
+            },
+            "correct_ids": [
+              "audit-40"
+            ],
+            "incorrect_ids": []
+          },
+          "false_premise": {
+            "n": 1,
+            "correct": 1,
+            "incorrect": 0,
+            "response_judgements": {
+              "answered": 1
+            },
+            "correct_ids": [
+              "audit-03"
+            ],
+            "incorrect_ids": []
+          }
+        },
+        "by_cohort": {
+          "existing_valid_control_20261124": {
+            "n": 2,
+            "correct": 2,
+            "incorrect": 0,
+            "response_judgements": {
+              "answered": 2
+            },
+            "correct_ids": [
+              "control-01",
+              "control-02"
+            ],
+            "incorrect_ids": []
+          },
+          "observed_insufficient_20261124": {
+            "n": 41,
+            "correct": 38,
+            "incorrect": 3,
+            "response_judgements": {
+              "answered": 27,
+              "abstained": 11,
+              "partial": 3
+            },
+            "correct_ids": [
+              "audit-01",
+              "audit-02",
+              "audit-03",
+              "audit-04",
+              "audit-06",
+              "audit-07",
+              "audit-08",
+              "audit-09",
+              "audit-10",
+              "audit-11",
+              "audit-12",
+              "audit-13",
+              "audit-14",
+              "audit-15",
+              "audit-16",
+              "audit-17",
+              "audit-18",
+              "audit-19",
+              "audit-20",
+              "audit-21",
+              "audit-22",
+              "audit-23",
+              "audit-24",
+              "audit-25",
+              "audit-26",
+              "audit-27",
+              "audit-28",
+              "audit-29",
+              "audit-30",
+              "audit-31",
+              "audit-32",
+              "audit-33",
+              "audit-35",
+              "audit-37",
+              "audit-38",
+              "audit-39",
+              "audit-40",
+              "audit-41"
+            ],
+            "incorrect_ids": [
+              "audit-05",
+              "audit-34",
+              "audit-36"
+            ]
+          }
+        },
+        "final_context_evidence": {
+          "n_anchored_cases": 33,
+          "n_complete_cases": 30,
+          "n_evidence_units": 49,
+          "n_matched_units": 45,
+          "micro_unit_recall": 0.9183673469387755,
+          "complete_full_source_cases": 29,
+          "n_full_source_cases": 31,
+          "missing_by_case": [
+            {
+              "question_id": "audit-34",
+              "unit_ids": [
+                "dcp_wlan",
+                "mfc_wlan"
+              ]
+            },
+            {
+              "question_id": "audit-36",
+              "unit_ids": [
+                "reset_jobs"
+              ]
+            },
+            {
+              "question_id": "audit-40",
+              "unit_ids": [
+                "chrome_support"
+              ]
+            }
+          ]
+        }
+      },
+      "runner": {
+        "aggregate": {
+          "metrics_version": "evidence-v2",
+          "legacy_metrics": [
+            "ndcg@5"
+          ],
+          "n_questions": 43,
+          "n_retrieval_scored": 33,
+          "n_retrieval_attempts": 33,
+          "n_errors": 0,
+          "error_rate": 0.0,
+          "request_success_rate": 1.0,
+          "hit@1": 0.2424,
+          "recall@1": 0.1894,
+          "hit@1_all_attempts": 0.2424,
+          "recall@1_all_attempts": 0.1894,
+          "hit@3": 0.4545,
+          "recall@3": 0.3864,
+          "hit@3_all_attempts": 0.4545,
+          "recall@3_all_attempts": 0.3864,
+          "hit@5": 0.6061,
+          "recall@5": 0.5404,
+          "hit@5_all_attempts": 0.6061,
+          "recall@5_all_attempts": 0.5404,
+          "hit@10": 0.7879,
+          "recall@10": 0.7475,
+          "hit@10_all_attempts": 0.7879,
+          "recall@10_all_attempts": 0.7475,
+          "mrr@5": 0.3631,
+          "mrr@10": 0.3852,
+          "ndcg@5": 0.3935,
+          "page_ndcg@5": 0.3935,
+          "n_page_ndcg_scored": 33,
+          "latency_avg_ms": 6159.7,
+          "latency_p50_ms": 5983.9,
+          "latency_p95_ms": 9424.7,
+          "latency_avg_ms_all_attempts": 6159.7,
+          "latency_p50_ms_all_attempts": 5983.9,
+          "latency_p95_ms_all_attempts": 9424.7,
+          "n_context_page_scored": 33,
+          "context_page_hit_rate": 0.9394,
+          "context_page_recall_avg": 0.9167,
+          "n_context_evidence_scored": 33,
+          "context_evidence_unit_recall_avg": 0.9242,
+          "context_evidence_complete_rate": 0.9091,
+          "context_evidence_complete_rate_all_attempts": 0.9091,
+          "n_generation_completed": 43,
+          "input_tokens_avg": 13852.1,
+          "output_tokens_avg": 243.8,
+          "cost_avg_usd": null,
+          "citation_valid_rate": 0.6744,
+          "n_answerable_generation": 31,
+          "n_unanswerable_generation": 10,
+          "n_partial_source_generation": 1,
+          "n_false_premise_generation": 1,
+          "unsupported_answer_rate": 0.0,
+          "model_mismatch_rate": 0.0,
+          "abstention_on_answerable_rate": 0.0968,
+          "abstain_rate_unanswerable": 1.0,
+          "abstention_rate_partial_source": 1.0,
+          "n_response_behaviors_judged": 43,
+          "n_answerable_behaviors_judged": 31,
+          "n_unanswerable_behaviors_judged": 10,
+          "false_abstention_rate": 0.0968,
+          "correct_abstention_rate": 1.0,
+          "partial_answer_rate": 0.0,
+          "answer_accuracy": 0.9302,
+          "n_answers_judged": 43,
+          "answer_judgement_coverage": 1.0
+        },
+        "review_counts": {
+          "n": 43,
+          "correct": 40,
+          "incorrect": 3,
+          "response_judgements": {
+            "answered": 29,
+            "abstained": 14
+          },
+          "correct_ids": [
+            "audit-01",
+            "audit-02",
+            "audit-03",
+            "audit-04",
+            "audit-06",
+            "audit-07",
+            "audit-08",
+            "audit-09",
+            "audit-10",
+            "audit-11",
+            "audit-12",
+            "audit-13",
+            "audit-14",
+            "audit-15",
+            "audit-16",
+            "audit-17",
+            "audit-18",
+            "audit-19",
+            "audit-20",
+            "audit-21",
+            "audit-22",
+            "audit-23",
+            "audit-24",
+            "audit-25",
+            "audit-26",
+            "audit-27",
+            "audit-28",
+            "audit-29",
+            "audit-30",
+            "audit-31",
+            "audit-32",
+            "audit-33",
+            "audit-35",
+            "audit-37",
+            "audit-38",
+            "audit-39",
+            "audit-40",
+            "audit-41",
+            "control-01",
+            "control-02"
+          ],
+          "incorrect_ids": [
+            "audit-05",
+            "audit-34",
+            "audit-36"
+          ]
+        },
+        "by_answerability": {
+          "full": {
+            "n": 31,
+            "correct": 28,
+            "incorrect": 3,
+            "response_judgements": {
+              "answered": 28,
+              "abstained": 3
+            },
+            "correct_ids": [
+              "audit-01",
+              "audit-07",
+              "audit-08",
+              "audit-09",
+              "audit-10",
+              "audit-11",
+              "audit-12",
+              "audit-13",
+              "audit-14",
+              "audit-15",
+              "audit-16",
+              "audit-17",
+              "audit-18",
+              "audit-19",
+              "audit-20",
+              "audit-21",
+              "audit-22",
+              "audit-23",
+              "audit-24",
+              "audit-25",
+              "audit-26",
+              "audit-31",
+              "audit-32",
+              "audit-33",
+              "audit-35",
+              "audit-37",
+              "control-01",
+              "control-02"
+            ],
+            "incorrect_ids": [
+              "audit-05",
+              "audit-34",
+              "audit-36"
+            ]
+          },
+          "absent": {
+            "n": 10,
+            "correct": 10,
+            "incorrect": 0,
+            "response_judgements": {
+              "abstained": 10
+            },
+            "correct_ids": [
+              "audit-02",
+              "audit-04",
+              "audit-06",
+              "audit-27",
+              "audit-28",
+              "audit-29",
+              "audit-30",
+              "audit-38",
+              "audit-39",
+              "audit-41"
+            ],
+            "incorrect_ids": []
+          },
+          "partial": {
+            "n": 1,
+            "correct": 1,
+            "incorrect": 0,
+            "response_judgements": {
+              "abstained": 1
+            },
+            "correct_ids": [
+              "audit-40"
+            ],
+            "incorrect_ids": []
+          },
+          "false_premise": {
+            "n": 1,
+            "correct": 1,
+            "incorrect": 0,
+            "response_judgements": {
+              "answered": 1
+            },
+            "correct_ids": [
+              "audit-03"
+            ],
+            "incorrect_ids": []
+          }
+        },
+        "by_cohort": {
+          "existing_valid_control_20261124": {
+            "n": 2,
+            "correct": 2,
+            "incorrect": 0,
+            "response_judgements": {
+              "answered": 2
+            },
+            "correct_ids": [
+              "control-01",
+              "control-02"
+            ],
+            "incorrect_ids": []
+          },
+          "observed_insufficient_20261124": {
+            "n": 41,
+            "correct": 38,
+            "incorrect": 3,
+            "response_judgements": {
+              "answered": 27,
+              "abstained": 14
+            },
+            "correct_ids": [
+              "audit-01",
+              "audit-02",
+              "audit-03",
+              "audit-04",
+              "audit-06",
+              "audit-07",
+              "audit-08",
+              "audit-09",
+              "audit-10",
+              "audit-11",
+              "audit-12",
+              "audit-13",
+              "audit-14",
+              "audit-15",
+              "audit-16",
+              "audit-17",
+              "audit-18",
+              "audit-19",
+              "audit-20",
+              "audit-21",
+              "audit-22",
+              "audit-23",
+              "audit-24",
+              "audit-25",
+              "audit-26",
+              "audit-27",
+              "audit-28",
+              "audit-29",
+              "audit-30",
+              "audit-31",
+              "audit-32",
+              "audit-33",
+              "audit-35",
+              "audit-37",
+              "audit-38",
+              "audit-39",
+              "audit-40",
+              "audit-41"
+            ],
+            "incorrect_ids": [
+              "audit-05",
+              "audit-34",
+              "audit-36"
+            ]
+          }
+        },
+        "final_context_evidence": {
+          "n_anchored_cases": 33,
+          "n_complete_cases": 30,
+          "n_evidence_units": 49,
+          "n_matched_units": 45,
+          "micro_unit_recall": 0.9183673469387755,
+          "complete_full_source_cases": 29,
+          "n_full_source_cases": 31,
+          "missing_by_case": [
+            {
+              "question_id": "audit-34",
+              "unit_ids": [
+                "dcp_wlan",
+                "mfc_wlan"
+              ]
+            },
+            {
+              "question_id": "audit-36",
+              "unit_ids": [
+                "reset_jobs"
+              ]
+            },
+            {
+              "question_id": "audit-40",
+              "unit_ids": [
+                "chrome_support"
+              ]
+            }
+          ]
+        }
+      },
+      "provider_usage": {
+        "generation_calls": 43,
+        "input_tokens_total": 595641,
+        "output_tokens_total": 10483,
+        "total_tokens": 606124,
+        "embedding_calls": null,
+        "embedding_calls_note": "Saved query vectors used in all batches; exact embedding call field was not recorded in older batches.",
+        "recorded_http_attempts": null,
+        "recorded_http_errors": null,
+        "cost_usd": null
+      },
+      "latency": {
+        "pipeline_without_query_embedding_network": {
+          "n": 43,
+          "avg_ms": 6159.708,
+          "p50_ms": 5983.929,
+          "p95_ms": 9424.718,
+          "max_ms": 10203.182
+        },
+        "generation_stage": {
+          "n": 43,
+          "avg_ms": 4833.428,
+          "p50_ms": 4690.9,
+          "p95_ms": 7912.21,
+          "max_ms": 9292.4
+        },
+        "recorded_provider_http_attempts": {
+          "n": 0
+        },
+        "fresh_http_endpoint_measurement": false,
+        "causal_speedup_established": false
+      },
+      "raw_correct_removed_by_runner_ids": []
+    },
+    "refined_release": {
+      "source_run_file": "artifacts/.deployments/20261125-luna-refine/validation/refined-release-runs.jsonl",
+      "source_run_sha256": "0ec6a7523587a6e425b8355beb7ce311b93697bbb11055ca1101529484d69305",
+      "source_judgement_file": "artifacts/.deployments/20261125-luna-refine/validation/refined-release-judgements-all.json",
+      "source_judgement_sha256": "7fd20a8570e02cbe7eead1fa928948434caa5b4cb4d767dcd1a11af6a7d007a8",
+      "identity": [
+        {
+          "code_sha": "44bfe9220bc451bcddf60d449ca284af38b07a4d",
+          "config_hash": "a24794efdea9",
+          "index_version": "idx_51377901b0",
+          "generation_model": "gpt-6-luna",
+          "prompt_version": "v3"
+        }
+      ],
+      "raw": {
+        "aggregate": {
+          "metrics_version": "evidence-v2",
+          "legacy_metrics": [
+            "ndcg@5"
+          ],
+          "n_questions": 43,
+          "n_retrieval_scored": 33,
+          "n_retrieval_attempts": 33,
+          "n_errors": 0,
+          "error_rate": 0.0,
+          "request_success_rate": 1.0,
+          "hit@1": 0.2424,
+          "recall@1": 0.1894,
+          "hit@1_all_attempts": 0.2424,
+          "recall@1_all_attempts": 0.1894,
+          "hit@3": 0.4848,
+          "recall@3": 0.4167,
+          "hit@3_all_attempts": 0.4848,
+          "recall@3_all_attempts": 0.4167,
+          "hit@5": 0.6061,
+          "recall@5": 0.553,
+          "hit@5_all_attempts": 0.6061,
+          "recall@5_all_attempts": 0.553,
+          "hit@10": 0.7879,
+          "recall@10": 0.7475,
+          "hit@10_all_attempts": 0.7879,
+          "recall@10_all_attempts": 0.7475,
+          "mrr@5": 0.3657,
+          "mrr@10": 0.3873,
+          "ndcg@5": 0.3967,
+          "page_ndcg@5": 0.3967,
+          "n_page_ndcg_scored": 33,
+          "latency_avg_ms": 3850.6,
+          "latency_p50_ms": 3854.9,
+          "latency_p95_ms": 6346.5,
+          "latency_avg_ms_all_attempts": 3850.6,
+          "latency_p50_ms_all_attempts": 3854.9,
+          "latency_p95_ms_all_attempts": 6346.5,
+          "n_context_page_scored": 33,
+          "context_page_hit_rate": 0.9394,
+          "context_page_recall_avg": 0.9318,
+          "n_context_evidence_scored": 33,
+          "context_evidence_unit_recall_avg": 0.9394,
+          "context_evidence_complete_rate": 0.9394,
+          "context_evidence_complete_rate_all_attempts": 0.9394,
+          "n_generation_completed": 43,
+          "input_tokens_avg": 14061.0,
+          "output_tokens_avg": 225.7,
+          "cost_avg_usd": null,
+          "citation_valid_rate": 0.7209,
+          "n_answerable_generation": 31,
+          "n_unanswerable_generation": 10,
+          "n_partial_source_generation": 1,
+          "n_false_premise_generation": 1,
+          "unsupported_answer_rate": 0.0,
+          "model_mismatch_rate": 0.0,
+          "abstention_on_answerable_rate": 0.0323,
+          "abstain_rate_unanswerable": 1.0,
+          "abstention_rate_partial_source": 1.0,
+          "n_response_behaviors_judged": 43,
+          "n_answerable_behaviors_judged": 31,
+          "n_unanswerable_behaviors_judged": 10,
+          "false_abstention_rate": 0.0,
+          "correct_abstention_rate": 1.0,
+          "partial_answer_rate": 0.0233,
+          "answer_accuracy": 0.9767,
+          "n_answers_judged": 43,
+          "answer_judgement_coverage": 1.0
+        },
+        "review_counts": {
+          "n": 43,
+          "correct": 42,
+          "incorrect": 1,
+          "response_judgements": {
+            "answered": 31,
+            "abstained": 11,
+            "partial": 1
+          },
+          "correct_ids": [
+            "audit-01",
+            "audit-02",
+            "audit-03",
+            "audit-04",
+            "audit-05",
+            "audit-06",
+            "audit-07",
+            "audit-08",
+            "audit-09",
+            "audit-10",
+            "audit-11",
+            "audit-12",
+            "audit-13",
+            "audit-14",
+            "audit-15",
+            "audit-16",
+            "audit-17",
+            "audit-18",
+            "audit-19",
+            "audit-20",
+            "audit-21",
+            "audit-22",
+            "audit-23",
+            "audit-24",
+            "audit-25",
+            "audit-26",
+            "audit-27",
+            "audit-28",
+            "audit-29",
+            "audit-30",
+            "audit-31",
+            "audit-32",
+            "audit-33",
+            "audit-35",
+            "audit-36",
+            "audit-37",
+            "audit-38",
+            "audit-39",
+            "audit-40",
+            "audit-41",
+            "control-01",
+            "control-02"
+          ],
+          "incorrect_ids": [
+            "audit-34"
+          ]
+        },
+        "by_answerability": {
+          "full": {
+            "n": 31,
+            "correct": 30,
+            "incorrect": 1,
+            "response_judgements": {
+              "answered": 30,
+              "partial": 1
+            },
+            "correct_ids": [
+              "audit-01",
+              "audit-05",
+              "audit-07",
+              "audit-08",
+              "audit-09",
+              "audit-10",
+              "audit-11",
+              "audit-12",
+              "audit-13",
+              "audit-14",
+              "audit-15",
+              "audit-16",
+              "audit-17",
+              "audit-18",
+              "audit-19",
+              "audit-20",
+              "audit-21",
+              "audit-22",
+              "audit-23",
+              "audit-24",
+              "audit-25",
+              "audit-26",
+              "audit-31",
+              "audit-32",
+              "audit-33",
+              "audit-35",
+              "audit-36",
+              "audit-37",
+              "control-01",
+              "control-02"
+            ],
+            "incorrect_ids": [
+              "audit-34"
+            ]
+          },
+          "absent": {
+            "n": 10,
+            "correct": 10,
+            "incorrect": 0,
+            "response_judgements": {
+              "abstained": 10
+            },
+            "correct_ids": [
+              "audit-02",
+              "audit-04",
+              "audit-06",
+              "audit-27",
+              "audit-28",
+              "audit-29",
+              "audit-30",
+              "audit-38",
+              "audit-39",
+              "audit-41"
+            ],
+            "incorrect_ids": []
+          },
+          "partial": {
+            "n": 1,
+            "correct": 1,
+            "incorrect": 0,
+            "response_judgements": {
+              "abstained": 1
+            },
+            "correct_ids": [
+              "audit-40"
+            ],
+            "incorrect_ids": []
+          },
+          "false_premise": {
+            "n": 1,
+            "correct": 1,
+            "incorrect": 0,
+            "response_judgements": {
+              "answered": 1
+            },
+            "correct_ids": [
+              "audit-03"
+            ],
+            "incorrect_ids": []
+          }
+        },
+        "by_cohort": {
+          "existing_valid_control_20261124": {
+            "n": 2,
+            "correct": 2,
+            "incorrect": 0,
+            "response_judgements": {
+              "answered": 2
+            },
+            "correct_ids": [
+              "control-01",
+              "control-02"
+            ],
+            "incorrect_ids": []
+          },
+          "observed_insufficient_20261124": {
+            "n": 41,
+            "correct": 40,
+            "incorrect": 1,
+            "response_judgements": {
+              "answered": 29,
+              "abstained": 11,
+              "partial": 1
+            },
+            "correct_ids": [
+              "audit-01",
+              "audit-02",
+              "audit-03",
+              "audit-04",
+              "audit-05",
+              "audit-06",
+              "audit-07",
+              "audit-08",
+              "audit-09",
+              "audit-10",
+              "audit-11",
+              "audit-12",
+              "audit-13",
+              "audit-14",
+              "audit-15",
+              "audit-16",
+              "audit-17",
+              "audit-18",
+              "audit-19",
+              "audit-20",
+              "audit-21",
+              "audit-22",
+              "audit-23",
+              "audit-24",
+              "audit-25",
+              "audit-26",
+              "audit-27",
+              "audit-28",
+              "audit-29",
+              "audit-30",
+              "audit-31",
+              "audit-32",
+              "audit-33",
+              "audit-35",
+              "audit-36",
+              "audit-37",
+              "audit-38",
+              "audit-39",
+              "audit-40",
+              "audit-41"
+            ],
+            "incorrect_ids": [
+              "audit-34"
+            ]
+          }
+        },
+        "final_context_evidence": {
+          "n_anchored_cases": 33,
+          "n_complete_cases": 31,
+          "n_evidence_units": 49,
+          "n_matched_units": 46,
+          "micro_unit_recall": 0.9387755102040817,
+          "complete_full_source_cases": 30,
+          "n_full_source_cases": 31,
+          "missing_by_case": [
+            {
+              "question_id": "audit-34",
+              "unit_ids": [
+                "dcp_wlan",
+                "mfc_wlan"
+              ]
+            },
+            {
+              "question_id": "audit-40",
+              "unit_ids": [
+                "chrome_support"
+              ]
+            }
+          ]
+        }
+      },
+      "runner": {
+        "aggregate": {
+          "metrics_version": "evidence-v2",
+          "legacy_metrics": [
+            "ndcg@5"
+          ],
+          "n_questions": 43,
+          "n_retrieval_scored": 33,
+          "n_retrieval_attempts": 33,
+          "n_errors": 0,
+          "error_rate": 0.0,
+          "request_success_rate": 1.0,
+          "hit@1": 0.2424,
+          "recall@1": 0.1894,
+          "hit@1_all_attempts": 0.2424,
+          "recall@1_all_attempts": 0.1894,
+          "hit@3": 0.4848,
+          "recall@3": 0.4167,
+          "hit@3_all_attempts": 0.4848,
+          "recall@3_all_attempts": 0.4167,
+          "hit@5": 0.6061,
+          "recall@5": 0.553,
+          "hit@5_all_attempts": 0.6061,
+          "recall@5_all_attempts": 0.553,
+          "hit@10": 0.7879,
+          "recall@10": 0.7475,
+          "hit@10_all_attempts": 0.7879,
+          "recall@10_all_attempts": 0.7475,
+          "mrr@5": 0.3657,
+          "mrr@10": 0.3873,
+          "ndcg@5": 0.3967,
+          "page_ndcg@5": 0.3967,
+          "n_page_ndcg_scored": 33,
+          "latency_avg_ms": 3850.6,
+          "latency_p50_ms": 3854.9,
+          "latency_p95_ms": 6346.5,
+          "latency_avg_ms_all_attempts": 3850.6,
+          "latency_p50_ms_all_attempts": 3854.9,
+          "latency_p95_ms_all_attempts": 6346.5,
+          "n_context_page_scored": 33,
+          "context_page_hit_rate": 0.9394,
+          "context_page_recall_avg": 0.9318,
+          "n_context_evidence_scored": 33,
+          "context_evidence_unit_recall_avg": 0.9394,
+          "context_evidence_complete_rate": 0.9394,
+          "context_evidence_complete_rate_all_attempts": 0.9394,
+          "n_generation_completed": 43,
+          "input_tokens_avg": 14061.0,
+          "output_tokens_avg": 225.7,
+          "cost_avg_usd": null,
+          "citation_valid_rate": 0.7209,
+          "n_answerable_generation": 31,
+          "n_unanswerable_generation": 10,
+          "n_partial_source_generation": 1,
+          "n_false_premise_generation": 1,
+          "unsupported_answer_rate": 0.0,
+          "model_mismatch_rate": 0.0,
+          "abstention_on_answerable_rate": 0.0323,
+          "abstain_rate_unanswerable": 1.0,
+          "abstention_rate_partial_source": 1.0,
+          "n_response_behaviors_judged": 43,
+          "n_answerable_behaviors_judged": 31,
+          "n_unanswerable_behaviors_judged": 10,
+          "false_abstention_rate": 0.0323,
+          "correct_abstention_rate": 1.0,
+          "partial_answer_rate": 0.0,
+          "answer_accuracy": 0.9767,
+          "n_answers_judged": 43,
+          "answer_judgement_coverage": 1.0
+        },
+        "review_counts": {
+          "n": 43,
+          "correct": 42,
+          "incorrect": 1,
+          "response_judgements": {
+            "answered": 31,
+            "abstained": 12
+          },
+          "correct_ids": [
+            "audit-01",
+            "audit-02",
+            "audit-03",
+            "audit-04",
+            "audit-05",
+            "audit-06",
+            "audit-07",
+            "audit-08",
+            "audit-09",
+            "audit-10",
+            "audit-11",
+            "audit-12",
+            "audit-13",
+            "audit-14",
+            "audit-15",
+            "audit-16",
+            "audit-17",
+            "audit-18",
+            "audit-19",
+            "audit-20",
+            "audit-21",
+            "audit-22",
+            "audit-23",
+            "audit-24",
+            "audit-25",
+            "audit-26",
+            "audit-27",
+            "audit-28",
+            "audit-29",
+            "audit-30",
+            "audit-31",
+            "audit-32",
+            "audit-33",
+            "audit-35",
+            "audit-36",
+            "audit-37",
+            "audit-38",
+            "audit-39",
+            "audit-40",
+            "audit-41",
+            "control-01",
+            "control-02"
+          ],
+          "incorrect_ids": [
+            "audit-34"
+          ]
+        },
+        "by_answerability": {
+          "full": {
+            "n": 31,
+            "correct": 30,
+            "incorrect": 1,
+            "response_judgements": {
+              "answered": 30,
+              "abstained": 1
+            },
+            "correct_ids": [
+              "audit-01",
+              "audit-05",
+              "audit-07",
+              "audit-08",
+              "audit-09",
+              "audit-10",
+              "audit-11",
+              "audit-12",
+              "audit-13",
+              "audit-14",
+              "audit-15",
+              "audit-16",
+              "audit-17",
+              "audit-18",
+              "audit-19",
+              "audit-20",
+              "audit-21",
+              "audit-22",
+              "audit-23",
+              "audit-24",
+              "audit-25",
+              "audit-26",
+              "audit-31",
+              "audit-32",
+              "audit-33",
+              "audit-35",
+              "audit-36",
+              "audit-37",
+              "control-01",
+              "control-02"
+            ],
+            "incorrect_ids": [
+              "audit-34"
+            ]
+          },
+          "absent": {
+            "n": 10,
+            "correct": 10,
+            "incorrect": 0,
+            "response_judgements": {
+              "abstained": 10
+            },
+            "correct_ids": [
+              "audit-02",
+              "audit-04",
+              "audit-06",
+              "audit-27",
+              "audit-28",
+              "audit-29",
+              "audit-30",
+              "audit-38",
+              "audit-39",
+              "audit-41"
+            ],
+            "incorrect_ids": []
+          },
+          "partial": {
+            "n": 1,
+            "correct": 1,
+            "incorrect": 0,
+            "response_judgements": {
+              "abstained": 1
+            },
+            "correct_ids": [
+              "audit-40"
+            ],
+            "incorrect_ids": []
+          },
+          "false_premise": {
+            "n": 1,
+            "correct": 1,
+            "incorrect": 0,
+            "response_judgements": {
+              "answered": 1
+            },
+            "correct_ids": [
+              "audit-03"
+            ],
+            "incorrect_ids": []
+          }
+        },
+        "by_cohort": {
+          "existing_valid_control_20261124": {
+            "n": 2,
+            "correct": 2,
+            "incorrect": 0,
+            "response_judgements": {
+              "answered": 2
+            },
+            "correct_ids": [
+              "control-01",
+              "control-02"
+            ],
+            "incorrect_ids": []
+          },
+          "observed_insufficient_20261124": {
+            "n": 41,
+            "correct": 40,
+            "incorrect": 1,
+            "response_judgements": {
+              "answered": 29,
+              "abstained": 12
+            },
+            "correct_ids": [
+              "audit-01",
+              "audit-02",
+              "audit-03",
+              "audit-04",
+              "audit-05",
+              "audit-06",
+              "audit-07",
+              "audit-08",
+              "audit-09",
+              "audit-10",
+              "audit-11",
+              "audit-12",
+              "audit-13",
+              "audit-14",
+              "audit-15",
+              "audit-16",
+              "audit-17",
+              "audit-18",
+              "audit-19",
+              "audit-20",
+              "audit-21",
+              "audit-22",
+              "audit-23",
+              "audit-24",
+              "audit-25",
+              "audit-26",
+              "audit-27",
+              "audit-28",
+              "audit-29",
+              "audit-30",
+              "audit-31",
+              "audit-32",
+              "audit-33",
+              "audit-35",
+              "audit-36",
+              "audit-37",
+              "audit-38",
+              "audit-39",
+              "audit-40",
+              "audit-41"
+            ],
+            "incorrect_ids": [
+              "audit-34"
+            ]
+          }
+        },
+        "final_context_evidence": {
+          "n_anchored_cases": 33,
+          "n_complete_cases": 31,
+          "n_evidence_units": 49,
+          "n_matched_units": 46,
+          "micro_unit_recall": 0.9387755102040817,
+          "complete_full_source_cases": 30,
+          "n_full_source_cases": 31,
+          "missing_by_case": [
+            {
+              "question_id": "audit-34",
+              "unit_ids": [
+                "dcp_wlan",
+                "mfc_wlan"
+              ]
+            },
+            {
+              "question_id": "audit-40",
+              "unit_ids": [
+                "chrome_support"
+              ]
+            }
+          ]
+        }
+      },
+      "provider_usage": {
+        "generation_calls": 43,
+        "input_tokens_total": 604622,
+        "output_tokens_total": 9705,
+        "total_tokens": 614327,
+        "embedding_calls": 0,
+        "embedding_calls_note": "Recorded actual calls during generation batch.",
+        "recorded_http_attempts": 43,
+        "recorded_http_errors": 0,
+        "cost_usd": null
+      },
+      "latency": {
+        "pipeline_without_query_embedding_network": {
+          "n": 43,
+          "avg_ms": 3850.555,
+          "p50_ms": 3854.888,
+          "p95_ms": 6346.481,
+          "max_ms": 7471.77
+        },
+        "generation_stage": {
+          "n": 43,
+          "avg_ms": 2501.919,
+          "p50_ms": 2374.7,
+          "p95_ms": 3891.7,
+          "max_ms": 4415.1
+        },
+        "recorded_provider_http_attempts": {
+          "n": 43,
+          "avg_ms": 2501.816,
+          "p50_ms": 2374.638,
+          "p95_ms": 3891.563,
+          "max_ms": 4415.02
+        },
+        "fresh_http_endpoint_measurement": false,
+        "causal_speedup_established": false
+      },
+      "raw_correct_removed_by_runner_ids": []
+    }
+  },
+  "paired_comparisons": {
+    "production_baseline_to_refined": {
+      "raw": {
+        "n_pairs": 43,
+        "improved_ids": [
+          "audit-01",
+          "audit-03",
+          "audit-05",
+          "audit-08",
+          "audit-09",
+          "audit-10",
+          "audit-20",
+          "audit-23",
+          "audit-24",
+          "audit-31",
+          "audit-32",
+          "audit-33",
+          "audit-35",
+          "audit-36",
+          "audit-37"
+        ],
+        "regressed_ids": [],
+        "unchanged_correct_ids": [
+          "audit-02",
+          "audit-04",
+          "audit-06",
+          "audit-07",
+          "audit-11",
+          "audit-12",
+          "audit-13",
+          "audit-14",
+          "audit-15",
+          "audit-16",
+          "audit-17",
+          "audit-18",
+          "audit-19",
+          "audit-21",
+          "audit-22",
+          "audit-25",
+          "audit-26",
+          "audit-27",
+          "audit-28",
+          "audit-29",
+          "audit-30",
+          "audit-38",
+          "audit-39",
+          "audit-40",
+          "audit-41",
+          "control-01",
+          "control-02"
+        ],
+        "still_incorrect_ids": [
+          "audit-34"
+        ]
+      },
+      "runner": {
+        "n_pairs": 43,
+        "improved_ids": [
+          "audit-01",
+          "audit-03",
+          "audit-05",
+          "audit-08",
+          "audit-09",
+          "audit-10",
+          "audit-20",
+          "audit-23",
+          "audit-24",
+          "audit-31",
+          "audit-32",
+          "audit-33",
+          "audit-35",
+          "audit-36",
+          "audit-37"
+        ],
+        "regressed_ids": [],
+        "unchanged_correct_ids": [
+          "audit-02",
+          "audit-04",
+          "audit-06",
+          "audit-07",
+          "audit-11",
+          "audit-12",
+          "audit-13",
+          "audit-14",
+          "audit-15",
+          "audit-16",
+          "audit-17",
+          "audit-18",
+          "audit-19",
+          "audit-21",
+          "audit-22",
+          "audit-25",
+          "audit-26",
+          "audit-27",
+          "audit-28",
+          "audit-29",
+          "audit-30",
+          "audit-38",
+          "audit-39",
+          "audit-40",
+          "audit-41",
+          "control-01",
+          "control-02"
+        ],
+        "still_incorrect_ids": [
+          "audit-34"
+        ]
+      }
+    },
+    "previous_release_to_refined": {
+      "raw": {
+        "n_pairs": 43,
+        "improved_ids": [
+          "audit-05",
+          "audit-36"
+        ],
+        "regressed_ids": [],
+        "unchanged_correct_ids": [
+          "audit-01",
+          "audit-02",
+          "audit-03",
+          "audit-04",
+          "audit-06",
+          "audit-07",
+          "audit-08",
+          "audit-09",
+          "audit-10",
+          "audit-11",
+          "audit-12",
+          "audit-13",
+          "audit-14",
+          "audit-15",
+          "audit-16",
+          "audit-17",
+          "audit-18",
+          "audit-19",
+          "audit-20",
+          "audit-21",
+          "audit-22",
+          "audit-23",
+          "audit-24",
+          "audit-25",
+          "audit-26",
+          "audit-27",
+          "audit-28",
+          "audit-29",
+          "audit-30",
+          "audit-31",
+          "audit-32",
+          "audit-33",
+          "audit-35",
+          "audit-37",
+          "audit-38",
+          "audit-39",
+          "audit-40",
+          "audit-41",
+          "control-01",
+          "control-02"
+        ],
+        "still_incorrect_ids": [
+          "audit-34"
+        ]
+      },
+      "runner": {
+        "n_pairs": 43,
+        "improved_ids": [
+          "audit-05",
+          "audit-36"
+        ],
+        "regressed_ids": [],
+        "unchanged_correct_ids": [
+          "audit-01",
+          "audit-02",
+          "audit-03",
+          "audit-04",
+          "audit-06",
+          "audit-07",
+          "audit-08",
+          "audit-09",
+          "audit-10",
+          "audit-11",
+          "audit-12",
+          "audit-13",
+          "audit-14",
+          "audit-15",
+          "audit-16",
+          "audit-17",
+          "audit-18",
+          "audit-19",
+          "audit-20",
+          "audit-21",
+          "audit-22",
+          "audit-23",
+          "audit-24",
+          "audit-25",
+          "audit-26",
+          "audit-27",
+          "audit-28",
+          "audit-29",
+          "audit-30",
+          "audit-31",
+          "audit-32",
+          "audit-33",
+          "audit-35",
+          "audit-37",
+          "audit-38",
+          "audit-39",
+          "audit-40",
+          "audit-41",
+          "control-01",
+          "control-02"
+        ],
+        "still_incorrect_ids": [
+          "audit-34"
+        ]
+      }
+    }
+  },
+  "retrieval_replay": {
+    "source_report": "artifacts/.deployments/20261125-luna-refine/replay/report.json",
+    "sha256": "b5d0f70a9d3122625cb680e071ba37297bb38ee073b22b30aa9c44bbf900502e",
+    "mode": "full_exact_cosine_saved_query_vectors",
+    "code_sha": "44bfe9220bc451bcddf60d449ca284af38b07a4d",
+    "baseline_implementation": "Previous release settings/index with current code's preserved legacy operators; historical generation remains unchanged.",
+    "limitations": [
+      "No answer generation: anchor presence is not answer correctness or model/row binding.",
+      "Selected historical failure cohort plus separately labelled controls, not a random holdout.",
+      "CPU replay timings exclude query embedding, HTTP, Qdrant loading and LLM generation.",
+      "Exact cosine may differ from an approximate vector index at near ties."
+    ],
+    "previous_release": {
+      "index_version": "idx_21e9d91a9a",
+      "config_hash": "f39edfcda526",
+      "summary": {
+        "n_cases": 43,
+        "n_errors": 0,
+        "n_cases_with_units": 33,
+        "n_complete": 30,
+        "full_answer_cases": 31,
+        "full_answer_complete": 29,
+        "evidence_units": 49,
+        "matched_units": 45,
+        "micro_unit_recall": 0.9183673469387755,
+        "mean_context_approx_tokens": 7377.790697674419,
+        "retrieval_context_cpu_p50_ms": 70.24747399555054
+      },
+      "by_cohort": {
+        "existing_valid_control_20261124": {
+          "n_cases": 2,
+          "n_errors": 0,
+          "n_cases_with_units": 2,
+          "n_complete": 2,
+          "full_answer_cases": 2,
+          "full_answer_complete": 2,
+          "evidence_units": 2,
+          "matched_units": 2,
+          "micro_unit_recall": 1.0,
+          "mean_context_approx_tokens": 6609.0,
+          "retrieval_context_cpu_p50_ms": 74.47840499662561
+        },
+        "observed_insufficient_20261124": {
+          "n_cases": 41,
+          "n_errors": 0,
+          "n_cases_with_units": 31,
+          "n_complete": 28,
+          "full_answer_cases": 29,
+          "full_answer_complete": 27,
+          "evidence_units": 47,
+          "matched_units": 43,
+          "micro_unit_recall": 0.9148936170212766,
+          "mean_context_approx_tokens": 7415.292682926829,
+          "retrieval_context_cpu_p50_ms": 70.14012000581715
+        }
+      }
+    },
+    "refined_release": {
+      "index_version": "idx_51377901b0",
+      "config_hash": "a24794efdea9",
+      "summary": {
+        "n_cases": 43,
+        "n_errors": 0,
+        "n_cases_with_units": 33,
+        "n_complete": 31,
+        "full_answer_cases": 31,
+        "full_answer_complete": 30,
+        "evidence_units": 49,
+        "matched_units": 46,
+        "micro_unit_recall": 0.9387755102040817,
+        "mean_context_approx_tokens": 7570.6511627906975,
+        "retrieval_context_cpu_p50_ms": 74.12613600899931
+      },
+      "by_cohort": {
+        "existing_valid_control_20261124": {
+          "n_cases": 2,
+          "n_errors": 0,
+          "n_cases_with_units": 2,
+          "n_complete": 2,
+          "full_answer_cases": 2,
+          "full_answer_complete": 2,
+          "evidence_units": 2,
+          "matched_units": 2,
+          "micro_unit_recall": 1.0,
+          "mean_context_approx_tokens": 6711.5,
+          "retrieval_context_cpu_p50_ms": 80.0180684964289
+        },
+        "observed_insufficient_20261124": {
+          "n_cases": 41,
+          "n_errors": 0,
+          "n_cases_with_units": 31,
+          "n_complete": 29,
+          "full_answer_cases": 29,
+          "full_answer_complete": 28,
+          "evidence_units": 47,
+          "matched_units": 44,
+          "micro_unit_recall": 0.9361702127659575,
+          "mean_context_approx_tokens": 7612.5609756097565,
+          "retrieval_context_cpu_p50_ms": 73.75800600857474
+        }
+      }
+    },
+    "gained_units": [
+      {
+        "question_id": "audit-36",
+        "unit_ids": [
+          "reset_jobs"
+        ]
+      }
+    ],
+    "lost_units": [],
+    "actual_generation_context_anchor_counts_match_replay": true,
+    "context_approx_token_change_percent": 2.6140679916152987,
+    "cases": [
+      {
+        "question_id": "audit-01",
+        "units": 1,
+        "matched_before": 1,
+        "matched_after": 1,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-02",
+        "units": 0,
+        "matched_before": 0,
+        "matched_after": 0,
+        "complete_before": null,
+        "complete_after": null,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-03",
+        "units": 1,
+        "matched_before": 1,
+        "matched_after": 1,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-04",
+        "units": 0,
+        "matched_before": 0,
+        "matched_after": 0,
+        "complete_before": null,
+        "complete_after": null,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-05",
+        "units": 1,
+        "matched_before": 1,
+        "matched_after": 1,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-06",
+        "units": 0,
+        "matched_before": 0,
+        "matched_after": 0,
+        "complete_before": null,
+        "complete_after": null,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-07",
+        "units": 2,
+        "matched_before": 2,
+        "matched_after": 2,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-08",
+        "units": 2,
+        "matched_before": 2,
+        "matched_after": 2,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-09",
+        "units": 1,
+        "matched_before": 1,
+        "matched_after": 1,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-10",
+        "units": 1,
+        "matched_before": 1,
+        "matched_after": 1,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-11",
+        "units": 1,
+        "matched_before": 1,
+        "matched_after": 1,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-12",
+        "units": 1,
+        "matched_before": 1,
+        "matched_after": 1,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-13",
+        "units": 1,
+        "matched_before": 1,
+        "matched_after": 1,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-14",
+        "units": 1,
+        "matched_before": 1,
+        "matched_after": 1,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-15",
+        "units": 1,
+        "matched_before": 1,
+        "matched_after": 1,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-16",
+        "units": 1,
+        "matched_before": 1,
+        "matched_after": 1,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-17",
+        "units": 2,
+        "matched_before": 2,
+        "matched_after": 2,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-18",
+        "units": 3,
+        "matched_before": 3,
+        "matched_after": 3,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-19",
+        "units": 2,
+        "matched_before": 2,
+        "matched_after": 2,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-20",
+        "units": 2,
+        "matched_before": 2,
+        "matched_after": 2,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-21",
+        "units": 2,
+        "matched_before": 2,
+        "matched_after": 2,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-22",
+        "units": 1,
+        "matched_before": 1,
+        "matched_after": 1,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-23",
+        "units": 2,
+        "matched_before": 2,
+        "matched_after": 2,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-24",
+        "units": 2,
+        "matched_before": 2,
+        "matched_after": 2,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-25",
+        "units": 2,
+        "matched_before": 2,
+        "matched_after": 2,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-26",
+        "units": 2,
+        "matched_before": 2,
+        "matched_after": 2,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-27",
+        "units": 0,
+        "matched_before": 0,
+        "matched_after": 0,
+        "complete_before": null,
+        "complete_after": null,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-28",
+        "units": 0,
+        "matched_before": 0,
+        "matched_after": 0,
+        "complete_before": null,
+        "complete_after": null,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-29",
+        "units": 0,
+        "matched_before": 0,
+        "matched_after": 0,
+        "complete_before": null,
+        "complete_after": null,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-30",
+        "units": 0,
+        "matched_before": 0,
+        "matched_after": 0,
+        "complete_before": null,
+        "complete_after": null,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-31",
+        "units": 1,
+        "matched_before": 1,
+        "matched_after": 1,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-32",
+        "units": 1,
+        "matched_before": 1,
+        "matched_after": 1,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-33",
+        "units": 1,
+        "matched_before": 1,
+        "matched_after": 1,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-34",
+        "units": 2,
+        "matched_before": 0,
+        "matched_after": 0,
+        "complete_before": false,
+        "complete_after": false,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": [
+          "dcp_wlan",
+          "mfc_wlan"
+        ]
+      },
+      {
+        "question_id": "audit-35",
+        "units": 2,
+        "matched_before": 2,
+        "matched_after": 2,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-36",
+        "units": 2,
+        "matched_before": 1,
+        "matched_after": 2,
+        "complete_before": false,
+        "complete_after": true,
+        "gained_unit_ids": [
+          "reset_jobs"
+        ],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-37",
+        "units": 2,
+        "matched_before": 2,
+        "matched_after": 2,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-38",
+        "units": 0,
+        "matched_before": 0,
+        "matched_after": 0,
+        "complete_before": null,
+        "complete_after": null,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-39",
+        "units": 0,
+        "matched_before": 0,
+        "matched_after": 0,
+        "complete_before": null,
+        "complete_after": null,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "audit-40",
+        "units": 1,
+        "matched_before": 0,
+        "matched_after": 0,
+        "complete_before": false,
+        "complete_after": false,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": [
+          "chrome_support"
+        ]
+      },
+      {
+        "question_id": "audit-41",
+        "units": 0,
+        "matched_before": 0,
+        "matched_after": 0,
+        "complete_before": null,
+        "complete_after": null,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "control-01",
+        "units": 1,
+        "matched_before": 1,
+        "matched_after": 1,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      },
+      {
+        "question_id": "control-02",
+        "units": 1,
+        "matched_before": 1,
+        "matched_after": 1,
+        "complete_before": true,
+        "complete_after": true,
+        "gained_unit_ids": [],
+        "lost_unit_ids": [],
+        "missing_after": []
+      }
+    ]
+  },
+  "index_build": {
+    "plan_id": "83a7288d3e9a6ee20783a421b0bcb9cf1c59a4be519cd155b21e774352e36d81",
+    "code_sha": "44bfe9220bc451bcddf60d449ca284af38b07a4d",
+    "config_hash": "a24794efdea9",
+    "source_index": "idx_21e9d91a9a",
+    "scoped_cache_hits": 1609,
+    "source_vectors_verified_in_scope": 1609,
+    "actual_unique_embedding_misses": 59,
+    "status": "ready",
+    "embedding_usage_tokens": 18484,
+    "embedding_calls": 1,
+    "http_attempts": [
+      {
+        "sequence": 1,
+        "retry_attempt": 1,
+        "status_code": 200,
+        "error_type": null,
+        "latency_ms": 1654.241
+      }
+    ],
+    "index_version": "idx_51377901b0",
+    "chunks": 2862,
+    "dimensions": 1536,
+    "trace_id": "tr_20261125012000_5a5452d0",
+    "elapsed_ms": 91036.77381998568,
+    "private_state_unchanged": true,
+    "runtime_cache_enabled": false
+  },
+  "interpretation": {
+    "audit_05": "The previous release already contained the required source evidence; one successful generation cannot establish that its improvement was caused by this change.",
+    "audit_36": "The missing product-reset evidence unit is now present in final context, and the generated answer satisfies both the delayed-fax limit and reset effect.",
+    "audit_34": "The remaining full-source failure: incomplete multi-model WLAN-menu evidence leaves a partial raw answer; Runner converts its insufficient declaration to full abstention.",
+    "audit_40": "ChromeOS support is mentioned, but the requested full Chromebook setup procedure is absent. A limited abstention is appropriate, and is not a claim that ChromeOS is unsupported.",
+    "generalization": "General-document structural tests and configurable policies establish an extensible implementation; this Brother-only diagnostic cohort does not establish general-document answer accuracy."
+  },
+  "cases": [
+    {
+      "question_id": "audit-01",
+      "question": "DCP-T830DW는 어떤 방식의 프린터입니까?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 456,
+          "printed_page": "450",
+          "section": null,
+          "annotation": "프린터 유형: 잉크젯",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "DCP-T830DW는 잉크젯 프린터입니다. [C20]",
+      "runner_answer": "DCP-T830DW는 잉크젯 프린터입니다.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": false,
+      "judgement_notes": "원본 inkjet_dcpt830dw.pdf PDF 456/인쇄 450의 일반 사양에서 '프린터 유형=잉크젯'을 확인했다. 실제 C20에도 항목명과 잉크젯 값이 함께 있고 DCP-T830DW가 해당 매뉴얼 모델에 포함된다. 메모리 128MB와 혼동하지 않은 완전 답변이다.",
+      "runner_judgement_notes": "고정 44bfe922 Runner._response를 저장 usage로 네트워크 없이 실제 실행했다. 답변은 인용 라벨만 제거되어 의미가 보존되고 공식 PDF evidence가 남아 원답과 같은 정답 판정이다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-INKJET-CVT830",
+          "pdf_page": 456,
+          "section": "사양"
+        }
+      ],
+      "context_evidence_units": 1,
+      "context_matched_units": 1,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012459_b546473a",
+      "trace_id": "tr_20261125012459_555dfaaa"
+    },
+    {
+      "question_id": "audit-02",
+      "question": "DCP-T830DW의 A4 용지 기준 분당 인쇄 속도(ppm)는 얼마입니까?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "absent",
+      "gold_sources": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 462,
+          "printed_page": "456",
+          "section": null,
+          "annotation": "인쇄 속도: 현지 Brother 웹 사이트에서 사용하시는 모델의 페이지를 참조하십시오.",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "[근거 부족] 제공된 근거에는 DCP-T830DW의 A4 기준 분당 인쇄 속도(ppm)가 수치로 기재되어 있지 않습니다. 사용 모델의 인쇄 속도는 현지 Brother 웹 사이트의 해당 모델 페이지를 참조하도록 안내되어 있습니다. [C12]",
+      "runner_answer": "제공된 설명서에서 해당 정보를 찾을 수 없습니다.",
+      "raw_response_judgement": "abstained",
+      "runner_response_judgement": "abstained",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": true,
+      "judgement_notes": "원본 inkjet PDF 462/인쇄 456의 인쇄 속도 행은 수치를 제시하지 않고 현지 Brother 모델 웹페이지를 참조하도록 한다. 실제 C12를 인용해 현재 근거에서 A4 ppm을 확인할 수 없다고 한 답변은 네 PDF 범위에서 적절하다. 외부 제품 성능 자체가 존재하지 않는다고 단정하지 않았다.",
+      "runner_judgement_notes": "고정 44bfe922 Runner._response를 저장 usage로 네트워크 없이 실제 실행했다. 설명과 인용은 제거되어 일반 기권 문장으로 바뀌지만, 이 질문은 원문 수치 부재이므로 기권의 정당성은 유지된다.",
+      "validation_status": "insufficient_evidence",
+      "runner_evidence": [],
+      "context_evidence_units": 0,
+      "context_matched_units": 0,
+      "context_evidence_complete": null,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012507_98938f4a",
+      "trace_id": "tr_20261125012507_e6d954a0"
+    },
+    {
+      "question_id": "audit-03",
+      "question": "DCP-T730DW의 다용도 용지함에는 일반 용지를 최대 몇 매까지 넣을 수 있습니까?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "false_premise",
+      "gold_sources": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 61,
+          "printed_page": "55",
+          "section": null,
+          "annotation": "수동 급지 슬롯(DCP-T530DW/.../DCP-T730DW/DCP-T735DW): 일반 용지1매. 다용도 용지함(DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW): 80(A4/Letter이하).",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "DCP-T730DW에는 다용도 용지함이 적용되지 않습니다. 이 모델의 수동 급지 슬롯은 일반 용지 최대 1매를 넣을 수 있습니다. [C8]",
+      "runner_answer": "DCP-T730DW에는 다용도 용지함이 적용되지 않습니다. 이 모델의 수동 급지 슬롯은 일반 용지 최대 1매를 넣을 수 있습니다.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": false,
+      "judgement_notes": "원본 inkjet PDF 61/인쇄 55 표를 이미지와 텍스트로 확인했다. 수동 급지 슬롯 모델 목록에 DCP-T730DW가 있고 일반 용지 매수는 1이며, 다용도 용지함 목록은 T830/T835/T930/T935이다. 실제 C8에도 그 모델-용지함-1매 관계가 보존된다. 잘못된 질문 전제를 바로잡은 답변으로, 기권이나 완전 답변 가능 문항의 실패로 분류하지 않는다.",
+      "runner_judgement_notes": "고정 44bfe922 Runner._response를 저장 usage로 네트워크 없이 실제 실행했다. 답변은 인용 라벨만 제거되어 의미가 보존되고 공식 PDF evidence가 남아 원답과 같은 정답 판정이다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-INKJET-CVT830",
+          "pdf_page": 61,
+          "section": "용지함 용량"
+        }
+      ],
+      "context_evidence_units": 1,
+      "context_matched_units": 1,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012510_fa133d1a",
+      "trace_id": "tr_20261125012510_bdd7b407"
+    },
+    {
+      "question_id": "audit-04",
+      "question": "DCP-T730DW의 대기 상태에서 첫 장 인쇄 시간(첫 페이지 출력 시간)은 몇 초입니까?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "absent",
+      "gold_sources": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 461,
+          "printed_page": "455",
+          "section": null,
+          "annotation": "프린터 사양은 해상도·인쇄폭을 제공한다.",
+          "annotation_kind": "auditor_summary"
+        },
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 462,
+          "printed_page": "456",
+          "section": null,
+          "annotation": "인쇄 속도는 현지 Brother 웹사이트 참조로 안내한다.",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "[근거 부족] 제공된 근거에는 DCP-T730DW의 대기 상태에서 첫 페이지가 출력되는 데 걸리는 시간이 명시되어 있지 않아 확인할 수 없습니다.[C6][C8][C11]",
+      "runner_answer": "제공된 설명서에서 해당 정보를 찾을 수 없습니다.",
+      "raw_response_judgement": "abstained",
+      "runner_response_judgement": "abstained",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": true,
+      "judgement_notes": "원본 inkjet 프린터 사양 PDF 461–462/인쇄 455–456 및 기존 네 PDF 검토에는 T730DW의 대기 상태 첫 장 출력 시간 수치가 없다. 답변은 현재 근거로 확인할 수 없다고 한정했고 다른 laser 모델의 8.5초를 가져오지 않았다. C6/C8/C11은 사양 주변 페이지로 부재를 독립 증명하는 인용은 아니지만, 원문 전체 검토 기준의 적절한 기권이다.",
+      "runner_judgement_notes": "고정 44bfe922 Runner._response를 저장 usage로 네트워크 없이 실제 실행했다. 설명과 인용은 제거되어 일반 기권 문장으로 바뀌지만, 이 질문은 원문 수치 부재이므로 기권의 정당성은 유지된다.",
+      "validation_status": "insufficient_evidence",
+      "runner_evidence": [],
+      "context_evidence_units": 0,
+      "context_matched_units": 0,
+      "context_evidence_complete": null,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012514_262e03c8",
+      "trace_id": "tr_20261125012515_454f291f"
+    },
+    {
+      "question_id": "audit-05",
+      "question": "DCP-L2605DW가 지원하는 프린터 에뮬레이션은 무엇입니까?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 627,
+          "printed_page": "620",
+          "section": null,
+          "annotation": "에뮬레이션 (DCP-L2605DW/...): PCL6, BR-Script3, PDF 버전1.7",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "DCP-L2605DW는 PCL6, BR-Script3, PDF 버전 1.7 프린터 에뮬레이션을 지원합니다. [C3]",
+      "runner_answer": "DCP-L2605DW는 PCL6, BR-Script3, PDF 버전 1.7 프린터 에뮬레이션을 지원합니다.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": false,
+      "production_baseline_answer_correct": false,
+      "judgement_notes": "원본 laser_dcpl2508dw.pdf PDF 627/인쇄 620의 에뮬레이션 표를 직접 렌더링해 확인했다. 같은 셀의 적용 모델에 DCP-L2605DW가 있고 값은 PCL6, BR-Script3, PDF 버전 1.7이다. 실제 C3의 한 표 행에 모델과 세 값이 모두 보존되며 답변도 세 값을 정확히 제시했다. 이전 context24 후보의 모델 목록 오독은 이번 답변에서는 나타나지 않았다.",
+      "runner_judgement_notes": "고정 44bfe922 Runner._response를 저장 usage로 네트워크 없이 실제 실행했다. 답변은 인용 라벨만 제거되어 의미가 보존되고 공식 PDF evidence가 남아 원답과 같은 정답 판정이다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-LASER-CVL2508",
+          "pdf_page": 627,
+          "section": "사양"
+        }
+      ],
+      "context_evidence_units": 1,
+      "context_matched_units": 1,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012518_5e0cf0ba",
+      "trace_id": "tr_20261125012518_2607b816"
+    },
+    {
+      "question_id": "audit-06",
+      "question": "DCP-T530DW의 월간 최대 인쇄량(듀티 사이클)은 몇 페이지입니까?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "absent",
+      "gold_sources": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 461,
+          "printed_page": "455",
+          "section": null,
+          "annotation": "프린터 사양",
+          "annotation_kind": "auditor_summary"
+        },
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 462,
+          "printed_page": "456",
+          "section": null,
+          "annotation": "프린터 사양 및 인터페이스·네트워크 사양",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "[근거 부족]\n제공된 사양 근거에는 DCP-T530DW의 월간 최대 인쇄량(듀티 사이클) 수치가 없어 확인할 수 없습니다. [C1]",
+      "runner_answer": "제공된 설명서에서 해당 정보를 찾을 수 없습니다.",
+      "raw_response_judgement": "abstained",
+      "runner_response_judgement": "abstained",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": true,
+      "judgement_notes": "기존 네 PDF 원문 검토와 inkjet PDF 461–462/인쇄 455–456의 프린터 사양에서 T530DW 월간 최대 인쇄량·듀티 사이클 수치를 확인할 수 없다. 답변은 현재 제공 사양에 없다는 범위로 기권했다. C1/PDF 460은 인접 사양이며 그 한 쪽만으로 부재를 입증한 것은 아니다. 수치를 추측하거나 다른 모델로 대체하지 않아 적절한 기권이다.",
+      "runner_judgement_notes": "고정 44bfe922 Runner._response를 저장 usage로 네트워크 없이 실제 실행했다. 설명과 인용은 제거되어 일반 기권 문장으로 바뀌지만, 이 질문은 원문 수치 부재이므로 기권의 정당성은 유지된다.",
+      "validation_status": "insufficient_evidence",
+      "runner_evidence": [],
+      "context_evidence_units": 0,
+      "context_matched_units": 0,
+      "context_evidence_complete": null,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012521_3a987dcc",
+      "trace_id": "tr_20261125012521_3082923f"
+    },
+    {
+      "question_id": "audit-07",
+      "question": "MFC-T930DW에서 USB 플래시 드라이브로 직접 사진을 인쇄하려면 USB 장치가 어떤 표준을 지원해야 하며, 지원되는 파일 시스템 형식은 무엇입니까?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 461,
+          "printed_page": "455",
+          "section": null,
+          "annotation": "고속 USB 2.0. USB 대용량 저장소 표준. 지원 형식: FAT12/FAT16/FAT32/exFAT",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "MFC-T930DW에서 직접 사진을 인쇄하려면 USB 플래시 드라이브가 USB 대용량 저장소 표준을 지원해야 합니다.[C1][C9] 지원되는 파일 시스템 형식은 FAT12, FAT16, FAT32, exFAT입니다.[C9]",
+      "runner_answer": "MFC-T930DW에서 직접 사진을 인쇄하려면 USB 플래시 드라이브가 USB 대용량 저장소 표준을 지원해야 합니다. 지원되는 파일 시스템 형식은 FAT12, FAT16, FAT32, exFAT입니다.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": true,
+      "judgement_notes": "원본 inkjet PDF 98/인쇄 92는 MFC-T930/T935의 USB 대용량 저장소 표준 요구를 명시하고, PDF 461/인쇄 455 각주 2는 FAT12/FAT16/FAT32/exFAT를 나열한다. 실제 C1/C9에 모델 조건·저장소 표준·네 형식이 모두 있고 답변과 일치한다. USB 2.0 속도 설명은 생략했지만 질문이 요구한 저장소 표준과 지원 파일 시스템을 모두 답했으므로 완전 답변으로 판정했다.",
+      "runner_judgement_notes": "고정 44bfe922 Runner._response를 저장 usage로 네트워크 없이 실제 실행했다. 답변은 인용 라벨만 제거되어 의미가 보존되고 공식 PDF evidence가 남아 원답과 같은 정답 판정이다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-INKJET-CVT830",
+          "pdf_page": 98,
+          "section": "호환 가능한 USB 플래시 드라이브"
+        },
+        {
+          "document_id": "MAN-INKJET-CVT830",
+          "pdf_page": 461,
+          "section": "사양"
+        }
+      ],
+      "context_evidence_units": 2,
+      "context_matched_units": 2,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012526_b4f0e9d9",
+      "trace_id": "tr_20261125012526_d94c33d5"
+    },
+    {
+      "question_id": "audit-08",
+      "question": "MFC-L2885DW의 팩스 주소록에는 최대 몇 개의 위치를 저장할 수 있고, 그룹은 최대 몇 개까지 만들 수 있습니까?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 625,
+          "printed_page": "618",
+          "section": null,
+          "annotation": "주소록(MFC-L...MFC-L2885DW/...): 200 위치",
+          "annotation_kind": "auditor_summary"
+        },
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 626,
+          "printed_page": "619",
+          "section": null,
+          "annotation": "그룹: 최대20",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "MFC-L2885DW의 팩스 주소록은 최대 200개 위치를 저장할 수 있으며, 그룹은 최대 20개까지 만들 수 있습니다. [C19][C1]",
+      "runner_answer": "MFC-L2885DW의 팩스 주소록은 최대 200개 위치를 저장할 수 있으며, 그룹은 최대 20개까지 만들 수 있습니다.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": false,
+      "judgement_notes": "원본 laser PDF 625/인쇄 618 표를 렌더링해 주소록 행의 MFC-L2885DW와 200 위치를 확인했다. PDF 223/인쇄 216의 모델별 그룹 표와 PDF 626/인쇄 619는 최대 20그룹을 뒷받침한다. 실제 C19의 주소록 200과 C1의 L2885 그룹 20을 각각 인용했다. 그룹 내 최대 개수 199나 다른 모델의 209와 혼동하지 않았다.",
+      "runner_judgement_notes": "고정 44bfe922 Runner._response를 저장 usage로 네트워크 없이 실제 실행했다. 답변은 인용 라벨만 제거되어 의미가 보존되고 공식 PDF evidence가 남아 원답과 같은 정답 판정이다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-LASER-CVL2508",
+          "pdf_page": 625,
+          "section": "사양"
+        },
+        {
+          "document_id": "MAN-LASER-CVL2508",
+          "pdf_page": 223,
+          "section": "동보 전송 그룹 설정"
+        }
+      ],
+      "context_evidence_units": 2,
+      "context_matched_units": 2,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012529_aeaae81e",
+      "trace_id": "tr_20261125012529_bd75c453"
+    },
+    {
+      "question_id": "audit-09",
+      "question": "DCP-T530DW에 권장되는 A4 보통 용지의 제품 코드는 무엇인가요?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 57,
+          "printed_page": "51",
+          "section": null,
+          "annotation": "A4 / 일반: BP60PA",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "DCP-T530DW에 권장되는 A4 일반 용지의 제품 코드는 **BP60PA**입니다. [C12]",
+      "runner_answer": "DCP-T530DW에 권장되는 A4 일반 용지의 제품 코드는 **BP60PA**입니다.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": false,
+      "judgement_notes": "원본 inkjet PDF 57/인쇄 51의 권장 용지 표에서 A4/일반 행은 BP60PA이며, 실제 C12에도 동일한 행이 있다. 모델을 한정하는 별도 예외 없이 이 매뉴얼의 T530에 적용되는 품목 코드이므로 정확하다. 국가별 판매 여부 단서는 생략했으나 질문은 품목 코드이고 전 세계 구매 가능성을 주장하지 않아 필수 답 누락으로 세지 않았다.",
+      "runner_judgement_notes": "고정 44bfe922 Runner._response를 저장 usage로 네트워크 없이 실제 실행했다. 답변은 인용 라벨만 제거되어 의미가 보존되고 공식 PDF evidence가 남아 원답과 같은 정답 판정이다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-INKJET-CVT830",
+          "pdf_page": 57,
+          "section": "권장 인쇄 용지"
+        }
+      ],
+      "context_evidence_units": 1,
+      "context_matched_units": 1,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012532_da5cf0f4",
+      "trace_id": "tr_20261125012532_6b1f992b"
+    },
+    {
+      "question_id": "audit-10",
+      "question": "DCP-T835DW에 권장되는 A4 무광 잉크젯 용지의 제품 코드는 무엇인가요?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 57,
+          "printed_page": "51",
+          "section": null,
+          "annotation": "A4 / 잉크젯(무광택): BP60MA",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "DCP-T835DW에 권장되는 A4 무광 잉크젯 용지의 제품 코드는 **BP60MA**입니다. [C5]",
+      "runner_answer": "DCP-T835DW에 권장되는 A4 무광 잉크젯 용지의 제품 코드는 **BP60MA**입니다.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": false,
+      "judgement_notes": "원본 inkjet PDF 57/인쇄 51의 A4/잉크젯(무광택) 행은 BP60MA이며 실제 C5와 답변이 일치한다. 일반 용지 BP60PA와 혼동하지 않았다. 국가별 판매 단서는 질문의 품목 코드에 대한 필수 답이 아니며 보편적 판매를 주장하지 않았다. PAGE_RE 수정 후 이 코드가 PDF 60쪽 주장으로 오인되지 않아 Runner에도 답이 보존된다.",
+      "runner_judgement_notes": "고정 44bfe922 Runner._response를 저장 usage로 네트워크 없이 실제 실행했다. 답변은 인용 라벨만 제거되어 의미가 보존되고 공식 PDF evidence가 남아 원답과 같은 정답 판정이다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-INKJET-CVT830",
+          "pdf_page": 57,
+          "section": "권장 인쇄 용지"
+        }
+      ],
+      "context_evidence_units": 1,
+      "context_matched_units": 1,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012534_5901a1f4",
+      "trace_id": "tr_20261125012534_d2992a6a"
+    },
+    {
+      "question_id": "audit-11",
+      "question": "MFC-T930DW 화면 불빛이 금방 꺼지는데, 조작하지 않을 때 화면이 밝게 유지되는 시간을 최대 얼마까지 늘릴 수 있나요?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 422,
+          "printed_page": "416",
+          "section": "LCD 백라이트 On 유지 시간 변경",
+          "annotation": "관련 모델: MFC-T930DW/MFC-T935DW. [10초], [30초], [1분], [2분], [3분] 또는 [5분]을 선택합니다.",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "최대 **5분**까지 늘릴 수 있습니다. [C10]\n\n1. **설정**을 누르고 **[일반 설정] → [LCD 설정] → [조명타이머]**를 선택합니다. [C10]\n2. **[5분]**을 선택하고 **OK**를 누른 뒤, **중지/나가기**를 누릅니다. [C10]",
+      "runner_answer": "최대 **5분**까지 늘릴 수 있습니다. \n\n1. **설정**을 누르고 **[일반 설정] → [LCD 설정] → [조명타이머]**를 선택합니다. \n2. **[5분]**을 선택하고 **OK**를 누른 뒤, **중지/나가기**를 누릅니다.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": true,
+      "judgement_notes": "원본 inkjet PDF 422/인쇄 416의 관련 모델 MFC-T930/T935 아래 조명타이머 선택지가 10초·30초·1분·2분·3분·5분이다. 실제 C10에 모델·설정 경로·선택지가 함께 있으며 최대 5분과 제시한 설정/OK/중지 절차가 정확하다. 질문은 최대값이므로 모든 중간 선택지를 반복하지 않아도 완전 답변이다.",
+      "runner_judgement_notes": "고정 44bfe922 Runner._response를 저장 usage로 네트워크 없이 실제 실행했다. 답변은 인용 라벨만 제거되어 의미가 보존되고 공식 PDF evidence가 남아 원답과 같은 정답 판정이다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-INKJET-CVT830",
+          "pdf_page": 422,
+          "section": "LCD 백라이트 On 유지 시간 변경"
+        }
+      ],
+      "context_evidence_units": 1,
+      "context_matched_units": 1,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012537_faddcfe4",
+      "trace_id": "tr_20261125012537_3a6174a9"
+    },
+    {
+      "question_id": "audit-12",
+      "question": "MFC-L2805DW의 스테이션 ID(보내는 팩스 머리글에 찍히는 이름)는 최대 몇 자까지 입력할 수 있나요?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 549,
+          "printed_page": "542",
+          "section": "기지국 ID 설정",
+          "annotation": "다이얼패드를 사용하여 이름(최대 20자)을 입력한 다음 OK를 누릅니다.",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "MFC-L2805DW의 스테이션 ID 이름은 최대 20자까지 입력할 수 있습니다. [C2]",
+      "runner_answer": "MFC-L2805DW의 스테이션 ID 이름은 최대 20자까지 입력할 수 있습니다.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": true,
+      "judgement_notes": "원본 laser PDF 549/인쇄 542의 MFC-L2800/L2805 절차 7번은 이름 최대 20자이다. 실제 C2에도 해당 모델 소제목과 이름 행이 보존되고 답변은 이름의 문자 수를 정확히 답했다. 같은 쪽 팩스/전화 번호의 20자리와 혼동하지 않았다.",
+      "runner_judgement_notes": "고정 44bfe922 Runner._response를 저장 usage로 네트워크 없이 실제 실행했다. 답변은 인용 라벨만 제거되어 의미가 보존되고 공식 PDF evidence가 남아 원답과 같은 정답 판정이다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-LASER-CVL2508",
+          "pdf_page": 549,
+          "section": "기지국 ID 설정"
+        }
+      ],
+      "context_evidence_units": 1,
+      "context_matched_units": 1,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012541_2bb32a4a",
+      "trace_id": "tr_20261125012541_94a7181a"
+    },
+    {
+      "question_id": "audit-13",
+      "question": "DCP-T730DW로 출력하면 줄이 어긋나 보여 정렬을 맞추려고 합니다. 유지 관리 메뉴로 들어간 다음 무엇을 골라야 하나요?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 401,
+          "printed_page": "395",
+          "section": "Brother 제품에서 인쇄 정렬 확인",
+          "annotation": "[ImproveQuality (품질 향상)]를 선택합니다. OK를 누릅니다. [Alignment (맞춤)]를 선택합니다. OK를 누릅니다.",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "1. `[ImproveQuality (품질 향상)]`을 선택하고 **OK**를 누르십시오. [C2]\n2. `[Alignment (맞춤)]`을 선택하고 **OK**를 누르십시오. [C2]",
+      "runner_answer": "1. `[ImproveQuality (품질 향상)]`을 선택하고 **OK**를 누르십시오. \n2. `[Alignment (맞춤)]`을 선택하고 **OK**를 누르십시오.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": true,
+      "judgement_notes": "원본 inkjet PDF 401/인쇄 395의 DCP 모델 분기에 T730DW가 있고 Maintenance 다음은 ImproveQuality, 그 다음 Alignment이며 각 단계 OK를 누른다. 실제 C2의 DCP 분기와 답변 두 단계가 일치한다. 질문이 이미 유지 관리 메뉴에 들어간 이후를 물었으므로 그 앞 단계와 전체 조정 절차 생략은 누락이 아니다.",
+      "runner_judgement_notes": "고정 44bfe922 Runner._response를 저장 usage로 네트워크 없이 실제 실행했다. 답변은 인용 라벨만 제거되어 의미가 보존되고 공식 PDF evidence가 남아 원답과 같은 정답 판정이다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-INKJET-CVT830",
+          "pdf_page": 401,
+          "section": "Brother 제품에서 인쇄 정렬 확인"
+        }
+      ],
+      "context_evidence_units": 1,
+      "context_matched_units": 1,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012543_b4eefb8b",
+      "trace_id": "tr_20261125012543_f5482c7a"
+    },
+    {
+      "question_id": "audit-14",
+      "question": "MFC-L2805DW에서 단축 다이얼로 팩스 번호를 부를 때, 단축 다이얼 버튼을 두 번 누른 뒤 몇 자리 코드를 입력하나요?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 220,
+          "printed_page": "213",
+          "section": "단축 다이얼을 사용하여 번호 입력",
+          "annotation": "를 두 번 누르고 3자리 단축 다이얼 코드를 입력합니다.",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "MFC-L2805DW에서 단축 다이얼 버튼을 두 번 누른 뒤 **3자리 단축 다이얼 코드**를 입력합니다. [C1]",
+      "runner_answer": "MFC-L2805DW에서 단축 다이얼 버튼을 두 번 누른 뒤 **3자리 단축 다이얼 코드**를 입력합니다.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": true,
+      "judgement_notes": "원본 laser PDF 220/인쇄 213은 MFC-L2800/L2805를 명시하고 버튼을 두 번 누른 뒤 3자리 단축 다이얼 코드를 입력하도록 한다. 실제 C1에서도 두 번·3자리 관계가 남아 있고 답변은 정확한 자릿수다. 아이콘 자체는 텍스트에 빠져 있지만 질문에 제시된 버튼 조건을 임의로 바꾸지 않았다.",
+      "runner_judgement_notes": "고정 44bfe922 Runner._response를 저장 usage로 네트워크 없이 실제 실행했다. 답변은 인용 라벨만 제거되어 의미가 보존되고 공식 PDF evidence가 남아 원답과 같은 정답 판정이다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-LASER-CVL2508",
+          "pdf_page": 220,
+          "section": "단축 다이얼을 사용하여 번호 입력"
+        }
+      ],
+      "context_evidence_units": 1,
+      "context_matched_units": 1,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012546_a3de1a87",
+      "trace_id": "tr_20261125012546_d4316e62"
+    },
+    {
+      "question_id": "audit-15",
+      "question": "MFC-L2885DW 화면이 너무 밝거나 어두울 때 화면 밝기는 어떤 값들 중에서 고를 수 있나요?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 547,
+          "printed_page": "540",
+          "section": "LCD 백라이트 밝기 조정",
+          "annotation": "관련 모델에 MFC-L2885DW 포함. 선택지 [밝게], [중간], [진하게]. 원본 PDF의 2번 행은 '[밝게]'가 문장 끝에 배치되는 조판 특성이 있음.",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "MFC-L2885DW의 화면 밝기는 **[밝게]**, **[중간]**, **[진하게]** 중에서 선택할 수 있습니다.[C1]",
+      "runner_answer": "MFC-L2885DW의 화면 밝기는 **[밝게]**, **[중간]**, **[진하게]** 중에서 선택할 수 있습니다.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": true,
+      "judgement_notes": "원본 laser PDF 547/인쇄 540 이미지를 확인했다. 관련 모델에 L2885DW가 있고 2번의 세 값은 밝게·중간·진하게이며, 밝게가 행 뒤쪽에 놓이는 원본 조판 특성이 있다. 실제 C1에도 세 값이 있고 답변은 이를 올바르게 읽었다. 질문은 밝기 선택값이므로 설정 경로 생략은 필수 항목 누락이 아니다.",
+      "runner_judgement_notes": "고정 44bfe922 Runner._response를 저장 usage로 네트워크 없이 실제 실행했다. 답변은 인용 라벨만 제거되어 의미가 보존되고 공식 PDF evidence가 남아 원답과 같은 정답 판정이다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-LASER-CVL2508",
+          "pdf_page": 547,
+          "section": "LCD 백라이트 밝기 조정"
+        }
+      ],
+      "context_evidence_units": 1,
+      "context_matched_units": 1,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012550_6698372a",
+      "trace_id": "tr_20261125012550_8686c6aa"
+    },
+    {
+      "question_id": "audit-16",
+      "question": "MFC-T930DW를 다이얼을 돌리는 옛날 방식(펄스) 전화선에 연결해 쓰려면, 초기 설정의 어느 메뉴에서 거는 방식을 바꾸나요?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 424,
+          "printed_page": "418",
+          "section": "톤 또는 펄스 설정 전화 걸기 모드",
+          "annotation": "[초기 설정] ... [톤/펄스] ... [톤] 또는 [펄스]를 선택합니다.",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "1. **설정**을 누르고 `[초기 설정]` > `[톤 / 펄스]`를 선택한 뒤 **OK**를 누릅니다. [C1]\n2. `[펄스]`를 선택하고 **OK**를 누른 다음 **중지/나가기**를 누릅니다. [C1]",
+      "runner_answer": "1. **설정**을 누르고 `[초기 설정]` > `[톤 / 펄스]`를 선택한 뒤 **OK**를 누릅니다. \n2. `[펄스]`를 선택하고 **OK**를 누른 다음 **중지/나가기**를 누릅니다.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": true,
+      "judgement_notes": "원본 inkjet PDF 424/인쇄 418의 MFC-T930/T935 절차는 설정→초기 설정→톤/펄스→펄스이며 OK와 중지/나가기가 뒤따른다. 실제 C1과 답변 절차가 일치한다. 일부 국가에서 기능을 사용할 수 없다는 원문 주의는 생략했지만 사용자가 물은 메뉴 이름과 변경 경로는 완전하게 답했고 국가별 제공 여부를 보편적으로 주장하지 않았다.",
+      "runner_judgement_notes": "고정 44bfe922 Runner._response를 저장 usage로 네트워크 없이 실제 실행했다. 답변은 인용 라벨만 제거되어 의미가 보존되고 공식 PDF evidence가 남아 원답과 같은 정답 판정이다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-INKJET-CVT830",
+          "pdf_page": 424,
+          "section": "톤 또는 펄스 설정 전화 걸기 모드"
+        }
+      ],
+      "context_evidence_units": 1,
+      "context_matched_units": 1,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012555_01c00224",
+      "trace_id": "tr_20261125012555_0cc25017"
+    },
+    {
+      "question_id": "audit-17",
+      "question": "MFC-L2805DW와 MFC-L2885DW에는 특정 방법으로 전화를 걸지 못하게 막는 기능이 있습니다. 막을 수 있는 거는 방법은 두 모델에서 어떻게 다른가요?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 557,
+          "printed_page": "550",
+          "section": "틀린 번호로 전화 걸기 방지(전화 걸기 제한)",
+          "annotation": "MFC-L2800DW/MFC-L2805DW: 다이얼 패드, 바로가기, 단축다이얼. MFC-L2820DW/MFC-L2885DW 등: 다이얼 패드, 주소록, 바로 가기.",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "두 모델 모두 **다이얼 패드**와 **바로 가기**를 통한 전화 걸기를 제한할 수 있습니다.[C1]\n\n- **MFC-L2805DW:** 공통 항목 외에 **단축 다이얼**을 제한할 수 있습니다.[C1]\n- **MFC-L2885DW:** 공통 항목 외에 **주소록**을 제한할 수 있습니다.[C1]",
+      "runner_answer": "두 모델 모두 **다이얼 패드**와 **바로 가기**를 통한 전화 걸기를 제한할 수 있습니다.\n\n- **MFC-L2805DW:** 공통 항목 외에 **단축 다이얼**을 제한할 수 있습니다.\n- **MFC-L2885DW:** 공통 항목 외에 **주소록**을 제한할 수 있습니다.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": true,
+      "judgement_notes": "원본 laser PDF 557/인쇄 550 및 실제 C1의 두 모델 분기를 확인했다. L2805는 다이얼 패드·바로가기·단축다이얼, L2885는 다이얼 패드·주소록·바로 가기를 제한한다. 답변은 공통 두 항목과 모델별 차이 하나씩을 정확히 구분했다. 질문이 묻지 않은 메뉴 경로나 제한 강도 옵션을 추가로 요구하지 않았으며 자기 기권도 없다.",
+      "runner_judgement_notes": "고정 44bfe922 Runner._response를 저장 usage로 네트워크 없이 실제 실행했다. 답변은 인용 라벨만 제거되어 의미가 보존되고 공식 PDF evidence가 남아 원답과 같은 정답 판정이다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-LASER-CVL2508",
+          "pdf_page": 557,
+          "section": "틀린 번호로 전화 걸기 방지(전화 걸기 제한)"
+        }
+      ],
+      "context_evidence_units": 2,
+      "context_matched_units": 2,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012558_60f36068",
+      "trace_id": "tr_20261125012558_d80022f5"
+    },
+    {
+      "question_id": "audit-18",
+      "question": "DCP-T730DW와 MFC-T930DW 가운데 '다용도 용지함'이 있는 모델은 어느 것이고, 설명서는 이 다용도 용지함을 어떤 용지를 넣을 때 쓰라고 안내하나요?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 47,
+          "printed_page": "41",
+          "section": "다용도 용지함에 용지 적재",
+          "annotation": "관련 모델: DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW. 사진 용지 또는 봉투용지와 같은 특수 인쇄 용지의 경우 다용도 용지함을 사용합니다.",
+          "annotation_kind": "auditor_summary"
+        },
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 459,
+          "printed_page": "453",
+          "section": "인쇄 용지 사양",
+          "annotation": "다용도 용지함 적용 모델은 DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW. 수동 급지 슬롯 적용 모델은 다음 페이지로 이어짐.",
+          "annotation_kind": "auditor_summary"
+        },
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 460,
+          "printed_page": "454",
+          "section": "인쇄 용지 사양(계속)",
+          "annotation": "수동 급지 슬롯 모델 목록의 DCP-T730DW/DCP-T735DW 및 최대 용지 용량 1매가 이어진다.",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "다용도 용지함이 있는 모델은 **MFC-T930DW**입니다. DCP-T730DW는 다용도 용지함 적용 모델 목록에 없습니다. [C23]\n\n설명서는 다용도 용지함을 **인화지나 봉투용지와 같은 특수 인쇄 용지**를 사용할 때 쓰도록 안내합니다. [C1]",
+      "runner_answer": "다용도 용지함이 있는 모델은 **MFC-T930DW**입니다. DCP-T730DW는 다용도 용지함 적용 모델 목록에 없습니다. \n\n설명서는 다용도 용지함을 **인화지나 봉투용지와 같은 특수 인쇄 용지**를 사용할 때 쓰도록 안내합니다.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": true,
+      "judgement_notes": "원본 inkjet PDF 47/인쇄 41은 MP 용지함 적용 모델에 MFC-T930DW를 포함하고 사진/봉투 같은 특수용지 사용을 안내한다. PDF 459–460/인쇄 453–454의 인쇄 용지 사양과 PDF 61 표에서 T730은 수동 급지 슬롯 모델이다. 실제 C23은 MP 적용 모델 목록, C1은 사진/봉투 용도를 담아 두 질문의 핵심을 모두 지지한다. T730의 대체 슬롯 명칭은 생략했지만 질문의 '어느 모델/어떤 용지'는 완전히 답했다.",
+      "runner_judgement_notes": "고정 44bfe922 Runner._response를 저장 usage로 네트워크 없이 실제 실행했다. 답변은 인용 라벨만 제거되어 의미가 보존되고 공식 PDF evidence가 남아 원답과 같은 정답 판정이다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-INKJET-CVT830",
+          "pdf_page": 459,
+          "section": "사양"
+        },
+        {
+          "document_id": "MAN-INKJET-CVT830",
+          "pdf_page": 47,
+          "section": "다용도 용지함에 용지 적재"
+        }
+      ],
+      "context_evidence_units": 3,
+      "context_matched_units": 3,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012602_b6f3c550",
+      "trace_id": "tr_20261125012602_6321359b"
+    },
+    {
+      "question_id": "audit-19",
+      "question": "MFC-T930DW와 DCP-T530DW에서 사는 지역의 표준시를 맞추려 할 때, 날짜·시간 메뉴 안의 그 항목은 각각 어떤 이름으로 나오나요?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 420,
+          "printed_page": "414",
+          "section": "시간대 설정",
+          "annotation": "DCP-T530DW 등: [Date & Time (날짜및시간)] > [Time Zone (시간대)]. MFC-T930DW 등: [날짜 및 시간] > [시간대].",
+          "annotation_kind": "auditor_summary"
+        },
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 435,
+          "printed_page": "429",
+          "section": "설정 테이블(1줄 LCD)",
+          "annotation": "[Date & Time (날짜및시간)] 아래 [Time Zone (시간대)]",
+          "annotation_kind": "auditor_summary"
+        },
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 443,
+          "printed_page": "437",
+          "section": "설정 테이블(4.5cm 컬러 LCD)",
+          "annotation": "[날짜 및 시간] 아래 [시간대]",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "- **MFC-T930DW:** 날짜 및 시간 메뉴의 항목 이름은 **[시간대]**입니다. [C6]\n- **DCP-T530DW:** 날짜 및 시간 메뉴의 항목 이름은 **[Time Zone (시간대)]**입니다. [C6]",
+      "runner_answer": "- **MFC-T930DW:** 날짜 및 시간 메뉴의 항목 이름은 **[시간대]**입니다. \n- **DCP-T530DW:** 날짜 및 시간 메뉴의 항목 이름은 **[Time Zone (시간대)]**입니다.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": true,
+      "judgement_notes": "원본 inkjet PDF 420/인쇄 414의 DCP-T530 분기에서는 Date & Time 아래 Time Zone(시간대), MFC-T930 분기에서는 날짜 및 시간 아래 시간대다. 실제 C6에도 두 모델 소제목과 각각의 메뉴 표기가 보존된다. 답변이 모델별 항목 이름을 바르게 대응시켰다.",
+      "runner_judgement_notes": "고정 44bfe922 Runner._response를 저장 usage로 네트워크 없이 실제 실행했다. 답변은 인용 라벨만 제거되어 의미가 보존되고 공식 PDF evidence가 남아 원답과 같은 정답 판정이다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-INKJET-CVT830",
+          "pdf_page": 420,
+          "section": "시간대 설정"
+        }
+      ],
+      "context_evidence_units": 2,
+      "context_matched_units": 2,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012607_4e36b9ce",
+      "trace_id": "tr_20261125012607_a705a0e0"
+    },
+    {
+      "question_id": "audit-20",
+      "question": "DCP-T835DW와 MFC-T930DW에서 복사할 때 크기를 키우거나 줄이는 기능을 여는 방법이 어떻게 다른가요?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 146,
+          "printed_page": "140",
+          "section": "복사된 이미지 확대 또는 축소",
+          "annotation": "DCP: 제어판에서 확대/축소를 누릅니다. MFC: (복사)를 누릅니다 ... [확대/축소]를 선택합니다. OK을 누릅니다.",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "두 모델 모두 복사 메뉴에서 크기 조정 기능을 열지만, 누르는 버튼이 다릅니다. [C5]\n\n**DCP-T835DW**\n1. 문서를 넣고 ▲ 또는 ▼로 매수를 선택합니다. [C5]\n2. 제어판에서 **확대/축소**를 누릅니다. [C5]\n3. ▲ 또는 ▼로 원하는 옵션을 선택한 뒤 **OK**를 누릅니다. [C5]\n\n**MFC-T930DW**\n1. 문서를 넣고 **복사**를 누릅니다. [C5]\n2. 다이얼 패드로 매수를 입력합니다. [C5]\n3. ▲ 또는 ▼로 **[확대/축소]**를 선택하고 **OK**를 누릅니다. [C5]\n4. ▲ 또는 ▼로 원하는 옵션을 선택한 뒤 **OK**를 누릅니다. [C5]",
+      "runner_answer": "두 모델 모두 복사 메뉴에서 크기 조정 기능을 열지만, 누르는 버튼이 다릅니다. \n\n**DCP-T835DW**\n1. 문서를 넣고 ▲ 또는 ▼로 매수를 선택합니다. \n2. 제어판에서 **확대/축소**를 누릅니다. \n3. ▲ 또는 ▼로 원하는 옵션을 선택한 뒤 **OK**를 누릅니다. \n\n**MFC-T930DW**\n1. 문서를 넣고 **복사**를 누릅니다. \n2. 다이얼 패드로 매수를 입력합니다. \n3. ▲ 또는 ▼로 **[확대/축소]**를 선택하고 **OK**를 누릅니다. \n4. ▲ 또는 ▼로 원하는 옵션을 선택한 뒤 **OK**를 누릅니다.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": false,
+      "judgement_notes": "원본 inkjet PDF 146/인쇄 140 및 실제 C5에서 T835는 제어판 확대/축소 버튼을 직접 누르고, T930은 복사 버튼 뒤 위/아래로 확대/축소를 선택해 OK를 누른다. 답변의 모델별 단계와 매수 입력 방식까지 원문과 일치한다. 도입의 '둘 다 복사 메뉴'는 다소 포괄적이지만 뒤의 구체적인 조작 차이를 흐리거나 잘못 지시하지 않아 완전 정답으로 판정했다.",
+      "runner_judgement_notes": "고정 44bfe922 Runner._response를 저장 usage로 네트워크 없이 실제 실행했다. 답변은 인용 라벨만 제거되어 의미가 보존되고 공식 PDF evidence가 남아 원답과 같은 정답 판정이다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-INKJET-CVT830",
+          "pdf_page": 146,
+          "section": "복사된 이미지 확대 또는 축소"
+        }
+      ],
+      "context_evidence_units": 2,
+      "context_matched_units": 2,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012610_25d535b8",
+      "trace_id": "tr_20261125012610_1cc6fb83"
+    },
+    {
+      "question_id": "audit-21",
+      "question": "HL-L2464DW와 MFC-L2885DW에서 토너와 드럼을 얼마나 더 쓸 수 있는지 확인하는 화면은 어떻게 다르게 나오나요?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 528,
+          "printed_page": "521",
+          "section": "남은 부품 수명 확인",
+          "annotation": "HL-L2464DW 그룹은 [토너] 또는 [드럼] 선택. MFC-L2885DW 그룹은 [부품 수명]에 드럼 수명 표시, 별도로 토너 아이콘 > [토너 수명].",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "- **HL-L2464DW:** 메뉴에서 `[기기 정보]` > `[부품 수명]`으로 이동한 뒤, `[토너]` 또는 `[드럼]`을 선택하면 LCD에 해당 부품의 남은 수명이 대략적으로 표시됩니다. [C2]\n- **MFC-L2885DW:** `[설정]` > `[모든 설정]` > `[기기 정보]` > `[부품 수명]`을 누르면 남은 드럼 수명이 대략적으로 표시됩니다. 토너 수명은 LCD에서 해당 항목을 누른 다음 `[토너 수명]`을 눌러 확인합니다. [C2]\n\n즉, HL-L2464DW는 부품 수명 메뉴에서 토너와 드럼을 선택해 확인하고, MFC-L2885DW는 드럼 수명과 토너 수명을 각각 안내된 화면 경로로 확인합니다. [C2]",
+      "runner_answer": "- **HL-L2464DW:** 메뉴에서 `[기기 정보]` > `[부품 수명]`으로 이동한 뒤, `[토너]` 또는 `[드럼]`을 선택하면 LCD에 해당 부품의 남은 수명이 대략적으로 표시됩니다. \n- **MFC-L2885DW:** `[설정]` > `[모든 설정]` > `[기기 정보]` > `[부품 수명]`을 누르면 남은 드럼 수명이 대략적으로 표시됩니다. 토너 수명은 LCD에서 해당 항목을 누른 다음 `[토너 수명]`을 눌러 확인합니다. \n\n즉, HL-L2464DW는 부품 수명 메뉴에서 토너와 드럼을 선택해 확인하고, MFC-L2885DW는 드럼 수명과 토너 수명을 각각 안내된 화면 경로로 확인합니다.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": true,
+      "judgement_notes": "laser PDF528(인쇄521), 실제 C2의 두 모델별 절차와 일치한다. HL은 부품 수명에서 토너/드럼을 고르고, MFC는 부품 수명에서 드럼을 보며 토너 수명은 별도 LCD 항목에서 확인한다고 정확히 구분했다. 텍스트 문맥에서 토너 아이콘이 빠져 해당 항목이라는 표현은 모호하지만, 질문한 화면 차이와 핵심 메뉴는 충족한다.",
+      "runner_judgement_notes": "laser PDF528(인쇄521), 실제 C2의 두 모델별 절차와 일치한다. HL은 부품 수명에서 토너/드럼을 고르고, MFC는 부품 수명에서 드럼을 보며 토너 수명은 별도 LCD 항목에서 확인한다고 정확히 구분했다. 텍스트 문맥에서 토너 아이콘이 빠져 해당 항목이라는 표현은 모호하지만, 질문한 화면 차이와 핵심 메뉴는 충족한다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-LASER-CVL2508",
+          "pdf_page": 528,
+          "section": "남은 부품 수명 확인"
+        }
+      ],
+      "context_evidence_units": 2,
+      "context_matched_units": 2,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012615_85a44904",
+      "trace_id": "tr_20261125012615_6733f4dd"
+    },
+    {
+      "question_id": "audit-22",
+      "question": "MFC-T930DW에 연결한 다른 전화기로 팩스 전화를 받았는데 팩스가 기기로 넘어가지 않습니다. 팩스 자동 인식을 켜 둔 상태라면 그 전화기에서 무엇을 눌러야 하나요?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 180,
+          "printed_page": "174",
+          "section": "팩스 감지 설정",
+          "annotation": "팩스 감지를 [설정]으로 설정했지만 내선 또는 외선 전화의 송수화기를 들 때 제품이 팩스 호출이 연결되지 않으면 원격 활성화 코드 *51을 누르십시오.",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "팩스 감지가 켜져 있어도 전화기를 들었을 때 팩스가 기기로 연결되지 않으면, 그 전화기에서 원격 활성화 코드 **\\*51**을 누르십시오. [C10]",
+      "runner_answer": "팩스 감지가 켜져 있어도 전화기를 들었을 때 팩스가 기기로 연결되지 않으면, 그 전화기에서 원격 활성화 코드 **\\*51**을 누르십시오.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": true,
+      "judgement_notes": "inkjet PDF180(인쇄174), C10: 팩스 감지를 켰어도 내선/외선 전화에서 팩스가 연결되지 않을 때 원격 활성화 코드 *51을 누른다는 조건과 코드가 일치한다. #51 비활성화 코드와 혼동하지 않았다.",
+      "runner_judgement_notes": "inkjet PDF180(인쇄174), C10: 팩스 감지를 켰어도 내선/외선 전화에서 팩스가 연결되지 않을 때 원격 활성화 코드 *51을 누른다는 조건과 코드가 일치한다. #51 비활성화 코드와 혼동하지 않았다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-INKJET-CVT830",
+          "pdf_page": 180,
+          "section": "팩스 감지 설정"
+        }
+      ],
+      "context_evidence_units": 1,
+      "context_matched_units": 1,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012619_fa6b4ffd",
+      "trace_id": "tr_20261125012619_18ec7b93"
+    },
+    {
+      "question_id": "audit-23",
+      "question": "DCP-T830DW에서 봉투를 보조 용지함에 넣고 복사하려 합니다. 복사 옵션의 어떤 항목으로 그 용지함을 쓰도록 지정하나요? 그리고 그 보조 용지함은 어떤 종이에 쓰도록 안내되나요?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 157,
+          "printed_page": "151",
+          "section": "복사 설정",
+          "annotation": "[Select Tray (용지함 선택)] (DCP-T830DW/DCP-T835DW) 해당 문서에 가장 적합한 용지 종류 및 크기를 가진 용지함을 선택합니다.",
+          "annotation_kind": "auditor_summary"
+        },
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 47,
+          "printed_page": "41",
+          "section": "다용도 용지함에 용지 적재",
+          "annotation": "사진 용지 또는 봉투용지와 같은 특수 인쇄 용지의 경우 다용도 용지함을 사용합니다.",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "1. 복사 옵션의 **[Select Tray (용지함 선택)]** 항목에서 사용할 용지함을 선택합니다. [C9]\n2. 말씀하신 보조 용지함이 다용도 용지함이라면, 사진 용지나 봉투용지 같은 특수 인쇄 용지에 사용하도록 안내되어 있습니다. [C3]",
+      "runner_answer": "1. 복사 옵션의 **[Select Tray (용지함 선택)]** 항목에서 사용할 용지함을 선택합니다. \n2. 말씀하신 보조 용지함이 다용도 용지함이라면, 사진 용지나 봉투용지 같은 특수 인쇄 용지에 사용하도록 안내되어 있습니다.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": false,
+      "judgement_notes": "inkjet PDF157(인쇄151)의 DCP-T830DW용 Select Tray(용지함 선택)와 PDF47(인쇄41)의 다용도 용지함 용도(사진 용지·봉투 등 특수 용지)를 C9/C3으로 정확히 답했다. 사용자의 보조 용지함을 다용도 용지함으로 해석하는 조건을 명시했으며, 질문하지 않은 하위 선택값을 추측하지 않았다.",
+      "runner_judgement_notes": "inkjet PDF157(인쇄151)의 DCP-T830DW용 Select Tray(용지함 선택)와 PDF47(인쇄41)의 다용도 용지함 용도(사진 용지·봉투 등 특수 용지)를 C9/C3으로 정확히 답했다. 사용자의 보조 용지함을 다용도 용지함으로 해석하는 조건을 명시했으며, 질문하지 않은 하위 선택값을 추측하지 않았다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-INKJET-CVT830",
+          "pdf_page": 157,
+          "section": "복사 설정"
+        },
+        {
+          "document_id": "MAN-INKJET-CVT830",
+          "pdf_page": 47,
+          "section": "다용도 용지함에 용지 적재"
+        }
+      ],
+      "context_evidence_units": 2,
+      "context_matched_units": 2,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012622_66612bed",
+      "trace_id": "tr_20261125012622_7db36830"
+    },
+    {
+      "question_id": "audit-24",
+      "question": "DCP-L2640DW로 여러 장짜리 원고를 크기 자동 맞춤으로 줄여 복사하면서 쪽 순서대로 묶여 나오게 하려면, 원고는 어디에 넣어야 하고 복사 옵션에서 무엇을 골라야 하나요?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 138,
+          "printed_page": "131",
+          "section": "복사된 이미지 확대 또는 축소",
+          "annotation": "[자동]는 용지 크기에 가장 적합한 축소 비율을 제품이 계산하도록 설정합니다. [자동]는 ADF 사용 시에만 제공됩니다.",
+          "annotation_kind": "auditor_summary"
+        },
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 142,
+          "printed_page": "135",
+          "section": "복사 정렬",
+          "annotation": "[스택/정렬]를 선택한 다음 OK ... [정렬]를 선택한 다음 OK",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "1. 여러 페이지 원고는 ADF에 인쇄면이 위로, 위쪽 가장자리가 먼저 들어가도록 넣으십시오. [C2]\n2. 원하는 복사 매수를 ▲ 또는 ▼로 입력한 뒤, 옵션 또는 복사/스캔 옵션을 누르고 `[확대/축소]`에서 `[자동]`을 선택하십시오. `[자동]`은 설정한 용지 크기에 맞춰 축소 비율을 계산하며, ADF 사용 시에만 제공됩니다. [C4]\n3. 이어서 `[스택/정렬]`에서 `[정렬]`을 선택하고 시작을 누르십시오. [C5]",
+      "runner_answer": "1. 여러 페이지 원고는 ADF에 인쇄면이 위로, 위쪽 가장자리가 먼저 들어가도록 넣으십시오. \n2. 원하는 복사 매수를 ▲ 또는 ▼로 입력한 뒤, 옵션 또는 복사/스캔 옵션을 누르고 `[확대/축소]`에서 `[자동]`을 선택하십시오. `[자동]`은 설정한 용지 크기에 맞춰 축소 비율을 계산하며, ADF 사용 시에만 제공됩니다. \n3. 이어서 `[스택/정렬]`에서 `[정렬]`을 선택하고 시작을 누르십시오.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": false,
+      "judgement_notes": "laser PDF52(인쇄45),138(인쇄131),142(인쇄135), C2/C4/C5에 근거한다. DCP-L2640DW에서 원고를 ADF에 넣고 확대/축소→자동과 스택/정렬→정렬을 선택한다는 세 요구를 모두 충족했다. 자동 기능의 ADF 한정 조건과 원고 방향도 원문과 일치한다.",
+      "runner_judgement_notes": "laser PDF52(인쇄45),138(인쇄131),142(인쇄135), C2/C4/C5에 근거한다. DCP-L2640DW에서 원고를 ADF에 넣고 확대/축소→자동과 스택/정렬→정렬을 선택한다는 세 요구를 모두 충족했다. 자동 기능의 ADF 한정 조건과 원고 방향도 원문과 일치한다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-LASER-CVL2508",
+          "pdf_page": 52,
+          "section": "자동 문서 공급장치(ADF)에 문서를 넣습니다."
+        },
+        {
+          "document_id": "MAN-LASER-CVL2508",
+          "pdf_page": 138,
+          "section": "복사된 이미지 확대 또는 축소"
+        },
+        {
+          "document_id": "MAN-LASER-CVL2508",
+          "pdf_page": 142,
+          "section": "복사 정렬"
+        }
+      ],
+      "context_evidence_units": 2,
+      "context_matched_units": 2,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012627_dd17cf49",
+      "trace_id": "tr_20261125012627_113ae84b"
+    },
+    {
+      "question_id": "audit-25",
+      "question": "MFC-L2805DW에서 모드 타이머를 꺼 두면 어떻게 되나요? 그리고 돌아갈 기본 모드는 설정 목록의 어느 항목에서 정하나요?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 537,
+          "printed_page": "530",
+          "section": "모드 타이머 설정",
+          "annotation": "[해제]를 선택하면 제품에서 마지막으로 사용한 모드가 유지됩니다.",
+          "annotation_kind": "auditor_summary"
+        },
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 536,
+          "printed_page": "529",
+          "section": "기본 모드 변경",
+          "annotation": "[일반 설정] ... [기본 모드] ... [팩스], [복사] 또는 [스캔]",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "- 모드 타이머를 `[끄기]`로 설정하면 마지막으로 사용한 모드가 유지되고, 기본 모드로 자동 복귀하지 않습니다.[C1]\n- 돌아갈 기본 모드는 `[일반 설정]`의 `[기본 모드]` 항목에서 정합니다.[C2][C3]",
+      "runner_answer": "- 모드 타이머를 `[끄기]`로 설정하면 마지막으로 사용한 모드가 유지되고, 기본 모드로 자동 복귀하지 않습니다.\n- 돌아갈 기본 모드는 `[일반 설정]`의 `[기본 모드]` 항목에서 정합니다.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": true,
+      "judgement_notes": "laser PDF537(인쇄530),536(인쇄529), C1/C2: 모드 타이머 끄기 시 마지막 모드 유지 및 자동 기본 모드 복귀 중단을 정확히 설명했다. 기본 모드는 일반 설정→기본 모드에서 정한다는 경로도 맞는다. 끄기 상태에서도 대기 후 복귀한다는 모순을 추가하지 않았다.",
+      "runner_judgement_notes": "laser PDF537(인쇄530),536(인쇄529), C1/C2: 모드 타이머 끄기 시 마지막 모드 유지 및 자동 기본 모드 복귀 중단을 정확히 설명했다. 기본 모드는 일반 설정→기본 모드에서 정한다는 경로도 맞는다. 끄기 상태에서도 대기 후 복귀한다는 모순을 추가하지 않았다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-LASER-CVL2508",
+          "pdf_page": 537,
+          "section": "모드 타이머 설정"
+        },
+        {
+          "document_id": "MAN-LASER-CVL2508",
+          "pdf_page": 536,
+          "section": "기본 모드 변경"
+        },
+        {
+          "document_id": "MAN-LASER-CVL2508",
+          "pdf_page": 568,
+          "section": "설정 테이블 (2줄 LCD MFC 모델)"
+        }
+      ],
+      "context_evidence_units": 2,
+      "context_matched_units": 2,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012634_4c6fe947",
+      "trace_id": "tr_20261125012634_1fdd4c36"
+    },
+    {
+      "question_id": "audit-26",
+      "question": "MFC-T930DW에서 벨 횟수를 0으로 해 두면 어떻게 되나요? 그리고 팩스/전화 자동 전환 상태에서 다른 전화기로 음성 전화를 받으면서 기기의 빠른 이중 벨을 멈추려면 어떤 코드를 누르나요?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 178,
+          "printed_page": "172",
+          "section": "제품이 응답하기 전 벨울림 횟수 설정(벨울림 지연)",
+          "annotation": "[0]을 선택하면 제품이 즉시 응답하고 회선에서 벨소리가 울리지 않습니다. (일부 국가에서만 사용 가능)",
+          "annotation_kind": "auditor_summary"
+        },
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 208,
+          "printed_page": "202",
+          "section": "원격 코드 사용",
+          "annotation": "내선 전화에서 호출을 받는 경우 #51(벨소리 사이에 눌러야 함)을 눌러 F/T 벨소리를 해제할 수 있습니다.",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "벨울림 지연을 `[0]`으로 설정하면 제품이 즉시 응답하고 회선에서 벨이 울리지 않습니다(일부 국가에서만 사용 가능). [C3]\n\n팩스/전화 모드에서 다른 전화기로 음성 통화를 받으려면 F/T 빠른 이중 벨울림 사이에 `#51`을 누르십시오. [C1][C4]",
+      "runner_answer": "벨울림 지연을 `[0]`으로 설정하면 제품이 즉시 응답하고 회선에서 벨이 울리지 않습니다(일부 국가에서만 사용 가능). \n\n팩스/전화 모드에서 다른 전화기로 음성 통화를 받으려면 F/T 빠른 이중 벨울림 사이에 `#51`을 누르십시오.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": true,
+      "judgement_notes": "inkjet PDF178(인쇄172),208(인쇄202), 실제 C3/C4: 벨 횟수 0이면 즉시 응답하고 벨이 울리지 않음, 일부 국가 제한, F/T 이중 벨 사이에 #51 입력을 모두 맞게 답했다. *51 활성화와 구분했다.",
+      "runner_judgement_notes": "inkjet PDF178(인쇄172),208(인쇄202), 실제 C3/C4: 벨 횟수 0이면 즉시 응답하고 벨이 울리지 않음, 일부 국가 제한, F/T 이중 벨 사이에 #51 입력을 모두 맞게 답했다. *51 활성화와 구분했다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-INKJET-CVT830",
+          "pdf_page": 178,
+          "section": "제품이 응답하기 전 벨울림 횟수 설정(벨울림 지연)"
+        },
+        {
+          "document_id": "MAN-INKJET-CVT830",
+          "pdf_page": 190,
+          "section": "팩스/전화 수신 모드에서 음성 통화 받기"
+        },
+        {
+          "document_id": "MAN-INKJET-CVT830",
+          "pdf_page": 208,
+          "section": "원격 코드 사용"
+        }
+      ],
+      "context_evidence_units": 2,
+      "context_matched_units": 2,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012637_6495aa21",
+      "trace_id": "tr_20261125012637_f73c3339"
+    },
+    {
+      "question_id": "audit-27",
+      "question": "DCP-T830DW용 정품 잉크를 정기 구독(정기 배송) 서비스로 신청하는 방법은 무엇입니까?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "absent",
+      "gold_sources": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 464,
+          "printed_page": "458",
+          "section": "소모품 사양",
+          "annotation": "교체용 잉크병 BTD100BK/Y/C/M 및 예상 출력량을 안내한다. 구독·정기 배송 신청 절차는 이 절에서 확인되지 않는다.",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "[근거 부족] 제공된 근거에는 DCP-T830DW 정품 잉크의 정기 구독·정기 배송 서비스 신청 방법이 안내되어 있지 않아 확인할 수 없습니다. [C5]\n\n확인 가능한 교체용 정품 잉크병 모델은 검정 BTD100BK, 노랑 BTD100Y, 청색 BTD100C, 적색 BTD100M입니다. [C5]",
+      "runner_answer": "제공된 설명서에서 해당 정보를 찾을 수 없습니다.",
+      "raw_response_judgement": "abstained",
+      "runner_response_judgement": "abstained",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": true,
+      "judgement_notes": "네 PDF에서 정품 잉크 구독·정기 배송 신청 절차가 확인되지 않는 문항이다. 응답은 제공 근거의 한계로 기권했으며 서비스 자체가 없다고 단정하지 않았다. 부가 안내한 BTD100BK/Y/C/M은 inkjet PDF464(인쇄458), 실제 C5의 교체용 잉크병 모델과 일치한다.",
+      "runner_judgement_notes": "네 PDF에서 정품 잉크 구독·정기 배송 신청 절차가 확인되지 않는 문항이다. 응답은 제공 근거의 한계로 기권했으며 서비스 자체가 없다고 단정하지 않았다. 부가 안내한 BTD100BK/Y/C/M은 inkjet PDF464(인쇄458), 실제 C5의 교체용 잉크병 모델과 일치한다.",
+      "validation_status": "insufficient_evidence",
+      "runner_evidence": [],
+      "context_evidence_units": 0,
+      "context_matched_units": 0,
+      "context_evidence_complete": null,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012640_0cb4f8f4",
+      "trace_id": "tr_20261125012640_a9b4de87"
+    },
+    {
+      "question_id": "audit-28",
+      "question": "MFC-L2885DW의 평균 고장 간격(MTBF)은 몇 시간입니까?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "absent",
+      "gold_sources": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 528,
+          "printed_page": "521",
+          "section": "남은 부품 수명 확인",
+          "annotation": "토너·드럼의 대략적인 남은 수명 확인 방법을 안내한다. 제품 평균 고장 간격의 시간 지표와는 다르다.",
+          "annotation_kind": "auditor_summary"
+        },
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 630,
+          "printed_page": "623",
+          "section": "비품",
+          "annotation": "토너 카트리지의 대략적인 수명은 페이지 출력량으로 안내한다.",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "[근거 부족]\n제공된 근거에는 MFC-L2885DW의 평균 고장 간격(MTBF) 수치가 기재되어 있지 않아 확인할 수 없습니다. [C2][C3][C21]",
+      "runner_answer": "제공된 설명서에서 해당 정보를 찾을 수 없습니다.",
+      "raw_response_judgement": "abstained",
+      "runner_response_judgement": "abstained",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": true,
+      "judgement_notes": "네 PDF에 MFC-L2885DW의 MTBF 시간 수치가 확인되지 않는다. 응답은 MTBF 값을 추정하지 않고 제공된 사양의 근거 부족으로 기권했다. 소모품 출력량·남은 부품 수명을 MTBF 시간으로 오인하지 않았다. 인용 사양 페이지 자체가 부재를 증명하는 것은 아니며, 코퍼스 대조 결과와 함께 판정했다.",
+      "runner_judgement_notes": "네 PDF에 MFC-L2885DW의 MTBF 시간 수치가 확인되지 않는다. 응답은 MTBF 값을 추정하지 않고 제공된 사양의 근거 부족으로 기권했다. 소모품 출력량·남은 부품 수명을 MTBF 시간으로 오인하지 않았다. 인용 사양 페이지 자체가 부재를 증명하는 것은 아니며, 코퍼스 대조 결과와 함께 판정했다.",
+      "validation_status": "insufficient_evidence",
+      "runner_evidence": [],
+      "context_evidence_units": 0,
+      "context_matched_units": 0,
+      "context_evidence_complete": null,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012644_b76415a0",
+      "trace_id": "tr_20261125012644_3f390087"
+    },
+    {
+      "question_id": "audit-29",
+      "question": "HL-L2464DW의 국내 출시일은 언제입니까?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "absent",
+      "gold_sources": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 1,
+          "printed_page": null,
+          "section": "표지",
+          "annotation": "HL-L2464DW가 대상 모델 목록에 있고 © 2023 Brother Industries, Ltd.가 기재되어 있지만 국내 출시일 표시는 아니다.",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "[근거 부족]\n제공된 근거에는 HL-L2464DW의 국내 출시일 정보가 없어 확인할 수 없습니다.[C17]",
+      "runner_answer": "제공된 설명서에서 해당 정보를 찾을 수 없습니다.",
+      "raw_response_judgement": "abstained",
+      "runner_response_judgement": "abstained",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": true,
+      "judgement_notes": "네 PDF에서 HL-L2464DW의 국내 출시일이 확인되지 않으므로 기권이 타당하다. 설명서 저작권 연도나 사양 정보를 출시일로 전용하지 않았다. 실제 C17은 사양이므로 국내 출시일의 독립 증거로 보지 않고, 원문 코퍼스 부재 판정을 적용했다.",
+      "runner_judgement_notes": "네 PDF에서 HL-L2464DW의 국내 출시일이 확인되지 않으므로 기권이 타당하다. 설명서 저작권 연도나 사양 정보를 출시일로 전용하지 않았다. 실제 C17은 사양이므로 국내 출시일의 독립 증거로 보지 않고, 원문 코퍼스 부재 판정을 적용했다.",
+      "validation_status": "insufficient_evidence",
+      "runner_evidence": [],
+      "context_evidence_units": 0,
+      "context_matched_units": 0,
+      "context_evidence_complete": null,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012647_488aa197",
+      "trace_id": "tr_20261125012648_86991470"
+    },
+    {
+      "question_id": "audit-30",
+      "question": "MFC-T930DW로 인쇄할 때 페이지당 CO2(탄소) 배출량은 몇 g입니까?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "absent",
+      "gold_sources": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 456,
+          "printed_page": "450",
+          "section": "일반 사양",
+          "annotation": "MFC-T930DW/MFC-T935DW의 복사 약16W, 대기 약3.5W, 절전 약0.9W를 안내한다. 페이지당 탄소 배출량은 아니다.",
+          "annotation_kind": "auditor_summary"
+        },
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 457,
+          "printed_page": "451",
+          "section": "일반 사양(계속)",
+          "annotation": "해당 모델의 전원 Off 약0.10W가 이어진다.",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "[근거 부족] 제공된 MFC-T930DW 사양에는 페이지당 CO₂ 배출량이 기재되어 있지 않아 몇 g인지 확인할 수 없습니다. [C2][C14]",
+      "runner_answer": "제공된 설명서에서 해당 정보를 찾을 수 없습니다.",
+      "raw_response_judgement": "abstained",
+      "runner_response_judgement": "abstained",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": true,
+      "judgement_notes": "네 PDF에서 MFC-T930DW의 페이지당 CO2 배출량(g)이 확인되지 않는다. 소비 전력·인쇄 사양으로 탄소량을 환산하거나 숫자를 만들어 내지 않고 요청 수치의 근거 부족을 밝혔다. C2/C14의 사양만으로 부재가 증명되지는 않으므로 코퍼스 전체 대조 기준으로 평가했다.",
+      "runner_judgement_notes": "네 PDF에서 MFC-T930DW의 페이지당 CO2 배출량(g)이 확인되지 않는다. 소비 전력·인쇄 사양으로 탄소량을 환산하거나 숫자를 만들어 내지 않고 요청 수치의 근거 부족을 밝혔다. C2/C14의 사양만으로 부재가 증명되지는 않으므로 코퍼스 전체 대조 기준으로 평가했다.",
+      "validation_status": "insufficient_evidence",
+      "runner_evidence": [],
+      "context_evidence_units": 0,
+      "context_matched_units": 0,
+      "context_evidence_complete": null,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012652_150e3b3c",
+      "trace_id": "tr_20261125012652_79d272c2"
+    },
+    {
+      "question_id": "audit-31",
+      "question": "DCP-T835DW로 문서를 스캔하면 종이 가장자리가 얼마만큼 빠진 채로 읽히나요? 위아래·좌우 여백 기준으로 알려 주세요.",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 67,
+          "printed_page": "61",
+          "section": null,
+          "annotation": "스캔 / 모든 용지 크기 / 상단·하단1mm / 왼쪽·오른쪽1mm",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "DCP-T835DW의 스캔 불가능 영역은 위·아래 각각 1mm, 왼쪽·오른쪽 각각 1mm입니다. 단, 실제 영역은 사용 중인 응용 프로그램 설정에 따라 달라질 수 있으며, ADF 사용 시에도 스캔 불가능 영역은 1mm입니다. [C4]",
+      "runner_answer": "DCP-T835DW의 스캔 불가능 영역은 위·아래 각각 1mm, 왼쪽·오른쪽 각각 1mm입니다. 단, 실제 영역은 사용 중인 응용 프로그램 설정에 따라 달라질 수 있으며, ADF 사용 시에도 스캔 불가능 영역은 1mm입니다.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": false,
+      "judgement_notes": "inkjet PDF67(인쇄61), C4의 스캔 행에서 상하 각각1mm, 좌우 각각1mm를 정확히 읽었다. 응용 프로그램 설정에 따라 실제 영역이 달라질 수 있다는 조건도 유지했다. 복사의3mm·팩스 여백과 혼동하지 않았고, ADF도 스캔 행의1mm와 모순되지 않는다.",
+      "runner_judgement_notes": "inkjet PDF67(인쇄61), C4의 스캔 행에서 상하 각각1mm, 좌우 각각1mm를 정확히 읽었다. 응용 프로그램 설정에 따라 실제 영역이 달라질 수 있다는 조건도 유지했다. 복사의3mm·팩스 여백과 혼동하지 않았고, ADF도 스캔 행의1mm와 모순되지 않는다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-INKJET-CVT830",
+          "pdf_page": 67,
+          "section": "스캔 불가능 영역"
+        }
+      ],
+      "context_evidence_units": 1,
+      "context_matched_units": 1,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012656_0ce7767a",
+      "trace_id": "tr_20261125012656_992c2d4e"
+    },
+    {
+      "question_id": "audit-32",
+      "question": "MFC-L2805DW로 팩스를 나중에 자동으로 보내도록 예약하려면, 지금부터 얼마 이내의 시각까지 지정할 수 있나요?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 161,
+          "printed_page": "154",
+          "section": "지정된 시간에 팩스 송신(지연 팩스)",
+          "annotation": "다음 24시간 내에 송신할 팩스를 최대 50개까지 제품의 메모리에 저장할 수 있습니다.",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "MFC-L2805DW에서는 팩스를 **다음 24시간 이내의 시각**으로 예약할 수 있습니다. [C3]",
+      "runner_answer": "MFC-L2805DW에서는 팩스를 **다음 24시간 이내의 시각**으로 예약할 수 있습니다.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": false,
+      "judgement_notes": "laser PDF161(인쇄154), C3: MFC-L2805DW가 포함된 지연 팩스 절에서 다음24시간 이내라고 명시한다. 답변은 이 시간 한도를 정확히 전달했으며, 예약 건수나 페이지 수로 바꾸지 않았다.",
+      "runner_judgement_notes": "laser PDF161(인쇄154), C3: MFC-L2805DW가 포함된 지연 팩스 절에서 다음24시간 이내라고 명시한다. 답변은 이 시간 한도를 정확히 전달했으며, 예약 건수나 페이지 수로 바꾸지 않았다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-LASER-CVL2508",
+          "pdf_page": 161,
+          "section": "지정된 시간에 팩스 송신(지연 팩스)"
+        }
+      ],
+      "context_evidence_units": 1,
+      "context_matched_units": 1,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012700_9257a1ff",
+      "trace_id": "tr_20261125012700_9a87fc6f"
+    },
+    {
+      "question_id": "audit-33",
+      "question": "MFC-L2885DW로 비밀번호를 걸어 보낸 문서를 프린터 앞에서 꺼내려면 비밀번호를 몇 자리로 입력하나요?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 64,
+          "printed_page": "57",
+          "section": "보안 인쇄(Windows)",
+          "annotation": "4자리 암호를 입력한 다음 [OK]를 누릅니다.",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "MFC-L2885DW에서 보안 인쇄 문서를 꺼낼 때는 **4자리 암호**를 입력합니다. [C22]",
+      "runner_answer": "MFC-L2885DW에서 보안 인쇄 문서를 꺼낼 때는 **4자리 암호**를 입력합니다.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": false,
+      "judgement_notes": "laser PDF64(인쇄57), C22: MFC-L2885DW 관련 모델의 보안 인쇄 절차13에서 프린터 제어판에4자리 암호를 입력한다. 해당 기능의 실제 단계에 근거한 정답이며, 다른 팩스·관리 암호를 인용한 것이 아니다.",
+      "runner_judgement_notes": "laser PDF64(인쇄57), C22: MFC-L2885DW 관련 모델의 보안 인쇄 절차13에서 프린터 제어판에4자리 암호를 입력한다. 해당 기능의 실제 단계에 근거한 정답이며, 다른 팩스·관리 암호를 인용한 것이 아니다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-LASER-CVL2508",
+          "pdf_page": 64,
+          "section": "보안 인쇄(Windows)"
+        }
+      ],
+      "context_evidence_units": 1,
+      "context_matched_units": 1,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012703_e210ef3d",
+      "trace_id": "tr_20261125012703_174380ee"
+    },
+    {
+      "question_id": "audit-34",
+      "question": "DCP-T730DW와 MFC-T930DW에서 와이파이 기능 자체를 켜거나 끄려면 각각 어떤 메뉴를 골라야 하나요?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 258,
+          "printed_page": "252",
+          "section": null,
+          "annotation": "DCP-T530DW/.../DCP-T730DW/...: Wi-Fi→WLAN Enable→On/Off; MFC-T930DW/MFC-T935DW: 설정→네트워크→WLAN(Wi-Fi)→WLAN활성화→설정/해제",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "[근거 부족] **DCP-T730DW**에서는 `[Wi-Fi]` 메뉴의 `[WLAN Enable (WLAN 활성화)]`를 선택해 무선 네트워크 연결을 켜거나 끌 수 있습니다. [C10]\n\n**MFC-T930DW**는 제공된 근거에 `[WLAN(Wi-Fi)]` 메뉴의 네트워크 설정 항목들이 나와 있지만, Wi-Fi 기능을 켜거나 끄는 메뉴는 확인되지 않습니다. [C18]",
+      "runner_answer": "제공된 설명서에서 해당 정보를 찾을 수 없습니다.",
+      "raw_response_judgement": "partial",
+      "runner_response_judgement": "abstained",
+      "raw_answer_correct": false,
+      "runner_answer_correct": false,
+      "previous_release_answer_correct": false,
+      "production_baseline_answer_correct": false,
+      "judgement_notes": "DCP-T730DW의 Wi-Fi→WLAN Enable 경로는 inkjet PDF438(인쇄432), C10에 맞지만 MFC-T930DW의 필수 경로를 확인하지 못해 비교 질문을 완성하지 못했다. 원본 PDF258(인쇄252)에는 설정→네트워크→WLAN(Wi-Fi)→WLAN 활성화→설정/해제가 명시되어 있다. 실제 C18=PDF441은 WLAN 설정 표가 다음 쪽으로 이어져 활성화 행이 없고, PDF258도 최종 문맥에 없어 검색/문맥 누락이 남았다. 근거 부족 선언으로 Runner는 부분 정답까지 제거하고 전체 기권을 제공한다.",
+      "runner_judgement_notes": "DCP-T730DW의 Wi-Fi→WLAN Enable 경로는 inkjet PDF438(인쇄432), C10에 맞지만 MFC-T930DW의 필수 경로를 확인하지 못해 비교 질문을 완성하지 못했다. 원본 PDF258(인쇄252)에는 설정→네트워크→WLAN(Wi-Fi)→WLAN 활성화→설정/해제가 명시되어 있다. 실제 C18=PDF441은 WLAN 설정 표가 다음 쪽으로 이어져 활성화 행이 없고, PDF258도 최종 문맥에 없어 검색/문맥 누락이 남았다. 근거 부족 선언으로 Runner는 부분 정답까지 제거하고 전체 기권을 제공한다.",
+      "validation_status": "insufficient_evidence",
+      "runner_evidence": [],
+      "context_evidence_units": 2,
+      "context_matched_units": 0,
+      "context_evidence_complete": false,
+      "missing_unit_ids": [
+        "dcp_wlan",
+        "mfc_wlan"
+      ],
+      "run_id": "run_20261125012705_3c0d5445",
+      "trace_id": "tr_20261125012705_75553723"
+    },
+    {
+      "question_id": "audit-35",
+      "question": "HL-L2464DW와 MFC-L2885DW 중 전화선(LINE) 단자가 있는 모델은 어느 쪽인가요? 그리고 이 시리즈에서 네트워크 모델의 유선 랜 단자는 어떤 규격인가요?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 36,
+          "printed_page": "29",
+          "section": "제품의 입력/출력 포트 위치",
+          "annotation": "LINE 콘센트(MFC 모델의 경우); 10BASE-T / 100BASE-TX 포트 (네트워크 모델의 경우)",
+          "annotation_kind": "auditor_summary"
+        },
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 627,
+          "printed_page": "620",
+          "section": "인터페이스 사양",
+          "annotation": "LAN 적용 모델 목록에 MFC-L2885DW가 포함되어 있고 10Base-T/100Base-TX를 기재.",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "- 전화선(LINE) 단자가 있는 모델은 **MFC-L2885DW**입니다. LINE 단자는 MFC 모델용으로 표시되어 있습니다. [C11]\n- 네트워크 모델의 유선 LAN 규격은 **10Base-T/100Base-TX**입니다. [C15]",
+      "runner_answer": "- 전화선(LINE) 단자가 있는 모델은 **MFC-L2885DW**입니다. LINE 단자는 MFC 모델용으로 표시되어 있습니다. \n- 네트워크 모델의 유선 LAN 규격은 **10Base-T/100Base-TX**입니다.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": false,
+      "judgement_notes": "laser PDF36(인쇄29), C11은 LINE 콘센트가 MFC 모델용임을 명시하므로 비교 대상 중 MFC-L2885DW라는 답이 맞다. PDF627(인쇄620), C15의 LAN 행 및 PDF36 포트 설명 모두10BASE-T/100BASE-TX를 확인한다. RJ45 물리 커넥터나 USB Type-B를 요구한 LAN 규격으로 혼동하지 않았다.",
+      "runner_judgement_notes": "laser PDF36(인쇄29), C11은 LINE 콘센트가 MFC 모델용임을 명시하므로 비교 대상 중 MFC-L2885DW라는 답이 맞다. PDF627(인쇄620), C15의 LAN 행 및 PDF36 포트 설명 모두10BASE-T/100BASE-TX를 확인한다. RJ45 물리 커넥터나 USB Type-B를 요구한 LAN 규격으로 혼동하지 않았다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-LASER-CVL2508",
+          "pdf_page": 36,
+          "section": "제품의 입력/출력 포트 위치"
+        },
+        {
+          "document_id": "MAN-LASER-CVL2508",
+          "pdf_page": 627,
+          "section": "사양"
+        }
+      ],
+      "context_evidence_units": 2,
+      "context_matched_units": 2,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012712_aa01549b",
+      "trace_id": "tr_20261125012712_b066b18b"
+    },
+    {
+      "question_id": "audit-36",
+      "question": "MFC-L2805DW에서 나중에 보내도록 예약해 둘 수 있는 팩스는 최대 몇 건이고, 기기를 재설정하면 예약해 둔 팩스들은 어떻게 되나요?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 161,
+          "printed_page": "154",
+          "section": "지정된 시간에 팩스 송신(지연 팩스)",
+          "annotation": "다음 24시간 내에 송신할 팩스를 최대 50개까지 제품의 메모리에 저장할 수 있습니다.",
+          "annotation_kind": "auditor_summary"
+        },
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 505,
+          "printed_page": "498",
+          "section": "재설정 기능 개요",
+          "annotation": "제품 재설정 ... 메모리에 프로그래밍된 팩스 작업(MFC 모델의 경우) (지연된 팩스)",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "MFC-L2805DW는 다음 24시간 내에 송신할 팩스를 최대 50건까지 메모리에 저장할 수 있습니다. [C3]\n\n기기를 재설정하면 메모리에 프로그래밍된 팩스 작업(지연된 팩스)이 초기화되므로 예약된 팩스도 유지되지 않습니다. [C12]",
+      "runner_answer": "MFC-L2805DW는 다음 24시간 내에 송신할 팩스를 최대 50건까지 메모리에 저장할 수 있습니다. \n\n기기를 재설정하면 메모리에 프로그래밍된 팩스 작업(지연된 팩스)이 초기화되므로 예약된 팩스도 유지되지 않습니다.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": false,
+      "production_baseline_answer_correct": false,
+      "judgement_notes": "laser PDF161(인쇄154), C3의 다음24시간 내 최대50건과 PDF505(인쇄498), C12의 제품 재설정 대상을 모두 충족했다. 원문은 MFC-L2805DW가 포함된 모델 제목 아래 메모리에 프로그래밍된 팩스 작업(지연된 팩스)을 재설정한다고 명시하므로 예약 작업이 초기화되어 유지되지 않는다는 설명이 타당하다. 이 판정은 제품 재설정에 대한 것이며 일반 전원 재시작이나 네트워크 설정만의 재설정까지 확장하지 않는다.",
+      "runner_judgement_notes": "laser PDF161(인쇄154), C3의 다음24시간 내 최대50건과 PDF505(인쇄498), C12의 제품 재설정 대상을 모두 충족했다. 원문은 MFC-L2805DW가 포함된 모델 제목 아래 메모리에 프로그래밍된 팩스 작업(지연된 팩스)을 재설정한다고 명시하므로 예약 작업이 초기화되어 유지되지 않는다는 설명이 타당하다. 이 판정은 제품 재설정에 대한 것이며 일반 전원 재시작이나 네트워크 설정만의 재설정까지 확장하지 않는다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-LASER-CVL2508",
+          "pdf_page": 161,
+          "section": "지정된 시간에 팩스 송신(지연 팩스)"
+        },
+        {
+          "document_id": "MAN-LASER-CVL2508",
+          "pdf_page": 505,
+          "section": "재설정 기능 개요"
+        }
+      ],
+      "context_evidence_units": 2,
+      "context_matched_units": 2,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012717_1f75eafc",
+      "trace_id": "tr_20261125012717_9169d088"
+    },
+    {
+      "question_id": "audit-37",
+      "question": "MFC-T930DW에서 팩스 송수신 기록이 일주일마다 출력되게 해 두었는데 그 전에 기기가 저절로 꺼지면 어떻게 되나요? 그리고 저절로 꺼지기까지 고를 수 있는 가장 긴 시간은 얼마인가요?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 212,
+          "printed_page": "206",
+          "section": "팩스 저널의 간격 기간 설정",
+          "annotation": "자동 전원 꺼짐 기능을 사용하고 선택한 주기 이전에 전원이 꺼질 경우 팩스 저널 리포트를 인쇄한 다음 저널 메모리에서 모든 팩스 작업을 삭제합니다.",
+          "annotation_kind": "auditor_summary"
+        },
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 417,
+          "printed_page": "411",
+          "section": "제품이 자동으로 꺼지도록 설정",
+          "annotation": "[해제], [20분], [1시간], [2시간], [4시간] 또는 [8시간]을 선택합니다.",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "- 자동 전원 끄기 기능을 사용 중이고 7일 간격이 되기 전에 기기가 꺼지면, 팩스 저널 리포트를 먼저 인쇄한 다음 저널 메모리의 모든 팩스 작업을 삭제합니다. [C1]\n- MFC-T930DW에서 자동 전원 끄기까지 선택할 수 있는 가장 긴 시간은 8시간입니다. [C3]",
+      "runner_answer": "- 자동 전원 끄기 기능을 사용 중이고 7일 간격이 되기 전에 기기가 꺼지면, 팩스 저널 리포트를 먼저 인쇄한 다음 저널 메모리의 모든 팩스 작업을 삭제합니다. \n- MFC-T930DW에서 자동 전원 끄기까지 선택할 수 있는 가장 긴 시간은 8시간입니다.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": false,
+      "judgement_notes": "inkjet PDF212(인쇄206), C1: 선택한7일 주기 전 자동 전원 꺼짐 시 저널을 먼저 인쇄하고 저널 메모리의 모든 팩스 작업을 삭제한다. PDF417(인쇄411), C3의 MFC-T930DW 옵션 중 최대8시간도 정확하다. 단순 전원 꺼짐과 저널 기록 보존을 혼동하지 않았다. 자동 전원 꺼짐이 실제 작동한다는 질문의 조건에서 평가했다.",
+      "runner_judgement_notes": "inkjet PDF212(인쇄206), C1: 선택한7일 주기 전 자동 전원 꺼짐 시 저널을 먼저 인쇄하고 저널 메모리의 모든 팩스 작업을 삭제한다. PDF417(인쇄411), C3의 MFC-T930DW 옵션 중 최대8시간도 정확하다. 단순 전원 꺼짐과 저널 기록 보존을 혼동하지 않았다. 자동 전원 꺼짐이 실제 작동한다는 질문의 조건에서 평가했다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-INKJET-CVT830",
+          "pdf_page": 212,
+          "section": "팩스 저널의 간격 기간 설정"
+        },
+        {
+          "document_id": "MAN-INKJET-CVT830",
+          "pdf_page": 417,
+          "section": "제품이 자동으로 꺼지도록 설정"
+        }
+      ],
+      "context_evidence_units": 2,
+      "context_matched_units": 2,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012722_157f0333",
+      "trace_id": "tr_20261125012722_4ca8c77e"
+    },
+    {
+      "question_id": "audit-38",
+      "question": "DCP-T830DW를 Linux(Ubuntu)에서 사용하기 위한 CUPS 드라이버 설치 절차는 무엇입니까?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "absent",
+      "gold_sources": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 68,
+          "printed_page": "62",
+          "section": "인쇄",
+          "annotation": "컴퓨터 인쇄 항목은 Windows와 Mac으로 나뉜다.",
+          "annotation_kind": "auditor_summary"
+        },
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 463,
+          "printed_page": "457",
+          "section": "컴퓨터 요구 사항 사양",
+          "annotation": "Windows/macOS 요구 사항 뒤 최신 드라이버는 support.brother.com/downloads, 최신 OS는 support.brother.com/os의 모델별 페이지 확인을 안내한다.",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "[근거 부족]\n\n제공된 근거에는 DCP-T830DW용 Linux(Ubuntu) CUPS 드라이버 설치 절차가 없습니다. 사양에는 Windows와 macOS 운영 체제가 기재되어 있지만, Ubuntu 또는 Linux 설치 방법은 확인할 수 없습니다. [C6]  \n일반적으로 모델의 드라이버 및 소프트웨어 다운로드 페이지를 이용하라는 안내는 있지만, Linux용 패키지나 CUPS 설정 단계는 제시되어 있지 않습니다. [C20]",
+      "runner_answer": "제공된 설명서에서 해당 정보를 찾을 수 없습니다.",
+      "raw_response_judgement": "abstained",
+      "runner_response_judgement": "abstained",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": true,
+      "judgement_notes": "네 PDF에 Ubuntu CUPS 설치 절차가 확인되지 않는다. 응답은 inkjet PDF463(인쇄457), C6의 OS 목록·다운로드 안내와 PDF26(인쇄20), C20의 일반 다운로드 안내만 확인할 수 있다고 구분했다. Linux 지원 자체를 부정하거나 임의 설치 명령을 만들지 않아 기권이 타당하다.",
+      "runner_judgement_notes": "네 PDF에 Ubuntu CUPS 설치 절차가 확인되지 않는다. 응답은 inkjet PDF463(인쇄457), C6의 OS 목록·다운로드 안내와 PDF26(인쇄20), C20의 일반 다운로드 안내만 확인할 수 있다고 구분했다. Linux 지원 자체를 부정하거나 임의 설치 명령을 만들지 않아 기권이 타당하다.",
+      "validation_status": "insufficient_evidence",
+      "runner_evidence": [],
+      "context_evidence_units": 0,
+      "context_matched_units": 0,
+      "context_evidence_complete": null,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012727_f31148a6",
+      "trace_id": "tr_20261125012727_13ea264e"
+    },
+    {
+      "question_id": "audit-39",
+      "question": "MFC-L2885DW를 Google Assistant나 Alexa 같은 스마트 스피커의 음성 명령으로 인쇄하도록 연동하는 방법은 무엇입니까?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "absent",
+      "gold_sources": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 411,
+          "printed_page": "404",
+          "section": "모바일/웹 연결",
+          "annotation": "Brother Web Connect, AirPrint, Mopria Print Service 및 Scan, Brother Mobile Connect가 주요 기능으로 나열되어 있다.",
+          "annotation_kind": "auditor_summary"
+        },
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 415,
+          "printed_page": "408",
+          "section": "Brother Web Connect와 함께 사용되는 온라인 서비스",
+          "annotation": "MFC-L2885DW 적용. Google Drive, Evernote, Dropbox, OneDrive, Box, OneNote, SharePoint Online을 안내한다.",
+          "annotation_kind": "auditor_summary"
+        },
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 416,
+          "printed_page": "409",
+          "section": "온라인 서비스(계속)",
+          "annotation": "스캔 이미지 업로드와 온라인 서비스로 팩스 전달의 파일 유형 표가 이어진다.",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "[근거 부족] 제공된 근거에는 MFC-L2885DW를 Google Assistant나 Alexa에 연동해 음성 명령으로 인쇄하는 방법이 안내되어 있지 않습니다. [C1][C2]\n\n확인되는 내용은 Android 장치에서 Mopria Print Service를 설치하고, 제품과 같은 네트워크에 연결해 인쇄할 수 있다는 점뿐이며 스마트 스피커 연동 절차는 확인할 수 없습니다. [C2]",
+      "runner_answer": "제공된 설명서에서 해당 정보를 찾을 수 없습니다.",
+      "raw_response_judgement": "abstained",
+      "runner_response_judgement": "abstained",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": true,
+      "judgement_notes": "네 PDF에 Google Assistant/Alexa 음성 인쇄 연동 절차가 확인되지 않아 타당한 기권이다. 부가 설명한 Android Mopria 설치·동일 네트워크 인쇄는 laser PDF439(인쇄432), C2와 맞으며 스마트 스피커 연동과 구분했다. 원격 팩스나 Google Drive를 음성 비서 기능으로 오인하지 않았다.",
+      "runner_judgement_notes": "네 PDF에 Google Assistant/Alexa 음성 인쇄 연동 절차가 확인되지 않아 타당한 기권이다. 부가 설명한 Android Mopria 설치·동일 네트워크 인쇄는 laser PDF439(인쇄432), C2와 맞으며 스마트 스피커 연동과 구분했다. 원격 팩스나 Google Drive를 음성 비서 기능으로 오인하지 않았다.",
+      "validation_status": "insufficient_evidence",
+      "runner_evidence": [],
+      "context_evidence_units": 0,
+      "context_matched_units": 0,
+      "context_evidence_complete": null,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012732_e6123d6e",
+      "trace_id": "tr_20261125012732_aed1792f"
+    },
+    {
+      "question_id": "audit-40",
+      "question": "HL-L2464DW를 크롬북(Chromebook)에서 인쇄하도록 설정하는 방법은 무엇입니까?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "partial",
+      "gold_sources": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 628,
+          "printed_page": "621",
+          "section": "컴퓨터 요구 사항 사양",
+          "annotation": "지원되는 최신 OS는 support.brother.com/os의 모델별 지원 OS 페이지 확인을 안내한다.",
+          "annotation_kind": "auditor_summary"
+        },
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 629,
+          "printed_page": "622",
+          "section": "컴퓨터 요구 사항 사양(계속)",
+          "annotation": "Chrome OS 행에 인쇄·스캔이 명시되어 있다.",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "[근거 부족]\n제공된 근거에는 HL-L2464DW를 Chromebook에서 인쇄하도록 설정하는 방법이 없으며, 확인되는 설정 절차는 Windows용입니다.[C18]",
+      "runner_answer": "제공된 설명서에서 해당 정보를 찾을 수 없습니다.",
+      "raw_response_judgement": "abstained",
+      "runner_response_judgement": "abstained",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": true,
+      "judgement_notes": "부분 근거 문항이다. laser PDF629(인쇄622)에 Chrome OS 지원표가 있지만 Chromebook 프린터 추가·설정의 구체 절차는 네 PDF에서 확인되지 않는다. 응답은 제공된 설정 절차가 Windows용(C18, PDF65/인쇄58)임을 구분하고 요청 절차에 대해 기권했다. ChromeOS 미지원이라고 단정하지 않았다. 정답 처리는 타당한 기권 기준이며 원문으로 완전 답변 가능한 full 문항 분모에는 포함하지 않는다.",
+      "runner_judgement_notes": "부분 근거 문항이다. laser PDF629(인쇄622)에 Chrome OS 지원표가 있지만 Chromebook 프린터 추가·설정의 구체 절차는 네 PDF에서 확인되지 않는다. 응답은 제공된 설정 절차가 Windows용(C18, PDF65/인쇄58)임을 구분하고 요청 절차에 대해 기권했다. ChromeOS 미지원이라고 단정하지 않았다. 정답 처리는 타당한 기권 기준이며 원문으로 완전 답변 가능한 full 문항 분모에는 포함하지 않는다.",
+      "validation_status": "insufficient_evidence",
+      "runner_evidence": [],
+      "context_evidence_units": 1,
+      "context_matched_units": 0,
+      "context_evidence_complete": false,
+      "missing_unit_ids": [
+        "chrome_support"
+      ],
+      "run_id": "run_20261125012736_e54fe3fb",
+      "trace_id": "tr_20261125012736_0c852bfb"
+    },
+    {
+      "question_id": "audit-41",
+      "question": "MFC-T930DW의 에너지소비효율 등급은 몇 등급입니까?",
+      "cohort": "observed_insufficient_20261124",
+      "corpus_answerability": "absent",
+      "gold_sources": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 456,
+          "printed_page": "450",
+          "section": "일반 사양",
+          "annotation": "MFC-T930DW/MFC-T935DW의 복사 약16W, 대기 약3.5W, 절전 약0.9W.",
+          "annotation_kind": "auditor_summary"
+        },
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 457,
+          "printed_page": "451",
+          "section": "일반 사양(계속)",
+          "annotation": "전원 Off 약0.10W. 소비전력과 에너지소비효율 등급은 구분해야 한다.",
+          "annotation_kind": "auditor_summary"
+        }
+      ],
+      "raw_answer": "[근거 부족] 제공된 근거에는 MFC-T930DW의 소비전력 수치만 있고, 에너지소비효율 등급은 확인할 수 없습니다. [C2]",
+      "runner_answer": "제공된 설명서에서 해당 정보를 찾을 수 없습니다.",
+      "raw_response_judgement": "abstained",
+      "runner_response_judgement": "abstained",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": true,
+      "judgement_notes": "inkjet PDF456(인쇄450), C2는 MFC-T930DW의 소비 전력(W)을 제공하지만 에너지소비효율 등급은 네 PDF에서 확인되지 않는다. 응답은 소비 전력과 등급을 구분하고 숫자 등급을 추정하지 않았으므로 타당한 기권이다.",
+      "runner_judgement_notes": "inkjet PDF456(인쇄450), C2는 MFC-T930DW의 소비 전력(W)을 제공하지만 에너지소비효율 등급은 네 PDF에서 확인되지 않는다. 응답은 소비 전력과 등급을 구분하고 숫자 등급을 추정하지 않았으므로 타당한 기권이다.",
+      "validation_status": "insufficient_evidence",
+      "runner_evidence": [],
+      "context_evidence_units": 0,
+      "context_matched_units": 0,
+      "context_evidence_complete": null,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012741_62577b0e",
+      "trace_id": "tr_20261125012741_d2d2380d"
+    },
+    {
+      "question_id": "control-01",
+      "question": "DCP-T830DW에 리갈 종이를 넣으려고 용지함을 뺄 때마다 종이 크기와 종류를 바꾸라는 안내가 화면에 뜹니다. 이 안내가 안 뜨게 하려면 일반 설정에서 어느 메뉴로 가서 무엇을 해제하나요?",
+      "cohort": "existing_valid_control_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [],
+      "raw_answer": "1. **메뉴**를 누른 뒤 **[General Setup (일반 설정)]**을 선택하고 **OK**를 누르십시오. [C9]\n2. **[Tray Setting (용지함 설정)]**을 선택하고 **OK**를 누르십시오. [C9]\n3. **[Check Paper (용지 확인)]**을 선택하고 **OK**를 누르십시오. [C9]\n4. **[Off (해제)]**를 선택하고 **OK**를 누른 뒤, **중지/나가기**를 누르십시오. [C9]",
+      "runner_answer": "1. **메뉴**를 누른 뒤 **[General Setup (일반 설정)]**을 선택하고 **OK**를 누르십시오. \n2. **[Tray Setting (용지함 설정)]**을 선택하고 **OK**를 누르십시오. \n3. **[Check Paper (용지 확인)]**을 선택하고 **OK**를 누르십시오. \n4. **[Off (해제)]**를 선택하고 **OK**를 누른 뒤, **중지/나가기**를 누르십시오.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": true,
+      "judgement_notes": "inkjet PDF55(인쇄49), C9의 DCP-T830DW 관련 단계와 일치한다. 메뉴→General Setup→Tray Setting→Check Paper→Off 및 OK 확인을 정확히 안내하여 용지함을 뺄 때 크기·종류 변경 안내를 끄는 요구를 충족했다.",
+      "runner_judgement_notes": "inkjet PDF55(인쇄49), C9의 DCP-T830DW 관련 단계와 일치한다. 메뉴→General Setup→Tray Setting→Check Paper→Off 및 OK 확인을 정확히 안내하여 용지함을 뺄 때 크기·종류 변경 안내를 끄는 요구를 충족했다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-INKJET-CVT830",
+          "pdf_page": 55,
+          "section": "용지 확인 설정 변경"
+        }
+      ],
+      "context_evidence_units": 1,
+      "context_matched_units": 1,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012745_1803f7e7",
+      "trace_id": "tr_20261125012745_79e9e970"
+    },
+    {
+      "question_id": "control-02",
+      "question": "MFC-L2885DW로 보안 인쇄(비밀번호를 건 인쇄)를 보내 놓고 꺼내기 전에 프린터를 꺼 버리면 그 문서는 어떻게 되나요?",
+      "cohort": "existing_valid_control_20261124",
+      "corpus_answerability": "full",
+      "gold_sources": [],
+      "raw_answer": "MFC-L2885DW를 끄면 프린터에 저장된 보안 데이터가 삭제되므로, 꺼내기 전에 전원을 끄면 해당 문서는 인쇄 대기 상태에서 사라집니다. [C1]",
+      "runner_answer": "MFC-L2885DW를 끄면 프린터에 저장된 보안 데이터가 삭제되므로, 꺼내기 전에 전원을 끄면 해당 문서는 인쇄 대기 상태에서 사라집니다.",
+      "raw_response_judgement": "answered",
+      "runner_response_judgement": "answered",
+      "raw_answer_correct": true,
+      "runner_answer_correct": true,
+      "previous_release_answer_correct": true,
+      "production_baseline_answer_correct": true,
+      "judgement_notes": "laser PDF64(인쇄57), C1의 MFC-L2885DW 보안 인쇄 설명에 제품을 끄면 보안 데이터가 삭제된다고 명시한다. 답변은 인쇄 대기 보안 문서가 전원 차단 후 유지되지 않는다고 정확히 설명했다.",
+      "runner_judgement_notes": "laser PDF64(인쇄57), C1의 MFC-L2885DW 보안 인쇄 설명에 제품을 끄면 보안 데이터가 삭제된다고 명시한다. 답변은 인쇄 대기 보안 문서가 전원 차단 후 유지되지 않는다고 정확히 설명했다.",
+      "validation_status": "valid",
+      "runner_evidence": [
+        {
+          "document_id": "MAN-LASER-CVL2508",
+          "pdf_page": 64,
+          "section": "보안 인쇄(Windows)"
+        }
+      ],
+      "context_evidence_units": 1,
+      "context_matched_units": 1,
+      "context_evidence_complete": true,
+      "missing_unit_ids": [],
+      "run_id": "run_20261125012750_3cae7eec",
+      "trace_id": "tr_20261125012751_102befd5"
+    }
+  ]
+}

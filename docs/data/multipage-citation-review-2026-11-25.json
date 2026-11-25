@@ -1,0 +1,332 @@
+{
+  "schema": "multipage_citation_raw_review_v1",
+  "review_date": "2026-11-25",
+  "access": "read-only original PDFs and saved DB runs; no new API calls, no source/Portal-contract changes",
+  "scan_counts": {
+    "production": {
+      "runs": 185,
+      "runs_with_multipage_context": 64,
+      "runs_with_cited_multipage_chunk": 35,
+      "cited_multipage_chunks": 39,
+      "citations_assigned_first_page": 39
+    },
+    "previous_private": {
+      "runs": 218,
+      "runs_with_multipage_context": 14,
+      "runs_with_cited_multipage_chunk": 4,
+      "cited_multipage_chunks": 4,
+      "citations_assigned_first_page": 4
+    },
+    "new_canary": {
+      "runs": 3
+    }
+  },
+  "scan_by_index": {
+    "production/idx_db61f86ea3": {
+      "cited_multi_cases": 15,
+      "unique_runs": 14,
+      "mock_answer_cases": 0
+    },
+    "production/idx_e1e26a0e548d2fbd": {
+      "cited_multi_cases": 24,
+      "unique_runs": 21,
+      "mock_answer_cases": 12
+    },
+    "previous_private/idx_e1e26a0e548d2fbd": {
+      "cited_multi_cases": 4,
+      "unique_runs": 4,
+      "mock_answer_cases": 0
+    }
+  },
+  "count_caveat": "First-page assignments are mechanical counts, not counts of wrong answers/pages. Some runs are mock and some merged chunks contain the supporting fact on their first page. Only the three source-verified examples below are classified as wrong attribution.",
+  "confirmed_cases": [
+    {
+      "run_id": "run_20261123093732_ca484e9a",
+      "trace_id": "tr_20261123093732_b69841bc",
+      "index_version": "idx_db61f86ea3",
+      "result_artifact": "runs/run_20261123093732_ca484e9a.json",
+      "question": "MFC-L2805DW와 MFC-L2885DW의 팩스 동보 전송 최대 위치 수는 각각 얼마입니까?",
+      "generation_provider": "openai",
+      "generation_model": "gpt-6-luna",
+      "prompt_version": "v1",
+      "raw_answer": "- MFC-L2805DW: 최대 260개 위치입니다. [C2]\n- MFC-L2885DW: 최대 250개 위치입니다. [C2]",
+      "rendered_final_answer": "- MFC-L2805DW: 최대 260개 위치입니다. [C2]\n- MFC-L2885DW: 최대 250개 위치입니다. [C2]\n\n**출처**\n- laser_dcpl2508dw.pdf · PDF 625쪽 (인쇄 페이지 618) · laser_dcpl2508dw-chuc58d2d-01104",
+      "label": "C2",
+      "context_chunk_id": "laser_dcpl2508dw-chuc58d2d-01104",
+      "context_pdf_pages": [
+        625,
+        626
+      ],
+      "context_printed_pages": [
+        "618",
+        "619"
+      ],
+      "context_char_start": 464486,
+      "context_char_end": 465023,
+      "source_chunk_fields": [
+        "chunk_id",
+        "document_id",
+        "source_file",
+        "pdf_pages",
+        "printed_pages",
+        "section_title",
+        "section_path",
+        "text",
+        "char_start",
+        "char_end",
+        "token_count",
+        "chunk_index",
+        "method",
+        "applicable_models",
+        "model_scope_basis",
+        "vector_row",
+        "level",
+        "parent_id",
+        "child_ids"
+      ],
+      "source_chunk_has_page_spans": false,
+      "source_chunk_and_context_text_identical": true,
+      "exact_prompt_chunk_segment": "[C2] 섹션: 사양\n적용 모델: HL-L2464DW, DCP-L2605DW, DCP-L2640DW, HL-L2480DW, DCP-L2680DW, MFC-L2800DW, MFC-L2805DW, MFC-L2820DW, MFC-L2885DW, MFC-L2880DW, MFC-L2880DWXL, MFC-L2920DW\n내용:\n|자동 양면 송신|(MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)<br>가능 (ADF에서)|\n|스캔 너비|최대 208 mm|\n|인쇄 너비|최대 207.4 mm|\n|회색조|8비트/256레벨|\n|해상도<br>가로|203 dpi|\n|세로|표준: 98 dpi<br>정밀: 196 dpi<br>초정밀: 392 dpi<br>사진: 196 dpi|\n|주소록|(MFC-L2800DW/MFC-L2805DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/<br>MFC-L2880DWXL/MFC-L2920DW)<br>200 위치|\n|바로 가기|(MFC-L2800DW/MFC-L2805DW)<br>10 위치|\n|---|---|\n|그룹|최대 20|\n|동보 전송|•<br>(MFC-L2800DW/MFC-L2805DW)<br>260 위치<br>•<br>(MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)<br>250 위치|\n|자동 재다이얼|5분 간격으로 3번|\n\n---",
+      "prompt_contains_pdf_page_header": false,
+      "raw_citation": {
+        "chunk_id": "laser_dcpl2508dw-chuc58d2d-01104",
+        "source_file": "laser_dcpl2508dw.pdf",
+        "pdf_page": 625,
+        "printed_page": "618",
+        "exists_in_context": true,
+        "model_applicable": true,
+        "notes": []
+      },
+      "validation_status": "valid",
+      "pages_match": null,
+      "source_fact_checks": [
+        {
+          "normalized_fact": "260위치",
+          "present_on_first_source_page": false,
+          "present_on_later_source_page": true
+        },
+        {
+          "normalized_fact": "250위치",
+          "present_on_first_source_page": false,
+          "present_on_later_source_page": true
+        }
+      ],
+      "correct_supporting_pdf_page": 626,
+      "correct_supporting_printed_page": "619",
+      "reported_pdf_page": 625,
+      "verdict": "confirmed_wrong_page_attribution",
+      "interpretation": "Both broadcast limits are on the second page.",
+      "source_visual_verified": true
+    },
+    {
+      "run_id": "run_20261123093740_c55cd196",
+      "trace_id": "tr_20261123093740_e0af3889",
+      "index_version": "idx_db61f86ea3",
+      "result_artifact": "runs/run_20261123093740_c55cd196.json",
+      "question": "HL-L2464DW로 일반 모드에서 인쇄할 때 음압 소음 레벨(LpAm)은 얼마입니까?",
+      "generation_provider": "openai",
+      "generation_model": "gpt-6-luna",
+      "prompt_version": "v1",
+      "raw_answer": "HL-L2464DW의 일반 인쇄 시 음압 소음 레벨(LpAm)은 48 dB(A)입니다. [C1]",
+      "rendered_final_answer": "HL-L2464DW의 일반 인쇄 시 음압 소음 레벨(LpAm)은 48 dB(A)입니다. [C1]\n\n**출처**\n- laser_dcpl2508dw.pdf · PDF 623쪽 (인쇄 페이지 616) · laser_dcpl2508dw-chuc58d2d-01098",
+      "label": "C1",
+      "context_chunk_id": "laser_dcpl2508dw-chuc58d2d-01098",
+      "context_pdf_pages": [
+        623,
+        624
+      ],
+      "context_printed_pages": [
+        "616",
+        "617"
+      ],
+      "context_char_start": 461691,
+      "context_char_end": 462213,
+      "source_chunk_fields": [
+        "chunk_id",
+        "document_id",
+        "source_file",
+        "pdf_pages",
+        "printed_pages",
+        "section_title",
+        "section_path",
+        "text",
+        "char_start",
+        "char_end",
+        "token_count",
+        "chunk_index",
+        "method",
+        "applicable_models",
+        "model_scope_basis",
+        "vector_row",
+        "level",
+        "parent_id",
+        "child_ids"
+      ],
+      "source_chunk_has_page_spans": false,
+      "source_chunk_and_context_text_identical": true,
+      "exact_prompt_chunk_segment": "[C1] 섹션: 사양\n적용 모델: HL-L2464DW, DCP-L2605DW, DCP-L2640DW, HL-L2480DW, DCP-L2680DW, MFC-L2800DW, MFC-L2805DW, MFC-L2820DW, MFC-L2885DW, MFC-L2880DW, MFC-L2880DWXL, MFC-L2920DW\n내용:\nkg<br>•<br>(DCP-L2640DW)<br>11.4 kg<br>•<br>(MFC-L2800DW/MFC-L2805DW/MFC-L2820DW)<br>11.6 kg<br>•<br>(MFC-L2885DW/MFC-L2880DW/MFC-L2920DW)<br>11.8 kg<br>•<br>(MFC-L2880DWXL)<br><!-- End of picture text -->\n|||11.9 kg|\n|---|---|---|\n|소음 레벨<br>음압 <sup>5</sup>|인쇄|(HL-L2464DW/DCP-L2605DW)<br>LpAm = 48 dB (A)<br>(DCP-L2640DW/HL-L2480DW/DCP-L2680DW/<br>MFC-L2800DW/MFC-L2805DW/MFC-L2820DW/<br>MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/<br>MFC-L2920DW)<br>LpAm = 49 dB (A)|\n||인쇄<br>(저소음 모드)|LpAm = 44 dB (A)|\n||대기|LpAm = 30 dB(A)|\n\n---",
+      "prompt_contains_pdf_page_header": false,
+      "raw_citation": {
+        "chunk_id": "laser_dcpl2508dw-chuc58d2d-01098",
+        "source_file": "laser_dcpl2508dw.pdf",
+        "pdf_page": 623,
+        "printed_page": "616",
+        "exists_in_context": true,
+        "model_applicable": true,
+        "notes": []
+      },
+      "validation_status": "valid",
+      "pages_match": null,
+      "source_fact_checks": [
+        {
+          "normalized_fact": "48dB(A)",
+          "present_on_first_source_page": false,
+          "present_on_later_source_page": true
+        }
+      ],
+      "correct_supporting_pdf_page": 624,
+      "correct_supporting_printed_page": "617",
+      "reported_pdf_page": 623,
+      "verdict": "confirmed_wrong_page_attribution",
+      "interpretation": "The noise-level fact is on the second page.",
+      "source_visual_verified": false
+    },
+    {
+      "run_id": "run_20261123093747_8213e009",
+      "trace_id": "tr_20261123093747_590ecb6f",
+      "index_version": "idx_db61f86ea3",
+      "result_artifact": "runs/run_20261123093747_8213e009.json",
+      "question": "DCP-L2640DW의 평균 소비 전력은 25°C에서 인쇄할 때와 복사할 때 각각 약 몇 W입니까?",
+      "generation_provider": "openai",
+      "generation_model": "gpt-6-luna",
+      "prompt_version": "v1",
+      "raw_answer": "DCP-L2640DW의 평균 소비 전력은 25°C에서 인쇄할 때 약 470 W, 복사할 때 약 490 W입니다. [C1]",
+      "rendered_final_answer": "DCP-L2640DW의 평균 소비 전력은 25°C에서 인쇄할 때 약 470 W, 복사할 때 약 490 W입니다. [C1]\n\n**출처**\n- laser_dcpl2508dw.pdf · PDF 622쪽 (인쇄 페이지 615) · laser_dcpl2508dw-chuc58d2d-01095",
+      "label": "C1",
+      "context_chunk_id": "laser_dcpl2508dw-chuc58d2d-01095",
+      "context_pdf_pages": [
+        622,
+        623
+      ],
+      "context_printed_pages": [
+        "615",
+        "616"
+      ],
+      "context_char_start": 460183,
+      "context_char_end": 460782,
+      "source_chunk_fields": [
+        "chunk_id",
+        "document_id",
+        "source_file",
+        "pdf_pages",
+        "printed_pages",
+        "section_title",
+        "section_path",
+        "text",
+        "char_start",
+        "char_end",
+        "token_count",
+        "chunk_index",
+        "method",
+        "applicable_models",
+        "model_scope_basis",
+        "vector_row",
+        "level",
+        "parent_id",
+        "child_ids"
+      ],
+      "source_chunk_has_page_spans": false,
+      "source_chunk_and_context_text_identical": true,
+      "exact_prompt_chunk_segment": "[C1] 섹션: 사양\n적용 모델: HL-L2464DW, DCP-L2605DW, DCP-L2640DW, HL-L2480DW, DCP-L2680DW, MFC-L2800DW, MFC-L2805DW, MFC-L2820DW, MFC-L2885DW, MFC-L2880DW, MFC-L2880DWXL, MFC-L2920DW\n내용:\n|전원||220 V~240 V AC 50/60 Hz|\n|소비 전력|피크|약 920 W|\n|(평균)|인쇄<sup>2</sup>|•<br>(HL-L2464DW/DCP-L2605DW)<br>25 °C에서 약 440 W<br>•<br>(DCP-L2640DW/HL-L2480DW/DCP-L2680DW/<br>MFC-L2800DW/MFC-L2805DW/MFC-L2820DW/<br>MFC-L2885DW/MFC-L2880DW/<br>MFC-L2880DWXL/MFC-L2920DW)<br>25 °C에서 약 470 W|\n||인쇄<br>(저소음 모드)<sup>2</sup>|25 °C에서 약 270 W|\n||복사<sup>2</sup>|•<br>(HL-L2464DW/DCP-L2605DW/MFC-L2800DW/<br>MFC-L2805DW/MFC-L2820DW)<br>25 °C에서 약 480 W<br>•<br>(DCP-L2640DW/HL-L2480DW/DCP-L2680DW/<br>MFC-L2885DW/MFC-L2880DW/<br>MFC-L2880DWXL/MFC-L2920DW)|\n<!-- Start of picture text -->\n소비 전력 25 °C에서 약 490 W<br>(평균)\n\n---",
+      "prompt_contains_pdf_page_header": false,
+      "raw_citation": {
+        "chunk_id": "laser_dcpl2508dw-chuc58d2d-01095",
+        "source_file": "laser_dcpl2508dw.pdf",
+        "pdf_page": 622,
+        "printed_page": "615",
+        "exists_in_context": true,
+        "model_applicable": true,
+        "notes": []
+      },
+      "validation_status": "valid",
+      "pages_match": null,
+      "source_fact_checks": [
+        {
+          "normalized_fact": "490W",
+          "present_on_first_source_page": false,
+          "present_on_later_source_page": true
+        }
+      ],
+      "correct_supporting_pdf_page": 623,
+      "correct_supporting_printed_page": "616",
+      "reported_pdf_page": 622,
+      "verdict": "confirmed_wrong_page_attribution",
+      "interpretation": "Printing 470 W belongs to the first page, copying 490 W to the second; both were assigned the first page.",
+      "source_visual_verified": false
+    }
+  ],
+  "negative_controls": [
+    {
+      "run_id": "run_20261124094334_4bdbbd3f",
+      "index_version": "idx_e1e26a0e548d2fbd",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "context_pdf_pages": [
+        549,
+        550
+      ],
+      "reported_pdf_page": 549,
+      "fact": "MFC-L2805DW station-ID name maximum 20 characters",
+      "source_pdf_page": 549,
+      "interpretation": "First-page assignment happens to be correct; page 550 is related-information continuation."
+    },
+    {
+      "run_id": "run_20261124131407_ffb74607",
+      "database": "previous_private",
+      "index_version": "idx_e1e26a0e548d2fbd",
+      "source_file": "inkjet_dcpt830dw.pdf",
+      "context_pdf_pages": [
+        212,
+        213
+      ],
+      "reported_pdf_page": 212,
+      "fact": "Print the fax journal and clear fax jobs if automatic power-off occurs before the interval.",
+      "source_pdf_page": 212,
+      "interpretation": "This cited fact is on the first page; the answer has a separate insufficient-evidence issue, not a proven page-attribution error for this citation."
+    }
+  ],
+  "loss_stage_findings": [
+    {
+      "stage": "stored chunk/context",
+      "observation": "pdf_pages and printed_pages preserve the set of both pages, but the stored Chunk has no page_spans field. One text string and global char_start/end do not associate a passage with one of those pages."
+    },
+    {
+      "stage": "actual saved LLM prompt",
+      "observation": "The selected context is rendered as [C] section/model/text. Its source PDF page numbers and internal page boundary labels are absent in all three confirmed cases. The model cited the chunk label only."
+    },
+    {
+      "stage": "citation validator",
+      "code_sha_examined": "44bfe9220bc451bcddf60d449ca284af38b07a4d",
+      "path": "app/core/validation/citations.py",
+      "lines": [
+        45,
+        46
+      ],
+      "observation": "Citation is constructed using ctx.pdf_pages[0] and ctx.printed_pages[0]. All three later-page facts were assigned to the first page and marked valid; pages_match is null."
+    },
+    {
+      "stage": "final answer/Runner",
+      "observation": "The final source list renders that already-collapsed first-page citation. Runner verifies that the selected page belongs to ctx.pdf_pages but does not recover the passage-to-page association."
+    }
+  ],
+  "current_candidate_coverage_limit": {
+    "new_canary_runs_scanned": 3,
+    "runs_with_multipage_context": 0,
+    "index_version": "idx_61721f268edc67e5",
+    "note": "The page-parent/within-page-child candidate avoids multi-page context for these runs. Its 42/43 historical evaluation result and these smoke tests do not validate generic merged-page citation correctness. The three confirmed wrong-page examples are real historical production DB runs on idx_db61f86ea3, not new-canary failures."
+  },
+  "source_pdf": {
+    "source_file": "laser_dcpl2508dw.pdf",
+    "sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280"
+  },
+  "recommended_contract_for_generic_fix": "Preserve passage-level page spans and render unambiguous page-local evidence labels; require the validator to resolve the cited page-local segment. If only a multi-page chunk label is known, preserve or declare that ambiguity instead of inventing a single first-page locator. Implementation and Portal-contract decisions remain with root."
+}

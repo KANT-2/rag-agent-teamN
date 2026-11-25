@@ -1,0 +1,862 @@
+{
+  "schema": "luna_refine_fidelity_audit_v1",
+  "audit_date": "2026-11-25",
+  "baseline_repository_commit": "7682777ccfcad7e71b9ceee66ecdb73f4290b117",
+  "scope": {
+    "production_access": "read-only SQLite URI mode=ro",
+    "production_mutations": 0,
+    "original_luna_artifact_mutations": 0,
+    "paid_or_model_calls": 0,
+    "visual_review_pages_this_phase": [
+      {
+        "source_file": "QSG-INKJET-CVT830.pdf",
+        "pdf_pages": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      {
+        "source_file": "QSG-LASER-CVL2480.pdf",
+        "pdf_pages": [
+          1,
+          2
+        ]
+      },
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "pdf_pages": [
+          258,
+          456
+        ]
+      }
+    ],
+    "visual_review_total_pages": 11,
+    "provenance_limit": "User identifies the dataset as gpt-6-luna-refined. Persisted records verify Luna v3 artifacts and mixed automated/visual-review methods, not per-page model execution receipts."
+  },
+  "source_artifact_identity": {
+    "files": [
+      {
+        "path": "artifacts/analysis/luna-v3-full-20261124/parsed-pages.jsonl",
+        "sha256": "864f1e663a17075af580819f957931e1fdbbe707e2b40a536022a472eb89bd9a",
+        "pages": 1099
+      },
+      {
+        "path": "artifacts/analysis/luna-v3-qsg-20261124/parsed-pages.jsonl",
+        "sha256": "0c7de3fd9b5e9e2bfecda17f95d8c7651280ba5bb441b28f2a0b6937f82085ea",
+        "pages": 9
+      }
+    ],
+    "source_pages": 1108,
+    "source_jsonl_to_saved_restoration_mismatches": []
+  },
+  "versions": [
+    {
+      "record_id": "job_luna_v3_inkjet_dcpt830dw_99ed8dd20a74532f",
+      "label": "Luna 복원 v3 · 잉크젯 · 466쪽",
+      "created_at": "2026-11-24T07:42:00.389162+00:00",
+      "source_file": "inkjet_dcpt830dw.pdf",
+      "source_sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+      "saved_rows": 466,
+      "manual_pages": 462,
+      "settings_content_sha256": "73f0cf05341f8383975adfc37f451657b760a6994bae89f259686f04ae47ddfc",
+      "source_parse_version": "luna-v3-full-20261124",
+      "adapter": "restored-markdown-to-document-page-v1",
+      "shared_archive": "parsed/inkjet_dcpt830dw__idx_33ef8cf44fa07548.jsonl",
+      "archive_rows": 466,
+      "saved_to_archive_mismatches": {
+        "text": 0,
+        "blocks": 0,
+        "raw_text": 0,
+        "section_path": 0,
+        "restoration": 0
+      },
+      "review_status": {
+        "restored_draft": 334,
+        "needs_review": 126,
+        "navigation_only": 4,
+        "restored_pilot": 2
+      },
+      "review_method": {
+        "automated_draft": 449,
+        "PDF outline/printed-label reconstruction plus page image inspection": 5,
+        "automated extraction plus direct original-page image review": 9,
+        "automated extraction": 1,
+        "Luna v2 pilot: direct original-page image review": 2
+      },
+      "native_block_kinds": {
+        "heading": 645,
+        "paragraph": 2994,
+        "table_row": 1237,
+        "figure": 6,
+        "procedure": 1384,
+        "warning": 2
+      },
+      "semantic_block_kinds": {
+        "heading": 632,
+        "paragraph": 1215,
+        "table": 137,
+        "list": 3082,
+        "figure": 6,
+        "quote": 19,
+        "procedure": 2
+      }
+    },
+    {
+      "record_id": "job_luna_v3_laser_dcpl2508dw_65b6345046822ad0",
+      "label": "Luna 복원 v3 · 레이저 · 633쪽",
+      "created_at": "2026-11-24T07:42:00.389162+00:00",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "source_sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+      "saved_rows": 633,
+      "manual_pages": 611,
+      "settings_content_sha256": "6651216f2a0dc5b5929ec67fe6e2de524559b3f53149440e61d4c9bd51d78d80",
+      "source_parse_version": "luna-v3-full-20261124",
+      "adapter": "restored-markdown-to-document-page-v1",
+      "shared_archive": "parsed/laser_dcpl2508dw__idx_33ef8cf44fa07548.jsonl",
+      "archive_rows": 633,
+      "saved_to_archive_mismatches": {
+        "text": 0,
+        "blocks": 0,
+        "raw_text": 0,
+        "section_path": 0,
+        "restoration": 0
+      },
+      "review_status": {
+        "restored_visual_review": 11,
+        "needs_review": 345,
+        "restored_draft": 227,
+        "navigation_only": 22,
+        "visually_reviewed": 28
+      },
+      "review_method": {
+        "manual_source_pdf_visual_review": 9,
+        "automated_draft": 293,
+        "manual_source_pdf_visual_review_approved_pilot": 2,
+        "manual_source_pdf_contact_sheet_review": 12,
+        "manual restoration; direct PDF page image review at 2x and settings-icon clip review at 6x": 1,
+        "automated_draft plus direct visual comparison of original PDF page image": 16,
+        "automated_draft plus direct visual comparison of original PDF page image; settings/address-book controls checked": 1,
+        "automated draft plus direct visual page-image review confirming related-information/navigation panel only": 10,
+        "automated_draft plus direct visual comparison of original PDF page image; icon/detail crop checked at 4x": 1,
+        "automated_draft plus direct visual review and manual two-column table reconstruction": 2,
+        "automated_draft plus direct visual comparison of original PDF page image; icon callout checked": 3,
+        "automated_draft; original page image not visually reviewed": 279,
+        "approved Luna v2 pilot reused; original page image visually reviewed": 1,
+        "automated_draft plus direct visual comparison of PDF 631; table and carry-over footnotes reviewed": 1,
+        "automated_draft plus direct visual comparison of original PDF page 632 and external-link annotation review": 1,
+        "automated_draft plus direct visual review of the back-cover page": 1
+      },
+      "native_block_kinds": {
+        "heading": 971,
+        "paragraph": 3624,
+        "table_row": 1886,
+        "procedure": 2210,
+        "warning": 2,
+        "figure": 2
+      },
+      "semantic_block_kinds": {
+        "heading": 970,
+        "list": 4027,
+        "paragraph": 1734,
+        "toc_entry": 185,
+        "table": 216,
+        "image_description": 2,
+        "quote": 13,
+        "code": 2,
+        "procedure": 2,
+        "navigation_link": 18,
+        "text": 7,
+        "footnote_continuation": 2,
+        "footnote": 1,
+        "figure": 2
+      }
+    },
+    {
+      "record_id": "job_luna_v3_QSG-INKJET-CVT830_faa1a6c725eb8d38",
+      "label": "Luna 복원 v3 · QSG 잉크젯 · 7쪽",
+      "created_at": "2026-11-24T07:51:12.771975+00:00",
+      "source_file": "QSG-INKJET-CVT830.pdf",
+      "source_sha256": "9c48b9b77861f38384c260dc3156bbc616ab35d113d21de8aad74b7b90891c10",
+      "saved_rows": 7,
+      "manual_pages": 7,
+      "settings_content_sha256": "829958e844432e3d6cd95fc214b6f2a8a22694e75b072ca24214141c01918860",
+      "source_parse_version": "luna-v3-qsg-20261124",
+      "adapter": "restored-markdown-to-document-page-v1",
+      "shared_archive": "parsed/QSG-INKJET-CVT830__idx_33ef8cf44fa07548.jsonl",
+      "archive_rows": 7,
+      "saved_to_archive_mismatches": {
+        "text": 0,
+        "blocks": 0,
+        "raw_text": 0,
+        "section_path": 0,
+        "restoration": 0
+      },
+      "review_status": {
+        "restored_draft": 7
+      },
+      "review_method": {
+        "direct visual review of full original PDF page render; enlarged crops inspected for control symbols where needed": 7
+      },
+      "native_block_kinds": {
+        "heading": 32,
+        "paragraph": 60,
+        "table_row": 8,
+        "procedure": 7
+      },
+      "semantic_block_kinds": {
+        "heading": 14,
+        "paragraph": 5,
+        "warning": 4,
+        "list": 1,
+        "table": 2,
+        "figure": 7,
+        "procedure": 21
+      }
+    },
+    {
+      "record_id": "job_luna_v3_QSG-LASER-CVL2480_d917cae6b1a8943d",
+      "label": "Luna 복원 v3 · QSG 레이저 · 2쪽",
+      "created_at": "2026-11-24T07:51:12.771975+00:00",
+      "source_file": "QSG-LASER-CVL2480.pdf",
+      "source_sha256": "46ae3f930e39901434c11ebaf7dd18d31102f2bff567b783cf2aa074eb1ee43b",
+      "saved_rows": 2,
+      "manual_pages": 2,
+      "settings_content_sha256": "fa4fdd176b6d441dc2bcd436659a614a89fa851dfc367ca72556a45d83c4bbd2",
+      "source_parse_version": "luna-v3-qsg-20261124",
+      "adapter": "restored-markdown-to-document-page-v1",
+      "shared_archive": "parsed/QSG-LASER-CVL2480__idx_33ef8cf44fa07548.jsonl",
+      "archive_rows": 2,
+      "saved_to_archive_mismatches": {
+        "text": 0,
+        "blocks": 0,
+        "raw_text": 0,
+        "section_path": 0,
+        "restoration": 0
+      },
+      "review_status": {
+        "restored_visual_review": 2
+      },
+      "review_method": {
+        "manual_source_pdf_visual_review_full_page_and_zoom_crops": 2
+      },
+      "native_block_kinds": {
+        "heading": 18,
+        "paragraph": 36,
+        "procedure": 4,
+        "table_row": 2
+      },
+      "semantic_block_kinds": {
+        "heading": 14,
+        "metadata": 2,
+        "paragraph": 17,
+        "list": 9,
+        "image_description": 7,
+        "warning": 1,
+        "table": 1
+      }
+    }
+  ],
+  "lineage": {
+    "source_counts": {
+      "saved_rows": 1108,
+      "manual_pages": 1082,
+      "active_pages": 1082,
+      "archive_rows": 1108
+    },
+    "shared_index": "idx_33ef8cf44fa07548",
+    "active_index": "idx_e1e26a0e548d2fbd",
+    "active_parse_attempt": "step_20261124092156_2e291193",
+    "active_chunk_attempt": "step_20261124092239_8fb66b3a",
+    "active_embed_attempt": "step_20261124092306_2bf84465",
+    "active_content_sha256": "2a7ee870e1013d824bddb36170ebc65db5a732319794feb1b06367c9914faf49",
+    "baseline_snapshot_content_sha256": "2a7ee870e1013d824bddb36170ebc65db5a732319794feb1b06367c9914faf49",
+    "active_exact_baseline_content": true,
+    "active_manual_key_sets_equal": true,
+    "active_vs_luna_manual_mismatches": 0,
+    "work_parse_vs_archive_text_mismatches": 0,
+    "work_parse_vs_archive_block_mismatches": 0
+  },
+  "review_provenance": {
+    "review_status_counts": {
+      "restored_draft": 568,
+      "needs_review": 471,
+      "navigation_only": 26,
+      "restored_pilot": 2,
+      "restored_visual_review": 13,
+      "visually_reviewed": 28
+    },
+    "review_method_counts": {
+      "automated_draft": 742,
+      "PDF outline/printed-label reconstruction plus page image inspection": 5,
+      "automated extraction plus direct original-page image review": 9,
+      "automated extraction": 1,
+      "Luna v2 pilot: direct original-page image review": 2,
+      "manual_source_pdf_visual_review": 9,
+      "manual_source_pdf_visual_review_approved_pilot": 2,
+      "manual_source_pdf_contact_sheet_review": 12,
+      "manual restoration; direct PDF page image review at 2x and settings-icon clip review at 6x": 1,
+      "automated_draft plus direct visual comparison of original PDF page image": 16,
+      "automated_draft plus direct visual comparison of original PDF page image; settings/address-book controls checked": 1,
+      "automated draft plus direct visual page-image review confirming related-information/navigation panel only": 10,
+      "automated_draft plus direct visual comparison of original PDF page image; icon/detail crop checked at 4x": 1,
+      "automated_draft plus direct visual review and manual two-column table reconstruction": 2,
+      "automated_draft plus direct visual comparison of original PDF page image; icon callout checked": 3,
+      "automated_draft; original page image not visually reviewed": 279,
+      "approved Luna v2 pilot reused; original page image visually reviewed": 1,
+      "automated_draft plus direct visual comparison of PDF 631; table and carry-over footnotes reviewed": 1,
+      "automated_draft plus direct visual comparison of original PDF page 632 and external-link annotation review": 1,
+      "automated_draft plus direct visual review of the back-cover page": 1,
+      "direct visual review of full original PDF page render; enlarged crops inspected for control symbols where needed": 7,
+      "manual_source_pdf_visual_review_full_page_and_zoom_crops": 2
+    },
+    "method_groups": {
+      "automated_draft": 742,
+      "automated_without_page_image_review_explicitly_stated": 279,
+      "automated_extraction_only": 1,
+      "contact_sheet_review": 12,
+      "other_recorded_page_image_review": 74
+    },
+    "note": "These groups describe stored review_method strings. They do not independently prove a particular LLM provider call or certify every fact on a reviewed page."
+  },
+  "previous_repair": {
+    "total_whole_page_fallbacks": 23,
+    "unchanged_external_body_pages": 1059,
+    "model_scopes_as_sole_fallback_reason": true,
+    "explicit_figure_paragraphs_removed": 7,
+    "figure_paragraphs_source_supported_without_found_error": 6,
+    "figure_paragraphs_with_partially_wrong_continuation_claim": 1,
+    "pages_with_removed_direction_symbols": 18,
+    "removed_direction_symbol_occurrences": 104,
+    "pages": [
+      {
+        "source_file": "laser_dcpl2508dw.pdf",
+        "pdf_page": 1,
+        "printed_page": "",
+        "explicit_figure_paragraphs_removed": 0,
+        "old_arrow_counts": {
+          "▲": 0,
+          "▼": 0,
+          "▶": 0,
+          "◀": 0
+        },
+        "new_arrow_counts": {
+          "▲": 0,
+          "▼": 0,
+          "▶": 0,
+          "◀": 0
+        }
+      },
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "pdf_page": 1,
+        "printed_page": "C1",
+        "explicit_figure_paragraphs_removed": 0,
+        "old_arrow_counts": {
+          "▲": 0,
+          "▼": 0,
+          "▶": 0,
+          "◀": 0
+        },
+        "new_arrow_counts": {
+          "▲": 0,
+          "▼": 0,
+          "▶": 0,
+          "◀": 0
+        }
+      },
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "pdf_page": 109,
+        "printed_page": "103",
+        "explicit_figure_paragraphs_removed": 0,
+        "old_arrow_counts": {
+          "▲": 0,
+          "▼": 0,
+          "▶": 0,
+          "◀": 0
+        },
+        "new_arrow_counts": {
+          "▲": 0,
+          "▼": 0,
+          "▶": 0,
+          "◀": 0
+        }
+      },
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "pdf_page": 112,
+        "printed_page": "106",
+        "explicit_figure_paragraphs_removed": 0,
+        "old_arrow_counts": {
+          "▲": 4,
+          "▼": 4,
+          "▶": 0,
+          "◀": 0
+        },
+        "new_arrow_counts": {
+          "▲": 0,
+          "▼": 0,
+          "▶": 0,
+          "◀": 0
+        }
+      },
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "pdf_page": 115,
+        "printed_page": "109",
+        "explicit_figure_paragraphs_removed": 0,
+        "old_arrow_counts": {
+          "▲": 3,
+          "▼": 3,
+          "▶": 0,
+          "◀": 0
+        },
+        "new_arrow_counts": {
+          "▲": 0,
+          "▼": 0,
+          "▶": 0,
+          "◀": 0
+        }
+      },
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "pdf_page": 145,
+        "printed_page": "139",
+        "explicit_figure_paragraphs_removed": 0,
+        "old_arrow_counts": {
+          "▲": 3,
+          "▼": 3,
+          "▶": 0,
+          "◀": 0
+        },
+        "new_arrow_counts": {
+          "▲": 0,
+          "▼": 0,
+          "▶": 0,
+          "◀": 0
+        }
+      },
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "pdf_page": 237,
+        "printed_page": "231",
+        "explicit_figure_paragraphs_removed": 0,
+        "old_arrow_counts": {
+          "▲": 4,
+          "▼": 4,
+          "▶": 0,
+          "◀": 0
+        },
+        "new_arrow_counts": {
+          "▲": 0,
+          "▼": 0,
+          "▶": 0,
+          "◀": 0
+        }
+      },
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "pdf_page": 243,
+        "printed_page": "237",
+        "explicit_figure_paragraphs_removed": 0,
+        "old_arrow_counts": {
+          "▲": 4,
+          "▼": 3,
+          "▶": 0,
+          "◀": 0
+        },
+        "new_arrow_counts": {
+          "▲": 0,
+          "▼": 0,
+          "▶": 0,
+          "◀": 0
+        }
+      },
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "pdf_page": 255,
+        "printed_page": "249",
+        "explicit_figure_paragraphs_removed": 0,
+        "old_arrow_counts": {
+          "▲": 4,
+          "▼": 3,
+          "▶": 1,
+          "◀": 0
+        },
+        "new_arrow_counts": {
+          "▲": 0,
+          "▼": 0,
+          "▶": 0,
+          "◀": 0
+        }
+      },
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "pdf_page": 257,
+        "printed_page": "251",
+        "explicit_figure_paragraphs_removed": 0,
+        "old_arrow_counts": {
+          "▲": 3,
+          "▼": 3,
+          "▶": 0,
+          "◀": 0
+        },
+        "new_arrow_counts": {
+          "▲": 0,
+          "▼": 0,
+          "▶": 0,
+          "◀": 0
+        }
+      },
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "pdf_page": 258,
+        "printed_page": "252",
+        "explicit_figure_paragraphs_removed": 0,
+        "old_arrow_counts": {
+          "▲": 2,
+          "▼": 2,
+          "▶": 0,
+          "◀": 0
+        },
+        "new_arrow_counts": {
+          "▲": 0,
+          "▼": 0,
+          "▶": 0,
+          "◀": 0
+        }
+      },
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "pdf_page": 370,
+        "printed_page": "364",
+        "explicit_figure_paragraphs_removed": 0,
+        "old_arrow_counts": {
+          "▲": 4,
+          "▼": 2,
+          "▶": 1,
+          "◀": 0
+        },
+        "new_arrow_counts": {
+          "▲": 0,
+          "▼": 0,
+          "▶": 0,
+          "◀": 0
+        }
+      },
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "pdf_page": 401,
+        "printed_page": "395",
+        "explicit_figure_paragraphs_removed": 0,
+        "old_arrow_counts": {
+          "▲": 3,
+          "▼": 3,
+          "▶": 2,
+          "◀": 0
+        },
+        "new_arrow_counts": {
+          "▲": 0,
+          "▼": 0,
+          "▶": 0,
+          "◀": 0
+        }
+      },
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "pdf_page": 405,
+        "printed_page": "399",
+        "explicit_figure_paragraphs_removed": 0,
+        "old_arrow_counts": {
+          "▲": 3,
+          "▼": 3,
+          "▶": 2,
+          "◀": 0
+        },
+        "new_arrow_counts": {
+          "▲": 0,
+          "▼": 0,
+          "▶": 0,
+          "◀": 0
+        }
+      },
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "pdf_page": 420,
+        "printed_page": "414",
+        "explicit_figure_paragraphs_removed": 0,
+        "old_arrow_counts": {
+          "▲": 2,
+          "▼": 2,
+          "▶": 0,
+          "◀": 0
+        },
+        "new_arrow_counts": {
+          "▲": 0,
+          "▼": 0,
+          "▶": 0,
+          "◀": 0
+        }
+      },
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "pdf_page": 421,
+        "printed_page": "415",
+        "explicit_figure_paragraphs_removed": 0,
+        "old_arrow_counts": {
+          "▲": 2,
+          "▼": 2,
+          "▶": 0,
+          "◀": 0
+        },
+        "new_arrow_counts": {
+          "▲": 0,
+          "▼": 0,
+          "▶": 0,
+          "◀": 0
+        }
+      },
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "pdf_page": 425,
+        "printed_page": "419",
+        "explicit_figure_paragraphs_removed": 0,
+        "old_arrow_counts": {
+          "▲": 2,
+          "▼": 2,
+          "▶": 0,
+          "◀": 0
+        },
+        "new_arrow_counts": {
+          "▲": 0,
+          "▼": 0,
+          "▶": 0,
+          "◀": 0
+        }
+      },
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "pdf_page": 429,
+        "printed_page": "423",
+        "explicit_figure_paragraphs_removed": 0,
+        "old_arrow_counts": {
+          "▲": 2,
+          "▼": 2,
+          "▶": 1,
+          "◀": 0
+        },
+        "new_arrow_counts": {
+          "▲": 0,
+          "▼": 0,
+          "▶": 0,
+          "◀": 0
+        }
+      },
+      {
+        "source_file": "QSG-LASER-CVL2480.pdf",
+        "pdf_page": 1,
+        "printed_page": "",
+        "explicit_figure_paragraphs_removed": 3,
+        "old_arrow_counts": {
+          "▲": 0,
+          "▼": 0,
+          "▶": 0,
+          "◀": 0
+        },
+        "new_arrow_counts": {
+          "▲": 0,
+          "▼": 0,
+          "▶": 0,
+          "◀": 0
+        }
+      },
+      {
+        "source_file": "QSG-INKJET-CVT830.pdf",
+        "pdf_page": 1,
+        "printed_page": "1",
+        "explicit_figure_paragraphs_removed": 1,
+        "old_arrow_counts": {
+          "▲": 0,
+          "▼": 0,
+          "▶": 0,
+          "◀": 0
+        },
+        "new_arrow_counts": {
+          "▲": 0,
+          "▼": 0,
+          "▶": 0,
+          "◀": 0
+        }
+      },
+      {
+        "source_file": "QSG-INKJET-CVT830.pdf",
+        "pdf_page": 3,
+        "printed_page": "3",
+        "explicit_figure_paragraphs_removed": 1,
+        "old_arrow_counts": {
+          "▲": 2,
+          "▼": 2,
+          "▶": 1,
+          "◀": 1
+        },
+        "new_arrow_counts": {
+          "▲": 0,
+          "▼": 0,
+          "▶": 0,
+          "◀": 0
+        }
+      },
+      {
+        "source_file": "QSG-INKJET-CVT830.pdf",
+        "pdf_page": 4,
+        "printed_page": "4",
+        "explicit_figure_paragraphs_removed": 1,
+        "old_arrow_counts": {
+          "▲": 1,
+          "▼": 1,
+          "▶": 0,
+          "◀": 0
+        },
+        "new_arrow_counts": {
+          "▲": 0,
+          "▼": 0,
+          "▶": 0,
+          "◀": 0
+        }
+      },
+      {
+        "source_file": "QSG-INKJET-CVT830.pdf",
+        "pdf_page": 5,
+        "printed_page": "5",
+        "explicit_figure_paragraphs_removed": 1,
+        "old_arrow_counts": {
+          "▲": 1,
+          "▼": 0,
+          "▶": 2,
+          "◀": 0
+        },
+        "new_arrow_counts": {
+          "▲": 0,
+          "▼": 0,
+          "▶": 0,
+          "◀": 0
+        }
+      }
+    ],
+    "loss_count_caveat": "Removed caption strings are not seven independent newly lost facts: some duplicate surviving body text; two QSG page-1 sources were already excluded by front-matter policy. Direction-symbol counts are mechanical; source glyphs were visually checked on manual page 258 and QSG pages 3–5."
+  },
+  "qsg_figures": {
+    "semantic_visual_blocks": 14,
+    "native_figure_blocks": 0,
+    "explicit_markdown_figure_paragraphs": 16,
+    "note": "Imported Markdown figure descriptions remain as ordinary paragraphs. Type/provenance loss is separate from missing text."
+  },
+  "qsg_index_coverage": {
+    "active_idx_e1e26a0e548d2fbd": {
+      "QSG-INKJET-CVT830.pdf": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "QSG-LASER-CVL2480.pdf": [
+        2
+      ]
+    },
+    "previous_candidate_idx_21e9d91a9a_parent_and_child": {
+      "QSG-INKJET-CVT830.pdf": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "QSG-LASER-CVL2480.pdf": [
+        2
+      ]
+    },
+    "source_page_one_contains_substantive_setup": true
+  },
+  "confirmed_data_corrections": {
+    "manifest": "artifacts/.deployments/20261125-luna-refine/confirmed-page-corrections.json",
+    "source_file": "QSG-INKJET-CVT830.pdf",
+    "source_sha256": "9c48b9b77861f38384c260dc3156bbc616ab35d113d21de8aad74b7b90891c10",
+    "text_operations": 22,
+    "exact_section_path_replacements": 7,
+    "categories": {
+      "move_model_scoped_date_instruction_to_correct_source_page": 1,
+      "remove_wrong_2A_continuation_claim": 1,
+      "restore_source_numeric_step_labels_and_references": 20
+    },
+    "status": "Proposed derived input; exact unique-span application to isolated preview passed; originals unchanged."
+  },
+  "code_evidence": [
+    {
+      "path": "artifacts/analysis/luna-v3-full-20261124/full_extract.py",
+      "lines": [
+        74,
+        84
+      ],
+      "finding": "Font-backed restoration of directional glyphs from BSymbolFont spans."
+    },
+    {
+      "path": "artifacts/analysis/luna-v3-full-20261124/full_extract.py",
+      "lines": [
+        86,
+        96
+      ],
+      "finding": "Navigation model-list state can remove the subsequent genuine model heading; page 258 extraction_noise records that removal."
+    },
+    {
+      "path": "artifacts/analysis/luna-v3-full-20261124/full_extract.py",
+      "lines": [
+        247,
+        247
+      ],
+      "finding": "sections.get(number-1,[]) consumes a 1-based TOC map with an off-by-one page key."
+    },
+    {
+      "path": "app/core/parsing/pymupdf_parser.py",
+      "lines": [
+        50,
+        67
+      ],
+      "finding": "toc_section_map explicitly creates page keys 1 through page_count."
+    },
+    {
+      "path": "artifacts/analysis/luna-v3-full-20261124/db-import/import_restored.py",
+      "lines": [
+        93,
+        111
+      ],
+      "finding": "First Markdown table line is always used as column headers; a headerless facts row can become labels rather than a preserved fact."
+    },
+    {
+      "path": "artifacts/analysis/luna-v3-full-20261124/db-import/import_restored.py",
+      "lines": [
+        96,
+        120
+      ],
+      "finding": "Semantic annotations require exact body-string equality; image_description is not accepted as a native kind."
+    },
+    {
+      "path": "app/core/chunking/stream.py",
+      "commit": "7682777ccfcad7e71b9ceee66ecdb73f4290b117",
+      "lines": [
+        47,
+        61
+      ],
+      "finding": "Historical skip_front_matter excludes every physical page 1, including substantive quick-setup instructions."
+    }
+  ],
+  "generalization_limit": "The historical 43-query Brother regression set diagnoses this dataset. It does not establish accuracy for arbitrary new document types; generic parser and policy behavior require separate synthetic cross-domain tests.",
+  "improvement_validation": "Pending root implementation and candidate validation; this evidence file does not assert deployment."
+}

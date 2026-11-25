@@ -1,0 +1,218 @@
+{
+  "schema": "golden-500-frozen-retrieval-v1",
+  "identity": {
+    "code_sha": "892311340fbe9446cda53bd660c400fa7b6e4b53",
+    "index_version": "idx_51377901b0",
+    "dataset_sha256": "1a239b4fbb32eec6320cc915f6315b2597ac0d33a3e3f674e578b5e5fdd24ef6",
+    "dataset_version": "dv_1a239b4fbb",
+    "config_sha256": {
+      "baseline": "5cdf0f9ef9c533d8b2b43539613135882bf44bbde5e37467e9bec325a16899c3",
+      "parent_then_mmr": "dbdfb048e4752dead193b26dc3bc44d9f1061998a0e589b305604de9667f3114"
+    },
+    "embedding_input_sha256": "3e92fcad35f270a235cdca234a98157c200c87b5ed31e36592e03d2c293d522d",
+    "embedding_model": "text-embedding-3-small",
+    "embedding_dim": 1536
+  },
+  "plan": {
+    "code_sha": "892311340fbe9446cda53bd660c400fa7b6e4b53",
+    "index_version": "idx_51377901b0",
+    "dataset_sha256": "1a239b4fbb32eec6320cc915f6315b2597ac0d33a3e3f674e578b5e5fdd24ef6",
+    "dataset_version": "dv_1a239b4fbb",
+    "config_sha256": {
+      "baseline": "5cdf0f9ef9c533d8b2b43539613135882bf44bbde5e37467e9bec325a16899c3",
+      "parent_then_mmr": "dbdfb048e4752dead193b26dc3bc44d9f1061998a0e589b305604de9667f3114"
+    },
+    "embedding_input_sha256": "3e92fcad35f270a235cdca234a98157c200c87b5ed31e36592e03d2c293d522d",
+    "embedding_model": "text-embedding-3-small",
+    "embedding_dim": 1536,
+    "source_state": {
+      "code_sha": "892311340fbe9446cda53bd660c400fa7b6e4b53",
+      "code_root": "/workspace/brother-rag-lab/artifacts/.releases/892311340fbe9446cda53bd660c400fa7b6e4b53",
+      "frozen": true,
+      "tracked_clean": true,
+      "runtime_tree_sha256": "ceba10714f1c38365eb631e5c1fabf82aa550633426509d97a4c8de99e9ea23a",
+      "main_tracked_clean_observed_only": false,
+      "main_working_tree_modified": false
+    },
+    "unique_query_inputs": 500,
+    "batch_size": 128,
+    "max_successful_embedding_batches": 4,
+    "answer_generation_calls": 0,
+    "variants": [
+      "baseline",
+      "parent_then_mmr"
+    ],
+    "holdout_questions": 100,
+    "configurations_frozen_before_scoring": true,
+    "comparison": "same exact stored index vectors and same newly embedded query vectors; full exact cosine, no ANN"
+  },
+  "summaries": {
+    "baseline": {
+      "all": {
+        "questions": 500,
+        "hit@1_count": 272,
+        "hit@5_count": 428,
+        "hit@5": 0.856,
+        "mrr@5": 0.6614666666666666,
+        "hit@10_count": 476,
+        "page_ndcg@5": 0.7037556164877259,
+        "context_page_hit_count": 496,
+        "context_complete_cases": 459,
+        "context_matched_units": 498,
+        "context_total_units": 540,
+        "context_evidence_unit_recall": 0.9222222222222223
+      },
+      "development": {
+        "questions": 400,
+        "hit@1_count": 206,
+        "hit@5_count": 335,
+        "hit@5": 0.8375,
+        "mrr@5": 0.6350416666666667,
+        "hit@10_count": 378,
+        "page_ndcg@5": 0.6804280424336216,
+        "context_page_hit_count": 396,
+        "context_complete_cases": 364,
+        "context_matched_units": 398,
+        "context_total_units": 435,
+        "context_evidence_unit_recall": 0.9149425287356322
+      },
+      "holdout": {
+        "questions": 100,
+        "hit@1_count": 66,
+        "hit@5_count": 93,
+        "hit@5": 0.93,
+        "mrr@5": 0.7671666666666667,
+        "hit@10_count": 98,
+        "page_ndcg@5": 0.7970659127041428,
+        "context_page_hit_count": 100,
+        "context_complete_cases": 95,
+        "context_matched_units": 100,
+        "context_total_units": 105,
+        "context_evidence_unit_recall": 0.9523809523809523
+      }
+    },
+    "parent_then_mmr": {
+      "all": {
+        "questions": 500,
+        "hit@1_count": 272,
+        "hit@5_count": 425,
+        "hit@5": 0.85,
+        "mrr@5": 0.6606000000000001,
+        "hit@10_count": 476,
+        "page_ndcg@5": 0.7011186980172318,
+        "context_page_hit_count": 496,
+        "context_complete_cases": 458,
+        "context_matched_units": 496,
+        "context_total_units": 540,
+        "context_evidence_unit_recall": 0.9185185185185185
+      },
+      "development": {
+        "questions": 400,
+        "hit@1_count": 206,
+        "hit@5_count": 333,
+        "hit@5": 0.8325,
+        "mrr@5": 0.6350833333333333,
+        "hit@10_count": 378,
+        "page_ndcg@5": 0.6785996593523356,
+        "context_page_hit_count": 396,
+        "context_complete_cases": 363,
+        "context_matched_units": 397,
+        "context_total_units": 435,
+        "context_evidence_unit_recall": 0.9126436781609195
+      },
+      "holdout": {
+        "questions": 100,
+        "hit@1_count": 66,
+        "hit@5_count": 92,
+        "hit@5": 0.92,
+        "mrr@5": 0.7626666666666666,
+        "hit@10_count": 98,
+        "page_ndcg@5": 0.7911948526768168,
+        "context_page_hit_count": 100,
+        "context_complete_cases": 95,
+        "context_matched_units": 99,
+        "context_total_units": 105,
+        "context_evidence_unit_recall": 0.9428571428571428
+      }
+    }
+  },
+  "changes": {
+    "all": {
+      "hit5_gained": [],
+      "hit5_lost": [
+        "gold500-inkjet-066",
+        "gold500-inkjet-073",
+        "gold500-laser-119"
+      ],
+      "context_complete_gained": [],
+      "context_complete_lost": [
+        "gold500-inkjet-035"
+      ]
+    },
+    "development": {
+      "hit5_gained": [],
+      "hit5_lost": [
+        "gold500-inkjet-066",
+        "gold500-laser-119"
+      ],
+      "context_complete_gained": [],
+      "context_complete_lost": [
+        "gold500-inkjet-035"
+      ]
+    },
+    "holdout": {
+      "hit5_gained": [],
+      "hit5_lost": [
+        "gold500-inkjet-073"
+      ],
+      "context_complete_gained": [],
+      "context_complete_lost": []
+    }
+  },
+  "query_embedding": {
+    "unique_inputs": 500,
+    "actual_tokens": 24014,
+    "successful_batches": 4,
+    "http_attempts": [
+      {
+        "sequence": 1,
+        "retry_attempt": 1,
+        "status_code": 200,
+        "error_type": null,
+        "latency_ms": 1688.345
+      },
+      {
+        "sequence": 1,
+        "retry_attempt": 1,
+        "status_code": 200,
+        "error_type": null,
+        "latency_ms": 790.573
+      },
+      {
+        "sequence": 1,
+        "retry_attempt": 1,
+        "status_code": 200,
+        "error_type": null,
+        "latency_ms": 601.171
+      },
+      {
+        "sequence": 1,
+        "retry_attempt": 1,
+        "status_code": 200,
+        "error_type": null,
+        "latency_ms": 575.686
+      }
+    ]
+  },
+  "generation_calls": 0,
+  "retrieval_network_calls": 0,
+  "database_writes": 0,
+  "limits": [
+    "Retrieval only: no answer accuracy claim.",
+    "Exact cosine over saved vectors can differ from ANN near ties.",
+    "Gold pages are the annotated original sources; unannotated equivalent evidence does not receive a hidden match.",
+    "Literal-anchor completeness is not semantic entailment.",
+    "500 manually authored source-answerable questions from the same corpus, not random traffic or unseen documents.",
+    "No tuning after inspecting holdout outcomes."
+  ]
+}
