@@ -12,6 +12,14 @@ export function isJobActive(job) {
   return job?.status === "queued" || job?.status === "running";
 }
 
+/** A stopped job needs attention before ongoing work; retain one fixed badge slot. */
+export function queueBadge(counts = {}) {
+  const active=(counts.running || 0)+(counts.queued || 0), failed=counts.failed || 0;
+  const count=failed || active;
+  return {state:failed?'failed':active?'active':'idle', text:count>99?'99+':count?String(count):'',
+    label:`작업 큐, ${failed?`멈춘 작업 ${failed}개, `:''}진행 중 ${active}개`};
+}
+
 /**
  * 작업 진행 {message, completed, total} → 막대로 그릴 수 있으면 { done, total }, 아니면 null.
  * completed·total 이 없으면 "[1/1] 2/6 smoke-02" 같은 문구의 마지막 x/y 를 쓴다 (실험 실행).

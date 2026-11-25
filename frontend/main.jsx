@@ -24,7 +24,7 @@ import { Submission } from "./screens/Submission.jsx";
 import { Traces } from "./screens/Traces.jsx";
 import { Workbench } from "./screens/workbench/Workbench.jsx";
 import { api, session, useSession } from "./lib/api.js";
-import { onJobFinished, pollJobs, useJobs } from "./lib/jobs.js";
+import { onJobFinished, pollJobs, queueBadge, useJobs } from "./lib/jobs.js";
 import { href, navigate, useRoute } from "./lib/router.js";
 import { setMemberNames } from "./lib/format.js";
 import { applyTheme, savedTheme } from "./lib/theme.js";
@@ -66,10 +66,8 @@ function TopBar({ active }) {
   useEffect(() => {
     nav.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [active]);
-  const activeCount=(jobs.counts.running || 0)+(jobs.counts.queued || 0);
-  const failedCount=jobs.counts.failed || 0;
-  const jobLabel=`작업 큐, 진행 중 ${activeCount}개${failedCount ? `, 멈춘 작업 ${failedCount}개` : ''}`;
-  const jobBadge=<span className="nav-job-indicators" aria-hidden="true"><span className="nav-job-count">{activeCount>99?'99+':activeCount}</span><span className="nav-job-alert" data-failed={failedCount>0}/></span>;
+  const badge=queueBadge(jobs.counts), jobLabel=badge.label;
+  const jobBadge=<span className="nav-job-indicators" aria-hidden="true"><span className="nav-job-count" data-state={badge.state}>{badge.text}</span></span>;
   const nickname = sess.profile?.display_name || "함께 타는 사람";
   return <header className="top-bar">
     <a className="transit-brand" href={href("home")}>

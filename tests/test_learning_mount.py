@@ -35,3 +35,8 @@ def test_experiment_initial_layout_settles_before_reveal():
 def test_meaning_map_uses_matching_colours_and_distinct_shapes():
     root = Path(__file__).resolve().parents[1]
     subprocess.run(['node', 'tests/meaning_markers.cjs'], cwd=root, check=True)
+
+
+def test_queue_badge_prioritises_stopped_jobs_and_keeps_zero_empty():
+    root = Path(__file__).resolve().parents[1]
+    subprocess.run(['node', 'tests/queue_badge.cjs'], cwd=root, check=True)

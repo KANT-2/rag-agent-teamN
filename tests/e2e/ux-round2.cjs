@@ -21,20 +21,39 @@ async function uxRound2Scenarios({ page, step, go, api }) {
       assert.ok(fits,`nickname must remain readable at ${width}px`);
     }
     await page.setViewportSize({width:1440,height:1000});
-    let count=0;
-    const route=route=>route.fulfill({json:{running:count,queued:0,failed:count?2:0}});
+    let summary={running:0,queued:0,failed:0};
+    const route=route=>route.fulfill({json:summary});
     await page.route('**/api/jobs/summary',route);
     try {
       await go('jobs'); await page.reload();
-      await expect(page.locator('.top-nav .nav-job-count')).toHaveText('0');
+      const badge=page.locator('.top-nav .nav-job-count'),link=page.locator('.top-nav a[href="/jobs"]');
+      await expect(badge).toHaveAttribute('data-state','idle');
+      await expect(badge).toBeHidden();
       const positions=()=>page.locator('.top-nav a').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().x));
-      const before=await positions();count=123;
-      await page.locator('#view-jobs').getByRole('button',{name:'상태 새로고침',exact:true}).click();
-      await expect(page.locator('.top-nav .nav-job-count')).toHaveText('99+');
-      await expect(page.locator('.top-nav a[href="/jobs"]')).toHaveAttribute('aria-label',/진행 중 123개, 멈춘 작업 2개/);
-      await expect(page.locator('.top-nav .nav-job-alert')).toHaveAttribute('data-failed','true');
-      assert.deepEqual(await positions(),before,'badge changes must not move menu links');
+      const before=await positions();
+      for(const state of [
+        {counts:{running:123,queued:0,failed:0},text:'99+',state:'active',label:/진행 중 123개/},
+        {counts:{running:123,queued:0,failed:2},text:'2',state:'failed',label:/멈춘 작업 2개, 진행 중 123개/},
+        {counts:{running:0,queued:0,failed:7},text:'7',state:'failed',label:/멈춘 작업 7개, 진행 중 0개/},
+        {counts:{running:0,queued:0,failed:0},text:'',state:'idle',label:/진행 중 0개/},
+      ]) {
+        summary=state.counts;
+        await page.locator('#view-jobs').getByRole('button',{name:'상태 새로고침',exact:true}).click();
+        await expect(badge).toHaveAttribute('data-state',state.state);
+        await expect(badge).toHaveText(state.text);
+        await expect(link).toHaveAttribute('aria-label',state.label);
+        if(state.state==='idle') await expect(badge).toBeHidden();
+        else await expect(badge).toBeVisible();
+        if(state.state==='failed') assert.equal(await badge.evaluate(node=>getComputedStyle(node).backgroundColor),'rgb(210, 59, 59)');
+        assert.deepEqual(await positions(),before,'all badge states must keep menu link coordinates');
+      }
       await expect(page.locator('.top-account .job-badge')).toHaveCount(0);
+      const spacing=await page.locator('.top-account').evaluate(node=>{
+        const nickname=node.querySelector('.my-nickname').getBoundingClientRect(),settings=node.querySelector('a').getBoundingClientRect();
+        return settings.x-nickname.right;
+      });
+      assert.ok(spacing<=12,'settings and nickname should stay grouped');
+      assert.ok(await page.locator('.top-nav a').first().evaluate(node=>parseFloat(getComputedStyle(node).fontSize)>=15));
     } finally {
       await page.unroute('**/api/jobs/summary',route);
       await page.locator('#view-jobs').getByRole('button',{name:'상태 새로고침',exact:true}).click();
