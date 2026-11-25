@@ -8,6 +8,7 @@ import { api } from '../../lib/api.js';
 import { useAction } from '../../lib/hooks.js';
 import { href, navigate } from '../../lib/router.js';
 import { plain } from '../../lib/glossary.js';
+import { stageLabel } from '../../lib/labels.js';
 
 export function Highlight({ text='', question='' }) {
   const words=[...new Set(question.match(/[가-힣A-Za-z0-9-]{2,}/g) || [])];
@@ -41,12 +42,13 @@ export function TraceSummary({ data, traceId }) {
     <p className="human-config">{data.settings.join(' · ')}</p>
     <div className="actions"><Button busy={opening.busy} onClick={()=>open(false)}>이 설정으로 단계별 작업 열기</Button><Button busy={opening.busy} disabled={!data.question || !data.config?.parse} onClick={()=>open(true)}>이 질문 다시 실행</Button></div>
     <Status error={opening.error}/>
-    <details className="details-block"><summary>설정 해시·색인 ID 자세히</summary><pre className="code-box">{JSON.stringify({config_hash:data.config_hash,index_version:data.index_version,config:data.config},null,2)}</pre><Button onClick={async()=>{await navigator.clipboard.writeText(JSON.stringify({config_hash:data.config_hash,index_version:data.index_version,config:data.config},null,2));setCopied('복사했어요.');}}>설정 정보 복사</Button><span role="status">{copied}</span></details>
+    <details className="details-block"><summary>설정 해시·색인 ID 자세히</summary><pre className="code-box">{JSON.stringify({trace_id:traceId,config_hash:data.config_hash,index_version:data.index_version,config:data.config},null,2)}</pre><Button onClick={async()=>{await navigator.clipboard.writeText(JSON.stringify({trace_id:traceId,config_hash:data.config_hash,index_version:data.index_version,config:data.config},null,2));setCopied('복사했어요.');}}>설정 정보 복사</Button><span role="status">{copied}</span></details>
   </section>;
 }
 
 export function TraceChunkCards({ station, question }) {
-  return <section className="trace-readable-output" aria-label="역의 조각 카드"><h3>{plain(station.kind)} · 출력</h3>
+  if (['rag_pipeline','workbench_step','build_index'].includes(station.kind)) return null;
+  return <section className="trace-readable-output" aria-label="역의 조각 카드"><h3>{stageLabel(station.stage_name || station.kind)} · 출력</h3>
     {station.rows?.length ? <ol className="rows">{station.rows.map((row,i)=><li key={i}><strong>{row.rank || i+1}위 · 문서 조각</strong><PdfSourceLinks source={row.chunk || row}/>
       {row.score != null && <><Track pct={Math.max(0,Math.min(1,Number(row.score)))*100}/><small>점수 {Number(row.score).toFixed(4)}</small></>}
       <p><Highlight text={row.text || row.chunk?.text || ''} question={question}/></p></li>)}</ol>

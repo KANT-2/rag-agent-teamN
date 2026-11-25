@@ -1463,15 +1463,21 @@ body { overflow-x: clip; }
 .trace-verdict { padding:.6rem; border:1px dashed var(--rule-strong); }
 .verdict-good { border-left:4px solid var(--line-question); }.verdict-miss { border-left:4px solid var(--line-stop); }
 .trace-diagnosis { border-top:1px solid var(--rule); padding-top:.7rem; }.human-config { font-weight:600; }
-.trace-route { display:flex; flex-wrap:nowrap; gap:1.2rem; padding:1rem; width:max-content; list-style:none; align-items:center; }
-.trace-graph { overflow-x:auto; height:400px; padding:.8rem; }
+.trace-route { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr)); gap:1rem; padding:.5rem; margin:0; list-style:none; align-items:start; }
+.trace-graph { height:auto; padding:.8rem; min-width:0; overflow:visible; }
 .trace-route-group { display:grid; gap:1rem; position:relative; }
-.trace-route-group::after { content:''; position:absolute; left:100%; width:1.2rem; top:50%; height:4px; background:var(--line-question); }
-.trace-route-group:last-child::after { display:none; }
-.trace-route .trace-node { width:185px; min-height:130px; display:grid; gap:.4rem; padding:.7rem; border:2px solid var(--line-question); border-radius:10px; text-align:left; background:var(--surface); color:var(--ink); }
+.trace-route-order { font-size:.75rem; font-weight:600; color:var(--ink-2); }
+
+.trace-route .trace-node { width:100%; min-height:130px; display:grid; gap:.4rem; padding:.7rem; border:2px solid var(--line-question); border-radius:10px; text-align:left; background:var(--surface); color:var(--ink); }
 .trace-route .trace-node.selected { outline:3px solid var(--station-ink); outline-offset:2px; }
 .trace-route .trace-node.err { border-color:var(--line-stop); }
 .trace-station-ring { width:18px; height:18px; border:4px solid var(--line-question); border-radius:50%; background:var(--surface); }
 .trace-readable-output { max-height:600px; overflow:auto; padding:1rem; border:1px solid var(--rule); }
 
 .learning-comparison { min-height:360px; padding:1rem; border:1px solid var(--rule); }
+
+/* R6: compact readable metadata and a source selector that cannot shrink. */
+#trace-source { flex:0 0 13rem; width:13rem; min-width:13rem; max-width:100%; }
+.trace-list-meta { display:flex; align-items:center; gap:.5rem; white-space:nowrap; font-family:var(--sans); font-size:11px; }
+.trace-list-meta > span { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.trace-list-badge { border:1px solid var(--rule-strong); border-radius:4px; padding:0 3px; }

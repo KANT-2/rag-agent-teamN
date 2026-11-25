@@ -168,10 +168,10 @@ export function StageDetail({ stage, stages, index, heading, operatorLabel }) {
   const raw = (ref, prior) => JSON.stringify(ref?.data ?? ref?.summary ?? prior ?? {}, displayIdentity, 2);
   return <div id="trace-stage-detail" className="stage-detail">
     <div className="block-head">
-      <h3 id="stage-name-title" className="mono" tabIndex={-1} ref={heading} data-tip={stage.stage_name}>{stageLabel(stage.stage_name, operatorLabel)}</h3>
+      <h3 id="stage-name-title" className="mono" tabIndex={-1} ref={heading}>{stageLabel(stage.stage_name, operatorLabel)}</h3>
       <div className="meta-line"><StatusTag status={stage.status} /><Tag>{((stage.duration_ms||0)/1000).toFixed(3)}초</Tag>
         {(stage.cache_hit != null || CACHEABLE.has(stageKind(stage.stage_name))) && <Tag className={stage.cache_hit === 1 ? "tag-ok" : ""}
-          data-tip={stage.cache_key}>{stage.cache_hit === 1 ? `캐시 적중 · 약 ${fmtShort(stage.cache_saved_ms || 0)} 절약`
+>{stage.cache_hit === 1 ? `캐시 적중 · 약 ${fmtShort(stage.cache_saved_ms || 0)} 절약`
             : stage.cache_hit === 0 ? "캐시 미적중 (저장함)" : "캐시 안 씀"}</Tag>}</div>
     </div>
     {artifacts.length > 0 && <div id="stage-artifact-links" className="actions">{artifacts.map((path) =>
@@ -182,7 +182,7 @@ export function StageDetail({ stage, stages, index, heading, operatorLabel }) {
       {input && output && <StageContent {...{ stage, stages, input, output }} index={index || stage.config_snapshot?.index_version} />}
     </div>
     <details className="details-block" id="stage-raw">
-      <summary>원시 데이터</summary><div className="io-grid">
+      <summary>원시 데이터</summary><p>실행 기록 ID: {stage.trace_id} · 단계 ID: {stage.stage_id}</p><div className="io-grid">
         <div><h4 className="sub-label">입력</h4><pre id="stage-input-json" className="code-box">{raw(input, inputRef)}</pre></div>
         <div><h4 className="sub-label">출력</h4><pre id="stage-output-json" className="code-box">{raw(output, outputRef)}</pre></div>
       </div>

@@ -29,7 +29,7 @@ function traceTitle(trace, available) {
 
 function TraceDetail({ id, trace, available, refresh, active, reveal }) {
   const compact = useCompactLayout();
-  const [selected, setSelected] = useState(0);
+  const [chosen, setSelected] = useState(null);
   const [focusStage, setFocusStage] = useState(0);
   const title = useRef(null);
   const stageTitle = useRef(null);
@@ -37,6 +37,7 @@ function TraceDetail({ id, trace, available, refresh, active, reveal }) {
   const detail = useAsync((signal) => api(`/learning/traces/${encodeURIComponent(id)}`, { signal }), [id, refresh], { enabled: active });
   const stages = detail.data?.stations || [];
   const learning=detail.data;
+  const selected=chosen ?? Math.max(0,stages.findIndex(item=>!['rag_pipeline','workbench_step','build_index'].includes(item.kind)));
   const start = Math.min(...stages.map((stage) => Date.parse(stage.start_time)).filter(Number.isFinite));
   const end = Math.max(...stages.map((stage) => Date.parse(stage.end_time)).filter(Number.isFinite));
   const byId = new Map(stages.map((item) => [item.stage_id, item]));
@@ -75,7 +76,7 @@ function TraceDetail({ id, trace, available, refresh, active, reveal }) {
     </Status>
     {stage && <div id="trace-detail">
       <div className="detail-head">
-        <h2 id="trace-detail-title" ref={title} tabIndex={-1} data-tip={id}>{traceTitle(trace || { trace_id: id, stage_type: stage.stage_type, started_at: stages[0].start_time }, available)}</h2>
+        <h2 id="trace-detail-title" ref={title} tabIndex={-1}>{traceTitle(trace || { trace_id: id, stage_type: stage.stage_type, started_at: stages[0].start_time }, available)}</h2>
         <p className="small faint">작업자 {creatorLabel(trace || {})} · {stages.length}단계 · 전체 {((Number.isFinite(end - start) ? end - start : stage.duration_ms)/1000).toFixed(2)}초 · {fmtTime(stages[0].start_time)}
           {cache.length > 0 && ` · 캐시 적중 ${cached.length}/${cache.length}단계`}{saved > 0 && ` (약 ${fmtShort(saved)} 절약)`}</p>
       </div>
@@ -171,9 +172,12 @@ function StageTab({ active, params, refresh, available, category }) {
         {traces.length > paged.length && " · 선택한 실행 기록 1건 별도 표시"}</p>
       <SelectableList label="실행 기록 목록" current={current} onSelect={(id) => { setReveal(true); setRouteParams({ trace: id }); }}
         items={traces.map((trace) => ({
-          key: trace.trace_id, label: traceTitle(trace, available), tags: trace.gold_used != null ? [<span key="gold" className="trace-verdict">{trace.gold_used ? "정답 쪽 사용" : "정답 쪽 못 씀"}</span>] : [], tip: available.find(item => item.trace_id === trace.trace_id)?.pipeline ? JSON.stringify(available.find(item => item.trace_id === trace.trace_id).pipeline) : trace.trace_id, error: Boolean(trace.has_error) || trace.run_status === "error",
-          meta: [`작업자 ${creatorLabel(trace)}`, trace.has_error && "오류", trace.run_status === "cancelled" && statusLabel(trace.run_status), fmtTime(trace.started_at), TRACE_TYPE_LABELS[trace.stage_type] || trace.stage_type,
-            trace.experiment_id && "실험", trace.total_ms != null ? `${(trace.total_ms/1000).toFixed(2)}초` : `${trace.stages}단계`,trace.answer_preview,trace.verdict,trace.validation_text,trace.seconds != null && `${trace.seconds.toFixed(2)}초`].filter(Boolean).join(" · "),
+          key: trace.trace_id, label: traceTitle(trace, available), error: Boolean(trace.has_error) || trace.run_status === 'error',
+          meta: <span className="trace-list-meta">
+            <span>{((trace.seconds ?? (trace.total_ms || 0)/1000)).toFixed(2)}초</span>
+            <span className="trace-list-badge">{trace.gold_used===true ? '정답 사용' : trace.gold_used===false ? '정답 놓침' : '정답 모름'}</span>
+            <span>{trace.has_error || trace.run_status==='error' ? '실행 오류' : trace.validation==='valid' ? '근거 맞음' : trace.validation ? '근거 확인 실패' : '근거 없음'}</span>
+          </span>,
         }))} />
       {paged.length < (response.data?.total || 0) && <Button id="trace-more" className="btn btn-quiet btn-sm more-btn"
         busy={response.loading} onClick={() => setPaging({ filters, refresh, page: page + 1 })}>더 보기</Button>}

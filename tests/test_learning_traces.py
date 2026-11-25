@@ -1,3 +1,4 @@
+from app.learning import traces
 import pytest
 from app.learning.traces import diagnose,gold_for,matches_gold,summarize
 
@@ -59,3 +60,23 @@ def test_summary_keeps_error_and_does_not_grade_search_only():
     summary=summarize([{'stage_name':'dense_retrieval','output':{'results':[HIT]},'duration_ms':20,'error_message':'fixture timeout'}],{},'Q',[{'question':'Q','gold_source_file':'manual.pdf','gold_pdf_pages':[212]}])
     assert summary['error']=='fixture timeout' and summary['gold_used'] is None
     assert '보류' in summary['verdict']
+
+
+@pytest.mark.parametrize(('name','output','expected'), [
+    ('query_processing',{'normalized':'토너 교체'},'정리한 질문 5자'),
+    ('query_processing',{'query_tokens':['토너','교체','방법']},'검색어 3개'),
+    ('query_embedding',{'dim':384,'head':[.1]*12},'숫자 384개'),
+    ('embedding',{'dim':1536},'숫자 1,536개씩 변환'),
+    ('prompt_construction',{'messages':[{'content':'abc'},{'content':'de'}]},'지시문 2개 · 5자'),
+    ('llm_generation',{'answer':'답이에요'},'답 4자'),
+    ('citation_validation',{'citations':[{},{}]},'인용 2개 확인'),
+    ('dense_retrieval',{'results':[]},'후보 0개'),
+    ('pdf_parsing',{'document':{'page_count':12}},'문서 12쪽'),
+    ('unknown',{},None),
+])
+def test_station_summaries_are_based_on_actual_outputs(name,output,expected):
+    assert traces.station_summary({'stage_name':name,'output':output},[]) == expected
+
+
+def test_query_vector_summary_reference_is_kept():
+    assert traces.station_summary({'stage_name':'query_embedding','output':{},'output_reference':{'summary':{'dim':384}}},[])=='숫자 384개'

@@ -3,23 +3,36 @@ import { stageKind, stageLabel } from '../../lib/labels.js';
 const roots=new Set(['rag_pipeline','workbench_step','build_index']);
 export function TraceGraph({ stages, selected, onSelect, operatorLabel, learning }) {
   const nodes=stages.map((stage,index)=>({...stage,index})).filter(stage=>!roots.has(stageKind(stage.stage_name)));
+  // Embeddings can be nested in dense retrieval in the recorded trace. Order
+  // by recorded execution time, preserving source order for equal timestamps.
+  nodes.sort((a,b)=>(Date.parse(a.start_time)||0)-(Date.parse(b.start_time)||0) || a.index-b.index);
+  // A vector computation is nested inside dense retrieval in the stored trace,
+  // but its output is the dense station's prerequisite on the learning route.
+  for(const embedding of nodes.filter(node=>stageKind(node.stage_name)==='query_embedding')) {
+    const parent=nodes.findIndex(node=>node.stage_id===embedding.parent_stage_id && stageKind(node.stage_name)==='dense_retrieval');
+    const position=nodes.indexOf(embedding);
+    if(parent>=0 && parent<position) { nodes.splice(position,1); nodes.splice(parent,0,embedding); }
+  }
   const total=Math.max(1,...stages.filter(stage=>!stage.parent_stage_id).map(stage=>stage.duration_ms || 0));
   const groups=[];
   for (const node of nodes) {
     const kind=stageKind(node.stage_name);
-    if (kind==='bm25_retrieval' && groups.at(-1)?.[0] && stageKind(groups.at(-1)[0].stage_name)==='dense_retrieval') groups.at(-1).push(node);
+    const previous=groups.at(-1)?.[0];
+    if (['dense_retrieval','bm25_retrieval'].includes(kind) && previous &&
+        ['dense_retrieval','bm25_retrieval'].includes(stageKind(previous.stage_name)) && kind!==stageKind(previous.stage_name) &&
+        previous.parent_stage_id===node.parent_stage_id && previous.stage_name.split('/').slice(0,-1).join('/')===node.stage_name.split('/').slice(0,-1).join('/')) groups.at(-1).push(node);
     else groups.push([node]);
   }
   const slowest=nodes.reduce((best,node)=>(node.duration_ms||0)>(best?.duration_ms||0)?node:best,null);
-  return <div id="trace-graph" className="chart trace-graph" role="region" tabIndex={0} aria-label="실행 노선, 왼쪽에서 오른쪽으로 읽어요">
+  return <div id="trace-graph" className="chart trace-graph" role="region" tabIndex={0} aria-label="실행 노선, 줄마다 왼쪽에서 오른쪽으로 읽어요">
     {slowest && <p className="trace-time-story">{stageLabel(slowest.stage_name,operatorLabel)}가 전체 {(total/1000).toFixed(2)}초 중 {(slowest.duration_ms/1000).toFixed(2)}초({Math.min(100,Math.round(slowest.duration_ms/total*100))}%)를 썼어요.</p>}
-    <ol className="trace-route">{groups.map((group,i)=><li key={i} className="trace-route-group">{group.map(node=>{
+    <ol className="trace-route">{groups.map((group,i)=><li key={i} className="trace-route-group"><span className="trace-route-order">{i+1} · {group.length>1 ? "두 방법으로 찾아요" : "다음 역으로 →"}</span>{group.map(node=>{
       const kind=stageKind(node.stage_name),station=learning?.stations.find(item=>item.stage_id===node.stage_id);
       const percent=Math.min(100,Math.round((node.duration_ms||0)/total*100));
       return <button key={node.stage_id} type="button" className={`trace-node${node.status==='error'?' err':''}${node.index===selected?' selected':''}`} data-code={node.stage_name} aria-pressed={node.index===selected} data-tip={explanation(kind) || stageLabel(node.stage_name,operatorLabel)} onClick={()=>onSelect(node.index)}>
-        <span className="trace-station-ring" aria-hidden="true"/><strong>{stageLabel(node.stage_name,operatorLabel)}</strong><span>{((node.duration_ms||0)/1000).toFixed(2)}초 · {percent}%</span><span>{station?.summary_text || (node.status==='error'?'여기서 멈췄어요.':'출력을 확인해요.')}</span>
+        <span className="trace-station-ring" aria-hidden="true"/><strong>{stageLabel(node.stage_name,operatorLabel)}</strong><span>{((node.duration_ms||0)/1000).toFixed(2)}초 · {percent}%</span>{(station?.summary_text || node.status==='error') && <span>{node.status==='error'?'여기서 멈췄어요.':station.summary_text}</span>}
       </button>;
     })}</li>)}</ol>
-    <p className="note">모든 역을 왼쪽에서 오른쪽으로 읽어요. 뜻과 단어로 찾기는 나란한 두 선로예요. 옆으로 움직여 다음 역을 봐요.</p>
+    <p className="note">숫자 순서대로, 줄마다 왼쪽에서 오른쪽으로 읽어요. 뜻과 단어로 찾기는 같은 번호의 두 선로예요.</p>
   </div>;
 }

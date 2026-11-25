@@ -111,6 +111,36 @@ def diagnose(stations,gold):
     return {'stations':trail,'message':message,'first_failure':failed['kind'] if failed else None,'option':option}
 
 
+
+def station_summary(stage, rows):
+    output=stage.get('output') or {}
+    if not isinstance(output,dict):
+        return None
+    summary={**(stage.get('output_reference') or {}).get('summary',{}),**output.get('summary',{}),**output}
+    name=kind(stage.get('stage_name'))
+    if name=='query':
+        if isinstance(output.get('query_tokens'),list): return f"검색어 {len(output['query_tokens'])}개"
+        if output.get('normalized'): return f"정리한 질문 {len(output['normalized'])}자"
+    if name in {'query_embedding','embedding'}:
+        dim=summary.get('dim') or summary.get('dimension')
+        if dim: return f"숫자 {dim:,}개" if name=='query_embedding' else f"숫자 {dim:,}개씩 변환"
+    if name=='context':
+        return f"근거 {len(rows)}개 · {sum(len(row.get('text','')) for row in rows if isinstance(row,dict)):,}자"
+    if name=='prompt' and isinstance(output.get('messages'),list):
+        return f"지시문 {len(output['messages'])}개 · {sum(len(row.get('content','')) for row in output['messages']):,}자"
+    if name=='generation':
+        answer=output.get('answer') or output.get('text')
+        if answer: return f"답 {len(answer):,}자"
+    if name=='validation' and 'citations' in output:
+        return f"인용 {len(output['citations'])}개 확인"
+    if rows or any(key in output for key in ('results','fused','rerank')):
+        return f"후보 {len(rows)}개"
+    if name in {'pdf_parsing','parse'}:
+        count=summary.get('pages') or (output.get('document') or {}).get('page_count')
+        if count is not None: return f"문서 {count:,}쪽"
+    return None
+
+
 def summarize(stages, result=None, question='', cases=None, config=None):
     result=result or {}; config=config or result.get('pipeline_config') or {}
     stations=[]
@@ -120,7 +150,7 @@ def summarize(stages, result=None, question='', cases=None, config=None):
         rows=rows_of(output)
         stations.append({**stage,'kind':kind(stage.get('stage_name')),'rows':rows,'recorded':bool(output),
                          'seconds':round(float(stage.get('duration_ms') or 0)/1000,3),
-                         'summary_text':f"근거 {len(rows)}개 · {sum(len(row.get('text','')) for row in rows if isinstance(row,dict)):,}자" if kind(stage.get('stage_name'))=='context' else f"후보 {len(rows)}개" if rows else '출력 글을 확인해요'})
+                         'summary_text':station_summary(stage,rows)})
         if not question and isinstance(input,dict):
             question=input.get('question') or input.get('raw_question') or question
     answer=result.get('generation',{}).get('answer') or result.get('final_answer') or next((stage['output'].get('answer') for stage in reversed(stages) if kind(stage.get('stage_name'))=='generation' and isinstance(stage.get('output'),dict)), '')
