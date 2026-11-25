@@ -1397,7 +1397,10 @@ async function aliasScenarios() {
       const screen = page.locator(`#view-${view}`);
       await screen.getByRole("searchbox",{name:"버전 검색",exact:true}).fill(alias);
       const row = screen.locator(`.version-card[data-record="${id}"]`).first();
+      await row.locator(".version-technical > summary").click();
       await expect(row.locator(".version-alias")).toHaveText(alias);
+      await expect(row.locator(".version-alias")).toBeVisible();
+      await row.locator(".version-technical > summary").click();
       assert.equal(await screen.getByRole("button", {name: "별칭 지정", exact: true}).count(), 0);
       await row.locator(".card-open-result").click();
       await expect(page.getByRole("dialog")).toContainText(alias);
@@ -1547,6 +1550,7 @@ async function extendedScenarios() {
     const completed = await poll(() => api("get", "/jobs/" + job.job_id), (j) => j.status === "done");
     await expect(root).toHaveCount(0);
     // 화면은 작업 감시기가 다음에 확인할 때(진행 중이면 5초마다) 목록을 다시 불러오므로 그만큼 기다린다
+    await page.locator("#view-embedding .version-card").filter({hasText:"E2E shared index alias"}).first().locator(".version-technical > summary").click();
     await expect(page.locator("#view-embedding .version-alias").filter({ hasText: "E2E shared index alias" }))
       .toBeVisible({ timeout: 15000 });
     assert.ok((await api("get", "/indexes")).some((row) => row.index_version === completed.result.index_version));

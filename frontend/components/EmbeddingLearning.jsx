@@ -1,3 +1,5 @@
+import { MeaningMarker } from "./MeaningMarker.jsx";
+import { meaningMarker } from "../lib/meaning-markers.js";
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Field, TextInput, Checkbox } from './form.jsx';
 import { Button, LoadState, Status, Track } from './ui.jsx';
@@ -7,7 +9,7 @@ import { api } from '../lib/api.js';
 import { useAsync } from '../lib/hooks.js';
 import { embeddingLocation } from '../lib/embedding-location.js';
 
-function MeaningMap({ data, selected, select }) {
+export function MeaningMap({ data, selected, select }) {
   const svg=useRef(null);
   const points=data?.points || [];
   const all=[...points.map(point=>[point.x,point.y]),...(data?.query_point ? [data.query_point] : [])];
@@ -25,13 +27,13 @@ function MeaningMap({ data, selected, select }) {
     <svg ref={svg} viewBox="0 0 600 360" role="group" aria-label="조각의 뜻 지도, 방향키로 점을 골라요">
       {data?.query_point && data.neighbours.map(row=>{const point=points[row.position];return point && <line key={row.position} x1={x(data.query_point[0])} y1={y(data.query_point[1])} x2={x(point.x)} y2={y(point.y)} className="meaning-connection"/>;})}
       {points.map((point,i)=>{
-        const group=groups.indexOf(point.document), shape=group%3, cx=x(point.x),cy=y(point.y);
-        const props={'data-position':i,role:'button',tabIndex:i===selected?0:-1,'aria-pressed':i===selected,'aria-label':`${point.document}, PDF ${point.pages?.join(', ')}쪽, 조각 ${i+1}`,onClick:()=>select(i),onKeyDown:event=>move(event,i),className:`meaning-point meaning-group-${group%4}`};
-        return <g key={point.id}>{shape===0 ? <circle {...props} cx={cx} cy={cy} r={i===selected?8:5}/> : shape===1 ? <rect {...props} x={cx-5} y={cy-5} width={10} height={10}/> : <path {...props} d={`M${cx} ${cy-6}l6 12h-12z`}/>}</g>;
+        const group=groups.indexOf(point.document), marker=meaningMarker(group), cx=x(point.x),cy=y(point.y);
+        const props={'data-position':i,role:'button',tabIndex:i===selected?0:-1,'aria-pressed':i===selected,'aria-label':`${point.document}, PDF ${point.pages?.join(', ')}쪽, 조각 ${i+1}`,onClick:()=>select(i),onKeyDown:event=>move(event,i),className:'meaning-point','data-document':point.document,'data-shape':marker.shape};
+        return <g key={point.id}><MeaningMarker {...props} marker={marker} x={cx} y={cy} radius={i===selected?8:5}/></g>;
       })}
       {data?.query_point && <text x={x(data.query_point[0])} y={y(data.query_point[1])} className="meaning-query" role="img" aria-label="예시 질문 위치">★</text>}
     </svg>
-    <ul className="meaning-legend">{groups.map((name,i)=><li key={name}> {['●','■','▲'][i%3]} {i+1}. {name}</li>)}</ul>
+    <ul className="meaning-legend">{groups.map((name,i)=><li key={name} data-document={name}><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><MeaningMarker marker={meaningMarker(i)} x={10} y={10} radius={7}/></svg>{i+1}. {name}</li>)}</ul>
     <p className="note">2차원으로 줄인 그림이라 실제 거리와 조금 달라요. 가까운 이웃은 원래 숫자 전체로 계산해요.</p>
   </div>;
 }

@@ -30,3 +30,8 @@ def test_wizard_next_cannot_turn_into_an_implicit_run():
 def test_experiment_initial_layout_settles_before_reveal():
     root = Path(__file__).resolve().parents[1]
     subprocess.run(['node', 'tests/initial_reveal.cjs'], cwd=root, check=True)
+
+
+def test_meaning_map_uses_matching_colours_and_distinct_shapes():
+    root = Path(__file__).resolve().parents[1]
+    subprocess.run(['node', 'tests/meaning_markers.cjs'], cwd=root, check=True)

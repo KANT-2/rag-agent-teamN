@@ -61,6 +61,26 @@ async function uxRound2Scenarios({ page, step, go, api }) {
     await page.getByRole('group',{name:'상태',exact:true}).getByRole('button',{name:'전체 상태',exact:true}).click();
   });
 
+  await step('ux2 W4: latest local result and matching unique map legend', async () => {
+    const free=await api('get','/data/versions/embedding?status=done&free_only=true&limit=1');
+    await go('embedding');
+    const view=page.locator('.latest-embedding');
+    if(free.records.length) {
+      await expect(view.getByRole('combobox',{name:'눈으로 볼 결과'})).toHaveValue(`${free.records[0].kind}:${free.records[0].record_id}`);
+      await expect(view.locator('.learning-model-note')).toContainText('비용 없이');
+    } else await expect(view.locator('.learning-model-note')).toContainText('비용을 확인');
+    await expect(view.locator('.meaning-point').first()).toBeVisible();
+    const keys=await view.locator('.meaning-legend li').evaluateAll(items=>items.map(item=>{
+      const key=item.querySelector('svg').firstElementChild,point=[...item.closest('.meaning-map').querySelectorAll('.meaning-point')].find(point=>point.dataset.document===item.dataset.document);
+      return {legend:getComputedStyle(key).fill,point:getComputedStyle(point).fill,shape:point.dataset.shape};
+    }));
+    for(const key of keys)assert.equal(key.legend,key.point,'legend and point colours must match');
+    assert.equal(new Set(keys.slice(0,4).map(key=>key.shape)).size,Math.min(4,keys.length));
+    assert.equal(new Set(keys.slice(0,4).map(key=>key.point)).size,Math.min(4,keys.length));
+    await expect(page.locator('.version-card > .version-alias')).toHaveCount(0);
+    await expect(page.locator('.page-tools > summary')).toHaveText('색인 공유 도구');
+  });
+
 }
 
 module.exports = { uxRound2Scenarios };

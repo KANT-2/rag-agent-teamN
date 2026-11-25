@@ -104,6 +104,7 @@ def catalog_records(owner: str, record_id: str | None = None) -> list[dict]:
         records.append({
             **row, "source": parents[0] if len(parents) == 1 else None, "sources": parents,
             "documents": documents, "filename": ", ".join(documents),
+            "providers": [embed["op"]] if embed.get("op") else [],
             "version": row["record_id"], "model": model, "models": [model] if model else [], "provider": embed.get("op"),
         })
     for row in _index_metadata(owner, record_id):
@@ -122,6 +123,7 @@ def catalog_records(owner: str, record_id: str | None = None) -> list[dict]:
             "kind": row["kind"], "record_id": row["record_id"], "version": row["record_id"], "source": source,
             "sources": [source] if source else [], "documents": documents, "filename": ", ".join(documents),
             "model": ", ".join(models) or None, "models": models,
+            "providers": list(dict.fromkeys(item["embedder"]["op"] for item in embeds)),
             "provider": embeds[0]["embedder"]["op"] if len(embeds) == 1 else None,
             "embed": embeds[0]["embedder"] if len(embeds) == 1 else None,
             "indexes": [item["name"] for item in embeds if not indexes or indexes.get(item["name"], {}).get("n")],
@@ -133,15 +135,20 @@ def catalog_records(owner: str, record_id: str | None = None) -> list[dict]:
     return version_aliases.attach(newest_first(records), owner, "embedding")
 
 
+def local_only(record: dict) -> bool:
+    providers = record.get("providers") or [record.get("provider") or (record.get("embed") or {}).get("op")]
+    return bool(providers) and all(provider in {"sentence_transformers", "hash"} for provider in providers)
+
+
 def list_versions(owner: str, *, offset: int, limit: int, search: str = "", model: str | None = None,
-                  status: JobStatus | None = None, created_after: datetime | None = None,
+                  status: JobStatus | None = None, free_only: bool = False, created_after: datetime | None = None,
                   created_before: datetime | None = None) -> dict:
     rows = catalog_records(owner)
     result = page(rows, offset=offset, limit=limit, search=search, status=status, created_after=created_after,
                   created_before=created_before,
                   searchable=lambda row: (row["filename"], row["model"], row["version"], row.get("label"),
                                           *(source["record_id"] for source in row["sources"])),
-                  keep=lambda row: not model or model in row["models"])
+                  keep=lambda row: (not model or model in row["models"]) and (not free_only or local_only(row)))
     return {**result, "models": sorted({name for row in rows for name in row["models"]})}
 
 

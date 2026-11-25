@@ -75,7 +75,6 @@ export function CatalogTable({ className, label, columns, records, rowKey, onOpe
     const count=record.vector_count != null ? `벡터 ${record.vector_count.toLocaleString('ko')}개` : record.chunk_count != null ? `조각 ${record.chunk_count.toLocaleString('ko')}개` : record.page_count != null ? `${record.page_count}쪽` : record.result_count != null ? `찾은 조각 ${record.result_count}개` : '';
     return <li key={rowKey(record)} className="journey-card version-card" data-record={record.record_id}>
       <div className="block-head"><h3><span className="station-symbol" aria-hidden="true"/><span className="version-card-title">{title}</span></h3><StatusTag status={record.status}/></div>
-      <p className="version-alias">{record.alias?.replace(/(?:idx_|sha_)[a-zA-Z0-9_-]+/g,'저장한 설정').replace(/ · [a-f0-9]{6,}$/i,'')}</p>
       <p className="small faint">{creatorLabel(record)} · {fmtTime(record.created_at)}{count && ` · ${count}`}</p>
       {files.length>1 && <details className="version-documents"><summary>{files[0]} 외 {files.length-1}개</summary><ul>{files.map(file=><li key={file}>{file}</li>)}</ul></details>}
       <div className="actions">
@@ -85,7 +84,7 @@ export function CatalogTable({ className, label, columns, records, rowKey, onOpe
       </div>
       <details className="version-technical"><summary>기술 정보</summary><div className="table-wrap"><table className={`data-table version-catalog-table ${className}`}>
         <thead><tr><th>별칭</th><th>작업자</th>{columns.map(column=><th key={column}>{column}</th>)}</tr></thead>
-        <tbody><tr><td>{record.alias}</td><td>{creatorLabel(record)}</td>{row(record,name(record))}</tr></tbody>
+        <tbody><tr><td className="version-alias">{record.alias}</td><td>{creatorLabel(record)}</td>{row(record,name(record))}</tr></tbody>
       </table></div></details>
     </li>;
   })}</ul>;

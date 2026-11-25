@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { Button, ScreenTitle, StatusTag } from "../components/ui.jsx";
 import { fmtTime } from "../lib/format.js";
 import { href, setRouteParams, useRoute } from "../lib/router.js";
+import { Field, Select } from "../components/form.jsx";
 import { CatalogFilter, VERSION_STATUS, VersionProgress } from "./labs/VersionCatalog.jsx";
 import { CatalogTable, LabCatalogSection, routeVersion, useLabCatalog } from "./labs/LabCatalog.jsx";
 import { EmbeddingConfigDialog } from "./embedding/EmbeddingConfigDialog.jsx";
@@ -31,8 +32,18 @@ export function Embedding({ active }) {
   const catalog = useLabCatalog("/data/versions/embedding", FILTERS, active);
   const { creating, setCreating, records } = catalog;
   const { finished } = useJobs();
-  const latest=useAsync(signal=>api('/data/versions/embedding',{signal,query:{status:'done',limit:1}}),[active,finished],{enabled:active});
-  const latestRecord=latest.data?.records?.[0];
+  const latest=useAsync(async signal=>{
+    const [free,all]=await Promise.all([
+      api('/data/versions/embedding',{signal,query:{status:'done',free_only:true,limit:1}}),
+      api('/data/versions/embedding',{signal,query:{status:'done',limit:100}}),
+    ]);
+    return {preferred:free.records[0] || all.records[0],records:all.records,free:Boolean(free.records.length)};
+  },[active,finished],{enabled:active});
+  const [learningChoice,setLearningChoice]=useState('');
+  const candidates=[latest.data?.preferred,...(latest.data?.records || [])].filter(Boolean).filter((record,i,rows)=>rows.findIndex(other=>other.kind===record.kind && other.record_id===record.record_id)===i);
+  const latestRecord=candidates.find(record=>`${record.kind}:${record.record_id}`===learningChoice) || latest.data?.preferred;
+  const providers=latestRecord?.providers?.length?latestRecord.providers:[latestRecord?.provider];
+  const isLocal=Boolean(latestRecord && providers.length && providers.every(provider=>['hash','sentence_transformers'].includes(provider)));
   const [sharing, setSharing] = useState(false);
   useEffect(() => { if (active) catalog.list.reload(); }, [active, finished]);
   const openVersion = (record) => catalog.open({ version: record.record_id, kind: record.kind });
@@ -43,7 +54,7 @@ export function Embedding({ active }) {
     <header className="page-head">
       <div><ScreenTitle>{glossary("embed").plain}<small>{glossary("embed").term}</small></ScreenTitle><p>{glossary("embed").what}</p></div>
       <div className="actions">
-        <details className="page-tools"><summary>더 보기</summary><div><Button aria-haspopup="dialog" onClick={() => { setCreating(null); setSharing(true); }}>공유 인덱스 만들기</Button></div></details>
+        <details className="page-tools"><summary>색인 공유 도구</summary><div><Button aria-haspopup="dialog" onClick={() => { setCreating(null); setSharing(true); }}>공유 인덱스 만들기</Button></div></details>
         <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>검색용 변환·색인</Button>
       </div>
     </header>
@@ -51,7 +62,9 @@ export function Embedding({ active }) {
     <StageIntro name="embed" />
     <div className="latest-embedding" aria-label="최신 결과 눈으로 보기">
       <h2>눈으로 보기 · 같은 뜻은 가까워요</h2>
-      <EmbeddingLearning record={latestRecord} sourceKind={latestRecord?.kind} recordId={latestRecord?.record_id}/>
+      <Field label="눈으로 볼 결과"><Select value={latestRecord?`${latestRecord.kind}:${latestRecord.record_id}`:''} disabled={!candidates.length} onChange={event=>setLearningChoice(event.target.value)}><option value="" disabled>완료된 결과를 준비하고 있어요</option>{candidates.map(record=><option key={`${record.kind}:${record.record_id}`} value={`${record.kind}:${record.record_id}`}>{record.model || '연습용 모델'} · {fmtTime(record.created_at)} · 문서 {record.documents?.length || 1}개</option>)}</Select></Field>
+      <p className="learning-model-note">{!latestRecord?'완료된 검색용 변환 결과가 있으면 여기서 살펴볼 수 있어요.':isLocal?'이 결과는 로컬 모델이라 비용 없이 단어와 뜻을 살펴봐요.':'OpenAI 결과예요. 새 단어 계산은 예상 비용을 확인한 뒤에만 실행해요.'}</p>
+      <EmbeddingLearning key={latestRecord?`${latestRecord.kind}:${latestRecord.record_id}`:'pending'} record={latestRecord} sourceKind={latestRecord?.kind} recordId={latestRecord?.record_id}/>
     </div>
     <LabCatalogSection catalog={catalog} label="저장된 임베딩 버전" heading="임베딩 버전" filterLabel="임베딩 버전 필터"
       placeholder="별칭, 문서명, 청킹 버전, 모델 또는 버전" loadingText="임베딩 버전을 불러오는 중이에요."

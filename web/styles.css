@@ -1439,7 +1439,7 @@ body { overflow-x: clip; }
 .embedding-learning { height: 1000px; padding: 1rem; border: 1px solid var(--rule); border-radius: 12px; display: flex; flex-direction: column; gap: .7rem; background: var(--surface); }
 .learning-scroll { overflow: auto; min-height: 0; }
 .meaning-map { height: 470px; min-height: 470px; overflow:auto; }
-.meaning-map svg { width: 100%; height: 360px; background: var(--sunken); }
+.meaning-map > svg { width: 100%; height: 360px; background: var(--sunken); }
 .meaning-point { cursor: pointer; fill:var(--line-prep); stroke:var(--surface); stroke-width:1; }
 .meaning-point:focus, .meaning-point[aria-pressed="true"] { stroke:var(--station-ink); stroke-width:3; outline:none; }
 .meaning-group-0 { fill: var(--line-prep); }.meaning-group-1 { fill:var(--line-question); }.meaning-group-2 { fill:var(--line-compare); }.meaning-group-3 { fill:var(--line-stop); }
@@ -1686,3 +1686,11 @@ body { overflow-x: clip; }
 .job-message { height:180px; }
 .job-card .job-message .error-box { display:grid; gap:8px; padding:14px; border-radius:14px; background:var(--page); align-content:start; }
 .job-card .job-message .error-box > a { justify-self:start; max-width:100%; white-space:normal; }
+
+/* W4: marker colour and shape are shared by points and their legend keys. */
+.meaning-legend > li { display:inline-flex; align-items:center; gap:6px; }
+.meaning-legend svg { flex:none; }
+.learning-model-note { height:44px; overflow:auto; color:var(--ink-2); }
+.latest-embedding > .ui-field { max-width:42rem; }
+
+.version-technical .version-alias { white-space:normal; overflow:visible; text-overflow:clip; max-width:none; }
