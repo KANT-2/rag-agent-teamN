@@ -14,6 +14,7 @@ from sqlalchemy.exc import NoResultFound
 from app.errors import Conflict
 from app.observability.tracer import new_id
 from app.pipeline import stages
+from app.pipeline.document_catalog import document_info
 from app.pipeline.offline import dataset_version, list_pdfs
 from app.pipeline.work_steps import source_pdf
 from app.schemas.models import utcnow
@@ -51,7 +52,8 @@ def require_stage(stage: str, allowed=None) -> None:
 def catalog() -> dict:
     base = baseline_config()
     return {"workflow": stages.templates(base), "config": base.model_dump(),
-            "documents": [path.name for path in list_pdfs()]}
+            "documents": [path.name for path in list_pdfs()],
+            "document_info": [document_info(path) for path in list_pdfs()]}
 
 
 def get_record(work_id: str, owner: str) -> dict:

@@ -1385,3 +1385,5 @@ body { overflow-x: clip; }
 [data-state="ready"] .work-station { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--line-prep); }
 .work-map a[aria-current="step"] { outline: 2px solid var(--station-ink); outline-offset: -2px; }
 .work-map .work-steps small { font-size: 12px; }
+
+#work-source { height: 14rem; overflow-y: auto; }

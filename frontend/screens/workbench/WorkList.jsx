@@ -11,7 +11,9 @@ import { workHref, workJobText } from "./work-api.js";
 /** 새 작업 만들기와 내 작업 목록 */
 export function WorkList({ catalog, active }) {
   const { data, error, loading, reload } = useWorkList(active);
-  const documents = catalog?.documents || [];
+  const documents = [...(catalog?.document_info || [])].sort((a,b) => (a.page_count ?? Infinity) - (b.page_count ?? Infinity) || a.bytes - b.bytes);
+  const estimate = pages => pages == null ? '쪽수를 확인할 수 없어요' : `${pages}쪽 · 예상 ${Math.max(1, Math.ceil(pages / 60))}~${Math.max(2, Math.ceil(pages / 15))}분`;
+
   const [create, creating] = useAction(async (fields) => {
     const sourceFiles = fields.getAll("source_files");
     if (!sourceFiles.length) throw new Error("PDF를 한 개 이상 선택하세요.");
@@ -32,11 +34,12 @@ export function WorkList({ catalog, active }) {
             create(new FormData(event.currentTarget));
           }}>
             <FieldSet id="work-source" legend="사용할 PDF">
-              {documents.map((name) => <Checkbox key={name} name="source_files" value={name} defaultChecked>
-                 {name}
+              <p className="note">처음이면 작은 문서 하나로 시작하세요. 시간은 문서와 컴퓨터에 따라 달라져요.</p>
+              {documents.map((doc,index) => <Checkbox key={doc.filename} name="source_files" value={doc.filename} defaultChecked={index === 0}>
+                 {doc.filename} <span className="small faint">{estimate(doc.page_count)}{index === 0 && ' · 처음 시작에 추천해요'}</span>
               </Checkbox>)}
             </FieldSet>
-            <Field label="작업 이름"><TextInput id="work-name" name="name" maxLength={120} placeholder="비우면 PDF 이름을 사용" />
+            <Field label="작업 이름"><TextInput id="work-name" name="name" maxLength={120} placeholder="예: 작은 매뉴얼로 첫 질문 해보기" />
             </Field>
             <div className="actions">
               <Button id="work-create-submit" className="btn btn-primary" type="submit" disabled={creating.busy || !documents.length}>작업 시작</Button>
