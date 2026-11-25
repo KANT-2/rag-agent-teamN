@@ -443,3 +443,32 @@ qsg-017에는 단어 순서만 달라진 literal anchor 불일치도 있었다. 
 [개발 집합 누락 검토](data/golden-500-development-misses-2026-11-25.json)에 원문과 실제 문맥을 기록했다.
 이 결과는 앞으로의 후보 보존·문맥 예산·대체 근거 주석 검토를 위한 진단이며,
 이번 동결 비교의 점수를 바꾸는 데 사용하지 않았다.
+
+
+## 15. 최종 private 검증 앱
+
+[brother-rag-documents](https://brother-rag-documents.dev.crasnec.com)는
+코드 c7dd82c530a17132c4d412685e1a2cafb309410b에 고정했다.
+원문 보존·다중 페이지 인용·Workbench 순서 보존·PDF 응답 경량화가 포함돼 있다.
+검색 순서는 원래 MMR → 부모 확장을 유지한다.
+
+정상 build/import/activation으로 새 shared index idx_20261125031144_53542d22,
+work index idx_711c7dd6e106575c, submission sub_20261125032254_d0b1971e를 만들었다.
+기존 idx_51377901b0의 청크·표현·벡터와 정확히 같으며, 새 문서 임베딩 호출은 0회다.
+정상 재파싱에서 실행시간 parse_ms만 달랐고 원래 값과 새 값은 별도 기록했다.
+그 외 1,108쪽의 실질 필드는 모두 같았다. saved-source import 단계에서는 parse_ms까지 보존했다.
+
+실제 GET 확인에서 데이터셋 목록·HTML·정적 JS 모두 200이며,
+Golden 500/400/100, audit 41, controls 2, smoke 6개를 선택할 수 있다.
+새 토큰으로 실제 RAG HTTP 2건을 실행했다. 지연 팩스 질문은 24시간/50건과
+PDF161·505 근거를 반환했고, 원문에서 수치가 없는 ppm 질문은 기권했다.
+이 두 배포 점검을 전체 정확도 벤치마크로 세지 않는다.
+상세 상태는 [최종 배포 검증](data/rag-final-deployment-2026-11-25.json)에 있다.
+
+기존 production·quality·이전 private DB의 제출 상태는 전후 동일하다.
+공개 운영 앱은 기존 Portal 평가의 완료가 기록되지 않아 전환하지 않았다.
+
+이 고정 앱에는 이후 사용자 커밋 fc22bc1과 18de871 및 진행 중인 미커밋 변경이
+포함되지 않는다. 저장소의 산출물 브랜치는 해당 사용자 커밋들을 모두 보존했다.
+새 데이터와 감사 보고서는 rag-golden-500-20261125 브랜치와
+[검토용 PR #11](https://github.com/KANT-2/rag-agent-teamN/pull/11)에 저장했다.
