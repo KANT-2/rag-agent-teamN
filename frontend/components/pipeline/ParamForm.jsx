@@ -42,7 +42,10 @@ function ParamField({ name, prop, value, stored, refs, onChange, modelKind, dims
   const [loading, setLoading] = useState(false);
   const [invalid, setInvalid] = useState(() => kind.kind === "json" && !stored && !String(value ?? prop.default ?? "").trim());
   const inputRef = useRef(null);
-  useReportInvalid(invalid, () => inputRef.current?.focus());
+  useReportInvalid(invalid, () => {
+    for (let node=inputRef.current?.parentElement; node; node=node.parentElement) if (node.tagName === 'DETAILS') node.open=true;
+    inputRef.current?.focus();
+  });
   const originalLabel = prop.title && prop.title.toLowerCase() !== name.replace(/_/g, " ") ? prop.title : name;
   const label = OPTION_COPY[name]?.[0] || originalLabel;
   const hintText = OPTION_COPY[name]?.[1] || prop.description;
