@@ -43,8 +43,13 @@ async function learningScenarios({page,step,go,api,poll,config}) {
     assert.ok(found,'hash fixture index must exist');index=found.index_version;return index;
   };
   await step('embedding learning: choose a map point and read its original text',async()=>{
-    const version=await preparedIndex();await go(`embedding?kind=index&version=${version}`);
+    const version=await preparedIndex();
+    const mapResponse=page.waitForResponse(response=>response.url().endsWith('/learning/map') && response.ok());
+    await go(`embedding?kind=index&version=${version}`);
+    const mapped=await (await mapResponse).json();assert.ok(mapped.points.length>0,'map API must return actual points');
+    assert.ok(mapped.neighbours.every(row=>row.text && row.label && row.pdf_pages.length),'neighbours include text and pages');
     const root=page.locator('.embedding-learning');
+    await expect(root.locator('.meaning-point')).toHaveCount(mapped.points.length);
     await expect(root.locator('.meaning-point').first()).toBeVisible();
     await root.locator('.meaning-point').nth(1).focus();await page.keyboard.press('Enter');
     await expect(root.locator('.meaning-selection')).toContainText('고른 조각');
@@ -52,6 +57,19 @@ async function learningScenarios({page,step,go,api,poll,config}) {
     await page.keyboard.press('ArrowRight');
     await expect(root.locator('.meaning-point[aria-pressed="true"]')).toHaveCount(1);
     await page.getByRole('dialog').getByRole('button',{name:'닫기',exact:true}).click();
+  });
+  await step('embedding learning: work result draws actual map points',async()=>{
+    await prepare();
+    for(const stage of ['parse','chunking','embed']) {
+      const detail=await api('get',`/rag-work/${work.work_id}/steps/${stage}/config`);
+      const settings=stage==='embed' ? {op:'hash',params:{dim:64}} : detail.config;
+      const queued=await api('post',`/rag-work/${work.work_id}/steps/${stage}/start`,{config:settings,revision:detail.revision});
+      await poll(()=>api('get',`/rag-work/${work.work_id}`),value=>value.job?.job_id===queued.job_id && value.job?.status==='done');
+    }
+    const response=page.waitForResponse(response=>response.url().endsWith('/learning/map') && response.ok());
+    await go(`rag-work?work=${work.work_id}&stage=embed`);
+    const data=await (await response).json();assert.ok(data.sampled>0);
+    await expect(page.locator('#work-result .meaning-point')).toHaveCount(data.sampled);
   });
   await step('embedding learning: word input shows clickable neighbouring word chips',async()=>{
     const version=await preparedIndex();await go(`embedding?kind=index&version=${version}`);

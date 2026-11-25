@@ -70,7 +70,7 @@ def result_page(record: dict | None, stage: str, outputs: dict, offset: int, lim
     if preview and stage in ("parse", "chunking"):
         record["pdf"], rows = _pdf_result(stage, record, payload, outputs, pdf_page, filename)
     elif preview and stage == "embed":
-        return {**record, **vector_preview(payload["index_version"], offset, limit)}
+        return {**record, "index_version": payload["index_version"], **vector_preview(payload["index_version"], offset, limit)}
     elif preview and stage == "query":
         record["query"] = payload["query"]
     elif preview and stage == "generation":

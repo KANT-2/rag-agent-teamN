@@ -37,6 +37,7 @@ def test_real_index_map_words_fusion_trace_and_private_access(lab_env,test_cfg):
     built=build_index(test_cfg,'alice')
     mapped=embedding.map_view(built.index_version,'alice',query='용지 걸림')
     assert mapped['points'] and mapped['query_point'] and len(mapped['head'])==12
+    assert mapped['neighbours'] and all(row['text'] and row['label'] and row['pdf_pages'] for row in mapped['neighbours'])
     assert len(embedding.word_view(built.index_version,'alice')['neighbours'])==8
     req=examples.ExampleRequest(stage='fusion',index_version=built.index_version,question='용지 걸림',current={'step':{'op':'rrf'},'top_k':3,'dense_weight':0,'bm25_weight':1},changed={'step':{'op':'rrf'},'top_k':3,'dense_weight':1,'bm25_weight':0},execute=True,confirm_cost=True)
     fused=examples.compare(req,'alice')
@@ -72,6 +73,10 @@ def test_private_work_vectors_and_trace_snapshot_stay_owner_scoped(lab_env,test_
     record=records.get_record(work_id,'alice')
     generation=records.read_output(record['state']['outputs']['generation'])
     index=records.read_output(record['state']['outputs']['embed'])['summary']['index_version']
+    from app.experiments.workbench.results import result_page
+    embedded=records.read_output(record['state']['outputs']['embed'],payload=True)
+    page=result_page(embedded,'embed',{},0,8,preview=True,pdf_page=None)
+    assert page['index_version']==index and page['rows']
     with pytest.raises(NoResultFound):embedding.map_view(index,'bob')
     with pytest.raises(NoResultFound):traces.view(generation['trace_id'],'bob')
     snapshot=traces.view(generation['trace_id'],'alice')

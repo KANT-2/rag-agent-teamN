@@ -201,11 +201,14 @@ def map_view(version, owner, name=None, query='', selected=0, confirmed=False, k
     for i, ((cid,row), xy) in enumerate(zip(pairs, projection['points'])):
         unit = idx.by_id[cid]
         points.append({'id':cid,'row':row,'position':i,'x':xy[0],'y':xy[1], 'document':unit.source_file,
-                       'section':unit.section_title, 'pages':unit.pdf_pages,'text':unit.text[:1200]})
+                       'section':unit.section_title, 'pages':unit.pdf_pages,'text':(unit.text or idx.index_text(info.name,cid) or '')[:1200]})
     selected = min(max(0,selected), max(0,len(pairs)-1))
     query_vector = same_model_vector(info.embedder,query,owner,version,confirmed,key) if query else None
     target = query_vector if query_vector is not None else vectors[selected] if len(vectors) else None
     nearest = neighbours(vectors,target,5, None if query_vector is not None else selected) if target is not None else []
+    nearest = [{**points[row['position']], **row, 'chunk_id':points[row['position']]['id'],
+                'label':f"{points[row['position']]['document']} · PDF {', '.join(map(str,points[row['position']]['pages']))}쪽",
+                'source_file':points[row['position']]['document'], 'pdf_pages':points[row['position']]['pages']} for row in nearest]
     star = ((query_vector-np.asarray(projection['mean'])) @ np.asarray(projection['axes']).T).tolist() if query_vector is not None else None
     # Show a real disagreement, never invent a synonym success for hash embeddings.
     difference = None
