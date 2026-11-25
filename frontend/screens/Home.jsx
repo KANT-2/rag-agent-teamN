@@ -1,3 +1,5 @@
+import { BeginnerTour } from "../components/BeginnerTour.jsx";
+import { Term } from "../components/Glossary.jsx";
 import { Field, TextInput } from "../components/form.jsx";
 import { useState } from "react";
 import { Avatar } from "../components/Avatar.jsx";
@@ -140,6 +142,7 @@ export function Home({ active }) {
   const route = data?.route;
   const cache = data?.cache;
   return <section id="view-home" className="transit-home">
+    <BeginnerTour active={active} />
     <section className="transit-hero" aria-labelledby="home-title">
       <div><ScreenTitle id="home-title">질문이 답이 되기까지</ScreenTitle><p>매뉴얼 문서는 파란 노선을 타고 준비되고, 질문은 초록 노선을 타요. 둘은 찾아보기역에서 만나요.</p></div>
       <form className="home-question-form" onSubmit={(event) => { event.preventDefault(); if (route && question.trim()) ask(question.trim(), route.index_version); }}>
@@ -157,8 +160,8 @@ export function Home({ active }) {
         <section className={`comparison-card ${data?.experiments ? "open" : ""}`} aria-labelledby="comparison-title">
           <h2 id="comparison-title">{data?.experiments ? "비교 노선이 열렸어요" : "비교 노선은 개통 전이에요"}</h2>
           <p>조각 나누기역에서 설정을 두 갈래로 나눠 같은 질문 세트를 돌리면, 어느 쪽이 정답 쪽을 더 잘 찾는지 점수로 나와요.</p>
-          {data?.best_experiment && <p className="best-comparison">최고 Hit@5 <strong className="transit-number">{(data.best_experiment.hit_at_5 * 100).toFixed(1)}%</strong><span>{data.best_experiment.name}</span></p>}
-          <a href={href("experiments")} className="btn">{data?.experiments ? "비교 결과 보기" : "첫 비교 만들기"}</a>
+          {data?.best_experiment && <p className="best-comparison">최고 <Term name="hit5">Hit@5</Term> <strong className="transit-number">{(data.best_experiment.hit_at_5 * 100).toFixed(1)}%</strong><span>{data.best_experiment.name}</span></p>}
+          <a href={href("experiments", data?.experiments ? {} : {new:"chunks"})} className="btn">{data?.experiments ? "비교 결과 보기" : "첫 비교 만들기"}</a>
         </section>
         <section className="crew" aria-labelledby="crew-title"><h2 id="crew-title">함께 타는 사람</h2><ul>{(sess.members || []).map((member) => <li key={member.account}><Avatar name={member.display_name} />{member.display_name}{member.account === sess.profile?.account && <span>나</span>}</li>)}</ul>
           <p>닉네임은 형용사와 동물 이름을 조합해 정해지고, 설정에서 바꿀 수 있어요.</p></section>
