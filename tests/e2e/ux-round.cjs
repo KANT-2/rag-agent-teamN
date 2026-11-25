@@ -1,6 +1,17 @@
 const assert=require('node:assert/strict');
 const {expect}=require('playwright/test');
 async function uxScenarios({page,step,go,api}) {
+  await step('ux: smallest manual quick start and automatic name',async()=>{
+    await go('rag-work');
+    const catalog=await api('get','/rag-work/catalog');
+    const smallest=[...catalog.document_info].sort((a,b)=>(a.page_count??Infinity)-(b.page_count??Infinity) || a.bytes-b.bytes)[0];
+    await expect(page.locator('.mini-journey').first()).toBeVisible();
+    await page.locator('#work-quick-start').click();
+    await page.waitForURL(/work=/);
+    const work=await api('get','/rag-work/'+new URL(page.url()).searchParams.get('work'));
+    assert.deepEqual(work.source_files,[smallest.filename]);
+    assert.ok(work.name && !/^[0-9a-f]{12,}$/.test(work.name));
+  });
   await step('ux: version cards, date chips and latest embedding on arrival',async()=>{
     for(const view of ['pdf','chunking','embedding','retrieval']) {
       await go(view);
