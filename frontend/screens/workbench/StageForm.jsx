@@ -114,7 +114,10 @@ export function StageForm({ work, stage, catalog, operatorCatalog, detail, setti
       </Field>}
       {query && (testQuestion.trim() ? <p className="note">테스트 질문 · {testQuestion}</p>
         : <p className="note"><a href={workHref(work.work_id, "query_embedding")}>질문 임베딩</a>에서 테스트 질문을 입력할 수 있습니다.</p>)}
-      {(generation || !canRun) && !hasIndex && <p className="note">실행하려면 문서 임베딩·색인을 먼저 완료하세요.</p>}
+      {(generation || !canRun) && !hasIndex && <p className="note">검색용 변환·색인을 먼저 끝내야 해요. <a href={workHref(work.work_id,"embed")}>그 단계로 가기</a></p>}
+      {canRun && !ready && <p className="note">앞 단계가 끝나야 실행할 수 있어요. <a href={workHref(work.work_id, stage.after?.[0] || 'embed')}>먼저 할 단계로 가기</a></p>}
+      {!canRun && hasIndex && !testQuestion.trim() && <p className="note">테스트 질문을 입력하면 실행할 수 있어요.{query && <a href={workHref(work.work_id,'query_embedding')}>질문 입력하러 가기</a>}</p>}
+      {blocked && <p className="note">현재 실행이 끝나면 버튼을 누를 수 있어요. 위 실행 상태를 확인해 주세요.</p>}
       <div className="actions">
         {canRun && <button id="work-run" className="btn btn-primary" type="submit" disabled={blocked || !ready}>
           {generation ? "답변 생성" : detail.result && !detail.matches_baseline ? "이 단계 다시 실행" : "이 단계 실행"}
