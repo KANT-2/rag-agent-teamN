@@ -43,7 +43,7 @@ export function TransitMap({ failures = {}, answers = 0, submissionAnswers = 0, 
         <text x={stop.x} y={stop.labelY + 20} textAnchor="middle" className="station-term">{stop.term}</text>
         {failures[stop.key] > 0 && <g><rect x={stop.x + 16} y={stop.y + 14} width="54" height="26" rx="13" fill="var(--line-stop)" />
           <text x={stop.x + 43} y={stop.y + 32} textAnchor="middle" fill="white" fontSize="13" fontWeight="700">멈춤</text></g>}
-        {stop.key === "arrival" && <><text x="1110" y="165" textAnchor="middle" className="station-term">오늘 도착한 답</text><text x="1110" y="200" textAnchor="middle" className="arrival-count transit-number">{today.toLocaleString("ko")}</text>
+        {stop.key === "arrival" && <><text x="1110" y="125" textAnchor="middle" className="station-term arrival-period">오늘 도착한 답</text><text x="1110" y="200" textAnchor="middle" className="arrival-count transit-number">{today.toLocaleString("ko")}</text>
           <text x="1110" y="222" textAnchor="middle" className="station-term">{`공식 제출 ${todayCounts.submission || 0} · 직접 ${todayCounts.manual || 0}`}</text></>}
       </a>)}
       <a className="transit-station" href={href("experiments")} aria-label={`비교 결과, ${comparison}${failures.experiments ? ", 오늘 멈춘 작업 있음" : ""}`}>

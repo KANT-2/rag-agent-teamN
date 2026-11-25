@@ -26,7 +26,7 @@ function Arrivals({ data, tab, setTab }) {
   const counts = data?.arrival_counts || {};
   const runs = data?.arrivals?.[tab] || [];
   return <section className="home-arrivals" aria-labelledby="arrivals-title">
-    <div className="arrivals-head"><h2 id="arrivals-title">최근 도착한 답</h2>
+    <div className="arrivals-head"><h2 id="arrivals-title">최근 도착한 답 <small>· 전체 기간</small></h2>
       <div className="arrival-tabs" role="group" aria-label="답변 출처">
         <button type="button" className="btn" aria-pressed={tab === "manual"} onClick={() => setTab("manual")}>직접 물어본 것 <span className="transit-number">{fmtCount(counts.manual || 0)}</span></button>
         <button type="button" className="btn" aria-pressed={tab === "submission"} onClick={() => setTab("submission")}>공식 제출 <span className="transit-number">{fmtCount(counts.submission || 0)}</span></button>

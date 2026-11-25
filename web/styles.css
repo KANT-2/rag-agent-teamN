@@ -1658,3 +1658,7 @@ body { overflow-x: clip; }
 .data-nav a:last-child[aria-current="page"] { box-shadow:inset 0 0 0 2px var(--line-question); }
 .job-card > .small { height:20px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .job-card > .actions { min-height:44px; }
+
+/* W1: today's map count and all-time arrival tabs have separate labels. */
+.arrival-period { font-size:13px; }
+#arrivals-title small { font-size:13px; font-weight:500; color:var(--ink-3); white-space:nowrap; }
