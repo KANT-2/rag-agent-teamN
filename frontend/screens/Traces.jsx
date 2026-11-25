@@ -1,3 +1,4 @@
+import { TraceSummary, TraceChunkCards } from "./traces/TraceSummary.jsx";
 import { Term } from "../components/Glossary.jsx";
 import { plain } from "../lib/glossary.js";
 import { Checkbox, Select, TextInput } from "../components/form.jsx";
@@ -16,7 +17,7 @@ import { TraceGraph } from "./traces/TraceGraph.jsx";
 
 const PAGE_SIZE = 50;
 const SOURCES = { all: "전체", manual: "직접 실행한 질의", submission: "공식 제출", work: "개인 작업 단계", experiment: "실험 실행", index: "검색 색인 만들기" };
-const TABS = [["stages", "지나온 단계"], ["compare", "두 실행 비교"]];
+const TABS = [["stages", "질문 실행"], ["work", "색인 만들기·작업"], ["compare", "두 실행 비교"]];
 
 function traceTitle(trace, available) {
   if (trace?.question) return trace.question;
@@ -33,8 +34,9 @@ function TraceDetail({ id, trace, available, refresh, active, reveal }) {
   const title = useRef(null);
   const stageTitle = useRef(null);
   const { anySlot } = useOperatorLabels();
-  const detail = useAsync((signal) => api(`/traces/${encodeURIComponent(id)}`, { signal }), [id, refresh], { enabled: active });
-  const stages = detail.data || [];
+  const detail = useAsync((signal) => api(`/learning/traces/${encodeURIComponent(id)}`, { signal }), [id, refresh], { enabled: active });
+  const stages = detail.data?.stations || [];
+  const learning=detail.data;
   const start = Math.min(...stages.map((stage) => Date.parse(stage.start_time)).filter(Number.isFinite));
   const end = Math.max(...stages.map((stage) => Date.parse(stage.end_time)).filter(Number.isFinite));
   const byId = new Map(stages.map((item) => [item.stage_id, item]));
@@ -74,18 +76,20 @@ function TraceDetail({ id, trace, available, refresh, active, reveal }) {
     {stage && <div id="trace-detail">
       <div className="detail-head">
         <h2 id="trace-detail-title" ref={title} tabIndex={-1} data-tip={id}>{traceTitle(trace || { trace_id: id, stage_type: stage.stage_type, started_at: stages[0].start_time }, available)}</h2>
-        <p className="small faint">작업자 {creatorLabel(trace || {})} · {stages.length}단계 · 전체 {fmtMs(Number.isFinite(end - start) ? end - start : stage.duration_ms)} · {fmtTime(stages[0].start_time)}
+        <p className="small faint">작업자 {creatorLabel(trace || {})} · {stages.length}단계 · 전체 {((Number.isFinite(end - start) ? end - start : stage.duration_ms)/1000).toFixed(2)}초 · {fmtTime(stages[0].start_time)}
           {cache.length > 0 && ` · 캐시 적중 ${cached.length}/${cache.length}단계`}{saved > 0 && ` (약 ${fmtShort(saved)} 절약)`}</p>
       </div>
+      <div className="trace-summary-slot">{learning && <TraceSummary data={learning} traceId={id}/>}</div>
       <section className="trace-section" aria-label="파이프라인 흐름">
         <div className="block-head"><h3 className="sub-label">흐름</h3><div className="legend small">
           <span><i className="lg-node" />실행됨</span><span><i className="lg-ghost" />이번 실행에서 안 씀</span><span><i className="lg-slow" />가장 오래 걸림</span>
         </div></div>
-        <TraceGraph stages={stages} selected={selected} onSelect={choose} operatorLabel={anySlot} />
+        <TraceGraph stages={stages} selected={selected} onSelect={choose} operatorLabel={anySlot} learning={learning} />
       </section>
-      <section className="trace-section" aria-label="단계별 시간">
-        <h3 className="sub-label">시간</h3><Waterfall stages={timings} selected={selected} onSelect={choose} collapseAfter={selected >= 12 ? 0 : 12} />
-      </section>
+      <details className="trace-section" aria-label="단계별 시간"><summary>시간 자세히</summary>
+        <h3 className="sub-label">시간</h3><Waterfall stages={timings} selected={selected} onSelect={choose} collapseAfter={selected >= 12 ? 0 : 12} seconds />
+      </details>
+      {learning?.stations[selected] && <TraceChunkCards station={learning.stations[selected]} question={learning.question}/>}
       <StageDetail key={stage.stage_id} stage={stage} stages={stages} index={trace?.index_version} heading={stageTitle} operatorLabel={anySlot} />
     </div>}
   </Loading>;
@@ -99,12 +103,13 @@ function tracePages(state, { filters, page, items }) {
   return { filters, items: [...merged.values()] };
 }
 
-function StageTab({ active, params, refresh, available }) {
+function StageTab({ active, params, refresh, available, category }) {
   // 필터는 주소 값 (q·source·err) 에서 읽는다. 입력 칸은 찾기를 누르기 전까지의 초안만 따로 둔다.
   const search = params.get("q") || "";
   const source = Object.hasOwn(SOURCES, params.get("source")) ? params.get("source") : "all";
   const errors = params.get("err") === "1";
-  const filters = JSON.stringify([search, source, errors]);
+  const wrong=params.get("wrong")==="1",invalid=params.get("invalid")==="1";
+  const filters = JSON.stringify([search, source, errors,category,wrong,invalid]);
   const [draft, setDraft] = useState({ search, text: search });
   const query = draft.search === search ? draft.text : search;
   const [paging, setPaging] = useState({ filters, refresh, page: 0 });
@@ -120,10 +125,10 @@ function StageTab({ active, params, refresh, available }) {
   const [reveal, setReveal] = useState(false);
   const current = params.get("trace") || traces[0]?.trace_id;
   const response = useAsync(async (signal) => {
-    const result = await api("/traces", { signal, withTotal: true,
-      query: { search, source, errors_only: errors, limit: PAGE_SIZE, offset: page * PAGE_SIZE } });
-    if (!signal.aborted) receive({ filters, page, items: result.data });
-    return result;
+    const result = await api("/learning/trace-list", { signal,
+      query: { search, source, errors_only:errors, category, wrong, invalid, limit:PAGE_SIZE,offset:page*PAGE_SIZE } });
+    if (!signal.aborted) receive({filters,page,items:result.records});
+    return {data:result.records,total:result.total};
   }, [filters, page, refresh], { enabled: active, keep: false });
 
   useEffect(() => {
@@ -134,7 +139,7 @@ function StageTab({ active, params, refresh, available }) {
     const item = selected.getBoundingClientRect(), bounds = list.getBoundingClientRect();
     if (item.bottom > bounds.bottom) list.scrollTop += item.bottom - bounds.bottom;
     else if (item.top < bounds.top) list.scrollTop -= bounds.top - item.top;
-  }, [active, current, traces.length]);
+  }, [active, current]);
 
   function filter(nextSearch, nextSource, nextErrors) {
     setDraft({ search: nextSearch.trim(), text: nextSearch.trim() });
@@ -153,19 +158,21 @@ function StageTab({ active, params, refresh, available }) {
           <label htmlFor="trace-source" className="sr-only">종류</label>
           <Select id="trace-source" value={source} onChange={(e) => filter(query, e.target.value, errors)}>
             {Object.entries(SOURCES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>
+          <Checkbox checked={wrong} onChange={event=>setRouteParams({wrong:event.target.checked ? "1" : null,trace:null})}> 정답 틀린 것만</Checkbox>
+          <Checkbox checked={invalid} onChange={event=>setRouteParams({invalid:event.target.checked ? "1" : null,trace:null})}> 근거 확인 실패만</Checkbox>
           <Checkbox id="trace-errors" checked={errors} onChange={(e) => filter(query, source, e.target.checked)}> 오류만</Checkbox>
         </div>
       </form>
       <Status id="trace-list-status" error={response.error} loading={response.loading}>
         {response.loading ? "목록을 불러오는 중이에요." : !traces.length && "조건에 맞는 실행 기록이 없어요."}
       </Status>
-      <p className="small faint list-count">{response.data?.total > 0 && `${response.data.total.toLocaleString("ko")}건 중 ${paged.length.toLocaleString("ko")}건`}
+      <p className="small faint list-count">{response.data?.total > 0 && `${category === "questions" ? "질문 실행" : "색인 만들기·작업"} ${response.data.total.toLocaleString("ko")}개 중 최근 ${paged.length.toLocaleString("ko")}개`}
         {traces.length > paged.length && " · 선택한 실행 기록 1건 별도 표시"}</p>
       <SelectableList label="실행 기록 목록" current={current} onSelect={(id) => { setReveal(true); setRouteParams({ trace: id }); }}
         items={traces.map((trace) => ({
-          key: trace.trace_id, label: traceTitle(trace, available), tip: available.find(item => item.trace_id === trace.trace_id)?.pipeline ? JSON.stringify(available.find(item => item.trace_id === trace.trace_id).pipeline) : trace.trace_id, error: Boolean(trace.has_error) || trace.run_status === "error",
+          key: trace.trace_id, label: traceTitle(trace, available), tags: trace.gold_used != null ? [<span key="gold" className="trace-verdict">{trace.gold_used ? "정답 쪽 사용" : "정답 쪽 못 씀"}</span>] : [], tip: available.find(item => item.trace_id === trace.trace_id)?.pipeline ? JSON.stringify(available.find(item => item.trace_id === trace.trace_id).pipeline) : trace.trace_id, error: Boolean(trace.has_error) || trace.run_status === "error",
           meta: [`작업자 ${creatorLabel(trace)}`, trace.has_error && "오류", trace.run_status === "cancelled" && statusLabel(trace.run_status), fmtTime(trace.started_at), TRACE_TYPE_LABELS[trace.stage_type] || trace.stage_type,
-            trace.experiment_id && "실험", trace.total_ms != null ? fmtShort(trace.total_ms) : `${trace.stages}단계`].filter(Boolean).join(" · "),
+            trace.experiment_id && "실험", trace.total_ms != null ? `${(trace.total_ms/1000).toFixed(2)}초` : `${trace.stages}단계`,trace.answer_preview,trace.verdict,trace.validation_text,trace.seconds != null && `${trace.seconds.toFixed(2)}초`].filter(Boolean).join(" · "),
         }))} />
       {paged.length < (response.data?.total || 0) && <Button id="trace-more" className="btn btn-quiet btn-sm more-btn"
         busy={response.loading} onClick={() => setPaging({ filters, refresh, page: page + 1 })}>더 보기</Button>}
@@ -180,7 +187,7 @@ export function Traces({ active }) {
   const params = useScreenParams(active);
   const { data: available = [] } = indexes.use();
   const [refresh, reload] = useState(0);
-  const tab = params.get("tab") === "compare" ? "compare" : "stages";
+  const tab = ["compare","work"].includes(params.get("tab")) ? params.get("tab") : "stages";
   const switchTab = (name) => setRouteParams({ tab: name === "compare" ? name : null });
   return <section id="view-traces" className="view-section">
     <header className="page-head"><ScreenTitle>{plain("trace")}</ScreenTitle><Button id="traces-refresh" onClick={() => reload((n) => n + 1)}>새로고침</Button></header>
@@ -197,8 +204,8 @@ export function Traces({ active }) {
         role="tab" tabIndex={tab === name ? 0 : -1} aria-selected={tab === name} aria-controls={`trace-tab-${name}`}
         onClick={() => switchTab(name)}>{label}</button>)}
     </div>
-    <div id="trace-tab-stages" className="split" role="tabpanel" aria-labelledby="trace-stages-tab" hidden={tab !== "stages"}>
-      <StageTab active={active && tab === "stages"} params={params} refresh={refresh} available={available} />
+    <div id="trace-tab-stages" className="split" role="tabpanel" aria-labelledby={tab === "work" ? "trace-work-tab" : "trace-stages-tab"} hidden={tab === "compare"}>
+      <StageTab active={active && tab !== "compare"} params={params} refresh={refresh} available={available} category={tab === "work" ? "work" : "questions"} />
     </div>
     <div id="trace-tab-compare" role="tabpanel" aria-labelledby="trace-compare-tab" hidden={tab !== "compare"}>
       <RunComparison active={active && tab === "compare"} routeA={params.get("a")} routeB={params.get("b")} refresh={refresh} indexes={available} />

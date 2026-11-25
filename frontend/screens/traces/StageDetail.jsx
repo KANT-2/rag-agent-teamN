@@ -82,7 +82,7 @@ function StageContent({ stage, input, output, stages, index }) {
   const sibling = useAsync((signal) => loadRef(prompt.output_reference, signal), [prompt], { enabled: Boolean(prompt) });
   if (name === "rag_pipeline") return <>
     <StageSection title="질문"><p className="stage-question">{inp.question || "-"}</p></StageSection>
-    <Facts pairs={[["설정 해시", snapshot.config_hash], ["인덱스", index]]} />
+    <details className="details-block"><summary>설정 식별 정보 자세히</summary><Facts pairs={[["설정 해시", snapshot.config_hash], ["인덱스", index]]} /></details>
   </>;
   if (name === "query_processing") return <StageSection title={<Term name="query" />}>
     <Facts pairs={[["원문", out.raw_question || inp.question], ["정규화", out.normalized], ["찾은 모델명", out.detected_models],

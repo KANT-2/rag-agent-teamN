@@ -1,0 +1,55 @@
+import { useState } from 'react';
+import { Field, Checkbox } from '../../components/form.jsx';
+import { Button, Status, Track } from '../../components/ui.jsx';
+import { FriendlyError } from '../../components/FriendlyError.jsx';
+import { PdfSourceLinks } from '../../components/previews.jsx';
+import { Term } from '../../components/Glossary.jsx';
+import { api } from '../../lib/api.js';
+import { useAction } from '../../lib/hooks.js';
+import { href, navigate } from '../../lib/router.js';
+import { plain } from '../../lib/glossary.js';
+
+export function Highlight({ text='', question='' }) {
+  const words=[...new Set(question.match(/[가-힣A-Za-z0-9-]{2,}/g) || [])];
+  if (!words.length) return text;
+  const escaped=words.map(word=>word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+  const pattern=new RegExp(`(${escaped.join('|')})`,'gi');
+  return text.split(pattern).map((part,i)=>words.some(word=>word.toLowerCase()===part.toLowerCase()) ? <mark key={i}>{part}</mark> : part);
+}
+export function TraceSummary({ data, traceId }) {
+  const [copied,setCopied]=useState('');
+  const [open,opening]=useAction(async rerun=>{
+    if (rerun) {
+      const result=await api(`/learning/traces/${encodeURIComponent(traceId)}/rerun`,{method:'POST',sendKey:true});
+      navigate(href('traces',{trace:result.trace_id}));return;
+    }
+    const created=await api(`/learning/traces/${encodeURIComponent(traceId)}/work`,{method:'POST'});
+    navigate(href('rag-work',{work:created.work_id,stage:created.stage || 'parse',example:'1'}));
+  });
+  return <section className="trace-answer-card" aria-label="질문 답 근거 판정">
+    <h3>질문 → 답 → 근거 → 맞았나</h3>
+    <p className="trace-question"><strong>질문</strong> {data.question || '문서를 준비한 실행이에요.'}</p>
+    <div className="trace-answer" aria-label="모델 답"><strong>모델 답</strong><p>{data.answer}</p></div>
+    <div className="trace-citation-chips" aria-label="답의 근거 쪽수">{data.citations.map((row,i)=><PdfSourceLinks key={i} source={row} citation/>)}</div>
+    <p>{data.validation_text}</p><p className={`trace-verdict ${data.gold_used===true?'verdict-good':data.gold_used===false?'verdict-miss':''}`}>{data.verdict}{data.gold.map(row=>` · ${row.source_file} p.${row.pdf_page}`)}</p>
+    <p>전체 {data.seconds.toFixed(2)}초가 걸렸어요.</p>
+    {data.error && <FriendlyError error={data.error}/>}
+    <section className="trace-diagnosis" aria-label="어디서 놓쳤나"><h4>어디서 놓쳤나</h4><p>{data.diagnosis.message}</p>
+      <ol className="diagnosis-route">{data.diagnosis.stations.map((station,i)=><li key={i}>{station.survived?'●':'○'} {plain(station.kind)} · {station.rank ? `${station.rank}위` : station.recorded ? '정답 쪽 없음' : '기록 없음'}</li>)}</ol>
+      {data.diagnosis.option && <Button onClick={()=>open(false)} busy={opening.busy}>{data.diagnosis.option==='context'?'근거 개수·길이 바꿔 보기':'먼저 고를 조각 수와 설정 바꿔 보기'}</Button>}
+    </section>
+    <p className="human-config">{data.settings.join(' · ')}</p>
+    <div className="actions"><Button busy={opening.busy} onClick={()=>open(false)}>이 설정으로 단계별 작업 열기</Button><Button busy={opening.busy} disabled={!data.question || !data.config?.parse} onClick={()=>open(true)}>이 질문 다시 실행</Button></div>
+    <Status error={opening.error}/>
+    <details className="details-block"><summary>설정 해시·색인 ID 자세히</summary><pre className="code-box">{JSON.stringify({index_version:data.index_version,config:data.config},null,2)}</pre><Button onClick={async()=>{await navigator.clipboard.writeText(JSON.stringify({index_version:data.index_version,config:data.config},null,2));setCopied('복사했어요.');}}>설정 정보 복사</Button><span role="status">{copied}</span></details>
+  </section>;
+}
+
+export function TraceChunkCards({ station, question }) {
+  return <section className="trace-readable-output" aria-label="역의 조각 카드"><h3>{plain(station.kind)} · 출력</h3>
+    {station.rows?.length ? <ol className="rows">{station.rows.map((row,i)=><li key={i}><strong>{row.rank || i+1}위 · 문서 조각</strong><PdfSourceLinks source={row.chunk || row}/>
+      {row.score != null && <><Track pct={Math.max(0,Math.min(1,Number(row.score)))*100}/><small>점수 {Number(row.score).toFixed(4)}</small></>}
+      <p><Highlight text={row.text || row.chunk?.text || ''} question={question}/></p></li>)}</ol>
+      : <p>{station.output?.answer || station.output?.normalized || station.summary_text}</p>}
+  </section>;
+}

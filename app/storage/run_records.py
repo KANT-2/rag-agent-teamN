@@ -6,7 +6,7 @@ from sqlalchemy.exc import NoResultFound
 from app.schemas.models import utcnow
 from app.storage import access, db
 from app.storage.artifacts import read_json
-from app.storage.models import Experiment, IndexVersionRecord, Run, StageTrace, WorkTrace, RagWork
+from app.storage.models import Experiment, IndexVersionRecord, Run, StageTrace, WorkTrace, RagWork, WorkOutput
 
 RunSource = Literal["all", "manual", "submission", "experiment"]
 TraceSource = Literal["all", "manual", "submission", "work", "experiment", "index"]
@@ -54,7 +54,7 @@ def get_run(run_id: str, owner: str) -> dict:
 
 
 def list_traces(owner: str, *, limit: int, offset: int, search: str,
-                source: TraceSource, errors_only: bool, trace_id: str | None = None) -> tuple[list[dict], int]:
+                source: TraceSource, errors_only: bool, trace_id: str | None = None, category: str = "all") -> tuple[list[dict], int]:
     stages = select(StageTrace.trace_id, func.min(StageTrace.start_time).label("started_at"),
         func.min(StageTrace.run_id).label("run_id"), func.min(StageTrace.stage_type).label("stage_type"),
         func.count().label("stages"), func.max(case((StageTrace.status == "error", 1), else_=0)).label("has_error"),
@@ -69,6 +69,12 @@ def list_traces(owner: str, *, limit: int, offset: int, search: str,
         .outerjoin(Run, Run.run_id == stages.c.run_id)\
         .outerjoin(WorkTrace, WorkTrace.trace_id == stages.c.trace_id)\
         .outerjoin(RagWork, RagWork.work_id == WorkTrace.work_id).where(access.trace_visible(stages.c.trace_id, owner))
+    answered_work = select(WorkOutput.attempt_id).where(WorkOutput.trace_id == stages.c.trace_id, WorkOutput.stage == "generation").exists()
+    is_question = or_(Run.run_id.is_not(None), answered_work)
+    if category == "questions":
+        query = query.where(is_question)
+    elif category == "work":
+        query = query.where(~is_question)
     if trace_id:
         query = query.where(stages.c.trace_id == trace_id)
     if source == "manual":
