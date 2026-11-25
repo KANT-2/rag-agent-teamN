@@ -1982,12 +1982,14 @@ async function submissionScenarios() {
       assert.ok(
         (await page.evaluate(() => navigator.clipboard.readText())).length > 20,
       );
+      await page.getByRole("button",{name:/^1\. 인증 토큰 준비/}).click();
       await click("토큰 재발급");
       await click("취소", dialog("Runner 토큰 재발급"));
       await click("토큰 재발급");
       await click("재발급", dialog("Runner 토큰 재발급"));
       await click("인증 해제");
       await click("인증 해제", dialog("Runner 인증 해제"));
+      await page.getByRole("button",{name:/^2\. 제출할 작업 잠그기/}).click();
       const keys = page.getByRole("region", { name: "채점용 OpenAI 키" });
       await keys.locator('[name="key"]').fill("sk-e2e-grading-key");
       await click("키 저장", keys);
@@ -2021,6 +2023,7 @@ async function submissionScenarios() {
       page.on("request", trackBuild);
       await go("submission");
       await click("상태 새로고침");
+      await page.getByRole("button",{name:/^2\. 제출할 작업 잠그기/}).click();
       await page.locator("#submission-work").selectOption(submissionWork.work_id);
       await expect(button("후보 인덱스 빌드")).toHaveCount(0);
       await expect(page.getByRole("region", { name: "제출 호환성 경고" })).toContainText("제출을 막지 않아요");
@@ -2044,15 +2047,21 @@ async function submissionScenarios() {
       assert.equal((await api("get", "/indexes")).length, indexCount);
       assert.equal(buildRequests, 0);
       page.off("request", trackBuild);
+      await page.getByRole("button",{name:/^1\. 인증 토큰 준비/}).click();
       await expect(button("토큰 발급")).toBeDisabled();
+      await expect(page.locator("#view-submission")).toContainText("평가 중에는 바꿀 수 없어요");
+      await page.getByRole("button",{name:/^3\. 값 복사해서/}).click();
+      await page.locator("#view-submission summary").filter({hasText:"배포 버전 번호"}).click();
       for (const label of ["Base URL", "커밋 SHA", "메모"]) {
         await click(label + " 복사");
         assert.ok(await page.evaluate(() => navigator.clipboard.readText()));
       }
+      await page.getByRole("button",{name:/^4\. 평가 종료/}).click();
       await click("평가 종료");
       await click("취소", dialog("평가 종료"));
       await click("평가 종료");
       await click("평가 종료 확인", dialog("평가 종료"));
+      await page.getByRole("button",{name:/^2\. 제출할 작업 잠그기/}).click();
       await expect(page.locator("#submission-work")).toBeVisible();
     },
   );
