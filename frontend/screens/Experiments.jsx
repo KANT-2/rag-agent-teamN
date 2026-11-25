@@ -55,6 +55,9 @@ export function Experiments({ active }) {
   const [sort, setSort] = useState("recent");
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [dialog, setDialog] = useState(null);
+  const [importBusy, setImportBusy] = useState(false);
+  const [importError, setImportError] = useState("");
+  const [importMessage, setImportMessage] = useState("");
   const [reveal, setReveal] = useState(false);
   const compact = useCompactLayout();
   const heading = useRef(null);
@@ -107,6 +110,36 @@ export function Experiments({ active }) {
     setReveal(focus);
     setRouteParams({ exp: nextId, cmp: cmp === "" ? NO_COMPARISON : cmp });
   }
+  async function registerParsingResults(load) {
+    setImportBusy(true);
+    setImportError("");
+    setImportMessage("");
+    try {
+      const result = await load();
+      const count = result.created?.length || 0;
+      setImportMessage(count ? String(count) + "개 파싱 결과가 실험 목록에 등록됐습니다." : "기존 파싱 결과가 이미 등록되어 있습니다.");
+      experiments.reload();
+      if (result.experiment_ids?.length) choose(result.experiment_ids[0], "", true);
+    } catch (error) {
+      setImportError(error.message || String(error));
+    } finally {
+      setImportBusy(false);
+    }
+  }
+
+  async function importJsonFile(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    await registerParsingResults(async () => {
+      if (file.size > 1_000_000) throw new Error("1MB 이하의 metrics.json 파일을 선택하세요.");
+      const metrics = JSON.parse(await file.text());
+      return api("/experiments/import-parsing", {
+        method: "POST", body: { metrics, source: file.name },
+      });
+    });
+  }
+
   function reload() {
     experiments.reload();
     experimentNotes.reload();
@@ -128,9 +161,17 @@ export function Experiments({ active }) {
   return <section id="view-experiments" className="view-section">
     <header className="page-head"><ScreenTitle>실험</ScreenTitle><div className="actions">
       <Button id="exp-refresh" className="btn btn-quiet" onClick={reload}>새로고침</Button>
+      <Button id="exp-import-local-parsing" className="btn btn-sm" busy={importBusy} disabled={importBusy}
+        onClick={() => registerParsingResults(() => api("/experiments/import-parsing-local", { method: "POST" }))}>저장된 파싱 결과 연결</Button>
+      <label className="inline-label small" htmlFor="exp-import-metrics">metrics.json 가져오기
+        <input id="exp-import-metrics" type="file" accept=".json,application/json" disabled={importBusy}
+          onChange={importJsonFile} />
+      </label>
       <Button id="exp-toggle-dataset" onClick={() => setDialog({ kind: "dataset" })}>새 데이터셋 실험</Button>
       <Button id="exp-toggle-create" className="btn btn-primary" onClick={() => setDialog({ kind: "comparison" })}>새 비교 실험</Button>
     </div></header>
+    {importError && <p role="alert" className="notice">{importError}</p>}
+    {importMessage && <p role="status" className="notice">{importMessage}</p>}
     <div className="split">
       <section className="list-pane" aria-label="실험 목록">
         <form className="filter keep" role="search" onSubmit={(e) => e.preventDefault()}>
