@@ -123,9 +123,11 @@ function Judgment({ id, row, changed }) {
 function EvidenceCell({ row, evidence }) {
   if (!row.run_id) return <td className="faint">-</td>;
   const added = evidence.runs.has(row.run_id);
+  // 편집 패널 옆의 좁은 표에 맞게 짧게 보이되, 읽는 이름은 무엇을 하는지 드러나게 한다
   return <td><Button className="btn btn-quiet btn-sm evidence-btn" disabled={added}
+    aria-label={added ? "근거에 추가됨" : "근거로 추가"}
     data-tip={added ? "이미 결과 기록의 근거에 있습니다" : "이 문항의 실행을 결과 기록 근거로 붙입니다"}
-    onClick={() => evidence.add(row.run_id)}>{added ? "추가됨" : "근거로 추가"}</Button></td>;
+    onClick={() => evidence.add(row.run_id)}>{added ? "추가됨" : "+ 추가"}</Button></td>;
 }
 
 export function ResultsTable({ rows, id, changed, evidence = null, title = "문항별 결과" }) {
@@ -145,7 +147,7 @@ export function ResultsTable({ rows, id, changed, evidence = null, title = "문�
       </select></label><span className="small faint">{filter && `${rows.length}개 중 `}{visible.length}개</span></div>
     </div>
     <div className="table-wrap results-scroll" tabIndex={0} aria-label="문항별 결과 표"><table className="data-table results-table">
-      <thead><tr>{evidence && <th>기록 근거</th>}{SORT.map(([key, label, accessor, number]) => <th key={key} className={number ? "num" : undefined}
+      <thead><tr>{evidence && <th>근거</th>}{SORT.map(([key, label, accessor, number]) => <th key={key} className={number ? "num" : undefined}
         aria-sort={sort.key === key ? sort.order > 0 ? "ascending" : "descending" : undefined}>
         {accessor ? <button type="button" className="sort-btn" data-sort={key}
           onClick={() => setSort({ key, order: sort.key === key ? -sort.order : 1 })}>{label}</button> : label}</th>)}</tr></thead>
