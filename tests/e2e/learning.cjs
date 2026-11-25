@@ -57,7 +57,7 @@ async function learningScenarios({page,step,go,api,poll,config}) {
     await go(`embedding?kind=index&version=${version}`);
     const mapped=await (await mapResponse).json();assert.ok(mapped.points.length>0,'map API must return actual points');
     assert.ok(mapped.neighbours.every(row=>row.text && row.label && row.pdf_pages.length),'neighbours include text and pages');
-    const root=page.locator('.embedding-learning');
+    const root=page.locator('#embedding-result .embedding-learning');
     await expect(root.locator('.meaning-point')).toHaveCount(mapped.points.length);
     await expect(root.locator('.meaning-point').first()).toBeVisible();
     await root.locator('.meaning-point').nth(1).focus();await page.keyboard.press('Enter');
@@ -82,7 +82,7 @@ async function learningScenarios({page,step,go,api,poll,config}) {
   });
   await step('embedding learning: word input shows clickable neighbouring word chips',async()=>{
     const version=await preparedIndex();await go(`embedding?kind=index&version=${version}`);
-    const root=page.locator('.embedding-learning');
+    const root=page.locator('#embedding-result .embedding-learning');
     await root.getByRole('textbox',{name:'뜻이 가까운 단어 찾기'}).fill('토너');
     await root.getByRole('button',{name:'가까운 단어 보기',exact:true}).click();
     await expect(root.locator('.nearby-words > .word-chips button').first()).toBeVisible();
