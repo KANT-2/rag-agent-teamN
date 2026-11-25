@@ -233,3 +233,40 @@ def test_repair_keeps_external_quick_start_without_unverified_scope_insertion(la
     page = json.loads(repaired)["pages"][0]
     assert page["section_path"] == ["Quick start"]
     assert page["text"] == "External text without model scope."
+
+
+def test_figure_outline_detected_as_table_is_not_used_as_a_table():
+    """F1: 그림 테두리를 7열 표로 잡으면 글자 든 칸이 1개뿐이다 → 표로 쓰지 않는다. 실제 표는 걸리지 않는다."""
+    from app.operators.structured_parse_ops import _figure_like
+
+    figure = TableData(bbox=[0, 0, 100, 100], markdown="",
+                       rows=[["1\nstep three text", None, None, None, None, None, None],
+                             [None, "", None, None, "", None, ""], [None, None, "", "", None, "", None]])
+    sparse_but_real = TableData(bbox=[0, 0, 100, 100], markdown="",
+                                rows=[["Model", "Yield", ""], ["MFC-A100DW", "", "3000"], ["", "", ""]])
+    assert _figure_like(figure)
+    assert not _figure_like(sparse_but_real)
+    assert not _figure_like(TableData(bbox=[0, 0, 1, 1], markdown="", rows=[["only"]]))
+
+
+def test_layout_keeps_lines_inside_a_table_area_that_no_cell_captured(lab_env):
+    """F1: 표 영역과 겹쳐도 어느 칸에도 없는 본문 줄은 지우지 않는다."""
+    import pymupdf
+
+    from app.operators.parse_ops import ParseContext
+    from app.operators.structured_parse_ops import LayoutParams, layout
+
+    path = lab_env / "data/pdfs/figure_table.pdf"
+    pdf = pymupdf.open()
+    page = pdf.new_page()
+    for x in (50, 150, 250, 350):  # 선으로 3칸짜리 격자를 그리고, 격자 안에 칸과 상관없이 문장 두 줄을 둔다
+        page.draw_line((x, 100), (x, 300))
+    for y in (100, 200, 300):
+        page.draw_line((50, y), (350, y))
+    page.insert_text((60, 150), "A1", fontsize=10)
+    page.insert_text((60, 250), "3. Pull the green levers.", fontsize=10)
+    page.insert_text((160, 260), "4. Remove the jammed paper.", fontsize=10)
+    pdf.save(path)
+    _, pages = layout(path, LayoutParams(), ParseContext(pages=range(0, 1)))
+    text = "".join(pages[0].text.split())
+    assert "Pullthegreenlevers" in text and "Removethejammedpaper" in text

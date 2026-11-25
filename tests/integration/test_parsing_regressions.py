@@ -58,10 +58,7 @@ def test_wrapped_model_header_keeps_full_scope(parser, pdf, page, phrase, models
     assert found[0].basis == "explicit"
 
 
-@pytest.mark.parametrize("parser", [
-    pytest.param("pymupdf", marks=pytest.mark.xfail(strict=True, reason="알려진 문제: 줄바꿈된 '>>' 안내줄의 둘째 줄을 소제목으로 봄")),
-    "layout",
-])
+@pytest.mark.parametrize("parser", ["pymupdf", "layout"])  # F2: 최신 main 에서 pymupdf 도 해결됨 (예전 strict xfail)
 @pytest.mark.parametrize(("pdf", "page", "orphan"), [
     ("inkjet_dcpt830dw.pdf", 405, ["DCP-T835DW"]),
     ("laser_dcpl2508dw.pdf", 142, ["MFC-L2920DW"]),
@@ -72,7 +69,7 @@ def test_wrapped_navigation_line_is_not_a_model_header(parser, pdf, page, orphan
 
 
 def test_layout_keeps_steps_next_to_figures():
-    """잉크젯 325쪽: 그림 영역을 표로 오인해 3·4단계 문장이 본문에서 사라지는 문제 (layout 알려진 결함)."""
+    """F1 잉크젯 325쪽: 그림 영역을 표로 오인해 3·4단계 문장이 본문에서 사라지던 문제 (layout)."""
     path = PDFS / "inkjet_dcpt830dw.pdf"
     if not path.exists():
         pytest.skip("PDF 없음 — scripts/download_pdfs.sh")
@@ -83,5 +80,17 @@ def test_layout_keeps_steps_next_to_figures():
         _, pages = op.fn(path, op.parse({}), ParseContext(pages=range(324, 325)))
         results[parser] = [_squash(s) in _squash(pages[0].text) for s in steps]
     assert results["pymupdf"] == [True, True]
-    if results["layout"] != [True, True]:
-        pytest.xfail(f"layout 이 그림 옆 단계 문장을 잃음: {results['layout']}")
+    assert results["layout"] == [True, True], f"layout 이 그림 옆 단계 문장을 잃음: {results['layout']}"
+
+
+def test_layout_keeps_all_five_steps_in_order_on_figure_page():
+    """F1 같은 쪽: 1~5단계 번호 문장이 모두 원래 순서로 남는다 (그림을 표로 쓰지 않음)."""
+    path = PDFS / "inkjet_dcpt830dw.pdf"
+    if not path.exists():
+        pytest.skip("PDF 없음 — scripts/download_pdfs.sh")
+    op = get("parse", "layout")
+    _, pages = op.fn(path, op.parse({}), ParseContext(pages=range(324, 325)))
+    text = _squash(pages[0].text)
+    marks = [text.find(_squash(f"{n}. ")) for n in range(1, 6)]
+    assert all(m >= 0 for m in marks) and marks == sorted(marks), marks
+    assert not [t for t in pages[0].tables if sum(bool(str(c or "").strip()) for r in t.rows for c in r) <= 1]

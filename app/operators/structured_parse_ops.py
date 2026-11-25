@@ -30,6 +30,18 @@ class LayoutParams(PdfParams):
         description="auto는 확인 가능한 열 이름만 사용하고 나머지는 첫 행도 보존합니다. first_row는 첫 행을 열 이름으로, none은 모든 행을 데이터로 읽습니다.")
 
 
+def _squash(text: str) -> str:
+    return "".join(str(text or "").split())
+
+
+def _figure_like(table) -> bool:
+    """칸 대부분이 비어 있고 글자가 든 칸이 2개 이하인 '표'. 그림 테두리·지시선을 표로 잡은 경우다.
+    실제 표는 빈 칸이 있어도 글자 든 칸이 여러 개라 걸리지 않는다."""
+    cells = [cell for row in table.rows for cell in row]
+    filled = sum(bool(str(cell or "").strip()) for cell in cells)
+    return len(cells) >= 6 and filled <= 2 and filled / len(cells) < .25
+
+
 @operator("parse", "layout", "구조 보존 (표·절차)", LayoutParams,
           "좌표 순서로 본문을 읽고, 표는 열 제목을 반복한 행으로 바꿉니다. 표 셀의 모델명을 절차 헤더로 쓰지 않습니다.")
 def layout(path: Path, p: LayoutParams, ctx: ParseContext | None = None):
@@ -52,7 +64,13 @@ def layout(path: Path, p: LayoutParams, ctx: ParseContext | None = None):
                     page.tables = _pymupdf_tables(native, use_layout=False)
                 except Exception as error:
                     page.errors.append(f"table_extraction: {error}")
+            # 칸이 거의 비어 있는 '표'는 그림의 선을 표로 오인한 것이다 (예: 잉크젯 325쪽 그림 옆 3·4단계).
+            # 표로 쓰지 않고 그 영역의 본문 줄을 그대로 둔다.
+            page.tables = [table for table in page.tables if not _figure_like(table)]
             tables = [pymupdf.Rect(table.bbox) for table in page.tables]
+            # 표 영역 안의 줄은 그 글자가 실제로 표 칸에 들어 있을 때만 본문에서 뺀다 (어느 칸에도 없으면 잃게 된다).
+            table_text = [_squash(" ".join(str(cell or "") for row in table.rows for cell in row))
+                          for table in page.tables]
             placed: list[tuple[float, float, ContentBlock]] = []
             text_page = native.get_textpage(flags=pymupdf.TEXTFLAGS_TEXT)
             for item in native.get_text("dict", textpage=text_page, sort=True)["blocks"]:
@@ -62,9 +80,10 @@ def layout(path: Path, p: LayoutParams, ctx: ParseContext | None = None):
                 lines = []
                 for line in item["lines"]:
                     rect = pymupdf.Rect(line["bbox"])
-                    if any(rect.get_area() and (rect & table).get_area() / rect.get_area() > .5 for table in tables):
-                        continue
                     text = "".join(span["text"] for span in line["spans"]).strip()
+                    if any(rect.get_area() and (rect & table).get_area() / rect.get_area() > .5
+                           and _squash(text) in table_text[i] for i, table in enumerate(tables)):
+                        continue
                     footer = text == page.printed_page and rect.y0 > native.rect.height * .94
                     if text and not footer and not (p.strip_breadcrumb and text.startswith("Home")):
                         lines.append(text)
