@@ -1,3 +1,4 @@
+import { creatorLabel } from "../../lib/format.js";
 import { Checkbox, Field, FieldGrid, FieldNote, FieldSet, Radio, RadioGroup, Select, TextArea, TextInput } from "../../components/form.jsx";
 /**
  * 새 실험: 평가셋 → 기준 A(팀 기본·기존 실험, 기존 데이터) → (선택) 한 가지만 바꾼 B → 실행 전 기록.
@@ -241,7 +242,7 @@ export function NewExperimentDialog({ list, base = null, close, created }) {
     <div className="form-stack">
       <FieldGrid>
         <Field label="실험 이름"><TextInput id="exp-new-name" name="name" placeholder="비우면 평가셋과 바꾼 단계로 이름을 짓습니다" /></Field>
-        {!session.google_user && <Field label="담당자"><TextInput id="exp-new-owner" name="owner" defaultValue={base?.owner || "web"} /></Field>}
+        {!session.google_user && <Field label="담당자"><TextInput id="exp-new-owner" name="owner" defaultValue={base ? creatorLabel(base) : "web"} /></Field>}
       </FieldGrid>
 
       <FieldSet legend="1. 무엇으로 평가할까요" variant="plain">

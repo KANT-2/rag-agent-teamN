@@ -265,7 +265,7 @@ function initialNote(id) {
 function useNoteDraft(id, server, { reload, setServer, onSaved }) {
   const session = useSession();
   const [state, dispatch] = useReducer(noteReducer, id, initialNote);
-  const [author, setAuthor] = useState(() => readStorage(localStorage, AUTHOR_KEY, ""));
+  const [author, setAuthor] = useState(() => { const saved = readStorage(localStorage, AUTHOR_KEY, ""); return saved.includes("@") ? creatorLabel(saved) : saved; });
   const request = useRef({ key: null, id: null, sending: false });
   const note = server?.note;
   const serverContent = editable(note?.content || EMPTY);
