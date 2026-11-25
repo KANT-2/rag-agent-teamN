@@ -79,8 +79,9 @@ def source(req, owner):
     elif req.source:
         stage=req.source_stage or 'pdf'
         if stage=='pdf':
-            saved=lab_history.saved_output('pdf',owner,req.source.record_id,version=req.source.kind=='version')
-            paths=[require_pdf(saved['filename'])]
+            from app.experiments.data_versions import _parsed
+            document,_,_=_parsed(req.source,owner)
+            paths=[require_pdf(document.source_file)]
         elif stage in {'chunking','embedding'}:
             module=__import__('app.experiments.'+('chunk_catalog' if stage=='chunking' else 'embedding_catalog'),fromlist=['catalog_records'])
             record=next((item for item in module.catalog_records(owner,req.source.record_id) if item['kind']==req.source.kind),None)
@@ -253,7 +254,7 @@ def compare(req: ExampleRequest,owner,key=None):
                     sample=chunk_sample(document,page,base,base.chunking.model_dump())['rows']
                     messages=prompt_sample(question,sample,base.prompt.model_dump())['messages']
                     op=operators.get('generate',config['op'])
-                    params=op.parse({**config.get('params',{}),'max_output_tokens':min(256,config.get('params',{}).get('max_output_tokens',256))})
+                    params=op.parse({**config.get('params',{}),'max_output_tokens':min(256,config.get('params',{}).get('max_output_tokens') or 256)})
                     output=op.fn(messages,params,SimpleNamespace(openai_api_key=key))
                     found={'text':output['text'],'rows':[]}
                 elif work:
