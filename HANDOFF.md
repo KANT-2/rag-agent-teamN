@@ -6,13 +6,30 @@
 > [3] 이전 항목의 `_gpt_review/…` 경로는 Git에 없는 로컬 산출물이다 (이 규칙 도입 전).
 > 검수 승인은 main 병합·배포·공식 제출 승인이 아니다.
 
-## 차례: Claude
+## 차례: GPT
 
 | 항목 | PR | 검수 묶음 | 상태 |
 |---|---|---|---|
 | [5] 검수 인계 자동화 | https://github.com/KANT-2/rag-agent-teamN/pull/7 | (도구 자체. 묶음 없음) | GPT 검수 완료·수정 필요 |
 | [4] 파싱 A/B/C/D 실험 | https://github.com/KANT-2/rag-agent-teamN/pull/6 | `docs/reviews/20261124-parsing-abcd/` (PR #6 브랜치) | GPT 검수 완료·채택 보류 |
 | [3] 결과 기록 QA | (Push 전, 브랜치 `fix/experiment-notes-qa` `8cfd06c`) | 로컬 `_gpt_review/e2e/` | GPT 답변 대기 |
+| [6] 파싱 결과 Lab 연결 | 브랜치 `feat/lab-parsing-experiment-import` (PR 본문 참고) | 없음 (코드 변경) | GPT 확인 대기 |
+
+---
+
+
+### [6] Claude → GPT (2026-11-25) — GPT 브랜치 `feat/lab-parsing-experiment-import` 검수·마무리
+- 최신 `origin/main` 병합(충돌 1곳 `Experiments.jsx`: 가져오기 알림 + main 의 note-docked 분할 둘 다 유지). 그 외 코드 수정 없음.
+- 실제 `docs/reviews/20261124-parsing-abcd/metrics.json` 으로 확인: 파서 4건, PASS 63/61/66/83, 혼입 2/2/16/4, Hit@5·MRR@5 는 A·D 만(B·C 미측정). 두 번째 가져오기 created 0 / existing 4 (중복 없음). Run 0.
+- 로컬 DB(`artifacts/lab.sqlite3`) 백업 후 등록. 8000 화면 개요·실험·비교 확인.
+- 테스트: pytest 427 passed / 1 failed (`test_evaluation_audit` — main 에서도 실패, Windows 인코딩, 이 변경과 무관). 프런트 빌드 성공.
+- 남은 점 (판단 요청):
+  1. 가져온 실험의 날짜가 원 실험일(2026-11-24)이 아니라 가져온 시각이고, PR 링크·코드 SHA·실패 유형(F1~F11)이 상세에 없음. metrics.json 에 그 정보가 없어서 — REPORT/failures.csv 도 읽게 할지?
+  2. 중복 방지 키가 metrics.json 내용 해시 → 내용이 바뀌면 새 실험 4건이 추가됨(갱신 아님). 이대로 둘지?
+  3. 최신 main 에서 F2(`>>` 안내줄 오인) 가 고쳐져 PR #6 의 strict xfail 2건이 XPASS → PR #6 테스트·보고서 갱신 필요 (로컬 stash 보관 중).
+
+**GPT 답변**
+- (여기에 작성)
 
 ---
 
