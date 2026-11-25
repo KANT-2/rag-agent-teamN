@@ -48,7 +48,42 @@ function CacheSummary({ a, b }) {
   </div>;
 }
 
+function ParsingBenchmarkSummary({ experiment, comparison }) {
+  const a = experiment.summary || {};
+  const meta = experiment.notes?.imported_benchmark || {};
+  const b = comparison?.summary?.benchmark_kind === "parsing" ? comparison.summary : null;
+  const pct = (s) => s?.parsing_cases ? (100 * (s.parsing_pass || 0) / s.parsing_cases).toFixed(1) + "%" : "N/A";
+  const kinds = Object.entries(meta.kinds || {});
+  const rows = [
+    ["파서", meta.parser || "-"],
+    ["Gold 통과", String(a.parsing_pass) + " / " + String(a.parsing_cases) + " (" + pct(a) + ")"],
+    ["부분 통과", a.parsing_partial],
+    ["모델 혼입", a.parsing_mix],
+    ["출처", meta.source],
+    ["Gold 검수", meta.gold_review],
+    ["원본 PDF 총 페이지", meta.pdf_pages || "N/A"],
+    ["쪽당 처리시간", Array.isArray(meta.ms_per_page) ? meta.ms_per_page.join(" / ") + "ms (잉크젯 / 레이저)" : "N/A"],
+    ["BM25 Hit@5 (22문항)", a["hit@5"] != null ? fmtRatio(a["hit@5"]) : "미측정"],
+    ["BM25 MRR@5 (22문항)", a["mrr@5"] != null ? fmtRatio(a["mrr@5"]) : "미측정"],
+  ];
+  return <section className="form-stack" id="exp-summary-grid">
+    <p className="notice">로컬 파싱 실험에서 가져온 실제 측정 기록입니다. 이 실험은 웹 Lab의 질문 실행·Trace를 수행한 기록이 아닙니다. Gold는 사람 독립 검수 전이며 공식 Portal 점수가 아닙니다.</p>
+    <dl className="facts">{rows.map(([label, value]) =>
+      <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    {b && <p className="notice">비교 실험: {comparison.name} — Gold {b.parsing_pass}/{b.parsing_cases} ({pct(b)}), 모델 혼입 {b.parsing_mix}건</p>}
+    {comparison && !b && <p className="notice">선택한 비교 대상은 파싱 벤치마크가 아닙니다.</p>}
+    <div className="block-head"><h3>Gold 유형별 결과</h3></div>
+    <div className="table-wrap"><table className="data-table">
+      <thead><tr><th>평가 유형</th><th>PASS / 전체</th><th>부분</th><th>모델 혼입</th></tr></thead>
+      <tbody>{kinds.map(([name, v]) => <tr key={name}>
+        <td>{name}</td><td>{v.pass} / {v.cases}</td><td>{v.partial}</td><td>{v.mix}</td>
+      </tr>)}</tbody>
+    </table></div>
+  </section>;
+}
+
 export function ExperimentSummary({ experiment, comparison, list, indexes }) {
+  if (experiment.notes?.imported_benchmark) return <ParsingBenchmarkSummary experiment={experiment} comparison={comparison} />;
   const parent = list.find((item) => item.experiment_id === experiment.parent_experiment_id);
   const changed = changedFieldLines(experiment.changed_fields);
   const settings = experiment.notes?.comparison?.settings;
