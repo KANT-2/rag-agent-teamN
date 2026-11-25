@@ -32,15 +32,15 @@ function JobCard({ job, selected, choose, reload, mine }) {
   const remaining=job.status==='running' && progress?.done>0 && elapsed>0 ? Math.ceil(elapsed/progress.done*(progress.total-progress.done)) : null;
   const line=kind==='experiments'?'line-compare':['pdf','chunking','embedding'].includes(job.station?.key || kind)?'line-prep':'line-question';
   return <li className={`journey-card job-card ${line}`}>
-    <button className="card-open" aria-expanded={selected} onClick={choose}><span className="station-symbol" aria-hidden="true"/><strong>{name}</strong><span>{STATES[job.status] || '준비 중'}</span></button>
+    <button className="card-open" aria-expanded={selected} onClick={choose}><span className="station-symbol" aria-hidden="true"/><strong>{name}</strong><span className="job-state" data-state={job.status} role="status">{STATES[job.status] || '준비 중'}</span></button>
     <p className="small faint">{creatorLabel(job)} · 시작 {fmtTime(job.started_at || job.created_at)}</p>
-    <div className="job-progress"><Track pct={job.status==='done'?100:progress?progress.done/progress.total*100:0}/><p>{progress?`${progress.done}/${progress.total} · `:''}{remaining!=null?`약 ${remaining}초 남았어요`:job.status==='running'?'끝나는 시간을 계산하고 있어요.':STATES[job.status]}</p></div>
-    <div className="job-message">{job.status==='failed'?<FriendlyError error={job.error}/>:<p>{job.status==='done'?'만든 결과를 열어 다음 역으로 가세요.':job.progress?.message || '차례가 오면 출발해요.'}</p>}</div>
-    <div className="actions"><a className="btn btn-sm" href={target(job)}>{job.status==='failed'?'다시 실행할 단계 열기':'결과와 단계 보기'}</a>
+    <div className="job-progress"><Track pct={job.status==='done'?100:progress?progress.done/progress.total*100:0}/><p>{progress?`${progress.done}/${progress.total} · `:''}{remaining!=null?`약 ${remaining}초 남았어요`:job.status==='running'?'끝나는 시간을 계산하고 있어요.':job.status==='failed'?'아래 원인을 해결한 뒤 다시 출발해요.':job.status==='done'?'결과를 다음 역에서 이어 쓸 수 있어요.':'차례가 오면 자동으로 출발해요.'}</p></div>
+    <div className="job-message">{job.status==='failed'?<FriendlyError error={job.error} actionClassName="btn btn-primary"/>:<p>{job.status==='done'?'만든 결과를 열어 다음 역으로 가세요.':job.status==='queued'?'다른 작업이 끝나면 자동으로 시작해요.':'역을 누르면 진행 기록을 자세히 볼 수 있어요.'}</p>}</div>
+    <div className="actions"><a className="btn btn-quiet btn-sm" href={target(job)}>{job.status==='failed'?'다시 실행할 단계 열기':'결과와 단계 보기'}</a>
       {mine && job.kind==='work_step' && job.stage && job.status==='failed' && <Button className="btn btn-sm" busy={retrying.busy} onClick={retry}>다시 실행</Button>}
       {mine && job.kind==='work_step' && isJobActive(job) && <Button className="btn btn-quiet btn-sm" busy={cancelling.busy} disabled={Boolean(job.cancel_requested)} onClick={cancel}>{job.cancel_requested?'취소하고 있어요':'작업 취소'}</Button>}
     </div>{(cancelling.error || retrying.error) && <Status error={cancelling.error || retrying.error}/>}
-    {selected && <section className="job-detail"><h3>지나온 단계와 로그 요약</h3>{work.data && <><MiniJourney current={journeyPosition(work.data)}/><p>끝난 역: {work.data.completed.map(plain).join(' → ') || '아직 출발 전이에요'}</p></>}<p>{name}역 · {job.progress?.message || STATES[job.status]}</p>
+    {selected && <section className="job-detail"><h3>지나온 단계와 로그 요약</h3>{work.data && <><MiniJourney current={journeyPosition(work.data)}/><p>끝난 역: {work.data.completed.map(plain).join(' → ') || '아직 출발 전이에요'}</p></>}<p>{name}역 · {job.progress?.message || '자세한 진행 기록이 없어요.'}</p>
       <p>접수 {fmtTime(job.created_at)} → {job.started_at?'출발 '+fmtTime(job.started_at):'출발 대기'}{job.finished_at?' → 도착 '+fmtTime(job.finished_at):''}</p>
       <a href={target(job)}>만든 결과물과 설정 열기 →</a>
       <details><summary>기술 정보</summary><pre className="code-box">{JSON.stringify({job_id:job.job_id,result:job.result,error:job.error},null,2)}</pre></details>

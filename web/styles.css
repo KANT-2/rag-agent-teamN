@@ -1676,3 +1676,13 @@ body { overflow-x: clip; }
 .top-nav a[aria-current="page"] .nav-job-count { background:#ffffff24; }
 @media(max-width:1250px) { .top-bar { grid-template-columns:minmax(0,1fr) 310px; } .top-nav { grid-column:1 / -1; width:max-content; max-width:100%; } }
 @media(max-width:600px) { .top-bar { grid-template-columns:minmax(0,1fr) 110px; } .top-account { width:110px; min-width:110px; } }
+
+/* W3: one status badge, one primary solution and a line on the card's left. */
+.job-card { border-top:1px solid var(--rule); border-left:4px solid var(--journey-line); }
+.job-state { display:inline-flex; align-items:center; justify-content:center; min-height:26px; padding:3px 10px; border-radius:999px; background:var(--sunken); color:var(--ink-2); font-weight:700; }
+.job-state[data-state="failed"] { background:#C63232; color:#fff; }
+.job-state[data-state="running"] { background:#0A6B4C; color:#fff; }
+.job-state[data-state="done"] { background:#2457A6; color:#fff; }
+.job-message { height:180px; }
+.job-card .job-message .error-box { display:grid; gap:8px; padding:14px; border-radius:14px; background:var(--page); align-content:start; }
+.job-card .job-message .error-box > a { justify-self:start; max-width:100%; white-space:normal; }
