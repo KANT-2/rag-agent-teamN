@@ -29,6 +29,7 @@ async function beginnerScenarios({ page, step, go, api, config, poll }) {
         await probe.evaluate(() => { window.shiftObserver.takeRecords(); window.navigationShifts = []; });
         await probe.locator(`${selector} a[href="${route === 'home' ? '/' : '/'+route}"]`).click();
         await probe.waitForTimeout(3000);
+        await expect(probe.locator('.data-nav')).toHaveCount(['pdf','chunking','embedding','retrieval'].includes(route) ? 1 : 0);
         const shifts = await probe.evaluate(() => window.navigationShifts);
         assert.ok(shifts.reduce((sum,e) => sum+e.value,0) < .001, `${route}: ${JSON.stringify(shifts)}`);
         assert.deepEqual(await probe.locator('nav.top-nav a').evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().x)),x,route);
