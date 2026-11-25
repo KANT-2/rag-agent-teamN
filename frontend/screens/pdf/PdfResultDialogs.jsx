@@ -93,7 +93,7 @@ export function RawPdfDialog({ filename, position, onPage, onClose }) {
 
   return (
     <Modal id="pdf-original-result" open onClose={onClose} title="원본 PDF" subtitle={filename}>
-      <LoadState loading={original.loading} error={error} retry={original.reload}>원본 PDF를 불러오는 중이에요.</LoadState>
+      <div className="pdf-original-feedback"><LoadState loading={original.loading} error={error} retry={original.reload}>원본 PDF를 불러오는 중이에요.</LoadState></div>
       {total > 0 && <div className="form-stack">
         <PageNavigation page={page} total={total} goTo={onPage} />
         <figure className="work-pdf-figure">

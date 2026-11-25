@@ -932,13 +932,15 @@ async function catalogFilters(view) {
         await go("rag-work?work=missing");
         await expect(page.locator("#work-status")).not.toBeEmpty();
         await go("pdf?doc=missing.pdf");
-        await expect(
-          dialog("원본 PDF").locator(".status-text.error"),
-        ).toBeVisible();
+        const pdf=dialog('원본 PDF'),error=pdf.getByRole('alert');
+        await expect(error).toBeVisible();
+        await expect(error).toContainText('원본 문서를 읽지 못했어요');
+        await expect(error.getByRole('link',{name:'문서 읽기 확인하기',exact:true})).toHaveAttribute('href','/pdf');
+        const header=await pdf.locator('.modal-head').boundingBox(),box=await error.boundingBox();
+        assert.ok(box.y>=header.y+header.height,'error feedback must stay below the dialog header and close button');
         await click("다시 시도", dialog("원본 PDF"));
-        await expect(
-          dialog("원본 PDF").locator(".status-text.error"),
-        ).toBeVisible();
+        await expect(error).toBeVisible();
+        await expect(error).toContainText('원본 문서를 읽지 못했어요');
         await click("닫기", dialog("원본 PDF"));
       },
     );

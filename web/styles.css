@@ -675,6 +675,8 @@ button.chunk-row-select:is(:hover, [aria-pressed="true"]) { background: var(--se
   flex: 1; min-height: 0; overflow: auto; align-content: start; scrollbar-gutter: stable;
 }
 .pdf-page-feedback { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 2rem; }
+.pdf-original-feedback { position:relative; min-width:0; }
+:is(.pdf-original-feedback,.pdf-page-feedback) .load-state { position:static; }
 :is(#pdf-version-result, #pdf-original-result) .work-pdf-figure {
   height: var(--pdf-pane-height); grid-template-rows: auto minmax(0, 1fr);
 }
