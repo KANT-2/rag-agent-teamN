@@ -582,8 +582,9 @@ async function catalogFilters(view) {
       "MCP: pin result, prompt copy, URL/code copy, revoke and close",
       async () => {
         await go(`rag-work?work=${workId}&stage=generation`);
-        await page.locator(".page-head details > summary").click();
-        await click("MCP 연결");
+        const work=page.locator('#view-rag-work');
+        await work.locator('.page-head summary').filter({hasText:'다른 도구와 연결'}).click();
+        await work.getByRole('button',{name:'MCP 연결',exact:true}).click();
         const root = dialog("MCP 연결");
         await click("결과 고정", root);
         await expect(root).toContainText("결과를 고정했어요.");
