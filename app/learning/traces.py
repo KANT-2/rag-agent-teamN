@@ -23,7 +23,7 @@ KINDS={'dense_retrieval':'dense','bm25_retrieval':'bm25','rrf_fusion':'fusion','
 
 
 def kind(name):
-    return KINDS.get((name or '').split('/')[-1].split(':')[0].split('#')[0],(name or '').split('/')[-1].split(':')[0].split('#')[0])
+    return KINDS.get((name or '').split('/')[-1].split(':')[0].split('#')[0].split('.')[-1],(name or '').split('/')[-1].split(':')[0].split('#')[0].split('.')[-1])
 
 
 def hydrate(reference):
@@ -133,7 +133,7 @@ def summarize(stages, result=None, question='', cases=None, config=None):
     gold,ambiguous=gold_for(question,cases or [])
     used=any(matches_gold(row,gold,True) for row in citations) if gold else None
     uncertain=bool(gold and not used and any(row.get('source_file')==g['source_file'] and g['pdf_page'] in row.get('pdf_pages',[]) and not row.get('pdf_page') and len(row.get('pdf_pages',[]))>1 for row in citations for g in gold))
-    if uncertain: used=None
+    if uncertain or not answer or not validation.get('status'): used=None
     parents={stage.get('parent_stage_id') for stage in stages if stage.get('parent_stage_id')}
     elapsed=result.get('total_ms') or max((stage.get('duration_ms') or 0 for stage in stages if not stage.get('parent_stage_id')),default=0)
     seconds=float(elapsed)/1000
@@ -142,7 +142,7 @@ def summarize(stages, result=None, question='', cases=None, config=None):
     time_story=f"가장 오래 걸린 {slowest['kind']} 단계가 전체 {seconds:.2f}초 중 {slowest['seconds']:.2f}초({min(100,round(slowest['seconds']/seconds*100))}%)를 썼어요." if slowest and seconds else '걸린 시간을 아직 기록하지 못했어요.'
     status=validation.get('status')
     check={'valid':'답에 적힌 쪽수가 근거와 맞아요.','no_citation':'답에 근거 쪽수가 없어요.','page_mismatch':'답의 쪽수와 근거 쪽수가 달라요.','insufficient_evidence':'답을 뒷받침할 근거가 부족해요.'}.get(status,'근거 확인 결과를 살펴봐 주세요.' if status else '근거 확인 기록이 없어요.')
-    verdict='평가셋마다 정답 쪽이 달라 판정을 보류했어요.' if ambiguous else '인용 범위만 기록돼 정답 한 쪽을 썼는지 알 수 없어요.' if uncertain else ('정답 쪽을 근거로 썼어요.' if used else '정답 쪽을 근거로 쓰지 못했어요.') if gold else '정답 쪽을 아직 몰라요.'
+    verdict='답을 쓰지 않은 실행이라 정답 쪽 사용 판정은 보류했어요.' if not answer else '근거 확인 기록이 없어 판정을 보류했어요.' if not validation.get('status') else '평가셋마다 정답 쪽이 달라 판정을 보류했어요.' if ambiguous else '인용 범위만 기록돼 정답 한 쪽을 썼는지 알 수 없어요.' if uncertain else ('정답 쪽을 근거로 썼어요.' if used else '정답 쪽을 근거로 쓰지 못했어요.') if gold else '정답 쪽을 아직 몰라요.'
     summary_config=human_config(config)
     return {'question':question,'answer':answer or '저장된 답이 없어요.','citations':citations,'context':contexts,'validation':status,
             'validation_text':check,'gold':gold,'gold_used':used,'verdict':verdict,'seconds':seconds,'diagnosis':diagnose(stations,gold),
@@ -191,12 +191,12 @@ def view(trace_id,owner):
             config=work['state']['base']
     hydrated=[{**stage,'input':hydrate(stage.get('input_reference')),'output':hydrate(stage.get('output_reference'))} for stage in stages]
     summary=summarize(hydrated,result,record['question'] if record else '',load_cases(),config)
-    summary['run_id']=(record or {}).get('run_id'); summary['index_version']=(record or {}).get('index_version') or result.get('index_version')
+    summary['config_hash']=(record or {}).get('pipeline_config_hash') or result.get('config_hash'); summary['run_id']=(record or {}).get('run_id'); summary['index_version']=(record or {}).get('index_version') or result.get('index_version')
     summary['work_id']=db.scalar(select(WorkTrace.work_id).where(WorkTrace.trace_id==trace_id))
     return summary
 
 
-def list_view(owner,limit=50,offset=0,category='questions',search='',wrong=False,invalid=False):
+def list_view(owner,limit=50,offset=0,category='questions',search='',wrong=False,invalid=False,source='all',errors=False):
     cases=load_cases()
     def enrich(row):
         if row.get('run_id'):
@@ -213,12 +213,12 @@ def list_view(owner,limit=50,offset=0,category='questions',search='',wrong=False
                 'verdict':summary['verdict'],'validation':summary['validation'],'validation_text':summary['validation_text'],
                 'seconds':float(row.get('total_ms') or 0)/1000}
     if not wrong and not invalid:
-        rows,total=run_records.list_traces(owner,limit=limit,offset=offset,search=search,source='all',errors_only=False,category=category)
+        rows,total=run_records.list_traces(owner,limit=limit,offset=offset,search=search,source=source,errors_only=errors,category=category)
         return {'records':[enrich(row) for row in rows],'total':total}
     matched=[]; start=0
     while True:
         checkpoint()
-        rows,total=run_records.list_traces(owner,limit=200,offset=start,search=search,source='all',errors_only=False,category=category)
+        rows,total=run_records.list_traces(owner,limit=200,offset=start,search=search,source=source,errors_only=errors,category=category)
         for row in rows:
             enriched=enrich(row)
             if wrong and enriched['gold_used'] is not False: continue

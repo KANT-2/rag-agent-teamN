@@ -41,7 +41,7 @@ export function TraceSummary({ data, traceId }) {
     <p className="human-config">{data.settings.join(' · ')}</p>
     <div className="actions"><Button busy={opening.busy} onClick={()=>open(false)}>이 설정으로 단계별 작업 열기</Button><Button busy={opening.busy} disabled={!data.question || !data.config?.parse} onClick={()=>open(true)}>이 질문 다시 실행</Button></div>
     <Status error={opening.error}/>
-    <details className="details-block"><summary>설정 해시·색인 ID 자세히</summary><pre className="code-box">{JSON.stringify({index_version:data.index_version,config:data.config},null,2)}</pre><Button onClick={async()=>{await navigator.clipboard.writeText(JSON.stringify({index_version:data.index_version,config:data.config},null,2));setCopied('복사했어요.');}}>설정 정보 복사</Button><span role="status">{copied}</span></details>
+    <details className="details-block"><summary>설정 해시·색인 ID 자세히</summary><pre className="code-box">{JSON.stringify({config_hash:data.config_hash,index_version:data.index_version,config:data.config},null,2)}</pre><Button onClick={async()=>{await navigator.clipboard.writeText(JSON.stringify({config_hash:data.config_hash,index_version:data.index_version,config:data.config},null,2));setCopied('복사했어요.');}}>설정 정보 복사</Button><span role="status">{copied}</span></details>
   </section>;
 }
 

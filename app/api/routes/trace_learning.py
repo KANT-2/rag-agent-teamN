@@ -15,10 +15,10 @@ def trace_learning(trace_id: str, owner: Owner):
 
 
 @router.get('/trace-list')
-def trace_list(owner:Owner,limit:int=Query(50,ge=1,le=100),offset:int=Query(0,ge=0),category:str=Query('questions',pattern='^(questions|work)$'),search:str=Query('',max_length=240),wrong:bool=False,invalid:bool=False):
+def trace_list(owner:Owner,limit:int=Query(50,ge=1,le=100),offset:int=Query(0,ge=0),category:str=Query('questions',pattern='^(questions|work)$'),search:str=Query('',max_length=240),wrong:bool=False,invalid:bool=False,source:str=Query('all',pattern='^(all|manual|submission|work|experiment|index)$'),errors_only:bool=False):
     with http_errors():
         with deadline_scope(time.monotonic()+30):
-            return traces.list_view(owner,limit,offset,category,search,wrong,invalid)
+            return traces.list_view(owner,limit,offset,category,search,wrong,invalid,source,errors_only)
 
 
 @router.post('/traces/{trace_id}/work')

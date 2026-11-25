@@ -120,6 +120,7 @@ function StageTab({ active, params, refresh, available, category }) {
   const selectedTrace = useAsync((signal) => api("/traces", { signal, query: { trace_id: requested, limit: 1 } }),
     [requested, refresh], { enabled: Boolean(active && requested && !paged.some((item) => item.trace_id === requested)), keep: false });
   const extra = selectedTrace.data?.[0];
+  useEffect(()=>{if(active && requested && extra?.stage_type==="offline" && category==="questions")setRouteParams({tab:"work"});},[active,requested,extra?.stage_type,category]);
   const traces = extra && !paged.some((item) => item.trace_id === extra.trace_id) ? [extra, ...paged] : paged;
   const listPane = useRef(null);
   const [reveal, setReveal] = useState(false);
@@ -166,7 +167,7 @@ function StageTab({ active, params, refresh, available, category }) {
       <Status id="trace-list-status" error={response.error} loading={response.loading}>
         {response.loading ? "목록을 불러오는 중이에요." : !traces.length && "조건에 맞는 실행 기록이 없어요."}
       </Status>
-      <p className="small faint list-count">{response.data?.total > 0 && `${category === "questions" ? "질문 실행" : "색인 만들기·작업"} ${response.data.total.toLocaleString("ko")}개 중 최근 ${paged.length.toLocaleString("ko")}개`}
+      <p className="small faint list-count">{response.data && `${category === "questions" ? "질문 실행" : "색인 만들기·작업"} ${response.data.total.toLocaleString("ko")}개 중 최근 ${paged.length.toLocaleString("ko")}개`}
         {traces.length > paged.length && " · 선택한 실행 기록 1건 별도 표시"}</p>
       <SelectableList label="실행 기록 목록" current={current} onSelect={(id) => { setReveal(true); setRouteParams({ trace: id }); }}
         items={traces.map((trace) => ({
