@@ -1729,3 +1729,21 @@ body { overflow-x: clip; }
 .latest-embedding > .ui-field { max-width:42rem; }
 
 .version-technical .version-alias { white-space:normal; overflow:visible; text-overflow:clip; max-width:none; }
+
+/* X1.2 / X2: saved vectors and words fill fixed regions, including their feedback. */
+.embedding-learning { position:relative; }
+.learning-notice { height:72px; flex:none; overflow:auto; }
+.learning-scroll { flex:1; min-height:0; }
+.embedding-learning .nearby-words { height:540px; overflow:auto; margin:0; }
+.learning-word-count { height:48px; overflow:auto; padding-block:6px; font-size:12px; color:var(--ink-3); }
+.learning-word-results { height:220px; overflow:auto; }
+.learning-map-feedback { height:180px; overflow:auto; }
+.embedding-learning .load-state { position:static; max-width:100%; }
+.learning-map-feedback > .load-state { padding:10px 0; }
+.meaning-map { height:540px; min-height:540px; display:grid; grid-template-rows:360px 100px 64px; }
+.meaning-legend { height:100px; min-height:100px; margin:0; padding-block:8px; overflow:auto; align-content:start; }
+.meaning-map > .note { height:64px; overflow:auto; }
+.meaning-selection { height:400px; overflow:auto; margin:0; }
+.learning-neighbours { height:540px; overflow:auto; }
+.learning-difference { height:220px; overflow:auto; }
+@media(max-width:600px) { .embedding-learning .nearby-words { height:640px; } }
