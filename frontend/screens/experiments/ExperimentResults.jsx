@@ -62,7 +62,7 @@ export function ExperimentSummary({ experiment, comparison, list, indexes }) {
     indexes.length > 1 && ["인덱스", index(experiment.index_version)],
     parent && ["기준 실험", `${parent.name} · ${fmtTime(parent.created_at)}`],
     changed.length > 0 && ["바뀐 설정", changed.join("\n")],
-    ["목적", experiment.purpose], ["가설", experiment.hypothesis],
+    // 목적·가설은 아래 '결과 기록'의 실험 전 사고 기록에 한 번만 보여 준다
   ].filter((entry) => entry && entry[1] != null && entry[1] !== "");
   return <div id="exp-summary-grid" className="form-stack">
     <dl className="facts">{facts.map(([label, value]) =>
@@ -119,7 +119,16 @@ function Judgment({ id, row, changed }) {
   </>;
 }
 
-export function ResultsTable({ rows, id, changed }) {
+/** 결과 기록을 쓰는 중이면 각 문항의 실행을 바로 근거로 붙이는 버튼 */
+function EvidenceCell({ row, evidence }) {
+  if (!row.run_id) return <td className="faint">-</td>;
+  const added = evidence.runs.has(row.run_id);
+  return <td><Button className="btn btn-quiet btn-sm evidence-btn" disabled={added}
+    data-tip={added ? "이미 결과 기록의 근거에 있습니다" : "이 문항의 실행을 결과 기록 근거로 붙입니다"}
+    onClick={() => evidence.add(row.run_id)}>{added ? "추가됨" : "근거로 추가"}</Button></td>;
+}
+
+export function ResultsTable({ rows, id, changed, evidence = null, title = "문항별 결과" }) {
   const [filter, setFilter] = useState("");
   const [sort, setSort] = useState({ key: "idx", order: 1 });
   const [limit, setLimit] = useState(100);
@@ -129,27 +138,29 @@ export function ResultsTable({ rows, id, changed }) {
     .sort((a, b) => (value(a) - value(b)) * sort.order || a.idx - b.idx);
   const max = Math.max(1, ...rows.map((row) => Number(row.latency_ms) || 0));
   return <section id="exp-results-wrap">
-    <div className="block-head"><h3 className="sub-label">문항별 결과</h3>
+    <div className="block-head"><h3 className="sub-label">{title}</h3>
       <div className="result-tools"><label className="inline-label small">보기<select id="exp-result-filter" value={filter}
         onChange={(e) => { setFilter(e.target.value); setLimit(100); }}>
         {Object.entries(FILTERS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select></label><span className="small faint">{filter && `${rows.length}개 중 `}{visible.length}개</span></div>
     </div>
     <div className="table-wrap results-scroll" tabIndex={0} aria-label="문항별 결과 표"><table className="data-table results-table">
-      <thead><tr>{SORT.map(([key, label, accessor, number]) => <th key={key} className={number ? "num" : undefined}
+      <thead><tr>{evidence && <th>기록 근거</th>}{SORT.map(([key, label, accessor, number]) => <th key={key} className={number ? "num" : undefined}
         aria-sort={sort.key === key ? sort.order > 0 ? "ascending" : "descending" : undefined}>
         {accessor ? <button type="button" className="sort-btn" data-sort={key}
           onClick={() => setSort({ key, order: sort.key === key ? -sort.order : 1 })}>{label}</button> : label}</th>)}</tr></thead>
       <tbody id="exp-results-tbody">{visible.slice(0, limit).map((row) => <tr key={row.run_id || row.idx}>
+        {evidence && <EvidenceCell row={row} evidence={evidence} />}
         <td className="num faint" data-tip={row.question_id}>{row.idx}</td>
-        <td>{row.trace_id ? <a href={href("traces", { trace: row.trace_id, source: "all" })}>{row.question}</a> : row.question}</td>
+        <td className="question-cell">{row.trace_id ? <a href={href("traces", { trace: row.trace_id, source: "all" })}
+          {...(evidence ? { target: "_blank", rel: "noopener", "data-tip": "기록을 쓰는 중이라 새 탭에서 엽니다" } : {})}>{row.question}</a> : row.question}</td>
         <td><RankStrip rank={row.first_gold_rank} /></td>
         <td>{row.validation_status ? <StatusTag status={row.validation_status} /> : "-"}</td>
         <td><span className="lat-cell" data-tip={fmtMs(row.latency_ms)}><Track pct={(row.latency_ms || 0) / max * 100} />
           <span className="mono small">{fmtShort(row.latency_ms)}</span></span></td>
         <td><Judgment id={id} row={row} changed={changed} /></td>
       </tr>)}
-      {!visible.length && <tr><td colSpan={6} className="empty">조건에 맞는 문항이 없습니다.</td></tr>}</tbody>
+      {!visible.length && <tr><td colSpan={evidence ? 7 : 6} className="empty">조건에 맞는 문항이 없습니다.</td></tr>}</tbody>
     </table></div>
     {visible.length > limit && <Button className="btn btn-quiet btn-sm more-btn" onClick={() => setLimit(limit + 100)}>더 보기 ({visible.length - limit}개 남음)</Button>}
   </section>;

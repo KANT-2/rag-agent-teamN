@@ -977,7 +977,7 @@ details.cfg-section[open] > summary { margin-bottom: 8px; }
 }
 
 /* 실험 결과 기록 (사람이 쓰는 해석) */
-.note-text { font-family: var(--sans); font-size: 13.5px; line-height: 1.6; min-height: 4.5rem; width: 100%; }
+.note-text { font-family: var(--sans); font-size: 13.5px; line-height: 1.6; min-height: 3.6rem; max-height: 22rem; width: 100%; field-sizing: content; }
 .note-field { display: grid; gap: 4px; }
 .note-item { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 6px; background: var(--page); }
 .pre { white-space: pre-line; }
@@ -987,6 +987,67 @@ details.cfg-section[open] > summary { margin-bottom: 8px; }
 .note-compare-table th[scope="row"] { color: var(--ink-3); font-weight: 500; white-space: nowrap; vertical-align: top; }
 .note-compare-table td { vertical-align: top; }
 #exp-note .facts dd { overflow-wrap: anywhere; }
+
+/* 결과 기록 편집 패널: 넓은 화면에서는 오른쪽에 고정해 문항별 결과를 보면서 쓴다 */
+.workspace-shell:has(.split.note-docked) { max-width: 1760px; }
+.split.note-docked { grid-template-columns: minmax(0, 1fr) minmax(380px, 42%); }
+.split.note-docked > .list-pane { display: none; }
+@media (min-width: 1800px) {
+  .split.note-docked { grid-template-columns: 260px minmax(0, 1fr) minmax(420px, 36%); }
+  .split.note-docked > .list-pane { display: grid; }
+}
+.note-dock {
+  position: sticky; top: 16px; display: flex; flex-direction: column; min-width: 0;
+  max-height: calc(100dvh - 32px); border: 1px solid var(--rule); border-radius: 6px; background: var(--surface);
+}
+.note-form { display: grid; gap: 12px; }
+.note-form-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; }
+.note-form-foot {
+  position: sticky; bottom: 0; z-index: 2; display: grid; gap: 6px;
+  padding: 10px 0; border-top: 1px solid var(--rule); background: var(--surface);
+}
+.note-form-state { margin-left: auto; }
+.note-form.docked { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0; }
+.note-form.docked .note-form-head { padding: 12px 14px 10px; border-bottom: 1px solid var(--rule); }
+.note-form.docked .note-form-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px; }
+.note-form.docked .note-form-foot { position: static; padding: 10px 14px; }
+
+/* 실험 화면: 목록 패널은 화면 높이 안에서 따로 스크롤해 작업 큐·더 보기가 가려지지 않게 한다 */
+@media (min-width: 901px) {
+  #view-experiments .list-pane { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
+  #view-experiments .list-pane .file-list { max-height: none; overflow: visible; }
+}
+.job-queue > summary { cursor: pointer; list-style-position: inside; }
+.job-queue[open] > summary { margin-bottom: 4px; }
+.list-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 3px; }
+.list-note { font-size: 11.5px; color: var(--ink-2); font-weight: 600; }
+/* 결과 표가 좁아져도 (편집 패널·모바일) 질문이 한 글자씩 꺾이지 않게 한다. 넘치면 표 안에서 가로로 스크롤한다 */
+.results-table .question-cell { min-width: 11rem; word-break: keep-all; overflow-wrap: anywhere; }
+.evidence-btn { white-space: nowrap; }
+.list-hidden { display: block; }
+.exp-select { min-width: 0; }
+.inline-form > .exp-select { display: grid; gap: 4px; font-size: 12px; color: var(--ink-2); min-width: 9rem; }
+.inline-form > .exp-select.grow { flex: 1 1 14rem; }
+.exp-select select { max-width: none; }
+.exp-select-controls { display: flex; gap: 6px; min-width: 0; flex: 1 1 auto; }
+.exp-select-controls select { min-width: 0; width: 100%; flex: 1 1 12rem; text-overflow: ellipsis; }
+.exp-select-search { flex: 0 1 8rem; min-width: 4.5rem; }
+.exp-compare { flex: 1 1 22rem; min-width: 0; max-width: 34rem; }
+
+/* 긴 상세 화면의 구역 이동 줄 */
+.detail-nav {
+  position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 2px 4px;
+  padding: 6px 0; margin: -6px 0 0; background: var(--surface); border-bottom: 1px solid var(--rule);
+}
+.detail-nav-btn { all: unset; cursor: pointer; padding: 3px 8px; border-radius: var(--r); font-size: 12.5px; color: var(--ink-2); }
+.detail-nav-btn:hover { background: var(--hover); color: var(--ink); }
+.detail-nav-btn:focus-visible { outline: 2px solid var(--s1); outline-offset: 1px; }
+:is(#exp-summary-grid, #exp-note-compare, #exp-note, #exp-paired-answers, #exp-results-wrap) { scroll-margin-top: 48px; }
+.note-basic > summary { cursor: pointer; color: var(--ink-2); }
+.note-basic[open] > summary { margin-bottom: 8px; }
+@media (max-width: 900px) {
+  .detail-nav { position: static; }
+}
 
 .submission-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 20px; }
 #view-submission :is(.facts dd, .submission-official-docs) { overflow-wrap: anywhere; }

@@ -5,24 +5,31 @@ import { SettingPicker } from "../../components/StageSettings.jsx";
 import { PipelineEditor } from "../../components/pipeline/PipelineEditor.jsx";
 import { Button, Status } from "../../components/ui.jsx";
 import { api, useSession } from "../../lib/api.js";
-import { fmtTime } from "../../lib/format.js";
 import { useAction, useAsync } from "../../lib/hooks.js";
 import { watchJob } from "../../lib/jobs.js";
 import { STAGE_SETTING_LABELS } from "../../lib/labels.js";
 import { datasets, operators, stageSettings } from "../../lib/resources.js";
 import { STAGE_SETTING_ROUTES, stageSettingSummary } from "../../lib/stage-settings.js";
+import { ExperimentSelect } from "./ExperimentSelect.jsx";
+
+const VERSION_PAGE = 100;
+
+/** 저장된 데이터 버전 전체: 첫 쪽에서 총 개수를 보고 나머지 쪽은 한꺼번에 받는다 (차례로 받으면 대화상자가 늦게 열린다). */
+async function allVersions(path, signal) {
+  const query = (offset) => ({ status: "done", offset, limit: VERSION_PAGE });
+  const first = await api(`/data/versions/${path}`, { signal, query: query(0) });
+  const offsets = [];
+  for (let offset = VERSION_PAGE; offset < first.total; offset += VERSION_PAGE) offsets.push(offset);
+  const rest = await Promise.all(offsets.map((offset) => api(`/data/versions/${path}`, { signal, query: query(offset) })));
+  return [first, ...rest].flatMap((page) => page.records);
+}
 
 export function ComparisonDialog({ close, created }) {
   const { data: catalog } = operators.use();
   const settings = stageSettings.use();
   const versions = useAsync(async (signal) => Object.fromEntries(await Promise.all(
     [["parse", "pdf"], ["chunking", "chunking"], ["embed", "embedding"], ["retrieval", "search"]].map(async ([stage, path]) => {
-      const rows = [];
-      for (let offset = 0; ; offset += 100) {
-        const result = await api(`/data/versions/${path}`, { signal, query: { status: "done", offset, limit: 100 } });
-        rows.push(...result.records);
-        if (offset + 100 >= result.total) break;
-      }
+      const rows = await allVersions(path, signal);
       return [stage, rows.filter((row) => stage === "retrieval" ? ["bm25", "dense", "hybrid"].includes(row.method)
         : Boolean(row[{ parse: "parse", chunking: "chunking", embed: "embed" }[stage]]))];
     }))), [], { keep: false });
@@ -86,6 +93,10 @@ export function DatasetDialog({ list, clone, close, created }) {
   const selected = names.includes(dataset) ? dataset : names[0] || "";
   const cfg = useAsync((signal) => api(parent ? `/experiments/${encodeURIComponent(parent)}/config` : "/config/default", { signal }),
     [parent], { keep: false });
+  // 복제할 때는 원래 실험의 실행 전 기록(예상 결과·반증 기준)도 가져와 채운다
+  const cloneNote = useAsync((signal) => api(`/experiments/${encodeURIComponent(clone.experiment_id)}/note`, { signal }),
+    [clone?.experiment_id], { enabled: Boolean(clone) });
+  const pre = cloneNote.data?.note?.content || {};
   const initial = cfg.data && quickSearch(cfg.data);
   const [draft, setDraft] = useState(null);
   const [pipelineDraft, setPipelineDraft] = useState(null);
@@ -111,7 +122,8 @@ export function DatasetDialog({ list, clone, close, created }) {
       if (cfg.data && !cfg.loading) submit(new FormData(e.currentTarget));
     } }} footer={<><Button className="btn btn-quiet" onClick={close}>취소</Button>
       <Button id="exp-ds-submit" type="submit" form="exp-dataset-form" className="btn btn-primary"
-        busy={state.busy} disabled={!selected || !quick || cfg.loading}>대기열에 추가</Button></>}>
+        busy={state.busy} disabled={!selected || !quick || cfg.loading}
+        data-tip={!selected ? "평가셋이 없어 실험을 만들 수 없습니다" : undefined}>대기열에 추가</Button></>}>
     <div className="form-stack">
       <div className="field-grid">
         <label className="field">실험 이름<input id="exp-ds-name" name="name" defaultValue={clone ? `${clone.name}-copy` : ""} required /></label>
@@ -119,18 +131,18 @@ export function DatasetDialog({ list, clone, close, created }) {
           {!names.length && <option value="">데이터셋 없음</option>}
           {names.map((name) => <option key={name} value={name}>{name}</option>)}
         </select></label>
-        <label className="field">기준 실험<select id="exp-ds-parent" value={parent} onChange={(e) => { setParent(e.target.value); setDraft(null); }}>
-          <option value="">기본 설정 (baseline)</option>
-          {list.map((item) => <option key={item.experiment_id} value={item.experiment_id}>{item.name} ({item.dataset_name} · {fmtTime(item.created_at)})</option>)}
-        </select></label>
+        <ExperimentSelect id="exp-ds-parent" label="기준 실험" value={parent} className="field" emptyLabel="기본 설정 (baseline)"
+          onChange={(value) => { setParent(value); setDraft(null); }} list={list} dataset={selected || null} />
         {!session.google_user && <label className="field">담당자<input id="exp-ds-owner" name="owner" defaultValue={clone?.owner || "web"} /></label>}
       </div>
       {config && <PipelineEditor value={config} onChange={(next) => setPipelineDraft({ source: cfg.data, config: next })}
         parts={["parse", "chunking", "indexes"]} open={["parse"]} scope="all" />}
       <label className="field">목적<input id="exp-ds-purpose" name="purpose" defaultValue={clone?.purpose || ""} /></label>
       <label className="field">가설<input id="exp-ds-hypothesis" name="hypothesis" defaultValue={clone?.hypothesis || ""} /></label>
-      <label className="field">예상 결과<input id="exp-ds-expected" name="expected_result" maxLength={20000} /></label>
-      <label className="field">반증 기준 (이 결과면 가설이 틀렸다고 본다)<input id="exp-ds-falsification" name="falsification_criteria" maxLength={20000} /></label>
+      <label className="field">예상 결과<textarea id="exp-ds-expected" key={`expected-${Boolean(cloneNote.data)}`} name="expected_result"
+        className="note-text" rows={2} maxLength={20000} defaultValue={pre.expected_result || ""} /></label>
+      <label className="field">반증 기준 (이 결과면 가설이 틀렸다고 본다)<textarea id="exp-ds-falsification" key={`falsification-${Boolean(cloneNote.data)}`}
+        name="falsification_criteria" className="note-text" rows={2} maxLength={20000} defaultValue={pre.falsification_criteria || ""} /></label>
       <p className="field-note">가설·예상 결과·반증 기준은 실행 전 기록으로 남고, 실행 뒤에는 바꿀 수 없습니다.</p>
       <div className="inline-form">
         {quick && <SearchFields prefix="exp-ds" value={quick} onChange={(fields) => setDraft({ source: cfg.data, fields })} />}

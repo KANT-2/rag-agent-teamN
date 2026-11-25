@@ -1218,6 +1218,70 @@ async function notesScenarios() {
         await click("닫기", page.locator("#exp-note-form"));
       },
     );
+  await step(
+    "notes: docked editor, evidence from results table and keyboard save",
+    async () => {
+      await go("experiments?exp=" + experimentId);
+      await page.locator("#exp-note-edit").click();
+      const dock = page.locator("#exp-note-dock");
+      await expect(dock.locator("#exp-note-form")).toBeVisible();
+      await expect(page.locator('[aria-label="실험 목록"]').first()).toBeHidden();
+      assert.ok(
+        await page.evaluate(() => Boolean(document.activeElement?.closest("#exp-note-form"))),
+        "opening the editor focuses its first field",
+      );
+      const items = dock.locator(".note-item");
+      const before = await items.count();
+      const row = page.locator("#exp-results-tbody tr").first();
+      await click("근거로 추가", row);
+      await expect(items).toHaveCount(before + 1);
+      await expect(button("추가됨", row)).toBeDisabled();
+      assert.ok(
+        await items.last().locator("textarea").evaluate((node) => node === document.activeElement),
+        "the new evidence note is focused",
+      );
+      await page.keyboard.type("결과 표에서 붙인 근거");
+      await page.screenshot({ path: path.join(out, "exp-note-docked.png") });
+      if (await page.locator("#note-author").isVisible())
+        await page.locator("#note-author").fill("E2E dock tester");
+      await page.locator("#note-observed").press("Control+s");
+      await expect(page.locator("#exp-note-state")).toContainText("저장 완료");
+      const note = (await api("get", `/experiments/${experimentId}/note`)).note;
+      assert.ok(note.content.evidence.some((item) => item.kind === "run" && item.note === "결과 표에서 붙인 근거"));
+      await click("닫기", page.locator("#exp-note-form"));
+      await expect(dock).toHaveCount(0);
+      await expect(page.locator("#exp-results-tbody")).not.toContainText("근거로 추가");
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.locator("#exp-note-edit").click();
+      await expect(page.locator("#exp-note #exp-note-form")).toBeVisible();
+      await expect(dock).toHaveCount(0);
+      await click("닫기", page.locator("#exp-note-form"));
+      await page.setViewportSize({ width: 1440, height: 1000 });
+    },
+  );
+  await step(
+    "experiments: section nav, filtered-out selection, grouped pickers and clone",
+    async () => {
+      await go("experiments?exp=" + experimentId);
+      const title = await page.locator("#exp-detail-title").textContent();
+      await click("문항별 결과", page.locator(".detail-nav"));
+      await expect(page.locator("#exp-results-wrap")).toBeInViewport();
+      await page.screenshot({ path: path.join(out, "exp-detail.png") });
+      await page.locator("#exp-search").fill("no-such-experiment-zz");
+      await expect(page.locator(".list-hidden")).toBeVisible();
+      await expect(page.locator("#exp-detail-title")).toHaveText(title);
+      await click("필터 지우기");
+      await expect(page.locator(".list-hidden")).toHaveCount(0);
+      await expect(page.locator("#exp-search")).toHaveValue("");
+      assert.ok((await page.locator("#exp-compare-select optgroup").count()) > 0, "comparison picker groups experiments");
+      await page.locator("#exp-clone-btn").click();
+      const clone = page.getByRole("dialog").last();
+      await expect(clone.locator("textarea#exp-ds-expected")).toBeVisible();
+      await expect(clone.locator("textarea#exp-ds-falsification")).toBeVisible();
+      await click("취소", clone);
+    },
+  );
 }
 
 async function aliasScenarios() {
@@ -1343,7 +1407,8 @@ async function extendedScenarios() {
         });
       await page.locator("#exp-refresh").click();
       await page.locator("#exp-dataset-filter").selectOption("");
-      await click("더 보기", page.locator('[aria-label="실험 목록"]').first());
+      await page.locator('[aria-label="실험 목록"]').first()
+        .getByRole("button", { name: /^더 보기 \(\d+개 남음\)$/ }).click();
       await expect(page.locator(".list-count").first()).toContainText(
         "개 실험",
       );
