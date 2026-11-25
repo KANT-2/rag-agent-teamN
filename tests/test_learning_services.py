@@ -80,3 +80,24 @@ def test_private_work_vectors_and_trace_snapshot_stay_owner_scoped(lab_env,test_
     changed={**config,'params':{**config.get('params',{}),'temperature':1.5}}
     records.apply_stage_config(work_id,'alice','generation',records.StageConfigRequest(config=changed,revision=record['revision']))
     assert traces.view(generation['trace_id'],'alice')['config']['generation']==snapshot['config']['generation']
+
+
+def test_data_version_forms_and_standalone_embedding_results(lab_env,test_cfg,monkeypatch):
+    from app.config import Step
+    from app.experiments import version_jobs,data_versions
+    from app.workers.worker import run_next
+    monkeypatch.setattr(examples,'baseline_config',lambda:test_cfg)
+    def create(stage,request):
+        job=version_jobs.enqueue(stage,request,'alice',total=3)
+        assert run_next()
+        return data_versions.VersionRef(kind='version',record_id=job['job_id'])
+    parsed=create('pdf',data_versions.ParseVersion(filename='sample_manual.pdf',parse=test_cfg.parse))
+    chunked=create('chunking',data_versions.ChunkVersion(source=parsed,chunking=test_cfg.chunking))
+    embedded=create('embedding',data_versions.EmbedVersion(source=chunked,embed=Step(op='hash',params={'dim':32})))
+    result=examples.compare(examples.ExampleRequest(stage='chunking',source=parsed,source_stage='pdf',current=test_cfg.chunking.model_dump(),changed=test_cfg.chunking.model_dump()),'alice')
+    assert result['source']['filename']=='sample_manual.pdf'
+    mapped=embedding.map_view(None,'alice',source_kind='version',record_id=embedded.record_id)
+    assert mapped['dimension']==32 and mapped['points']
+    terms=embedding.word_view(None,'alice',source_kind='version',record_id=embedded.record_id)
+    assert terms['terms'] and terms['neighbours']
+    with pytest.raises(NoResultFound):embedding.map_view(None,'bob',source_kind='version',record_id=embedded.record_id)
