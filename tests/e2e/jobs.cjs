@@ -27,7 +27,7 @@ async function jobsScenarios({page,go,step,api}) {
       await page.getByRole('group',{name:'작업자',exact:true}).getByRole('button',{name:'내 작업',exact:true}).click();
       await expect(page.getByRole('button',{name:'내 작업',exact:true})).toHaveAttribute('aria-pressed','true');
       await go('home');
-      await page.locator('.job-badge').click();
+      await page.locator('.top-nav a[href="/jobs"]').click();
       await page.waitForURL(/\/jobs/);
       await page.goto('/traces?tab=work');
       await page.waitForURL(/\/jobs/);

@@ -51,7 +51,7 @@ async function uxScenarios({page,step,go,api}) {
         await menuButton.click();
         const menu=page.getByRole('dialog',{name:'화면 메뉴',exact:true});
         await expect(menu.getByRole('link')).toHaveCount(8);
-        await menu.getByRole('link',{name:label,exact:true}).click();
+        await menu.getByRole('link',{name:label==='작업 큐'?/^작업 큐,/:label,exact:label!=='작업 큐'}).click();
         await page.waitForURL(path==='home'?/\/$/:new RegExp('/'+path+'$'));
         await expect(menu).toHaveCount(0);
         await expect(page.locator('.mobile-route-menu')).toContainText(label);

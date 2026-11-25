@@ -1662,3 +1662,17 @@ body { overflow-x: clip; }
 /* W1: today's map count and all-time arrival tabs have separate labels. */
 .arrival-period { font-size:13px; }
 #arrivals-title small { font-size:13px; font-weight:500; color:var(--ink-3); white-space:nowrap; }
+
+/* W2: account width and badge slots stay independent of live counts. */
+.top-bar { grid-template-columns:200px minmax(0,1fr) 310px; column-gap:16px; }
+.top-nav { justify-self:center; width:max-content; gap:0; }
+.top-nav a { font-size:13.5px; padding-inline:9px; gap:6px; }
+.top-account { width:310px; min-width:310px; }
+.my-nickname > span:last-child { overflow:visible; text-overflow:clip; white-space:normal; overflow-wrap:anywhere; line-height:20px; }
+.nav-job-indicators { display:inline-flex; align-items:center; gap:4px; flex:none; }
+.nav-job-count { display:inline-grid; place-items:center; width:28px; height:22px; border-radius:999px; background:var(--sunken); font-size:11px; font-variant-numeric:tabular-nums; }
+.nav-job-alert { width:7px; height:7px; flex:none; border-radius:50%; background:var(--line-stop); visibility:hidden; }
+.nav-job-alert[data-failed="true"] { visibility:visible; }
+.top-nav a[aria-current="page"] .nav-job-count { background:#ffffff24; }
+@media(max-width:1250px) { .top-bar { grid-template-columns:minmax(0,1fr) 310px; } .top-nav { grid-column:1 / -1; width:max-content; max-width:100%; } }
+@media(max-width:600px) { .top-bar { grid-template-columns:minmax(0,1fr) 110px; } .top-account { width:110px; min-width:110px; } }
