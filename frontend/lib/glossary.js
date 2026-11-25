@@ -1,6 +1,17 @@
 /** 화면 어휘의 단일 출처. key는 실제 workbench 단계 키예요. */
 const entry = (key, plain, term, what, analogy, effect) => ({ key, plain, term, what, analogy, effect });
 export const GLOSSARY = [
+  entry('mmr','비슷한 조각 줄이기','다양성 재정렬(MMR)','같은 말이 반복된 조각을 줄이고 다른 근거도 남겨요.','비슷한 책만 고르지 않고 서로 다른 책을 챙겨요.','관련도와 다양성의 비중에 따라 남는 조각이 달라져요.'),
+  entry('expand_parent','큰 조각까지 함께 보기','부모로 확장','찾은 작은 조각이 속한 큰 조각도 근거에 넣어요.','메모가 붙은 페이지 전체를 펼쳐요.','앞뒤 맥락이 늘지만 근거 길이도 늘어요.'),
+  entry('expand_section','같은 절까지 함께 보기','섹션으로 확장','찾은 내용이 속한 절의 글을 함께 모아요.','같은 소제목 아래의 글을 펼쳐요.','문맥이 늘지만 다른 근거가 들어갈 자리가 줄 수 있어요.'),
+  entry('expand_neighbors','앞뒤 조각 함께 보기','이웃으로 확장','찾은 조각 바로 앞뒤의 글도 모아요.','메모의 앞장과 뒷장도 함께 읽어요.','끊긴 설명을 이어 읽지만 근거 길이가 늘어요.'),
+  entry('clause_coverage','질문의 여러 조건 챙기기','절별 근거 후보 보존','질문 속 조건마다 필요한 근거를 남겨요.','여러 질문의 준비물을 하나씩 확인해요.','한 조건의 조각만 남는 일을 줄여요.'),
+  entry('limit','앞의 조각만 남기기','상위 N개 제한','순위가 앞인 조각만 남겨요.','추천 목록의 앞부분만 읽어요.','개수가 적으면 빨라지지만 뒤의 정답을 놓칠 수 있어요.'),
+  entry('min_score','점수가 낮은 조각 빼기','점수 하한','정한 점수보다 낮은 조각은 빼요.','기준에 못 미친 메모는 치워요.','기준을 높이면 관련 없는 조각과 함께 필요한 근거도 빠질 수 있어요.'),
+  entry('index_text','검색에 쓸 글 만들기','색인 텍스트','조각의 제목과 본문 중 검색에 쓸 부분을 정해요.','찾아보기 카드에 적을 내용을 정해요.','같은 원문이어도 검색에 보이는 글이 달라져요.'),
+  entry('normalize','질문 공백 정리','정규화','연속 공백과 줄바꿈을 정리해요.','질문을 한 줄로 정돈해요.','표현을 유지하면서 검색 입력을 일정하게 만들어요.'),
+  entry('detect_models','질문에서 모델명 찾기','모델명 감지','어떤 제품의 질문인지 찾아요.','책의 제품 이름표를 확인해요.','다른 제품의 근거가 섞이는 일을 줄여요.'),
+  entry('regex_replace','질문 표현 바꾸기','정규식 치환','정한 규칙에 맞는 질문 표현을 바꿔요.','물어볼 말의 반복 표현을 고쳐요.','규칙을 잘못 정하면 필요한 말도 바뀔 수 있어요.'),
   entry('summary', '조각 요약하기', '모델 요약', '문서 조각의 핵심 내용을 짧게 정리해요.', '긴 메모에서 중요한 줄만 골라요.', '요약한 글을 검색에 쓰면 찾는 기준이 달라져요.'),
   entry('home', '노선도', '홈', '문서 준비부터 답과 비교까지 가는 길을 보여 줘요.', '실험실의 노선 안내판이에요.', '역을 누르면 그 단계로 바로 갈 수 있어요.'),
   entry('workbench', '단계별로 만들기', '워크벤치', '역 하나씩 설정과 결과를 확인해요.', '직접 운전해 보는 연습 노선이에요.', '기본값으로 끝까지 실행한 뒤 한 가지씩 바꿔 보세요.'),
@@ -36,7 +47,7 @@ export const GLOSSARY = [
   entry('arrival', '답변 도착', '실행 기록', '답과 근거, 지나온 단계를 확인해요.', '답을 만나는 도착역이에요.', '근거 쪽수를 열어 답을 확인할 수 있어요.'),
 ];
 const aliases = { pdf:'parse', pdf_parsing:'parse', embedding:'embed', indexes:'embed', vector_indexing:'embed', query_processing:'query', dense_retrieval:'dense', bm25_retrieval:'bm25', rrf_fusion:'fusion', weighted_fusion:'fusion', reranking:'rerank', post:'rerank', context_assembly:'context', prompt_construction:'prompt', llm_generation:'generation', answer:'generation', citation_validation:'validation', online:'question', offline:'index' };
-export const glossary = (key) => GLOSSARY.find(item => item.key === (aliases[key] || key));
+export const glossary = (key) => {const normalized=String(key || '').split('/').at(-1).split(/[:#]/)[0].split('.').at(-1); return GLOSSARY.find(item=>item.key===(aliases[normalized] || normalized));};
 export const plain = (key) => glossary(key)?.plain || key;
 export const explanation = (key) => { const item = glossary(key); return item ? `${item.term} · ${item.what} ${item.effect}` : ''; };
 export const WORKFLOW_KEYS = ['parse','chunking','embed','query','query_embedding','dense','bm25','fusion','rerank','context','prompt','generation','validation'];

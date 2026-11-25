@@ -1,3 +1,4 @@
+import { PdfSourceLinks } from "../../components/previews.jsx";
 import { Field, Select, TextInput } from "../../components/form.jsx";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { HBar, Waterfall, timingsToStages } from "../../components/charts.jsx";
@@ -101,14 +102,14 @@ function RunPicker({ slot, source, run, choose, active }) {
 
 function comparisonFields({ run, result }, indexes) {
   return [
-    ["질문", run.question], ["상태", statusLabel(run.status)], ["총 시간", fmtMs(run.total_ms)],
+    ["질문", run.question], ["상태", statusLabel(run.status)], ["총 시간", `${((run.total_ms||0)/1000).toFixed(3)}초`],
     ["인덱스", indexLabel(indexes.find((item) => item.index_version === run.index_version), indexes), run.index_version],
     [PART_LABELS.retrieval, retrievalLabel(result?.config), null, true],
-    ["Top-K", result?.config?.retrieval?.at(-1)?.top_k, null, true],
+    ["먼저 고를 조각 수", result?.config?.retrieval?.at(-1)?.top_k, null, true],
     [PART_LABELS.post, postLabel(result?.config), null, true],
     ["LLM", result?.generation && llmLabel(result.generation), null, true],
     ["토큰", result?.generation && `${result.generation.input_tokens ?? 0} → ${result.generation.output_tokens ?? 0}`],
-    ["인용 검증", result?.validation?.status && statusLabel(result.validation.status)],
+    ["근거 확인", result?.validation?.status && statusLabel(result.validation.status)],
     ["캐시", cacheSummaryText(result?.cache) || "기록 없음"],
   ];
 }
@@ -146,7 +147,7 @@ function ComparisonSections({ pair }) {
       <HBar key={n} label={`#${hit.rank} ${sourcePageLabel(hit)} ${hit.section_title || ""}`} value={Number(hit.score)} max={scoreMax}
         text={Number(hit.score).toFixed(3)} tip={`${hit.source_file} · ${sourcePageLabel(hit)}`} className={i ? "b" : ""} wide />
     )}</div> : <p className="cmp-empty">검색 결과 없음</p>],
-    ["단계별 시간", (_, i) => <Waterfall stages={timing[i]} scaleTotal={timeMax} fillClass={i ? "b" : ""} />],
+    ["단계별 시간", (_, i) => <Waterfall stages={timing[i]} scaleTotal={timeMax} fillClass={i ? "b" : ""} seconds />],
   ];
   return <div id="cmp-sections" className="cmp-rows">{sections.map(([label, render]) => <Fragment key={label}>
     <div className="cmp-label">{label}</div>
@@ -159,14 +160,14 @@ export function RunComparison({ active, routeA, routeB, refresh, indexes }) {
   const [source, setSource] = useState("manual");
   const [picks, setPicks] = useState(null);
   const [selection, setSelection] = useState(null);
-  const latest = useAsync((signal) => api("/runs", { query: { source, limit: 2 }, signal }), [source, refresh],
+  const latest = useAsync((signal) => api("/runs", { query: { source, limit: 50 }, signal }), [source, refresh],
     { enabled: active, keep: false });
   const ids = routeA && routeB ? [routeA, routeB] : null;
   const current = selection || ids;
   const details = useAsync((signal) => Promise.all(current.map((id) => api(`/runs/${encodeURIComponent(id)}`, { signal }))),
     [current?.[0], current?.[1], refresh], { enabled: Boolean(active && current), keep: false });
   const pair = details.data;
-  const choices = picks || (ids ? ids.map((id) => pair?.find(({ run }) => run.run_id === id)?.run || { run_id: id }) : latest.data || []);
+  const choices = picks || (ids ? ids.map((id) => pair?.find(({ run }) => run.run_id === id)?.run || { run_id: id }) : recommendedPair(latest.data || []));
   const [error, setError] = useState(null);
   useEffect(() => {
     if (!active || !routeA || !routeB) return;
@@ -194,6 +195,19 @@ export function RunComparison({ active, routeA, routeB, refresh, indexes }) {
       <Button id="cmp-run-btn" className="btn btn-primary" busy={details.loading} onClick={compare}>비교</Button>
     </div>
     <Status id="cmp-status" error={error || details.error || latest.error} loading={details.loading}>{details.loading && "불러오는 중…"}</Status>
+    {pair && <LearningPair pair={pair} />}
     {pair && <div id="cmp-grid" className="cmp-wrap"><ComparisonTable pair={pair} indexes={indexes} /><ComparisonSections pair={pair} /></div>}
   </>;
+}
+
+
+function recommendedPair(rows) {
+  for (const row of rows) {const other=rows.find(item=>item.run_id!==row.run_id && item.question===row.question);if(other)return [row,other];}
+  return rows.slice(0,2);
+}
+function LearningPair({pair}) {
+  const summaries=useAsync(signal=>Promise.all(pair.map(item=>api(`/learning/traces/${encodeURIComponent(item.run.trace_id)}`,{signal}))),[pair[0].run.run_id,pair[1].run.run_id]);
+  return <div className="learning-comparison"><p>같은 질문의 다른 실행을 먼저 추천해요. 정답 판정은 답의 내용 전체가 아닌 정답 쪽을 근거로 썼는지예요.</p>
+    <Status error={summaries.error}/><div className="example-pair">{summaries.data?.map((item,i)=><section key={i} className="block"><h3>{i?'B':'A'} · 질문과 답</h3><p>{item.question}</p><pre className="answer-box">{item.answer}</pre><div className="trace-citation-chips">{item.citations.map((row,j)=><PdfSourceLinks key={j} source={row} citation/>)}</div><strong>{item.verdict}</strong><p>{item.validation_text} · {item.seconds.toFixed(2)}초</p><p>{item.settings.join(' · ')}</p></section>)}</div>
+  </div>;
 }
