@@ -10,14 +10,14 @@ import { creatorLabel, fmtMs, fmtShort, fmtTime } from "../lib/format.js";
 import { useAsync, useCompactLayout } from "../lib/hooks.js";
 import { indexLabel, stageLabel, statusLabel, TRACE_TYPE_LABELS } from "../lib/labels.js";
 import { indexes, useOperatorLabels } from "../lib/resources.js";
-import { setRouteParams, useScreenParams } from "../lib/router.js";
+import { href, navigate, setRouteParams, useScreenParams } from "../lib/router.js";
 import { RunComparison } from "./traces/RunComparison.jsx";
 import { StageDetail } from "./traces/StageDetail.jsx";
 import { TraceGraph } from "./traces/TraceGraph.jsx";
 
 const PAGE_SIZE = 50;
 const SOURCES = { all: "전체", manual: "직접 실행한 질의", submission: "공식 제출", work: "개인 작업 단계", experiment: "실험 실행", index: "검색 색인 만들기" };
-const TABS = [["stages", "질문 실행"], ["work", "색인 만들기·작업"], ["compare", "두 실행 비교"]];
+const TABS = [["stages", "질문 실행"], ["compare", "두 실행 비교"]];
 
 function traceTitle(trace, available) {
   if (trace?.question) return trace.question;
@@ -121,7 +121,7 @@ function StageTab({ active, params, refresh, available, category }) {
   const selectedTrace = useAsync((signal) => api("/traces", { signal, query: { trace_id: requested, limit: 1 } }),
     [requested, refresh], { enabled: Boolean(active && requested && !paged.some((item) => item.trace_id === requested)), keep: false });
   const extra = selectedTrace.data?.[0];
-  useEffect(()=>{if(active && requested && extra?.stage_type==="offline" && category==="questions")setRouteParams({tab:"work"});},[active,requested,extra?.stage_type,category]);
+  useEffect(()=>{if(active && requested && extra?.stage_type==="offline" && category==="questions")navigate(href("jobs",{trace:requested}),{replace:true});},[active,requested,extra?.stage_type,category]);
   const traces = extra && !paged.some((item) => item.trace_id === extra.trace_id) ? [extra, ...paged] : paged;
   const listPane = useRef(null);
   const [reveal, setReveal] = useState(false);
@@ -197,6 +197,7 @@ export function Traces({ active }) {
     trace:null,source:null,q:null,err:null,wrong:null,invalid:null });
   return <section id="view-traces" className="view-section">
     <header className="page-head"><ScreenTitle>{plain("trace")}</ScreenTitle><Button id="traces-refresh" onClick={() => reload((n) => n + 1)}>새로고침</Button></header>
+    <a className="small" href={href("jobs")}>문서 준비와 작업 진행은 작업 큐에서 봐요 →</a>
     <div className="tabs" role="tablist" aria-label="실행 기록 보기" onKeyDown={(e) => {
       const buttons = [...e.currentTarget.children];
       const current = buttons.indexOf(e.target);

@@ -102,9 +102,9 @@ async function learningScenarios({page,step,go,api,poll,config}) {
     await expect(page.locator('.trace-citation-chips').first()).not.toBeEmpty();
     await page.locator('.trace-node').filter({hasText:'근거 모으기'}).click();
     await expect(page.locator('.trace-readable-output')).toContainText('문서 조각');
-    await page.getByRole('tab',{name:'색인 만들기·작업',exact:true}).click();
-    await expect(page.locator('#view-traces .list-count')).toContainText('색인 만들기·작업');
-    await page.getByRole('tab',{name:'질문 실행',exact:true}).click();
+    await page.locator('#view-traces').getByRole('link',{name:/작업 큐에서 봐요/}).click();
+    await page.waitForURL(/\/jobs/);
+    await go('traces');
     await expect(page.locator('#view-traces .list-count')).toContainText('질문 실행');
   });
 }

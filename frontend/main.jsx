@@ -14,6 +14,7 @@ import { Artifacts } from "./screens/Artifacts.jsx";
 import { Chunking } from "./screens/Chunking.jsx";
 import { Embedding } from "./screens/Embedding.jsx";
 import { Experiments } from "./screens/Experiments.jsx";
+import { Jobs } from "./screens/Jobs.jsx";
 import { Home } from "./screens/Home.jsx";
 import { Pdf } from "./screens/Pdf.jsx";
 import { Retrieval } from "./screens/Retrieval.jsx";
@@ -22,13 +23,14 @@ import { Submission } from "./screens/Submission.jsx";
 import { Traces } from "./screens/Traces.jsx";
 import { Workbench } from "./screens/workbench/Workbench.jsx";
 import { api, session, useSession } from "./lib/api.js";
-import { onJobFinished, pollJobs } from "./lib/jobs.js";
+import { onJobFinished, pollJobs, useJobs } from "./lib/jobs.js";
 import { href, navigate, useRoute } from "./lib/router.js";
 import { setMemberNames } from "./lib/format.js";
 import { applyTheme, savedTheme } from "./lib/theme.js";
 
 /** 화면 목록 (주소 /이름). nav 가 있으면 사이드바 그 묶음에 label 로 보인다. */
 const VIEWS = [
+  { name: "jobs", Screen: Jobs },
   { name: "home", Screen: Home, nav: "실행", label: "개요" },
   { name: "rag-work", Screen: Workbench, nav: "실행", label: "단계별로 만들기" },
   { name: "traces", Screen: Traces, nav: "실행", label: "Trace" },
@@ -44,7 +46,7 @@ const VIEWS = [
 const SCREENS = Object.fromEntries(VIEWS.map((item) => [item.name, item.Screen]));
 
 const NAV = [["home", plain("home")], ["rag-work", plain("workbench"), "question"], ["pdf", plain("data"), "prep"],
-  ["experiments", plain("experiments"), "compare"], ["traces", plain("trace")], ["submission", plain("submission")]];
+  ["experiments", plain("experiments"), "compare"], ["traces", plain("trace")], ["jobs", "작업 큐"], ["submission", plain("submission")]];
 
 const AUTH_ERRORS = {
   failed: "Google 로그인 응답을 확인하지 못했어요. 다시 시도하세요.",
@@ -54,6 +56,7 @@ const AUTH_ERRORS = {
 
 function TopBar({ active }) {
   const sess = useSession();
+  const jobs = useJobs();
   const nav = useRef(null);
   const dataActive = DATA_VIEWS.includes(active);
   useEffect(() => {
@@ -68,7 +71,7 @@ function TopBar({ active }) {
     <nav ref={nav} className="top-nav" aria-label="작업 공간">{NAV.map(([view, label, line]) => <a key={view} href={href(view)}
       aria-current={(view === "pdf" ? dataActive : active === view) ? "page" : undefined}>
       {line && <span className={`nav-line ${line}`} aria-hidden="true" />}{label}</a>)}</nav>
-    <div className="top-account"><GlossaryPanel /><span className="my-nickname"><Avatar name={nickname} /><span>{nickname} 님</span></span>
+    <div className="top-account"><a className="job-badge" href={href("jobs")} aria-label={`작업 큐, 진행 중 ${jobs.active.length}개`}>작업 {jobs.active.length}</a><GlossaryPanel /><span className="my-nickname"><Avatar name={nickname} /><span>{nickname} 님</span></span>
       <a href={href("settings")} aria-current={active === "settings" ? "page" : undefined}>설정</a></div>
   </header>;
 }
@@ -87,7 +90,7 @@ function useScreenTitles() {
 }
 
 function App() {
-  const { view } = useRoute();
+  const { view, params } = useRoute();
   const sess = useSession();
   const toast = useToast();
   const [authError, setAuthError] = useState(null);
@@ -124,7 +127,7 @@ function App() {
   }, [allowed]);
 
   useEffect(() => {
-    if (screen !== view) navigate(href(screen), { replace: true });
+    if (screen !== view || (screen === "jobs" && location.pathname !== "/jobs")) navigate(href(screen, Object.fromEntries(params)), { replace: true });
   }, [screen, view]);
 
   useEffect(() => {

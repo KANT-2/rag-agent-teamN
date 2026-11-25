@@ -20,8 +20,11 @@ def overview(owner: Owner = "local") -> dict:
 
 
 @router.get("/jobs")
-def jobs(limit: int = 50) -> list[dict]:
-    return queue.list_team(limit)
+def jobs(limit: int = 50, include_personal: bool = False, owner: Owner = "local") -> list[dict]:
+    if not include_personal:
+        return queue.list_team(limit)
+    from app.experiments.transit import station_for_job
+    return [{**job, "station": station_for_job(job)} for job in queue.list_visible(owner, limit)]
 
 
 @router.get("/jobs/{job_id}")

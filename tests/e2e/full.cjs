@@ -7,6 +7,7 @@ const { chromium } = require("playwright");
 const { verifyGraph } = require("./trace-geometry.cjs");
 const { learningScenarios } = require("./learning.cjs");
 const { beginnerScenarios } = require("./beginner-lab.cjs");
+const { jobsScenarios } = require("./jobs.cjs");
 const { homeScenarios } = require("./home-transit.cjs");
 const { formScenarios } = require("./form-geometry.cjs");
 const { assertExperimentFits, clickReachable } = require("./experiment-geometry.cjs");
@@ -887,6 +888,7 @@ async function catalogFilters(view) {
     await recoveryScenarios();
     await learningScenarios({step,page,go,api,poll,config});
     await beginnerScenarios({ step, page, go, api, poll, config });
+    await jobsScenarios({page,go,step,api});
     await homeScenarios({ step, page, go, api, poll });
     await step(
       "responsive: mobile navigation, work layout and all screens",
@@ -1797,11 +1799,10 @@ async function tracesScenarios() {
     await expect(page.locator('.file-list[aria-label="실행 기록 목록"] button[aria-current="true"]')).toHaveCount(1);
     await page.locator("#trace-source").selectOption("work");
     await expect(page.locator('.file-list[aria-label="실행 기록 목록"] > li')).toHaveCount(Math.min(50, workTraces.length));
-    await page.getByRole('tab',{name:'색인 만들기·작업',exact:true}).click();
-    await expect(page.getByRole('tab',{name:'색인 만들기·작업',exact:true})).toHaveAttribute('aria-selected','true');
-    await page.locator('#trace-source').selectOption('work');
-    await expect(page.locator('#view-traces .file-list[aria-label="실행 기록 목록"] > li')).toHaveCount(Math.min(50,workStages.length));
-    await page.getByRole('tab',{name:'질문 실행',exact:true}).click();
+    await page.goto('/traces?tab=work');
+    await page.waitForURL(/\/jobs/);
+    await expect(page.locator('#view-jobs h1')).toHaveText('작업 큐');
+    await go('traces');
     await page.locator("#trace-source").selectOption("all");
     await page.locator("#trace-more").click();
     await expect(page.locator('.file-list[aria-label="실행 기록 목록"] > li')).toHaveCount(100);

@@ -1501,3 +1501,28 @@ body { overflow-x: clip; }
 .experiment-detail-head .exp-compare { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; width:100%; max-width:100%; }
 .experiment-detail-head .exp-select-controls { display:grid; grid-template-columns:minmax(0,.6fr) minmax(0,1fr); width:100%; }
 .experiment-detail-head .exp-select-search { width:100%; min-width:0; }
+
+/* V1: the same station, line and rounded card language as the home map. */
+.line-prep { --journey-line:var(--line-prep); }
+.line-question { --journey-line:var(--line-question); }
+.line-compare { --journey-line:var(--line-compare); }
+.journey-card { min-width:0; padding:22px; border:1px solid var(--rule); border-radius:22px; background:var(--surface); box-shadow:0 2px 0 #1b2a4a05; }
+.station-symbol { display:inline-block; flex:none; width:20px; height:20px; border:4px solid var(--journey-line,var(--line-prep)); border-radius:50%; background:var(--surface); }
+.job-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.job-summary > div { display:grid; gap:4px; padding:18px; border-radius:18px; background:var(--surface); }
+.job-summary strong { font-size:30px; font-variant-numeric:tabular-nums; }
+.chip-filters, .chip-filters > div { display:flex; flex-wrap:wrap; gap:8px; }
+.chip-filters { flex-direction:column; }
+.chip-filters .btn[aria-pressed="true"] { background:var(--station-ink); color:var(--surface); border-color:var(--station-ink); }
+.job-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; list-style:none; padding:0; margin:0; }
+.job-card { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; border-top:4px solid var(--journey-line); align-content:start; }
+.card-open { display:flex; align-items:center; gap:10px; text-align:left; background:none; padding:0; border:0; cursor:pointer; min-height:44px; }
+.card-open > span:last-child { margin-left:auto; font-size:12px; white-space:nowrap; }
+.job-progress { min-height:52px; }
+.job-message { height:112px; overflow:auto; }
+.job-message .error-box { border:0; padding:0; }
+.job-detail { display:grid; gap:12px; padding-top:12px; border-top:1px solid var(--rule); }
+.job-badge { font-size:12px; white-space:nowrap; padding:6px; border-radius:999px; background:var(--sunken); }
+@media(max-width:900px) { .job-cards { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:600px) { .job-summary { grid-template-columns:repeat(2,minmax(0,1fr)); } .journey-card { padding:18px; } }
+.empty-journey { display:grid; gap:12px; justify-items:start; }

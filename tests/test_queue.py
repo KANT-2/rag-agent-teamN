@@ -60,3 +60,15 @@ def test_index_retry_forwards_personal_key_without_putting_it_in_payload(lab_env
     assert worker.run_next()
     assert seen == [("local", "sk-personal-test")]
     assert queue.get(job_id)["status"] == "done" and queue.credential(job_id) is None
+
+
+def test_job_board_includes_only_team_and_own_jobs_without_payload_or_key(lab_env):
+    own = queue.enqueue(queue.DATA_VERSION, {"question": "private"}, "alice", key="sk-private", stage="parse")
+    other = queue.enqueue(queue.DATA_VERSION, {"question": "secret"}, "bob")
+    team = queue.enqueue(queue.BUILD_INDEX, {}, "bob")
+    visible = queue.list_visible("alice")
+    assert {item["job_id"] for item in visible} == {own["job_id"], team["job_id"]}
+    assert other["job_id"] not in str(visible)
+    assert all("payload" not in item and "credential" not in item for item in visible)
+    assert "sk-private" not in str(visible) and "secret" not in str(visible)
+    assert len(queue.list_visible("alice", 1)) == 1

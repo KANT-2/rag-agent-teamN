@@ -67,6 +67,13 @@ def list_team(limit: int = 50) -> list[dict[str, Any]]:
                    .where(Job.kind.in_(TEAM_KINDS)).order_by(Job.created_at.desc()).limit(limit))
 
 
+def list_visible(owner: str, limit: int = 200) -> list[dict[str, Any]]:
+    """Team jobs and the caller's private stages, without payloads or credentials."""
+    return db.rows(select(*(getattr(Job, field) for field in STATUS_FIELDS))
+                   .where(or_(Job.kind.in_(TEAM_KINDS), Job.owner == owner))
+                   .order_by(Job.created_at.desc()).limit(max(1, min(limit, 500))))
+
+
 def team_counts() -> dict[str, int]:
     return {row["status"]: row["n"] for row in db.rows(select(Job.status, func.count().label("n"))
              .where(Job.kind.in_(TEAM_KINDS)).group_by(Job.status))}

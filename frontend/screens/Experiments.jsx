@@ -29,28 +29,7 @@ function noteTag(note) {
   return <span key="note" className="list-note">기록{parts.length ? ` ${parts.join("·")}` : " 있음"}</span>;
 }
 
-const ACTIVE_JOB = ["queued", "running"];
 const smoothScroll = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
-
-/** Queue arrivals update the summary; only a user action expands the body. */
-function JobQueue({ jobs, request }) {
-  const running = jobs.filter((job) => ACTIVE_JOB.includes(job.status)).length;
-  const [open, setOpen] = useState(false);
-  // 사람이 직접 열고 닫은 것만 기억한다 (진행 중이라 자동으로 펼친 것까지 기억하면 작업이 끝나도 계속 열려 있다)
-  return <details className="job-queue" open={open}
-    onToggle={(e) => setOpen(e.currentTarget.open)}>
-    <summary className="sub-label list-sub"><h2>작업 큐 <span className="faint">{running ? `· 진행 중 ${running}` : jobs.length ? `· 최근 ${jobs.length}` : ""}</span></h2></summary>
-    <LoadState loading={request.loading && !jobs.length} error={request.error} retry={request.reload}>
-      작업을 불러오는 중이에요.
-    </LoadState>
-    {jobs.length > 0 ? <ul id="exp-jobs-list" className="rows compact">{jobs.map((job) => {
-      const progress = job.status === "running" && jobProgress(job.progress);
-      return <Row key={job.job_id} title={JOB_KIND_LABELS[job.kind] || job.kind} tip={job.job_id} status={job.status}
-        meta={[fmtTime(job.created_at), job.error || job.progress?.message].filter(Boolean).join(" · ")}
-        bar={progress ? { pct: progress.done / progress.total * 100, tip: `${progress.done}/${progress.total} 진행` } : null} />;
-    })}</ul> : request.data && !request.loading && !request.error && <Empty>작업이 없어요.</Empty>}
-  </details>;
-}
 
 /** 긴 상세 화면에서 구역으로 바로 옮겨 가는 줄. 키보드·화면 읽기 사용자도 따라가게 초점도 옮긴다. */
 function jumpTo(target) {
@@ -77,9 +56,7 @@ export function Experiments({ active }) {
   const [noteVersion, setNoteVersion] = useState(0);
   const indexesRequest=indexes.use();
   const availableIndexes=indexesRequest.data || [];
-  const { finished, active: activeJobs } = useJobs();
-  const jobs = useAsync((signal) => api("/jobs", { signal, query: { limit: 12 } }),
-    [finished], { enabled: active });
+  const { finished } = useJobs();
   const [selection, select] = useState(params.get("exp"));
   const [other, setOther] = useState(comparisonParam(params));
   const [search, setSearch] = useState("");
@@ -165,7 +142,6 @@ export function Experiments({ active }) {
   function reload() {
     experiments.reload();
     experimentNotes.reload();
-    jobs.reload();
     detail.reload();
     compare.reload();
   }
@@ -186,9 +162,6 @@ export function Experiments({ active }) {
     runs: new Set(noteStatus.evidenceRuns),
     add: (runId) => noteHandle.current?.addRunEvidence(runId),
   } : null;
-  const queue = new Map((jobs.data || []).map((job) => [job.job_id, job]));
-  for (const job of activeJobs) queue.set(job.job_id, job);
-  const recentJobs = [...queue.values()].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
 
   return <section id="view-experiments" className="view-section">
     <header className="page-head"><ScreenTitle>{plain("experiments")}</ScreenTitle><div className="actions">
@@ -197,7 +170,7 @@ export function Experiments({ active }) {
     </div></header>
     <div className={`split${docked ? " note-docked" : ""}`}>
       <section className="list-pane" aria-label="실험 목록">
-        <JobQueue jobs={recentJobs} request={jobs} />
+        <a className="small" href="/jobs">진행 상황은 작업 큐에서 봐요 →</a>
         <form className="filter keep" role="search" onSubmit={(e) => e.preventDefault()}>
           <label htmlFor="exp-search" className="sr-only">실험 찾기</label>
           <TextInput id="exp-search" type="search" placeholder="이름·담당자·데이터셋으로 찾기" value={search}

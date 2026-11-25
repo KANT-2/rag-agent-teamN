@@ -91,30 +91,12 @@ function Failure({ job, old = false, onRetried }) {
   </li>;
 }
 
-function Operations({ data, reload }) {
-  const [oldOpen, setOldOpen] = useState(false);
-  const submission = data?.submission;
-  const jobs = data?.active_jobs || [];
+function Operations({ data }) {
   return <section className="operation-board" aria-labelledby="operations-title">
     <h2 id="operations-title">운행 정보</h2>
-    <ul>
-      <li className="submission-operation"><span className="operation-line">질문</span><div>
-        <strong>{submission ? submission.finished_at ? "공식 제출 운행을 마쳤어요" : "공식 제출 운행 중" : "공식 제출을 준비해 주세요"}</strong>
-        <p>{submission ? <>{submission.work_name}. {creatorLabel(submission.activated_by)} 님이 <time dateTime={submission.activated_at}>{fmtTime(submission.activated_at)}</time>에 시작했어요.
-          {data.submission_typical_ms != null && <> 보통 <span className="transit-number">{seconds(data.submission_typical_ms)}</span>초 걸려요.</>}
-          {submission.finished_at && <> {fmtTime(submission.finished_at)}에 마쳤어요.</>}</> : <>데이터를 준비한 뒤 공식 제출에서 사용할 색인을 골라 주세요. <a className="operation-link" href={href("submission")}>공식 제출 확인하기</a></>}</p>
-      </div></li>
-      {jobs.map((job) => { const progress = jobProgress(job.progress); return <li className="active-operation" key={job.job_id}>
-        <strong>{job.status === "queued" ? "출발을 기다리고 있어요" : "작업이 이동하고 있어요"}</strong>
-        <p>{creatorLabel(job)} 님. {job.progress?.message}{progress && <span className="transit-number"> ({progress.done}/{progress.total})</span>}</p>
-      </li>; })}
-      {(data?.failures || []).map((job) => <Failure key={job.job_id} job={job} onRetried={reload} />)}
-      {data && !data.failures?.length && <li className="operation-normal">오늘 멈춘 작업이 없어요.</li>}
-      {data?.old_failure_count > 0 && <li className="old-failures"><button type="button" aria-expanded={oldOpen} aria-controls="old-failures-list" onClick={() => setOldOpen(!oldOpen)}>
-        어제 멈춘 작업 {fmtCount(data.old_failure_count)}건 <span aria-hidden="true">{oldOpen ? "−" : "+"}</span></button>
-        <div id="old-failures-list" hidden={!oldOpen}><p>24시간이 지난 작업이에요. 최근 5건까지 보여 드려요.</p><ul>{data.old_failures.map((job) => <Failure key={job.job_id} job={job} old />)}</ul></div>
-      </li>}
-    </ul>
+    <p>{data?.submission && !data.submission.finished_at ? '공식 제출 노선이 운행 중이에요.' : '팀 기본 설정으로 질문할 수 있어요.'}</p>
+    <p>진행 중 {data?.active_jobs?.length || 0}개 · 오늘 멈춤 {data?.failures?.length || 0}개</p>
+    <a className="operation-link" href={href('jobs')}>작업 큐에서 모두 보기 →</a>
   </section>;
 }
 

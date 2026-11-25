@@ -33,7 +33,7 @@ async function beginnerScenarios({ page, step, go, api, config, poll }) {
       const x = await probe.locator('nav.top-nav a').evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().x));
       const shellPosition=await probe.locator('.main-col').evaluate(node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width};});
       const headerPosition=await probe.locator('.top-bar').boundingBox();
-      const routes = ['rag-work','pdf','chunking','embedding','retrieval','experiments','traces','submission','settings','home'];
+      const routes = ['rag-work','pdf','chunking','embedding','retrieval','experiments','traces','jobs','submission','settings','home'];
       for (const route of [...routes,...routes]) {
         const selector = ['chunking','embedding','retrieval'].includes(route) ? '#main-content > div:not([hidden]) .data-nav' : route === 'settings' ? '.top-account' : '.top-nav';
         await probe.evaluate(() => { window.shiftObserver.takeRecords(); window.navigationShifts = []; });
@@ -45,8 +45,7 @@ async function beginnerScenarios({ page, step, go, api, config, poll }) {
         if(before) {
           const after=await probe.locator('#exp-search').boundingBox();
           assert.ok(Math.abs(before.y-after.y)<.5,'experiment search must stay in place as the queue loads');
-          const queue=await probe.locator('#view-experiments .job-queue').boundingBox();
-          assert.ok(after.y-queue.y-queue.height < 20,'no empty loading strip between queue and search');
+
         }
         assert.deepEqual(await probe.locator('.main-col').evaluate(node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width};}),shellPosition,'shared body position must never move');
         assert.deepEqual(await probe.locator('.top-bar').boundingBox(),headerPosition,'shared header bounds must never change');

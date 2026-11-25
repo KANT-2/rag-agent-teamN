@@ -4,7 +4,7 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import { qs } from "./api.js";
 
 const ROUTE_CHANGED = "route-changed";
-const VIEW_PATHS = new Set(["/", "/home", "/rag-work", "/traces", "/experiments", "/submission",
+const VIEW_PATHS = new Set(["/", "/home", "/jobs", "/rag-work", "/traces", "/experiments", "/submission",
   "/pdf", "/chunking", "/embedding", "/retrieval", "/artifacts", "/settings"]);
 let subscribers = 0;
 
@@ -32,6 +32,9 @@ function subscribe(listener) {
 /** 주소의 화면 이름과 값. 없는 화면 이름은 main.jsx 의 화면 목록이 걸러 낸다. */
 export function readRoute(path = location.href) {
   const url = new URL(path, location.origin);
+  if (url.pathname === '/traces' && (url.searchParams.get('tab') === 'work' || url.searchParams.get('source') === 'index')) {
+    return { view: 'jobs', params: new URLSearchParams(url.searchParams.get('trace') ? { trace: url.searchParams.get('trace') } : {}) };
+  }
   return { view: url.pathname.replace(/^\/+|\/+$/g, "") || "home", params: url.searchParams };
 }
 
@@ -61,6 +64,9 @@ export function navigate(path, { replace = false, notify = true } = {}) {
   if (url.origin !== location.origin || !VIEW_PATHS.has(url.pathname)) {
     location.assign(url.href);
     return;
+  }
+  if (url.pathname === '/traces' && (url.searchParams.get('tab') === 'work' || url.searchParams.get('source') === 'index')) {
+    url.pathname = '/jobs'; url.searchParams.delete('tab'); url.searchParams.delete('source');
   }
   const target = url.pathname + url.search;
   if (target === location.pathname + location.search) return;
