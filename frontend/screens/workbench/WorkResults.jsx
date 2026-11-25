@@ -7,7 +7,7 @@ import { isCitationSource, sourcePages, sourcePageLabel } from "../../lib/source
 import { operators } from "../../lib/resources.js";
 import { stageSettingSummary } from "../../lib/stage-settings.js";
 import { ArtifactLink, FigureThumbnails, HitList, PdfLink, PdfSourceLinks, VectorLink } from "../../components/previews.jsx";
-import { LoadState } from "../../components/ui.jsx";
+import { LoadState, Track } from "../../components/ui.jsx";
 
 export function PdfImage({ page, src }) {
   const [failed, setFailed] = useState(false);
@@ -232,6 +232,18 @@ export function WorkResultPanel({ stage, result, label, offset, source }) {
     <article className={label ? "work-arm" : undefined}>
       {label && <h3>{label}</h3>}
       {summary ? <div className="form-stack">
+        <div className="beginner-result" aria-label="결과 한눈에 보기">
+          {stage === 'parse' && <p>문서 {summary.pages ?? result.pdf?.page_count ?? 0}쪽에서 글과 표를 꺼냈어요.</p>}
+          {stage === 'chunking' && <><p>조각 {summary.chunks?.toLocaleString('ko')}개를 만들었어요.{summary.avg_chars != null && ` 평균 ${summary.avg_chars}자예요.`}</p>
+            <ol className="rows">{result.rows.slice(0,3).map((row,i) => <li key={i}><strong>조각 예시 {i+1}</strong><p>{row.text?.slice(0,250)}</p><PdfSourceLinks source={row} /></li>)}</ol></>}
+          {stage === 'embed' && <p>조각 {summary.chunks ?? result.total}개를 찾아볼 수 있게 준비했어요.</p>}
+          {['dense','bm25','fusion','rerank'].includes(stage) && <><p>찾은 조각 중 앞의 다섯 개예요. 막대가 길수록 이 방법에서 점수가 높아요.</p><ol className="rows">{result.rows.slice(0,5).map((row,i) => {
+            const score = Number(row.score ?? row.rrf_score ?? row.rerank_score ?? 0);
+            const max = Math.max(...result.rows.slice(0,5).map(hit => Number(hit.score ?? hit.rrf_score ?? hit.rerank_score ?? 0)),.000001);
+            return <li key={i}>{i+1}위 <PdfSourceLinks source={row.chunk || row} /><Track pct={Math.max(0,score/max)*100} /><span>{score.toFixed(3)}</span></li>;
+          })}</ol></>}
+          {stage === 'generation' && summary.answer && <p>답이 도착했어요. 아래 답과 근거 쪽수를 함께 확인해 보세요.</p>}
+        </div>
         <p className="small faint">{stageSettingSummary(stage, result.config, catalog)}</p>
         {result.question && !result.query && <div className="kv-row"><span>질문</span><span>{result.question}</span></div>}
         {summary.answer && <p className="comparison-answer">{summary.answer}</p>}

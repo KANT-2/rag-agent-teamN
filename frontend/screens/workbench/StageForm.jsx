@@ -1,5 +1,5 @@
 import { Field, FieldSet, Radio, RadioGroup, TextArea } from "../../components/form.jsx";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../../lib/api.js";
 import { useAction, useAsync } from "../../lib/hooks.js";
 import { stageSettingSummary } from "../../lib/stage-settings.js";
@@ -15,6 +15,7 @@ import { RUN_STAGES, workHref, workPath } from "./work-api.js";
 /** 설정 단계에서 최근 답변 실행의 이 단계 결과 (펼칠 때 받는다) */
 export function LastAnswerResult({ work, stage, source }) {
   const [open, setOpen] = useState(() => work.completed.includes(stage));
+  useEffect(() => { if (work.completed.includes(stage)) setOpen(true); }, [work.revision, stage]);
   const state = useAsync((signal) => api(`${workPath(work.work_id, stage)}/last-answer`, { signal }),
     [work.work_id, stage, work.revision], { enabled: open });
   return <details className="details-block" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
@@ -142,7 +143,7 @@ export function StageForm({ work, stage, catalog, operatorCatalog, detail, setti
             catalog={operatorCatalog} value={draft} onChange={setDraft} onError={setError} />
         </InvalidFieldsContext.Provider>
       </div>
-      {!canRun && <RawData summary="입력값 미리보기" data={draft} />}
+      {!canRun && <RawData summary="입력값 미리보기" data={draft} open={Boolean(tested || work.completed.includes(stage.key))} />}
       {testing.busy && <LoadState loading className="work-result-loading">테스트를 실행하는 중입니다.</LoadState>}
       {testing.error && <Status error={testing.error} />}
       {tested && <>
