@@ -247,6 +247,10 @@ export function WorkResultPanel({ stage, result, label, offset, source }) {
         <p className="small faint">{stageSettingSummary(stage, result.config, catalog)}</p>
         {result.question && !result.query && <div className="kv-row"><span>질문</span><span>{result.question}</span></div>}
         {summary.answer && <p className="comparison-answer">{summary.answer}</p>}
+        {stage === 'generation' && <section aria-label="답의 근거 쪽수"><h3>답의 근거 쪽수</h3>
+          {result.citations?.length ? <ul className="rows">{result.citations.map((citation,i) => <li key={i}><PdfSourceLinks source={citation} citation /></li>)}</ul>
+            : <p className="note">답에 붙은 근거 쪽수를 확인하지 못했어요. 근거 확인역에서 결과를 살펴보세요.</p>}
+        </section>}
         {stage === "generation" && !summary.answer?.trim() &&
           <p className="note">이 실행의 답변 본문이 비어 있어요. 최대 출력 토큰을 조정한 뒤 다시 실행할 수 있어요.</p>}
         {result.query && <div className="kv-box">
