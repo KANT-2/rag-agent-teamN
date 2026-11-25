@@ -41,8 +41,9 @@ def test_shared_index_failures_offer_existing_build_api_and_tolerate_old_yaml(la
     from app.workers import queue
     good = queue.enqueue(queue.BUILD_INDEX, {"config_yaml": test_cfg.to_yaml()}, "alice", key="sk-retry-test")
     bad = queue.enqueue(queue.BUILD_INDEX, {"config_yaml": "[broken"}, "alice")
-    queue.fail(good["job_id"], ValueError("OpenAI 키가 없어요"))
-    queue.fail(bad["job_id"], ValueError("이전 설정을 읽지 못했어요"))
+    for job, message in ((good, "OpenAI 키가 없어요"), (bad, "이전 설정을 읽지 못했어요")):
+        with queue.claim(job_id=job["job_id"]):
+            queue.fail(job["job_id"], ValueError(message))
     failures = {job["job_id"]: job for job in overview("bob")["failures"]}
     assert failures[good["job_id"]]["retry"] == {"kind": "index", "config": test_cfg.model_dump()}
     assert failures[bad["job_id"]]["retry"] is None
