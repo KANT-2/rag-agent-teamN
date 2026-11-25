@@ -1,3 +1,5 @@
+import { StageIntro } from "../components/Glossary.jsx";
+import { glossary } from "../lib/glossary.js";
 import { useEffect, useState } from "react";
 import { Button, ScreenTitle, StatusTag } from "../components/ui.jsx";
 import { fmtTime } from "../lib/format.js";
@@ -33,12 +35,13 @@ export function Embedding({ active }) {
 
   return <section id="view-embedding" className="view-section">
     <header className="page-head">
-      <ScreenTitle>검색용 변환<small>임베딩</small></ScreenTitle>
+      <ScreenTitle>{glossary("embed").plain}<small>{glossary("embed").term}</small></ScreenTitle>
       <div className="actions">
         <Button aria-haspopup="dialog" onClick={() => { setCreating(null); setSharing(true); }}>공유 인덱스 만들기</Button>
         <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>새 임베딩</Button>
       </div>
     </header>
+    <StageIntro name="embed" />
     <LabCatalogSection catalog={catalog} label="저장된 임베딩 버전" heading="임베딩 버전" filterLabel="임베딩 버전 필터"
       placeholder="별칭, 문서명, 청킹 버전, 모델 또는 버전" loadingText="임베딩 버전을 불러오는 중입니다."
       emptyText="표시할 임베딩 버전이 없습니다." pagerLabel="임베딩 버전 목록 페이지"

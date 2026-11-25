@@ -1,3 +1,5 @@
+import { StageIntro } from "../components/Glossary.jsx";
+import { glossary } from "../lib/glossary.js";
 import { useState } from "react";
 import { Button, ScreenTitle, StatusTag } from "../components/ui.jsx";
 import { fmtTime } from "../lib/format.js";
@@ -39,12 +41,13 @@ export function Retrieval({ active }) {
 
   return <section id="view-retrieval" className="view-section">
     <header className="page-head">
-      <ScreenTitle>찾아보기<small>검색</small></ScreenTitle>
+      <ScreenTitle>{glossary("retrieval").plain}<small>{glossary("retrieval").term}</small></ScreenTitle>
       <div className="actions">
         <Button aria-haspopup="dialog" onClick={() => setBuilding(true)}>원본 PDF로 공유 인덱스 만들기…</Button>
         <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>새 검색</Button>
       </div>
     </header>
+    <StageIntro name="retrieval" />
     <LabCatalogSection catalog={catalog} label="저장된 검색 기록" heading="검색 기록" filterLabel="검색 기록 필터"
       placeholder="별칭, 질문, 입력 버전 또는 검색 버전" loadingText="검색 기록을 불러오는 중입니다."
       emptyText="표시할 검색 기록이 없습니다." pagerLabel="검색 기록 목록 페이지"

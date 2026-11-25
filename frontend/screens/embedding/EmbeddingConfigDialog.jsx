@@ -1,3 +1,4 @@
+import { StageIntro } from "../../components/Glossary.jsx";
 import { Field, FieldGrid, FieldNote, Select, TextInput } from "../../components/form.jsx";
 import { useId, useMemo, useState } from "react";
 import { Modal } from "../../components/Modal.jsx";
@@ -75,6 +76,7 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
       onOpen={onOpenVersion} startLabel="임베딩 시작" rerunLabel="다시 임베딩" busy={job.busy} disabled={!canStart}>
       <SaveSettingButton stage="embed" config={embed} disabled={Boolean(inputError) || !modelAvailable}>임베딩 설정 저장</SaveSettingButton>
     </CreateDialogFooter>}>
+    <StageIntro name="embed" />
     <Field label="별칭"><TextInput value={alias} onChange={(event) => setAlias(event.target.value)} maxLength={120} placeholder="비우면 문서·설정·생성 시각으로 자동 지정" /></Field>
     <div className="form-stack">
       <VersionPicker stage="chunking" label="청킹" legend="입력 청킹 버전" placeholder="문서명, 청킹 방식 또는 버전"

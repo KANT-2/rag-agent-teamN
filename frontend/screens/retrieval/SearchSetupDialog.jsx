@@ -1,3 +1,4 @@
+import { StageIntro } from "../../components/Glossary.jsx";
 import { Field, FieldSet, Select, TextArea, TextInput } from "../../components/form.jsx";
 import { useState } from "react";
 import { Modal } from "../../components/Modal.jsx";
@@ -49,6 +50,7 @@ export function SearchSetupDialog({ initial, onClose, onQueued, onOpenResult }) 
     },
   }} footer={<CreateDialogFooter formId="search-setup" onClose={onClose} existing={existing} onOpen={onOpenResult}
     openLabel="기존 결과 열기" startLabel="검색 시작" rerunLabel="다시 검색" busy={job.busy} disabled={!matches.data} />}>
+    <StageIntro name="retrieval" />
     <Field label="별칭"><TextInput value={alias} onChange={(event) => setAlias(event.target.value)} maxLength={120} placeholder="비우면 문서·설정·생성 시각으로 자동 지정" /></Field>
     <FieldSet legend="입력 버전">
       <Field label="검색 방식" inline><Select aria-label="검색 방식" value={stage} onChange={(event) => {
@@ -74,6 +76,7 @@ export function SearchSetupDialog({ initial, onClose, onQueued, onOpenResult }) 
           };
         }} />
     </FieldSet>
+    <p className="note">조각을 많이 고를수록 빠뜨리는 게 줄지만 느려져요.</p>
     <FieldSet legend="검색 설정">
       <LoadState loading={retrySource.loading} error={retrySource.error} retry={retrySource.reload}>
         선택한 입력 버전의 설정을 불러오는 중입니다.
@@ -82,7 +85,7 @@ export function SearchSetupDialog({ initial, onClose, onQueued, onOpenResult }) 
           onChange={(event) => setQuestion(event.target.value)} />
       </Field>
       <div className="inline-form">
-        <Field label="결과 수 (Top-K)"><TextInput controlWidth="6rem" type="number" min={1} max={500} value={topK} required
+        <Field label="먼저 고를 조각 수 (1~500, 추천 10)"><TextInput controlWidth="6rem" type="number" min={1} max={500} value={topK} required
             onChange={(event) => setTopK(event.target.value)} />
         </Field>
         {inputOptions.length > 0 && <Field label={inputLabel} inline><Select aria-label={inputLabel} value={input} onChange={(event) => setInput(event.target.value)}>

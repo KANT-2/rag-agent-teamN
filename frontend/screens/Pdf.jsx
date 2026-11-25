@@ -1,3 +1,5 @@
+import { StageIntro } from "../components/Glossary.jsx";
+import { glossary } from "../lib/glossary.js";
 import { Button, ScreenTitle, StatusTag } from "../components/ui.jsx";
 import { fmtTime } from "../lib/format.js";
 import { setRouteParams, useRoute } from "../lib/router.js";
@@ -31,9 +33,10 @@ export function Pdf({ active }) {
 
   return <section id="view-pdf" className="view-section">
     <header className="page-head">
-      <ScreenTitle>문서 읽기<small>PDF 분석</small></ScreenTitle>
+      <ScreenTitle>{glossary("parse").plain}<small>{glossary("parse").term}</small></ScreenTitle>
       <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>새 파싱</Button>
     </header>
+    <StageIntro name="parse" />
     <LabCatalogSection catalog={catalog} label="PDF 파싱 버전" heading="파싱 버전" filterLabel="파싱 버전 필터"
       placeholder="별칭, 문서명, 파서 또는 버전" loadingText="파싱 버전을 불러오는 중입니다." emptyText="표시할 파싱 버전이 없습니다."
       pagerLabel="파싱 버전 목록 페이지"
