@@ -131,6 +131,11 @@ async function beginnerScenarios({ page, step, go, api, config, poll }) {
     await go('pdf');
     const term=page.locator('#view-pdf .stage-intro .glossary-term').first();
     await page.locator('#view-pdf .page-head button').focus();
+    // The four data stations precede the glossary term in the real Tab order.
+    for(const station of await page.locator('#view-pdf .data-nav a').all()) {
+      await page.keyboard.press('Tab');
+      await expect(station).toBeFocused();
+    }
     await page.keyboard.press('Tab');
     await expect(term).toBeFocused(); await expect(page.getByRole('tooltip')).toContainText('PDF에서 글과 표를 꺼내요');
     await term.hover(); await expect(page.getByRole('tooltip')).toBeVisible();
