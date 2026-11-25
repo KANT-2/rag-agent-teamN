@@ -75,6 +75,14 @@ def redact(text: str) -> str:
     return text
 
 
+def _dirty_files() -> list[str]:
+    """커밋 안 된 코드 변경 (검수 문서 경로 제외). _git 은 앞뒤 공백을 지우므로 여기서는 쓰지 않는다
+    (porcelain 첫 줄의 ' M' 공백이 사라지면 경로 첫 글자가 잘린다)."""
+    out = subprocess.run(["git", "status", "--porcelain", "-z"], cwd=ROOT, capture_output=True, check=False).stdout
+    paths = [entry[3:].decode("utf-8", "replace") for entry in out.split(b"\0") if len(entry) > 3]
+    return [path for path in paths if not path.startswith(DOC_PATHS)]
+
+
 def environment() -> dict:
     packages = {}
     for name in ("pymupdf", "pdfplumber", "pymupdf4llm", "pytest", "fastapi", "numpy", "kiwipiepy"):
@@ -86,8 +94,7 @@ def environment() -> dict:
     return {
         "commit": _git("rev-parse", "HEAD"),
         "branch": _git("branch", "--show-current"),
-        "dirty_files": [line[3:] for line in _git("status", "--porcelain").splitlines()
-                        if not line[3:].startswith(DOC_PATHS)],
+        "dirty_files": _dirty_files(),
         "python": platform.python_version(),
         "os": platform.platform(),
         "machine": platform.machine(),

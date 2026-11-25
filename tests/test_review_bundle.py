@@ -98,3 +98,10 @@ def test_test_command_records_run(tmp_path: Path, monkeypatch):
     run = json.loads((target / "tests.json").read_text(encoding="utf-8"))["runs"][0]
     assert run["name"] == "버전" and run["exit_code"] == 0 and run["summary"] == "3 passed in 0.1s"
     assert run["commit"] == "abc" and (target / run["log"]).is_file()
+
+
+def test_dirty_files_keep_the_first_path_character(monkeypatch):
+    class Done:
+        stdout = b" M docs/reviews/x/REPORT.md\0 M app/main.py\0?? new.py\0"
+    monkeypatch.setattr(rb.subprocess, "run", lambda *a, **k: Done())
+    assert rb._dirty_files() == ["app/main.py", "new.py"]
