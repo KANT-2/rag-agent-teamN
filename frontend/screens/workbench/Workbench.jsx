@@ -14,11 +14,9 @@ export function Workbench({ active }) {
 
   return (
     <section id="view-rag-work" className="view-section">
-      <LoadState loading={catalog.loading && !catalog.data} error={catalog.error} retry={catalog.reload}>
-        작업 설정을 불러오는 중입니다.
-      </LoadState>
       {workId ? <WorkDetail key={workId} workId={workId} catalog={catalog.data} params={route} active={active} />
         : <WorkList catalog={catalog.data} active={active} />}
+      <LoadState loading={catalog.loading && !catalog.data} error={catalog.error} retry={catalog.reload}>작업 설정을 불러오고 있어요.</LoadState>
     </section>
   );
 }

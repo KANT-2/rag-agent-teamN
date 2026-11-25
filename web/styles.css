@@ -1350,3 +1350,17 @@ body { overflow-x: clip; }
  .top-account { width: 155px; min-width: 155px; }
  .top-account .my-nickname { display: none; }
 }
+
+/* A3: asynchronous messages occupy an overlay, never a row above the page. */
+.view-section, .block, .list-pane, .detail-pane, .transit-home { position: relative; }
+.load-state { position: absolute; top: 0; right: 0; z-index: 2; background: var(--surface); padding: .4rem .6rem; max-width: 100%; }
+.status-text { min-height: 1.5rem; margin-block: 0; }
+.status-text:empty { display: block; visibility: hidden; }
+.catalog-results { height: 360px; overflow: auto; }
+.catalog-results[aria-busy="true"]:empty { background: linear-gradient(110deg, var(--sunken) 10%, var(--surface) 30%, var(--sunken) 50%); }
+.catalog-results table { table-layout: fixed; width: 100%; }
+#work-source { min-height: 10rem; }
+#view-submission > .load-state { top: 3rem; }
+#view-submission > .submission-skeleton { height: 36rem; background: var(--sunken); border-radius: 12px; }
+#view-experiments .job-queue { height: 6rem; overflow: auto; }
+.list-count { min-height: 1.5rem; }

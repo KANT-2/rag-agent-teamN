@@ -29,7 +29,7 @@ export function Loading({ busy, as: Tag = "div", className = "", children, ...pr
 /** 불러오는 중이면 스피너와 문장, 실패하면 오류와 다시 시도 버튼. className 으로 스피너 줄 모양을 바꾼다. */
 export function LoadState({ loading, error, retry, children, className = "actions" }) {
   if (loading) return (
-    <div className={`${className} small faint`} role="status">
+    <div className={`${className} load-state small faint`} role="status">
       <span className="job-spinner" aria-hidden="true" />{children}
     </div>
   );

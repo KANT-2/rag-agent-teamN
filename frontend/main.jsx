@@ -137,7 +137,7 @@ function App() {
         본문으로 건너뛰기
       </a>
       <div className="app">
-        <TopBar active={sess.loaded ? screen : null} />
+        <TopBar active={screen} />
         <div className="main-col">
           <main id="main-content" ref={main} className="workspace-shell" tabIndex={-1}>
             {sess.loaded && [...visited].map((name) => {

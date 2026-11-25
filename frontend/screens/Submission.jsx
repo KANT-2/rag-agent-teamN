@@ -263,6 +263,7 @@ export function Submission({ active }) {
       <Button className="btn btn-quiet" busy={catalog.loading} onClick={catalog.reload}>상태 새로고침</Button>
     </header>
     <LoadState loading={catalog.loading} error={catalog.error} retry={catalog.reload}>제출 상태를 불러오는 중입니다.</LoadState>
+    {!catalog.data && <div className="submission-skeleton" role="status" aria-label="제출 준비">제출 준비 상태를 확인하고 있어요.</div>}
     {active && catalog.data && <RunnerBearer locked={Boolean(record)} version={catalog.data} />}
     {active && catalog.data && (record ? <ActiveSubmission key={record.submission_id} record={record} onChanged={catalog.reload} /> : <>
       <div className="submission-columns">

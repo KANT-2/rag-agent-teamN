@@ -56,7 +56,6 @@ export function Settings({ active, authError }) {
     setKeyNote("저장된 작업용 OpenAI 키를 지웠습니다.");
   });
   const keyBusy = saving.busy || removing.busy;
-  if (!active) return null;
 
   return (
     <section id="view-settings" className="view-section">
