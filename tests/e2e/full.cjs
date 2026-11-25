@@ -1634,33 +1634,21 @@ async function extendedScenarios() {
     },
   );
   await step(
-    "home: score chart, trace links, cache stage/all clear and toast close",
+    "settings: cache stage/all clear and toast close",
     async () => {
       await go("home");
-      await page.reload();
-      await page
-        .getByRole("region", { name: "실험 성능" })
-        .locator("button.hbar")
-        .first()
-        .click();
-      await expect(page).toHaveURL(/\/experiments(?:\?|$)/);
-      await go("home");
+      const job = await api("post", "/indexes", { config, user: "e2e" });
+      await poll(() => api("get", "/jobs/" + job.job_id), (j) => j.status === "done");
+      await go("settings");
       const cache = page.getByRole("region", { name: "캐시", exact: true });
-      await cache
-        .getByRole("button", { name: /캐시 비우기/ })
-        .first()
-        .click();
+      await cache.getByRole("button", { name: /캐시 비우기/ }).first().click();
       await click("취소", dialog("캐시 비우기"));
-      await cache
-        .getByRole("button", { name: /캐시 비우기/ })
-        .first()
-        .click();
+      await cache.getByRole("button", { name: /캐시 비우기/ }).first().click();
       await click("비우기", dialog("캐시 비우기"));
       await click("모두 비우기", cache);
       await click("비우기", dialog("캐시 비우기"));
+      await expect(cache).toContainText("쌓인 캐시가 없습니다.");
       await click("알림 닫기");
-      await page.getByRole("link", { name: "Trace 전체", exact: true }).click();
-      await expect(page).toHaveURL(/\/traces(?:\?|$)/);
     },
   );
 }

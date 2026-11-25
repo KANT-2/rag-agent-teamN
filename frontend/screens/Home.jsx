@@ -121,46 +121,6 @@ function JobQueue({ request }) {
   );
 }
 
-function CacheBlock() {
-  const confirm = useConfirm();
-  const toast = useToast();
-  const { data, error, reload } = useAsync((signal) => api("/cache", { signal }), []);
-  const clear = async (stage, label, entries) => {
-    const what = stage ? `'${label}' 캐시 ${fmtCount(entries)}개` : "모든 캐시";
-    if (!await confirm({ title: "캐시 비우기", message: `${what}를 비울까요? 인덱스·실행 기록·산출물은 그대로 둡니다.`, ok: "비우기" })) return;
-    try {
-      const res = await api("/cache", { method: "DELETE", query: { stage } });
-      toast(`${stage ? label : "전체"} 캐시 ${fmtCount(res.deleted)}개를 비웠습니다.`);
-      reload();
-    } catch (err) {
-      toast(`캐시를 비우지 못했습니다: ${err.message}`, true);
-    }
-  };
-  const summary = (c) => `${fmtCount(c.entries)}개 · ${sizeLabel(c.bytes)} · 적중 ${fmtCount(c.hits)}회 · 약 ${fmtShort(c.saved_ms)} 절약`
-    + `${c.saved_cost ? ` · $${c.saved_cost.toFixed(4)} 절약` : ""}`;
-  const total = data?.total;
-  return (
-    <section className="block" aria-label="캐시">
-      <div className="block-head">
-        <h2>캐시</h2>
-        {total?.entries > 0 && <button type="button" className="btn btn-quiet btn-sm" onClick={() => clear(null, "전체", 0)}>모두 비우기</button>}
-      </div>
-      <p className="small faint">
-        {error ? `캐시 정보를 불러오지 못했습니다: ${error.message}` : total ? (total.entries ? summary(total) : "쌓인 캐시가 없습니다.") : ""}
-      </p>
-      <ul className="rows compact">
-        {(data?.stages || []).filter((st) => st.entries).map((st) => {
-          const label = CACHE_STAGE_LABELS[st.stage] || st.stage;
-          return (
-            <Row key={st.stage} title={label} tip={st.stage} meta={summary(st)}
-                 aside={<button type="button" className="btn btn-quiet btn-sm" aria-label={`${label} 캐시 비우기`}
-                                onClick={() => clear(st.stage, label, st.entries)}>비우기</button>} />
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
 
 export function Home({ active }) {
   const { finished } = useJobs();
@@ -194,7 +154,7 @@ export function Home({ active }) {
             error={experiments.error} retry={experimentList.reload}>실험을 불러오는 중입니다.</LoadState>
           {experiments.data && <ExperimentChart experiments={experiments.data} />}
           <JobQueue request={overviewRequest} />
-          {overview && <CacheBlock />}
+          
         </div>
       </div>
     </section>
