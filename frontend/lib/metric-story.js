@@ -10,10 +10,10 @@ export function metricStory(experiment, comparison) {
   if (!comparison || experiment.status !== 'done' || comparison.status !== 'done') return messages;
   const other = comparison.summary || {};
   const otherN = other.n_retrieval_scored ?? (other.n_errors ? null : other.n_questions);
-  if (otherN !== n || comparison.dataset_name !== experiment.dataset_name ||
+  if (summary.n_errors || other.n_errors || (experiment.dataset_version && comparison.dataset_version && experiment.dataset_version !== comparison.dataset_version) || otherN !== n || comparison.dataset_name !== experiment.dataset_name ||
       JSON.stringify(comparison.notes?.questions || []) !== JSON.stringify(experiment.notes?.questions || []) ||
       !Number.isFinite(other['hit@5'])) {
-    messages.push('같은 질문과 같은 채점 수가 아니어서 승자를 정하지 않았어요.'); return messages;
+    messages.push('질문이나 채점 수가 다르거나 오류가 있어서 승자를 정하지 않았어요.'); return messages;
   }
   const delta = count - Math.round(n * other['hit@5']);
   const arm = item => item.notes?.comparison?.position === 1 ? 'B' : item.notes?.comparison?.position === 0 ? 'A' : item.name;

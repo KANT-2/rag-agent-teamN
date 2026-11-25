@@ -13,5 +13,6 @@ assert.match(metricStory(b,{...a,dataset_name:'different'}).at(-1),/승자를 �
 const errored={...a,summary:{n_questions:100,n_retrieval_scored:80,n_errors:20,'hit@5':.5}};
 assert.match(metricStory(errored)[0],/질문 80개 중 40개/);
 assert.match(metricStory(errored)[1],/오류가 난 질문 20개/);
+assert.match(metricStory(errored,{...errored,summary:{...errored.summary,'hit@5':.9}}).at(-1),/승자를 정하지/);
 assert.ok(!metricStory({...a,summary:{n_questions:0}}).join('').includes('이겼어요'));
 console.log('metric-story: denominators, winner, tie, mismatch and no-score passed');
