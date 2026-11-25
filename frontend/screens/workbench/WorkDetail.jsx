@@ -281,7 +281,7 @@ export function WorkDetail({ workId, catalog, params, active }) {
       <Status id="work-status" error={loadError} />
       <article id="work-detail" className="form-stack" hidden={Boolean(loadError)}>
         {work && catalog && <DefaultRun work={work} catalog={catalog} onWork={workState.set} blocked={blocked} onRunning={setAutoRunning} />}
-        <WorkMap work={work} workId={workId} stage={stage?.key} />
+        <WorkMap work={work} workId={workId} stage={stage?.key} runningStage={jobActive ? job.stage === "generation" ? workflow.filter(item => !["parse","chunking","embed"].includes(item.key))[job.progress?.completed ?? 0]?.key : job.stage : null} />
         {jobActive && !currentJob && <WorkJobStatus job={job} cancelling={cancelling.busy} cancel={cancel} error={jobError} />}
         <div className={showResults ? `work-columns${visual ? " work-visual-results" : ""}` : "form-stack"}>
           <section className="block" hidden={!stage}>

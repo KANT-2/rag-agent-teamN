@@ -13,6 +13,7 @@ export function DefaultRun({ work, catalog, onWork, blocked, onRunning }) {
   const controller = useRef(null);
   useEffect(() => () => controller.current?.abort(), []);
   async function start() {
+    if (controller.current) return;
     const abort = new AbortController(); controller.current = abort;
     setState({busy:true,stage:null,error:null,done:false}); onRunning(true);
     try {
@@ -35,6 +36,7 @@ export function DefaultRun({ work, catalog, onWork, blocked, onRunning }) {
   return <section className="block default-run" aria-label="기본 설정으로 실행">
     <Field label="끝까지 실행한 뒤 물어볼 질문"><TextInput value={question} maxLength={2000} onChange={e => setQuestion(e.target.value)} disabled={state.busy} /></Field>
     <p className="note">남은 역을 기본값으로 이어서 실행해요. 기본 변환과 답변은 비용 없이 흐름을 익히는 연습용이에요.</p>
+    {!question.trim() && <p className="note">끝까지 실행한 뒤 물어볼 질문을 먼저 적어 주세요.</p>}
     <div className="actions"><Button id="work-run-defaults" className="btn btn-primary" disabled={blocked || !question.trim()} busy={state.busy} onClick={start}>기본 설정으로 끝까지 실행</Button>
       {state.busy && <Button onClick={stop}>실행 멈추기</Button>}</div>
     <div className="default-run-progress" role="status" aria-live="polite">{state.busy && `${plain(state.stage || 'parse')}역을 지나고 있어요.`}
