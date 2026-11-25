@@ -5,6 +5,7 @@ const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { chromium } = require("playwright");
 const { verifyGraph } = require("./trace-geometry.cjs");
+const { beginnerScenarios } = require("./beginner-lab.cjs");
 const { homeScenarios } = require("./home-transit.cjs");
 const { formScenarios } = require("./form-geometry.cjs");
 const { expect } = require("playwright/test");
@@ -845,6 +846,7 @@ async function catalogFilters(view) {
     await artifactsScenarios();
     await submissionScenarios();
     await recoveryScenarios();
+    await beginnerScenarios({ step, page, go, api, poll, config });
     await homeScenarios({ step, page, go, api, poll });
     await step(
       "responsive: mobile navigation, work layout and all screens",
