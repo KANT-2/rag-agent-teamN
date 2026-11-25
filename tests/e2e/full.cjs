@@ -519,8 +519,11 @@ async function catalogFilters(view) {
         // of that answer requires a fresh real generation with those settings.
         if(stage === 'validation') {
           await go(`rag-work?work=${workId}&stage=validation`);
-          await expect(button('근거 확인 실행',page.locator('#work-stage-form'))).toBeDisabled();
-          await expect(page.locator('#work-stage-form')).toContainText('답 쓰기를 먼저 끝내야');
+          const before=await api('get',`/rag-work/${workId}`);
+          if(!before.completed.includes('generation')) {
+            await expect(button('근거 확인 실행',page.locator('#work-stage-form'))).toBeDisabled();
+            await expect(page.locator('#work-stage-form')).toContainText('답 쓰기를 먼저 끝내야');
+          } else await expect(button('근거 확인 실행',page.locator('#work-stage-form'))).toBeEnabled();
           await runStage('generation');
         }
         await go(`rag-work?work=${workId}&stage=${stage}`);
