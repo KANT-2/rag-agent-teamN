@@ -1332,3 +1332,21 @@ button, .btn { min-height: 44px; }
 /* A1: reserve the desktop scrollbar, including short routes. */
 html { scrollbar-gutter: stable; overflow-y: auto; }
 body { overflow-x: clip; }
+
+/* A2: menu center is independent of account text. */
+.top-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.top-nav { grid-column: 2; grid-row: 1; flex-wrap: nowrap; }
+.top-account { grid-column: 3; grid-row: 1; justify-self: end; width: 240px; min-width: 240px; justify-content: flex-end; gap: 8px; }
+.my-nickname { min-width: 0; flex: 1; }
+.my-nickname > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.data-nav { grid-column: 1 / -1; grid-row: 2; }
+@media (max-width: 1250px) {
+ .top-bar { grid-template-columns: minmax(0,1fr) auto; }
+ .top-account { grid-column: 2; }
+ .top-nav { grid-column: 1 / -1; grid-row: 2; }
+ .data-nav { grid-row: 3; }
+}
+@media (max-width: 600px) {
+ .top-account { width: 155px; min-width: 155px; }
+ .top-account .my-nickname { display: none; }
+}
