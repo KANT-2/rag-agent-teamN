@@ -26,6 +26,8 @@ def main():
     if not target.is_file() or target.name == 'lab.sqlite3' or target.name.startswith('prod-'):
         parser.error('기존 검증용 스냅샷 DB를 지정하세요. lab.sqlite3와 prod-*는 열지 않아요.')
     os.environ.update(RAG_SKIP_DOTENV='1', RAG_DB_PATH=str(target), RAG_ARTIFACT_DIR=str(args.artifacts.resolve()))
+    os.environ.setdefault('HF_HUB_OFFLINE','1')
+    os.environ.setdefault('TRANSFORMERS_OFFLINE','1')
     from app.learning.embedding import word_view
     for query in ['토너', '용지 걸림', '무선 LAN', '팩스']:
         result = word_view(args.index_version, args.owner, query=query, confirmed=args.confirm_cost)
