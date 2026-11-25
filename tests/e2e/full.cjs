@@ -9,6 +9,7 @@ const { learningScenarios } = require("./learning.cjs");
 const { beginnerScenarios } = require("./beginner-lab.cjs");
 const { homeScenarios } = require("./home-transit.cjs");
 const { formScenarios } = require("./form-geometry.cjs");
+const { assertExperimentFits, clickReachable } = require("./experiment-geometry.cjs");
 const { expect } = require("playwright/test");
 const out = process.env.E2E_DIR;
 const baseURL = process.env.E2E_URL;
@@ -862,9 +863,16 @@ async function catalogFilters(view) {
           (x) => x.experiment.status === "done",
         );
         await page.locator("#exp-refresh").click();
-        await button("답변 나란히 보기").first().click();
-        await expect(dialog("답변 비교")).toContainText("A ·");
-        await click("닫기", dialog("답변 비교"));
+        const viewport = page.viewportSize();
+        try {
+          for (const width of [1440, 900, 390]) {
+            await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+            await assertExperimentFits(page);
+            await clickReachable(button("답변 나란히 보기").first());
+            await expect(dialog("답변 비교")).toContainText("A ·");
+            await click("닫기", dialog("답변 비교"));
+          }
+        } finally { await page.setViewportSize(viewport); }
         await page.locator("#exp-new").click();
         await click("취소", dialog("새 실험"));
       },
@@ -1336,12 +1344,20 @@ async function notesScenarios() {
       await expect(page.locator("#note-observed")).toHaveValue("hidden draft");
       await click("변경 취소", page.locator("#exp-note-form"));
 
-      await page.setViewportSize({ width: 390, height: 844 });
-      await page.locator("#exp-note-edit").click();
-      await expect(page.locator("#exp-note #exp-note-form")).toBeVisible();
-      await expect(dock).toHaveCount(0);
-      await click("닫기", page.locator("#exp-note-form"));
-      await page.setViewportSize({ width: 1440, height: 1000 });
+      const viewport = page.viewportSize();
+      try {
+        for (const width of [1440, 900, 390]) {
+          await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+          await assertExperimentFits(page);
+          await clickReachable(page.locator("#exp-note-edit"));
+          if (width <= 900) {
+            await expect(page.locator("#exp-note #exp-note-form")).toBeVisible();
+            await expect(dock).toHaveCount(0);
+          } else await expect(dock.locator("#exp-note-form")).toBeVisible();
+          await assertExperimentFits(page);
+          await click("닫기", page.locator("#exp-note-form"));
+        }
+      } finally { await page.setViewportSize(viewport); }
     },
   );
   await step(

@@ -643,7 +643,7 @@ button.chunk-row-select:is(:hover, [aria-pressed="true"]) { background: var(--se
 }
 
 /* 세로로 쌓는 grid는 내용이 넓어도 부모 폭을 넘지 않게 한다 */
-.block, .detail-pane, .list-pane, .form-stack, .stage-detail, .pdf-pane, .row-main {
+.block, .detail-pane, .list-pane, .form-stack, .stage-detail, .pdf-pane, .row-main, .experiment-live {
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -1488,6 +1488,8 @@ body { overflow-x: clip; }
 /* T2: lay out real initial content before revealing it; no guessed block heights. */
 .experiment-load-boundary { position:relative; min-width:0; }
 .experiment-live { display:grid; gap:16px; min-width:0; }
+.experiment-live > * { min-width:0; }
+#view-experiments .table-wrap { min-width:0; max-width:100%; }
 .experiment-loading-cover { position:absolute; inset:0; background:var(--sunken); border-radius:8px; padding:16px; color:var(--ink-2); font-size:13px; }
 .experiment-list-pending { visibility:hidden; }
 #view-experiments .experiment-detail-head { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,34rem); align-items:start; }

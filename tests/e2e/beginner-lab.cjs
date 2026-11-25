@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { expect } = require('playwright/test');
+const { assertExperimentFits } = require('./experiment-geometry.cjs');
 async function beginnerScenarios({ page, step, go, api, config, poll }) {
   await step('layout: no shift on navigation', async () => {
     // A fresh tab exercises cold API loads even when the rest of the suite visited every page.
@@ -53,6 +54,7 @@ async function beginnerScenarios({ page, step, go, api, config, poll }) {
         await expect(probe.locator('.data-nav:visible')).toHaveCount(['pdf','chunking','embedding','retrieval'].includes(route) ? 1 : 0);
         if(route==='experiments') {
           assert.equal(await probe.locator('#view-experiments .experiment-load-boundary').getAttribute('aria-busy'),'false','real experiment content must be revealed within the measurement window');
+          await assertExperimentFits(probe);
           if(emptyExperiments)await expect(probe.getByRole('region',{name:'첫 비교 안내',exact:true})).toBeVisible();
           else {
             await expect(probe.locator('#exp-note')).toBeVisible();
