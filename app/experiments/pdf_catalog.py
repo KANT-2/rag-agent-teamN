@@ -91,7 +91,15 @@ def list_versions(owner: str, *, offset: int, limit: int, search: str = "", pars
                   searchable=lambda row: (row[key] for key in ("filename", "parser", "parser_label", "version")),
                   keep=lambda row: (not reusable or row["reusable"]) and (not parser or row["parser"] == parser))
     names = sorted({row["parser"] for row in rows if row["parser"]})
-    return {**result, "parsers": [{"name": name, "label": operator_label("parse", name)} for name in names]}
+    return {**result, "records": [_listed(row) for row in result["records"]],
+            "parsers": [{"name": name, "label": operator_label("parse", name)} for name in names]}
+
+
+def _listed(row: dict) -> dict:
+    # 실패한 버전은 '다시 파싱'이 저장된 설정을 그대로 대화상자에 채우므로 원래 설정을 둔다.
+    if row["status"] == JobStatus.FAILED:
+        return row
+    return {**row, "parse": data_versions.display_parse(row["parse"])}
 
 
 def same_settings(req: data_versions.ParseVersion, owner: str) -> dict:
@@ -106,5 +114,5 @@ def same_settings(req: data_versions.ParseVersion, owner: str) -> dict:
         except (NoResultFound, ValueError):
             continue
         if same:
-            documents[row["filename"]] = row
+            documents[row["filename"]] = _listed(row)
     return {"documents": list(documents.values()), "selected": documents.get(req.filename)}

@@ -97,6 +97,20 @@ def normalize_parse(step: Step) -> Step:
     return Step(op=step.op, params=op.parse(step.params).model_dump(mode="json"))
 
 
+INLINE_CONTENT_LIMIT = 4000  # 화면 응답에 그대로 싣는 직접 입력 원문의 최대 길이 (글자)
+
+
+def display_parse(parse: dict | None) -> dict | None:
+    """화면에 보여 줄 파싱 설정. 직접 입력(manual)의 원문 JSON 은 문서 전체 분량(수 MB)이어서
+    목록·쪽 응답마다 싣지 않고 글자 수만 남긴다. 다시 실행·설정 비교에는 저장된 원래 설정을 쓴다."""
+    params = parse.get("params") if isinstance(parse, dict) else None
+    content = params.get("content") if isinstance(params, dict) else None
+    if not isinstance(content, str) or len(content) <= INLINE_CONTENT_LIMIT:
+        return parse
+    rest = {key: value for key, value in params.items() if key != "content"}
+    return {**parse, "params": {**rest, "content_chars": len(content)}}
+
+
 def create_parse(req: ParseVersion, owner: str, *, record_id: str | None = None,
                  progress: ParseProgress | None = None) -> dict:
     path = require_pdf(req.filename)
@@ -312,14 +326,16 @@ def _index_result(stage: DataStage, version: str, offset: int, limit: int) -> di
 def detail(stage: DataStage, owner: str, source: VersionRef, pdf_page: int | None, offset: int, limit: int) -> dict:
     if source.kind == "index":
         return _index_result(stage, source.record_id, offset, limit)
+    if source.kind == "version" and stage == "pdf":
+        saved = lab_history.saved_pdf_page(owner, source.record_id, pdf_page or 1)
+        document = saved["document"]
+        result = _page_result([saved["page"]] if saved["page"] else [], pdf_page or 1, document["page_count"])
+        result["document"] = document
+        return {"kind": "version", "settings": saved["settings"], "parents": saved["parents"], "result": result}
     if source.kind == "version":
         record = lab_history.saved_output(stage, owner, source.record_id, version=True)
         payload, inputs = record["payload"], record["inputs"]
-        if stage == "pdf":
-            document = payload["documents"][0]
-            result = _page_result(payload["rows"], pdf_page or 1, document["page_count"])
-            result["document"] = document
-        elif stage == "chunking":
+        if stage == "chunking":
             result = {"rows": payload["rows"][offset:offset + limit], "total": len(payload["rows"])}
         else:
             matrix, chunks = _version_vectors(record, owner)

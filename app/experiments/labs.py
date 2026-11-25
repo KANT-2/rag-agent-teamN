@@ -19,4 +19,13 @@ def lab_run(stage: lab_history.LabStage, kind: lab_history.HistoryKind, record_i
         path = find_pdf(result["source_file"])
         if path is not None:
             result["page_count"] = page_count(path)
+    if stage == "pdf":
+        # 쪽을 넘길 때마다 오는 응답이므로 직접 입력 원문(문서 전체)은 싣지 않는다.
+        settings = result.get("settings")
+        if isinstance(settings, dict) and "parse" in settings:
+            result["settings"] = {**settings, "parse": data_versions.display_parse(settings["parse"])}
+        elif result.get("step") == "parse":
+            result["settings"] = data_versions.display_parse(settings)
+            if isinstance(result.get("result"), dict) and "config" in result["result"]:
+                result["result"] = {**result["result"], "config": data_versions.display_parse(result["result"]["config"])}
     return result
