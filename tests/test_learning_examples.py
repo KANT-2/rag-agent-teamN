@@ -101,3 +101,32 @@ def test_request_limits_and_paid_confirmation():
     with pytest.raises(ValidationError): examples.ExampleRequest(stage='parse',question='x'*2001)
     with pytest.raises(ValidationError): examples.ExampleRequest(stage='parse',changed={'x':'y'*49000})
     with pytest.raises(ValidationError): examples.ExampleRequest(stage='arbitrary')
+
+
+def test_fusion_weights_change_order_without_embedding_call():
+    from app import operators
+    from app.schemas.models import SearchResult
+    rows=[SearchResult.model_validate({**row,'pdf_page':2,'rank':i+1,'retrieval_method':'example'}) for i,row in enumerate(ranked()[:2])]
+    lists={'dense':rows,'bm25':list(reversed(rows))}
+    op=operators.get('fuse','rrf')
+    a=op.fn(lists,op.parse({}),SimpleNamespace(weights={'dense':1,'bm25':0},top_k=2,note={}))
+    b=op.fn(lists,op.parse({}),SimpleNamespace(weights={'dense':0,'bm25':1},top_k=2,note={}))
+    assert a[0].chunk_id!=b[0].chunk_id
+
+
+@pytest.mark.parametrize('stage',['rerank','generation'])
+def test_stored_before_after_examples_are_preferred(stage,lab_env,monkeypatch,test_cfg):
+    doc,page=sample()
+    work={'work_id':'work','question':'토너','state':{'source_files':['manual.pdf'],'outputs':{},'configs':{}}}
+    current={'step':None} if stage=='rerank' else {'op':'openai','params':{'model':'prior','temperature':0}}
+    changed={'step':{'op':'rerank'}} if stage=='rerank' else {'op':'openai','params':{'model':'other','temperature':1}}
+    records=[{'config':current,'inputs':{'query':'q'},'summary':{'answer':'전에 받은 답'},'payload':{'rows':ranked()[:2]}}, {'config':changed,'inputs':{'query':'q'},'summary':{'answer':'다른 모델에서 받은 답'},'payload':{'rows':list(reversed(ranked()[:2]))}}]
+    monkeypatch.setattr(examples,'source',lambda *args:(work,SimpleNamespace(name='manual.pdf',stat=lambda:SimpleNamespace(st_mtime_ns=1)),2,test_cfg,'토너'))
+    monkeypatch.setattr(examples,'parse_page',lambda *args:(doc,page))
+    monkeypatch.setattr(examples.db,'rows',lambda *args:records)
+    monkeypatch.setattr(examples.records,'read_output',lambda *args,**kwargs:{'payload':{'query':{'raw_question':'토너'}}})
+    monkeypatch.setattr(examples.steps,'preview_stage',lambda *args:pytest.fail('stored examples must avoid execution'))
+    result=examples.compare(examples.ExampleRequest(stage=stage,current=current,changed=changed),'learner')
+    assert not result['requires_execution'] and result['current']['stored'] and result['changed']['stored']
+    assert result['current']['rows'][0]['chunk_id']!=result['changed']['rows'][0]['chunk_id']
+    # source() is stubbed to the authorized work and saved() is exercised for real.

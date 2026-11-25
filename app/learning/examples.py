@@ -23,7 +23,7 @@ from app.learning.common import MAX_TEXT, cache_file, digest, estimate, read_cac
 from app.learning.embedding import index_data, same_model_vector
 from app.pipeline import previews, stages
 from app.pipeline.offline import chunk_document, list_pdfs, require_pdf
-from app.schemas.models import ContextRecord, DocumentPage, SearchResult
+from app.schemas.models import ContextRecord, Document, DocumentPage, SearchResult
 from app.storage import db
 from app.storage.models import WorkOutput
 
@@ -210,7 +210,17 @@ def compare(req: ExampleRequest,owner,key=None):
         import yaml
         config=PipelineConfig.model_validate(yaml.safe_load(exp['config_yaml'])) if exp.get('config_yaml') else base
         current=next((item['config'] for item in stages.templates(config) if item['key']==req.stage),current)
-    document,page=parse_page(path,page_number,base.parse.model_dump())
+    document=page=None
+    if work and work['state']['outputs'].get('parse'):
+        parsed=records.read_output(work['state']['outputs']['parse'],payload=True)
+        rows=[row for row in parsed['payload'].get('rows',[]) if row.get('source_file')==path.name and row.get('text')]
+        selected=next((row for row in rows if row['pdf_page']==page_number),next((row for row in rows if row['pdf_page']>1),rows[0] if rows else None))
+        doc=next((row for row in parsed['payload'].get('documents',[]) if row.get('source_file')==path.name),None)
+        if selected and doc:
+            document=Document.model_validate(doc);page=DocumentPage.model_validate(selected);page_number=page.pdf_page
+    if page is None:
+        document,page=parse_page(path,page_number,base.parse.model_dump())
+    page=page.model_copy(update={'text':page.text[:MAX_TEXT],'raw_text':page.raw_text[:MAX_TEXT]})
     left=right=None; requires=False; quotes=[]
     if req.stage=='parse':
         sides=[]
@@ -295,7 +305,7 @@ def compare(req: ExampleRequest,owner,key=None):
             else:
                 left,right=local_compare(req.stage,current,changed,document,page,base,question,ranking)
     if req.stage=='chunking':
-        total_pages=previews.document_metadata(path)['page_count']
+        total_pages=sum(previews.document_metadata(require_pdf(name))['page_count'] for name in work['state']['source_files']) if work else previews.document_metadata(path)['page_count']
         for side in (left,right):
             side['estimated_total']=side['count']*total_pages
         summary=f"이 쪽의 조각 {left['count']}개 → {right['count']}개예요. 전체 약 {left['estimated_total']:,}개 → {right['estimated_total']:,}개로 추정해요. 쪽마다 글의 양은 달라요."
