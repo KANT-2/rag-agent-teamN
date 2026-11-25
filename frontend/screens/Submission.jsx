@@ -45,20 +45,20 @@ function GradingKey({ state, onSaved }) {
 
   return <section className="block" aria-label="채점용 OpenAI 키">
     <div className="block-head"><h2>채점용 OpenAI 키</h2>
-      {state.data && <Tag className={state.data.configured ? "tag-ok" : "tag-warn"}>
-        {state.data.configured ? "키 저장됨" : "키 필요"}
+      {state.data && <Tag className={state.data?.configured ? "tag-ok" : "tag-warn"}>
+        {state.data?.configured ? "키 저장됨" : "키 필요"}
       </Tag>}
     </div>
     <LoadState loading={state.loading} error={state.error} retry={state.reload}>채점용 키 상태를 확인하는 중이에요.</LoadState>
-    {state.data && <form className="inline-form submission-key-form" onSubmit={(event) => {
+    <form className="inline-form submission-key-form" onSubmit={(event) => {
       event.preventDefault();
       save(event.currentTarget);
     }}>
       <Field label="채점용 OpenAI API 키"><TextInput name="key" type="password" autoComplete="new-password" spellCheck={false} maxLength={512}
-          required disabled={action.busy} />
+          required disabled={!state.data || action.busy} />
       </Field>
-      <Button type="submit" busy={action.busy}>{state.data.configured ? "키 변경" : "키 저장"}</Button>
-    </form>}
+      <Button type="submit" busy={action.busy}>{state.data?.configured ? "키 변경" : "키 저장"}</Button>
+    </form>
     <Status error={action.error} />
   </section>;
 }
@@ -185,12 +185,12 @@ function RunnerBearer({ locked, version }) {
   return <section className="block" aria-label="Runner 인증">
     <div className="block-head">
       <h2>Runner 인증</h2>
-      {state.data && <Tag className={state.data.configured ? "tag-ok" : ""}>
-        {state.data.configured ? "Bearer" : "인증 없음"}
+      {state.data && <Tag className={state.data?.configured ? "tag-ok" : ""}>
+        {state.data?.configured ? "Bearer" : "인증 없음"}
       </Tag>}
     </div>
     <LoadState loading={state.loading} error={state.error} retry={state.reload}>Runner 인증 상태를 확인하는 중이에요.</LoadState>
-    {state.data && <>
+    <>
       <p className="note">토큰을 발급하면 <code>POST /agent/invoke</code>에 Bearer 인증이 적용됩니다.
         Portal의 <strong>Agent 설정</strong>에서 Bearer를 선택하고 토큰을 등록하세요.</p>
       {locked && <p className="note">평가 종료 후에 인증 방식을 변경할 수 있어요.</p>}
@@ -200,12 +200,12 @@ function RunnerBearer({ locked, version }) {
       </div>}
       <div className="actions">
         <Button busy={changing.busy} disabled={locked || state.loading || Boolean(state.error)} onClick={() => change(true)}>
-          {state.data.configured ? "토큰 재발급" : "토큰 발급"}
+          {state.data?.configured ? "토큰 재발급" : "토큰 발급"}
         </Button>
         {state.data.configured && <Button className="btn btn-quiet" disabled={locked || changing.busy || state.loading || Boolean(state.error)}
           onClick={() => change(false)}>인증 해제</Button>}
       </div>
-    </>}
+    </>
     <Status error={changing.error || copying.error} />
   </section>;
 }

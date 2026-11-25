@@ -1403,3 +1403,10 @@ body { overflow-x: clip; }
 .default-run-progress { min-height: 1.6rem; }
 .work-map-legend { color: var(--ink-2); }
 .beginner-result { border-left: 3px solid var(--line-question); padding: .5rem 1rem; }
+
+/* Keep the second header row and async settings blocks in the same places. */
+.data-nav-idle { visibility: hidden; }
+.data-nav { min-height: 62px; }
+.cache-overview { height: 360px; overflow-y: auto; }
+#view-settings [aria-labelledby="settings-openai-models"] .status-text { min-height: 3rem; }
+#view-experiments .detail-head { min-height: 88px; }

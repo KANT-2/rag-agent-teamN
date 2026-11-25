@@ -25,7 +25,7 @@ export function CacheBlock({ active }) {
     + `${c.saved_cost ? `, $${c.saved_cost.toFixed(4)} 절약` : ""}`;
   const total = data?.total;
   return (
-    <section className="block" aria-label="캐시">
+    <section className="block cache-overview" aria-label="캐시">
       <div className="block-head">
         <h2>캐시</h2>
         {total?.entries > 0 && <button type="button" className="btn btn-quiet btn-sm" onClick={() => clear(null, "전체", 0)}>모두 비우기</button>}

@@ -69,7 +69,7 @@ function TopBar({ active }) {
       {line && <span className={`nav-line ${line}`} aria-hidden="true" />}{label}</a>)}</nav>
     <div className="top-account"><GlossaryPanel /><span className="my-nickname"><Avatar name={nickname} /><span>{nickname} 님</span></span>
       <a href={href("settings")} aria-current={active === "settings" ? "page" : undefined}>설정</a></div>
-    {dataActive && <nav className="data-nav" aria-label="데이터 준비 단계">{DATA_LINKS.map(([view, label, term]) => <a key={view} href={href(view)} aria-current={active === view ? "page" : undefined}>{label}<small>{term}</small></a>)}</nav>}
+    <nav className={`data-nav${dataActive ? "" : " data-nav-idle"}`} aria-hidden={!dataActive} inert={!dataActive} aria-label="데이터 준비 단계">{DATA_LINKS.map(([view, label, term]) => <a key={view} href={href(view)} aria-current={active === view ? "page" : undefined}>{label}<small>{term}</small></a>)}</nav>
   </header>;
 }
 
