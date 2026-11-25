@@ -7,6 +7,8 @@ def test_failure_station_mapping_uses_explicit_stage_then_pipeline_progress():
     assert station_for_job({"kind": "build_index", "progress": {"message": "파싱: manual.pdf"}})["key"] == "pdf"
     assert station_for_job({"kind": "build_index", "progress": {"message": "임베딩: 100 청크"}})["key"] == "embedding"
     assert station_for_job({"kind": "run_experiment"})["key"] == "experiments"
+    assert station_for_job({"stage": "generation", "failed_stage": "query_embedding"})["key"] == "retrieval"
+    assert station_for_job({"stage": "generation", "failed_stage": "citation_validation"})["key"] == "validation"
 
 
 def test_overview_scopes_failures_and_folds_older_than_24_hours(lab_env):

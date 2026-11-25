@@ -5,7 +5,7 @@ from sqlalchemy import func, or_, select
 from app.experiments.transit import station_for_job
 from app.schemas.models import utcnow
 from app.storage import access, cache, db, run_records
-from app.storage.models import AgentSubmission, Experiment, IndexVersionRecord, Job, Run
+from app.storage.models import AgentSubmission, Experiment, IndexVersionRecord, Job, Run, StageTrace, WorkTrace
 from app.workers import queue
 
 
@@ -25,9 +25,19 @@ def overview(owner: str) -> dict:
         if job["status"] != "failed":
             continue
         item = {key: value for key, value in job.items() if key != "payload"}
+        if job["work_id"] and job["stage"] == "generation":
+            failed_stage = db.scalar(select(StageTrace.stage_name).join(WorkTrace, WorkTrace.trace_id == StageTrace.trace_id)
+                .where(WorkTrace.work_id == job["work_id"], StageTrace.status == "error",
+                       StageTrace.parent_stage_id.is_not(None),
+                       StageTrace.start_time >= (job["started_at"] or job["created_at"]),
+                       StageTrace.start_time <= job["updated_at"])
+                .order_by(StageTrace.start_time.desc(), StageTrace.seq.desc()).limit(1))
+            if failed_stage:
+                job = {**job, "failed_stage": failed_stage}
         item["station"] = station_for_job(job)
         # /start를 다시 부르기 전 프런트에서 현재 revision과 설정을 읽는다.
-        item["retry"] = ({"work_id": job["work_id"], "stage": job["stage"]}
+        item["retry"] = ({"work_id": job["work_id"], "stage": job["stage"],
+                           "question": job["payload"].get("question"), "sources": job["payload"].get("sources")}
                          if job["kind"] == "work_step" and job["owner"] == owner else None)
         failures.append(item)
     submission = db.row(select(AgentSubmission).order_by(AgentSubmission.activated_at.desc()).limit(1))

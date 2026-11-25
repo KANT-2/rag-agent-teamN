@@ -1,5 +1,8 @@
 """작업 종류·진행 단계와 노선도 역을 한 곳에서 연결한다."""
 STATIONS = {
+    "pdf_parsing": ("pdf", "문서 읽기"),
+    "query_processing": ("retrieval", "찾아보기"), "query_embedding": ("retrieval", "찾아보기"),
+    "dense": ("retrieval", "찾아보기"), "citation_validation": ("validation", "근거 확인"),
     "parse": ("pdf", "문서 읽기"), "pdf": ("pdf", "문서 읽기"),
     "chunking": ("chunking", "조각 나누기"),
     "embed": ("embedding", "검색용 변환"), "embedding": ("embedding", "검색용 변환"),
@@ -11,7 +14,9 @@ STATIONS = {
 
 
 def station_for_job(job: dict) -> dict:
-    stage = job.get("stage") or job.get("payload", {}).get("stage")
+    stage = job.get("failed_stage") or job.get("stage") or job.get("payload", {}).get("stage")
+    if stage and "/" in stage:
+        stage = stage.split("/")[-1]
     if stage not in STATIONS:
         message = (job.get("progress") or {}).get("message", "")
         stage = next((key for prefix, key in (("파싱:", "parse"), ("청킹:", "chunking"),

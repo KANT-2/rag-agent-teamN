@@ -50,7 +50,7 @@ function Failure({ job, old = false, onRetried }) {
     const base = `/rag-work/${encodeURIComponent(work_id)}`;
     const detail = await api(`${base}/steps/${encodeURIComponent(stage)}/config`);
     const result = await api(`${base}/steps/${encodeURIComponent(stage)}/start`, { method: "POST", sendKey: true,
-      body: { revision: detail.revision, config: detail.config } });
+      body: { revision: detail.revision, config: detail.config, question: job.retry.question, sources: job.retry.sources } });
     watchJob(result.job_id);
     onRetried();
   });
