@@ -79,7 +79,7 @@ function TopBar({ active }) {
     <nav ref={nav} className="top-nav" aria-label="작업 공간">{NAV.map(([view, label, line]) => <a key={view} href={href(view)}
       aria-current={(view === "pdf" ? dataActive : active === view) ? "page" : undefined} aria-label={view==='jobs'?jobLabel:undefined}>
       {line && <span className={`nav-line ${line}`} aria-hidden="true" />}{label}{view==='jobs' && jobBadge}</a>)}</nav>
-    <div className="mobile-route-menu"><span>{dataActive?`${plain('data')} · ${plain(active)}`:NAV.find(([name])=>name===active)?.[1] || (active==='settings'?'설정':'만든 결과물')}</span><Button ref={menuTrigger} aria-haspopup="dialog" aria-expanded={menuOpen} onClick={()=>setMenuOpen(true)}>메뉴</Button></div>
+    <div className="mobile-route-menu"><Button ref={menuTrigger} aria-haspopup="dialog" aria-expanded={menuOpen} onClick={()=>setMenuOpen(true)}>메뉴</Button></div>
     {menuOpen && <Modal open title="화면 메뉴" id="mobile-menu" size="sm" onClose={closeMenu}><nav className="mobile-menu-links" aria-label="화면 고르기">{[...NAV,['settings','설정']].map(([view,label,line])=><a key={view} className="btn" href={href(view)} aria-current={(view==='pdf'?dataActive:active===view)?'page':undefined} aria-label={view==='jobs'?jobLabel:undefined} onClick={()=>setMenuOpen(false)}>{line && <span className={`nav-line ${line}`} aria-hidden="true"/>}{label}{view==='jobs' && jobBadge}</a>)}</nav></Modal>}
     <div className="top-account"><GlossaryPanel /><span className="my-nickname"><Avatar name={nickname} /><span>{nickname} 님</span></span>
       <a href={href("settings")} aria-current={active === "settings" ? "page" : undefined}>설정</a></div>

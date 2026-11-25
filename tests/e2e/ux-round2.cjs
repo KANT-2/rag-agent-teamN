@@ -133,6 +133,34 @@ async function uxRound2Scenarios({ page, step, go, api }) {
     } finally { await page.setViewportSize({width:1440,height:1000}); }
   });
 
+  await step('ux2 W7: mobile header avoids repeated title and sheet fits the usable viewport', async () => {
+    await page.setViewportSize({width:390,height:844});
+    try {
+      await go('traces');
+      await expect(page.locator('.mobile-route-menu')).toHaveText('메뉴');
+      await expect(page.getByRole('heading',{name:'실행 기록',exact:true,level:1})).toHaveCount(1);
+      const trigger=page.getByRole('button',{name:'메뉴',exact:true});
+      await trigger.click();
+      const menu=page.getByRole('dialog',{name:'화면 메뉴',exact:true});
+      await expect(menu).toBeVisible();
+      await menu.evaluate(node=>Promise.all(node.getAnimations().map(animation=>animation.finished)));
+      const box=await menu.boundingBox(),viewport=await page.evaluate(()=>({width:document.documentElement.clientWidth,height:innerHeight}));
+      assert.ok(box.x>=12 && box.x+box.width<=viewport.width-12,'sheet borders must fit inside the scrollbar gutter');
+      assert.ok(box.y>=12 && box.y+box.height<=viewport.height-12,'sheet must leave top and bottom safety space');
+      const links=menu.getByRole('link');
+      await expect(links).toHaveCount(8);
+      for(const link of await links.all()) {
+        const item=await link.boundingBox();
+        assert.ok(item.height>=44,'navigation touch targets are at least 44px');
+        assert.ok(item.x>=box.x && item.x+item.width<=box.x+box.width,'every link must fit within the sheet');
+        await expect(link).toBeInViewport({ratio:1});
+      }
+      await page.keyboard.press('Escape');
+      await expect(menu).toHaveCount(0);
+      await expect(trigger).toBeFocused();
+    } finally { await page.setViewportSize({width:1440,height:1000}); }
+  });
+
 }
 
 module.exports = { uxRound2Scenarios };

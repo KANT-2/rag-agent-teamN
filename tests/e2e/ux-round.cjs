@@ -54,7 +54,7 @@ async function uxScenarios({page,step,go,api}) {
         await menu.getByRole('link',{name:label==='작업 큐'?/^작업 큐,/:label,exact:label!=='작업 큐'}).click();
         await page.waitForURL(path==='home'?/\/$/:new RegExp('/'+path+'$'));
         await expect(menu).toHaveCount(0);
-        await expect(page.locator('.mobile-route-menu')).toContainText(label);
+        await expect(page.locator('.mobile-route-menu')).toHaveText('메뉴');
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       }
       await page.getByRole('button',{name:'메뉴',exact:true}).click();
