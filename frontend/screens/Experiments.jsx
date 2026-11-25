@@ -1,3 +1,5 @@
+import { ExperimentWelcome } from "./experiments/ExperimentWelcome.jsx";
+import { metricStory } from "../lib/metric-story.js";
 import { SettledContent } from '../components/SettledContent.jsx';
 import { STARTERS } from "../lib/experiment-starters.js";
 import { plain } from "../lib/glossary.js";
@@ -100,6 +102,7 @@ export function Experiments({ active }) {
   const noteSettled=useCallback(settled=>{if(settled)setNoteSettled(identity);},[identity]);
   const comparisonSettled=useCallback(settled=>{if(settled)setComparisonSettled(identity);},[identity]);
   const listReady=Boolean((experimentList.data || experimentList.error) && (notesRequest.data || notesRequest.error));
+  const empty=Boolean(experimentList.data && !all.length);
   const metadataReady=Boolean(indexesRequest.data || indexesRequest.error);
   const ready=listReady && metadataReady && (!id || detail.error || Boolean(data &&
     (!comparisonId || comparisonId===id || b || compare.error) && noteSettledFor===identity &&
@@ -164,12 +167,12 @@ export function Experiments({ active }) {
   } : null;
 
   return <section id="view-experiments" className="view-section">
-    <header className="page-head"><ScreenTitle>{plain("experiments")}</ScreenTitle><div className="actions">
+    <header className="page-head"><div><ScreenTitle>{plain("experiments")}</ScreenTitle><p>설정 하나를 바꿔 같은 질문으로 채점해요. 어느 쪽이 더 잘 찾는지 알 수 있어요.</p></div><div className="actions">
       <Button id="exp-refresh" className="btn btn-quiet" onClick={reload}>새로고침</Button>
       <Button id="exp-new" className="btn btn-primary" onClick={() => setDialog({ kind: "new" })}>새 실험</Button>
     </div></header>
-    <div className={`split${docked ? " note-docked" : ""}`}>
-      <section className="list-pane" aria-label="실험 목록">
+    <div className={`split${docked ? " note-docked" : ""}${empty ? " experiment-no-items" : ""}`} style={{visibility:listReady?"visible":"hidden"}}>
+      <section className="list-pane" aria-label="실험 목록" hidden={empty}>
         <a className="small" href="/jobs">진행 상황은 작업 큐에서 봐요 →</a>
         <form className="filter keep" role="search" onSubmit={(e) => e.preventDefault()}>
           <label htmlFor="exp-search" className="sr-only">실험 찾기</label>
@@ -196,7 +199,7 @@ export function Experiments({ active }) {
         <SelectableList className={listReady ? 'file-list' : 'file-list experiment-list-pending'} label="실험 목록" current={id} onSelect={(key) => choose(key, null, true)}
           items={visible.map((exp) => ({
             key: exp.experiment_id, label: exp.name, error: exp.status === "failed",
-            meta: `${exp.dataset_name} · ${creatorLabel(exp)} · ${fmtTime(exp.created_at)}`,
+            meta: <><span>{creatorLabel(exp)} · {fmtTime(exp.created_at)}</span><span className="experiment-list-story">{metricStory(exp,all.find(item=>item.experiment_id===exp.notes?.comparison?.peer)).at(-1)}</span></>,
             tags: [<StatusTag key="status" status={exp.status} />, noteTag(noteOf.get(exp.experiment_id))].filter(Boolean),
             bar: exp.summary?.["hit@5"] != null ? { pct: exp.summary["hit@5"] * 100, text: fmtRatio(exp.summary["hit@5"]), tip: "Hit@5" } : null,
           }))} />
@@ -204,8 +207,8 @@ export function Experiments({ active }) {
           더 보기 ({filtered.length - visible.length}개 남음)</Button>}
       </section>
       <Loading as="section" className="detail-pane" busy={detail.loading && !data}>
-        <div className="detail-head with-aside experiment-detail-head">
-          <div><h2 id="exp-detail-title" ref={heading} tabIndex={-1} data-tip={id}>{data?.experiment.name || "실험을 고르세요"}</h2>
+        <div className="detail-head with-aside experiment-detail-head" hidden={empty}>
+          <div><h2 id="exp-detail-title" ref={heading} tabIndex={-1}>{data?.experiment.name || "실험을 고르세요"}</h2>
             <p className="small faint">{data ? fmtTime(data.experiment.created_at) : '\u00a0'}</p></div>
           <div className="actions" style={{visibility:data ? 'visible' : 'hidden'}} aria-hidden={!data} inert={!data}>
             <Button id="exp-clone-btn" disabled={!data} className="btn btn-sm" onClick={() => setDialog({ kind: "new", base: data?.experiment })}>이 실험 기준으로 새 실험</Button>
@@ -217,12 +220,7 @@ export function Experiments({ active }) {
           {detail.loading && !data && "불러오는 중"}
         </Status>
         <SettledContent identity={identity} ready={ready}>
-        {!data && <section className="block experiment-empty" aria-label="첫 비교 안내">
-          <p>비교 실험은 같은 질문에 두 설정을 써 보는 일이에요. 한 가지를 바꾸면 정답 쪽을 더 잘 찾는지 알 수 있어요.</p>
-          <Button className="btn btn-primary" onClick={() => setDialog({kind:'new'})}>첫 비교 만들기</Button>
-          <h3>처음에는 이 비교를 해 보세요</h3>
-          {Object.entries(STARTERS).map(([key,item]) => <Button key={key} onClick={() => setDialog({kind:'new',initial:key})}>{item.label}</Button>)}
-        </section>}
+        {!data && <ExperimentWelcome create={key=>setDialog({kind:'new',initial:key})}/>}
         {data && <>
           <SectionNav sections={[["exp-summary-grid", "요약"], b && ["exp-note-compare", "기록 비교"], ["exp-note", "결과 기록"],
             pair && ["exp-paired-answers", "답변 비교"], data.results?.length > 0 && ["exp-results-wrap", "문항별 결과"]]} />

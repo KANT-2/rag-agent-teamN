@@ -38,7 +38,7 @@ async function beginnerScenarios({ page, step, go, api, config, poll }) {
         const selector = ['chunking','embedding','retrieval'].includes(route) ? '#main-content > div:not([hidden]) .data-nav' : route === 'settings' ? '.top-account' : '.top-nav';
         await probe.evaluate(() => { window.shiftObserver.takeRecords(); window.navigationShifts = []; });
         await probe.locator(`${selector} a[href="${route === 'home' ? '/' : '/'+route}"]`).click();
-        const before = route === 'experiments' ? await probe.locator('#exp-search').boundingBox() : null;
+        const before = route === 'experiments' && !emptyExperiments ? await probe.locator('#exp-search').boundingBox() : null;
         const steady=route==='retrieval' ? '#view-retrieval .catalog-results' : route==='traces' ? '#view-traces .list-count' : null;
         const steadyBefore=steady ? await probe.locator(steady).boundingBox() : null;
         await probe.waitForTimeout(3000);

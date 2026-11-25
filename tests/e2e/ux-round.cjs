@@ -26,6 +26,20 @@ async function uxScenarios({page,step,go,api}) {
     await expect(page.locator('.trace-readable-output')).toBeVisible();
     await expect(page.locator('.trace-stage-extra')).not.toHaveAttribute('open');
   });
+  await step('ux: empty comparison has recommendations instead of filters',async()=>{
+    const probe=await page.context().newPage();
+    try {
+      await probe.route('**/api/experiments',route=>route.request().method()==='GET'?route.fulfill({json:[]}):route.continue());
+      await probe.goto('/experiments');
+      await expect(probe.locator('.experiment-welcome')).toBeVisible();
+      await expect(probe.locator('#exp-search')).toBeHidden();
+      await expect(probe.locator('.starter-cards article')).toHaveCount(2);
+      await probe.getByRole('button',{name:'조각 크기 400자와 900자 이 비교 만들기',exact:true}).click();
+      const dialog=probe.getByRole('dialog',{name:'새 실험',exact:true});
+      await expect(dialog.locator('#exp-new-stage')).toHaveValue('chunking');
+      await expect(dialog.locator('#exp-new-value-search')).toHaveValue('조각 900자');
+    } finally {await probe.close();}
+  });
   await step('ux: version cards, date chips and latest embedding on arrival',async()=>{
     for(const view of ['pdf','chunking','embedding','retrieval']) {
       await go(view);
