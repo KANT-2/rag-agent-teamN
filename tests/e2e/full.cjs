@@ -1235,7 +1235,7 @@ async function notesScenarios() {
       const row = page.locator("#exp-results-tbody tr").first();
       await click("근거로 추가", row);
       await expect(items).toHaveCount(before + 1);
-      await expect(button("추가됨", row)).toBeDisabled();
+      await expect(button("근거에 추가됨", row)).toBeDisabled();
       assert.ok(
         await items.last().locator("textarea").evaluate((node) => node === document.activeElement),
         "the new evidence note is focused",
@@ -1451,7 +1451,9 @@ async function extendedScenarios() {
     const job = await json(await response);
     const completed = await poll(() => api("get", "/jobs/" + job.job_id), (j) => j.status === "done");
     await expect(root).toHaveCount(0);
-    await expect(page.locator("#view-embedding .version-alias").filter({ hasText: "E2E shared index alias" })).toBeVisible();
+    // 화면은 작업 감시기가 다음에 확인할 때(진행 중이면 5초마다) 목록을 다시 불러오므로 그만큼 기다린다
+    await expect(page.locator("#view-embedding .version-alias").filter({ hasText: "E2E shared index alias" }))
+      .toBeVisible({ timeout: 15000 });
     assert.ok((await api("get", "/indexes")).some((row) => row.index_version === completed.result.index_version));
     const work = await api("post", "/rag-work", { source_files: ["sample_manual.pdf"] });
     await api("post", `/rag-work/${work.work_id}/steps/embed`, { revision: work.revision, config: {}, sources: [embedded] });
@@ -1548,7 +1550,8 @@ async function extendedScenarios() {
       await click("이전", sourcePager);
       await click("취소", root);
       await go(
-        `embedding?kind=work&version=${(await api("get", "/data/versions/embedding?status=done&limit=100")).records.find((r) => r.kind === "work").record_id}`,
+        // 2쪽(13번째 청크부터)이 있는 작업 임베딩을 고른다. 가장 최근 것은 앞 단계가 만든 청크 5개짜리일 수 있다.
+        `embedding?kind=work&version=${(await api("get", "/data/versions/embedding?status=done&limit=100")).records.find((r) => r.kind === "work" && r.vector_count > 12).record_id}`,
       );
       root = dialog("임베딩 결과");
       await click("다음", root);
@@ -1887,9 +1890,11 @@ async function submissionScenarios() {
       await click("키 저장", keys);
       await expect(keys).toContainText("키 저장됨");
       await page.locator("#submission-work").selectOption(workId);
+      // 공식 기준과 다른 모델·임베딩은 경고일 뿐 제출을 막지 않는다 (d87a049). 잠금은 다음 단계에서 확인한다.
+      await expect(page.getByRole("region", { name: "제출 호환성 경고" })).toContainText("제출을 막지 않습니다");
       await expect(
         button("제출", page.locator("#view-submission")),
-      ).toBeDisabled();
+      ).toBeEnabled();
     },
   );
   await step(
