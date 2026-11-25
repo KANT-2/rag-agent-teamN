@@ -35,7 +35,7 @@ function JobQueue({ jobs, request }) {
   // 사람이 직접 열고 닫은 것만 기억한다 (진행 중이라 자동으로 펼친 것까지 기억하면 작업이 끝나도 계속 열려 있다)
   return <details className="job-queue" open={open ?? auto}
     onToggle={(e) => { if (open !== null || e.currentTarget.open !== auto) setOpen(e.currentTarget.open); }}>
-    <summary><h2 className="sub-label list-sub">작업 큐 <span className="faint">{running ? `· 진행 중 ${running}` : jobs.length ? `· 최근 ${jobs.length}` : ""}</span></h2></summary>
+    <summary className="sub-label list-sub"><h2>작업 큐 <span className="faint">{running ? `· 진행 중 ${running}` : jobs.length ? `· 최근 ${jobs.length}` : ""}</span></h2></summary>
     <LoadState loading={request.loading && !jobs.length} error={request.error} retry={request.reload}>
       작업을 불러오는 중입니다.
     </LoadState>
@@ -229,7 +229,7 @@ export function Experiments({ active }) {
           <ExperimentSummary experiment={data.experiment} comparison={b?.experiment} list={all} indexes={availableIndexes} />
           {b && <NoteComparison aId={id} bId={b.experiment.experiment_id} version={noteVersion} />}
           <ExperimentNote key={`note-${id}`} experiment={data.experiment} results={data.results || []} list={all} indexes={availableIndexes}
-            onSaved={() => setNoteVersion((n) => n + 1)} dockable={!compact} dock={docked ? dock : null} onStatus={setNoteStatus} handle={noteHandle} />
+            onSaved={() => setNoteVersion((n) => n + 1)} dockable={!compact} dock={docked ? dock : null} visible={active} onStatus={setNoteStatus} handle={noteHandle} />
           {pair && <PairedAnswers key={pair[0].experiment.experiment_id} pair={pair} changed={reload} />}
           <ResultsTable key={id} id={id} rows={data.results || []} evidence={evidence} title={pair ? `문항별 결과 · ${data.experiment.name}` : undefined}
             changed={() => { detail.reload(); compare.reload(); experiments.reload(); }} />

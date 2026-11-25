@@ -316,7 +316,9 @@ function useNoteDraft(id, server, { reload, setServer, onSaved }) {
 
   function takeServer() {
     // 충돌 응답에 실린 서버 기록을 먼저 보여 주고, 맥락(실행 정보)은 다시 불러온다
-    if (state.phase === "conflict") setServer((data) => data && { ...data, note: state.conflict });
+    if (state.phase === "conflict") {
+      setServer((data) => data && (data.note?.revision ?? 0) <= (state.conflict?.revision ?? 0) ? { ...data, note: state.conflict } : data);
+    }
     dispatch({ type: "takeServer" });
     reload();
   }
@@ -330,9 +332,10 @@ function useNoteDraft(id, server, { reload, setServer, onSaved }) {
     discard: () => dispatch({ type: "discard" }),
     /** 충돌 화면에서 '내 내용으로 다시 저장': 서버의 최신 revision 을 기준으로 삼는다 (이후 재시도도 이 기준). */
     keepMine() {
-      if (!state.conflict) { takeServer(); return; }
-      dispatch({ type: "rebase", content, base: state.conflict.revision });
-      save(state.conflict.revision, content);
+      // 서버에 기록이 없어졌으면(current 가 null) 새 기록으로(revision 0) 다시 저장한다. 내 초안을 버리지 않는다.
+      const revision = state.conflict?.revision ?? 0;
+      dispatch({ type: "rebase", content, base: revision });
+      save(revision, content);
     },
   };
 }
@@ -346,7 +349,8 @@ const SAVE_KEY_HINT = isMac ? "⌘S" : "Ctrl+S";
  * dock 이 붙기 전에는 폼을 그리지 않는다 (상세 화면에 잠깐 그렸다가 옮기면 포커스를 잃는다).
  * onStatus 로 편집 여부와 근거로 붙인 실행 목록을 알리고, handle 로 결과 표에서 근거를 붙일 수 있게 한다.
  */
-export function ExperimentNote({ experiment, results, list, indexes, onSaved, dockable = false, dock = null, onStatus, handle }) {
+export function ExperimentNote({ experiment, results, list, indexes, onSaved, dockable = false, dock = null, onStatus, handle,
+  visible = true }) {
   const id = experiment.experiment_id;
   const session = useSession();
   // 실험 상태가 바뀌거나 저장 뒤 다시 불러오는 동안에도 이전 기록을 그대로 둔다 (폼이 사라졌다 나타나며 화면이 튀지 않게)
@@ -398,12 +402,13 @@ export function ExperimentNote({ experiment, results, list, indexes, onSaved, do
 
   // 편집 중에는 화면 어디서든 Ctrl/⌘+S 로 기록을 저장한다 (결과 표를 보다가 눌러도 브라우저 '페이지 저장'이 뜨지 않게).
   // 한글 조합 중에는 e.key 가 "Process" 이므로 자판 위치(e.code)로 본다.
+  // 다른 화면으로 옮기면 이 화면은 숨긴 채 남아 있으므로, 보이는 동안만 단축키를 받는다
   useEffect(() => {
-    if (!active) return undefined;
+    if (!active || !visible) return undefined;
     const onKey = (e) => shortcut.current?.(e);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active]);
+  }, [active, visible]);
 
   if (loaded.error && !server) return <section id="exp-note" className="block">
     <div className="block-head"><h3>결과 기록</h3></div>
@@ -422,8 +427,12 @@ export function ExperimentNote({ experiment, results, list, indexes, onSaved, do
   const canSave = (dirty || phase === "failed") && phase !== "saving";
 
   shortcut.current = (e) => {
-    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
-    const saveKey = e.code === "KeyS" || e.key === "s" || e.key === "S";
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.defaultPrevented) return;
+    // 대화상자(복제·비교 실험 등)가 떠 있으면 그 안의 입력이므로 기록을 저장하지 않는다
+    if (e.target instanceof Element && e.target.closest('dialog, [role="dialog"]')) return;
+    // 자판 위치(e.code)는 한글 조합 중일 때만 본다. 늘 쓰면 Dvorak 등에서 Ctrl+O 같은 다른 키를 가로챈다.
+    const composing = e.isComposing || e.key === "Process";
+    const saveKey = ["s", "S", "ㄴ"].includes(e.key) || (composing && e.code === "KeyS");
     const submitKey = e.key === "Enter" && Boolean(form.current?.contains(e.target));
     if (!saveKey && !submitKey) return;
     e.preventDefault();
@@ -511,7 +520,7 @@ export function ExperimentNote({ experiment, results, list, indexes, onSaved, do
     {!context.run_count && <p className="notice">아직 실행 기록이 없습니다. 실행 전 생각(예상 결과·반증 기준)을 먼저 적어 두면 실행 뒤에 잠겨 사후에 바뀌지 않습니다.</p>}
     {experiment.status === "failed" && !context.has_metrics && <p className="notice">실행이 실패해 자동 평가 지표가 없습니다. 실패 원인과 근거를 직접 기록할 수 있습니다.</p>}
     {context.stale && <p className="notice">이 기록을 저장한 뒤 실험이 다시 실행되었습니다. 근거의 실행 시도가 지금 결과와 다를 수 있습니다.</p>}
-    {restored && <p className="notice">저장하지 않은 초안을 이 브라우저에서 복원했습니다. '초안 이어서 쓰기'로 계속 쓸 수 있습니다.
+    {restored && <p className="notice">저장하지 않은 초안을 이 브라우저에서 복원했습니다.{editing ? "" : " '초안 이어서 쓰기'로 계속 쓸 수 있습니다."}
       {" "}<Button className="btn btn-quiet btn-sm" onClick={discard}>초안 버리기</Button></p>}
     {parked && !restored && <p className="notice">저장하지 않은 초안이 있습니다. 아래 기록은 마지막으로 저장한 내용입니다.
       {" "}<Button className="btn btn-quiet btn-sm" onClick={discard}>초안 버리기</Button></p>}

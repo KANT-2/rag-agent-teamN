@@ -1,6 +1,6 @@
 
-from sqlalchemy import select
-from app.storage.models import Base
+from sqlalchemy import select, update
+from app.storage.models import Base, Experiment
 import base64
 
 import pytest
@@ -164,6 +164,26 @@ def test_saved_stages_create_an_answer_comparison_for_direct_questions(lab_env, 
         assert [row["question_id"] for row in result["results"]] == ["q1", "q2"]
         assert all(row["answer"] and row["retrieved"] for row in result["results"])
     assert left["experiment"]["dataset_version"] == right["experiment"]["dataset_version"]
+
+    # 실험 행을 읽은 직후 다시 실행이 시작되어 새 시도(active_attempt)가 커밋돼도, 응답은 한 시점의 상태여야 한다
+    import threading
+
+    from app.experiments import runner
+    read_results = runner.experiment_results
+
+    def rerun_then_read(exp_id, run_id=None):
+        rerun = threading.Thread(target=db.execute, args=(update(Experiment).where(Experiment.experiment_id == exp_id)
+                                                          .values(status="running", active_attempt="rerun-attempt"),))
+        rerun.start()
+        rerun.join(timeout=30)
+        assert not rerun.is_alive()
+        return read_results(exp_id, run_id)
+
+    monkeypatch.setattr(runner, "experiment_results", rerun_then_read)
+    seen = client.get(f"/api/experiments/{left['experiment']['experiment_id']}").json()
+    monkeypatch.setattr(runner, "experiment_results", read_results)
+    assert seen["experiment"]["status"] == "done" and len(seen["results"]) == 2, seen["experiment"]["status"]
+    assert client.get(f"/api/experiments/{left['experiment']['experiment_id']}").json()["experiment"]["status"] == "running"
     assert left["experiment"]["notes"]["comparison"]["peer"] == right["experiment"]["experiment_id"]
     configs = [client.get(f"/api/experiments/{exp_id}/config").json() for exp_id in pair["experiments"]]
     assert configs[0]["parse"] == configs[1]["parse"]

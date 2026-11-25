@@ -12,6 +12,7 @@ export function useAsync(load, deps, { enabled = true, keep = true } = {}) {
   const [nonce, setNonce] = useState(0);
   const loadRef = useRef(load);
   loadRef.current = load;
+  const controllerRef = useRef(null);
   const request = useMemo(() => ({}), [enabled, keep, nonce, ...deps]);
 
   useEffect(() => {
@@ -20,6 +21,7 @@ export function useAsync(load, deps, { enabled = true, keep = true } = {}) {
       return undefined;
     }
     const controller = new AbortController();
+    controllerRef.current = controller;
     const loadNow = loadRef.current;
     setState((s) => ({ request, data: keep ? s.data : undefined, error: null, loading: true }));
     Promise.resolve().then(() => loadNow(controller.signal)).then(
@@ -34,8 +36,14 @@ export function useAsync(load, deps, { enabled = true, keep = true } = {}) {
   }, [request, enabled, keep]);
 
   const reload = useCallback(() => setNonce((n) => n + 1), []);
-  /** 받아 둔 데이터를 직접 고친다 (서버가 돌려준 최신 값으로 바꿀 때). */
-  const set = useCallback((next) => setState((s) => ({ ...s, data: typeof next === "function" ? next(s.data) : next })), []);
+  /**
+   * 받아 둔 데이터를 직접 고친다 (서버가 돌려준 최신 값으로 바꿀 때).
+   * 진행 중인 불러오기는 취소한다: 그보다 먼저 읽기 시작한 응답이 늦게 와서 이 값을 덮으면 안 된다.
+   */
+  const set = useCallback((next) => {
+    controllerRef.current?.abort();
+    setState((s) => ({ ...s, data: typeof next === "function" ? next(s.data) : next, error: null, loading: false }));
+  }, []);
   if (state.request !== request) return { data: keep ? state.data : undefined, error: null, loading: enabled, reload, set };
   return { data: state.data, error: state.error, loading: state.loading, reload, set };
 }

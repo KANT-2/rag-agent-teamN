@@ -1267,7 +1267,24 @@ async function notesScenarios() {
       await page.locator("#exp-note-edit").click();
       await click("닫기", page.locator("#exp-note-form"));
       await expect(dock).toHaveCount(0);
-      await expect(page.locator("#exp-results-tbody")).not.toContainText("근거로 추가");
+      await expect(page.locator("#exp-results-tbody .evidence-btn")).toHaveCount(0);
+
+      // 편집 중인 채로 다른 화면에 가면 Ctrl+S 가 숨은 기록을 저장하지 않는다
+      await page.locator("#exp-note-edit").click();
+      await page.locator("#note-observed").fill("hidden draft");
+      let notePuts = 0;
+      const countPut = (request) => {
+        if (request.method() === "PUT" && new URL(request.url()).pathname.endsWith("/note")) notePuts++;
+      };
+      page.on("request", countPut);
+      await go("settings");
+      await page.keyboard.press("Control+s");
+      await page.waitForTimeout(500);
+      page.off("request", countPut);
+      assert.equal(notePuts, 0);
+      await go("experiments?exp=" + experimentId);
+      await expect(page.locator("#note-observed")).toHaveValue("hidden draft");
+      await click("변경 취소", page.locator("#exp-note-form"));
 
       await page.setViewportSize({ width: 390, height: 844 });
       await page.locator("#exp-note-edit").click();
@@ -1549,10 +1566,16 @@ async function extendedScenarios() {
       await click("다음", sourcePager);
       await click("이전", sourcePager);
       await click("취소", root);
-      await go(
-        // 2쪽(13번째 청크부터)이 있는 작업 임베딩을 고른다. 가장 최근 것은 앞 단계가 만든 청크 5개짜리일 수 있다.
-        `embedding?kind=work&version=${(await api("get", "/data/versions/embedding?status=done&limit=100")).records.find((r) => r.kind === "work" && r.vector_count > 12).record_id}`,
-      );
+      // 2쪽(13번째 벡터부터)이 있는 작업 임베딩을 고른다. 가장 최근 것은 앞 단계가 만든 5개짜리일 수 있고,
+      // 목록의 vector_count 는 인덱스 여러 개의 합이라 결과 화면 한 행렬의 개수(total)로 확인한다.
+      let paged = null;
+      for (const record of (await api("get", "/data/versions/embedding?status=done&limit=100")).records) {
+        if (record.kind !== "work") continue;
+        const shown = await api("get", `/data/versions/embedding/result?kind=work&record_id=${record.record_id}&limit=12`);
+        if (shown.total > 12) { paged = record; break; }
+      }
+      assert.ok(paged, "a work embedding with a second page");
+      await go(`embedding?kind=work&version=${paged.record_id}`);
       root = dialog("임베딩 결과");
       await click("다음", root);
       await expect(root).toContainText("13–");

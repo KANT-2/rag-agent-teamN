@@ -128,10 +128,10 @@ export function DatasetDialog({ list, clone, close, created }) {
   return <Modal id="exp-dataset-panel" open onClose={close} title={clone ? `실험 복제 · ${clone.name}` : "새 데이터셋 실험"} as="form"
     initialFocus="#exp-ds-name" bodyProps={{ id: "exp-dataset-form", onSubmit: (e) => {
       e.preventDefault();
-      if (cfg.data && !cfg.loading) submit(new FormData(e.currentTarget));
+      if (cfg.data && !cfg.loading && !preLoading) submit(new FormData(e.currentTarget));
     } }} footer={<><Button className="btn btn-quiet" onClick={close}>취소</Button>
       <Button id="exp-ds-submit" type="submit" form="exp-dataset-form" className="btn btn-primary"
-        busy={state.busy} disabled={!selected || !quick || cfg.loading}
+        busy={state.busy} disabled={!selected || !quick || cfg.loading || preLoading}
         data-tip={!selected ? "평가셋이 없어 실험을 만들 수 없습니다" : undefined}>대기열에 추가</Button></>}>
     <div className="form-stack">
       <div className="field-grid">

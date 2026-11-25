@@ -438,7 +438,8 @@ def test_work_overview_reads_outputs_and_job_from_one_snapshot(lab_env, monkeypa
         # 작업 행을 읽은 직후 워커가 단계 결과와 작업 완료를 커밋하는 순간을 재현한다
         worker = threading.Thread(target=run_next, args=("steps",))
         worker.start()
-        worker.join()
+        worker.join(timeout=60)
+        assert not worker.is_alive(), "worker did not finish"
         return latest_for_work(work_id)
 
     monkeypatch.setattr(records.queue, "latest_for_work", finish_then_read)
