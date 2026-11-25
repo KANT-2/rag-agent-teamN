@@ -42,6 +42,7 @@ export function TraceGraph({ stages, selected, onSelect, operatorLabel }) {
   const selectedName = stages[selected]?.stage_name;
   const target = flow.grouped.has(selectedName) ? "__other" : selectedName;
   return <>
+    {slowest && nodes.get(slowest) && total > 0 && <p className="trace-time-story">{stageLabel(slowest,operatorLabel)}가 전체 시간의 {Math.min(100,Math.round(nodes.get(slowest).duration/total*100))}%를 썼어요.</p>}
     <div ref={ref} id="trace-graph" className="chart trace-graph" role="region" tabIndex={0} aria-label="파이프라인 흐름도">
       {flow.nodes.length ? <svg width={w} height={h} role="group" aria-label="파이프라인 흐름">
         <defs>{["arrow", "ghost"].map((kind) => <marker key={kind} id={`${markerId}-${kind}`}

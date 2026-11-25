@@ -1,3 +1,5 @@
+import { glossary } from "../../lib/glossary.js";
+import { Term } from "../../components/Glossary.jsx";
 import { FriendlyError } from "../../components/FriendlyError.jsx";
 import { displayIdentity } from "../../lib/format.js";
 import { ArtifactLink, PdfLink, PdfSourceLinks, ProvenanceLine } from "../../components/previews.jsx";
@@ -82,13 +84,13 @@ function StageContent({ stage, input, output, stages, index }) {
     <StageSection title="질문"><p className="stage-question">{inp.question || "-"}</p></StageSection>
     <Facts pairs={[["설정 해시", snapshot.config_hash], ["인덱스", index]]} />
   </>;
-  if (name === "query_processing") return <StageSection title="질문 처리">
+  if (name === "query_processing") return <StageSection title={<Term name="query" />}>
     <Facts pairs={[["원문", out.raw_question || inp.question], ["정규화", out.normalized], ["찾은 모델명", out.detected_models],
       ["모델 필터", out.model_filter?.length ? out.model_filter : "없음"], ["검색 결과 수", out.top_k]]} />
     {out.steps?.length > 0 && <ol className="rows compact">{out.steps.map((step, i) =>
       <Row key={i} rank={i + 1} title={step.label || step.op} meta={step.before === step.after ? "질문 그대로" : `${step.before} → ${step.after}`} />)}</ol>}
   </StageSection>;
-  if (name === "query_embedding") return <StageSection title="질문 임베딩">
+  if (name === "query_embedding") return <StageSection title={<Term name="query_embedding" />}>
     <Facts pairs={[["임베딩 입력", inp.text], ["모델", summary.model], ["차원", summary.dim], ["노름", summary.norm],
       ["벡터 앞 8개 값", Array.isArray(summary.head) && summary.head.map((value) => Number(value).toFixed(4)).join("  ")]]} />
   </StageSection>;
@@ -109,7 +111,7 @@ function StageContent({ stage, input, output, stages, index }) {
       <Row key={i} title={row.chunk_id} meta={row.reason} />)}</ul></StageSection>}
   </>;
   if (name === "prompt_construction") return <>
-    <StageSection title="프롬프트 메시지"><Messages messages={out.messages} /></StageSection>
+    <StageSection title={<Term name="prompt" />}><Messages messages={out.messages} /></StageSection>
     <Facts pairs={Object.entries(out.labels || {}).map(([key, value]) => [key, value?.chunk_id || value])} />
   </>;
   if (name === "llm_generation") {
