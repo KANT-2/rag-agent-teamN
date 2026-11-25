@@ -78,7 +78,7 @@ exports.homeScenarios = async ({ step, page, go, api, poll }) => {
       await page.screenshot({ path: path.join(output, "home-390-dark.png"), fullPage: true, animations: "disabled" });
       await page.evaluate(() => document.documentElement.dataset.theme = "light");
     } finally {
-      await api("post", `/submissions/${fixture.submission_id}/finish`, {});
+      await api("post", `/submissions/${fixture.submission_id}/finish`, { portal_evaluation_completed: true });
       await page.setViewportSize({ width: 1440, height: 1000 });
     }
   });
