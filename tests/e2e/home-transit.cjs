@@ -18,7 +18,7 @@ exports.homeScenarios = async ({ step, page, go, api, poll }) => {
       const home = page.locator("#view-home");
       await expect(home).toContainText("Luna 교정 데이터 v2");
       await expect(home.getByRole("heading", { name: "비교 노선이 열렸어요" })).toBeVisible();
-      await expect(home.getByRole("link", { name: /검색용 변환, 임베딩, 오늘 멈춘 작업/ })).toBeVisible();
+      await expect(home.getByRole("link", { name: /검색용 변환·색인, 문서 임베딩·색인, 오늘 멈춘 작업/ })).toBeVisible();
       await expect(home.getByRole("button", { name: "키 넣기", exact: true })).toHaveCount(0);
       await expect(home.locator(".operation-board").getByRole("link", { name: "키 넣기", exact: true })).toBeVisible();
       assert.equal(await home.locator(".operation-board").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(27, 42, 74)");
@@ -50,7 +50,7 @@ exports.homeScenarios = async ({ step, page, go, api, poll }) => {
       await home.locator(".arrival-row").first().click();
       await expect(page).toHaveURL(new RegExp(trace.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"));
       await go("home");
-      const station = home.getByRole("link", { name: /^문서 읽기, PDF 분석/ });
+      const station = home.getByRole("link", { name: /^문서 읽기, 파싱/ });
       await station.focus();
       await expect(station).toBeFocused();
       await page.keyboard.press("Enter");

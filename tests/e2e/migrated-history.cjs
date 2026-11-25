@@ -28,7 +28,7 @@ const { expect } = require("playwright/test");
     assert.equal(runs.length, 31);
     await page.goto("/traces");
     const traces = await (await page.request.get('/api/traces?limit=200')).json();
-    await expect(page.locator('.file-list[aria-label="Trace 목록"] > li')).toHaveCount(traces.length);
+    await expect(page.locator('.file-list[aria-label="실행 기록 목록"] > li')).toHaveCount(traces.length);
     await expect(page.locator('#trace-source')).toHaveValue('all');
     for (const trace of traces.filter(trace => !runs.some(run => run.trace_id === trace.trace_id))) {
       await page.goto(`/traces?trace=${trace.trace_id}`);
@@ -36,7 +36,7 @@ const { expect } = require("playwright/test");
       await verifyGraph(page);
     }
     for (const run of runs) {
-      await page.locator('.file-list[aria-label="Trace 목록"] button').filter({ hasText: run.question }).click();
+      await page.locator('.file-list[aria-label="실행 기록 목록"] button').filter({ hasText: run.question }).click();
       await expect(page).toHaveURL(new RegExp(`/traces\\?trace=${run.trace_id}$`));
       await expect(page.locator("#trace-detail-title")).toHaveText(run.question);
       await expect(page.locator(".trace-graph svg")).toBeVisible();
@@ -51,7 +51,7 @@ const { expect } = require("playwright/test");
       verified += 1;
     }
     await page.goto('/traces?trace=tr_20261123093907_74b8b6a9');
-    await expect(page.locator('.file-list[aria-label="Trace 목록"] button[aria-current="true"]')).toContainText('대기 모드 소비 전력');
+    await expect(page.locator('.file-list[aria-label="실행 기록 목록"] button[aria-current="true"]')).toContainText('대기 모드 소비 전력');
     await verifyGraph(page);
     await expect(page.locator('.edge[data-from="query_processing"][data-to="dense_retrieval"]')).toHaveCount(0);
     await page.getByRole('region', {name:'파이프라인 흐름', exact:true}).screenshot({path:path.join(output, 'graph-desktop.png')});
@@ -62,7 +62,7 @@ const { expect } = require("playwright/test");
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.screenshot({ path: path.join(output, "migrated-requests.png"), fullPage: true });
     await page.goto("/rag-work");
-    await expect(page.locator("#work-list")).toContainText("아직 시작한 작업이 없습니다.");
+    await expect(page.locator("#work-list")).toContainText("아직 시작한 작업이 없어요.");
     assert.deepEqual(await (await page.request.get("/api/rag-work")).json(), []);
     assert.deepEqual(await (await page.request.get("/api/experiments")).json(), []);
     assert.deepEqual(errors, []);

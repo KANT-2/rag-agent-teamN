@@ -143,7 +143,11 @@ const step = async (name, run) => {
     }),
   );
 };
-async function saveSetting(name, root = page, label = "프리셋으로 저장") {
+async function expandAdvanced(root = page) {
+  for (const summary of await root.locator('details:not([open]) > summary').filter({hasText:'고급 설정'}).all()) await summary.click();
+}
+async function saveSetting(name, root = page, label = "설정 저장하기") {
+  if (label === "설정 저장하기") await root.locator('details:has(#work-save) > summary').click();
   await click(label, root);
   await page.locator("#stage-save-name").fill(name);
   await page.locator("#stage-save-submit").click();
@@ -155,13 +159,14 @@ async function runStage(stage) {
   if (stage === "generation")
     await page.locator('textarea[name="question"]').fill("용지 걸림 해결 방법");
   if (stage === "chunking") {
+    await expandAdvanced(page.locator("#work-editor"));
     await page
       .locator("#work-editor")
-      .getByRole("spinbutton", { name: /^겹침/ })
+      .getByRole("spinbutton", { name: /^앞 조각과 겹칠 길이/ })
       .fill("5");
     await page
       .locator("#work-editor")
-      .getByRole("spinbutton", { name: /^크기/ })
+      .getByRole("spinbutton", { name: /^조각 하나의 크기/ })
       .fill("45");
   }
   await page.locator("#work-run").click();
@@ -407,7 +412,7 @@ async function catalogFilters(view) {
         await page.locator("#openai-key").fill("sk-e2e-test-key");
         await click("저장", page.locator("#view-settings"));
         await expect(page.locator("#view-settings")).toContainText(
-          "현재 탭에 OpenAI 키를 저장했습니다.",
+          "현재 탭에 OpenAI 키를 저장했어요.",
         );
         await click("모델 목록 갱신");
         await expect(page.locator("#view-settings")).toContainText("최근 갱신");
@@ -519,7 +524,7 @@ async function catalogFilters(view) {
           "테스트 결과", { timeout: 30000 },
         );
         if (stage === "validation") {
-          await click("인용 검증 실행");
+          await click("근거 확인 실행");
           await expect(page.locator("#work-stage-form")).toContainText(
             "테스트 결과",
           );
@@ -561,7 +566,7 @@ async function catalogFilters(view) {
         await click("MCP 연결");
         const root = dialog("MCP 연결");
         await click("결과 고정", root);
-        await expect(root).toContainText("결과를 고정했습니다.");
+        await expect(root).toContainText("결과를 고정했어요.");
         await expect(root.getByRole("region", { name: "MCP 데이터 선택 기준" })).toContainText("가장 최근");
         await expect(root).toContainText("문서: sample_manual.pdf");
         await click("MCP 조회 조건 복사", root);
@@ -587,7 +592,7 @@ async function catalogFilters(view) {
         await click("취소", dialog("MCP 연결 해제"));
         await click("연결 해제", root);
         await click("연결 해제", dialog("MCP 연결 해제"));
-        await expect(root).toContainText("모든 MCP 연결을 해제했습니다.");
+        await expect(root).toContainText("모든 MCP 연결을 해제했어요.");
         await click("닫기", root);
       },
     );
@@ -623,11 +628,11 @@ async function catalogFilters(view) {
       "PDF: create version, save setting, result pages and existing version",
       async () => {
         await go("pdf");
-        await click("새 파싱");
-        let root = dialog("새 파싱");
+        await click("문서 읽기");
+        let root = dialog("문서 읽기");
         await root.getByLabel("별칭", { exact: true }).fill("E2E pdf alias");
         await saveSetting("E2E PDF dialog", root, "파싱 설정 저장");
-        await startData("pdf", "파싱 시작", root);
+        await startData("pdf", "문서 읽기 실행", root);
         pdfVersion = (await dataRecord("pdf")).record_id;
         await go(`pdf?version=${pdfVersion}&kind=version`);
         root = dialog("파싱 결과");
@@ -640,8 +645,8 @@ async function catalogFilters(view) {
         await expect(root.locator('[name="page"]')).toHaveValue("4");
         await root.locator("summary").filter({ hasText: "파싱 설정" }).click();
         await click("닫기", root);
-        await click("새 파싱");
-        root = dialog("새 파싱");
+        await click("문서 읽기");
+        root = dialog("문서 읽기");
         await expect(button("기존 버전 열기", root)).toBeVisible();
         await click("기존 버전 열기", root);
         await expect(dialog("파싱 결과")).toBeVisible();
@@ -652,8 +657,8 @@ async function catalogFilters(view) {
       "chunking: source picker, direct editor actions, save and run",
       async () => {
         await go("chunking");
-        await click("새 청킹");
-        const root = dialog("새 청킹");
+        await click("조각 나누기");
+        const root = dialog("조각 나누기");
         await root.locator('[name="chunk-source"]').first().check();
         await root.getByLabel("직접 설정", { exact: true }).check();
         await click("＋ 하위 계층 추가", root);
@@ -669,7 +674,7 @@ async function catalogFilters(view) {
           .click();
         await root.getByLabel("별칭", { exact: true }).fill("E2E chunking alias");
         await saveSetting("E2E chunk dialog", root, "청킹 설정 저장");
-        await startData("chunking", "청킹 시작", root);
+        await startData("chunking", "조각 나누기 실행", root);
         chunkVersion = (await dataRecord("chunking")).record_id;
         await go(`chunking?kind=version&version=${chunkVersion}`);
         await dialog("청킹 결과").locator(".chunk-row-select").first().click();
@@ -681,15 +686,15 @@ async function catalogFilters(view) {
       "embedding: source selection, hash default, full vector show/hide",
       async () => {
         await go("embedding");
-        await click("새 임베딩");
-        const root = dialog("새 임베딩");
+        await click("검색용 변환·색인");
+        const root = dialog("검색용 변환·색인");
         await root.locator('[name="embedding-chunk-source"]').first().check();
         await root
           .getByRole("combobox", { name: "임베딩 공급자", exact: true })
           .selectOption("hash");
         await root.getByLabel("별칭", { exact: true }).fill("E2E embedding alias");
         await saveSetting("E2E embed dialog", root, "임베딩 설정 저장");
-        await startData("embedding", "임베딩 시작", root);
+        await startData("embedding", "검색용 변환·색인 실행", root);
         embedVersion = (await dataRecord("embedding")).record_id;
         await go(`embedding?kind=version&version=${embedVersion}`);
         const result = dialog("임베딩 결과");
@@ -707,8 +712,8 @@ async function catalogFilters(view) {
         "retrieval: " + mode + " search, match and source links",
         async () => {
           await go("retrieval");
-          await click("새 검색");
-          const root = dialog("새 검색");
+          await click("찾아보기");
+          const root = dialog("찾아보기");
           await root
             .getByRole("combobox", { name: "검색 방식", exact: true })
             .selectOption(mode);
@@ -717,7 +722,7 @@ async function catalogFilters(view) {
             .getByLabel("질문", { exact: true })
             .fill("용지 걸림 " + mode);
           await root.getByLabel("별칭", { exact: true }).fill(`E2E search ${mode} alias`);
-          await startData("search", "검색 시작", root);
+          await startData("search", "찾아보기 실행", root);
           searchVersion = (await dataRecord("search")).record_id;
           await go(`retrieval?kind=preview&version=${searchVersion}`);
           await expect(dialog("저장된 검색 결과")).toContainText("용지 걸림");
@@ -741,9 +746,12 @@ async function catalogFilters(view) {
         await page.locator("#exp-refresh").click();
         await page.locator("#exp-new").click();
         const create = dialog("새 실험");
+        await create.locator("#exp-wizard-next").click();
+        await page.locator("#exp-new-dataset").selectOption("smoke");
+        await create.locator("#exp-wizard-next").click();
+        await expandAdvanced(create);
         await create.getByLabel("기존 실험에서 시작").check();
         await page.locator("#exp-new-base").selectOption(template.experiment_id);
-        await page.locator("#exp-new-dataset").selectOption("smoke");
         await create.getByLabel(/A만 실행/).check();
         await page.locator("#exp-new-generate").check();
         await page.locator("#exp-new-name").fill("E2E dataset");
@@ -810,20 +818,18 @@ async function catalogFilters(view) {
         await page.reload();
         await page.locator("#exp-new").click();
         const create = dialog("새 실험");
-        await create.getByLabel(/질문 직접 입력/).check();
-        await page.locator("#exp-new-questions").fill("용지 걸림\nTS-05 오류");
-        await create.locator("summary", { hasText: "A 세부 설정" }).click();
-        await page.locator("#exp-a-embed-search").fill("E2E embed");
-        await page
-          .getByRole("option", { name: "E2E embed", exact: true })
-          .click();
         await page.locator("#exp-new-stage").selectOption("chunking");
         await page.locator("#exp-new-value-search").fill("E2E alternate chunks");
-        await page
-          .getByRole("option", { name: "E2E alternate chunks", exact: true })
-          .click();
+        await page.getByRole("option", {name:"E2E alternate chunks",exact:true}).click();
+        await create.locator("#exp-wizard-next").click();
+        await create.getByLabel(/질문 직접 입력/).check();
+        await page.locator("#exp-new-questions").fill("용지 걸림\nTS-05 오류");
+        await create.locator("#exp-wizard-next").click();
+        await expandAdvanced(create);
+        await page.locator("#exp-a-embed-search").fill("E2E embed");
+        await page.getByRole("option", {name:"E2E embed",exact:true}).click();
         await page.locator("#exp-new-name").fill("E2E pair");
-        await expect(page.locator("#exp-plan-preview")).toContainText("B에서 바뀌는 단계 · 청킹");
+        await expect(page.locator("#exp-plan-preview")).toContainText("B에서 바뀌는 단계 · 조각 나누기");
         await page.locator("#exp-new-submit").click();
         await page.waitForURL(/exp=/);
         const exp = new URL(page.url()).searchParams.get("exp");
@@ -956,37 +962,39 @@ async function catalogFilters(view) {
       const content = JSON.stringify({ pages: [{ source_file: "sample_manual.pdf", pdf_page: 2,
         blocks: [{ kind: "procedure", text, applicable_models: ["MFC-A100DW"] }] }] });
       await go("pdf");
-      await click("새 파싱");
-      let root = dialog("새 파싱");
+      await click("문서 읽기");
+      let root = dialog("문서 읽기");
       await root.locator("#pdf-parse-document").selectOption("sample_manual.pdf");
       await root.locator("#pdf-parse-parser").selectOption("manual");
+      await expandAdvanced(root);
       const field = root.getByRole("textbox", { name: "PDF 분석 결과 (JSON)", exact: true });
-      await expect(button("파싱 시작", root)).toBeDisabled();
+      await expect(button("문서 읽기 실행", root)).toBeDisabled();
       await click("입력 예시 넣기", root);
       await expect(field).toHaveValue(/"pages"/);
       await field.fill("{");
       await root.getByLabel("별칭", { exact: true }).focus();
       await expect(field).toHaveAttribute("aria-invalid", "true");
-      await expect(button("파싱 시작", root)).toBeDisabled();
+      await expect(button("문서 읽기 실행", root)).toBeDisabled();
       await field.fill(content);
-      const parsed = await startData("pdf", "파싱 시작", root);
+      const parsed = await startData("pdf", "문서 읽기 실행", root);
       const saved = await api("get", `/labs/history/pdf/result?kind=version&record_id=${parsed.job_id}&pdf_page=2`);
       assert.ok(saved.result.rows.some((row) => row.text.includes("새 토너")));
       if (await dialog("파싱 결과").isVisible().catch(() => false)) await click("닫기", dialog("파싱 결과"));
       await go("chunking");
-      await click("새 청킹");
-      root = dialog("새 청킹");
+      await click("조각 나누기");
+      root = dialog("조각 나누기");
       await root.locator('[name="chunk-source"]').first().check();
       await root.getByLabel("직접 설정", { exact: true }).check();
       const op = root.locator(".pe-steps select.pe-op").first();
       await expect(op.locator('option[value="structured"]')).toHaveCount(1);
       await expect(op.locator('option[value="merge_scoped"]')).toHaveCount(1);
       await op.selectOption("manual");
+      await expandAdvanced(root);
       await root.getByRole("textbox", { name: "청크 목록 (JSON)", exact: true }).fill(JSON.stringify({
         chunks: [{ source_file: "sample_manual.pdf", pdf_page: 2, text }],
       }));
       await root.getByLabel("선택하지 않은 본문 유지", { exact: true }).uncheck();
-      const chunked = await startData("chunking", "청킹 시작", root);
+      const chunked = await startData("chunking", "조각 나누기 실행", root);
       const result = await api("get", `/data/versions/chunking/result?kind=version&record_id=${chunked.job_id}`);
       assert.equal(result.rows.length, 1);
       assert.equal(result.rows[0].text, text);
@@ -1110,7 +1118,7 @@ async function notesScenarios() {
       await page.locator("#note-observed").fill("restored draft");
       await page.reload();
       await expect(page.locator("#exp-note")).toContainText(
-        "초안을 이 브라우저에서 복원했습니다.",
+        "초안을 이 브라우저에서 복원했어요.",
       );
       await click("초안 버리기");
       await page.locator("#exp-note-edit").click();
@@ -1327,6 +1335,9 @@ async function notesScenarios() {
       assert.ok((await page.locator("#exp-compare-select optgroup").count()) > 0, "comparison picker groups experiments");
       await page.locator("#exp-clone-btn").click();
       const clone = page.getByRole("dialog").last();
+      await clone.locator("#exp-wizard-next").click();
+      await clone.locator("#exp-wizard-next").click();
+      await clone.locator('summary').filter({hasText:'목적과 예상 결과 기록하기'}).click();
       await expect(clone.locator("textarea#exp-new-expected")).toBeVisible();
       await expect(clone.locator("textarea#exp-new-falsification")).toBeVisible();
       await click("취소", clone);
@@ -1352,8 +1363,8 @@ async function aliasScenarios() {
       const records = await api("get", `/data/versions/${stage}?limit=100`);
       assert.ok(records.records.every(record => record.alias));
     }
-    for (const [view, title, alias, method] of [["chunking", "새 청킹", "pdf"], ["embedding", "새 임베딩", "chunking"],
-      ["retrieval", "새 검색", "chunking", "chunking"], ["retrieval", "새 검색", "embedding", "embedding"]]) {
+    for (const [view, title, alias, method] of [["chunking", "조각 나누기", "pdf"], ["embedding", "검색용 변환·색인", "chunking"],
+      ["retrieval", "찾아보기", "chunking", "chunking"], ["retrieval", "찾아보기", "embedding", "embedding"]]) {
       await go(view);
       await click(title);
       const root = dialog(title);
@@ -1376,8 +1387,11 @@ async function aliasScenarios() {
       await option.click();
     }
     // 기존 데이터: 저장한 임베딩 결과를 별칭으로 찾아 고른다
-    await root.getByLabel("기존 데이터 사용").check();
-    await root.getByRole("searchbox", { name: "A 데이터 버전 검색" }).fill("E2E embedding alias");
+    await root.locator("#exp-wizard-next").click();
+    await root.locator("#exp-wizard-next").click();
+    await expandAdvanced(root);
+    await root.getByLabel("이미 준비한 조각으로 시작하기").check();
+    await root.getByRole("searchbox", { name: "A에서 쓸 준비한 문서 조각 버전 검색" }).fill("E2E embedding alias");
     await expect(root.locator(".version-picker-options").getByRole("checkbox")).toHaveCount(1);
     await click("취소", root);
   });
@@ -1481,7 +1495,7 @@ async function extendedScenarios() {
     await go("embedding");
     await click("공유 인덱스 만들기");
     const root = dialog("공유 인덱스 만들기");
-    await expect(root).toContainText("모든 사용자가 조회하고 검색할 수 있습니다");
+    await expect(root).toContainText("모든 사용자가 조회하고 검색할 수 있어요");
     await expect(root.getByRole("button", { name: "공유 인덱스 생성", exact: true })).toBeDisabled();
     await root.locator('[name="shared-index-source"]').first().check();
     await root.getByLabel("별칭", { exact: true }).fill("E2E shared index alias");
@@ -1573,15 +1587,15 @@ async function extendedScenarios() {
         .first()
         .click();
       await click("닫기", dialog("파싱 결과"));
-      await click("새 파싱");
-      await dialog("새 파싱")
+      await click("문서 읽기");
+      await dialog("문서 읽기")
         .locator(".version-metadata button")
         .first()
         .click();
       await click("닫기", dialog("파싱 결과"));
       await go("chunking");
-      await click("새 청킹");
-      let root = dialog("새 청킹");
+      await click("조각 나누기");
+      let root = dialog("조각 나누기");
       const sourcePager = root.getByRole("navigation", {
         name: "파싱 버전 선택 페이지",
       });
@@ -1622,16 +1636,17 @@ async function extendedScenarios() {
       await go("embedding");
       await page.reload();
       const row = page.locator("tbody tr").filter({ hasText: job.job_id });
-      await click("다시 임베딩", row);
-      const root = dialog("새 임베딩");
+      await click("검색용 변환·색인 다시 실행", row);
+      const root = dialog("검색용 변환·색인");
       await root.locator('[name="embedding-chunk-source"]').first().check();
-      await startData("embedding", "다시 임베딩", root);
-      await click("새 임베딩");
-      const create = dialog("새 임베딩");
+      await startData("embedding", "검색용 변환·색인 다시 실행", root);
+      await click("검색용 변환·색인");
+      const create = dialog("검색용 변환·색인");
       await create.locator('[name="embedding-chunk-source"]').first().check();
       await create
         .getByRole("combobox", { name: "임베딩 공급자", exact: true })
         .selectOption("hash");
+      await expandAdvanced(create);
       await create.getByRole("spinbutton", { name: /^차원/ }).fill("64");
       await create.locator(".version-metadata button").first().click();
       await expect(dialog("임베딩 결과")).toBeVisible();
@@ -1652,7 +1667,7 @@ async function extendedScenarios() {
       await click("비우기", dialog("캐시 비우기"));
       await click("모두 비우기", cache);
       await click("비우기", dialog("캐시 비우기"));
-      await expect(cache).toContainText("쌓인 캐시가 없습니다.");
+      await expect(cache).toContainText("쌓인 캐시가 없어요.");
       await click("알림 닫기");
     },
   );
@@ -1735,14 +1750,14 @@ async function tracesScenarios() {
     assert.ok(workTraces.length > 0);
     await go(`traces?trace=${workTraces[0].trace_id}`);
     await expect(page.locator("#trace-source")).toHaveValue("all");
-    await expect(page.locator('.file-list[aria-label="Trace 목록"] button[aria-current="true"]')).toHaveCount(1);
+    await expect(page.locator('.file-list[aria-label="실행 기록 목록"] button[aria-current="true"]')).toHaveCount(1);
     await page.locator("#trace-source").selectOption("work");
-    await expect(page.locator('.file-list[aria-label="Trace 목록"] > li')).toHaveCount(Math.min(50, workTraces.length));
+    await expect(page.locator('.file-list[aria-label="실행 기록 목록"] > li')).toHaveCount(Math.min(50, workTraces.length));
     await page.locator("#trace-source").selectOption("all");
     await page.locator("#trace-more").click();
-    await expect(page.locator('.file-list[aria-label="Trace 목록"] > li')).toHaveCount(100);
+    await expect(page.locator('.file-list[aria-label="실행 기록 목록"] > li')).toHaveCount(100);
     await page.locator("#traces-refresh").click();
-    await expect(page.locator('.file-list[aria-label="Trace 목록"] > li')).toHaveCount(50);
+    await expect(page.locator('.file-list[aria-label="실행 기록 목록"] > li')).toHaveCount(50);
   });
   await step(
     "traces: filters, graph, waterfall, tabs and run comparison",
@@ -1784,7 +1799,7 @@ async function tracesScenarios() {
       );
       await go(`traces?source=all&trace=${longTrace.trace_id}`);
       await page
-        .locator('.file-list[aria-label="Trace 목록"] button')
+        .locator('.file-list[aria-label="실행 기록 목록"] button')
         .first()
         .click();
       await go(`traces?source=all&trace=${longTrace.trace_id}`);
@@ -1804,7 +1819,7 @@ async function tracesScenarios() {
       for (const row of await page.locator(".wf-row").all())
         if ((await row.getAttribute("type")) === "button") await row.click();
       await page.locator("#stage-raw summary").click();
-      await page.getByRole("tab", { name: "실행 비교", exact: true }).click();
+      await page.getByRole("tab", { name: "두 실행 비교", exact: true }).click();
       await page.locator("#cmp-source").selectOption("all");
       await page.locator("#cmp-run-btn").click();
       await page.locator("#cmp-table").waitFor();
@@ -1823,7 +1838,7 @@ async function tracesScenarios() {
         .first()
         .click();
       await page.locator("#cmp-run-btn").click();
-      await page.getByRole("tab", { name: "단계", exact: true }).click();
+      await page.getByRole("tab", { name: "지나온 단계", exact: true }).click();
     },
   );
 }
@@ -1937,7 +1952,7 @@ async function submissionScenarios() {
       await expect(keys).toContainText("키 저장됨");
       await page.locator("#submission-work").selectOption(workId);
       // 공식 기준과 다른 모델·임베딩은 경고일 뿐 제출을 막지 않는다 (d87a049). 잠금은 다음 단계에서 확인한다.
-      await expect(page.getByRole("region", { name: "제출 호환성 경고" })).toContainText("제출을 막지 않습니다");
+      await expect(page.getByRole("region", { name: "제출 호환성 경고" })).toContainText("제출을 막지 않아요");
       await expect(
         button("제출", page.locator("#view-submission")),
       ).toBeEnabled();
@@ -1966,7 +1981,7 @@ async function submissionScenarios() {
       await click("상태 새로고침");
       await page.locator("#submission-work").selectOption(submissionWork.work_id);
       await expect(button("후보 인덱스 빌드")).toHaveCount(0);
-      await expect(page.getByRole("region", { name: "제출 호환성 경고" })).toContainText("제출을 막지 않습니다");
+      await expect(page.getByRole("region", { name: "제출 호환성 경고" })).toContainText("제출을 막지 않아요");
       await expect(page.getByRole("region", { name: "제출 호환성 경고" })).toContainText("QSG-INKJET-CVT830.pdf");
       await expect(page.getByRole("group", { name: "제출에 사용할 색인" })).toContainText("문서 4개");
       await expect(page.getByRole("group", { name: "제출에 사용할 색인" })).toContainText("현재 작업 색인");
@@ -2009,7 +2024,7 @@ async function googleScenarios() {
       await page.locator("#openai-key").fill("sk-e2e-account-key");
       await click("저장");
       await expect(page.locator("#view-settings")).toContainText(
-        "계정에 저장했습니다.",
+        "계정에 저장했어요.",
       );
       await page.reload();
       await expect(button("지우기")).toBeVisible();
@@ -2017,7 +2032,7 @@ async function googleScenarios() {
       await click("키 변경");
       await click("지우기");
       await expect(page.locator("#view-settings")).toContainText(
-        "저장된 작업용 OpenAI 키를 지웠습니다.",
+        "저장된 작업용 OpenAI 키를 지웠어요.",
       );
       await page.evaluate(() =>
         sessionStorage.setItem("rag-openai-api-key", "sk-e2e-tab-key"),
@@ -2025,7 +2040,7 @@ async function googleScenarios() {
       await page.reload();
       await click("이 탭의 키 저장");
       await expect(page.locator("#view-settings")).toContainText(
-        "계정에 저장했습니다.",
+        "계정에 저장했어요.",
       );
       assert.equal(
         await page.evaluate(() => sessionStorage.getItem("rag-openai-api-key")),
