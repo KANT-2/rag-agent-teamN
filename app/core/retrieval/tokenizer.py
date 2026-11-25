@@ -17,7 +17,10 @@ from functools import lru_cache
 
 from app.core.parsing.models_detect import QUERY_MODEL_RE, canonical_model
 
-ERROR_CODE_RE = re.compile(r"\b[A-Z]{1,3}-\d{2,3}\b")  # 예: TS-05, TS-06
+# Unicode \b treats Korean particles as word characters; code boundaries are ASCII.
+# A longer ASCII identifier must not accidentally match a valid-looking substring.
+ERROR_CODE_RE = re.compile(r"(?<![A-Za-z0-9])[A-Z]{1,3}-\d{2,3}(?![A-Za-z0-9])", re.I)
+TOKENIZER_VERSION = 2
 CONTENT_TAGS = {"NNG", "NNP", "NNB", "NR", "VV", "VA", "XR", "SL", "SN", "SH", "MAG"}
 
 

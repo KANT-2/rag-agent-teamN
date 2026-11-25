@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import os
 import re
+from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -33,14 +34,23 @@ from app.api.routes import (
 )
 from app.api.web import configure_web
 from app.config import ROOT, git_commit_sha
+from app.core.http import close_http_client
 
 
 async def _error_response(request: Request, exc: ErrorResponse) -> JSONResponse:
     return JSONResponse({**exc.extra, "detail": exc.detail}, status_code=exc.status_code, headers=exc.headers)
 
 
+@asynccontextmanager
+async def _lifespan(app: FastAPI):
+    try:
+        yield
+    finally:
+        close_http_client()
+
+
 def create_app(*, serve_web: bool = True) -> FastAPI:
-    app = FastAPI(title="Brother RAG Research Lab API")
+    app = FastAPI(title="Brother RAG Research Lab API", lifespan=_lifespan)
     app.add_exception_handler(ErrorResponse, _error_response)
     configure_google(app, GoogleAuth.from_env())
     deployed_sha = os.getenv("GIT_COMMIT_SHA", "").strip() or git_commit_sha()

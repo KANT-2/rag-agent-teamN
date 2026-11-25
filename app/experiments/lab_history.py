@@ -2,6 +2,8 @@
 팀이 함께 쓰는 보관본(공유 인덱스의 파싱 결과·직접 실행한 검색)."""
 from __future__ import annotations
 
+import json
+
 from sqlalchemy import exists, func, select
 from sqlalchemy.orm import aliased
 from app.storage.models import Artifact, LabRun, RagWork, Run, WorkOutput, WorkTrace
@@ -72,6 +74,21 @@ def saved_output(stage: LabStage, owner: str, record_id: str, *, version: bool =
     if record is None:
         raise NoResultFound("실행 기록을 찾을 수 없습니다.")
     return record
+
+
+def saved_pdf_page(owner: str, record_id: str, pdf_page: int) -> dict:
+    """PDF 파싱 버전의 한 쪽. 문서 전체 결과(수 MB)를 파이썬에서 풀지 않고 SQLite 에서 그 쪽만 꺼낸다.
+    page 는 해당 쪽 행 (없으면 None), document·settings·parents 는 저장된 그대로다."""
+    rows = func.json_each(LabRun.payload, "$.rows").table_valued("value").alias("saved_rows")
+    page = select(rows.c.value).where(func.json_extract(rows.c.value, "$.pdf_page") == pdf_page) \
+        .limit(1).correlate(LabRun).scalar_subquery()
+    record = db.row(select(func.json_extract(LabRun.payload, "$.documents[0]").label("document"), page.label("page"),
+                           func.json_extract(LabRun.inputs, "$.settings").label("settings"),
+                           func.json_extract(LabRun.inputs, "$.parents").label("parents"))
+                    .where(LabRun.record_id == record_id, LabRun.stage == "pdf", LabRun.owner == owner, DOCUMENT_VERSION))
+    if record is None:
+        raise NoResultFound("실행 기록을 찾을 수 없습니다.")
+    return {key: json.loads(value) if value is not None else None for key, value in record.items()}
 
 
 def read_run(stage: LabStage, owner: str, kind: HistoryKind, record_id: str,

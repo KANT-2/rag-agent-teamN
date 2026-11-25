@@ -6,6 +6,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 
 import { api, documentPagePath, useSession } from "../lib/api.js";
 import { fmtCount } from "../lib/format.js";
+import { sourcePages, sourcePageLabel, sourcePrintedPages } from "../lib/source-pages.js";
 import { useAsync } from "../lib/hooks.js";
 import { BASIS_LABELS, methodLabel } from "../lib/labels.js";
 import { href, navigate } from "../lib/router.js";
@@ -59,6 +60,24 @@ export function PdfLink({ file, page, passage = "", label = null, saved = null }
                       onOpen={() => preview({ kind: "pdf", file, page, passage, saved })} />;
 }
 
+/** Show every source page; a resolved citation takes precedence over its broader context. */
+export function PdfSourceLinks({ source, passage = "", pdfSource = null, citation }) {
+  const options = { citation };
+  const pages = sourcePages(source, options);
+  const label = sourcePageLabel(source, options);
+  const printed = sourcePrintedPages(source, options);
+  if (!label) return null;
+  // A whole merged chunk is not an excerpt from each individual page.
+  const excerpt = sourcePages(source, { citation: false }).length === 1 ? passage : "";
+  return <span className="prov-links">
+    <span className="small faint">{label}{printed.length > 0 ? ` · 인쇄 ${printed.join(", ")}쪽` : ""}</span>
+    {source?.source_file && pages.map((page) => pdfSource
+      ? <a key={page} className="prov-link" href={href("pdf", { kind: pdfSource.kind, version: pdfSource.record_id, page,
+        doc: pdfSource.kind === "work" ? source.source_file : null })}>PDF {page}쪽 보기</a>
+      : <PdfLink key={page} file={source.source_file} page={page} passage={excerpt} />)}
+  </span>;
+}
+
 export function VectorLink({ indexVersion, row }) {
   const preview = usePreview();
   return <PreviewLink to={href("artifacts", { path: `indexes/${indexVersion}/vectors.npy`, row: row + 1 })}
@@ -91,7 +110,6 @@ export function FigureThumbnails({ images, file, page }) {
 
 /** 검색 결과 한 건의 출처 줄: 벡터 행 · 문자 위치 · 적용 모델(근거) · PDF/벡터 바로가기 */
 export function ProvenanceLine({ hit, indexVersion, pdfSource }) {
-  const page = hit.pdf_page ?? hit.pdf_pages?.[0];
   const models = (hit.applicable_models || hit.models || []).join(", ");
   const bits = [
     hit.vector_row != null ? `벡터 #${hit.vector_row}` : null,
@@ -105,10 +123,7 @@ export function ProvenanceLine({ hit, indexVersion, pdfSource }) {
         {bits.join(" · ")}
       </span>
       <span className="prov-links">
-        {hit.source_file && page && (pdfSource
-          ? <a className="prov-link" href={href("pdf", { kind: pdfSource.kind, version: pdfSource.record_id, page,
-            doc: pdfSource.kind === "work" ? hit.source_file : null })}>PDF {page}쪽 보기</a>
-          : <PdfLink file={hit.source_file} page={page} passage={hit.text} />)}
+        <PdfSourceLinks source={hit} passage={hit.text} pdfSource={pdfSource} />
         {indexVersion && hit.vector_row != null && <VectorLink indexVersion={indexVersion} row={hit.vector_row} />}
       </span>
     </div>
@@ -118,7 +133,7 @@ export function ProvenanceLine({ hit, indexVersion, pdfSource }) {
 /** 검색 결과 한 줄 (순위·섹션·점수 막대·본문). tags: 행 위에 붙일 표시 (예: '문맥에 선택됨') */
 function HitRow({ hit, maxScore, showMethod = false, indexVersion = null, pdfSource = null, tags = [] }) {
   const score = Number(hit.score);
-  const page = hit.pdf_page ? `p.${hit.pdf_page}` : null;
+  const page = sourcePageLabel(hit);
   const meta = [hit.source_file, page, showMethod ? methodLabel(hit.retrieval_method) : null].filter(Boolean).join(" · ");
   return (
     <Row rank={hit.rank} title={hit.section_title || page || hit.chunk_id} tip={`${hit.section_title || ""}\n${hit.chunk_id}`}
@@ -212,7 +227,6 @@ function VectorPreview({ indexVersion, row, onClose }) {
   ]), [indexVersion, row]);
   const [provenance, item] = data || [];
   const source = provenance?.chunk;
-  const page = source?.pdf_pages?.[0];
   return (
     <Modal open onClose={onClose} title={`벡터 ${row}행`} subtitle={indexVersion}>
       <Status error={error} loading={loading}>{loading ? "벡터와 출처를 불러오는 중입니다." : ""}</Status>
@@ -220,7 +234,7 @@ function VectorPreview({ indexVersion, row, onClose }) {
         <div className="vector-preview-data">
           <div className="block-head">
             <h3>색인에 사용한 청크</h3>
-            {source.source_file && page && <PdfLink file={source.source_file} page={page} passage={source.text} />}
+            <PdfSourceLinks source={source} passage={source.text} />
           </div>
           <VectorFacts provenance={provenance} />
           <pre className="code-box" tabIndex={0}>{provenance.search_text}</pre>
@@ -268,7 +282,8 @@ function ArtifactPreview({ path, row: firstRow = 1, title = null, item: given = 
   const { data: item, error, loading } = useAsync(
     (signal) => (given ? Promise.resolve(given) : api("/artifacts/item", { query: { path, row }, signal })), [path, row]);
   const data = item?.data;
-  const page = data?.pdf_page ?? data?.pdf_pages?.[0];
+  const pages = sourcePages(data);
+  const page = pages.length === 1 ? pages[0] : null;
   const hits = Array.isArray(data?.retrieval) ? data.retrieval : null;
   const context = data?.context;
   const evidence = new Set((Array.isArray(context) ? context : context?.included || []).map((c) => c.chunk_id));
@@ -283,7 +298,7 @@ function ArtifactPreview({ path, row: firstRow = 1, title = null, item: given = 
       {item && (
         <div className="artifact-preview-content">
           <Synopsis data={data} />
-          {data?.source_file && page && <div className="actions"><PdfLink file={data.source_file} page={page} passage={data.text} /></div>}
+          {data?.source_file && <div className="actions"><PdfSourceLinks source={data} passage={data.text} /></div>}
           {data?.source_file && page && data.images?.length > 0 && (
             <div className="pdf-extracted-gallery"><FigureThumbnails images={data.images} file={data.source_file} page={page} /></div>
           )}

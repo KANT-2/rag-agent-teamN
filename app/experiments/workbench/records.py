@@ -94,12 +94,16 @@ def overview(work: dict) -> dict:
 
 
 def list_work(owner: str) -> list[dict]:
-    return [overview(work) for work in db.rows(select(RagWork).where(RagWork.owner == owner)
-                                              .order_by(RagWork.updated_at.desc()).limit(100))]
+    # 작업 행과 최근 작업(job)을 한 읽기 트랜잭션(같은 스냅샷)에서 읽는다. 따로 읽으면 그 사이 워커가 끝났을 때
+    # job 은 done 인데 completed 에는 그 단계가 없는 응답이 나간다.
+    with db.session():
+        return [overview(work) for work in db.rows(select(RagWork).where(RagWork.owner == owner)
+                                                  .order_by(RagWork.updated_at.desc()).limit(100))]
 
 
 def get_work(work_id: str, owner: str) -> dict:
-    return overview(get_record(work_id, owner))
+    with db.session():  # list_work 와 같은 이유로 한 스냅샷에서 읽는다
+        return overview(get_record(work_id, owner))
 
 
 def get_work_pdf(work_id: str, owner: str, filename: str | None = None) -> Path:

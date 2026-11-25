@@ -141,3 +141,33 @@ def test_pdf_catalog_includes_shared_archives_and_owned_work(lab_env, test_cfg, 
         write_jsonl(legacy_path, [{"source_file": "older_manual.pdf", "text": "저장된 페이지"}])
         assert {row["record_id"] for row in _records(client)} == {legacy_path, archive["record_id"]}
         assert _records(client, reusable=True) == [archive]
+
+
+def test_manual_parse_input_is_not_resent_with_every_listing_or_page(lab_env, as_owner):
+    import json
+
+    from app.api.main import app
+    from app.experiments.data_versions import INLINE_CONTENT_LIMIT
+    from app.workers.worker import run_next
+
+    client = TestClient(app)
+    body = "외부 분석 본문 " * (INLINE_CONTENT_LIMIT // 4)
+    content = json.dumps({"pages": [{"source_file": SAMPLE["filename"], "pdf_page": page, "text": f"{page}쪽 {body}"}
+                                    for page in (1, 2)]}, ensure_ascii=False)
+    request = {**SAMPLE, "parse": {"op": "manual", "params": {"content": content, "extract_images": False}}}
+    job = _queue(client, request)
+    assert run_next()
+
+    listed = _records(client, status="done")[0]
+    assert "content" not in listed["parse"]["params"]
+    assert listed["parse"]["params"]["content_chars"] == len(content)
+
+    page = client.get("/api/labs/history/pdf/result", params={"kind": "version", "record_id": job, "pdf_page": 2})
+    assert page.is_success, page.text
+    assert "content" not in page.json()["settings"]["parse"]["params"]
+    assert page.json()["settings"]["parse"]["params"]["content_chars"] == len(content)
+    assert page.json()["result"]["rows"][0]["text"].startswith("2쪽 외부 분석 본문")
+
+    matches = client.post(f"{CATALOG}/matches", json=request).json()
+    assert matches["selected"]["version"] == job
+    assert "content" not in matches["selected"]["parse"]["params"]

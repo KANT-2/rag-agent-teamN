@@ -15,7 +15,7 @@ import re
 from typing import Callable
 
 from app.core.chunking.stream import DocStream, segments_for_span
-from app.core.parsing.models_detect import is_model_only_line
+from app.core.parsing.models_detect import model_scope_header
 from app.schemas.models import MODEL_SCOPE_BASES, Chunk
 
 _TOKEN_RE = re.compile(r"[A-Za-z0-9]+|[가-힣]+|[^\sA-Za-z0-9가-힣]")
@@ -180,7 +180,7 @@ def spans_to_units(stream: DocStream, spans: list[tuple[int, int, str | None]], 
 
 def _has_content(body: str) -> bool:
     rest = [ln for ln in body.split("\n")
-            if ln.strip() and not is_model_only_line(ln) and not ln.strip().isdigit() and ln.strip() != "•"]
+            if ln.strip() and model_scope_header(ln) is None and not ln.strip().isdigit() and ln.strip() != "•"]
     return len("".join(rest).strip()) >= 5
 
 

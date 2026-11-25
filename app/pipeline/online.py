@@ -21,6 +21,7 @@ import numpy as np
 from app import operators
 from app.cancellation import DeadlineExceeded, JobCancelled, checkpoint
 from app.config import PipelineConfig, RetrievalStage, Step
+from app.core.http import http_attempts_snapshot
 from app.core.validation.citations import answer_with_sources
 from app.observability.tracer import SNIPPET_CHARS, VECTOR_HEAD, StageHandle, Tracer, new_id
 from app.operators._scope import provider_scope
@@ -39,6 +40,7 @@ from app.storage import cache, db, index_records, run_records, vector_store
 from app.storage.artifacts import write_json
 
 DEFAULT_TOP_K = 10
+RETRIEVAL_CACHE_REVISION = 2  # Token boundaries, clause provenance and exclusion tracing.
 
 
 def to_result(c: Chunk, score: float, rank: int, method: str, details: dict | None = None, *,
@@ -79,6 +81,7 @@ class QueryContext:
         self.model_filter: list[str] = []
         self.weights: dict[str, float] = {}
         self.note: dict[str, Any] = {}
+        self.excluded_candidates: list[ExcludedChunk] = []
         self.stage: StageHandle | None = None   # 지금 실행 중인 연산자의 Trace 단계
         self._query_vectors: dict[str, np.ndarray] = {}  # query_embedding_key → 벡터
 
@@ -204,7 +207,7 @@ def _hits_out(v: list[dict]) -> list[SearchResult]:
 
 
 def _fingerprint(hits: list[SearchResult]) -> list:
-    return [[h.chunk_id, round(h.score, 6)] for h in hits]
+    return [[h.chunk_id, round(h.score, 6), h.rank, h.details, h.expanded_from] for h in hits]
 
 
 def _brief(results: list[SearchResult]) -> list[dict]:
@@ -242,7 +245,8 @@ SLOT_IO: dict[str, SlotIO] = {
                    lambda v, view, args: {"n": len(v), "both": sum(_both(h) for h in v)}),
     "post": SlotIO(_hits_in, _hits_out, _hits_view,
                    lambda v, view, args: {"n_in": len(args[0]), "n": len(v),
-                                          "moved": sum(1 for h in v if h.details.get("rank_change")),
+                                          "moved": sum(1 for item in view.get("rank_changes", []) if item["rank_change"]),
+                                          "excluded": len(view.get("excluded", [])),
                                           "expanded": sum(1 for h in v if h.expanded_from)}),
     # 프롬프트에 쓸 청크 전문과 출처를 Trace에 남긴다.
     "context": SlotIO(output=lambda v, note, hit: {"included": [c.model_dump() for c in v[0]],
@@ -254,6 +258,31 @@ SLOT_IO: dict[str, SlotIO] = {
                        summary=lambda v, view, args: {k: view[k] for k in ("input_tokens", "output_tokens",
                                                                            "latency_ms", "cost_usd")}),
 }
+
+
+def _post_audit(before: list[SearchResult], after: list[SearchResult], step: Step) -> dict:
+    """Use actual stage input/output ranks, not stale metadata from an earlier post step."""
+    old = {h.chunk_id: h for h in before}
+    represented = {cid for h in after for cid in [h.chunk_id, *h.expanded_from]}
+    changes = [{"chunk_id": h.chunk_id, "from_rank": old[h.chunk_id].rank, "to_rank": h.rank,
+                "rank_change": old[h.chunk_id].rank - h.rank} for h in after if h.chunk_id in old]
+    if step.op == "min_score":
+        reason = f"below_min_score({step.params.get('min_score', 0)})"
+    elif step.op in {"mmr", "rerank", "limit"}:
+        reason = f"beyond_{step.op}_top_k({step.params.get('top_k')})"
+    else:
+        reason = f"removed_by:{step.op}"
+    return {"rank_changes": changes,
+            "excluded": [{"chunk_id": h.chunk_id, "rank": h.rank, "score": h.score, "reason": reason}
+                         for h in before if h.chunk_id not in represented]}
+
+
+def _context_exclusions(ctx: QueryContext, value: tuple) -> tuple:
+    records, excluded = value
+    represented = {cid for record in records for cid in [record.chunk_id, *record.expanded_from]}
+    known = {e.chunk_id for e in excluded}
+    prior = [e for e in ctx.excluded_candidates if e.chunk_id not in known and e.chunk_id not in represented]
+    return records, [*excluded, *prior]
 
 
 def _cost(stored: dict) -> float | None:
@@ -273,21 +302,44 @@ def call_op(ctx: QueryContext, slot: str, step: Step, args: tuple, *, name: str,
         ctx.note, ctx.stage = {}, st
 
         def compute() -> dict:
-            return {"v": io.encode(op.fn(*args, p, ctx)), "note": dict(ctx.note)}
+            value = op.fn(*args, p, ctx)
+            if slot == "context":
+                value = _context_exclusions(ctx, value)
+            return {"v": io.encode(value), "note": dict(ctx.note)}
 
         try:
             if op.cache:
                 parts = op.cache_key(*args, p, ctx) if op.cache_key else (slot, step.op, step.params, key_input)
+                if slot in {"retrieve", "fuse", "post"}:
+                    parts = (RETRIEVAL_CACHE_REVISION, *parts)
                 found = cache.cached(op.cache, ctx.cfg.cache.mode_for(op.cache),
                                      (*parts, *provider_scope(op, p, ctx.openai_api_key)), compute, cost_of=_cost)
                 st.mark_cache(found.hit, found.key, found.saved_ms, found.saved_cost)
                 stored, hit = found.value, bool(found.hit)
             else:
                 stored, hit = compute(), False
+        except BaseException as exc:
+            attempts = getattr(exc, "http_attempts", None)
+            if attempts is not None:
+                records = http_attempts_snapshot(attempts)
+                st.output = {**(st.output if isinstance(st.output, dict) else {}), "http_attempts": records}
+                st.summary = {**st.summary, "http_attempt_count": len(records)}
+            raise
         finally:
             ctx.note, ctx.stage = {}, None
         value = io.decode(stored["v"])
         view = io.output(value, stored["note"], hit)
+        if slot == "post":
+            view = {**view, **_post_audit(args[0], value, step)}
+        elif slot == "fuse" and "excluded" not in view:
+            kept = {h.chunk_id for h in value}
+            missing = {h.chunk_id: h for results in args[0].values() for h in results if h.chunk_id not in kept}
+            view["excluded"] = [{"chunk_id": h.chunk_id, "reason": f"beyond_fusion_top_k({ctx.top_k})"}
+                                for h in missing.values()]
+        if slot in {"fuse", "post"}:
+            for item in view.get("excluded", []):
+                ctx.excluded_candidates.append(ExcludedChunk(chunk_id=item["chunk_id"],
+                    reason=f"{name}:{item['reason']}"))
         st.output = view
         st.summary = {**io.summary(value, view, args), **({"cache_hit": hit} if op.cache else {})}
     return OpResult(value, view, stored["note"], hit)
@@ -349,8 +401,12 @@ def run_retriever(ctx: QueryContext, step: Step, name: str, after: list[str], *,
 def fuse_results(ctx: QueryContext, step: Step | None, lists: dict[str, list[SearchResult]], *, top_k: int,
                  weights: dict[str, float], name: str, after: list[str]) -> list[SearchResult]:
     """검색기 결과 합치기. 융합 연산자가 없으면 첫 검색기 결과의 앞 top_k 개."""
+    ctx.excluded_candidates = []  # Only the final search stage feeds context assembly.
     if step is None:
-        return next(iter(lists.values()))[:top_k]
+        hits = next(iter(lists.values()))
+        ctx.excluded_candidates = [ExcludedChunk(chunk_id=h.chunk_id, reason=f"search:beyond_top_k({top_k})")
+                                   for h in hits[top_k:]]
+        return hits[:top_k]
     ctx.top_k, ctx.weights = top_k, weights
     return call_op(
         ctx, "fuse", step, (lists,), name=name, after=after,

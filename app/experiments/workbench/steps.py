@@ -213,7 +213,8 @@ def _use_sources(work: dict, stage: str, req: StepRequest, owner: str, progress:
                 prepared = PreparedChunks(attempt_id, work["source_version"],
                                           [Chunk.model_validate(row).model_copy(update={"vector_row": None})
                                            for row in data["rows"]],
-                                          data["documents"], snapshot.vectors, snapshot.model)
+                                          data["documents"], snapshot.vectors, snapshot.model,
+                                          parsed=snapshot.payloads["parse"])
                 index = build_index(cfg, owner, source_pdfs(work),
                                     progress=lambda message: progress(message, None, None),
                                     prepared=prepared, work_id=work["work_id"])

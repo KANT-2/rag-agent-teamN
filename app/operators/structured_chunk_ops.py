@@ -8,7 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.core.chunking.chunkers import length_fn, recursive_unit_spans
-from app.core.chunking.stream import segments_for_span
+from app.core.chunking.stream import segment_scope, segments_for_span
 from app.operators import operator
 from app.operators._input import input_schema
 from app.operators.chunk_ops import ChunkContext, MergeParams, Span
@@ -18,7 +18,7 @@ SEPARATORS = ["\n\n", "\n", ". ", " ", ""]
 
 
 def scope(segment):
-    return tuple(segment.section_path), tuple(sorted(segment.models)), segment.basis, segment.conditions
+    return segment_scope(segment)
 
 
 class StructuredParams(BaseModel):

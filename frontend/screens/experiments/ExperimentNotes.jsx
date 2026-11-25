@@ -1,6 +1,7 @@
 /** 사람이 쓰는 실험 결과 기록 (가설·관찰·실패 원인·결정)과 두 실험의 기록 비교.
  *  자동 실행 결과(지표·Trace)는 읽기만 한다. 저장 전 내용은 이 브라우저에 임시 저장해 화면을 옮기거나 새로고침해도 남긴다. */
-import { useEffect, useReducer, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useReducer, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Button, Empty, Status, Tag } from "../../components/ui.jsx";
 import { api, useSession } from "../../lib/api.js";
 import { fmtRatio, fmtTime } from "../../lib/format.js";
@@ -9,6 +10,7 @@ import { changedFieldLines, indexLabel, statusLabel } from "../../lib/labels.js"
 import { experimentNotes } from "../../lib/resources.js";
 import { href } from "../../lib/router.js";
 import { readStorage, writeStorage } from "../../lib/store.js";
+import { ExperimentSelect } from "./ExperimentSelect.jsx";
 
 export const VERDICTS = { "": "미판정", success: "성공", partial: "부분 성공", failure: "실패", inconclusive: "판단 불가 (근거 부족)" };
 export const DECISIONS = { "": "미결정", adopt: "채택", reject: "기각", hold: "보류" };
@@ -40,7 +42,7 @@ function causeSummary(content, codes = {}) {
     .filter(Boolean).join(" · ");
 }
 
-function TextArea({ id, label, value, onChange, disabled, hint, rows = 4 }) {
+function TextArea({ id, label, value, onChange, disabled, hint, rows = 2 }) {
   return <label className="field note-field" htmlFor={id}>{label}
     <textarea id={id} className="note-text" rows={rows} value={value} disabled={disabled} maxLength={20000}
       onChange={(e) => onChange(e.target.value)} />
@@ -59,19 +61,24 @@ function BasicInfo({ experiment, context, note, indexes }) {
     ? `${context.run_count}건${Object.keys(context.run_statuses).length > 1 || !context.run_statuses.ok
       ? ` (${Object.entries(context.run_statuses).map(([s, n]) => `${statusLabel(s)} ${n}`).join(", ")})` : ""}`
     : "아직 실행 기록이 없습니다";
-  return <Facts rows={[
-    ["실험명", experiment.name], ["Experiment ID", <span className="mono small">{experiment.experiment_id}</span>],
-    ["작성자", note ? `${note.created_by}${note.updated_by !== note.created_by ? ` (최근 수정 ${note.updated_by})` : ""}` : "-"],
-    ["상태", statusLabel(experiment.status)],
-    ["실행", runs],
-    ["실행 일시", context.first_run_at ? `${fmtTime(context.first_run_at)} ~ ${fmtTime(context.last_run_at)}` : "-"],
-    context.attempt && ["실행 시도", <span className="mono small" data-tip={`실행 시도 ${context.attempts}회`}>{context.attempt}</span>],
-    ["데이터셋", `${experiment.dataset_name || "-"} · ${experiment.dataset_version || "-"}`],
-    ["인덱스 버전", experiment.index_version ? <span data-tip={experiment.index_version}>{index ? indexLabel(index, indexes) : experiment.index_version}</span> : "-"],
-    ["설정 해시", <span className="mono small">{experiment.pipeline_config_hash}</span>],
-    changedFieldLines(experiment.changed_fields).length > 0 && ["기준 실험 대비 바뀐 설정", changedFieldLines(experiment.changed_fields).join("\n"), true],
-    experiment.error && ["실행 오류", experiment.error, true],
-  ]} />;
+  const author = note ? `${note.created_by}${note.updated_by !== note.created_by ? ` (최근 수정 ${note.updated_by})` : ""}` : "기록 없음";
+  // 상태·데이터셋 이름·바뀐 설정은 위 요약에 있으므로 여기서는 재현에 필요한 값만 접어 둔다
+  return <>
+    {experiment.error && <p className="notice">실행 오류: {experiment.error}</p>}
+    <details className="note-basic">
+      <summary className="small">실행 정보 <span className="faint">· {runs} · 작성자 {author}</span></summary>
+      <Facts rows={[
+        ["Experiment ID", <span className="mono small">{experiment.experiment_id}</span>],
+        ["작성자", author],
+        ["실행", runs],
+        ["실행 일시", context.first_run_at ? `${fmtTime(context.first_run_at)} ~ ${fmtTime(context.last_run_at)}` : "-"],
+        context.attempt && ["실행 시도", <span className="mono small" data-tip={`실행 시도 ${context.attempts}회`}>{context.attempt}</span>],
+        ["데이터셋 버전", `${experiment.dataset_name || "-"} · ${experiment.dataset_version || "-"}`],
+        ["인덱스 버전", experiment.index_version ? <span data-tip={experiment.index_version}>{index ? indexLabel(index, indexes) : experiment.index_version}</span> : "-"],
+        ["설정 해시", <span className="mono small">{experiment.pipeline_config_hash}</span>],
+      ]} />
+    </details>
+  </>;
 }
 
 function CauseEditor({ causes, codes, onChange, disabled }) {
@@ -98,11 +105,20 @@ function CauseEditor({ causes, codes, onChange, disabled }) {
   </div>;
 }
 
-function EvidenceEditor({ evidence, results, metrics, onChange, disabled }) {
+function EvidenceEditor({ evidence, results, metrics, onChange, disabled, focusLast }) {
   const set = (i, patch) => onChange(evidence.map((e, j) => (j === i ? { ...e, ...patch } : e)));
+  const add = (item) => { focusLast.current = true; onChange([...evidence, item]); };
   const runs = results.filter((row) => row.run_id);
+  const last = useRef(null);
+  // 근거를 새로 붙이면 (결과 표에서 붙인 것 포함) 바로 설명을 적을 수 있게 그 칸으로 옮긴다
+  useEffect(() => {
+    if (!focusLast.current) return;
+    focusLast.current = false;
+    last.current?.scrollIntoView({ block: "nearest" });
+    last.current?.querySelector("textarea")?.focus({ preventScroll: true });
+  }, [evidence.length, focusLast]);
   return <div className="form-stack">
-    {evidence.map((item, i) => <div key={i} className="note-item">
+    {evidence.map((item, i) => <div key={i} className="note-item" ref={i === evidence.length - 1 ? last : undefined}>
       <div className="inline-form">
         <label className="inline-label">종류<select value={item.kind} disabled={disabled} onChange={(e) => set(i, { kind: e.target.value, ref: "" })}>
           {Object.entries(EVIDENCE_KINDS).filter(([key]) => key !== "trace" || item.kind === "trace")
@@ -125,10 +141,11 @@ function EvidenceEditor({ evidence, results, metrics, onChange, disabled }) {
     </div>)}
     {evidenceHint(results, metrics)}
     <div className="actions">
-      <Button className="btn btn-sm" disabled={disabled || !runs.length} onClick={() => onChange([...evidence, { kind: "run", ref: "", note: "" }])}>실행·Trace 근거</Button>
-      <Button className="btn btn-sm" disabled={disabled || !metrics.length} onClick={() => onChange([...evidence, { kind: "metric", ref: "", note: "" }])}>지표 근거</Button>
-      <Button className="btn btn-sm" disabled={disabled} onClick={() => onChange([...evidence, { kind: "search", ref: "", note: "" }])}>검색 결과·기타</Button>
+      <Button className="btn btn-sm" disabled={disabled || !runs.length} onClick={() => add({ kind: "run", ref: "", note: "" })}>실행·Trace 근거</Button>
+      <Button className="btn btn-sm" disabled={disabled || !metrics.length} onClick={() => add({ kind: "metric", ref: "", note: "" })}>지표 근거</Button>
+      <Button className="btn btn-sm" disabled={disabled} onClick={() => add({ kind: "search", ref: "", note: "" })}>검색 결과·기타</Button>
     </div>
+    {runs.length > 0 && <p className="field-note">문항별 결과 표의 '근거로 추가'를 누르면 그 실행을 바로 근거로 붙일 수 있습니다.</p>}
     <p className="field-note">지표 값은 저장할 때 서버가 이 실험의 자동 평가 요약에서 그대로 옮겨 적습니다.</p>
   </div>;
 }
@@ -186,9 +203,9 @@ function PreThoughts({ experiment, context, note, content, update, editing }) {
       hint={experiment.status === "created" || experiment.status === "queued" ? null : "실행 후에 적는 가설은 '실행 후 작성'으로 표시됩니다."} />
       : <Facts rows={[["가설", content.hypothesis || "-", true]]} />)}
     {editing ? <>
-      <TextArea id="note-expected" label="예상 결과" value={content.expected_result} disabled={off} rows={3}
+      <TextArea id="note-expected" label="예상 결과" value={content.expected_result} disabled={off}
         onChange={(v) => update({ expected_result: v })} />
-      <TextArea id="note-falsification" label="가설이 틀렸다고 판단할 반증 기준" value={content.falsification_criteria} disabled={off} rows={3}
+      <TextArea id="note-falsification" label="가설이 틀렸다고 판단할 반증 기준" value={content.falsification_criteria} disabled={off}
         onChange={(v) => update({ falsification_criteria: v })} hint={locked ? "달라진 생각은 아래 '예상과 달랐던 점'에 적으세요." : null} />
     </> : <Facts rows={[["예상 결과", content.expected_result || "-", true], ["반증 기준", content.falsification_criteria || "-", true]]} />}
   </div>;
@@ -197,18 +214,21 @@ function PreThoughts({ experiment, context, note, content, update, editing }) {
 /**
  * 기록 초안 상태. draft 는 서버 기록과 다르게 고친 내용 {content, base_revision} (없으면 서버 기록 그대로).
  * phase: idle | saving | saved | failed | conflict
+ * parked: 저장하지 않은 초안을 남겨 둔 채 편집을 닫았다 (복원한 초안도 처음에는 닫아 둔다).
  */
 function noteReducer(state, action) {
   switch (action.type) {
     case "edit":
       return { ...state, draft: { content: { ...action.content, ...action.patch }, base_revision: action.base },
-        editing: true, phase: state.phase === "saving" ? "saving" : "idle" };
+        editing: true, parked: false, phase: state.phase === "saving" ? "saving" : "idle" };
     case "editing":
-      return { ...state, editing: action.editing };
+      return { ...state, editing: action.editing, parked: action.editing ? false : state.parked };
+    case "park":
+      return { ...state, editing: false, parked: true };
     case "rebase":
       return { ...state, draft: { content: action.content, base_revision: action.base } };
     case "saving":
-      return { ...state, editing: true, phase: "saving", error: null };
+      return { ...state, editing: true, parked: false, phase: "saving", error: null };
     case "saved": {
       // 저장 요청 이후 바뀐 필드만 서버가 돌려준 최신 기록 위에 남긴다.
       const saved = editable(action.note.content);
@@ -226,7 +246,7 @@ function noteReducer(state, action) {
     case "takeServer":
       return { ...state, draft: null, phase: "idle", error: null, conflict: null, restored: false };
     case "discard":
-      return { ...state, draft: null, phase: "idle", error: null, conflict: null, restored: false, editing: false };
+      return { ...state, draft: null, phase: "idle", error: null, conflict: null, restored: false, editing: false, parked: false };
     default:
       return state;
   }
@@ -235,14 +255,14 @@ function noteReducer(state, action) {
 function initialNote(id) {
   const stored = readStorage(localStorage, draftKey(id), null);
   const draft = stored && { content: editable(stored.content), base_revision: stored.base_revision };
-  return { draft, editing: false, phase: "idle", error: null, conflict: null, restored: Boolean(draft) };
+  return { draft, editing: false, parked: Boolean(draft), phase: "idle", error: null, conflict: null, restored: Boolean(draft) };
 }
 
 /**
  * 실험 기록 편집: 서버 기록(server)과 이 브라우저에 임시 저장한 초안을 맞춰 보여 주고, 저장·충돌 처리를 한다.
  * 초안이 서버 기록과 같으면 초안이 없는 것으로 본다.
  */
-function useNoteDraft(id, server, { reload, onSaved }) {
+function useNoteDraft(id, server, { reload, setServer, onSaved }) {
   const session = useSession();
   const [state, dispatch] = useReducer(noteReducer, id, initialNote);
   const [author, setAuthor] = useState(() => readStorage(localStorage, AUTHOR_KEY, ""));
@@ -282,8 +302,9 @@ function useNoteDraft(id, server, { reload, onSaved }) {
         body: { ...body, base_revision: baseRevision, request_id: request.current.id, author: login ? "" : author.trim() } });
       if (!login) writeStorage(localStorage, AUTHOR_KEY, author.trim());
       request.current = { key: null, id: null, sending: false };
+      // 저장 응답이 최신 기록 전체이므로 바로 반영한다 (다시 불러오는 동안 이전 기록이 보이면 그 위에 고쳐 쓰게 된다)
+      setServer(result);
       dispatch({ type: "saved", note: result.note, body });
-      reload();
       experimentNotes.reload();
       onSaved?.();
     } catch (err) {
@@ -294,34 +315,100 @@ function useNoteDraft(id, server, { reload, onSaved }) {
   }
 
   function takeServer() {
+    // 충돌 응답에 실린 서버 기록을 먼저 보여 주고, 맥락(실행 정보)은 다시 불러온다
+    if (state.phase === "conflict") {
+      setServer((data) => data && (data.note?.revision ?? 0) <= (state.conflict?.revision ?? 0) ? { ...data, note: state.conflict } : data);
+    }
     dispatch({ type: "takeServer" });
     reload();
   }
 
   return {
-    ...state, editing: state.editing || dirty, restored: state.restored && dirty, note, content, dirty, author, setAuthor, save,
-    takeServer,
+    ...state, editing: state.editing || (dirty && !state.parked), restored: state.restored && dirty, parked: state.parked && dirty,
+    note, content, dirty, author, setAuthor, save, takeServer,
     setEditing: (editing) => dispatch({ type: "editing", editing }),
+    park: () => dispatch({ type: "park" }),
     update: (patch) => dispatch({ type: "edit", content, base, patch }),
     discard: () => dispatch({ type: "discard" }),
     /** 충돌 화면에서 '내 내용으로 다시 저장': 서버의 최신 revision 을 기준으로 삼는다 (이후 재시도도 이 기준). */
     keepMine() {
-      if (!state.conflict) { takeServer(); return; }
-      dispatch({ type: "rebase", content, base: state.conflict.revision });
-      save(state.conflict.revision, content);
+      // 서버에 기록이 없어졌으면(current 가 null) 새 기록으로(revision 0) 다시 저장한다. 내 초안을 버리지 않는다.
+      const revision = state.conflict?.revision ?? 0;
+      dispatch({ type: "rebase", content, base: revision });
+      save(revision, content);
     },
   };
 }
 
-/** 실험 상세 화면의 '결과 기록' 블록 */
-export function ExperimentNote({ experiment, results, list, indexes, onSaved }) {
+const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+const SAVE_KEY_HINT = isMac ? "⌘S" : "Ctrl+S";
+
+/**
+ * 실험 상세 화면의 '결과 기록' 블록.
+ * dockable 이면 편집 폼을 dock (화면 옆 고정 패널) 안에 그려, 문항별 결과를 보면서 쓸 수 있게 한다.
+ * dock 이 붙기 전에는 폼을 그리지 않는다 (상세 화면에 잠깐 그렸다가 옮기면 포커스를 잃는다).
+ * onStatus 로 편집 여부와 근거로 붙인 실행 목록을 알리고, handle 로 결과 표에서 근거를 붙일 수 있게 한다.
+ */
+export function ExperimentNote({ experiment, results, list, indexes, onSaved, dockable = false, dock = null, onStatus, handle,
+  visible = true }) {
   const id = experiment.experiment_id;
   const session = useSession();
+  // 실험 상태가 바뀌거나 저장 뒤 다시 불러오는 동안에도 이전 기록을 그대로 둔다 (폼이 사라졌다 나타나며 화면이 튀지 않게)
   const loaded = useAsync((signal) => api(`/experiments/${encodeURIComponent(id)}/note`, { signal }),
-    [id, experiment.status, experiment.active_attempt], { keep: false });
+    [id, experiment.status, experiment.active_attempt]);
   const server = loaded.data?.experiment?.experiment_id === id ? loaded.data : null;
-  const { note, content, dirty, editing, phase, error, conflict, restored, author, setAuthor, setEditing, update, save,
-    discard, keepMine, takeServer } = useNoteDraft(id, server, { reload: loaded.reload, onSaved });
+  const { note, content, dirty, editing, parked, phase, error, conflict, restored, author, setAuthor, setEditing, park, update, save,
+    discard, keepMine, takeServer } = useNoteDraft(id, server, { reload: loaded.reload, setServer: loaded.set, onSaved });
+  const focusEvidence = useRef(false);
+  const focusOnOpen = useRef(false);
+  const form = useRef(null);
+  const editButton = useRef(null);
+  const wasEditing = useRef(editing);
+  const shortcut = useRef(null);
+  const active = Boolean(server) && editing;
+  const waiting = dockable && !dock;
+
+  const evidenceRuns = content.evidence.filter((item) => item.kind === "run" && item.ref).map((item) => item.ref);
+  const runsKey = evidenceRuns.join("\n");
+  useEffect(() => {
+    onStatus?.({ editing: active, evidenceRuns: runsKey ? runsKey.split("\n") : [] });
+  }, [onStatus, active, runsKey]);
+  useEffect(() => () => onStatus?.({ editing: false, evidenceRuns: [] }), [onStatus]);
+
+  useImperativeHandle(handle, () => ({
+    addRunEvidence(runId) {
+      if (!active || !runId) return;
+      if (!content.evidence.some((item) => item.kind === "run" && item.ref === runId)) {
+        focusEvidence.current = true;
+        update({ evidence: [...content.evidence, { kind: "run", ref: runId, note: "" }] });
+      }
+    },
+  }), [active, content.evidence, update]);
+
+  // '기록 작성'으로 열면 첫 입력 칸으로 바로 옮긴다 (편집 패널이 붙은 뒤)
+  useEffect(() => {
+    if (!active || waiting || !focusOnOpen.current) return;
+    focusOnOpen.current = false;
+    form.current?.querySelector("textarea:not(:disabled), select:not(:disabled)")?.focus({ preventScroll: true });
+    form.current?.scrollIntoView({ block: "nearest" });
+  }, [active, waiting]);
+
+  // 편집을 닫아 폼이 사라지면 포커스가 문서 맨 앞으로 가지 않게 '기록 수정' 버튼으로 돌려 둔다
+  useEffect(() => {
+    const closed = wasEditing.current && !editing;
+    wasEditing.current = editing;
+    if (closed && (!document.activeElement || document.activeElement === document.body)) editButton.current?.focus();
+  }, [editing]);
+
+  // 편집 중에는 화면 어디서든 Ctrl/⌘+S 로 기록을 저장한다 (결과 표를 보다가 눌러도 브라우저 '페이지 저장'이 뜨지 않게).
+  // 한글 조합 중에는 e.key 가 "Process" 이므로 자판 위치(e.code)로 본다.
+  // 다른 화면으로 옮기면 이 화면은 숨긴 채 남아 있으므로, 보이는 동안만 단축키를 받는다
+  useEffect(() => {
+    if (!active || !visible) return undefined;
+    const onKey = (e) => shortcut.current?.(e);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [active, visible]);
 
   if (loaded.error && !server) return <section id="exp-note" className="block">
     <div className="block-head"><h3>결과 기록</h3></div>
@@ -334,40 +421,44 @@ export function ExperimentNote({ experiment, results, list, indexes, onSaved }) 
   const metrics = Object.entries(experiment.summary || {}).filter(([, v]) => typeof v === "number");
   const stateLabel = phase === "saving" ? "저장 중…" : phase === "failed" ? "저장 실패" : phase === "conflict" ? "저장 충돌"
     : editing ? (dirty ? "작성 중 (저장 안 됨)" : phase === "saved" ? `저장 완료 · ${fmtTime(note?.updated_at)}` : "편집 중")
-      : note ? `읽기 전용 · ${fmtTime(note.updated_at)} 수정 (${note.revision}번째 저장)` : "데이터 없음";
+      : parked ? "저장 안 된 초안 있음"
+        : note ? `읽기 전용 · ${fmtTime(note.updated_at)} 수정 (${note.revision}번째 저장)` : "기록 없음";
   const stateClass = phase === "failed" || phase === "conflict" ? "tag-err" : phase === "saved" && !dirty ? "tag-ok" : "tag-warn";
+  const canSave = (dirty || phase === "failed") && phase !== "saving";
 
-  return <section id="exp-note" className="block" aria-labelledby="exp-note-title">
-    <div className="block-head">
-      <h3 id="exp-note-title">결과 기록</h3>
-      <div className="actions">
-        <Tag id="exp-note-state" className={stateClass} role="status">{stateLabel}</Tag>
-        {!editing && <Button id="exp-note-edit" className="btn btn-sm" onClick={() => setEditing(true)}>{note ? "기록 수정" : "기록 작성"}</Button>}
-      </div>
+  shortcut.current = (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.defaultPrevented) return;
+    // 대화상자(복제·비교 실험 등)가 떠 있으면 그 안의 입력이므로 기록을 저장하지 않는다
+    if (e.target instanceof Element && e.target.closest('dialog, [role="dialog"]')) return;
+    // 자판 위치(e.code)는 한글 조합 중일 때만 본다. 늘 쓰면 Dvorak 등에서 Ctrl+O 같은 다른 키를 가로챈다.
+    const composing = e.isComposing || e.key === "Process";
+    const saveKey = ["s", "S", "ㄴ"].includes(e.key) || (composing && e.code === "KeyS");
+    const submitKey = e.key === "Enter" && Boolean(form.current?.contains(e.target));
+    if (!saveKey && !submitKey) return;
+    e.preventDefault();
+    // 충돌 중에는 아래에서 내 내용·서버 내용 중 하나를 골라야 한다 (같은 기준으로 다시 보내면 또 충돌한다)
+    if (canSave && phase !== "conflict") save();
+  };
+
+  const editor = <form id="exp-note-form" ref={form} className={`note-form${dock ? " docked" : ""}`} aria-labelledby="exp-note-form-title"
+    onSubmit={(e) => { e.preventDefault(); if (canSave) save(); }}>
+    <div className="note-form-head">
+      <h3 id="exp-note-form-title">결과 기록 작성</h3>
+      <span className="small faint" data-tip={experiment.experiment_id}>{experiment.name}</span>
     </div>
-    <p className="small faint">자동 실행 결과와 따로 저장되는 사람의 해석 기록입니다. 저장할 때마다 이전 내용이 기록 이력에 남습니다.</p>
-    <BasicInfo experiment={experiment} context={context} note={note} indexes={indexes} />
-    {!context.run_count && <p className="notice">아직 실행 기록이 없습니다. 실행 전 생각(예상 결과·반증 기준)을 먼저 적어 두면 실행 뒤에 잠겨 사후에 바뀌지 않습니다.</p>}
-    {experiment.status === "failed" && !context.has_metrics && <p className="notice">실행이 실패해 자동 평가 지표가 없습니다. 실패 원인과 근거를 직접 기록할 수 있습니다.</p>}
-    {context.stale && <p className="notice">이 기록을 저장한 뒤 실험이 다시 실행되었습니다. 근거의 실행 시도가 지금 결과와 다를 수 있습니다.</p>}
-    {restored && <p className="notice">저장하지 않은 초안을 이 브라우저에서 복원했습니다. <Button className="btn btn-quiet btn-sm" onClick={discard}>초안 버리기</Button></p>}
-
-    <PreThoughts experiment={experiment} context={context} note={note} content={content} update={update} editing={editing} />
-
-    {!editing && (note ? <NoteView note={note} experiment={experiment} codes={codes} />
-      : <Empty>아직 결과 기록이 없습니다. '기록 작성'을 눌러 관찰 결과와 판단을 남기세요.</Empty>)}
-
-    {editing && <form id="exp-note-form" className="form-stack" onSubmit={(e) => { e.preventDefault(); save(); }}>
+    <div className="note-form-body form-stack">
+      <PreThoughts experiment={experiment} context={context} note={note} content={content} update={update} editing />
       <h4 className="sub-label">실험 후 결과 기록</h4>
-      <TextArea id="note-observed" label="실제 관찰 결과" value={content.observed_result} rows={5} onChange={(v) => update({ observed_result: v })} />
-      <TextArea id="note-unexpected" label="예상과 달랐던 점" value={content.unexpected} rows={4} onChange={(v) => update({ unexpected: v })} />
+      <TextArea id="note-observed" label="실제 관찰 결과" value={content.observed_result} rows={3} onChange={(v) => update({ observed_result: v })} />
+      <TextArea id="note-unexpected" label="예상과 달랐던 점" value={content.unexpected} onChange={(v) => update({ unexpected: v })} />
       <label className="inline-label">성공·실패 판단<select id="note-verdict" value={content.verdict} onChange={(e) => update({ verdict: e.target.value })}>
         {Object.entries(VERDICTS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select></label>
       <h4 className="sub-label">실패 단계·원인 <span className="small faint">({causeSummary(content, codes)})</span></h4>
       <CauseEditor causes={content.causes} codes={codes} onChange={(causes) => update({ causes })} />
       <h4 className="sub-label">근거 (Trace·검색 결과·평가 지표)</h4>
-      <EvidenceEditor evidence={content.evidence} results={results} metrics={metrics} onChange={(evidence) => update({ evidence })} />
+      <EvidenceEditor evidence={content.evidence} results={results} metrics={metrics} focusLast={focusEvidence}
+        onChange={(evidence) => update({ evidence })} />
       <h4 className="sub-label">의사결정</h4>
       <div className="inline-form">
         <label className="inline-label">결정<select id="note-decision" value={content.decision} onChange={(e) => update({ decision: e.target.value })}>
@@ -377,14 +468,11 @@ export function ExperimentNote({ experiment, results, list, indexes, onSaved }) 
           onChange={(e) => update({ revalidate: e.target.value === "" ? null : e.target.value === "true" })}>
           <option value="">미정</option><option value="true">필요</option><option value="false">불필요</option>
         </select></label>
-        <label className="inline-label grow">다음 실험<select id="note-next" value={content.next_experiment_id} onChange={(e) => update({ next_experiment_id: e.target.value })}>
-          <option value="">없음</option>
-          {list.filter((item) => item.experiment_id !== id).map((item) =>
-            <option key={item.experiment_id} value={item.experiment_id}>{item.name} · {fmtTime(item.created_at)}</option>)}
-        </select></label>
+        <ExperimentSelect id="note-next" label="다음 실험" value={content.next_experiment_id} className="inline-label grow"
+          onChange={(value) => update({ next_experiment_id: value })} list={list} base={experiment} />
       </div>
-      <TextArea id="note-rationale" label="판단 근거" value={content.decision_rationale} rows={4} onChange={(v) => update({ decision_rationale: v })} />
-      <TextArea id="note-next-plan" label="다음 개선 계획 (다음 실험으로 이어진 이유)" value={content.next_plan} rows={4} onChange={(v) => update({ next_plan: v })} />
+      <TextArea id="note-rationale" label="판단 근거" value={content.decision_rationale} onChange={(v) => update({ decision_rationale: v })} />
+      <TextArea id="note-next-plan" label="다음 개선 계획 (다음 실험으로 이어진 이유)" value={content.next_plan} onChange={(v) => update({ next_plan: v })} />
 
       {!session.google_user && <label className="inline-label">작성자<input id="note-author" value={author} maxLength={300}
         onChange={(e) => setAuthor(e.target.value)} placeholder="이름" /></label>}
@@ -399,15 +487,52 @@ export function ExperimentNote({ experiment, results, list, indexes, onSaved }) 
           <Button className="btn btn-quiet btn-sm" onClick={takeServer}>서버 내용으로 바꾸기 (내 초안 버림)</Button>
         </div>
       </div>}
+    </div>
+    {/* 폼이 길어도 저장 버튼과 상태는 항상 보이게 아래에 붙여 둔다 */}
+    <div className="note-form-foot">
       {phase === "failed" && <div className="actions" role="alert"><Status error={error} />
         <span className="small faint">작성한 내용은 이 브라우저에 임시 저장되어 있습니다.</span></div>}
+      {phase === "conflict" && <p className="small" role="status">저장 충돌: 위에서 서버 내용과 비교한 뒤 고르세요.</p>}
       <div className="actions">
-        <Button id="exp-note-save" type="submit" className="btn btn-primary" busy={phase === "saving"} disabled={!dirty && phase !== "failed"}>
+        <Button id="exp-note-save" type="submit" className="btn btn-primary" busy={phase === "saving"} disabled={!dirty && phase !== "failed"}
+          aria-keyshortcuts={isMac ? "Meta+S" : "Control+S"}>
           {phase === "failed" ? "다시 저장" : "저장"}</Button>
         <Button className="btn btn-quiet" disabled={phase === "saving"} onClick={() => (dirty ? discard() : setEditing(false))}>
           {dirty ? "변경 취소" : "닫기"}</Button>
+        {dirty && <Button className="btn btn-quiet" disabled={phase === "saving"} onClick={park}
+          data-tip="저장하지 않은 내용은 이 브라우저에 남겨 두고 편집 패널만 닫습니다">초안 두고 닫기</Button>}
+        <span className="small faint note-form-state">{stateLabel} · {SAVE_KEY_HINT} 저장</span>
       </div>
-    </form>}
+    </div>
+  </form>;
+
+  return <section id="exp-note" className="block" aria-labelledby="exp-note-title">
+    <div className="block-head">
+      <h3 id="exp-note-title">결과 기록</h3>
+      <div className="actions">
+        <Tag id="exp-note-state" className={stateClass} role="status">{stateLabel}</Tag>
+        {!editing && <Button id="exp-note-edit" ref={editButton} className="btn btn-sm" onClick={() => { focusOnOpen.current = true; setEditing(true); }}>
+          {parked ? "초안 이어서 쓰기" : note ? "기록 수정" : "기록 작성"}</Button>}
+      </div>
+    </div>
+    <p className="small faint">자동 실행 결과와 따로 저장되는 사람의 해석 기록입니다. 저장할 때마다 이전 내용이 기록 이력에 남습니다.</p>
+    <BasicInfo experiment={experiment} context={context} note={note} indexes={indexes} />
+    {!context.run_count && <p className="notice">아직 실행 기록이 없습니다. 실행 전 생각(예상 결과·반증 기준)을 먼저 적어 두면 실행 뒤에 잠겨 사후에 바뀌지 않습니다.</p>}
+    {experiment.status === "failed" && !context.has_metrics && <p className="notice">실행이 실패해 자동 평가 지표가 없습니다. 실패 원인과 근거를 직접 기록할 수 있습니다.</p>}
+    {context.stale && <p className="notice">이 기록을 저장한 뒤 실험이 다시 실행되었습니다. 근거의 실행 시도가 지금 결과와 다를 수 있습니다.</p>}
+    {restored && <p className="notice">저장하지 않은 초안을 이 브라우저에서 복원했습니다.{editing ? "" : " '초안 이어서 쓰기'로 계속 쓸 수 있습니다."}
+      {" "}<Button className="btn btn-quiet btn-sm" onClick={discard}>초안 버리기</Button></p>}
+    {parked && !restored && <p className="notice">저장하지 않은 초안이 있습니다. 아래 기록은 마지막으로 저장한 내용입니다.
+      {" "}<Button className="btn btn-quiet btn-sm" onClick={discard}>초안 버리기</Button></p>}
+
+    {!editing && <PreThoughts experiment={experiment} context={context} note={note} content={content} update={update} editing={false} />}
+    {!editing && (note ? <NoteView note={note} experiment={experiment} codes={codes} />
+      : <Empty>아직 결과 기록이 없습니다. '기록 작성'을 눌러 관찰 결과와 판단을 남기세요.</Empty>)}
+
+    {editing && (dockable ? dock && <>
+      <p className="small faint">오른쪽 편집 패널에서 작성 중입니다. 아래 문항별 결과의 '근거로 추가'로 실행을 근거에 붙일 수 있습니다.</p>
+      {createPortal(editor, dock)}
+    </> : editor)}
     <NoteHistory id={id} revision={note?.revision} />
   </section>;
 }
@@ -465,9 +590,10 @@ function diffLines(differences) {
 
 export function NoteComparison({ aId, bId, version }) {
   const result = useAsync((signal) => api(`/experiments/${encodeURIComponent(aId)}/compare/${encodeURIComponent(bId)}`, { signal }),
-    [aId, bId, version], { keep: false });
-  const data = result.data;
-  if (result.error) return <section id="exp-note-compare" className="block"><h3>실험 기록 비교</h3>
+    [aId, bId, version]);
+  // 기록을 저장해 다시 불러오는 동안에도 이전 비교를 그대로 둬 아래 화면이 밀리지 않게 한다
+  const data = result.data?.a?.experiment?.experiment_id === aId && result.data?.b?.experiment?.experiment_id === bId ? result.data : null;
+  if (result.error && !data) return <section id="exp-note-compare" className="block"><h3>실험 기록 비교</h3>
     <div className="actions"><Status error={result.error} /><Button className="btn btn-quiet btn-sm" onClick={result.reload}>다시 시도</Button></div></section>;
   if (!data) return <section id="exp-note-compare" className="block" aria-busy="true"><h3>실험 기록 비교</h3><Status loading>불러오는 중</Status></section>;
   const sides = [data.a, data.b];
@@ -495,6 +621,8 @@ export function NoteComparison({ aId, bId, version }) {
   const lines = diffLines(data.differences);
   return <section id="exp-note-compare" className="block">
     <div className="block-head"><h3>실험 기록 비교</h3><span className="small faint">A {sides[0].experiment.name} · B {sides[1].experiment.name}</span></div>
+    {result.error && <div className="actions"><Status error={result.error} /><span className="small faint">아래는 마지막으로 불러온 비교입니다.</span>
+      <Button className="btn btn-quiet btn-sm" onClick={result.reload}>다시 시도</Button></div>}
     {lines.length > 0 ? <div className="notice"><strong>비교 조건이 다릅니다.</strong> 아래 차이가 결과에 함께 섞여 있습니다.
       <dl className="facts note-diff">{lines.map(([label, items]) => <div key={label} className="fact-wide"><dt>{label}</dt><dd>{items.join("\n")}</dd></div>)}</dl>
     </div> : <p className="small faint">두 실험의 평가셋·인덱스·설정이 같습니다.</p>}

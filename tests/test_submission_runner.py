@@ -106,7 +106,7 @@ def test_runner_pinned_index_models_accounting_and_cache(client, lab_env, test_c
                     "usage": {"prompt_tokens": 121, "completion_tokens": 37, "total_tokens": 158}}
         return httpx.Response(200, json=data, request=httpx.Request("POST", url))
 
-    monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr("app.core.http._post", fake_post)
     iv = build_index(config, openai_api_key="cache-seed-index").index_version
     client.app.state.submission_commit_sha = "a" * 40
     active = {"config": config.model_dump(), "submission_id": "sub_test", "index_version": iv, "commit_sha": "a" * 40}
@@ -241,7 +241,7 @@ def test_retry_has_one_deadline(monkeypatch):
 
     monkeypatch.setattr(cancellation.time, "monotonic", lambda: now[0])
     monkeypatch.setattr(cancellation.time, "sleep", delay)
-    monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr("app.core.http._post", fake_post)
     with cancellation.deadline_scope(15.4), pytest.raises(cancellation.DeadlineExceeded):
         post_with_retry("https://not-used.test", json={}, headers={}, timeout=60)
     assert timeouts == [pytest.approx(0.4)]

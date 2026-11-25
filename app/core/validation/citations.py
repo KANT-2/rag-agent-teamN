@@ -4,7 +4,8 @@
 1. 인용 존재: 답변의 [C#] 라벨이 실제 LLM 에 전달한 근거 목록에 있는가? (없는 라벨 = 환각 인용)
 2. 페이지 일치: 답변 본문에 "p.123" / "123페이지" 같은 페이지 표기가 있다면, 인용한 청크의 페이지 중 하나인가?
 3. 모델 적용성: 질문 대상 모델이 있다면, 인용한 청크의 적용 모델 목록에 포함되는가?
-4. 근거 부족 선언: [근거 부족] 마커 또는 "확인할 수 없" 표현 (prompts.ABSTAIN_PHRASES).
+4. 인용 페이지 확정: 페이지별 경계가 없는 여러 쪽의 근거는 범위로 보존하고 ambiguous_page로 보고한다.
+5. 근거 부족 선언: [근거 부족] 마커 또는 "확인할 수 없" 표현 (prompts.ABSTAIN_PHRASES).
 쪽 번호는 답변 전체에서 찾으므로 인용 하나가 아니라 보고서 전체의 pages_match 로 남는다.
 
 한계 (중요): 인용이 '존재'한다고 해서 답변 내용이 그 근거로 '뒷받침'된다는 뜻은 아니다.
@@ -18,7 +19,13 @@ from app.core.generation.prompts import ABSTAIN_PHRASES
 from app.schemas.models import Citation, ContextRecord, ValidationReport
 
 LABEL_RE = re.compile(r"\[(C\d+)\]")
-PAGE_RE = re.compile(r"(?:p\.?\s*|페이지\s*)(\d{1,4})|(\d{1,4})\s*(?:페이지|쪽)", re.I)
+# 페이지 접두어는 독립 표기여야 한다. BP60MA/MFC-P123 같은 제품 식별자의 일부는 제외한다.
+# 숫자/접미어 뒤의 한글 조사는 허용한다: "p.57에서", "57페이지의", "57쪽을".
+PAGE_RE = re.compile(
+    r"(?<![\w-])(?:p\.?\s*|페이지\s*)(\d{1,4})(?![A-Za-z0-9_-])"
+    r"|(?<![A-Za-z0-9_-])(\d{1,4})\s*(?:페이지|쪽)(?![A-Za-z0-9_-])",
+    re.I,
+)
 
 
 def validate(answer: str, labels: dict[str, str], context: list[ContextRecord],
@@ -36,8 +43,16 @@ def validate(answer: str, labels: dict[str, str], context: list[ContextRecord],
             citations.append(Citation(chunk_id=cid or lab, exists_in_context=False,
                                       notes=[f"라벨 {lab} 은 전달된 근거에 없음"]))
             continue
-        cit = Citation(chunk_id=cid, source_file=ctx.source_file, pdf_page=ctx.pdf_pages[0],
-                       printed_page=ctx.printed_pages[0] if ctx.printed_pages else None, exists_in_context=True)
+        pages = list(dict.fromkeys(ctx.pdf_pages))
+        exact = len(pages) == 1
+        cit = Citation(chunk_id=cid, source_file=ctx.source_file,
+                       pdf_page=pages[0] if exact else None,
+                       printed_page=ctx.printed_pages[0] if exact and ctx.printed_pages else None,
+                       exists_in_context=True)
+        if not exact:
+            cit.pdf_pages = pages
+            cit.printed_pages = list(ctx.printed_pages)
+            cit.notes.append("페이지별 본문 경계가 확인되지 않아 정확한 인용 쪽을 확정할 수 없음")
         if target_models:
             if not ctx.applicable_models:
                 cit.model_applicable = None
@@ -74,6 +89,9 @@ def validate(answer: str, labels: dict[str, str], context: list[ContextRecord],
         rep.status = "model_mismatch"
     elif declared:
         rep.status = "insufficient_evidence"
+    elif any(c.exists_in_context and c.pdf_page is None for c in citations):
+        rep.status = "ambiguous_page"
+        rep.notes.append("여러 쪽의 청크를 첫 쪽으로 간주하지 않음. 페이지별 근거로 다시 생성해야 함")
     elif not citations:
         rep.status = "no_citation"
     else:
@@ -86,7 +104,12 @@ def render_sources(report: ValidationReport) -> str:
     lines = []
     for c in report.citations:
         if c.exists_in_context:
-            lines.append(f"- {c.source_file} · PDF {c.pdf_page}쪽 (인쇄 페이지 {c.printed_page}) · {c.chunk_id}")
+            if c.pdf_page is not None:
+                lines.append(f"- {c.source_file} · PDF {c.pdf_page}쪽 (인쇄 페이지 {c.printed_page}) · {c.chunk_id}")
+            else:
+                pages = ", ".join(map(str, c.pdf_pages)) or "불명확"
+                printed = ", ".join(c.printed_pages) or "불명확"
+                lines.append(f"- {c.source_file} · PDF {pages}쪽 (인용 쪽 미확정; 인쇄 페이지 {printed}) · {c.chunk_id}")
     return "\n".join(lines)
 
 

@@ -13,6 +13,7 @@
 
 칸별 함수 형태 (같은 칸의 연산자는 같은 형태라서 바꿔 끼우거나 순서대로 쌓을 수 있다)
     parse     : fn(pdf_path, p, ctx) -> (Document, list[DocumentPage])
+    stream    : fn(document, pages, p) -> DocStream
     chunk     : fn(spans: list[Span], p, ctx: ChunkContext) -> list[Span]           (목록)
     represent : fn(units: list[Chunk], p, ctx: BuildContext) -> list[str]
     embed     : fn(p, ctx) -> Embedder (embed_passages / embed_query)
@@ -50,6 +51,7 @@ from app.schemas.errors import readable_errors
 
 SLOTS: dict[str, dict[str, str]] = {
     "parse": {"label": "파싱", "help": "PDF 에서 쪽마다 텍스트를 뽑습니다."},
+    "stream": {"label": "문서 처리 정책", "help": "본문 포함 여부와 범위 해석을 선택합니다."},
     "chunk": {"label": "청킹 단계", "help": "구간 목록을 받아 더 잘게 나누거나 합칩니다. 위에서부터 차례로 적용합니다."},
     "represent": {"label": "인덱스 표현", "help": "청크를 어떤 텍스트로 색인할지 정합니다 (임베딩·BM25 입력)."},
     "embed": {"label": "임베딩", "help": "텍스트를 벡터로 바꿉니다. 같은 인덱스의 질문도 같은 방법으로 바꿉니다."},

@@ -2,9 +2,10 @@ import { useRef, useState } from "react";
 import { href } from "../../lib/router.js";
 import { fmtRatio } from "../../lib/format.js";
 import { statusLabel } from "../../lib/labels.js";
+import { isCitationSource, sourcePages, sourcePageLabel } from "../../lib/source-pages.js";
 import { operators } from "../../lib/resources.js";
 import { stageSettingSummary } from "../../lib/stage-settings.js";
-import { ArtifactLink, FigureThumbnails, HitList, PdfLink, VectorLink } from "../../components/previews.jsx";
+import { ArtifactLink, FigureThumbnails, HitList, PdfLink, PdfSourceLinks, VectorLink } from "../../components/previews.jsx";
 import { LoadState } from "../../components/ui.jsx";
 
 export function PdfImage({ page, src }) {
@@ -40,7 +41,6 @@ function ResultRow({ row, position, itemRef }) {
     const roles = { system: "시스템 지시문", user: "사용자 메시지", assistant: "어시스턴트 메시지" };
     return <li><strong>{roles[row.role] || row.role}</strong><pre className="code-box">{row.content}</pre></li>;
   }
-  const firstPage = row.pdf_pages?.[0] ?? row.pdf_page;
   const title = [row.level, row.section_title || row.source_file || row.chunk_id].filter(Boolean).join(" · ");
   const metrics = [
     row.token_count != null ? `${row.token_count}토큰` : null,
@@ -53,7 +53,7 @@ function ResultRow({ row, position, itemRef }) {
     <li ref={itemRef} className="work-row" tabIndex={-1}>
       <strong>{title}</strong>
       {metrics.length > 0 && <p className="small faint">{metrics.join(" · ")}</p>}
-      {firstPage && row.source_file && <PdfLink file={row.source_file} page={firstPage} passage={row.text} />}
+      <PdfSourceLinks source={row} passage={row.text} />
       {row.text && <pre className="code-box">{row.text}</pre>}
       {row.notes?.length > 0 && <p className="note">{row.notes.join(" · ")}</p>}
     </li>
@@ -146,12 +146,13 @@ function ChunkPage({ result, source }) {
 function Evidence({ rows, embed = false, source }) {
   const entries = rows.flatMap((row, index) => {
     const chunk = row.chunk || row;
-    const pages = chunk.pdf_pages || (chunk.pdf_page ? [chunk.pdf_page] : []);
-    return pages.map((page) => ({ row, chunk, page, ordinal: index + 1 }));
+    const pageSource = isCitationSource(row) ? { ...chunk, ...row } : chunk;
+    const pages = sourcePages(pageSource);
+    return pages.map((page) => ({ row, chunk, pageSource, page, ordinal: index + 1 }));
   });
   const [selected, select] = useState(0);
   if (!entries.length) return null;
-  const { row, chunk, page } = entries[selected] ?? entries[0];
+  const { row, chunk, pageSource, page } = entries[selected] ?? entries[0];
   const evidenceSource = source.filename || !chunk.source_file ? source : {
     ...source, filename: chunk.source_file, image: (page) => source.image(page, chunk.source_file),
   };
@@ -165,6 +166,7 @@ function Evidence({ rows, embed = false, source }) {
           </option>)}
         </select>
       </label>
+      <p className="small faint">{sourcePageLabel(pageSource)}</p>
       <div className="work-evidence-source">
         <PdfFigure pdf={{ page }} source={evidenceSource} />
         {embed && <div className="form-stack">

@@ -46,6 +46,8 @@ def _fill(slot: str, step: "Step", where: str) -> None:
 
 def fill_params(cfg: "PipelineConfig") -> None:
     _fill("parse", cfg.parse, "파싱")
+    if cfg.chunking.stream is not None:
+        _fill("stream", cfg.chunking.stream, "문서 처리 정책")
     for lv in cfg.chunking.levels:
         for j, st in enumerate(lv.steps, start=1):
             _fill("chunk", st, f"청킹 계층 '{lv.name}' {j}번째 단계")

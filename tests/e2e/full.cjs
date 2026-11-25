@@ -1218,6 +1218,104 @@ async function notesScenarios() {
         await click("닫기", page.locator("#exp-note-form"));
       },
     );
+  await step(
+    "notes: docked editor, evidence from results table and keyboard save",
+    async () => {
+      await go("experiments?exp=" + experimentId);
+      await page.locator("#exp-note-edit").click();
+      const dock = page.locator("#exp-note-dock");
+      await expect(dock.locator("#exp-note-form")).toBeVisible();
+      await expect(page.locator('[aria-label="실험 목록"]').first()).toBeHidden();
+      assert.ok(
+        await page.evaluate(() => Boolean(document.activeElement?.closest("#exp-note-form"))),
+        "opening the editor focuses its first field",
+      );
+      const items = dock.locator(".note-item");
+      const before = await items.count();
+      const row = page.locator("#exp-results-tbody tr").first();
+      await click("근거로 추가", row);
+      await expect(items).toHaveCount(before + 1);
+      await expect(button("근거에 추가됨", row)).toBeDisabled();
+      assert.ok(
+        await items.last().locator("textarea").evaluate((node) => node === document.activeElement),
+        "the new evidence note is focused",
+      );
+      await page.keyboard.type("결과 표에서 붙인 근거");
+      await page.screenshot({ path: path.join(out, "exp-note-docked.png") });
+      if (await page.locator("#note-author").isVisible())
+        await page.locator("#note-author").fill("E2E dock tester");
+      // 폼 밖(결과 표)에 초점이 있어도 단축키로 기록을 저장한다
+      await page.locator('[data-sort="rank"]').focus();
+      await page.keyboard.press("Control+s");
+      await expect(page.locator("#exp-note-state")).toContainText("저장 완료");
+      // 저장 직후에도 방금 저장한 내용이 그대로 보여야 한다 (이전 기록으로 잠깐 되돌아가면 그 위에 고쳐 쓰게 된다)
+      await expect(items.last().locator("textarea")).toHaveValue("결과 표에서 붙인 근거", { timeout: 300 });
+      const note = (await api("get", `/experiments/${experimentId}/note`)).note;
+      assert.ok(note.content.evidence.some((item) => item.kind === "run" && item.note === "결과 표에서 붙인 근거"));
+
+      // 초안을 남겨 두고 편집 패널만 닫으면 실험 목록이 돌아오고, 다시 열어 이어서 쓴다
+      await page.locator("#note-observed").fill("parked draft");
+      await click("초안 두고 닫기", page.locator("#exp-note-form"));
+      await expect(dock).toHaveCount(0);
+      await expect(page.locator('[aria-label="실험 목록"]').first()).toBeVisible();
+      await expect(page.locator("#exp-note-state")).toContainText("저장 안 된 초안");
+      await expect(page.locator("#exp-note-edit")).toBeFocused();
+      await page.locator("#exp-note-edit").click();
+      await expect(page.locator("#note-observed")).toHaveValue("parked draft");
+      await click("변경 취소", page.locator("#exp-note-form"));
+      await expect(page.locator("#exp-note-edit")).toBeVisible();
+      await page.locator("#exp-note-edit").click();
+      await click("닫기", page.locator("#exp-note-form"));
+      await expect(dock).toHaveCount(0);
+      await expect(page.locator("#exp-results-tbody .evidence-btn")).toHaveCount(0);
+
+      // 편집 중인 채로 다른 화면에 가면 Ctrl+S 가 숨은 기록을 저장하지 않는다
+      await page.locator("#exp-note-edit").click();
+      await page.locator("#note-observed").fill("hidden draft");
+      let notePuts = 0;
+      const countPut = (request) => {
+        if (request.method() === "PUT" && new URL(request.url()).pathname.endsWith("/note")) notePuts++;
+      };
+      page.on("request", countPut);
+      await go("settings");
+      await page.keyboard.press("Control+s");
+      await page.waitForTimeout(500);
+      page.off("request", countPut);
+      assert.equal(notePuts, 0);
+      await go("experiments?exp=" + experimentId);
+      await expect(page.locator("#note-observed")).toHaveValue("hidden draft");
+      await click("변경 취소", page.locator("#exp-note-form"));
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.locator("#exp-note-edit").click();
+      await expect(page.locator("#exp-note #exp-note-form")).toBeVisible();
+      await expect(dock).toHaveCount(0);
+      await click("닫기", page.locator("#exp-note-form"));
+      await page.setViewportSize({ width: 1440, height: 1000 });
+    },
+  );
+  await step(
+    "experiments: section nav, filtered-out selection, grouped pickers and clone",
+    async () => {
+      await go("experiments?exp=" + experimentId);
+      const title = await page.locator("#exp-detail-title").textContent();
+      await click("문항별 결과", page.locator(".detail-nav"));
+      await expect(page.locator("#exp-results-wrap")).toBeInViewport();
+      await page.screenshot({ path: path.join(out, "exp-detail.png") });
+      await page.locator("#exp-search").fill("no-such-experiment-zz");
+      await expect(page.locator(".list-hidden")).toBeVisible();
+      await expect(page.locator("#exp-detail-title")).toHaveText(title);
+      await click("필터 지우기");
+      await expect(page.locator(".list-hidden")).toHaveCount(0);
+      await expect(page.locator("#exp-search")).toHaveValue("");
+      assert.ok((await page.locator("#exp-compare-select optgroup").count()) > 0, "comparison picker groups experiments");
+      await page.locator("#exp-clone-btn").click();
+      const clone = page.getByRole("dialog").last();
+      await expect(clone.locator("textarea#exp-ds-expected")).toBeVisible();
+      await expect(clone.locator("textarea#exp-ds-falsification")).toBeVisible();
+      await click("취소", clone);
+    },
+  );
 }
 
 async function aliasScenarios() {
@@ -1343,7 +1441,8 @@ async function extendedScenarios() {
         });
       await page.locator("#exp-refresh").click();
       await page.locator("#exp-dataset-filter").selectOption("");
-      await click("더 보기", page.locator('[aria-label="실험 목록"]').first());
+      await page.locator('[aria-label="실험 목록"]').first()
+        .getByRole("button", { name: /^더 보기 \(\d+개 남음\)$/ }).click();
       await expect(page.locator(".list-count").first()).toContainText(
         "개 실험",
       );
@@ -1369,7 +1468,9 @@ async function extendedScenarios() {
     const job = await json(await response);
     const completed = await poll(() => api("get", "/jobs/" + job.job_id), (j) => j.status === "done");
     await expect(root).toHaveCount(0);
-    await expect(page.locator("#view-embedding .version-alias").filter({ hasText: "E2E shared index alias" })).toBeVisible();
+    // 화면은 작업 감시기가 다음에 확인할 때(진행 중이면 5초마다) 목록을 다시 불러오므로 그만큼 기다린다
+    await expect(page.locator("#view-embedding .version-alias").filter({ hasText: "E2E shared index alias" }))
+      .toBeVisible({ timeout: 15000 });
     assert.ok((await api("get", "/indexes")).some((row) => row.index_version === completed.result.index_version));
     const work = await api("post", "/rag-work", { source_files: ["sample_manual.pdf"] });
     await api("post", `/rag-work/${work.work_id}/steps/embed`, { revision: work.revision, config: {}, sources: [embedded] });
@@ -1465,9 +1566,16 @@ async function extendedScenarios() {
       await click("다음", sourcePager);
       await click("이전", sourcePager);
       await click("취소", root);
-      await go(
-        `embedding?kind=work&version=${(await api("get", "/data/versions/embedding?status=done&limit=100")).records.find((r) => r.kind === "work").record_id}`,
-      );
+      // 2쪽(13번째 벡터부터)이 있는 작업 임베딩을 고른다. 가장 최근 것은 앞 단계가 만든 5개짜리일 수 있고,
+      // 목록의 vector_count 는 인덱스 여러 개의 합이라 결과 화면 한 행렬의 개수(total)로 확인한다.
+      let paged = null;
+      for (const record of (await api("get", "/data/versions/embedding?status=done&limit=100")).records) {
+        if (record.kind !== "work") continue;
+        const shown = await api("get", `/data/versions/embedding/result?kind=work&record_id=${record.record_id}&limit=12`);
+        if (shown.total > 12) { paged = record; break; }
+      }
+      assert.ok(paged, "a work embedding with a second page");
+      await go(`embedding?kind=work&version=${paged.record_id}`);
       root = dialog("임베딩 결과");
       await click("다음", root);
       await expect(root).toContainText("13–");
@@ -1805,9 +1913,11 @@ async function submissionScenarios() {
       await click("키 저장", keys);
       await expect(keys).toContainText("키 저장됨");
       await page.locator("#submission-work").selectOption(workId);
+      // 공식 기준과 다른 모델·임베딩은 경고일 뿐 제출을 막지 않는다 (d87a049). 잠금은 다음 단계에서 확인한다.
+      await expect(page.getByRole("region", { name: "제출 호환성 경고" })).toContainText("제출을 막지 않습니다");
       await expect(
         button("제출", page.locator("#view-submission")),
-      ).toBeDisabled();
+      ).toBeEnabled();
     },
   );
   await step(

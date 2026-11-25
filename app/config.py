@@ -169,7 +169,9 @@ class ChunkLevel(BaseModel):
 
 class ChunkingSpec(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    skip_front_matter: bool = Field(True, description="표지·목차 쪽을 청킹에서 뺍니다")
+    skip_front_matter: bool = Field(True, description="기존 스트림 정책의 표지·목차 제외 옵션")
+    stream: Step | None = Field(None, exclude_if=lambda value: value is None,
+                                description="문서·페이지를 청킹 입력으로 만드는 교체 가능한 정책. 생략하면 기존 동작")
     levels: list[ChunkLevel] = Field(min_length=1)
 
     def ancestors(self, level: str) -> list[str]:

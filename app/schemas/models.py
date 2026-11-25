@@ -55,6 +55,45 @@ class ContentBlock(BaseModel):
     group_id: str | None = None
 
 
+class ParsingProvenance(BaseModel):
+    """Optional import declarations and content fingerprints, not proof of an LLM call.
+
+    Missing model/prompt information stays unset. Artifact references are retained as
+    references; importing a page does not open an arbitrary artifact or contact a provider.
+    """
+    model_config = {"extra": "forbid"}
+    source_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$",
+                                     exclude_if=lambda value: value is None)
+    source_artifact: str | None = Field(default=None, min_length=1, max_length=2048,
+                                       exclude_if=lambda value: value is None)
+    source_artifact_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$",
+                                              exclude_if=lambda value: value is None)
+    declared_model: str | None = Field(default=None, min_length=1, max_length=200,
+                                      exclude_if=lambda value: value is None)
+    declaration_source: Literal["user", "artifact"] | None = Field(
+        default=None, exclude_if=lambda value: value is None)
+    prompt_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$",
+                                     exclude_if=lambda value: value is None)
+    parent_content_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$",
+                                             exclude_if=lambda value: value is None)
+    native_text_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$",
+                                          exclude_if=lambda value: value is None)
+    refined_text_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$",
+                                           exclude_if=lambda value: value is None)
+    blocks_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$",
+                                     exclude_if=lambda value: value is None)
+
+
+class ParsingWarning(BaseModel):
+    """A review signal. It must not discard or replace external page content."""
+    code: str
+    message: str
+    models: list[str] = Field(default_factory=list, exclude_if=lambda value: not value)
+
+
+PageRole = Literal["body", "cover", "toc", "navigation", "unknown"]
+
+
 class DocumentPage(BaseModel):
     document_id: str
     source_file: str
@@ -70,6 +109,13 @@ class DocumentPage(BaseModel):
     parse_ms: float = 0.0
     errors: list[str] = []
     blocks: list[ContentBlock] = []
+    # Optional fields are omitted for older pages, preserving their serialized defaults.
+    page_role: PageRole | None = Field(default=None, exclude_if=lambda value: value is None)
+    parsing_provenance: ParsingProvenance | None = Field(default=None, exclude_if=lambda value: value is None)
+    fidelity_warnings: list[ParsingWarning] = Field(default_factory=list, exclude_if=lambda value: not value)
+    # External operators own this envelope; the parsing/chunking core does not
+    # interpret model-specific restoration or review metadata.
+    import_metadata: dict[str, Any] | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class Chunk(BaseModel):
@@ -172,6 +218,8 @@ class ContextRecord(BaseModel):
     model_scope_basis: ModelScopeBasis = "unknown"
     level: str = "chunk"
     expanded_from: list[str] = []
+    # A citation slice keeps the identity of the merged/expanded search context.
+    citation_source_chunk_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class ExcludedChunk(BaseModel):
@@ -179,9 +227,9 @@ class ExcludedChunk(BaseModel):
     reason: str
 
 
-# 인용 검증 결과. 먼저 걸린 것 하나: 없는 라벨 > 쪽 번호 불일치 > 다른 모델 근거 > 근거 부족 선언 > 인용 없음 > 정상
+# 인용 검증 결과. 없는 라벨 > 쪽 불일치 > 다른 모델 > 근거 부족 > 인용 쪽 미확정 > 인용 없음 > 정상
 ValidationStatus = Literal["valid", "invalid_citation", "page_mismatch", "model_mismatch", "insufficient_evidence",
-                           "no_citation"]
+                           "no_citation", "ambiguous_page"]
 UNSUPPORTED_STATUSES = ("no_citation", "invalid_citation", "page_mismatch")  # 근거로 뒷받침되지 않은 답변
 
 
@@ -190,6 +238,10 @@ class Citation(BaseModel):
     source_file: str | None = None
     pdf_page: int | None = None
     printed_page: str | None = None
+    # A range is preserved when an old context has no verified per-page text bounds.
+    # Such a range is never promoted to its first page as an exact citation.
+    pdf_pages: list[int] = Field(default_factory=list, exclude_if=lambda value: not value)
+    printed_pages: list[str] = Field(default_factory=list, exclude_if=lambda value: not value)
     exists_in_context: bool = False
     model_applicable: bool | None = None
     notes: list[str] = []

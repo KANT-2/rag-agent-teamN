@@ -12,6 +12,7 @@ from app.api.deps import OpenAIKey, actor, http_errors
 from app.config import ROOT, PipelineConfig, get_settings
 from app.experiments import notes, runner, setup, parsing_import
 from app.experiments.runner import ExperimentRequest
+from app.storage import db
 from app.workers import queue
 
 router = APIRouter()
@@ -87,7 +88,9 @@ def create_experiment(req: ExperimentRequest, request: Request) -> dict:
 
 @router.get("/experiments/{exp_id}")
 def experiment(exp_id: str) -> dict:
-    with http_errors():
+    # 실험 행과 결과를 한 읽기 트랜잭션(같은 스냅샷)에서 읽는다. 따로 읽으면 그 사이 다시 실행이 시작될 때
+    # 이전 시도의 '완료' 상태와 새 시도 기준(active_attempt)의 빈 결과가 함께 나갈 수 있다.
+    with http_errors(), db.session():
         return {"experiment": runner.get_experiment(exp_id), "results": runner.experiment_results(exp_id)}
 
 

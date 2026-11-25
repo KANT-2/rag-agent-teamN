@@ -16,7 +16,7 @@ const STATUS_LABELS = {
   ok: "정상", error: "오류", running: "실행 중", done: "완료", failed: "실패", queued: "대기", created: "생성됨",
   ready: "준비됨", building: "빌드 중", cancelled: "취소됨",
   valid: "인용 정상", no_citation: "인용 없음", invalid_citation: "잘못된 인용", page_mismatch: "쪽 번호 불일치",
-  model_mismatch: "다른 모델 근거", insufficient_evidence: "근거 부족",
+  model_mismatch: "다른 모델 근거", insufficient_evidence: "근거 부족", ambiguous_page: "인용 쪽 미확정",
 };
 const METHOD_LABELS = { dense: "벡터", bm25: "BM25", hybrid: "하이브리드", rrf: "하이브리드" };
 export const JOB_KIND_LABELS = { run_experiment: "실험 실행", build_index: "인덱스 빌드",
