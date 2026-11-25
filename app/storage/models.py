@@ -353,6 +353,17 @@ class Artifact(Base):
     work_id: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
+class InputBlob(Base):
+    """연산자에 직접 넣은 큰 입력(manual 파서·청커의 JSON 원문). 내용의 SHA-256 으로 한 번만 저장하고
+    설정에는 {sha256, chars} 참조만 남긴다 (설정이 작업·버전·인덱스·Trace 마다 복사되므로)."""
+    __tablename__ = "input_blobs"
+
+    sha256: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    chars: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[str] = mapped_column(Text, nullable=False)
+
+
 def _check(model: type[Base], condition, name: str) -> None:
     model.__table__.append_constraint(CheckConstraint(condition, name=name))
 

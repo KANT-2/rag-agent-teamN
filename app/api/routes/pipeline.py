@@ -3,15 +3,15 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Path as PathParam, Response
 from pydantic import BaseModel
 
 from app import operators
-from app.api.deps import OpenAIKey, http_errors
+from app.api.deps import OpenAIKey, Owner, http_errors
 from app.config import PipelineConfig, baseline_config
 from app.evaluation.dataset import list_datasets
 from app.pipeline import presets, resolve
-from app.storage import cache
+from app.storage import cache, input_blobs
 from app.storage.model_catalog import openai_model_catalog
 
 router = APIRouter()
@@ -57,6 +57,18 @@ class ResolveRequest(BaseModel):
 def resolve_config(req: ResolveRequest) -> dict:
     """편집 중인 설정의 검사 결과. 잘못된 설정도 오류가 아니라 결과이므로 200 으로 {ok: false, errors} 를 준다."""
     return resolve.resolve(req.config, quick=req.quick, index_version=req.index_version, scope=req.scope)
+
+
+@router.get("/inputs/{sha256}")
+def stored_input(owner: Owner, sha256: str = PathParam(pattern=r"^[0-9a-f]{64}$")) -> dict:
+    """설정의 content_ref 가 가리키는 직접 입력 원문. 저장된 설정을 고칠 때만 화면이 부른다
+    (설정·목록·Trace 응답에는 원문 대신 참조만 실린다)."""
+    with http_errors():
+        try:
+            body = input_blobs.get({"sha256": sha256})
+        except ValueError as exc:
+            raise HTTPException(404, str(exc)) from None
+    return {"sha256": sha256, "chars": len(body), "text": body}
 
 
 @router.get("/llm/models")

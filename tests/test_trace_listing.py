@@ -31,3 +31,30 @@ def test_work_traces_are_listed_searchable_and_owner_scoped(lab_env, as_owner, t
         assert client.get(f"/api/traces/{trace_id}").status_code == 404
         assert client.get('/api/traces', params={'trace_id': trace_id}).json() == []
         assert {row['trace_id'] for row in client.get('/api/traces').json()} == shared
+
+
+def test_index_list_and_trace_detail_carry_only_a_reference_to_manual_input(lab_env, test_cfg):
+    import hashlib
+    import json
+
+    from app.api.main import app
+    from app.config import PipelineConfig
+    from app.pipeline.offline import build_index
+
+    body = "외부 분석 본문 " * 1000
+    content = json.dumps({"pages": [{"source_file": "sample_manual.pdf", "pdf_page": 1, "text": body}]}, ensure_ascii=False)
+    ref = {"sha256": hashlib.sha256(content.encode()).hexdigest(), "chars": len(content)}
+    cfg = PipelineConfig.model_validate({**test_cfg.model_dump(), "parse": {
+        "op": "manual", "params": {"content": content, "unmatched_files": "keep", "extract_images": False}}})
+    built = build_index(cfg)
+
+    client = TestClient(app)
+    index = next(row for row in client.get("/api/indexes").json() if row["index_version"] == built.index_version)
+    assert index["pipeline"]["parse"]["params"]["content_ref"] == ref
+    assert "content" not in index["pipeline"]["parse"]["params"]
+
+    response = client.get(f"/api/traces/{built.trace_id}")
+    assert response.is_success and body[:200] not in response.text
+    assert any(ref["sha256"] in json.dumps(stage["config_snapshot"]) for stage in response.json())
+    assert client.get(f"/api/inputs/{ref['sha256']}").json() == {**ref, "text": content}
+    assert client.get(f"/api/inputs/{'0' * 64}").status_code == 404

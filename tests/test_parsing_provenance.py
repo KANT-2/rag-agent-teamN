@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+import hashlib
 import json
 
 import pytest
@@ -17,6 +18,7 @@ from app.operators._parsing_provenance import audit_page, read_saved_page, text_
 from app.operators.parse_ops import ParseContext
 from app.operators.structured_parse_ops import ManualPage, ManualParseParams, manual_parse
 from app.schemas.models import ContentBlock, DocumentPage, ParsingProvenance, TableData
+from app.storage import input_blobs
 
 
 def _encoded(page):
@@ -41,11 +43,13 @@ def test_legacy_defaults_and_manual_parameter_serialization_stay_unchanged(lab_e
     }
     content = _encoded(raw)
     params = operators.normalize_params("parse", "manual", {"content": content})
+    # 원문은 설정에 남기지 않고 내용 해시 참조로 저장한다 (app/storage/input_blobs.py).
     assert params == {
         "extract_tables": False, "strip_breadcrumb": True, "extract_links": True, "extract_images": True,
-        "section_path_policy": "source", "content": content, "base_parser": "pymupdf",
-        "missing_pages": "keep", "unmatched_files": "error",
+        "section_path_policy": "source", "base_parser": "pymupdf", "missing_pages": "keep", "unmatched_files": "error",
+        "content_ref": {"sha256": hashlib.sha256(content.encode()).hexdigest(), "chars": len(content)},
     }
+    assert operators.normalize_params("parse", "manual", params) == params
     assert ParsingProvenance().model_dump() == {}
 
 
@@ -196,7 +200,7 @@ def test_combining_document_sources_keeps_each_import_and_page_provenance():
     merged = source_results._merge([a, b])
     assert merged.payloads["parse"]["source_imports"] == [
         *a.payloads["parse"]["source_imports"], *b.payloads["parse"]["source_imports"]]
-    entries = json.loads(merged.configs["parse"]["params"]["content"])["pages"]
+    entries = json.loads(input_blobs.get(merged.configs["parse"]["params"]["content_ref"]))["pages"]
     assert [entry["provenance"]["declared_model"] for entry in entries] == ["model-a", "model-b"]
 
 

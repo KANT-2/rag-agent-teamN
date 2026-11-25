@@ -4,9 +4,9 @@ from __future__ import annotations
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from pydantic import BaseModel
 
-from app.api.deps import OpenAIKey, actor, http_errors
+from app.api.deps import OpenAIKey, Owner, actor, http_errors
 from app.config import PipelineConfig, get_settings
-from app.experiments import notes, runner, setup
+from app.experiments import notes, plans, runner, setup
 from app.experiments.runner import ExperimentRequest
 from app.storage import db
 from app.workers import queue
@@ -124,6 +124,23 @@ def compare_experiments(req: setup.Comparison, request: Request, tasks: Backgrou
     """같은 질문으로 A·B 두 설정을 실행한다. 개인 키를 쓰면 서버 큐 대신 이 요청의 백그라운드 작업으로 돈다."""
     with http_errors():
         result = setup.create_comparison(req, actor(request, "local"), key)
+    if result["browser_key"] and key:
+        tasks.add_task(setup.run_with_key, result["experiments"], key)
+    return result
+
+
+@router.post("/experiments/plan/preview")
+def preview_plan(plan: plans.Plan, owner: Owner) -> dict:
+    """새 실험을 만들기 전에 A 재사용 여부, A·B 가 쓸 데이터, B 에서 바뀌는 항목을 보여 준다."""
+    with http_errors():
+        return plans.preview(plan, owner)
+
+
+@router.post("/experiments/plan")
+def create_plan(plan: plans.Plan, request: Request, owner: Owner, tasks: BackgroundTasks, key: OpenAIKey) -> dict:
+    """평가셋 → 기준 A → (선택) 한 단계만 바꾼 B. 개인 키를 쓰면 서버 큐 대신 이 요청의 백그라운드 작업으로 돈다."""
+    with http_errors():
+        result = plans.create(plan, owner, key, author=actor(request, plan.owner or "web"))
     if result["browser_key"] and key:
         tasks.add_task(setup.run_with_key, result["experiments"], key)
     return result

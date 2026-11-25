@@ -97,20 +97,6 @@ def normalize_parse(step: Step) -> Step:
     return Step(op=step.op, params=op.parse(step.params).model_dump(mode="json"))
 
 
-INLINE_CONTENT_LIMIT = 4000  # 화면 응답에 그대로 싣는 직접 입력 원문의 최대 길이 (글자)
-
-
-def display_parse(parse: dict | None) -> dict | None:
-    """화면에 보여 줄 파싱 설정. 직접 입력(manual)의 원문 JSON 은 문서 전체 분량(수 MB)이어서
-    목록·쪽 응답마다 싣지 않고 글자 수만 남긴다. 다시 실행·설정 비교에는 저장된 원래 설정을 쓴다."""
-    params = parse.get("params") if isinstance(parse, dict) else None
-    content = params.get("content") if isinstance(params, dict) else None
-    if not isinstance(content, str) or len(content) <= INLINE_CONTENT_LIMIT:
-        return parse
-    rest = {key: value for key, value in params.items() if key != "content"}
-    return {**parse, "params": {**rest, "content_chars": len(content)}}
-
-
 def create_parse(req: ParseVersion, owner: str, *, record_id: str | None = None,
                  progress: ParseProgress | None = None) -> dict:
     path = require_pdf(req.filename)

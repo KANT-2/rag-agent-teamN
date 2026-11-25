@@ -111,7 +111,8 @@ def _load_questions(dataset_name: str, questions: list[str] | None) -> tuple[lis
 
 def create_experiment(name: str, owner: str, cfg: PipelineConfig, dataset_name: str, purpose: str = "",
                       hypothesis: str = "", parent_experiment_id: str | None = None, repeats: int = 1,
-                      generate: bool = True, *, questions: list[str] | None = None) -> str:
+                      generate: bool = True, *, questions: list[str] | None = None,
+                      extra_notes: dict[str, Any] | None = None) -> str:
     exp_id = new_id("exp")
     changed = None
     if parent_experiment_id:
@@ -121,6 +122,7 @@ def create_experiment(name: str, owner: str, cfg: PipelineConfig, dataset_name: 
     notes = {"repeats": repeats, "generate": generate}
     if questions is not None:
         notes["questions"] = questions
+    notes.update(extra_notes or {})
     db.add(Experiment(experiment_id=exp_id, name=name, owner=owner, created_at=utcnow().isoformat(), purpose=purpose,
         hypothesis=hypothesis, parent_experiment_id=parent_experiment_id, changed_fields=changed, config_yaml=cfg.to_yaml(),
         pipeline_config_hash=cfg.config_hash(), dataset_name=dataset_name, dataset_version=dv, git_commit_sha=git_commit_sha(),
@@ -201,8 +203,8 @@ def _run_experiment(exp_id: str, progress: Callable[[str], None], openai_api_key
         verify_source_fingerprints(cases)
         attempt = new_id("eval")
         _set_status(exp_id, ExperimentStatus.RUNNING, active_attempt=attempt, index_version=None, summary=None, error=None)
-        iv = build_index(cfg, exp["owner"] or "experiment", progress=progress,
-                         openai_api_key=openai_api_key).index_version
+        iv = experiment_index(cfg, opts.get("data"), opts.get("data_owner") or exp["owner"] or "experiment",
+                              progress, openai_api_key)
         _set_status(exp_id, ExperimentStatus.RUNNING, index_version=iv)
 
         warmup_ms = _warmup(cfg, iv, openai_api_key)
@@ -227,6 +229,21 @@ def _run_experiment(exp_id: str, progress: Callable[[str], None], openai_api_key
     except Exception as e:
         _set_status(exp_id, ExperimentStatus.FAILED, error=f"{type(e).__name__}: {e}")
         raise
+
+
+def experiment_index(cfg: PipelineConfig, data: dict | None, owner: str, progress: Callable[[str], None],
+                     openai_api_key: str | None = None) -> str:
+    """실험이 검색할 인덱스. data 가 없으면 설정대로 만든다(같은 설정의 인덱스가 있으면 재사용).
+    data 가 있으면 고른 기존 데이터를 그대로 쓴다 — {"index_version": 준비된 공유 인덱스} 또는
+    {"sources": 저장한 임베딩 결과들} (저장된 벡터로 인덱스를 만든다. 파싱·청킹·임베딩을 다시 하지 않는다)."""
+    if not data:
+        return build_index(cfg, owner, progress=progress, openai_api_key=openai_api_key).index_version
+    from app.experiments import plans  # plans 가 이 모듈을 쓴다
+
+    iv = plans.prepare_data(data, owner, progress)
+    if plans.data_pipeline(data, owner) != cfg.index_part():
+        raise RuntimeError("실험 설정의 파싱·청킹·인덱스가 고른 데이터와 다릅니다. 실험을 다시 만드세요.")
+    return iv
 
 
 def _evaluate_case(case: EvaluationCase, repeat: int, cfg: PipelineConfig, iv: str, exp: dict[str, Any],

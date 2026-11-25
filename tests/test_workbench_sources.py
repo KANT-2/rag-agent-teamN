@@ -187,7 +187,11 @@ def test_per_pdf_manual_inputs_are_combined_and_can_be_rerun(lab_env):
     for stage, key in (("parse", "pages"), ("chunking", "chunks")):
         config = client.get(f"{root}/steps/{stage}/config").json()["config"]
         step = config if stage == "parse" else config["levels"][0]["steps"][0]
-        assert {row["source_file"] for row in json.loads(step["params"]["content"])[key]} == set(files)
+        from app.storage import input_blobs
+
+        assert "content" not in step["params"]
+        merged = json.loads(input_blobs.get(step["params"]["content_ref"]))[key]
+        assert {row["source_file"] for row in merged} == set(files)
         response = client.post(f"{root}/steps/{stage}", json={"revision": work["revision"], "config": config})
         assert response.is_success, response.text
         work = response.json()["work"]

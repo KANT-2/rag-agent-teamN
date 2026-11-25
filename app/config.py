@@ -150,6 +150,16 @@ class Step(BaseModel):
     op: str
     params: dict[str, Any] = {}
 
+    @model_validator(mode="after")
+    def _store_manual_input(self) -> "Step":
+        # 직접 입력(manual) 연산자의 원문은 설정마다 복사되지 않게 한 번만 저장하고 참조(content_ref)만 남긴다.
+        # 모든 설정이 Step 을 거치므로 요청·CLI·MCP 어디서 들어와도 저장 전에 바뀐다 (app/storage/input_blobs.py).
+        if self.op == "manual" and isinstance(self.params.get("content"), str) and self.params["content"].strip():
+            from app.storage import input_blobs
+
+            self.params = input_blobs.externalize({"op": self.op, "params": self.params})["params"]
+        return self
+
 
 def ancestor_levels(parent_of: Mapping[str, str | None], level: str) -> list[str]:
     """{계층: 부모 계층} 표에서 level 의 부모, 조부모, … (가까운 순)."""
