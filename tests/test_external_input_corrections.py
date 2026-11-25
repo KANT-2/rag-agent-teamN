@@ -145,3 +145,18 @@ def test_numeric_semantics_are_never_removed_for_header_alignment(native, refine
     page = ManualPage(source_file="any.pdf", pdf_page=1, text=refined)
     output, edits, warnings = _insert_headers(page, blocks, {("Group A",)}, detector)
     assert output.text == refined and not edits and warnings
+
+
+def test_source_header_and_first_body_in_same_block_restore_the_first_boundary():
+    from app.operators._external_repair import _insert_headers
+    from app.operators.structured_parse_ops import ManualPage
+    def detector(text):
+        return [(match.start(), [match.group(1)]) for match in re.finditer(r"^(Scope [AB])$", text, re.M)]
+    blocks = [ContentBlock(text=text) for text in
+              ("Scope B", "Previous group content.", "Scope A\nFirst new group content.", "Second new group content.")]
+    external = "Scope B\nPrevious group content.\nFirst new group content.\nSecond new group content."
+    page = ManualPage(source_file="any.pdf", pdf_page=1, text=external)
+    output, edits, warnings = _insert_headers(page, blocks, {("Scope A",)}, detector)
+    assert "Scope A\n\nFirst new group content." in output.text
+    assert output.text.replace("Scope A\n\n", "", 1) == external
+    assert len(edits) == 1 and not warnings

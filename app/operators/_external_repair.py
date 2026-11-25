@@ -91,11 +91,26 @@ def _insert_headers(entry: ManualPage, source_blocks: list[ContentBlock],
             if len(matches) == 1:
                 upper = matches[0]
                 break
-        next_boundary = (native_markers[ordinal + 1][0] if ordinal + 1 < len(native_markers)
-                         else len(source_blocks))
-        body = source_blocks[block_index + 1:next_boundary]
-        anchor = next((line.strip() for block in body for line in block.text.splitlines()
-                       if len(_compact(line)[0]) >= 8), "")
+        following_marker = native_markers[ordinal + 1] if ordinal + 1 < len(native_markers) else None
+        next_boundary = following_marker[0] if following_marker else len(source_blocks)
+        block_text = source_blocks[block_index].text
+        scope_end = following_marker[1] if following_marker and next_boundary == block_index else len(block_text)
+        lines = block_text[native_offset:scope_end].splitlines(keepends=True)
+        header_count = 1
+        while (header_count < len(lines) and lines[header_count - 1].rstrip().endswith("/")
+               and scope_detector(lines[header_count])):
+            header_count += 1
+        header = "".join(lines[:header_count]).rstrip("\r\n")
+        # The first body line may share a PDF text block with the header. Do not
+        # skip it or move the restored boundary to a later paragraph.
+        body_texts = ["".join(lines[header_count:]),
+                      *(block.text for block in source_blocks[block_index + 1:next_boundary])]
+        anchor_lines = []
+        for line in (line.strip() for text in body_texts for line in text.splitlines() if line.strip()):
+            anchor_lines.append(line)
+            if len(_compact("\n".join(anchor_lines))[0]) >= 8:
+                break
+        anchor = "\n".join(anchor_lines)
         needle = _compact(anchor)[0]
         compact, offsets = _compact(text[lower:upper])
         matches = _positions(compact, needle)
@@ -127,16 +142,8 @@ def _insert_headers(entry: ManualPage, source_blocks: list[ContentBlock],
                 unresolved.append({**detail, "reason": "body_anchor_not_at_unannotated_block_start",
                                    "anchor": anchor})
                 continue
-        # Preserve the source header syntax so the selected detector recognizes it
-        # on replay (for example Markdown headings or wrapped identifier lists).
-        lines = source_blocks[block_index].text[native_offset:].splitlines()
-        header_lines = lines[:1]
-        for continuation in lines[1:]:
-            if not header_lines[-1].rstrip().endswith("/") or not scope_detector(continuation):
-                break
-            header_lines.append(continuation)
         edits.append({**detail, "offset": line_start, "block_position": block_position,
-                      "header": "\n".join(header_lines), "anchor": anchor})
+                      "header": header, "anchor": anchor})
 
     by_offset: dict[int, list[dict]] = {}
     for edit in edits:
