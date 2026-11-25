@@ -375,10 +375,10 @@ textarea { min-height: 8rem; resize: vertical; font-family: var(--mono); font-si
 .hbars { display: grid; gap: 4px; }
 .hbar {
   display: grid; grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr) 5.5rem; gap: 10px; align-items: center;
-  font-size: 12.5px; padding: 2px 4px; margin: 0 -4px; border-radius: 3px;
+  font-size: 12.5px; padding: 2px 4px; margin: 0; border-radius: 3px;
 }
 .hbar.wide-label { grid-template-columns: minmax(8rem, 15rem) minmax(0, 1fr) 5.5rem; }
-button.hbar { background: none; border: 0; text-align: left; cursor: pointer; width: calc(100% + 8px); }
+button.hbar { background: none; border: 0; text-align: left; cursor: pointer; width: 100%; }
 .hbar .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
 .hbar .val { text-align: right; font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; }
 .track { position: relative; height: 12px; }
