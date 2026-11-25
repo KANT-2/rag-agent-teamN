@@ -121,9 +121,11 @@ export function Home({ active }) {
   const key = useWorkingOpenAIKey();
   const { finished } = useJobs();
   const [question, setQuestion] = useState("");
-  const [tab, setTab] = useState("manual");
+  // 직접 물어본 답이 없으면 공식 제출 답을 먼저 보여 준다. 사용자가 탭을 고르면 그 선택을 따른다.
+  const [chosenTab, setTab] = useState(null);
   const request = useAsync((signal) => api("/overview", { signal }), [finished], { enabled: active });
   const data = request.data;
+  const tab = chosenTab ?? (!data?.arrival_counts?.manual && data?.arrival_counts?.submission ? "submission" : "manual");
   usePoll(request, active && data?.active_jobs?.length, 5000);
   const [ask, asking] = useHomeQuestion((result) => {
     setTab("manual");
