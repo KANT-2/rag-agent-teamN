@@ -20,3 +20,8 @@ def test_trace_route_keeps_nested_dependencies_and_parallel_searches():
 def test_keyboard_tooltip_survives_scroll_and_pointer_movement():
     root = Path(__file__).resolve().parents[1]
     subprocess.run(['node', 'tests/tooltip_events.cjs'], cwd=root, check=True)
+
+
+def test_wizard_next_cannot_turn_into_an_implicit_run():
+    root = Path(__file__).resolve().parents[1]
+    subprocess.run(['node', 'tests/wizard_actions.cjs'], cwd=root, check=True)

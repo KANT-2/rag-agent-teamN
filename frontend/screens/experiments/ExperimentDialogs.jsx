@@ -23,6 +23,7 @@ import { datasets, datasetCatalog, operators, stageSettings } from "../../lib/re
 import { stageSettingSummary } from "../../lib/stage-settings.js";
 import { VersionPicker, versionSummary } from "../labs/CreateDialog.jsx";
 import { ExperimentSelect } from "./ExperimentSelect.jsx";
+import { WizardActions, isExperimentSubmit } from './WizardActions.jsx';
 
 const VERSION_PAGE = 100;
 const VERSION_PARALLEL = 4;
@@ -257,13 +258,10 @@ export function NewExperimentDialog({ list, base = null, initial = "chunks", clo
   }
   return <Modal id="exp-new-panel" open onClose={close} title={base ? `새 실험 · ${base.name} 기준` : "새 실험"} as="form"
     initialFocus="#exp-wizard-heading" bodyProps={{ id:"exp-new-form", onSubmit:event => {
-      event.preventDefault(); if (step === 3 && ready && !preLoading) submit(new FormData(event.currentTarget));
-    } }} footer={<>
-      <Button className="btn btn-quiet" onClick={close}>취소</Button>
-      {step > 1 && <Button onClick={() => setStep(step-1)}>이전</Button>}
-      {step < 3 ? <Button id="exp-wizard-next" className="btn btn-primary" disabled={step === 1 ? !stepOneReady : !stepTwoReady} onClick={() => setStep(step+1)}>다음</Button>
-        : <Button id="exp-new-submit" type="submit" form="exp-new-form" className="btn btn-primary" busy={state.busy} disabled={!ready || preLoading}>{plan.change ? "A/B 실행" : "실행"}</Button>}
-    </>}>
+      event.preventDefault();
+      if (isExperimentSubmit(event) && step === 3 && ready && !preLoading) submit(new FormData(event.currentTarget));
+    } }} footer={<WizardActions {...{step,setStep,close,ready,preLoading}} canAdvance={step === 1 ? stepOneReady : stepTwoReady}
+      busy={state.busy} compare={Boolean(plan.change)} />}>
     <div className="form-stack">
       <h3 id="exp-wizard-heading" tabIndex={-1}>{step}/3 · {['무엇을 바꿔 볼까요','어떤 질문으로 채점할까요','확인하고 실행'][step-1]}</h3>
       <ol className="wizard-steps" aria-label="새 실험 단계">{['바꿀 한 가지','채점할 질문','확인하고 실행'].map((label,i) => <li key={label} aria-current={step === i+1 ? 'step' : undefined}>{i+1}. {label}</li>)}</ol>
