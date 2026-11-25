@@ -40,25 +40,103 @@ def pca(vectors: np.ndarray) -> dict:
     return {'points': (centered @ axes.T).tolist(), 'mean': mean.tolist(), 'axes': axes.tolist()}
 
 
+def relative_grades(scores) -> list[dict]:
+    """Compare with the full candidate distribution; ties share their midrank.
+
+    Cosine baselines vary by model (notably e5). A high raw cosine alone never
+    means a particularly close neighbour. A flat distribution has no distinction.
+    """
+    values = np.asarray(scores, dtype=float)
+    if values.ndim != 1 or not np.isfinite(values).all():
+        raise ValueError('유한한 유사도 목록으로 비교해야 해요.')
+    if not len(values):
+        return []
+    mean, deviation = float(values.mean()), float(values.std())
+    ordered = np.sort(values)
+    result = []
+    for value in values:
+        left, right = np.searchsorted(ordered, value, side='left'), np.searchsorted(ordered, value, side='right')
+        percentile = 100 * (left + (right-left)/2) / len(values)
+        z = (float(value)-mean)/deviation if deviation > 1e-10 else 0.0
+        grade = ('아주 가까운 편이에요' if percentile >= 99 and z >= 2 else
+                 '가까운 편이에요' if percentile >= 90 and z >= 1 else '차이가 크지 않아요')
+        result.append({'grade': grade, 'percentile': round(float(percentile), 2), 'z_score': round(z, 3)})
+    return result
+
+
 def neighbours(vectors, query, count=5, exclude=None):
     matrix, query = np.asarray(vectors, dtype=float), np.asarray(query, dtype=float)
-    if matrix.ndim != 2 or query.shape != (matrix.shape[1],) or not np.isfinite(query).all():
-        raise ValueError('같은 차원의 벡터로 비교해야 해요.')
-    scores = l2_normalize(matrix) @ l2_normalize(query)
-    order = sorted(range(len(matrix)), key=lambda i: (-scores[i], i))
-    return [{'position': i, 'similarity': float(np.clip(scores[i], -1, 1)),
-             'grade': '아주 비슷해요' if scores[i] >= .8 else '비슷해요' if scores[i] >= .5 else '조금 비슷해요'}
-            for i in order if i != exclude][:count]
+    if matrix.ndim != 2 or query.shape != (matrix.shape[1],) or not np.isfinite(query).all() or not np.isfinite(matrix).all():
+        raise ValueError('같은 차원의 유한한 벡터로 비교해야 해요.')
+    scores = np.clip(l2_normalize(matrix) @ l2_normalize(query), -1, 1)
+    candidates = [i for i in range(len(matrix)) if i != exclude]
+    grades = dict(zip(candidates, relative_grades(scores[candidates])))
+    order = sorted(candidates, key=lambda i: (-scores[i], i))
+    return [{'position': i, 'similarity': float(scores[i]), **grades[i]} for i in order[:count]]
+
+
+# Versioned so older noisy vocabularies cannot silently survive in the cache.
+VOCABULARY_VERSION = 2
+_STOP = set("""다음 가능한 가능 추가 사용 경우 위해 해당 아래 위 대한 통해 이후 이전
+있습니다 합니다 하세요 있는 없는 있음 없음 있습니다 없습니다 하십시오 하세요
+합니다 됩니다 입니다 있습니다 것입니다 것 이것 그것 여기 저기 모든 각각 기타 또는
+그리고 그러나 따라서 그러면 아니라 너무 매우 먼저 다시 함께 현재 때 경우 방법 절차
+참조 참고 표시 설명 화면 버튼 항목 클릭 선택 확인 설정 누릅니다 누르십시오 누르세요
+사용자 사용하여 사용하면 사용하려면 사용하기 사용되는 사용하는 사용하는지
+하는 하기 하여 하면 하며 한다 하고 한 할 된 되는 되고 되면 되어 되지 않을 않습니다
+않는 않을 있습니다 대해서 대하여 그러한 이러한 필요한 필요 가능한 맞는 다른 같은
+문서 페이지 자세한 자세히 문제 해결 인쇄할 인쇄하기 장 수 개 및 을 를 은 는 이 가
+the and for with from this that you your can then click press select page use using
+not are is to of or on in it as at by be an a if do does should will more how next
+""".split())
+# Strip grammatical tails, longest first. Keep at least two characters of a noun.
+_TAILS = sorted(set("""으로부터 에서부터 에게서 까지는 으로는 에서는 에게는 으로도 에서도
+합니다 됩니다 입니다 하십시오 하세요 했습니다 었습니다 았습니다 이라는 라는 이므로
+이라면 으려면 하려면 하는지 하기 하여 하는 하던 하며 하면 하고 하거나 하게 하도록
+들을 들은 들이 들의 들을 들과 들로 에서 으로 에게 까지 부터 처럼 보다 마다
+을 를 은 는 이 가 에 의 와 과 도 만 로 한 할 된""".split()), key=lambda tail: (-len(tail), tail))
+
+
+_NOUNS = set('해상도 농도 속도 온도 강도 전원 토너 카트리지 드럼 걸림 용지 무선 유선 팩스 유닛 인쇄 스캔 컬러 레이저 대기열 트레이 스캐너 크기 모드 코드 컴퓨터 주소 양면 오류'.split())
+
+
+def content_word(token: str) -> str | None:
+    import re
+    token = token.lower()
+    if not 2 <= len(token) <= 32 or token.isdigit() or token in _STOP:
+        return None
+    # Preserve noun endings such as 해상도 while stripping particles from 해상도는.
+    for _ in range(2):
+        if token in _NOUNS:
+            break
+        tail = next((tail for tail in _TAILS if token.endswith(tail) and len(token)-len(tail) >= 2), None)
+        if tail is None:
+            break
+        token = token[:-len(tail)]
+    # Model names and protocol abbreviations retain their meaningful digits.
+    if re.search('[a-z]', token):
+        if any(char.isdigit() for char in token) or token in {'lan','wlan','usb','ssid','dpi','wpa','wifi','wi-fi'}:
+            return token.upper()
+        return None if token in _STOP or len(token) < 3 else token
+    if token in _STOP or len(token) < 2 or token.endswith(('습니다','십시오','세요','니다','으며','으면','면서','적인')):
+        return None
+    return token
 
 
 def vocabulary(texts: list[str], limit=300) -> list[str]:
+    import re
     frequencies = Counter()
-    stop = {'있습니다','합니다','하세요','경우','또는','사용','에서','으로','있는','대한','통해','이후','위해'}
+    compounds = Counter()
     for text in texts:
-        tokens = [word for word in words(text) if 2 <= len(word) <= 24 and not word.isdigit() and word not in stop]
-        frequencies.update(tokens)
-        frequencies.update(' '.join(tokens[i:i+2]) for i in range(len(tokens)-1))
-    return [word for word, _ in sorted(frequencies.items(), key=lambda item: (-item[1], item[0]))[:limit]]
+        # Keep gaps left by function words: do not invent phrases across them.
+        for line in text.splitlines():
+            tokens = [content_word(token) for token in re.findall(r'[가-힣A-Za-z0-9]+(?:[-][A-Za-z0-9]+)*', line)]
+            frequencies.update(token for token in tokens if token)
+            compounds.update(' '.join((left, right)) for left, right in zip(tokens, tokens[1:]) if left and right and left != right)
+    candidates = {**frequencies, **{term: count for term, count in compounds.items() if count >= 2 or
+                  re.search(r'(토너|드럼|용지|무선|유선|팩스|인쇄|스캔|네트워크|LAN|USB)', term)}}
+    ranked = sorted(candidates, key=lambda term: (-candidates[term] * (1.6 if ' ' in term else 1), term))
+    return ranked[:max(0,min(limit,300))]
 
 
 def index_data(version: str | None, owner: str, name: str | None = None, source_kind=None, record_id=None):
@@ -161,7 +239,7 @@ def word_view(version, owner, name=None, query='', confirmed=False, key=None,sou
     version=idx.index_version
     terms=vocabulary([text[:4000] for text in info.texts[:2000]])
     step=info.embedder
-    identity=[version,info.name,step.model_dump(),digest(terms),owner]
+    identity=[VOCABULARY_VERSION,version,info.name,step.model_dump(),digest(terms),owner]
     path=cache_file('words',identity)
     with _LOCKS[int(digest(identity)[:8],16)%len(_LOCKS)]:
         cached=read_cached(path)

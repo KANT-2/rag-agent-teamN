@@ -28,7 +28,7 @@ def test_neighbours_use_original_dimension_and_exclude_self():
     vectors=np.array([[1,0],[.9,.1],[0,1],[-1,0]])
     result=embedding.neighbours(vectors,vectors[0],3,0)
     assert [row['position'] for row in result]==[1,2,3]
-    assert result[0]['grade']=='아주 비슷해요'
+    assert result[0]['percentile'] > result[-1]['percentile']
     assert result[-1]['similarity']==-1
 
 
@@ -66,3 +66,50 @@ def test_word_cache_reuses_exact_model_and_confirmation(lab_env,monkeypatch):
 def test_question_no_consent_no_openai(lab_env,monkeypatch):
     monkeypatch.setattr(embedding,'get_embedder',lambda *args,**kwargs:pytest.fail('unconfirmed provider call'))
     assert embedding.same_model_vector(Step(op='openai',params={'model':'test'}),'토너','learner','iv',False) is None
+
+
+@pytest.mark.parametrize(('raw','expected'), [('토너를','토너'),('드럼에서','드럼'),('카트리지으로','카트리지'),('해상도는','해상도'),('해상도','해상도'),('LAN을','LAN'),('MFC-L2800DW','MFC-L2800DW')])
+def test_content_word_strips_particles_without_destroying_nouns(raw, expected):
+    assert embedding.content_word(raw) == expected
+
+
+@pytest.mark.parametrize('word', ['다음','가능한','추가','사용하여','사용하는','합니다','경우','위해','해당','아래','위','것','을','the','1234'])
+def test_vocabulary_omits_function_words_and_endings(word):
+    assert embedding.content_word(word) is None
+
+
+def test_vocabulary_keeps_manual_terms_and_does_not_bridge_stopwords():
+    terms = embedding.vocabulary(['토너 카트리지를 교체합니다. 용지 걸림 무선 LAN 드럼 유닛 해상도 MFC-L2800DW'] * 4)
+    assert {'토너 카트리지','용지 걸림','무선 LAN','드럼 유닛','해상도','MFC-L2800DW'} <= set(terms)
+    assert not {'토너를','카트리지를','교체합니다','다음'} & set(terms)
+    assert '토너 드럼' not in embedding.vocabulary(['토너 다음 드럼'] * 4)
+
+
+def test_relative_grades_are_model_baseline_invariant_and_ties_are_neutral():
+    scores = np.r_[np.linspace(.1,.3,299), .9]
+    grades = embedding.relative_grades(scores)
+    shifted = embedding.relative_grades(scores * .02 + .91)
+    assert [row['grade'] for row in grades] == [row['grade'] for row in shifted]
+    assert grades[-1]['grade'] == '아주 가까운 편이에요'
+    assert grades[-1]['percentile'] > 99
+    assert all(row['grade'] == '차이가 크지 않아요' and row['percentile'] == 50 for row in embedding.relative_grades([.919]*300))
+    with pytest.raises(ValueError): embedding.relative_grades([float('nan')])
+
+
+def test_same_model_prefix_paths_for_questions_and_words(lab_env, monkeypatch):
+    step = Step(op='sentence_transformers', params={'model':'e5','query_prefix':'query: ','passage_prefix':'passage: '})
+    mock_index(monkeypatch, step)
+    calls=[]
+    class Model:
+        def embed_passages(self,texts):
+            calls.append(('passage: ',texts)); return np.ones((len(texts),4))
+        def embed_query(self,text):
+            calls.append(('query: ',text)); return np.ones(4)
+    def get(op,params,**kw):
+        assert params==step.params
+        return Model()
+    monkeypatch.setattr(embedding,'get_embedder',get)
+    embedding.word_view('iv','learner',query='팩스 해상도')
+    embedding.same_model_vector(step,'용지 걸림','learner','iv',False)
+    assert calls[0][0] == calls[1][0] == 'passage: '
+    assert calls[-1][0] == 'query: '
