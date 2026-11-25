@@ -6,7 +6,10 @@ import { api } from '../lib/api.js';
 import { useAsync } from '../lib/hooks.js';
 
 const localParsers=new Set(['pymupdf','pdfplumber','pymupdf4llm']);
-const supportsExample=body=>body.stage!=='parse' || [body.current,body.changed].every(config=>!config?.op || localParsers.has(config.op));
+const importsChunks=config=>(config?.levels || []).some(level=>(level.steps || []).some(step=>step?.op==='manual'));
+// 외부에서 만든 결과를 가져오는 방식(문서 읽기·조각 나누기의 manual)은 붙여 넣은 JSON이 있어야 해서 자동 예시를 부르지 않는다.
+const supportsExample=body=>body.stage==='parse' ? [body.current,body.changed].every(config=>!config?.op || localParsers.has(config.op))
+  : body.stage==='chunking' ? ![body.current,body.changed].some(importsChunks) : true;
 
 export function CostNote({ quote }) {
   if (!quote) return <span>예상 $0 · 1~12초</span>;

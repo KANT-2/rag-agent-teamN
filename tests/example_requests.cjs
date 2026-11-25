@@ -60,6 +60,12 @@ async function render(props) {
   await render({...props,current:local,changed:local});
   assert.equal(calls.length,2,'a stale external snapshot must never be fetched during debounce');
   assert.ok(calls.every(body=>body.current.op==='pymupdf' && body.changed.op==='pymupdf'));
+  const chunks=op=>({levels:[{name:'chunk',steps:[{op,params:{}}]}]}),chunkProps={stage:'chunking',workId:'fixture'};
+  await render({...chunkProps,current:chunks('recursive'),changed:chunks('manual')});
+  assert.equal(calls.length,2,'imported chunk lists must not call the automatic chunk preview');
+  await render({...chunkProps,current:chunks('recursive'),changed:chunks('recursive')});
+  assert.equal(calls.length,3,'returning to a local chunker must fetch a real preview');
+  assert.equal(calls[2].stage,'chunking');
   for(const slot of slots)slot?.cleanup?.();
   console.log('external import/local preview request transitions: passed');
 })().finally(()=>Object.assign(React,original)).catch(error=>{console.error(error);process.exitCode=1;});
