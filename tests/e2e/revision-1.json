@@ -1,0 +1,162 @@
+{
+  "baseline": "b7b7e66",
+  "browser_executed_in_sandbox": false,
+  "failures": [
+    {
+      "failure": 2,
+      "scenario": "routing: clean URLs, direct loads, reload, history and draft state",
+      "classification": "테스트",
+      "fix": "없어진 .brand 대신 홈 링크의 접근 가능한 이름으로 이동해요."
+    },
+    {
+      "failure": 6,
+      "scenario": "work: execute chunking",
+      "classification": "테스트",
+      "fix": "닫힌 details의 nth가 바뀌므로 남은 첫 고급 설정을 다시 조회해요."
+    },
+    {
+      "failure": 7,
+      "scenario": "work: execute embed",
+      "classification": "테스트·선행 실패",
+      "fix": "조각 나누기가 실패해 변환 버튼이 올바르게 막혔어요. 고급 설정 선택자를 고쳤어요."
+    },
+    {
+      "failure": 8,
+      "scenario": "work: execute generation",
+      "classification": "테스트·선행 실패",
+      "fix": "변환 미완료로 답 쓰기가 막혔어요. 선행 단계 실행을 복구해요."
+    },
+    {
+      "failure": 9,
+      "scenario": "work: preview, save preset and apply query_embedding",
+      "classification": "테스트·선행 실패",
+      "fix": "테스트 실행 버튼은 존재했지만 변환 미완료로 막혔어요. 변환까지의 실행과 버튼 활성 단언을 복구해요."
+    },
+    {
+      "failure": 10,
+      "scenario": "work: preview, save preset and apply query",
+      "classification": "테스트·선행 실패",
+      "fix": "테스트 실행 버튼은 존재했지만 변환 미완료로 막혔어요. 변환까지의 실행과 버튼 활성 단언을 복구해요."
+    },
+    {
+      "failure": 11,
+      "scenario": "work: preview, save preset and apply dense",
+      "classification": "테스트·선행 실패",
+      "fix": "테스트 실행 버튼은 존재했지만 변환 미완료로 막혔어요. 변환까지의 실행과 버튼 활성 단언을 복구해요."
+    },
+    {
+      "failure": 12,
+      "scenario": "work: preview, save preset and apply bm25",
+      "classification": "테스트·선행 실패",
+      "fix": "테스트 실행 버튼은 존재했지만 변환 미완료로 막혔어요. 변환까지의 실행과 버튼 활성 단언을 복구해요."
+    },
+    {
+      "failure": 13,
+      "scenario": "work: preview, save preset and apply fusion",
+      "classification": "테스트·선행 실패",
+      "fix": "테스트 실행 버튼은 존재했지만 변환 미완료로 막혔어요. 변환까지의 실행과 버튼 활성 단언을 복구해요."
+    },
+    {
+      "failure": 14,
+      "scenario": "work: preview, save preset and apply rerank",
+      "classification": "테스트·선행 실패",
+      "fix": "테스트 실행 버튼은 존재했지만 변환 미완료로 막혔어요. 변환까지의 실행과 버튼 활성 단언을 복구해요."
+    },
+    {
+      "failure": 15,
+      "scenario": "work: preview, save preset and apply context",
+      "classification": "테스트·선행 실패",
+      "fix": "테스트 실행 버튼은 존재했지만 변환 미완료로 막혔어요. 변환까지의 실행과 버튼 활성 단언을 복구해요."
+    },
+    {
+      "failure": 16,
+      "scenario": "work: preview, save preset and apply prompt",
+      "classification": "테스트·선행 실패",
+      "fix": "테스트 실행 버튼은 존재했지만 변환 미완료로 막혔어요. 변환까지의 실행과 버튼 활성 단언을 복구해요."
+    },
+    {
+      "failure": 17,
+      "scenario": "work: preview, save preset and apply validation",
+      "classification": "테스트·선행 실패",
+      "fix": "테스트 실행 버튼은 존재했지만 변환 미완료로 막혔어요. 변환까지의 실행과 버튼 활성 단언을 복구해요."
+    },
+    {
+      "failure": 18,
+      "scenario": "work: compare result, baseline and navigation persistence",
+      "classification": "테스트·선행 실패",
+      "fix": "앞 답 실행이 없어 비교를 만들지 못했어요. 기본 실행 흐름을 복구해요."
+    },
+    {
+      "failure": 19,
+      "scenario": "MCP: pin result, prompt copy, URL/code copy, revoke and close",
+      "classification": "테스트·선행 실패",
+      "fix": "복사 버튼은 있었지만 고정할 결과가 없어 비활성이었어요. 결과를 만든 뒤 활성 상태를 검증해요."
+    },
+    {
+      "failure": 20,
+      "scenario": "work: rerun confirmation, cancel and PDF figures/internal links",
+      "classification": "테스트·선행 실패",
+      "fix": "비교 생성 실패로 비교 작업 ID가 없었어요. 선행 비교 흐름을 복구해요."
+    },
+    {
+      "failure": 37,
+      "scenario": "experiments: comparison A/B run and answer dialog",
+      "classification": "테스트·선행 실패",
+      "fix": "변환 단계 실패로 E2E embed 저장 설정이 없었어요. 저장·선택 검증을 유지해요."
+    },
+    {
+      "failure": 38,
+      "scenario": "form geometry: five dialogs, controls and combobox in both themes and widths",
+      "classification": "앱·테스트",
+      "fix": "폼 재배치 중 내부 클릭이 배경 클릭으로 처리되지 않도록 하고 마법사 단계 검증을 유지해요."
+    },
+    {
+      "failure": 44,
+      "scenario": "catalog pagination, source pagination and rerun/existing result actions",
+      "classification": "테스트·선행 실패",
+      "fix": "주 작업의 변환이 실행되지 않아 2쪽짜리 벡터가 없었어요. 실제 페이지 개수 단언은 유지해요."
+    },
+    {
+      "failure": 48,
+      "scenario": "traces: default all, work records, selected list item and refresh paging",
+      "classification": "앱·테스트",
+      "fix": "작업 탭 URL 전환을 고치고 질문 기록과 준비 작업 기록을 각각 검증해요."
+    },
+    {
+      "failure": 52,
+      "scenario": "submission: runner issue, copy, rotate, disable; grading key",
+      "classification": "테스트·선행 실패",
+      "fix": "미완료 작업은 제출할 수 없으므로 비활성이 맞아요. 선행 실행을 복구하고 제출 조건을 유지해요."
+    },
+    {
+      "failure": 58,
+      "scenario": "examples: top-k moves the discard line",
+      "classification": "앱·테스트",
+      "fix": "예시는 저장된 실제 조각을 재사용하고, 테스트는 잘릴 후보가 둘 이상인 문서를 준비해요."
+    },
+    {
+      "failure": 61,
+      "scenario": "traces: answer sources verdict first, station cards and separated lists",
+      "classification": "앱·테스트",
+      "fix": "작업 탭 전환을 고치고 숨겨진 실험 화면의 .list-count와 구분해요."
+    },
+    {
+      "failure": 62,
+      "scenario": "layout: no shift on navigation",
+      "classification": "앱 R4·R5",
+      "fix": "데이터 전용 메뉴와 실험 목록·큐·상세 로딩 자리를 고쳐요. 합계 <0.001 기준은 유지해요."
+    },
+    {
+      "failure": 65,
+      "scenario": "beginner: searchable glossary, keyboard tooltip and tour replay",
+      "classification": "앱",
+      "fix": "검색 칸에서 Escape를 누르면 사전을 닫고 용어 버튼에 초점을 돌려줘요."
+    },
+    {
+      "failure": 70,
+      "scenario": "external analysis: paste JSON, validate, parse and import chunks",
+      "classification": "테스트",
+      "fix": "조각 나누기와 같은 동적 고급 설정 선택자 문제를 고쳐요."
+    }
+  ]
+}

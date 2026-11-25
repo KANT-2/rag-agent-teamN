@@ -99,6 +99,11 @@ def test_data_version_forms_and_standalone_embedding_results(lab_env,test_cfg,mo
     parsed=create('pdf',data_versions.ParseVersion(filename='sample_manual.pdf',parse=test_cfg.parse))
     chunked=create('chunking',data_versions.ChunkVersion(source=parsed,chunking=test_cfg.chunking))
     embedded=create('embedding',data_versions.EmbedVersion(source=chunked,embed=Step(op='hash',params={'dim':32})))
+    for reference,source_stage,stage in [(chunked,'chunking','embed'),(embedded,'embedding','retrieval')]:
+        preview=examples.compare(examples.ExampleRequest(stage=stage,source=reference,source_stage=source_stage),'alice')
+        assert preview['source']['filename']=='sample_manual.pdf'
+        with pytest.raises(NoResultFound):
+            examples.compare(examples.ExampleRequest(stage=stage,source=reference,source_stage=source_stage),'bob')
     result=examples.compare(examples.ExampleRequest(stage='chunking',source=parsed,source_stage='pdf',current=test_cfg.chunking.model_dump(),changed=test_cfg.chunking.model_dump()),'alice')
     assert result['source']['filename']=='sample_manual.pdf'
     mapped=embedding.map_view(None,'alice',source_kind='version',record_id=embedded.record_id)
@@ -116,6 +121,8 @@ def test_top_k_example_reuses_actual_completed_work_chunks(lab_env,test_cfg,monk
     work=records.create(records.WorkRequest(source_files=['sample_manual.pdf']),'alice')
     for stage in ['parse','chunking']:
         current=records.get_record(work['work_id'],'alice')
+        assert stage in records.get_work(work['work_id'],'alice')['ready']
+        if stage=='parse': assert 'embed' not in records.get_work(work['work_id'],'alice')['ready']
         config=current['state']['configs'][stage]
         if stage=='chunking':config={'levels':[{'name':'chunk','steps':[{'op':'recursive','params':{'size':45,'overlap':0}}]}]}
         steps.run(work['work_id'],'alice',stage,steps.StepRequest(config=config,revision=current['revision']),None)

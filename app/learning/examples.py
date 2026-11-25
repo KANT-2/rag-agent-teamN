@@ -84,7 +84,7 @@ def source(req, owner):
             paths=[require_pdf(document.source_file)]
         elif stage in {'chunking','embedding'}:
             module=__import__('app.experiments.'+('chunk_catalog' if stage=='chunking' else 'embedding_catalog'),fromlist=['catalog_records'])
-            record=next((item for item in module.catalog_records(owner,req.source.record_id) if item['kind']==req.source.kind),None)
+            record=next((item for item in module.catalog_records(owner) if item['kind']==req.source.kind and item['record_id']==req.source.record_id),None)
             if record is None:
                 raise NoResultFound('선택한 데이터 결과를 찾을 수 없어요.')
             names=record.get('documents') or [record.get('filename')]
