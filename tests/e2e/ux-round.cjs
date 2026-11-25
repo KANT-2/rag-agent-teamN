@@ -13,20 +13,39 @@ async function uxScenarios({page,step,go,api}) {
     assert.ok(work.name && !/^[0-9a-f]{12,}$/.test(work.name));
   });
   await step('ux: unknown gold has one notice and station details start closed',async()=>{
-    await go('home');
-    await page.locator('#home-question').fill('UX 판정 없는 새 질문 2718');
-    await page.getByRole('button',{name:'질문하기',exact:true}).click();
-    const arrived=page.locator('.arrival-row').filter({hasText:'UX 판정 없는 새 질문 2718'});
-    await expect(arrived).toBeVisible();
-    await arrived.click();
-    const card=page.locator('.trace-answer-card');
-    await expect(card).toContainText('정답 데이터에 없어 맞았는지 판정하지 않아요');
-    await expect(page.locator('.trace-diagnosis')).toHaveCount(0);
-    await expect(page.locator('#trace-stage-detail')).toHaveCount(0);
-    assert.equal(await page.locator('.trace-question').count(),1);
-    await page.locator('.trace-node').first().click();
-    await expect(page.locator('.trace-readable-output')).toBeVisible();
-    await expect(page.locator('.trace-stage-extra')).not.toHaveAttribute('open');
+    // Use the suite's hash index: a cold sentence-transformer can still be loading
+    // while the old assertion is already waiting for an arrival in five seconds.
+    const seeded=await page.request.post('/test-only/transit-fixture');
+    assert.ok(seeded.ok(),await seeded.text());
+    const fixture=await seeded.json();
+    try {
+      await go('home');
+      await page.reload();
+      const before=await api('get','/overview');
+      await expect(page.locator('#home-route')).toContainText('팀 기본 설정으로 찾아요');
+      await page.getByRole('button',{name:/^공식 제출 \d/}).click();
+      await page.locator('#home-question').fill('UX 판정 없는 새 질문 2718');
+      const posted=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/rag-work' && response.request().method()==='POST');
+      await page.getByRole('button',{name:'질문하기',exact:true}).click();
+      const response=await posted,result=await response.json();
+      assert.ok(response.ok() && !result.error,JSON.stringify(result));
+      assert.ok(result.trace_id,'a real query trace must have been saved');
+      const manual=page.getByRole('button',{name:/^직접 물어본 것/});
+      await expect(manual).toHaveAttribute('aria-pressed','true');
+      await expect(manual).toHaveText(`직접 물어본 것 ${before.arrival_counts.manual+1}`);
+      assert.equal((await api('get','/overview')).arrival_counts.manual,before.arrival_counts.manual+1);
+      const arrived=page.locator('.arrival-row').filter({hasText:'UX 판정 없는 새 질문 2718'});
+      await expect(arrived).toBeVisible();
+      await arrived.click();
+      const card=page.locator('.trace-answer-card');
+      await expect(card).toContainText('정답 데이터에 없어 맞았는지 판정하지 않아요');
+      await expect(page.locator('.trace-diagnosis')).toHaveCount(0);
+      await expect(page.locator('#trace-stage-detail')).toHaveCount(0);
+      assert.equal(await page.locator('.trace-question').count(),1);
+      await page.locator('.trace-node').first().click();
+      await expect(page.locator('.trace-readable-output')).toBeVisible();
+      await expect(page.locator('.trace-stage-extra')).not.toHaveAttribute('open');
+    } finally {await api('post',`/submissions/${fixture.submission_id}/finish`,{portal_evaluation_completed:true});}
   });
   await step('ux: empty comparison has recommendations instead of filters',async()=>{
     const probe=await page.context().newPage();
