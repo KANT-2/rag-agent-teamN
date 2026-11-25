@@ -113,11 +113,22 @@ function LevelsEditor({ ops, cfg, edit, refs, onError }) {
   const levels = cfg.chunking.levels;
   return (
     <>
-      <label className="checkbox-label" htmlFor={skipId}>
-        <input id={skipId} type="checkbox" checked={cfg.chunking.skip_front_matter !== false}
-               onChange={(e) => edit((c) => { c.chunking.skip_front_matter = e.target.checked; }, false)} />
-        표지·목차 쪽 빼기
-      </label>
+      <div className="pe-card">
+        <strong>문서 처리 정책</strong>
+        <StepEditor ops={ops} slot="stream" step={cfg.chunking.stream || null} refs={refs}
+                    allowNone noneLabel="기존 처리" onError={onError}
+                    onChange={(step, structural) => edit((c) => {
+                      if (step) c.chunking.stream = step;
+                      else delete c.chunking.stream;
+                    }, structural)} />
+      </div>
+      {!cfg.chunking.stream && (
+        <label className="checkbox-label" htmlFor={skipId}>
+          <input id={skipId} type="checkbox" checked={cfg.chunking.skip_front_matter !== false}
+                 onChange={(e) => edit((c) => { c.chunking.skip_front_matter = e.target.checked; }, false)} />
+          표지·목차 쪽 빼기
+        </label>
+      )}
       <ol className="pe-cards">
         {levels.map((lv, i) => (
           <li key={i} className="pe-card">

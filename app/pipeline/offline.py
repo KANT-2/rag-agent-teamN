@@ -10,6 +10,8 @@
 """
 from __future__ import annotations
 
+from app.pipeline.document_stream import document_stream
+
 import time
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -30,7 +32,7 @@ from app.config import (
     stable_hash,
 )
 from app.core.chunking.chunkers import chunk_stats
-from app.core.chunking.stream import DocStream, build_stream
+from app.core.chunking.stream import DocStream
 from app.core.parsing.pdf_assets import parsed_pdf_rows
 from app.core.parsing.pymupdf_parser import file_sha256
 from sqlalchemy.exc import NoResultFound
@@ -176,7 +178,7 @@ def parse_summary(document: Document, pages: list[DocumentPage]) -> dict:
 
 
 def chunk_document(document: Document, pages: list[DocumentPage], cfg: PipelineConfig) -> tuple[DocStream, list[Chunk]]:
-    stream = build_stream(document, pages, skip_front_matter=cfg.chunking.skip_front_matter)
+    stream = document_stream(document, pages, cfg.chunking)
     return stream, build_levels(stream, cfg.chunking)
 
 

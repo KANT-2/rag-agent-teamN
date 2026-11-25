@@ -55,6 +55,45 @@ class ContentBlock(BaseModel):
     group_id: str | None = None
 
 
+class ParsingProvenance(BaseModel):
+    """Optional import declarations and content fingerprints, not proof of an LLM call.
+
+    Missing model/prompt information stays unset. Artifact references are retained as
+    references; importing a page does not open an arbitrary artifact or contact a provider.
+    """
+    model_config = {"extra": "forbid"}
+    source_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$",
+                                     exclude_if=lambda value: value is None)
+    source_artifact: str | None = Field(default=None, min_length=1, max_length=2048,
+                                       exclude_if=lambda value: value is None)
+    source_artifact_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$",
+                                              exclude_if=lambda value: value is None)
+    declared_model: str | None = Field(default=None, min_length=1, max_length=200,
+                                      exclude_if=lambda value: value is None)
+    declaration_source: Literal["user", "artifact"] | None = Field(
+        default=None, exclude_if=lambda value: value is None)
+    prompt_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$",
+                                     exclude_if=lambda value: value is None)
+    parent_content_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$",
+                                             exclude_if=lambda value: value is None)
+    native_text_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$",
+                                          exclude_if=lambda value: value is None)
+    refined_text_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$",
+                                           exclude_if=lambda value: value is None)
+    blocks_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$",
+                                     exclude_if=lambda value: value is None)
+
+
+class ParsingWarning(BaseModel):
+    """A review signal. It must not discard or replace external page content."""
+    code: str
+    message: str
+    models: list[str] = Field(default_factory=list, exclude_if=lambda value: not value)
+
+
+PageRole = Literal["body", "cover", "toc", "navigation", "unknown"]
+
+
 class DocumentPage(BaseModel):
     document_id: str
     source_file: str
@@ -70,6 +109,13 @@ class DocumentPage(BaseModel):
     parse_ms: float = 0.0
     errors: list[str] = []
     blocks: list[ContentBlock] = []
+    # Optional fields are omitted for older pages, preserving their serialized defaults.
+    page_role: PageRole | None = Field(default=None, exclude_if=lambda value: value is None)
+    parsing_provenance: ParsingProvenance | None = Field(default=None, exclude_if=lambda value: value is None)
+    fidelity_warnings: list[ParsingWarning] = Field(default_factory=list, exclude_if=lambda value: not value)
+    # External operators own this envelope; the parsing/chunking core does not
+    # interpret model-specific restoration or review metadata.
+    import_metadata: dict[str, Any] | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class Chunk(BaseModel):

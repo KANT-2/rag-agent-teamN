@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import pymupdf
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -11,14 +11,18 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from app.cancellation import checkpoint
 from app.core.parsing.models_detect import find_models, model_scope_markers
 from app.core.parsing.pymupdf_parser import _pymupdf_tables, parse_pdf
+from app.operators._parsing_provenance import audit_page, manual_provenance, validate_source_sha256
 from app.core.parsing.structured import content_kind, group_procedures, render_blocks, table_blocks
 from app.operators import operator
 from app.operators._input import input_schema
 from app.operators.parse_ops import ParseContext, PdfParams
-from app.schemas.models import ContentBlock
+from app.schemas.models import ContentBlock, PageRole, ParsingProvenance
 
 
 class LayoutParams(PdfParams):
+    scope_policy: Literal["brother_models_v1", "none"] | None = Field(
+        None, exclude_if=lambda value: value is None, title="범위 추론 정책",
+        description="none은 제품명 추론을 하지 않습니다. 생략하면 기존 모델 정책을 유지합니다.")
     extract_tables: bool = Field(True, title="표 추출", description="표의 각 행에 열 제목을 붙여 본문에 넣습니다.")
     group_steps: bool = Field(True, title="연속 절차 묶기")
     table_header_mode: Literal["auto", "first_row", "none"] = Field(
@@ -31,6 +35,9 @@ class LayoutParams(PdfParams):
 def layout(path: Path, p: LayoutParams, ctx: ParseContext | None = None):
     document, pages = parse_pdf(path, strip_breadcrumb=p.strip_breadcrumb, extract_tables=False,
                                 pages=ctx.pages if ctx else None, progress=ctx.progress if ctx else None)
+    if p.scope_policy == "none":
+        document = document.model_copy(update={"document_models": []})
+        pages = [page.model_copy(update={"models_mentioned": []}) for page in pages]
     with pymupdf.open(path) as pdf:
         active_models = None
         previous_section = None
@@ -64,7 +71,7 @@ def layout(path: Path, p: LayoutParams, ctx: ParseContext | None = None):
                 if not lines:
                     continue
                 text = "\n".join(lines)
-                markers = model_scope_markers(text)
+                markers = [] if p.scope_policy == "none" else model_scope_markers(text)
                 models = active_models
                 if markers:
                     active_models = markers[-1][1]
@@ -76,6 +83,8 @@ def layout(path: Path, p: LayoutParams, ctx: ParseContext | None = None):
                 placed.append((item["bbox"][1], item["bbox"][0], block))
             for index, table in enumerate(page.tables):
                 for block in table_blocks(table, page.pdf_page, index, header_mode=p.table_header_mode):
+                    if p.scope_policy == "none":
+                        block = block.model_copy(update={"applicable_models": None})
                     # 동일 표의 행 순서가 안정적으로 유지되도록 Python의 안정 정렬을 사용한다.
                     placed.append((table.bbox[1], table.bbox[0], block))
             blocks = [entry[2] for entry in sorted(placed, key=lambda entry: entry[:2])]
@@ -93,6 +102,9 @@ class ManualPage(BaseModel):
     text: str | None = None
     section_path: list[str] | None = None
     blocks: list[ContentBlock] = []
+    provenance: ParsingProvenance | None = Field(default=None, exclude_if=lambda value: value is None)
+    page_role: PageRole | None = Field(default=None, exclude_if=lambda value: value is None)
+    import_metadata: dict[str, Any] | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode="after")
     def content(self):
@@ -161,7 +173,11 @@ def manual_parse(path: Path, p: ManualParseParams, ctx: ParseContext | None = No
     document, pages = parse_pdf(path, p.base_parser, strip_breadcrumb=p.strip_breadcrumb,
                                 extract_tables=p.extract_tables, pages=ctx.pages if ctx else None,
                                 progress=ctx.progress if ctx else None)
-    for page in pages:
+    # Validate every declared source for this PDF, including a preview's unselected pages.
+    for replacement in supplied:
+        if replacement.provenance is not None:
+            validate_source_sha256(document, replacement.provenance.source_sha256, pdf_page=replacement.pdf_page)
+    for index, page in enumerate(pages):
         replacement = by_page.get(page.pdf_page)
         if replacement is None:
             if p.missing_pages == "error":
@@ -181,6 +197,13 @@ def manual_parse(path: Path, p: ManualParseParams, ctx: ParseContext | None = No
         page.models_mentioned = find_models(page.text)
         page.tables = []  # 자동 파싱의 표를 수정된 본문에 잘못 연결하지 않는다.
         page.errors = [error for error in page.errors if error != "empty_text"]
+        if replacement.page_role is not None:
+            page.page_role = replacement.page_role
+        if replacement.import_metadata is not None:
+            page.import_metadata = replacement.import_metadata
+        if replacement.provenance is not None:
+            page.parsing_provenance = manual_provenance(document, page, replacement.provenance)
+        pages[index] = audit_page(document, page)
     return document, pages
 
 

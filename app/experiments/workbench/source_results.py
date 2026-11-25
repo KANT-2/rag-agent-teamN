@@ -1,6 +1,8 @@
 """데이터 탭의 저장 결과를 복사하고, 원래 입력 계보와 벡터를 보존한다."""
 from __future__ import annotations
 
+from app.pipeline.document_stream import document_stream
+
 from dataclasses import dataclass, field
 import json
 
@@ -8,8 +10,8 @@ import numpy as np
 from sqlalchemy.exc import NoResultFound
 
 from app.config import ChunkingSpec
-from app.core.chunking.stream import build_stream
 from app.core.parsing.pymupdf_parser import file_sha256
+from app.operators._parsing_provenance import saved_page_record
 from app.experiments import chunk_catalog, data_versions, embedding_catalog, lab_history, pdf_catalog
 from app.experiments.catalog import page
 from app.experiments.data_versions import VersionRef
@@ -49,19 +51,30 @@ def list_sources(work: dict, stage: str, owner: str, offset: int, limit: int, se
 
 
 def _parsed(ref: VersionRef, owner: str) -> Snapshot:
-    document, _, config = data_versions._parsed(ref, owner)
+    document, pages, config = data_versions._parsed(ref, owner)
+    metadata = None
     if ref.kind == "version":
-        payload = lab_history.saved_output("pdf", owner, ref.record_id, version=True)["payload"]
+        record = lab_history.saved_output("pdf", owner, ref.record_id, version=True)
+        payload = record["payload"]
+        metadata = record["inputs"].get("import_metadata")
     elif ref.kind == "work":
         payload = lab_history.work_output("pdf", owner, ref.record_id)["payload"]
     else:
         payload = {"rows": data_versions._archive_parse(ref.record_id)[1]}
-    rows = [row for row in payload["rows"] if row["source_file"] == document.source_file]
+    audited = {page.pdf_page: page for page in pages}
+    rows = [saved_page_record(audited[row["pdf_page"]], row) for row in payload["rows"]
+            if row["source_file"] == document.source_file]
     if not config:
         raise ValueError("파싱 설정을 확인할 수 없는 결과입니다.")
     config = _document_config(stages.normalize("parse", config), {document.source_file})
-    return Snapshot({"parse": config},
-                    {"parse": {"documents": [document.model_dump()], "rows": rows}})
+    imports = list(payload.get("source_imports", []))
+    source = {"source": {**ref.model_dump(), "filename": document.source_file}}
+    if metadata is not None:
+        source["import_metadata"] = metadata
+    if source not in imports:
+        imports.append(source)
+    return Snapshot({"parse": config}, {"parse": {
+        "documents": [document.model_dump()], "rows": rows, "source_imports": imports}})
 
 
 def _parse_parent(ref: VersionRef, owner: str) -> Snapshot:
@@ -107,7 +120,7 @@ def _chunked(ref: VersionRef, owner: str) -> Snapshot:
             document = Document.model_validate(raw)
             pages = [DocumentPage.model_validate(row) for row in snapshot.payloads["parse"]["rows"]
                      if row["source_file"] == document.source_file]
-            stream = build_stream(document, pages, skip_front_matter=spec.skip_front_matter)
+            stream = document_stream(document, pages, spec)
             documents.append({"document_id": document.document_id, "source_file": document.source_file,
                               "text": stream.text, "page_starts": stream.page_starts})
         payload["documents"] = documents
@@ -171,6 +184,10 @@ def _merge(snapshots: list[Snapshot]) -> Snapshot:
             target = combined.payloads.setdefault(stage, {"documents": [], "rows": []})
             target["documents"].extend(payload["documents"])
             target["rows"].extend(payload["rows"])
+            for source in payload.get("source_imports", []):
+                imports = target.setdefault("source_imports", [])
+                if source not in imports:
+                    imports.append(source)
         if snapshot.vectors is not None:
             if combined.model is not None and combined.model != snapshot.model:
                 raise ValueError("서로 다른 모델의 임베딩 결과를 함께 사용할 수 없습니다.")

@@ -1,6 +1,8 @@
 """문서 전체의 청킹 버전과 저장된 원문 범위를 조회한다."""
 from __future__ import annotations
 
+from app.pipeline.document_stream import document_stream
+
 from sqlalchemy import exists, func, select
 from app.storage.models import Artifact, IndexVersionRecord, LabRun, RagWork, WorkOutput
 from app.experiments import version_aliases
@@ -9,7 +11,6 @@ from app.experiments.catalog import version_jobs
 from datetime import datetime
 
 from app.config import ChunkingSpec
-from app.core.chunking.stream import build_stream
 from sqlalchemy.exc import NoResultFound
 from app.experiments import data_versions, lab_history
 from app.experiments.catalog import newest_first, operator_label, page
@@ -211,8 +212,8 @@ def _historical_text(owner: str, parents: list[dict], settings: dict, rows: list
     try:
         source = data_versions.VersionRef.model_validate(parents[0])
         document, pages, _ = data_versions._parsed(source, owner)
-        skip = settings["chunking"].get("skip_front_matter", True)
-        text = build_stream(document, pages, skip_front_matter=skip).text
+        spec = ChunkingSpec.model_validate(settings["chunking"])
+        text = document_stream(document, pages, spec).text
     except (NoResultFound, FileNotFoundError, KeyError, TypeError, ValueError):
         return None
     if any(text[row["char_start"]:row["char_end"]].strip() != row["text"] for row in rows):

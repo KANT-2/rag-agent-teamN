@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from app.core.fusion.normalize import minmax, zscore
 from app.core.fusion.rrf import rrf_fuse
-from app.core.retrieval.tokenizer import tokenize
+from app.operators.retrieval_tokenizers import tokenize, tokenizer_override
 from app.core.parsing.models_detect import QUERY_MODEL_RE
 from app.operators import operator
 from app.schemas.models import SearchResult
@@ -44,7 +44,8 @@ def dense(q, p: DenseParams, ctx) -> list[SearchResult]:
 class BM25Params(_Base):
     k1: float = Field(1.5, ge=0, le=10, title="k1", description="단어 빈도 포화 정도")
     b: float = Field(0.75, ge=0, le=1, title="b", description="문서 길이 보정 (0~1)")
-    tokenizer: Literal["kiwi", "whitespace", "char_bigram"] = Field("kiwi", title="토크나이저")
+    tokenizer: Literal["kiwi", "kiwi_v3", "whitespace", "char_bigram"] = Field("kiwi", title="토크나이저",
+        description="kiwi는 기존 방식, kiwi_v3는 접두사 의미 보존과 Wi-Fi 표기 통일을 적용합니다.")
     idf: Literal["lucene", "okapi"] = Field("lucene", title="IDF")
     split_clauses: bool = Field(False, title="복합 질문의 절별 검색", exclude_if=lambda v: not v,
                                description="원질문을 유지하고 문장·쉼표·연결어로 나눈 절을 함께 검색합니다. 외부 모델을 호출하지 않습니다.")
@@ -54,15 +55,21 @@ class BM25Params(_Base):
         exclude_if=lambda v: v == "include", description="filter_only는 실제 모델 필터가 적용된 경우에만 모델명 토큰을 검색어에서 뺍니다.")
 
 
+def _bm25_index(p: BM25Params, idx):
+    override = tokenizer_override(p.tokenizer)
+    kwargs = {"tokenize_many_fn": override} if override is not None else {}
+    return idx.bm25(p.index, p.tokenizer, p.k1, p.b, p.idf, **kwargs)
+
+
 def _load_bm25(p: BM25Params, idx) -> None:
-    idx.bm25(p.index, p.tokenizer, p.k1, p.b, p.idf)
+    _bm25_index(p, idx)
 
 
 @operator("retrieve", "bm25", "BM25 (키워드)", BM25Params, "질문 단어가 많이, 드물게 나오는 청크를 찾습니다.",
           cache="retrieval", trace_name="bm25_retrieval", warmup=_load_bm25)
 def bm25(q, p: BM25Params, ctx) -> list[SearchResult]:
     k = p.top_k or ctx.top_k
-    bm = ctx.idx.bm25(p.index, p.tokenizer, p.k1, p.b, p.idf)
+    bm = _bm25_index(p, ctx.idx)
     ids = ctx.idx.indexes[p.index].chunk_ids
     queries = _bm25_queries(q.normalized, p, ctx.model_filter)
     allowed = ctx.allowed_positions(p.index)

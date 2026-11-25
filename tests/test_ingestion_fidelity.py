@@ -170,26 +170,26 @@ def test_lettered_menu_substeps_stay_with_numbered_procedure():
     assert all(t in grouped[0].text for t in texts)
 
 
-def test_repair_keeps_external_ocr_and_restores_only_verified_missing_model_headers(lab_env):
-    from app.core.parsing.repair import repair_manual_content
+def test_repair_keeps_unaligned_external_content_and_reports_review(lab_env):
+    from app.operators._external_repair import repair_manual_content
 
+    original = "External explanation without a matching PDF anchor.\n## MFC-B200DW\nB-only operation."
     content = json.dumps({"pages": [
         {"source_file": "sample_manual.pdf", "pdf_page": 2, "section_path": ["Wrong previous section"],
-         "text": "External explanation without the first model heading.\n## MFC-B200DW\nB-only operation."},
+         "text": original},
         {"source_file": "sample_manual.pdf", "pdf_page": 3, "section_path": ["Wrong previous section"],
          "text": "Improved OCR and figure description to retain."},
     ]})
     repaired, report = repair_manual_content(content, lab_env / "data/pdfs")
     data = json.loads(repaired)
-    fallback = data["pages"][0]
-    assert fallback["blocks"] and any("MFC-A100DW" in block["text"] for block in fallback["blocks"])
+    assert data["pages"][0]["text"] == original
     assert data["pages"][1]["text"] == "Improved OCR and figure description to retain."
-    assert len(report["source_layout_fallbacks"]) == 1
-    assert report["source_layout_fallbacks"][0]["preserved_external_page"]["text"].startswith("External")
+    assert not report["source_layout_fallbacks"]
+    assert report["model_scope_review"] and report["external_body_replacements"] == 0
     assert len(report["section_paths_repaired"]) == 2
     again, next_report = repair_manual_content(repaired, lab_env / "data/pdfs")
     assert json.loads(again) == data
-    assert not next_report["source_layout_fallbacks"]
+    assert not next_report["model_headers_restored"]
 
 
 @pytest.mark.parametrize("structured", [False, True])
@@ -217,7 +217,7 @@ def test_related_model_header_alone_is_not_a_search_chunk():
     assert _structured_chunks(doc, [page]) == []
 
 
-def test_source_layout_fallback_keeps_external_quick_start_section_without_toc(lab_env):
+def test_repair_keeps_external_quick_start_without_unverified_scope_insertion(lab_env):
     from app.core.parsing.repair import repair_manual_content
 
     path = lab_env / "data/pdfs/quick_start.pdf"
@@ -229,7 +229,7 @@ def test_source_layout_fallback_keeps_external_quick_start_section_without_toc(l
     content = json.dumps({"pages": [{"source_file": path.name, "pdf_page": 1,
                                     "section_path": ["Quick start"], "text": "External text without model scope."}]})
     repaired, report = repair_manual_content(content, path.parent)
-    assert len(report["source_layout_fallbacks"]) == 1
+    assert not report["source_layout_fallbacks"]
     page = json.loads(repaired)["pages"][0]
     assert page["section_path"] == ["Quick start"]
-    assert page["blocks"]
+    assert page["text"] == "External text without model scope."

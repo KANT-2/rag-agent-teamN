@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from collections.abc import Callable
 
 from app.core.parsing.models_detect import model_scope_markers
 from app.core.parsing.structured import block_text
@@ -44,7 +45,9 @@ class DocStream:
     page_starts: dict[int, int] = field(default_factory=dict)  # pdf_page → 시작 오프셋
 
 
-def build_stream(document: Document, pages: list[DocumentPage], skip_front_matter: bool = True) -> DocStream:
+def build_stream(document: Document, pages: list[DocumentPage], skip_front_matter: bool = True, *,
+                 scope_markers: Callable[[str], list[tuple[int, list[str]]]] = model_scope_markers,
+                 page_selector: Callable[[DocumentPage], bool] | None = None) -> DocStream:
     parts: list[str] = []
     segments: list[Segment] = []
     section_starts: list[int] = []
@@ -57,7 +60,12 @@ def build_stream(document: Document, pages: list[DocumentPage], skip_front_matte
 
     for page in pages:
         section = tuple(page.section_path)
-        if skip_front_matter and (page.pdf_page == 1 or not section or section[0] in FRONT_MATTER_TITLES):
+        # Policy callbacks are supplied by the selected stream operator. The default
+        # branch preserves historical indexes; new policies never edit core.
+        if page_selector is not None:
+            if not page_selector(page):
+                continue
+        elif skip_front_matter and (page.pdf_page == 1 or not section or section[0] in FRONT_MATTER_TITLES):
             continue
         if section != prev_section:
             section_starts.append(pos)
@@ -89,7 +97,7 @@ def build_stream(document: Document, pages: list[DocumentPage], skip_front_matte
 
                 cursor = 0
                 # 표의 모델 열은 그 행에만 적용한다. 본문 헤더만 뒤 블록의 범위를 바꾼다.
-                for offset, models in ([] if block.kind == "table_row" else model_scope_markers(piece)):
+                for offset, models in ([] if block.kind == "table_row" else scope_markers(piece)):
                     if offset > cursor:
                         append_segment(cursor, offset)
                     block_models = current_models = models
@@ -101,7 +109,7 @@ def build_stream(document: Document, pages: list[DocumentPage], skip_front_matte
 
         piece = page.text + "\n"
         cursor = 0
-        for offset, models in model_scope_markers(piece):
+        for offset, models in scope_markers(piece):
             if offset > cursor:
                 segments.append(_seg(pos + cursor, pos + offset, page, block_models, default_models))
             block_models = models

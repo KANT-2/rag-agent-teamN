@@ -106,6 +106,8 @@ def normalize(stage: str, config: dict) -> dict:
     meta = BY_KEY[stage]
     if meta.kind == "chunking":
         spec = ChunkingSpec.model_validate(config)
+        if spec.stream is not None:
+            spec.stream.params = operators.normalize_params("stream", spec.stream.op, spec.stream.params)
         for level in spec.levels:
             for step in level.steps:
                 step.params = operators.normalize_params("chunk", step.op, step.params)

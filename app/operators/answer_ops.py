@@ -7,7 +7,11 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.config import estimate_llm_cost, get_settings
 from app.core.generation.context import assemble_context
-from app.core.generation.prompts import RAG_USER_TEMPLATE, SYSTEM_PROMPTS, build_messages
+from app.core.generation.prompts import build_messages, format_context
+from app.policies.prompt_templates import (
+    DOCUMENT_LLM_ONLY_SYSTEM, DOCUMENT_SYSTEM_PROMPTS, DOCUMENT_USER_TEMPLATE,
+    RAG_USER_TEMPLATE, SYSTEM_PROMPTS,
+)
 from app.core.generation.providers import get_provider
 from app.core.validation.citations import validate
 from app.operators import operator
@@ -47,10 +51,41 @@ class ManualParams(BaseModel):
 
 
 @operator("prompt", "manual_qa", "매뉴얼 Q&A (등록된 버전)", ManualParams,
-          "코드에 등록된 지시문(app/core/generation/prompts.py)을 씁니다. 근거마다 [C1] 같은 인용 라벨을 붙입니다.")
+          "등록된 매뉴얼 지시문 버전을 씁니다. 근거마다 [C1] 같은 인용 라벨을 붙입니다.")
 def manual_qa(question: str, records: list, p: ManualParams, ctx) -> tuple[list[dict], dict]:
     return build_messages(question, records, system=SYSTEM_PROMPTS[p.version], mode=ctx.mode,
                           target_models=ctx.query.detected_models)
+
+
+class DocumentPromptParams(BaseModel):
+    version: str = Field("v1", title="문서 프롬프트 버전",
+                         json_schema_extra={"enum": sorted(DOCUMENT_SYSTEM_PROMPTS),
+                                            "x-prompt-text": DOCUMENT_SYSTEM_PROMPTS})
+    language: str = Field("", max_length=80, title="답변 언어", exclude_if=lambda value: not value,
+                          description="비우면 질문에서 요청한 언어, 없으면 질문의 언어를 따릅니다.")
+
+    @field_validator("version")
+    @classmethod
+    def _known(cls, value: str) -> str:
+        if value not in DOCUMENT_SYSTEM_PROMPTS:
+            raise ValueError(f"없는 문서 프롬프트 버전 (가능: {', '.join(sorted(DOCUMENT_SYSTEM_PROMPTS))})")
+        return value
+
+
+def _document_context(records: list) -> tuple[str, dict[str, str]]:
+    return format_context(records, section_label="Section", scope_label="Applicable entities",
+                          unknown_scope="Unspecified")
+
+
+@operator("prompt", "document_qa", "일반 문서 Q&A", DocumentPromptParams,
+          "제품, 업무, 연구 문서의 범위·표·단위·상충하는 근거를 확인하고 질문 언어로 답합니다.")
+def document_qa(question: str, records: list, p: DocumentPromptParams, ctx) -> tuple[list[dict], dict]:
+    suffix = f"\nConfigured response language: {p.language}." if p.language else ""
+    return build_messages(question, records, system=DOCUMENT_SYSTEM_PROMPTS[p.version] + suffix,
+                          mode=ctx.mode, target_models=ctx.query.detected_models,
+                          user_template=DOCUMENT_USER_TEMPLATE,
+                          llm_only_system=DOCUMENT_LLM_ONLY_SYSTEM + suffix,
+                          target_label="Question entities", context_formatter=_document_context)
 
 
 class CustomPromptParams(BaseModel):

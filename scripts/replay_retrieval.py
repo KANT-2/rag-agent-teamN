@@ -93,10 +93,10 @@ def load_index(conn, iv):
     idx._replay_tokenize = tokenizer.tokenize_many
     idx._replay_revision = "current"
 
-    def bm25(self, index, mode="kiwi", k1=1.5, b=0.75, idf="lucene"):
-        token_key = (self._replay_revision, index, mode)
+    def bm25(self, index, mode="kiwi", k1=1.5, b=0.75, idf="lucene", *, tokenize_many_fn=None):
+        token_key = (self._replay_revision, index, mode, tokenize_many_fn)
         if token_key not in self._replay_tokens:
-            self._replay_tokens[token_key] = self._replay_tokenize(self.indexes[index].texts, mode)
+            self._replay_tokens[token_key] = (tokenize_many_fn or self._replay_tokenize)(self.indexes[index].texts, mode)
         key = (*token_key, k1, b, idf)
         if key not in self._replay_bm25:
             self._replay_bm25[key] = BM25Index(self.indexes[index].chunk_ids, self._replay_tokens[token_key],
@@ -346,7 +346,7 @@ def main():
                 for step in stage.retrievers:
                     if step.op == "bm25":
                         p = retrieve_ops.BM25Params.model_validate(step.params)
-                        idx.bm25(p.index, p.tokenizer, p.k1, p.b, p.idf)
+                        retrieve_ops._load_bm25(p, idx)
             warm_ms = (time.perf_counter() - warm) * 1000
             rows = []
             for case in cases:

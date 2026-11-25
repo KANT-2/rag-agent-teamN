@@ -9,7 +9,7 @@
 """
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from functools import cached_property, lru_cache
 from typing import Any
@@ -118,9 +118,10 @@ class LoadedIndex:
         return next(iter(self.indexes))
 
     def bm25(self, index: str, tokenizer: str = "kiwi", k1: float = 1.5, b: float = 0.75,
-             idf: str = "lucene") -> BM25Index:
-        """이 인덱스의 BM25 통계 (같은 설정이면 프로세스 안에서 다시 쓴다)."""
-        return load_bm25(self.index_version, tokenizer, k1, b, idf, index=index)
+             idf: str = "lucene", *, tokenize_many_fn: Callable[[list[str], str], list[list[str]]] | None = None
+             ) -> BM25Index:
+        """BM25 statistics; an operator may supply a versioned batch tokenizer."""
+        return load_bm25(self.index_version, tokenizer, k1, b, idf, index=index, tokenize_many_fn=tokenize_many_fn)
 
     # --- 원문 구간 ------------------------------------------------------
     def span_text(self, doc_id: str, start: int, end: int) -> str:
@@ -234,18 +235,21 @@ def ensure_vector_index(index_version: str) -> bool:
 
 
 @lru_cache(maxsize=16)
-def _tokens(index_version: str, tokenizer: str, index: str) -> tuple[tuple[str, ...], ...]:
+def _tokens(index_version: str, tokenizer: str, index: str,
+            tokenize_many_fn: Callable[[list[str], str], list[list[str]]] | None = None) -> tuple[tuple[str, ...], ...]:
     idx = load_index(index_version)
-    return tuple(tuple(t) for t in tokenize_many(idx.indexes[index].texts, tokenizer))
+    fn = tokenize_many_fn or tokenize_many
+    return tuple(tuple(t) for t in fn(idx.indexes[index].texts, tokenizer))
 
 
 @lru_cache(maxsize=16)
 def load_bm25(index_version: str, tokenizer: str = "kiwi", k1: float = 1.5, b: float = 0.75,
-              idf: str = "lucene", index: str | None = None) -> BM25Index:
+              idf: str = "lucene", index: str | None = None, *,
+              tokenize_many_fn: Callable[[list[str], str], list[list[str]]] | None = None) -> BM25Index:
     """BM25 통계. 인자 이름은 BM25 연산자 파라미터(tokenizer, k1, b, idf)와 같다."""
     idx = load_index(index_version)
     name = index or idx.primary_index()
-    toks = _tokens(index_version, tokenizer, name)
+    toks = _tokens(index_version, tokenizer, name, tokenize_many_fn)
     return BM25Index(list(idx.indexes[name].chunk_ids), [list(t) for t in toks], k1=k1, b=b, idf_variant=idf)
 
 

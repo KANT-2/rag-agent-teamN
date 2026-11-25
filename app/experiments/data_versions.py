@@ -18,6 +18,7 @@ from sqlalchemy.exc import NoResultFound
 from app.config import ChunkingSpec, PipelineConfig, Step
 from app.core.embedding.embedders import cosine_similarity_matrix
 from app.core.parsing.pdf_assets import parsed_pdf_rows
+from app.operators._parsing_provenance import read_saved_page
 from app.core.retrieval.bm25 import BM25Index
 from app.core.retrieval.tokenizer import tokenize, tokenize_many
 from app.experiments import lab_history
@@ -187,8 +188,10 @@ def _parsed(source: VersionRef, owner: str) -> tuple[Document, list[DocumentPage
     document = next((doc for doc in documents if doc["source_file"] == filename), None)
     if document is None:
         raise NoResultFound("파싱 버전에서 문서를 찾을 수 없습니다.")
-    pages = [DocumentPage.model_validate(row) for row in payload["rows"] if row["source_file"] == filename]
-    return Document.model_validate(document), pages, parse
+    document = Document.model_validate(document)
+    pages = [read_saved_page(document, row)
+             for row in payload["rows"] if row["source_file"] == filename]
+    return document, pages, parse
 
 
 def chunk_config(chunking: ChunkingSpec) -> PipelineConfig:
