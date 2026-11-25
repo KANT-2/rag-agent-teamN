@@ -17,6 +17,14 @@ export async function runDefaults({ workId, workflow, question, signal, onWork, 
         onWork(work);
         continue;
       }
+      // Answer generation executes validation too, so its default must be saved first.
+      if (stage.key === 'generation' && !work.completed.includes('validation')) {
+        const validation = workflow.find(item => item.key === 'validation');
+        if (validation) {
+          work = await api(`${workPath(workId,'validation')}/config`, { method:'PUT', body:{config:validation.config,revision:work.revision},signal });
+          onWork(work);
+        }
+      }
       const started = await api(`${workPath(workId,stage.key)}/start`, {
         method:'POST', body:{config:stage.config, revision:work.revision, ...(stage.key === 'generation' ? { question } : {})},
         sendKey: ['embed','generation'].includes(stage.key), signal,
@@ -38,8 +46,10 @@ export async function runDefaults({ workId, workflow, question, signal, onWork, 
     }
     return work;
   } catch (error) {
-    error.stage = stoppedAt;
-    error.message = `${plain(stoppedAt)}역에서 멈췄어요. ${error.message}`;
-    throw error;
+    if (signal.aborted) throw signal.reason;
+    const failure = new Error(`${plain(stoppedAt)}역에서 멈췄어요. ${error.message}`, { cause:error });
+    failure.stage = stoppedAt;
+    failure.status = error.status;
+    throw failure;
   }
 }

@@ -40,7 +40,8 @@ async function scenario(failAt, completed=[]) {
   const work=await success.run();
   assert.ok(work.completed.includes('validation'));
   assert.deepEqual(success.requests.filter(r=>r[0]==='run').map(r=>r[1]),['parse','chunking','embed','generation']);
-  assert.equal(success.requests.filter(r=>r[0]==='config').length,8);
+  assert.equal(success.requests.filter(r=>r[0]==='config').length,9);
+  assert.ok(success.requests.findIndex(r=>r[0]==='config' && r[1]==='validation') < success.requests.findIndex(r=>r[0]==='run' && r[1]==='generation'),'validation defaults must be saved before generation consumes them');
   const failed=await scenario('chunking');
   await assert.rejects(failed.run,error=>error.stage==='chunking' && error.message.includes('조각 나누기역'));
   assert.deepEqual(failed.requests.filter(r=>r[0]==='run').map(r=>r[1]),['parse','chunking']);
@@ -48,6 +49,6 @@ async function scenario(failAt, completed=[]) {
   await resume.run();
   assert.deepEqual(resume.requests.filter(r=>r[0]==='run').map(r=>r[1]),['embed','generation']);
   const aborted=new AbortController(); aborted.abort();
-  await assert.rejects(()=>runDefaults({workId:'w',workflow,question:'질문',signal:aborted.signal,onWork:()=>{},onStage:()=>{}}));
+  await assert.rejects(()=>runDefaults({workId:'w',workflow,question:'질문',signal:aborted.signal,onWork:()=>{},onStage:()=>{}}),error=>error.name==='AbortError');
   console.log('default-run: success, stop-on-error, resume, revision and abort passed');
 })().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>{global.setTimeout=timer;});
