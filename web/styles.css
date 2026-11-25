@@ -1620,7 +1620,7 @@ body { overflow-x: clip; }
 #view-submission .kv-row span:last-child { text-align:left; font-family:var(--sans); }
 .submission-copy-field { display:grid; grid-template-columns:minmax(0,1fr); align-items:start; width:100%; max-width:46rem; }
 .submission-copy-control { position:relative; min-width:0; }
-.submission-copy-control :is(input,textarea) { display:block; width:100%; min-height:56px; padding-right:80px; }
+#view-submission .submission-copy-control :is(input,textarea) { display:block; width:100%; min-height:56px; padding-right:80px; }
 .submission-copy-control > .btn { position:absolute; right:6px; top:50%; transform:translateY(-50%); min-height:44px; padding-inline:12px; border-radius:10px; }
 .submission-copy-control[data-multiline] > .btn { top:auto; bottom:6px; transform:none; }
 .submission-step-icon { display:grid; place-items:center; width:24px; height:24px; border-width:3px; font-size:15px; }
