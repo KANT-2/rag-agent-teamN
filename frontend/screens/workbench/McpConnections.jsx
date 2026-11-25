@@ -157,7 +157,7 @@ export function McpConnections({ work }) {
         <section className="modal-section" aria-label="MCP 데이터 선택 기준">
           <h3>문서·고정 결과 선택 기준</h3>
           <p className="note">고정 결과 ID를 지정하면 그 시점의 문서·버전만 읽어요. ID를 생략한 단일 조회는 가장 최근에 고정한 결과를,
-            검색은 내 고정 결과 전체를 대상으로 합니다. 이후 작업을 수정해도 고정된 결과는 바뀌지 않아요.</p>
+            검색은 내 고정 결과 전체를 대상으로 해요. 이후 작업을 수정해도 고정된 결과는 바뀌지 않아요.</p>
           {data.snapshots[0] && <p className="small">기본 단일 조회: {data.snapshots[0].name} · 버전 {data.snapshots[0].revision}
             <code className="mcp-source">{data.snapshots[0].snapshot_id}</code></p>}
           <p className="note">검색은 각 고정 결과에서 텍스트가 있는 첫 단계만 써요:

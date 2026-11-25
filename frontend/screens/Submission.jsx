@@ -165,8 +165,8 @@ function RunnerBearer({ locked, version }) {
   const [token, setToken] = useState("");
   const [change, changing] = useAction(async (enable) => {
     if (state.data.configured && !await confirm(enable
-      ? { title: "Runner 토큰 재발급", message: "기존 토큰은 즉시 만료됩니다. Portal에 새 토큰을 등록하세요.", ok: "재발급" }
-      : { title: "Runner 인증 해제", message: "Runner API가 토큰 없이 요청을 받도록 바뀝니다. Portal에서도 인증 없음을 선택하세요.", ok: "인증 해제" })) return;
+      ? { title: "Runner 토큰 재발급", message: "기존 토큰은 즉시 만료돼요. Portal에 새 토큰을 등록하세요.", ok: "재발급" }
+      : { title: "Runner 인증 해제", message: "Runner API가 토큰 없이 요청을 받도록 바뀌어요. Portal에서도 인증 없음을 선택하세요.", ok: "인증 해제" })) return;
 
     if (enable) {
       const result = await api(path, { method: "POST" });
@@ -191,7 +191,7 @@ function RunnerBearer({ locked, version }) {
     </div>
     <LoadState loading={state.loading} error={state.error} retry={state.reload}>Runner 인증 상태를 확인하는 중이에요.</LoadState>
     <>
-      <p className="note">토큰을 발급하면 <code>POST /agent/invoke</code>에 Bearer 인증이 적용됩니다.
+      <p className="note">토큰을 발급하면 <code>POST /agent/invoke</code>에 Bearer 인증이 적용돼요.
         Portal의 <strong>Agent 설정</strong>에서 Bearer를 선택하고 토큰을 등록하세요.</p>
       {locked && <p className="note">평가 종료 후에 인증 방식을 변경할 수 있어요.</p>}
       {token && <div className="form-stack">
@@ -219,7 +219,7 @@ function ActiveSubmission({ record, onChanged }) {
   });
   const [finish, finishing] = useAction(async () => {
     if (!await confirm({ title: "평가 종료", ok: "평가 종료 확인",
-      message: "Portal에서 평가가 완료되었는지 확인해 주세요. 평가를 종료하면 제출 잠금이 풀립니다." })) return;
+      message: "Portal에서 평가가 완료되었는지 확인해 주세요. 평가를 종료하면 제출 잠금이 풀려요." })) return;
     try {
       await api(`${PATH}/${encodeURIComponent(record.submission_id)}/finish`, { method: "POST", body: { portal_evaluation_completed: true } });
       onChanged();

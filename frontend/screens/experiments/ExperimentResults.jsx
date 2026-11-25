@@ -19,7 +19,7 @@ const QUALITY = [
   ["citation_valid_rate", "인용 유효율"], ["answer_accuracy", "답변 정확도"], ["unsupported_answer_rate", "근거 없는 답변", true],
 ];
 const LATENCY = [["latency_p50_ms", "p50"], ["latency_avg_ms", "평균"], ["latency_p95_ms", "p95"]];
-const CACHE_LABEL = "지연 시간에 캐시 적중이 섞여 있어요. 순수 지연 시간은 캐시를 끄고 실행해야 나옵니다.";
+const CACHE_LABEL = "지연 시간에 캐시 적중이 섞여 있어요. 순수 지연 시간은 캐시를 끄고 실행해야 나와요.";
 
 function MetricBars({ metrics, a, b, time = false }) {
   const available = metrics.filter(([key]) => a[key] != null || b?.[key] != null);
@@ -73,9 +73,9 @@ export function ExperimentSummary({ experiment, comparison, list, indexes }) {
     <dl className="facts">{facts.map(([label, value]) =>
       <div key={label} className={label === "바뀐 설정" ? "fact-wide" : undefined}><dt>{label}</dt><dd>{value}</dd></div>)}
       {comparison && comparison.index_version !== experiment.index_version && <div className="notice fact-wide">
-        두 실험의 인덱스가 다릅니다. {index(experiment.index_version)} / {index(comparison.index_version)}</div>}
+        두 실험의 인덱스가 달라요. {index(experiment.index_version)} / {index(comparison.index_version)}</div>}
       {comparison && comparison.dataset_name !== experiment.dataset_name && <div className="notice fact-wide">
-        두 실험의 데이터셋이 다릅니다. {experiment.dataset_name} / {comparison.dataset_name}</div>}
+        두 실험의 데이터셋이 달라요. {experiment.dataset_name} / {comparison.dataset_name}</div>}
     </dl>
     <div className="two-col">
       <div className="form-stack"><div className="block-head"><h3>검색·답변 지표</h3>
@@ -160,7 +160,7 @@ export function ResultsTable({ rows, id, changed, evidence = null, title = "문�
         {evidence && <EvidenceCell row={row} evidence={evidence} />}
         <td className="num faint" data-tip={row.question_id}>{row.idx}</td>
         <td className="question-cell">{row.trace_id ? <a href={href("traces", { trace: row.trace_id, source: "all" })}
-          {...(evidence ? { target: "_blank", rel: "noopener", "data-tip": "기록을 쓰는 중이라 새 탭에서 엽니다" } : {})}>{row.question}</a> : row.question}</td>
+          {...(evidence ? { target: "_blank", rel: "noopener", "data-tip": "기록을 쓰는 중이라 새 탭에서 열어요" } : {})}>{row.question}</a> : row.question}</td>
         <td><RankStrip rank={row.first_gold_rank} /></td>
         <td>{row.validation_status ? <StatusTag status={row.validation_status} /> : "-"}</td>
         <td><span className="lat-cell" data-tip={fmtMs(row.latency_ms)}><Track pct={(row.latency_ms || 0) / max * 100} />

@@ -94,7 +94,7 @@ function DataPicker({ name, label, value, onChange }) {
         title: record.kind === "index" ? `공유 인덱스 · ${record.filename || "문서 정보 없음"}` : record.filename || "저장한 임베딩 결과",
         summary: versionSummary(record, record.model, record.vector_count != null && `${record.vector_count}개 벡터`) })} />
     <FieldNote>공유 인덱스는 하나만, 저장한 임베딩 결과는 평가셋의 문서마다 하나씩 고르세요.
-      고른 데이터는 파싱·청킹·임베딩을 다시 하지 않고 그대로 씁니다.</FieldNote>
+      고른 데이터는 파싱·청킹·임베딩을 다시 하지 않고 그대로 써요.</FieldNote>
   </div>;
 }
 

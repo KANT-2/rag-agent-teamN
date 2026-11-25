@@ -137,7 +137,7 @@ function HitRow({ hit, maxScore, showMethod = false, indexVersion = null, pdfSou
   const page = sourcePageLabel(hit);
   const meta = [hit.source_file, page, showMethod ? methodLabel(hit.retrieval_method) : null].filter(Boolean).join(" · ");
   return (
-    <Row rank={hit.rank} title={hit.section_title || page || hit.chunk_id} tip={`${hit.section_title || ""}\n${hit.chunk_id}`}
+    <Row rank={hit.rank} title={hit.section_title || page || "찾은 문서 조각"} tip={`${hit.section_title || ""}\n${hit.chunk_id}`}
          aside={<span className="mono small">{score.toFixed(4)}</span>}
          meta={meta}
          extra={(

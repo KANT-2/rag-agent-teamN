@@ -108,7 +108,7 @@ function StageContent({ stage, input, output, stages, index }) {
     <Facts pairs={[["넣은 청크", summary.included ?? out.included?.length], ["뺀 청크", summary.excluded ?? out.excluded?.length], ["문맥 토큰", summary.tokens]]} />
     {out.included?.length > 0 && <StageSection title="LLM에 넣은 문맥"><ChunkCards rows={out.included} index={index} full /></StageSection>}
     {out.excluded?.length > 0 && <StageSection title="뺀 청크와 이유"><ul className="rows compact">{out.excluded.map((row, i) =>
-      <Row key={i} title={row.chunk_id} meta={row.reason} />)}</ul></StageSection>}
+      <Row key={i} title={`뺀 근거 ${i + 1}`} tip={row.chunk_id} meta={row.reason} />)}</ul></StageSection>}
   </>;
   if (name === "prompt_construction") return <>
     <StageSection title={<Term name="prompt" />}><Messages messages={out.messages} /></StageSection>
@@ -132,7 +132,7 @@ function StageContent({ stage, input, output, stages, index }) {
     <Facts pairs={[["결과", out.status ? statusLabel(out.status) : summary.status], ["메모", out.notes]]} />
     <StageSection title="검증한 답변"><pre className="answer-box">{inp.answer || ""}</pre></StageSection>
     {out.citations?.length > 0 && <StageSection title={`인용 (${out.citations.length})`}><ul className="rows compact">{out.citations.map((citation, i) =>
-      <Row key={i} title={`${citation.label || ""} ${citation.chunk_id || ""}`.trim()} meta={citation.source_file}
+      <Row key={i} title={`근거 ${citation.label || i + 1}`} tip={citation.chunk_id} meta={citation.source_file}
         aside={<Tag className={citation.exists_in_context ? "tag-ok" : "tag-err"}>{citation.exists_in_context ? "문맥에 있음" : "문맥에 없음"}</Tag>}>
         <PdfSourceLinks source={citation} citation />
         {citation.notes?.length > 0 && <p className="note">{citation.notes.join(" · ")}</p>}

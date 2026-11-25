@@ -238,7 +238,7 @@ export function WorkDetail({ workId, catalog, params, active }) {
     const replaced = offline.slice(0, offline.indexOf(stage.key) + 1);
     const invalidates = sources ? work.completed.filter((key) => !replaced.includes(key)) : detail.invalidates ?? [];
     if (stage.key !== "generation" && invalidates.length && !await confirm({ title: "단계 다시 실행",
-      message: `이 설정으로 실행하면 다음 결과를 다시 계산해야 합니다. ${stageNames(invalidates)}`,
+      message: `이 설정으로 실행하면 다음 결과를 다시 계산해야 해요. ${stageNames(invalidates)}`,
       ok: "다시 실행" })) return;
     clearStageErrors();
     cancelling.reset();

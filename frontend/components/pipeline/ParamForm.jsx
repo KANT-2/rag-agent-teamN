@@ -140,7 +140,7 @@ function ParamField({ name, prop, value, stored, refs, onChange, modelKind, dims
         저장된 입력 사용 중 · {stored.chars.toLocaleString("ko")}자. 바꾸려면 새 JSON을 붙여 넣으세요.</FieldNote>}
       <TextArea compact id={id} ref={inputRef} rows={12} className="mono" spellCheck={false} value={linesDraft ?? current ?? ""}
         required={!stored} aria-describedby={describedBy} aria-invalid={invalid || undefined}
-        placeholder={stored ? "비워 두면 저장된 입력을 그대로 씁니다." : "외부에서 분석한 JSON을 붙여 넣으세요."}
+        placeholder={stored ? "비워 두면 저장된 입력을 그대로 써요." : "외부에서 분석한 JSON을 붙여 넣으세요."}
         onChange={(event) => validateJson(event.target.value)}
         onBlur={(event) => { if (!event.target.checkValidity()) onError("올바른 JSON을 입력하세요."); }} />
       <div className="actions">

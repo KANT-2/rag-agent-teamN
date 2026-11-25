@@ -24,7 +24,7 @@ const EMPTY = {
 };
 const AUTHOR_KEY = "rag-note-author";
 const draftKey = (id) => `rag-exp-note-draft:${id}`;
-const NOT_OFFICIAL = "F- 코드는 팀 내부 진단 분류이며 공식 대회 오류 코드가 아닙니다.";
+const NOT_OFFICIAL = "F- 코드는 팀 내부 진단 분류이며 공식 대회 오류 코드가 아니에요.";
 const NOT_SCORE = "Hit@5·MRR 등은 팀이 만든 평가셋에서 잰 검색 지표예요. 공식 대회 점수가 아니며, 이 값만으로 공식 점수가 올랐다고 판단할 수 없어요.";
 
 const newRequestId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
@@ -98,7 +98,7 @@ function CauseEditor({ causes, codes, onChange, disabled }) {
         aria-label={`${cause.code} 내용`} placeholder={cause.status === "verified" ? "무엇으로 확인했는지 (필수)" : "왜 그렇게 추정하는지"}
         onChange={(e) => set(i, { detail: e.target.value })} />
     </div>)}
-    {!causes.length && <p className="small faint">원인을 적지 않으면 실패 단계는 '미확인'으로 표시됩니다.</p>}
+    {!causes.length && <p className="small faint">원인을 적지 않으면 실패 단계는 '미확인'으로 표시돼요.</p>}
     <div><Button className="btn btn-sm" disabled={disabled}
       onClick={() => onChange([...causes, { code: "F-RETR", status: "suspected", detail: "" }])}>원인 추가</Button></div>
     <FieldNote>{NOT_OFFICIAL} 추정은 '추정', 로그·Trace 로 확인했으면 '확인됨'으로 고르세요.</FieldNote>
@@ -200,7 +200,7 @@ function PreThoughts({ experiment, context, note, content, update, editing }) {
       !own && ["최초 가설 (실험 생성 때 기록 · 수정 불가)", experiment.hypothesis, true]]} />
     {own && (editing ? <NoteTextArea id="note-hypothesis" label="가설 (실험 생성 때 비어 있음)" value={content.hypothesis} disabled={off}
       onChange={(v) => update({ hypothesis: v })} rows={2}
-      hint={experiment.status === "created" || experiment.status === "queued" ? null : "실행 후에 적는 가설은 '실행 후 작성'으로 표시됩니다."} />
+      hint={experiment.status === "created" || experiment.status === "queued" ? null : "실행 후에 적는 가설은 '실행 후 작성'으로 표시돼요."} />
       : <Facts rows={[["가설", content.hypothesis || "-", true]]} />)}
     {editing ? <>
       <NoteTextArea id="note-expected" label="예상 결과" value={content.expected_result} disabled={off}
@@ -545,7 +545,7 @@ const FIELD_LABELS = {
 
 function ConflictDiff({ mine, theirs }) {
   const fields = Object.keys(FIELD_LABELS).filter((key) => !same(mine[key], theirs[key]));
-  if (!fields.length) return <p className="small">내용은 같고 저장 순서만 다릅니다.</p>;
+  if (!fields.length) return <p className="small">내용은 같고 저장 순서만 달라요.</p>;
   const show = (v) => (typeof v === "string" ? v || "(비어 있음)" : JSON.stringify(v));
   return <div className="table-wrap"><table className="data-table">
     <thead><tr><th>항목</th><th>서버 (다른 사람)</th><th>내 내용</th></tr></thead>
@@ -623,7 +623,7 @@ export function NoteComparison({ aId, bId, version }) {
     <div className="block-head"><h3>실험 기록 비교</h3><span className="small faint">A {sides[0].experiment.name} · B {sides[1].experiment.name}</span></div>
     {result.error && <div className="actions"><Status error={result.error} /><span className="small faint">아래는 마지막으로 불러온 비교예요.</span>
       <Button className="btn btn-quiet btn-sm" onClick={result.reload}>다시 시도</Button></div>}
-    {lines.length > 0 ? <div className="notice"><strong>비교 조건이 다릅니다.</strong> 아래 차이가 결과에 함께 섞여 있어요.
+    {lines.length > 0 ? <div className="notice"><strong>비교 조건이 달라요.</strong> 아래 차이가 결과에 함께 섞여 있어요.
       <dl className="facts note-diff">{lines.map(([label, items]) => <div key={label} className="fact-wide"><dt>{label}</dt><dd>{items.join("\n")}</dd></div>)}</dl>
     </div> : <p className="small faint">두 실험의 평가셋·인덱스·설정이 같아요.</p>}
     {!data.same_dataset && <p className="notice">평가셋이 달라 지표 값을 직접 견줄 수 없어요.</p>}

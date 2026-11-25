@@ -17,7 +17,7 @@ const CACHE_FIELDS = {
   enabled: { label: "캐시 사용", help: "끄면 모든 단계를 다시 계산해요." },
   pdf_parsing: { label: "PDF 파싱", help: "PDF 내용과 파싱 설정이 같으면 다시 써요." },
   embedding: { label: "청크 임베딩", help: "텍스트와 임베딩 설정이 같은 벡터를 다시 써요." },
-  index: { label: "인덱스 재사용", help: "같은 설정의 인덱스가 있으면 그대로 씁니다." },
+  index: { label: "인덱스 재사용", help: "같은 설정의 인덱스가 있으면 그대로 써요." },
   summary: { label: CACHE_STAGE_LABELS.summary },
 };
 
@@ -58,7 +58,7 @@ function matchNote(resolved, cache, all) {
   const rebuild = resolved.index_status === "ready" && (cache.enabled === false || ["write", "bypass"].includes(cache.index));
   const label = indexLabel(all.find((i) => i.index_version === resolved.index_version), all);
   if (resolved.index_status === "ready") {
-    return rebuild ? `같은 설정의 인덱스(${label})를 다시 만들어요.` : `같은 설정의 인덱스(${label})를 그대로 씁니다.`;
+    return rebuild ? `같은 설정의 인덱스(${label})를 다시 만들어요.` : `같은 설정의 인덱스(${label})를 그대로 써요.`;
   }
   return resolved.index_status === "building" ? "같은 설정의 인덱스를 빌드하는 중이에요." : "새 인덱스를 만들어요.";
 }

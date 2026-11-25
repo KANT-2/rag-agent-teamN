@@ -162,7 +162,7 @@ function LevelsEditor({ ops, cfg, edit, refs, onError }) {
         ls.push({ name: uniqueName(ls.map((l) => l.name), "child"), within: ls.at(-1).name,
           steps: [{ op: "recursive", params: { ...schemaDefaults(ops.info("chunk", "recursive")?.schema), size: 400, overlap: 80 } }] });
       })}>＋ 하위 계층 추가</button>
-      <FieldNote>하위 계층은 부모 청크 안에서만 자릅니다.</FieldNote>
+      <FieldNote>하위 계층은 부모 청크 안에서만 잘라요.</FieldNote>
     </>
   );
 }
@@ -393,7 +393,7 @@ export function PipelineEditor({ value, onChange, parts, locked = [], lockNote =
       {parts.map((part) => {
         const isLocked = locked.includes(part);
         const body = isLocked
-          ? <FieldNote>{lockNote || "이 칸은 고른 인덱스를 따릅니다."}</FieldNote>
+          ? <FieldNote>{lockNote || "이 칸은 고른 인덱스를 따라요."}</FieldNote>
           : <PartBody ops={ops} part={part} cfg={value} edit={edit} refs={refs} onError={setInputError} />;
         if (parts.length === 1) return <div key={part} className="pe-part pe-solo" data-part={part}><div className="pe-part-body">{body}</div></div>;
         return (
