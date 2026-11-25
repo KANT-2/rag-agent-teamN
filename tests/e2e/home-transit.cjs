@@ -25,10 +25,16 @@ exports.homeScenarios = async ({ step, page, go, api, poll }) => {
       await home.getByRole('link',{name:'작업 큐에서 모두 보기 →'}).click();
       const queue=page.locator('#view-jobs');
       await expect(queue.locator('.job-card').filter({hasText:'멈춤'}).first()).toBeVisible();
-      await expect(queue.getByRole('link',{name:/설정에서 키 확인하기/}).first()).toBeVisible();
+      // Older failures may be beyond the first 50 recent jobs. Filter the queue,
+      // then verify that a navigation action remains a real link.
+      await queue.getByRole('group',{name:'상태',exact:true}).getByRole('button',{name:'멈춤',exact:true}).click();
+      const keyLink=queue.getByRole('link',{name:/설정에서 키 확인하기/}).first();
+      await expect(keyLink).toBeVisible();
+      await expect(keyLink).toHaveAttribute('href','/settings');
       const retry=queue.locator('.job-card').filter({has:page.locator(`a[href*="${fixture.retry_work_id}"]`)});
       await retry.getByRole('button',{name:'다시 실행',exact:true}).click();
       await poll(() => api("get", `/rag-work/${fixture.retry_work_id}`), work => work.job?.status === "done");
+      await queue.getByRole('group',{name:'상태',exact:true}).getByRole('button',{name:'전체 상태',exact:true}).click();
       await go('home');
       const before = await api("get", "/overview");
       await home.getByRole("button", { name: /^공식 제출 \d/ }).click();
