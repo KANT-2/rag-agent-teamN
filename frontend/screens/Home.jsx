@@ -124,7 +124,7 @@ export function Home({ active }) {
           placeholder="예: MFC-L2800DW 토너 카트리지 교체 방법" disabled={asking.busy} aria-describedby="home-route" /></div>
         <Button type="submit" className="btn home-ask" busy={asking.busy} disabled={!route}>질문하기</Button>
         <p id="home-route">{route ? <>{route.source === "submission" ? `공식 제출 노선(${route.name})` : "최신 색인 노선"}으로 찾아요. {key || sess.server_openai ? "OpenAI 키를 사용할 수 있어요." : <>키를 넣기 전에는 단어로 검색해 찾은 문단을 보여 드려요. <a href={href("settings")}>키 넣기</a></>}</> : <>아직 준비된 색인이 없어요. <a href={href("embedding")}>검색용 변환 시작하기</a></>}</p>
-        <div className="home-question-status" aria-live="polite">{asking.busy && "질문이 초록 노선을 따라가고 있어요."}<Status error={asking.error}>{asking.result && "답이 도착했어요. 최근 도착한 답에서 근거와 실행 기록을 확인해 주세요."}</Status></div>
+        {(asking.busy || asking.error || asking.result) && <div className="home-question-status" aria-live="polite">{asking.busy && "질문이 초록 노선을 따라가고 있어요."}<Status error={asking.error}>{asking.result && "답이 도착했어요. 최근 도착한 답에서 근거와 실행 기록을 확인해 주세요."}</Status></div>}
       </form>
     </section>
     <LoadState loading={request.loading && !data} error={request.error} retry={request.reload}>노선 운행 정보를 불러오고 있어요.</LoadState>

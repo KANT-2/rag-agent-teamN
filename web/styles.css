@@ -1269,3 +1269,17 @@ body { background: var(--page); }
   .arrival-duration strong { font-size: 25px; }
   .operation-board { padding: 18px; }
 }
+
+/* 키보드와 터치가 같은 실제 조작 요소를 사용한다. */
+:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
+:where(input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="range"]), select, textarea):focus-visible {
+  outline: 3px solid var(--link); outline-offset: 3px;
+}
+button, .btn { min-height: 44px; }
+.transit-station:focus-visible { outline: none; }
+.transit-station:focus-visible .station-target { stroke: var(--link); stroke-width: 3px; }
+.top-account > a { min-width: 44px; justify-content: center; }
+.home-question-form > p a, .home-cache a { display: inline-flex; align-items: center; min-height: 44px; }
+@media (prefers-reduced-motion: reduce) {
+  .transit-train { animation: none; opacity: 0; }
+}
