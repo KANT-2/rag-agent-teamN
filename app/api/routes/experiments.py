@@ -1,12 +1,16 @@
 """팀 실험: 데이터셋 실험·A/B 비교, 저장된 단계 설정, 작업 큐, 개요. (팀이 함께 보는 기록이다)"""
 from __future__ import annotations
 
+import json
+from pathlib import Path
+from typing import Any
+
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from pydantic import BaseModel
 
 from app.api.deps import OpenAIKey, actor, http_errors
-from app.config import PipelineConfig, get_settings
-from app.experiments import notes, runner, setup
+from app.config import ROOT, PipelineConfig, get_settings
+from app.experiments import notes, runner, setup, parsing_import
 from app.experiments.runner import ExperimentRequest
 from app.workers import queue
 
@@ -33,6 +37,46 @@ def job_status(job_id: str) -> dict:
 def experiments(compact: bool = False) -> list[dict]:
     """compact=true 면 목록·차트에 필요 없는 설정 본문(config_yaml)을 뺀다."""
     return runner.list_experiments(compact=compact)
+
+
+
+class ParsingMetricsUpload(BaseModel):
+    metrics: dict[str, Any]
+    source: str = "metrics.json"
+
+
+@router.post("/experiments/import-parsing")
+def import_parsing(payload: ParsingMetricsUpload, request: Request) -> dict:
+    """Register measured CLI parse results in the current Lab DB. No invented Runs."""
+    try:
+        return parsing_import.import_metrics(
+            payload.metrics, source=payload.source, owner=actor(request, "local"))
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/experiments/import-parsing-local")
+def import_local_parsing(request: Request) -> dict:
+    """One-click import of existing docs/reviews/*/metrics.json from this checkout."""
+    folder = ROOT / "docs" / "reviews"
+    candidates = sorted(folder.glob("*/metrics.json")) if folder.is_dir() else []
+    created, existing, imported = [], [], 0
+    for path in candidates:
+        try:
+            metrics = json.loads(path.read_text(encoding="utf-8"))
+            if "p1_gold_24pages_89cases" not in metrics.get("results", {}):
+                continue
+            result = parsing_import.import_metrics(
+                metrics, source=path.relative_to(ROOT).as_posix(), owner=actor(request, "local"))
+        except (ValueError, TypeError, json.JSONDecodeError) as exc:
+            raise HTTPException(422, f"{path.name}: {exc}") from exc
+        created.extend(result["created"])
+        existing.extend(result["existing"])
+        imported += 1
+    if imported == 0:
+        raise HTTPException(404, "파싱 결과 metrics.json이 없습니다. JSON 파일 가져오기를 사용하세요.")
+    return {"created": created, "existing": existing, "experiment_ids": created + existing,
+            "bundles": imported}
 
 
 @router.post("/experiments")
