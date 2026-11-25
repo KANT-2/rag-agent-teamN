@@ -1,3 +1,4 @@
+import { DefaultRun } from "./DefaultRun.jsx";
 import { StageIntro } from "../../components/Glossary.jsx";
 import { WorkMap } from "./WorkMap.jsx";
 import { plain } from "../../lib/glossary.js";
@@ -139,6 +140,7 @@ export function WorkDetail({ workId, catalog, params, active }) {
   const compact = useCompactLayout();
   const confirm = useConfirm();
   const toast = useToast();
+  const [autoRunning, setAutoRunning] = useState(false);
   const [draftQuestion, setDraftQuestion] = useState(null);
   const [testQuestion, setTestQuestion] = useState("");
   const [formError, setFormError] = useState("");
@@ -276,6 +278,7 @@ export function WorkDetail({ workId, catalog, params, active }) {
       </header>
       <Status id="work-status" error={loadError} />
       <article id="work-detail" className="form-stack" hidden={Boolean(loadError)}>
+        {work && catalog && <DefaultRun work={work} catalog={catalog} onWork={workState.set} blocked={blocked} onRunning={setAutoRunning} />}
         <WorkMap work={work} workId={workId} stage={stage?.key} />
         {jobActive && !currentJob && <WorkJobStatus job={job} cancelling={cancelling.busy} cancel={cancel} error={jobError} />}
         <div className={showResults ? `work-columns${visual ? " work-visual-results" : ""}` : "form-stack"}>
@@ -286,7 +289,7 @@ export function WorkDetail({ workId, catalog, params, active }) {
               단계 설정을 불러오는 중입니다.
             </LoadState>}
             {detail && operatorCatalog && <StageForm key={`${stage.key}:${detail.revision}`} {...{ work, stage, catalog, operatorCatalog, detail, settings,
-              blocked: blocked || detail.revision !== work.revision, run, goNext, question: draftQuestion ?? work.question,
+              blocked: blocked || autoRunning || detail.revision !== work.revision, run, goNext, question: draftQuestion ?? work.question,
               onQuestionChange: setDraftQuestion, testQuestion, onTestQuestionChange: setTestQuestion, source,
               error: stageError, setError: setFormError }} />}
             {!showResults && <LastAnswerResult key={stage.key} work={work} stage={stage.key} source={source} />}
