@@ -1,6 +1,7 @@
 /** 화면 어휘의 단일 출처. key는 실제 workbench 단계 키예요. */
 const entry = (key, plain, term, what, analogy, effect) => ({ key, plain, term, what, analogy, effect });
 export const GLOSSARY = [
+  entry('jobs','작업 큐','작업 큐','실행 중이거나 멈춘 작업을 한곳에서 봐요.','기차의 출발과 도착을 보는 운행판이에요.','멈춘 역을 확인하고 설정을 고쳐 다시 출발할 수 있어요.'),
   entry('bearer','출입증 방식','Bearer','비밀 토큰이 있는 요청만 들어오게 해요.','제출한 답변기를 여는 출입증이에요.','Portal과 이 화면에 같은 토큰을 넣어야 연결돼요.'),
   entry('runner','평가 연결','Runner','Portal이 질문을 보내 답을 받는 연결이에요.','평가 질문이 들어오는 창구예요.','인증 토큰을 준비하면 허용된 요청만 받을 수 있어요.'),
   entry('commit_sha','배포 버전 번호','커밋 SHA','평가할 코드가 어느 버전인지 적은 값이에요.','평가할 책의 판 번호예요.','Portal에 그대로 복사하면 같은 코드를 평가할 수 있어요.'),

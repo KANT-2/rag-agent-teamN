@@ -78,7 +78,11 @@ const go = async (route) => {
 const button = (name, root = page) =>
   root.getByRole("button", { name, exact: true });
 const dialog = (name) => page.getByRole("dialog", { name, exact: true });
-const click = async (name, root = page) => button(name, root).click();
+const click = async (name, root = page) => {
+  if (['공유 인덱스 만들기','원본 PDF로 공유 인덱스 만들기…'].includes(name) && !(await button(name,root).count()))
+    await page.locator('#main-content > div:not([hidden]) .page-tools:not([open]) > summary').click();
+  await button(name,root).click();
+};
 const poll = async (read, done, timeout = 60000) => {
   const end = Date.now() + timeout;
   while (Date.now() < end) {
@@ -322,12 +326,13 @@ async function catalogFilters(view) {
       return;
     }
     await step(
-      "navigation: all 11 screens, top menu links and empty states",
+      "navigation: all 12 screens, top menu links and empty states",
       async () => {
         await go("home");
         for (const view of [
           "rag-work",
           "traces",
+          "jobs",
           "experiments",
           "submission",
           "pdf",
@@ -888,6 +893,7 @@ async function catalogFilters(view) {
           "home",
           "rag-work",
           "traces",
+          "jobs",
           "experiments",
           "submission",
           "pdf",
@@ -1669,8 +1675,8 @@ async function extendedScenarios() {
         .toBe("failed");
       await go("embedding");
       await page.reload();
-      const row = page.locator("tbody tr").filter({ hasText: job.job_id });
-      await click("검색용 변환·색인 다시 실행", row);
+      const row = page.locator(`.version-card[data-record="${job.job_id}"]`);
+      await click("설정 확인하고 다시 실행", row);
       const root = dialog("검색용 변환·색인");
       await root.locator('[name="embedding-chunk-source"]').first().check();
       await startData("embedding", "검색용 변환·색인 다시 실행", root);
@@ -1900,9 +1906,8 @@ async function artifactsScenarios() {
         await page.locator("#artifact-search").fill("");
         await click("찾기", page.locator("#view-artifacts"));
         await page.locator("#artifact-detail").waitFor();
-        await expect(page.locator("#artifact-title")).toContainText(
-          category + "/",
-        );
+        await page.locator('#artifact-detail > details > summary').filter({hasText:'파일 경로 자세히'}).click();
+        await expect(page.locator('#artifact-path')).toContainText(category+'/');
         await page
           .locator('.file-list[aria-label="산출물"] button')
           .first()

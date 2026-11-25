@@ -28,7 +28,7 @@ export function WorkList({ catalog, active }) {
   return (
     <>
       <header className="page-head"><div><ScreenTitle id="work-title">{plain("workbench")}</ScreenTitle><p>작은 매뉴얼로 약 2분, 다섯 역을 지나 답을 만드는 연습을 해요.</p></div>
-        <Button id="work-quick-start" className="btn btn-primary" disabled={!documents.length || creating.busy} onClick={()=>{const fields=new FormData();fields.append('source_files',documents[0].filename);create(fields);}}>작은 매뉴얼로 바로 시작</Button>
+        <Button id="work-quick-start" className="btn btn-primary" busy={creating.busy} disabled={!documents.length || creating.busy} onClick={()=>{const fields=new FormData();fields.append('source_files',documents[0].filename);create(fields);}}>작은 매뉴얼로 바로 시작</Button>
       </header>
       <MiniJourney/>
       <p className="note">문서 목록이 준비되면 바로 시작할 수 있어요. 가장 작은 문서 하나를 먼저 골라요.</p>

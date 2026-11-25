@@ -118,7 +118,7 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
         <h3>같은 설정으로 저장된 임베딩</h3>
         <ul className="rows version-metadata">{matches.data.records.map((record) => <li key={record.record_id}>
           <button type="button" className="link-btn" onClick={() => onOpenVersion(record)}>
-            {record.filename || source.filename} · {record.version}
+            {record.filename || source.filename} · 준비한 결과 보기
           </button>
         </li>)}</ul>
       </section>}

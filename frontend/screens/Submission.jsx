@@ -138,7 +138,7 @@ function Candidate({ workId, revision, keyConfigured, keyRevision, onChanged }) 
           <ul>{warnings.map(({ code, message }) => <li key={code}>{message}</li>)}</ul>
         </section>}
         {indexes.length > 0 ? <IndexOptions indexes={indexes} selected={indexVersion} onSelect={selectIndex} disabled={blocked} />
-          : <Empty>완료된 작업 색인을 선택할 수 없어요. 단계별 RAG에서 임베딩을 완료하세요.</Empty>}
+          : <Empty>완료된 작업 색인을 선택할 수 없어요. 단계별로 만들기에서 검색용 변환·색인을 끝내 주세요.</Empty>}
         <Status error={submitting.error} />
         <div className="actions">
           <Button className="btn btn-primary" aria-haspopup="dialog" busy={submitting.busy}
@@ -271,10 +271,10 @@ export function Submission({ active }) {
   return <section id="view-submission" className="view-section">
     <header className="page-head">
       <div><ScreenTitle>공식 제출</ScreenTitle><p>네 단계를 따라 평가에 쓸 설정을 잠그고 Portal에 연결해요.</p></div>
-      <Button className="btn btn-quiet" busy={catalog.loading} onClick={catalog.reload}>상태 새로고침</Button>
+      <div className="actions"><Button className="btn btn-quiet" busy={catalog.loading} onClick={catalog.reload}>상태 새로고침</Button><Button className="btn btn-primary" onClick={()=>{const step=document.querySelector('#view-submission .submission-step-title[aria-expanded="true"]');step?.focus();step?.scrollIntoView({block:"start"});}}>지금 할 단계로</Button></div>
     </header>
     <LoadState loading={catalog.loading} error={catalog.error} retry={catalog.reload}>제출 상태를 불러오는 중이에요.</LoadState>
-    <SettledContent identity={record?.submission_id || 'prepare'} ready={Boolean(catalog.data && runner.data && (record || key.data))}>
+    <SettledContent identity={record?.submission_id || 'prepare'} ready={Boolean(catalog.data && (runner.data || runner.error) && (record || key.data || key.error))}>
       <ol className="submission-checklist">{['인증 토큰 준비','제출할 작업 잠그기','값 복사해서 Portal에 붙여 넣기','평가 종료'].map((label,i)=><li key={label} className="journey-card submission-step">
         <button type="button" className="submission-step-title" onClick={()=>setOpened(i+1)} aria-expanded={openStep===i+1}><span className="station-symbol" aria-hidden="true"/><strong>{i+1}. {label}</strong><span>{i+1<currentStep?'✓ 완료':i+1===currentStep?'지금 할 일':'대기'}</span></button>
         <div className="submission-step-body" hidden={openStep!==i+1}>

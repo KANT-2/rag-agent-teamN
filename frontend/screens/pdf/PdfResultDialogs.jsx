@@ -52,7 +52,7 @@ function VersionPage({ response, selection, goTo }) {
     <div className="form-stack pdf-version-comparison">
       <div className="actions small version-metadata">
         {filename && <strong>{filename}</strong>}
-        <span className="faint">버전 <code>{selection.version || selection.record_id}</code></span>
+        <details><summary>기술 정보</summary><code>{selection.version || selection.record_id}</code></details>
         {parse?.op && <span>파서 · {label("parse", parse.op)}</span>}
       </div>
       {parse?.op && <details className="details-block">

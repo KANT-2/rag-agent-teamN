@@ -53,7 +53,7 @@ async function learningScenarios({page,step,go,api,poll,config}) {
   };
   await step('embedding learning: choose a map point and read its original text',async()=>{
     const version=await preparedIndex();
-    const mapResponse=page.waitForResponse(response=>response.url().endsWith('/learning/map') && response.ok());
+    const mapResponse=page.waitForResponse(response=>response.url().endsWith('/learning/map') && response.ok() && response.request().postDataJSON()?.index_version===version);
     await go(`embedding?kind=index&version=${version}`);
     const mapped=await (await mapResponse).json();assert.ok(mapped.points.length>0,'map API must return actual points');
     assert.ok(mapped.neighbours.every(row=>row.text && row.label && row.pdf_pages.length),'neighbours include text and pages');
@@ -85,9 +85,9 @@ async function learningScenarios({page,step,go,api,poll,config}) {
     const root=page.locator('#embedding-result .embedding-learning');
     await root.getByRole('textbox',{name:'뜻이 가까운 단어 찾기'}).fill('토너');
     await root.getByRole('button',{name:'가까운 단어 보기',exact:true}).click();
-    await expect(root.locator('.nearby-words > .word-chips button').first()).toBeVisible();
+    await expect(root.locator('.word-neighbours button').first()).toBeVisible();
     // Hash embeddings test interaction only; no synonym or semantic-quality assertions.
-    await root.locator('.nearby-words > .word-chips button').first().click();
+    await root.locator('.word-neighbours button').first().click();
     await expect(root.getByRole('textbox',{name:'뜻이 가까운 단어 찾기'})).not.toHaveValue('');
     await page.getByRole('dialog').getByRole('button',{name:'닫기',exact:true}).click();
   });

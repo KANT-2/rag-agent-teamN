@@ -98,7 +98,7 @@ export function SearchSetupDialog({ initial, onClose, onQueued, onOpenResult }) 
     </FieldSet>
     <LoadState loading={matches.loading} error={matches.error} retry={matches.reload}>같은 입력과 설정의 검색 기록을 확인하는 중이에요.</LoadState>
     {existing && <p className="note version-metadata">같은 질문, 입력 버전과 설정으로 저장한 검색 결과가 있어요.
-      {" "}<code>{existing.version || existing.record_id}</code></p>}
+      {" "}기존 결과 열기로 바로 확인해요.</p>}
     <Status error={job.error} />
     <OptionExamples stage="bm25" current={{step:{op:"bm25",params:{top_k:10}}}} changed={{step:{op:"bm25",params:{top_k:Number(topK)||10}}}} source={source && {kind:source.kind,record_id:source.record_id}} sourceStage={stage} question={question} />
   </Modal>;

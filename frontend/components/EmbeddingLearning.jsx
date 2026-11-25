@@ -60,7 +60,7 @@ export function EmbeddingLearning(props) {
         <div className="word-chips" aria-label="예시 단어">{['토너','용지 걸림','무선 LAN','팩스'].map(example=><Button key={example} className="btn btn-sm" disabled={!enabled} onClick={()=>{setWord(example);setWordQuery(example);setWordConfirm(false);}}>{example}</Button>)}</div>
         {terms.data?.requires_confirmation && <div className="example-consent"><p>단어 {terms.data.count}개를 변환해요.</p><CostNote quote={terms.data.estimate}/><Checkbox checked={wordConsent} onChange={event=>setWordConsent(event.target.checked)}>예상 비용을 확인했어요.</Checkbox><Button disabled={!wordConsent} busy={terms.loading} onClick={()=>setWordConfirm(wordIdentity)}>단어 변환 실행</Button></div>}
         <p className="note">실제 문서에서 {terms.data?.count ?? 0}개를 골랐어요. 저장된 계산이 있으면 다시 써요.</p>
-        <div className="word-chips">{terms.data?.neighbours.map(row=><Button key={row.word} className="btn btn-sm" onClick={()=>{setWord(row.word);setWordQuery(row.word);setWordConfirm(false);}}>{row.word} <small>{row.grade} · 다른 후보보다 가까움 {row.percentile.toFixed(1)}% · 코사인 {row.similarity.toFixed(3)}</small></Button>)}</div>
+        <div className="word-chips word-neighbours">{terms.data?.neighbours.map(row=><Button key={row.word} className="btn btn-sm" onClick={()=>{setWord(row.word);setWordQuery(row.word);setWordConfirm(false);}}>{row.word} <small>{row.grade} · 다른 후보보다 가까움 {row.percentile.toFixed(1)}% · 코사인 {row.similarity.toFixed(3)}</small></Button>)}</div>
         <details><summary>매뉴얼의 단어에서 고르기</summary><div className="word-chips">{terms.data?.terms?.map(term=><Button key={term} className="btn btn-sm" onClick={()=>{setWord(term);setWordQuery(term);setWordConfirm(false);}}>{term}</Button>)}</div></details>
       </section>
 

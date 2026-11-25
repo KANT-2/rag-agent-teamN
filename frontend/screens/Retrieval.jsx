@@ -41,14 +41,14 @@ export function Retrieval({ active }) {
     : null;
 
   return <section id="view-retrieval" className="view-section">
-    <DataNav current="retrieval" />
     <header className="page-head">
-      <ScreenTitle>{glossary("retrieval").plain}<small>{glossary("retrieval").term}</small></ScreenTitle>
+      <div><ScreenTitle>{glossary("retrieval").plain}<small>{glossary("retrieval").term}</small></ScreenTitle><p>{glossary("retrieval").what}</p></div>
       <div className="actions">
-        <Button aria-haspopup="dialog" onClick={() => setBuilding(true)}>원본 PDF로 공유 인덱스 만들기…</Button>
+        <details className="page-tools"><summary>더 보기</summary><div><Button aria-haspopup="dialog" onClick={() => setBuilding(true)}>원본 PDF로 공유 인덱스 만들기…</Button></div></details>
         <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>찾아보기</Button>
       </div>
     </header>
+    <DataNav current="retrieval" />
     <StageIntro name="retrieval" />
     <LabCatalogSection catalog={catalog} label="저장된 검색 기록" heading="검색 기록" filterLabel="검색 기록 필터"
       placeholder="별칭, 질문, 입력 버전 또는 검색 버전" loadingText="검색 기록을 불러오는 중이에요."

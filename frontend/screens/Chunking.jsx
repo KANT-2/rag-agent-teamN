@@ -24,11 +24,11 @@ export function Chunking({ active }) {
     : null;
 
   return <section id="view-chunking" className="view-section">
-    <DataNav current="chunking" />
     <header className="page-head">
-      <ScreenTitle>{glossary("chunking").plain}<small>{glossary("chunking").term}</small></ScreenTitle>
+      <div><ScreenTitle>{glossary("chunking").plain}<small>{glossary("chunking").term}</small></ScreenTitle><p>{glossary("chunking").what}</p></div>
       <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>조각 나누기</Button>
     </header>
+    <DataNav current="chunking" />
     <StageIntro name="chunking" />
     <LabCatalogSection catalog={catalog} label="청킹 버전" heading="청킹 버전" filterLabel="청킹 버전 필터"
       placeholder="별칭, 문서명, 파싱 버전 또는 청킹 버전" loadingText="청킹 버전을 불러오는 중이에요."

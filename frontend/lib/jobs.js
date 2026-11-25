@@ -47,7 +47,7 @@ function createJobWatcher() {
     if (poll.running) { poll.again = true; return; }
     poll.running = true;
     try {
-      const jobs = await api("/jobs", { query: { limit: 30 } });
+      const jobs = await api("/jobs", { query: { limit: 500, include_personal: true } });
       let finished = 0;
       for (const job of jobs) {
         const before = known.get(job.job_id);

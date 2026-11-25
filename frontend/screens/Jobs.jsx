@@ -1,3 +1,4 @@
+import { MiniJourney, journeyPosition } from '../components/MiniJourney.jsx';
 import { useState } from 'react';
 import { Button, LoadState, ScreenTitle, Status, Track } from '../components/ui.jsx';
 import { FriendlyError } from '../components/FriendlyError.jsx';
@@ -11,10 +12,11 @@ import { href, useScreenParams, setRouteParams } from '../lib/router.js';
 const STATES = { '':'전체 상태', running:'진행 중', queued:'기다리는 중', failed:'멈춤', done:'끝남', cancelled:'취소됨' };
 const KINDS = { '':'모든 종류', pdf:'문서 읽기', chunking:'조각 나누기', embedding:'색인 만들기', experiments:'비교 실험', submission:'공식 제출 배치' };
 const kindOf = job => job.kind === 'run_experiment' ? 'experiments' : job.kind === 'build_submission_index' ? 'submission' : job.station?.key || 'embedding';
-const target = job => job.work_id ? href('rag-work',{work:job.work_id,stage:job.stage}) : href(kindOf(job)==='submission'?'submission':kindOf(job));
+const target = job => job.result?.index_version ? href('embedding',{kind:'index',version:job.result.index_version}) : job.result?.experiment_id ? href('experiments',{exp:job.result.experiment_id}) : job.work_id ? href('rag-work',{work:job.work_id,stage:job.stage}) : href(kindOf(job)==='submission'?'submission':kindOf(job));
 
 function JobCard({ job, selected, choose, reload, mine }) {
   const progress = jobProgress(job.progress);
+  const work=useAsync(signal=>api(`/rag-work/${encodeURIComponent(job.work_id)}`,{signal}),[job.work_id,job.status],{enabled:Boolean(selected && mine && job.work_id)});
   const [cancel, cancelling] = useAction(async () => {
     await api(`/rag-work/${encodeURIComponent(job.work_id)}/jobs/${encodeURIComponent(job.job_id)}/cancel`, {method:'POST'});
     reload(); pollJobs();
@@ -22,23 +24,23 @@ function JobCard({ job, selected, choose, reload, mine }) {
   const [retry, retrying] = useAction(async () => {
     const base=`/rag-work/${encodeURIComponent(job.work_id)}/steps/${encodeURIComponent(job.stage)}`;
     const settings=await api(`${base}/config`);
-    const result=await api(`${base}/start`,{method:'POST',sendKey:true,body:{revision:settings.revision,config:settings.config}});
+    const result=await api(`${base}/start`,{method:'POST',sendKey:true,body:{revision:settings.revision,config:settings.config,...job.retry}});
     watchJob(result.job_id);reload();
   });
   const kind=kindOf(job), name=job.station?.name || KINDS[kind] || plain(job.stage);
   const elapsed=(Date.parse(job.updated_at)-Date.parse(job.started_at))/1000;
-  const remaining=progress?.done>0 && elapsed>0 ? Math.ceil(elapsed/progress.done*(progress.total-progress.done)) : null;
-  const line=kind==='experiments'?'line-compare':job.work_id?'line-question':'line-prep';
+  const remaining=job.status==='running' && progress?.done>0 && elapsed>0 ? Math.ceil(elapsed/progress.done*(progress.total-progress.done)) : null;
+  const line=kind==='experiments'?'line-compare':['pdf','chunking','embedding'].includes(job.station?.key || kind)?'line-prep':'line-question';
   return <li className={`journey-card job-card ${line}`}>
     <button className="card-open" aria-expanded={selected} onClick={choose}><span className="station-symbol" aria-hidden="true"/><strong>{name}</strong><span>{STATES[job.status] || '준비 중'}</span></button>
     <p className="small faint">{creatorLabel(job)} · 시작 {fmtTime(job.started_at || job.created_at)}</p>
     <div className="job-progress"><Track pct={job.status==='done'?100:progress?progress.done/progress.total*100:0}/><p>{progress?`${progress.done}/${progress.total} · `:''}{remaining!=null?`약 ${remaining}초 남았어요`:job.status==='running'?'끝나는 시간을 계산하고 있어요.':STATES[job.status]}</p></div>
     <div className="job-message">{job.status==='failed'?<FriendlyError error={job.error}/>:<p>{job.status==='done'?'만든 결과를 열어 다음 역으로 가세요.':job.progress?.message || '차례가 오면 출발해요.'}</p>}</div>
     <div className="actions"><a className="btn btn-sm" href={target(job)}>{job.status==='failed'?'다시 실행할 단계 열기':'결과와 단계 보기'}</a>
-      {mine && job.kind==='work_step' && job.stage && job.status==='failed' && <Button className="btn btn-sm" busy={retrying.busy} onClick={retry}>기본 설정으로 다시 실행</Button>}
+      {mine && job.kind==='work_step' && job.stage && job.status==='failed' && <Button className="btn btn-sm" busy={retrying.busy} onClick={retry}>다시 실행</Button>}
       {mine && job.kind==='work_step' && isJobActive(job) && <Button className="btn btn-quiet btn-sm" busy={cancelling.busy} disabled={Boolean(job.cancel_requested)} onClick={cancel}>{job.cancel_requested?'취소하고 있어요':'작업 취소'}</Button>}
-    </div><Status error={cancelling.error || retrying.error}/>
-    {selected && <section className="job-detail"><h3>지나온 단계와 로그 요약</h3><p>{name}역 · {job.progress?.message || STATES[job.status]}</p>
+    </div>{(cancelling.error || retrying.error) && <Status error={cancelling.error || retrying.error}/>}
+    {selected && <section className="job-detail"><h3>지나온 단계와 로그 요약</h3>{work.data && <><MiniJourney current={journeyPosition(work.data)}/><p>끝난 역: {work.data.completed.map(plain).join(' → ') || '아직 출발 전이에요'}</p></>}<p>{name}역 · {job.progress?.message || STATES[job.status]}</p>
       <p>접수 {fmtTime(job.created_at)} → {job.started_at?'출발 '+fmtTime(job.started_at):'출발 대기'}{job.finished_at?' → 도착 '+fmtTime(job.finished_at):''}</p>
       <a href={target(job)}>만든 결과물과 설정 열기 →</a>
       <details><summary>기술 정보</summary><pre className="code-box">{JSON.stringify({job_id:job.job_id,result:job.result,error:job.error},null,2)}</pre></details>
@@ -51,12 +53,14 @@ export function Jobs({ active }) {
   const [mine,setMine]=useState(false),[status,setStatus]=useState(''),[kind,setKind]=useState(''),[limit,setLimit]=useState(50);
   const request=useAsync(signal=>api('/jobs',{signal,query:{limit:500,include_personal:true}}),[finished],{enabled:active});
   usePoll(request,active,5000);
+  const summary=useAsync(signal=>api('/jobs/summary',{signal}),[finished],{enabled:active});
+  usePoll(summary,active,5000);
   const all=request.data || [], account=sess.google_user?.email || sess.profile?.account || 'local';
   const rows=all.filter(job=>(!mine || job.owner===account) && (!status || job.status===status) && (!kind || kindOf(job)===kind));
   const today=new Date().toLocaleDateString();
   return <section id="view-jobs" className="view-section line-prep">
-    <header className="page-head"><div><ScreenTitle>작업 큐</ScreenTitle><p>문서와 질문이 어느 역을 지나고 있는지 봐요. 멈춘 작업은 여기서 다시 출발해요.</p></div><Button className="btn btn-primary" onClick={()=>{request.reload();pollJobs();}}>상태 새로고침</Button></header>
-    <div className="job-summary" aria-label="작업 요약">{[['running','진행 중'],['queued','기다리는 중'],['failed','멈춤'],['done','오늘 끝남']].map(([state,label])=><div key={state}><strong>{all.filter(job=>job.status===state && (state!=='done' || new Date(job.finished_at).toLocaleDateString()===today)).length}</strong><span>{label}</span></div>)}</div>
+    <header className="page-head"><div><ScreenTitle>{plain("jobs")}</ScreenTitle><p>문서와 질문이 어느 역을 지나고 있는지 봐요. 멈춘 작업은 여기서 다시 출발해요.</p></div><Button className="btn btn-primary" onClick={()=>{request.reload();pollJobs();}}>상태 새로고침</Button></header>
+    <div className="job-summary" aria-label="작업 요약">{[['running','진행 중'],['queued','기다리는 중'],['failed','멈춤'],['done','오늘 끝남']].map(([state,label])=><div key={state}><strong>{summary.data?.[state==='done'?'today_done':state] ?? all.filter(job=>job.status===state && (state!=='done' || new Date(job.finished_at).toLocaleDateString()===today)).length}</strong><span>{label}</span></div>)}</div>
     <div className="chip-filters" aria-label="작업 필터"><div role="group" aria-label="작업자">{[[false,'전체'],[true,'내 작업']].map(([value,label])=><Button key={label} aria-pressed={mine===value} onClick={()=>setMine(value)}>{label}</Button>)}</div>
       <div role="group" aria-label="상태">{Object.entries(STATES).map(([value,label])=><Button key={value} aria-pressed={status===value} onClick={()=>setStatus(value)}>{label}</Button>)}</div>
       <div role="group" aria-label="종류">{Object.entries(KINDS).map(([value,label])=><Button key={value} aria-pressed={kind===value} onClick={()=>setKind(value)}>{label}</Button>)}</div></div>

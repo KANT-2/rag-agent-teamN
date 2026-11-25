@@ -16,7 +16,7 @@ import { StageDetail } from "./traces/StageDetail.jsx";
 import { TraceGraph } from "./traces/TraceGraph.jsx";
 
 const PAGE_SIZE = 50;
-const SOURCES = { all: "전체", manual: "직접 실행한 질의", submission: "공식 제출", work: "개인 작업 단계", experiment: "실험 실행", index: "검색 색인 만들기" };
+const SOURCES = { all: "전체", manual: "직접 실행한 질의", submission: "공식 제출", work: "개인 작업 단계", experiment: "실험 실행" };
 const TABS = [["stages", "질문 실행"], ["compare", "두 실행 비교"]];
 
 function traceTitle(trace, available) {
@@ -176,7 +176,7 @@ function StageTab({ active, params, refresh, available, category }) {
           meta: <span className="trace-list-meta">
             <span>{((trace.seconds ?? (trace.total_ms || 0)/1000)).toFixed(2)}초</span>
             <>{trace.gold_used != null && <span className="trace-list-badge">{trace.gold_used?'맞음':'틀림'}</span>}</>
-            <span>{trace.has_error || trace.run_status==='error' ? '실행 오류' : trace.validation==='valid' ? '근거 맞음' : trace.validation ? '근거 확인 실패' : '근거 없음'}</span>
+            <span>{trace.has_error || trace.run_status==='error' ? '실행 오류' : trace.validation && trace.validation!=='valid' ? '근거 확인 필요' : ''}</span>
           </span>,
         }))} />
       {paged.length < (response.data?.total || 0) && <Button id="trace-more" className="btn btn-quiet btn-sm more-btn"
@@ -196,7 +196,7 @@ export function Traces({ active }) {
   const switchTab = (name) => setRouteParams({ tab: name === "stages" ? null : name,
     trace:null,source:null,q:null,err:null,wrong:null,invalid:null });
   return <section id="view-traces" className="view-section">
-    <header className="page-head"><div><ScreenTitle>{plain("trace")}</ScreenTitle><p>도착한 답과 근거를 보고 어느 역에서 달라졌는지 살펴봐요.</p></div><Button id="traces-refresh" onClick={() => reload((n) => n + 1)}>새로고침</Button></header>
+    <header className="page-head"><div><ScreenTitle>{plain("trace")}</ScreenTitle><p>도착한 답과 근거를 보고 어느 역에서 달라졌는지 살펴봐요.</p></div><div className="actions"><Button id="traces-refresh" className="btn btn-quiet" onClick={() => reload((n) => n + 1)}>새로고침</Button><a className="btn btn-primary" href={href("home")}>질문하러 가기</a></div></header>
     <a className="small" href={href("jobs")}>문서 준비와 작업 진행은 작업 큐에서 봐요 →</a>
     <div className="tabs" role="tablist" aria-label="실행 기록 보기" onKeyDown={(e) => {
       const buttons = [...e.currentTarget.children];

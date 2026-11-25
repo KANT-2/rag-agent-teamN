@@ -59,7 +59,7 @@ export function Settings({ active, authError }) {
 
   return (
     <section id="view-settings" className="view-section">
-      <header className="page-head"><ScreenTitle>설정</ScreenTitle></header>
+      <header className="page-head"><div><ScreenTitle>설정</ScreenTitle><p>닉네임과 모델 키를 준비해요. 같은 계산을 다시 쓰는 방법도 바꿀 수 있어요.</p></div><Button className="btn btn-primary" onClick={()=>document.getElementById("openai-key")?.focus()}>키 설정 확인</Button></header>
       {sess.google_enabled && (
         <section className="block" aria-labelledby="settings-google">
           <h2 id="settings-google">Google 로그인</h2>

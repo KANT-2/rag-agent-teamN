@@ -27,6 +27,11 @@ def jobs(limit: int = 50, include_personal: bool = False, owner: Owner = "local"
     return [{**job, "station": station_for_job(job)} for job in queue.list_visible(owner, limit)]
 
 
+@router.get("/jobs/summary")
+def job_summary(owner: Owner = "local") -> dict:
+    return queue.visible_counts(owner)
+
+
 @router.get("/jobs/{job_id}")
 def job_status(job_id: str) -> dict:
     with http_errors():

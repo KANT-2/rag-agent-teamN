@@ -16,7 +16,9 @@ async function uxScenarios({page,step,go,api}) {
     await go('home');
     await page.locator('#home-question').fill('UX 판정 없는 새 질문 2718');
     await page.getByRole('button',{name:'질문하기',exact:true}).click();
-    await page.locator('.arrival-row').first().click();
+    const arrived=page.locator('.arrival-row').filter({hasText:'UX 판정 없는 새 질문 2718'});
+    await expect(arrived).toBeVisible();
+    await arrived.click();
     const card=page.locator('.trace-answer-card');
     await expect(card).toContainText('정답 데이터에 없어 맞았는지 판정하지 않아요');
     await expect(page.locator('.trace-diagnosis')).toHaveCount(0);
@@ -29,7 +31,7 @@ async function uxScenarios({page,step,go,api}) {
   await step('ux: empty comparison has recommendations instead of filters',async()=>{
     const probe=await page.context().newPage();
     try {
-      await probe.route('**/api/experiments',route=>route.request().method()==='GET'?route.fulfill({json:[]}):route.continue());
+      await probe.route('**/api/**',route=>new URL(route.request().url()).pathname==='/api/experiments' && route.request().method()==='GET'?route.fulfill({json:[]}):route.continue());
       await probe.goto('/experiments');
       await expect(probe.locator('.experiment-welcome')).toBeVisible();
       await expect(probe.locator('#exp-search')).toBeHidden();
@@ -60,6 +62,25 @@ async function uxScenarios({page,step,go,api}) {
       await expect(page.getByRole('button',{name:'메뉴',exact:true})).toBeFocused();
     } finally {await page.setViewportSize({width:1440,height:1000});}
   });
+  await step('ux: consistent inner headings and no horizontal page overflow at three widths',async()=>{
+    try {
+      for(const width of [1440,900,390]) {
+        await page.setViewportSize({width,height:1000});
+        for(const view of ['rag-work','pdf','chunking','embedding','retrieval','experiments','traces','jobs','submission','settings','artifacts']) {
+          await go(view);
+          const heading=page.locator('h1:visible');
+          await expect(heading).toHaveCount(1);
+          assert.equal((await heading.boundingBox()).height,32,view+' uses the shared title line');
+          assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${view} at ${width}px overflows`);
+          const primary=page.locator('#main-content > div:not([hidden]) .page-head .btn-primary');
+          await expect(primary).toHaveCount(1);
+          const action=await primary.boundingBox();
+          assert.ok(action.height>=44,'primary action has a touch target');
+          assert.ok(action.x>=0 && action.x+action.width<=width,view+' primary action must be reachable');
+        }
+      }
+    } finally {await page.setViewportSize({width:1440,height:1000});}
+  });
   await step('ux: version cards, date chips and latest embedding on arrival',async()=>{
     for(const view of ['pdf','chunking','embedding','retrieval']) {
       await go(view);
@@ -81,8 +102,6 @@ async function uxScenarios({page,step,go,api}) {
       await page.setViewportSize({width:1440,height:1000});
     }
     await go('embedding');
-    const latest=page.getByRole('region',{name:'최신 결과 눈으로 보기'});
-    // The labelled wrapper is a div; scope directly rather than pretending the map is a dialog.
     const visible=page.locator('.latest-embedding');
     await expect(visible.locator('.meaning-point').first()).toBeVisible();
     await expect(visible.getByRole('textbox',{name:'뜻이 가까운 단어 찾기'})).toBeVisible();

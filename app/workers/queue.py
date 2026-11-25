@@ -69,9 +69,24 @@ def list_team(limit: int = 50) -> list[dict[str, Any]]:
 
 def list_visible(owner: str, limit: int = 200) -> list[dict[str, Any]]:
     """Team jobs and the caller's private stages, without payloads or credentials."""
-    return db.rows(select(*(getattr(Job, field) for field in STATUS_FIELDS))
+    rows = db.rows(select(*(getattr(Job, field) for field in (*STATUS_FIELDS, "payload")))
                    .where(or_(Job.kind.in_(TEAM_KINDS), Job.owner == owner))
                    .order_by(Job.created_at.desc()).limit(max(1, min(limit, 500))))
+    return [{**{key: job[key] for key in STATUS_FIELDS},
+             "retry": ({key: job["payload"].get(key) for key in ("question", "sources")}
+                       if job["kind"] == WORK_STEP and job["owner"] == owner else None)}
+            for job in rows]
+
+
+
+def visible_counts(owner: str) -> dict[str, int]:
+    visible = or_(Job.kind.in_(TEAM_KINDS), Job.owner == owner)
+    counts = {row["status"]: row["n"] for row in db.rows(select(Job.status, func.count().label("n"))
+              .where(visible).group_by(Job.status))}
+    today = utcnow().replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
+    counts["today_done"] = db.scalar(select(func.count()).select_from(Job).where(
+        visible, Job.status == JobStatus.DONE, Job.finished_at >= today))
+    return counts
 
 
 def team_counts() -> dict[str, int]:

@@ -1,6 +1,7 @@
 /** 화면 곳곳에서 쓰는 작은 부품. 모양은 web/styles.css 의 클래스를 그대로 쓴다. */
 import { createContext, useContext, useState } from "react";
 
+import { FriendlyError } from "./FriendlyError.jsx";
 import { statusClass, statusLabel } from "../lib/labels.js";
 
 /** 화면 제목. 화면을 열면 main.jsx 가 이 제목으로 초점을 옮긴다 (ScreenTitleContext 로 ref 를 받는다). */
@@ -30,13 +31,13 @@ export function Loading({ busy, as: Tag = "div", className = "", children, ...pr
 export function LoadState({ loading, error, retry, children, className = "actions" }) {
   if (loading) return (
     <div className={`${className} load-state small faint`} role="status">
-      <span className="job-spinner" aria-hidden="true" />{children}
+      <span className="loading-skeleton" aria-hidden="true" />{children}
     </div>
   );
   if (!error) return null;
   return (
-    <div className="actions">
-      <Status error={error} />
+    <div className="actions load-state">
+      <FriendlyError error={error} />
       <Button className="btn btn-quiet btn-sm" onClick={retry}>다시 시도</Button>
     </div>
   );

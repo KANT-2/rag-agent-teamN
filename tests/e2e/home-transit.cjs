@@ -27,7 +27,7 @@ exports.homeScenarios = async ({ step, page, go, api, poll }) => {
       await expect(queue.locator('.job-card').filter({hasText:'멈춤'}).first()).toBeVisible();
       await expect(queue.getByRole('link',{name:/설정에서 키 확인하기/}).first()).toBeVisible();
       const retry=queue.locator('.job-card').filter({has:page.locator(`a[href*="${fixture.retry_work_id}"]`)});
-      await retry.getByRole('button',{name:'기본 설정으로 다시 실행',exact:true}).click();
+      await retry.getByRole('button',{name:'다시 실행',exact:true}).click();
       await poll(() => api("get", `/rag-work/${fixture.retry_work_id}`), work => work.job?.status === "done");
       await go('home');
       const before = await api("get", "/overview");

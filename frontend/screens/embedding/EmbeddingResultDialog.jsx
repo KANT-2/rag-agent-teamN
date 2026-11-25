@@ -64,7 +64,7 @@ export function EmbeddingResultDialog({ kind, recordId, onClose }) {
     <div className="form-stack">
       <LoadState loading={result.loading} error={result.error} retry={result.reload}>저장된 임베딩을 불러오는 중이에요.</LoadState>
       {record && <>
-        <p className="small faint version-metadata">버전 <code>{record.version}</code></p>
+        <details><summary>기술 정보</summary><code>{record.version}</code></details>
         {record.sources?.length > 0 && <div className="actions">
           {record.sources.map((source) => <VersionLink key={`${source.kind}-${source.record_id}`}
             record={{ ...source, stage: "chunking" }} label="입력 청킹 버전" />)}

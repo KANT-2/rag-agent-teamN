@@ -16,11 +16,11 @@ function SearchResultBody({ result, record }) {
   const indexVersion = search.index_version || (source?.kind === "index" ? source.record_id : null);
   return <div className="work-preview-columns">
     <section className="form-stack" aria-label="검색 입력 및 설정">
-      <div className="block-head version-metadata"><h3>검색 입력</h3><code className="small faint">{record.record_id}</code></div>
+      <div className="block-head version-metadata"><h3>검색 입력</h3><details><summary>기술 정보</summary><code>{record.record_id}</code></details></div>
       <p className="retrieval-result-question">{search.question || record.question || "—"}</p>
       {source && <div className="version-metadata">
         {source.stage === "chunking" || source.stage === "embedding" ? <VersionLink record={source} />
-          : <span>{LAB_STAGE_LABELS[source.stage] || source.stage} · <code>{source.record_id}</code></span>}
+          : <span>{LAB_STAGE_LABELS[source.stage] || source.stage} · 준비한 검색 색인</span>}
       </div>}
       <dl className="facts">
         {method && <div><dt>검색 방식</dt><dd>{method}</dd></div>}

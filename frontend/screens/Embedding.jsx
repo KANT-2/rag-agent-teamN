@@ -30,24 +30,24 @@ export function Embedding({ active }) {
   const { params } = useRoute();
   const catalog = useLabCatalog("/data/versions/embedding", FILTERS, active);
   const { creating, setCreating, records } = catalog;
-  const latest=useAsync(signal=>api('/data/versions/embedding',{signal,query:{status:'done',limit:1}}),[active],{enabled:active});
+  const { finished } = useJobs();
+  const latest=useAsync(signal=>api('/data/versions/embedding',{signal,query:{status:'done',limit:1}}),[active,finished],{enabled:active});
   const latestRecord=latest.data?.records?.[0];
   const [sharing, setSharing] = useState(false);
-  const { finished } = useJobs();
   useEffect(() => { if (active) catalog.list.reload(); }, [active, finished]);
   const openVersion = (record) => catalog.open({ version: record.record_id, kind: record.kind });
   const route = routeVersion(params, KINDS, "version");
   const name = (record) => record.filename || record.label || "—";
 
   return <section id="view-embedding" className="view-section">
-    <DataNav current="embedding" />
     <header className="page-head">
-      <ScreenTitle>{glossary("embed").plain}<small>{glossary("embed").term}</small></ScreenTitle>
+      <div><ScreenTitle>{glossary("embed").plain}<small>{glossary("embed").term}</small></ScreenTitle><p>{glossary("embed").what}</p></div>
       <div className="actions">
-        <Button aria-haspopup="dialog" onClick={() => { setCreating(null); setSharing(true); }}>공유 인덱스 만들기</Button>
+        <details className="page-tools"><summary>더 보기</summary><div><Button aria-haspopup="dialog" onClick={() => { setCreating(null); setSharing(true); }}>공유 인덱스 만들기</Button></div></details>
         <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>검색용 변환·색인</Button>
       </div>
     </header>
+    <DataNav current="embedding" />
     <StageIntro name="embed" />
     <div className="latest-embedding" aria-label="최신 결과 눈으로 보기">
       <h2>눈으로 보기 · 같은 뜻은 가까워요</h2>

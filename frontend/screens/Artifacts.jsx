@@ -35,10 +35,11 @@ function ArtifactDetail({ path, row, jump, reveal }) {
     </Status>
     {data && <div id="artifact-detail">
       <div className="detail-head with-aside">
-        <div><h2 id="artifact-title" className="mono" tabIndex={-1} ref={title}>{data.path}</h2>
+        <div><h2 id="artifact-title" className="mono" tabIndex={-1} ref={title}>{CATEGORIES[data.path.split("/")[0]] || "저장한 결과"} · 내용 보기</h2>
           <p id="artifact-meta" className="mono small faint">{[data.format.toUpperCase(), data.dtype, data.shape?.join(" × ")].filter(Boolean).join(" · ")}</p></div>
         <Button id="download-artifact" className="btn btn-sm" busy={downloadState.busy} onClick={download}>다운로드</Button>
       </div>
+      <details><summary>파일 경로 자세히</summary><code id="artifact-path">{data.path}</code></details>
       {data.rows > 0 && <RowJump key={row} row={row} rows={data.rows} onJump={jump} />}
       {vector && <section className="prov-card" aria-label="출처">
         <Status error={source.error} loading={source.loading}>{source.loading && "출처를 불러오는 중이에요."}</Status>
@@ -99,7 +100,7 @@ export function Artifacts({ active }) {
   }, [active, initial, params.get("row")]);
 
   return <section id="view-artifacts" className="view-section">
-    <header className="page-head"><ScreenTitle>산출물</ScreenTitle></header>
+    <header className="page-head"><div><ScreenTitle>만든 결과물</ScreenTitle><p>문서와 질문에서 만든 파일을 열고 내려받아요. 기술 정보는 자세히에서 확인해요.</p></div><Button className="btn btn-primary" onClick={list.reload}>목록 새로고침</Button></header>
     <div className="split">
       <section className="list-pane" aria-label="산출물 목록">
         <form className="filter keep" onSubmit={(e) => {
@@ -119,7 +120,7 @@ export function Artifacts({ active }) {
           {list.loading ? "목록을 불러오는 중이에요." : !visible.length && "조건에 맞는 산출물이 없어요."}
         </Status>
         <SelectableList label="산출물" current={current} onSelect={(item) => select(item, 1, true)}
-          items={visible.map((item) => ({ key: item.path, label: item.path, meta: `${item.format.toUpperCase()} · ${sizeLabel(item.byte_count)}` }))} />
+          items={visible.map((item,i) => ({ key: item.path, label: `${CATEGORIES[category]} 결과 ${offset+i+1}`, meta: `${item.format.toUpperCase()} · ${sizeLabel(item.byte_count)}` }))} />
         {(offset > 0 || list.data?.length > PAGE_SIZE) && <div className="pagination">
           <Button className="btn btn-quiet btn-sm" disabled={!offset} onClick={() => { select(null); setOffset(offset - PAGE_SIZE); }}>이전</Button>
           <span className="small faint">{offset / PAGE_SIZE + 1} 페이지</span>

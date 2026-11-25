@@ -12,7 +12,7 @@ import { STAGE_SETTING_LABELS } from "../../lib/labels.js";
 import { operators, stageSettings } from "../../lib/resources.js";
 import { navigate, readRoute } from "../../lib/router.js";
 import { useConfirm, useToast } from "../../components/feedback.jsx";
-import { LoadState, ScreenTitle, Status } from "../../components/ui.jsx";
+import { Button, LoadState, ScreenTitle, Status } from "../../components/ui.jsx";
 import { McpConnections } from "./McpConnections.jsx";
 import { LastAnswerResult, StageForm } from "./StageForm.jsx";
 import { WorkResultPanel, WORK_EVIDENCE_STAGES } from "./WorkResults.jsx";
@@ -272,8 +272,9 @@ export function WorkDetail({ workId, catalog, params, active }) {
   return (
     <>
       <header className="page-head">
-        <ScreenTitle id="work-title">{work?.name || "단계별로 만들기"}</ScreenTitle>
+        <div><ScreenTitle id="work-title">{work?.name || "단계별로 만들기"}</ScreenTitle><p>지금 역의 결과를 보고 다음 역으로 가요. 처음이면 기본 설정으로 끝까지 실행해 보세요.</p></div>
         <div className="actions">
+          <Button className="btn btn-primary" disabled={!stage} onClick={()=>heading.current?.scrollIntoView({block:"start"})}>지금 역 살펴보기</Button>
           {work && <details className="details-block"><summary>더 보기</summary><p className="note">다른 도구에서 이 작업의 설정과 결과를 읽을 수 있게 연결해요.</p><McpConnections work={work} /></details>}
           <a id="work-back" className="btn" href="/rag-work">내 작업 목록</a>
         </div>

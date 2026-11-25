@@ -76,7 +76,7 @@ function ChunkDocument({ selection, filename, onDocument }) {
         {response.documents?.length > 1 ? <Field label="문서"><Select value={response.filename} onChange={(event) => onDocument(event.target.value)}>
           {response.documents.map((name) => <option key={name} value={name}>{name}</option>)}
         </Select></Field> : <strong>{response.filename || selection.filename}</strong>}
-        <span className="faint">버전 <code>{response.version || selection.version || id}</code></span>
+        <details><summary>기술 정보</summary><code>{response.version || selection.version || id}</code></details>
         {settings?.parse?.op && <span>파서 · {label("parse", settings.parse.op)}</span>}
       </div>
       {response.parents?.length > 0 && <div className="actions">

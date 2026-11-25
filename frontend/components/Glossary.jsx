@@ -9,7 +9,7 @@ export function Term({ name, children }) {
 export function StageIntro({ name }) {
   const item = glossary(name);
   if (!item) return null;
-  return <div className="stage-intro"><span className="station-symbol" aria-hidden="true"/><div><p><Term name={name} /></p><p>{item.what} {item.analogy}</p><p><strong>이 단계에서 바꾸면 생기는 일</strong> · {item.effect}</p><p className="note">처음이면 기본값 그대로 두고 다음으로 가세요.</p></div></div>;
+  return <div className="stage-intro" style={{"--journey-line":["parse","chunking","embed"].includes(item.key)?"var(--line-prep)":"var(--line-question)"}}><span className="station-symbol" aria-hidden="true"/><div><p><Term name={name} /></p><p>{item.what} {item.analogy}</p><p><strong>이 단계에서 바꾸면 생기는 일</strong> · {item.effect}</p><p className="note">처음이면 기본값 그대로 두고 다음으로 가세요.</p></div></div>;
 }
 export function GlossaryPanel() {
   const [open, setOpen] = useState(false), [search, setSearch] = useState('');
