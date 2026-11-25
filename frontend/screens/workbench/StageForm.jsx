@@ -117,6 +117,7 @@ export function StageForm({ work, stage, catalog, operatorCatalog, detail, setti
       {(generation || !canRun) && !hasIndex && <p className="note">검색용 변환·색인을 먼저 끝내야 해요. <a href={workHref(work.work_id,"embed")}>그 단계로 가기</a></p>}
       {canRun && !ready && <p className="note">앞 단계가 끝나야 실행할 수 있어요. <a href={workHref(work.work_id, stage.after?.[0] || 'embed')}>먼저 할 단계로 가기</a></p>}
       {!canRun && hasIndex && !testQuestion.trim() && <p className="note">테스트 질문을 입력하면 실행할 수 있어요.{query && <a href={workHref(work.work_id,'query_embedding')}>질문 입력하러 가기</a>}</p>}
+      {validation && !work.completed.includes("generation") && <p className="note">답 쓰기를 먼저 끝내야 답에 붙은 근거를 확인할 수 있어요. <a href={workHref(work.work_id,"generation")}>답 쓰기로 가기</a></p>}
       {blocked && <p className="note">현재 실행이 끝나면 버튼을 누를 수 있어요. 위 실행 상태를 확인해 주세요.</p>}
       <div className="actions">
         {canRun && <button id="work-run" className="btn btn-primary" type="submit" disabled={blocked || !ready}>
@@ -124,7 +125,7 @@ export function StageForm({ work, stage, catalog, operatorCatalog, detail, setti
         </button>}
         {!canRun && <>
           <button className="btn" type="submit" disabled={blocked || testing.busy || !testReady}>테스트 실행</button>
-          {validation && <button className="btn" type="button" disabled={blocked || testing.busy} onClick={() => {
+          {validation && <button className="btn" type="button" disabled={blocked || testing.busy || !work.completed.includes("generation")} onClick={() => {
             const config = readConfig();
             if (config) test(config, null);
           }}>근거 확인 실행</button>}
