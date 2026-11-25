@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { GLOSSARY, explanation, glossary } from '../lib/glossary.js';
 export function Term({ name, children }) {
   const item = glossary(name);
-  return <span className="glossary-term" tabIndex={0} data-tip={explanation(name)}>{children || item?.plain || name}{!children && item?.term !== item?.plain && <small> {item?.term}</small>}</span>;
+  return <span className="glossary-term" tabIndex={0} aria-describedby="shared-tooltip" data-tip={explanation(name)}>{children || item?.plain || name}{!children && item?.term !== item?.plain && <small> {item?.term}</small>}</span>;
 }
 export function StageIntro({ name }) {
   const item = glossary(name);

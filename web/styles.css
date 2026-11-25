@@ -1320,10 +1320,10 @@ button, .btn { min-height: 44px; }
 
 /* Shared beginner vocabulary */
 .glossary-term { cursor: help; text-decoration: underline dotted; text-underline-offset: .25em; }
-.glossary-term small, .glossary-panel small { color: var(--muted); font-weight: normal; }
-.glossary-panel { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(30rem, 100%); height: 100dvh; max-height: 100dvh; padding: 1.5rem; border: 0; background: var(--surface); color: var(--text); overflow-y: auto; }
+.glossary-term small, .glossary-panel small { color: var(--ink-3); font-weight: normal; }
+.glossary-panel { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(30rem, 100%); height: 100dvh; max-height: 100dvh; padding: 1.5rem; border: 0; background: var(--surface); color: var(--ink); overflow-y: auto; }
 .glossary-panel::backdrop { background: #0005; }
-.glossary-panel dl > div { padding: 1rem 0; border-bottom: 1px solid var(--border); }
+.glossary-panel dl > div { padding: 1rem 0; border-bottom: 1px solid var(--rule); }
 .glossary-panel dd { margin: .5rem 0; }
 .glossary-panel dd p { margin: .5rem 0; }
 .stage-intro { padding: .8rem; border-left: 4px solid var(--line-prep); background: var(--surface); }
@@ -1395,3 +1395,11 @@ body { overflow-x: clip; }
 .beginner-tour { position: fixed; inset: auto 1.5rem 1.5rem auto; z-index: 80; width: min(32rem, calc(100vw - 3rem)); padding: 1.2rem; border: 2px solid var(--line-question); border-radius: 16px; background: var(--surface); color: var(--ink); box-shadow: 0 8px 35px #0003; }
 .beginner-tour h2 { font-size: 1rem; }
 .beginner-tour p { margin-block: 1rem; }
+.experiment-empty { gap: 1rem; }
+.metric-story { border-left: 4px solid var(--line-compare); padding: .7rem 1rem; background: var(--sunken); }
+.metric-story p { margin: .3rem 0; }
+.trace-time-story { color: var(--ink-2); font-weight: 600; }
+.default-run { border-top: 3px solid var(--line-question); }
+.default-run-progress { min-height: 1.6rem; }
+.work-map-legend { color: var(--ink-2); }
+.beginner-result { border-left: 3px solid var(--line-question); padding: .5rem 1rem; }
