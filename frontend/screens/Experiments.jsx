@@ -1,3 +1,5 @@
+import { STARTERS } from "../lib/experiment-starters.js";
+import { plain } from "../lib/glossary.js";
 import { creatorLabel } from "../lib/format.js";
 import { Select, TextInput } from "../components/form.jsx";
 import { useEffect, useRef, useState } from "react";
@@ -82,7 +84,7 @@ export function Experiments({ active }) {
   const [dataset, setDataset] = useState("");
   const [sort, setSort] = useState("recent");
   const [limit, setLimit] = useState(PAGE_SIZE);
-  const [dialog, setDialog] = useState(null);
+  const [dialog, setDialog] = useState(params.get("new") ? { kind:"new", initial:params.get("new") } : null);
   const [reveal, setReveal] = useState(false);
   const compact = useCompactLayout();
   const heading = useRef(null);
@@ -114,6 +116,10 @@ export function Experiments({ active }) {
 
   const expParam = params.get("exp");
   const cmpParam = comparisonParam(params);
+  useEffect(() => {
+    if (active && params.get('new')) { setDialog({kind:'new',initial:params.get('new')}); setRouteParams({new:null}); }
+  }, [active,params.get('new')]);
+
   useEffect(() => {
     if (!active || !expParam) return;
     select(expParam);
@@ -171,7 +177,7 @@ export function Experiments({ active }) {
   const recentJobs = [...queue.values()].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
 
   return <section id="view-experiments" className="view-section">
-    <header className="page-head"><ScreenTitle>실험</ScreenTitle><div className="actions">
+    <header className="page-head"><ScreenTitle>비교 실험</ScreenTitle><div className="actions">
       <Button id="exp-refresh" className="btn btn-quiet" onClick={reload}>새로고침</Button>
       <Button id="exp-new" className="btn btn-primary" onClick={() => setDialog({ kind: "new" })}>새 실험</Button>
     </div></header>
@@ -224,6 +230,12 @@ export function Experiments({ active }) {
         <Status id="exp-detail-status" loading={detail.loading || compare.loading} error={detail.error || compare.error}>
           {detail.loading && !data && "불러오는 중"}
         </Status>
+        {!data && !detail.loading && <section className="block experiment-empty" aria-label="첫 비교 안내">
+          <p>비교 실험은 같은 질문에 두 설정을 써 보는 일이에요. 한 가지를 바꾸면 정답 쪽을 더 잘 찾는지 알 수 있어요.</p>
+          <Button className="btn btn-primary" onClick={() => setDialog({kind:'new'})}>첫 비교 만들기</Button>
+          <h3>처음에는 이 비교를 해 보세요</h3>
+          {Object.entries(STARTERS).map(([key,item]) => <Button key={key} onClick={() => setDialog({kind:'new',initial:key})}>{item.label}</Button>)}
+        </section>}
         {data && <>
           <SectionNav sections={[["exp-summary-grid", "요약"], b && ["exp-note-compare", "기록 비교"], ["exp-note", "결과 기록"],
             pair && ["exp-paired-answers", "답변 비교"], data.results?.length > 0 && ["exp-results-wrap", "문항별 결과"]]} />
@@ -238,6 +250,6 @@ export function Experiments({ active }) {
       </Loading>
       {docked && <aside id="exp-note-dock" className="note-dock" ref={setDock} aria-label="결과 기록 작성" />}
     </div>
-    {dialog?.kind === "new" && <NewExperimentDialog list={all} base={dialog.base} close={() => setDialog(null)} created={created} />}
+    {dialog?.kind === "new" && <NewExperimentDialog list={all} base={dialog.base} initial={dialog.initial} close={() => setDialog(null)} created={created} />}
   </section>;
 }
