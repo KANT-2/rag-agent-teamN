@@ -1,3 +1,4 @@
+import { DataNav } from '../components/DataNav.jsx';
 import { StageIntro } from "../components/Glossary.jsx";
 import { glossary } from "../lib/glossary.js";
 import { Button, ScreenTitle, StatusTag } from "../components/ui.jsx";
@@ -32,6 +33,7 @@ export function Pdf({ active }) {
     : null;
 
   return <section id="view-pdf" className="view-section">
+    <DataNav current="pdf" />
     <header className="page-head">
       <ScreenTitle>{glossary("parse").plain}<small>{glossary("parse").term}</small></ScreenTitle>
       <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>문서 읽기</Button>

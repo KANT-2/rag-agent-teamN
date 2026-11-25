@@ -1,3 +1,4 @@
+import { DATA_VIEWS } from './components/DataNav.jsx';
 import { GlossaryPanel } from "./components/Glossary.jsx";
 import { glossary, plain } from "./lib/glossary.js";
 import { useEffect, useRef, useState } from "react";
@@ -41,7 +42,7 @@ const VIEWS = [
   { name: "settings", Screen: Settings },
 ];
 const SCREENS = Object.fromEntries(VIEWS.map((item) => [item.name, item.Screen]));
-const DATA_LINKS = ["pdf", "chunking", "embedding", "retrieval"].map(key => [key, plain(key), glossary(key).term]);
+
 const NAV = [["home", plain("home")], ["rag-work", plain("workbench"), "question"], ["pdf", plain("data"), "prep"],
   ["experiments", plain("experiments"), "compare"], ["traces", plain("trace")], ["submission", plain("submission")]];
 
@@ -54,7 +55,7 @@ const AUTH_ERRORS = {
 function TopBar({ active }) {
   const sess = useSession();
   const nav = useRef(null);
-  const dataActive = DATA_LINKS.some(([key]) => key === active);
+  const dataActive = DATA_VIEWS.includes(active);
   useEffect(() => {
     nav.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [active]);
@@ -69,7 +70,6 @@ function TopBar({ active }) {
       {line && <span className={`nav-line ${line}`} aria-hidden="true" />}{label}</a>)}</nav>
     <div className="top-account"><GlossaryPanel /><span className="my-nickname"><Avatar name={nickname} /><span>{nickname} 님</span></span>
       <a href={href("settings")} aria-current={active === "settings" ? "page" : undefined}>설정</a></div>
-    {dataActive && <nav className="data-nav" aria-label="데이터 준비 단계">{DATA_LINKS.map(([view, label, term]) => <a key={view} href={href(view)} aria-current={active === view ? "page" : undefined}>{label}<small>{term}</small></a>)}</nav>}
   </header>;
 }
 

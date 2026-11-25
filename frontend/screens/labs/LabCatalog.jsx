@@ -58,8 +58,8 @@ export function LabCatalogSection({ catalog, label, heading, filterLabel, placeh
     </CatalogFilters>
     <LoadState loading={list.loading && !list.data} error={list.error} retry={list.reload}>{loadingText}</LoadState>
     <div className="catalog-results" aria-busy={list.loading}>
-    {list.data && !records.length && !list.loading && !list.error && <Empty>{emptyText}</Empty>}
     {children}
+    {list.data && !records.length && !list.loading && !list.error && <Empty>{emptyText}</Empty>}
     </div>
     <CatalogPager offset={paging.offset} size={paging.size} total={total} busy={list.loading}
       onPage={paging.setOffset} label={pagerLabel} />

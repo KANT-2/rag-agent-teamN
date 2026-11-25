@@ -1,3 +1,4 @@
+import { DataNav } from '../components/DataNav.jsx';
 import { StageIntro } from "../components/Glossary.jsx";
 import { glossary } from "../lib/glossary.js";
 import { useEffect, useState } from "react";
@@ -34,6 +35,7 @@ export function Embedding({ active }) {
   const name = (record) => record.filename || record.label || "—";
 
   return <section id="view-embedding" className="view-section">
+    <DataNav current="embedding" />
     <header className="page-head">
       <ScreenTitle>{glossary("embed").plain}<small>{glossary("embed").term}</small></ScreenTitle>
       <div className="actions">

@@ -18,17 +18,21 @@ async function beginnerScenarios({ page, step, go, api, config, poll }) {
         window.navigationShifts = [];
         window.shiftObserver = new PerformanceObserver(list => {
           // Include hadRecentInput: menu clicks must not hide regressions.
-          window.navigationShifts.push(...list.getEntries().map(e => ({value:e.value,time:e.startTime,input:e.hadRecentInput})));
+          window.navigationShifts.push(...list.getEntries().map(e => ({value:e.value,time:e.startTime,input:e.hadRecentInput,sources:e.sources.map(source=>source.node?.className || source.node?.nodeName)})));
         });
         window.shiftObserver.observe({type:'layout-shift',buffered:false});
       });
       const x = await probe.locator('nav.top-nav a').evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().x));
+      const shellPosition=await probe.locator('.main-col').evaluate(node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width};});
+      const headerPosition=await probe.locator('.top-bar').boundingBox();
       const routes = ['rag-work','pdf','chunking','embedding','retrieval','experiments','traces','submission','settings','home'];
       for (const route of [...routes,...routes]) {
-        const selector = ['chunking','embedding','retrieval'].includes(route) ? '.data-nav' : route === 'settings' ? '.top-account' : '.top-nav';
+        const selector = ['chunking','embedding','retrieval'].includes(route) ? '#main-content > div:not([hidden]) .data-nav' : route === 'settings' ? '.top-account' : '.top-nav';
         await probe.evaluate(() => { window.shiftObserver.takeRecords(); window.navigationShifts = []; });
         await probe.locator(`${selector} a[href="${route === 'home' ? '/' : '/'+route}"]`).click();
         const before = route === 'experiments' ? await probe.locator('#exp-search').boundingBox() : null;
+        const steady=route==='retrieval' ? '#view-retrieval .table-wrap' : route==='traces' ? '#view-traces .list-count' : null;
+        const steadyBefore=steady ? await probe.locator(steady).boundingBox() : null;
         await probe.waitForTimeout(3000);
         if(before) {
           const after=await probe.locator('#exp-search').boundingBox();
@@ -36,7 +40,10 @@ async function beginnerScenarios({ page, step, go, api, config, poll }) {
           const queue=await probe.locator('#view-experiments .job-queue').boundingBox();
           assert.ok(after.y-queue.y-queue.height < 20,'no empty loading strip between queue and search');
         }
-        await expect(probe.locator('.data-nav')).toHaveCount(['pdf','chunking','embedding','retrieval'].includes(route) ? 1 : 0);
+        assert.deepEqual(await probe.locator('.main-col').evaluate(node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width};}),shellPosition,'shared body position must never move');
+        assert.deepEqual(await probe.locator('.top-bar').boundingBox(),headerPosition,'shared header bounds must never change');
+        if(steadyBefore)assert.ok(Math.abs((await probe.locator(steady).boundingBox()).y-steadyBefore.y)<.5,`${route}: loaded content must keep its top position`);
+        await expect(probe.locator('.data-nav:visible')).toHaveCount(['pdf','chunking','embedding','retrieval'].includes(route) ? 1 : 0);
         const shifts = await probe.evaluate(() => window.navigationShifts);
         assert.ok(shifts.reduce((sum,e) => sum+e.value,0) < .001, `${route}: ${JSON.stringify(shifts)}`);
         assert.deepEqual(await probe.locator('nav.top-nav a').evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().x)),x,route);

@@ -1,3 +1,4 @@
+import { DataNav } from '../components/DataNav.jsx';
 import { StageIntro } from "../components/Glossary.jsx";
 import { glossary } from "../lib/glossary.js";
 import { useState } from "react";
@@ -40,6 +41,7 @@ export function Retrieval({ active }) {
     : null;
 
   return <section id="view-retrieval" className="view-section">
+    <DataNav current="retrieval" />
     <header className="page-head">
       <ScreenTitle>{glossary("retrieval").plain}<small>{glossary("retrieval").term}</small></ScreenTitle>
       <div className="actions">

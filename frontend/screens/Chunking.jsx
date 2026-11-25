@@ -1,3 +1,4 @@
+import { DataNav } from '../components/DataNav.jsx';
 import { StageIntro } from "../components/Glossary.jsx";
 import { glossary } from "../lib/glossary.js";
 import { Button, ScreenTitle, StatusTag } from "../components/ui.jsx";
@@ -23,6 +24,7 @@ export function Chunking({ active }) {
     : null;
 
   return <section id="view-chunking" className="view-section">
+    <DataNav current="chunking" />
     <header className="page-head">
       <ScreenTitle>{glossary("chunking").plain}<small>{glossary("chunking").term}</small></ScreenTitle>
       <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>조각 나누기</Button>
