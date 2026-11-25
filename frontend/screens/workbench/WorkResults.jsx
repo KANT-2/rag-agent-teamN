@@ -1,3 +1,4 @@
+import { EmbeddingLearning } from "../../components/EmbeddingLearning.jsx";
 import { Field, Select } from "../../components/form.jsx";
 import { useRef, useState } from "react";
 import { href } from "../../lib/router.js";
@@ -203,6 +204,7 @@ function WorkResultBody({ stage, result, offset = 0, source }) {
   if (stage === "parse" && result.pdf) return <ParsedPage result={result} source={source} />;
   if (stage === "chunking" && result.pdf) return <ChunkPage result={result} source={source} />;
   if (stage === "embed") return <div className="form-stack">
+    <EmbeddingLearning indexVersion={result.index_version || result.summary?.index_version} />
     <Evidence rows={result.rows} embed source={source} key={offset} />
     <SimilarityTable labels={result.rows.map((row) => `${row.vector_row}행`)} similarity={result.similarity} />
   </div>;

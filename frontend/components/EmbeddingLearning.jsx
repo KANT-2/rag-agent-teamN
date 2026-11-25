@@ -1,0 +1,78 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Field, TextInput, Checkbox } from './form.jsx';
+import { Button, Status, Track } from './ui.jsx';
+import { PdfSourceLinks } from './previews.jsx';
+import { CostNote } from './OptionExamples.jsx';
+import { api } from '../lib/api.js';
+import { useAsync } from '../lib/hooks.js';
+
+function MeaningMap({ data, selected, select }) {
+  const svg=useRef(null);
+  const points=data?.points || [];
+  const all=[...points.map(point=>[point.x,point.y]),...(data?.query_point ? [data.query_point] : [])];
+  const xs=all.map(point=>point[0]),ys=all.map(point=>point[1]);
+  const minX=Math.min(0,...xs),maxX=Math.max(.001,...xs),minY=Math.min(0,...ys),maxY=Math.max(.001,...ys);
+  const x=value=>30+(value-minX)/(maxX-minX)*540,y=value=>30+(value-minY)/(maxY-minY)*300;
+  const groups=[...new Set(points.map(point=>point.document))];
+  const move=(event,i)=>{
+    if (['ArrowRight','ArrowDown','ArrowLeft','ArrowUp','Home','End'].includes(event.key)) {
+      event.preventDefault(); const next=event.key==='Home' ? 0 : event.key==='End' ? points.length-1 : (i+(['ArrowRight','ArrowDown'].includes(event.key)?1:-1)+points.length)%points.length;
+      select(next); requestAnimationFrame(()=>svg.current?.querySelector(`[data-position="${next}"]`)?.focus());
+    } else if (event.key==='Enter' || event.key===' ') {event.preventDefault();select(i);}
+  };
+  return <div className="meaning-map" aria-label="뜻 지도">
+    <svg ref={svg} viewBox="0 0 600 360" role="group" aria-label="조각의 뜻 지도, 방향키로 점을 골라요">
+      {data?.query_point && data.neighbours.map(row=>{const point=points[row.position];return point && <line key={row.position} x1={x(data.query_point[0])} y1={y(data.query_point[1])} x2={x(point.x)} y2={y(point.y)} className="meaning-connection"/>;})}
+      {points.map((point,i)=>{
+        const group=groups.indexOf(point.document), shape=group%3, cx=x(point.x),cy=y(point.y);
+        const props={'data-position':i,role:'button',tabIndex:i===selected?0:-1,'aria-pressed':i===selected,'aria-label':`${point.document}, PDF ${point.pages.join(', ')}쪽, 조각 ${i+1}`,onClick:()=>select(i),onKeyDown:event=>move(event,i),className:`meaning-point meaning-group-${group%4}`};
+        return <g key={point.id}>{shape===0 ? <circle {...props} cx={cx} cy={cy} r={i===selected?8:5}/> : shape===1 ? <rect {...props} x={cx-5} y={cy-5} width={10} height={10}/> : <path {...props} d={`M${cx} ${cy-6}l6 12h-12z`}/>}</g>;
+      })}
+      {data?.query_point && <text x={x(data.query_point[0])} y={y(data.query_point[1])} className="meaning-query" role="img" aria-label="예시 질문 위치">★</text>}
+    </svg>
+    <ul className="meaning-legend">{groups.map((name,i)=><li key={name}> {['●','■','▲'][i%3]} {i+1}. {name}</li>)}</ul>
+    <p className="note">2차원으로 줄인 그림이라 실제 거리와 조금 달라요. 가까운 이웃은 원래 숫자 전체로 계산해요.</p>
+  </div>;
+}
+export function EmbeddingLearning({ indexVersion, index, sourceKind, recordId }) {
+  const [selected,setSelected]=useState(0),[question,setQuestion]=useState(''),[query,setQuery]=useState('');
+  const [word,setWord]=useState(''),[wordQuery,setWordQuery]=useState('');
+  const [mapKey,setMapConfirm]=useState(null),[wordKey,setWordConfirm]=useState(null),[wordConsent,setWordConsent]=useState(false);
+  const location=useMemo(()=>({index_version:indexVersion || null,index:index || null,source_kind:sourceKind || null,record_id:recordId || null}),[indexVersion,index,sourceKind,recordId]);
+  const enabled=Boolean(indexVersion || recordId);
+  const mapIdentity=JSON.stringify([location,query]),wordIdentity=JSON.stringify([location,wordQuery]);
+  const mapConfirm=mapKey===mapIdentity,wordConfirm=wordKey===wordIdentity;
+  const map=useAsync(signal=>api('/learning/map',{method:'POST',body:{...location,query,selected,confirm_cost:mapConfirm},signal,sendKey:mapConfirm}),[location,query,selected,mapConfirm],{enabled,keep:true});
+  const terms=useAsync(signal=>api('/learning/words',{method:'POST',body:{...location,query:wordQuery,confirm_cost:wordConfirm},signal,sendKey:wordConfirm}),[location,wordQuery,wordConfirm],{enabled,keep:true});
+  const data=map.data, point=data?.points[selected] || data?.points[0];
+  useEffect(()=>{setSelected(0);setQuery('');setWordQuery('');setMapConfirm(false);setWordConfirm(false);},[location]);
+  return <section className="embedding-learning" aria-label="검색용 변환을 눈으로 이해하기">
+    <h3>글의 뜻을 숫자로 만나 봐요</h3>
+    <p>벡터 = 글의 뜻을 숫자 좌표로 적은 것이에요. 뜻이 비슷하면 좌표가 가까워요.</p>
+    {data?.hash_notice && <p className="notice">지금 모델은 연습용 해시예요. 글자가 겹치는 정도를 보여 주며, 동의어의 뜻을 이해하지는 못해요.</p>}
+    <Status error={map.error || terms.error}/>
+    {!enabled && <p>검색용 변환을 끝내면 실제 조각과 숫자, 뜻 지도를 볼 수 있어요.</p>}
+    <div className="learning-scroll" aria-busy={map.loading || terms.loading}>
+      <div className="actions"><Field label="지도에 놓을 예시 질문"><TextInput value={question} onChange={event=>setQuestion(event.target.value)} maxLength={2000}/></Field>
+        <Button disabled={!question.trim() || !enabled} onClick={()=>{setMapConfirm(false);setQuery(question.trim());}}>질문 위치 보기</Button></div>
+      {data?.requires_confirmation && <div className="example-consent"><CostNote quote={data.estimate}/><p>이 질문을 색인과 같은 모델로 한 번 변환해요.</p><Button onClick={()=>setMapConfirm(mapIdentity)}>비용 확인하고 질문 변환</Button></div>}
+      <p className="small faint">조각 {data?.total ?? 0}개 중 {data?.sampled ?? 0}개를 지도에 놓았어요.</p>
+      <MeaningMap data={data} selected={selected} select={value=>{setSelected(value);setQuery('');}}/>
+      {point && <section className="meaning-selection" aria-label="고른 조각 원문"><h4>고른 조각</h4><p>{point.document} · {point.section}</p><PdfSourceLinks source={{source_file:point.document,pdf_pages:point.pages}}/><p>{point.text}</p>
+        <p>{data.dimension.toLocaleString('ko')}개의 숫자 중 앞 {data.head.length}개예요. 막대에는 숫자와 부호도 적었어요.</p>
+        <div className="vector-bars" aria-label="벡터 앞 숫자">{data.head.map((value,i)=><span key={i} title={`${i+1}번째 ${value}`} style={{height:`${Math.max(5,Math.abs(value)/Math.max(.00001,...data.head.map(Math.abs))*80)}px`}}>{value.toFixed(3)}</span>)}</div>
+      </section>}
+      <section aria-label="가까운 이웃"><h4>가까운 이웃 다섯 개</h4><p className="note">유사도는 1에 가까울수록 뜻이 같아요. 코사인은 원래 숫자 전체로 계산해요.</p><ol className="rows">{data?.neighbours.map(row=>{const item=data.points[row.position];return <li key={row.position}><Button className="btn btn-sm" onClick={()=>{setSelected(row.position);setQuery('');}}>{row.grade} · 조각 {row.position+1}</Button><Track pct={Math.max(0,row.similarity)*100}/><small>코사인 {row.similarity.toFixed(3)}</small><p>{item.text.slice(0,180)}</p><PdfSourceLinks source={{source_file:item.document,pdf_pages:item.pages}}/></li>;})}</ol></section>
+      <section className="nearby-words" aria-label="가까운 단어"><h4>가까운 단어 찾기</h4><p>매뉴얼에서 자주 나온 단어를 같은 변환 모델로 비교해요. 단어 칩을 눌러 이어서 탐색해 보세요.</p>
+        <div className="actions"><Field label="뜻이 가까운 단어 찾기"><TextInput value={word} onChange={event=>setWord(event.target.value)} maxLength={100}/></Field><Button disabled={!enabled || !word.trim()} onClick={()=>{setWordConfirm(false);setWordQuery(word.trim());}}>가까운 단어 보기</Button></div>
+        {terms.data?.requires_confirmation && <div className="example-consent"><p>단어 {terms.data.count}개를 변환해요.</p><CostNote quote={terms.data.estimate}/><Checkbox checked={wordConsent} onChange={event=>setWordConsent(event.target.checked)}>예상 비용을 확인했어요.</Checkbox><Button disabled={!wordConsent} busy={terms.loading} onClick={()=>setWordConfirm(wordIdentity)}>단어 변환 실행</Button></div>}
+        <p className="note">실제 문서에서 {terms.data?.count ?? 0}개를 골랐어요. 저장된 계산이 있으면 다시 써요.</p>
+        <div className="word-chips">{terms.data?.neighbours.map(row=><Button key={row.word} className="btn btn-sm" onClick={()=>{setWord(row.word);setWordQuery(row.word);setWordConfirm(false);}}>{row.word} <small>{row.similarity.toFixed(2)}</small></Button>)}</div>
+        <details><summary>매뉴얼의 단어에서 고르기</summary><div className="word-chips">{terms.data?.terms?.map(term=><Button key={term} className="btn btn-sm" onClick={()=>{setWord(term);setWordQuery(term);setWordConfirm(false);}}>{term}</Button>)}</div></details>
+      </section>
+      <section aria-label="뜻으로 찾기와 단어로 찾기 차이"><h4>뜻으로 찾기와 단어로 찾기는 어떻게 다를까요?</h4>
+        {data?.difference ? <><p>{data.difference.direction==='dense'?'뜻으로 찾기':'단어로 찾기'}에서만 앞의 다섯 조각에 든 예시예요. {data.difference.message}</p><p>질문: {query}</p><p>{data.difference.point.text}</p><p>겹치는 단어: {data.difference.overlap.join(', ') || '없어요'}</p></> : <p>질문 위치를 보면 두 방법에서 순위가 달라진 실제 조각을 골라 보여 드려요. 두 목록이 같으면 차이를 지어내지 않아요.</p>}
+      </section>
+    </div>
+  </section>;
+}
