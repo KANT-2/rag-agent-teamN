@@ -51,12 +51,13 @@ class ExperimentRequest(BaseModel):
     enqueue: bool = True
 
 
-def overview() -> dict[str, Any]:
+def overview(owner: str = "local") -> dict[str, Any]:
+    from app.experiments import home_overview
     counts = db.row(select(
         select(func.count()).select_from(IndexVersionRecord).where(IndexVersionRecord.work_id.is_(None)).scalar_subquery().label("indexes"),
         select(func.count()).select_from(Experiment).scalar_subquery().label("experiments"),
         select(func.count()).select_from(Run).scalar_subquery().label("runs")))
-    return {**counts, "documents": len(list_pdfs()), "jobs": queue.list_team(10), "job_counts": queue.team_counts()}
+    return {**counts, "documents": len(list_pdfs()), "jobs": queue.list_team(10), "job_counts": queue.team_counts(), **home_overview.overview(owner)}
 
 
 def _is_steps(v: Any) -> bool:

@@ -15,8 +15,8 @@ router = APIRouter()
 
 
 @router.get("/overview")
-def overview() -> dict:
-    return runner.overview()
+def overview(owner: Owner = "local") -> dict:
+    return runner.overview(owner)
 
 
 @router.get("/jobs")

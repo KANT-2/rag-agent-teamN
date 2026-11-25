@@ -1,0 +1,68 @@
+"""홈의 노선·답변·운행 정보. 개인 작업은 요청자에게 보이는 것만 포함한다."""
+from datetime import timedelta
+from statistics import median
+from sqlalchemy import func, or_, select
+from app.experiments.transit import station_for_job
+from app.schemas.models import utcnow
+from app.storage import access, cache, db, run_records
+from app.storage.models import AgentSubmission, Experiment, IndexVersionRecord, Job, Run
+from app.workers import queue
+
+
+def overview(owner: str) -> dict:
+    now = utcnow()
+    cutoff = (now - timedelta(hours=24)).isoformat()
+    visible = or_(Job.kind.in_(queue.TEAM_KINDS), Job.owner == owner)
+    recent = db.rows(select(*(getattr(Job, field) for field in (*queue.STATUS_FIELDS, "payload")))
+        .where(visible, or_(Job.status.in_(("queued", "running")),
+                           (Job.status == "failed") & (Job.updated_at >= cutoff)))
+        .order_by(Job.updated_at.desc()))
+    old_filter = (visible, Job.status == "failed", Job.updated_at < cutoff)
+    old = db.rows(select(*(getattr(Job, field) for field in queue.STATUS_FIELDS))
+                  .where(*old_filter).order_by(Job.updated_at.desc()).limit(5))
+    failures = []
+    for job in recent:
+        if job["status"] != "failed":
+            continue
+        item = {key: value for key, value in job.items() if key != "payload"}
+        item["station"] = station_for_job(job)
+        # /start를 다시 부르기 전 프런트에서 현재 revision과 설정을 읽는다.
+        item["retry"] = ({"work_id": job["work_id"], "stage": job["stage"]}
+                         if job["kind"] == "work_step" and job["owner"] == owner else None)
+        failures.append(item)
+    submission = db.row(select(AgentSubmission).order_by(AgentSubmission.activated_at.desc()).limit(1))
+    active = submission if submission and not submission["finished_at"] else None
+    latest_index = db.row(select(IndexVersionRecord).where(IndexVersionRecord.status == "ready",
+        IndexVersionRecord.work_id.is_(None)).order_by(IndexVersionRecord.created_at.desc()).limit(1))
+    route = ({"index_version": active["index_version"], "name": active["work_name"], "source": "submission"}
+             if active else {"index_version": latest_index["index_version"], "name": "최신 색인", "source": "latest"}
+             if latest_index else None)
+    arrivals, totals = {}, {}
+    for source in ("manual", "submission"):
+        rows, total = run_records.list_runs(owner, limit=5, offset=0, experiment_id=None,
+                                           source=source, search="", status="ok")
+        arrivals[source], totals[source] = rows, total
+    durations = db.rows(select(Run.total_ms).where(Run.created_by.startswith("submission:"),
+        Run.status == "ok", Run.total_ms.is_not(None), access.trace_visible(Run.trace_id, owner))
+        .order_by(Run.created_at.desc()).limit(100))
+    scores = db.rows(select(Experiment.experiment_id, Experiment.name, Experiment.summary)
+                    .where(Experiment.summary.is_not(None)))
+    best = max(({"experiment_id": e["experiment_id"], "name": e["name"], "hit_at_5": e["summary"]["hit@5"]}
+                for e in scores if isinstance(e["summary"], dict) and isinstance(e["summary"].get("hit@5"), (float, int))),
+               key=lambda e: e["hit_at_5"], default=None)
+    station_counts = {}
+    for failure in failures:
+        key = failure["station"]["key"]
+        station_counts[key] = station_counts.get(key, 0) + 1
+    return {
+        "route": route, "arrivals": arrivals, "arrival_counts": totals,
+        "submission": ({key: submission[key] for key in ("submission_id", "work_name", "index_version",
+            "activated_at", "activated_by", "finished_at")} if submission else None),
+        "submission_typical_ms": median([r["total_ms"] for r in durations]) if durations else None,
+        "best_experiment": best, "failures": failures, "station_failures": station_counts,
+        "old_failures": [{**job, "station": station_for_job(job)} for job in old],
+        "old_failure_count": db.scalar(select(func.count()).select_from(Job).where(*old_filter)),
+        "active_jobs": [{key: value for key, value in job.items() if key != "payload"}
+                        for job in recent if job["status"] in ("running", "queued")],
+        "cache": cache.summary()["total"], "as_of": now.isoformat(),
+    }

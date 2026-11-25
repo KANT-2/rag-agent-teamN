@@ -7,3 +7,28 @@ def test_failure_station_mapping_uses_explicit_stage_then_pipeline_progress():
     assert station_for_job({"kind": "build_index", "progress": {"message": "파싱: manual.pdf"}})["key"] == "pdf"
     assert station_for_job({"kind": "build_index", "progress": {"message": "임베딩: 100 청크"}})["key"] == "embedding"
     assert station_for_job({"kind": "run_experiment"})["key"] == "experiments"
+
+
+def test_overview_scopes_failures_and_folds_older_than_24_hours(lab_env):
+    from datetime import timedelta
+    from app.experiments.home_overview import overview
+    from app.schemas.models import utcnow
+    from app.storage import db
+    from app.storage.models import Job
+    now = utcnow()
+    for name, owner, hours, kind, stage in (
+        ("recent", "alice", 2, "data_version", "pdf"),
+        ("old", "alice", 25, "data_version", "chunking"),
+        ("private", "bob", 1, "data_version", "embedding"),
+        ("shared", "bob", 1, "build_index", None),
+    ):
+        date = (now - timedelta(hours=hours)).isoformat()
+        db.add(Job(job_id=name, kind=kind, owner=owner, stage=stage, status="failed", payload={},
+                   error="키가 없어요", created_at=date, updated_at=date))
+    data = overview("alice")
+    assert {j["job_id"] for j in data["failures"]} == {"recent", "shared"}
+    assert data["old_failure_count"] == 1
+    assert data["station_failures"] == {"pdf": 1, "embedding": 1}
+    assert data["active_jobs"] == []
+    assert data["route"] is None and data["best_experiment"] is None
+    assert data["arrival_counts"] == {"manual": 0, "submission": 0}
