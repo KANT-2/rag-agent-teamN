@@ -164,7 +164,7 @@ function RunnerBearer({ locked, version }) {
   const state = useAsync((signal) => api(path, { signal }), [version]);
   const [token, setToken] = useState("");
   const [change, changing] = useAction(async (enable) => {
-    if (state.data.configured && !await confirm(enable
+    if (state.data?.configured && !await confirm(enable
       ? { title: "Runner 토큰 재발급", message: "기존 토큰은 즉시 만료돼요. Portal에 새 토큰을 등록하세요.", ok: "재발급" }
       : { title: "Runner 인증 해제", message: "Runner API가 토큰 없이 요청을 받도록 바뀌어요. Portal에서도 인증 없음을 선택하세요.", ok: "인증 해제" })) return;
 
@@ -202,7 +202,7 @@ function RunnerBearer({ locked, version }) {
         <Button busy={changing.busy} disabled={locked || state.loading || Boolean(state.error)} onClick={() => change(true)}>
           {state.data?.configured ? "토큰 재발급" : "토큰 발급"}
         </Button>
-        {state.data.configured && <Button className="btn btn-quiet" disabled={locked || changing.busy || state.loading || Boolean(state.error)}
+        {state.data?.configured && <Button className="btn btn-quiet" disabled={locked || changing.busy || state.loading || Boolean(state.error)}
           onClick={() => change(false)}>인증 해제</Button>}
       </div>
     </>
