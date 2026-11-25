@@ -1,0 +1,22 @@
+/** Match Hit@5's actual scored denominator; never count failed retrievals as hits. */
+export function metricStory(experiment, comparison) {
+  const summary = experiment.summary || {};
+  const n = summary.n_retrieval_scored ?? (summary.n_errors ? null : summary.n_questions);
+  const hit = summary['hit@5'];
+  if (!Number.isFinite(n) || !Number.isFinite(hit) || n <= 0) return ['채점이 끝나면 정답 쪽을 찾은 질문 수를 보여 드려요.'];
+  const count = Math.round(n * hit);
+  const messages = [`채점한 질문 ${n}개 중 ${count}개에서 정답 쪽을 5위 안에 찾았어요 (Hit@5 ${hit.toFixed(2)}).`];
+  if (summary.n_errors) messages.push(`오류가 난 질문 ${summary.n_errors}개는 이 비율에서 빠져 있어요.`);
+  if (!comparison || experiment.status !== 'done' || comparison.status !== 'done') return messages;
+  const other = comparison.summary || {};
+  const otherN = other.n_retrieval_scored ?? (other.n_errors ? null : other.n_questions);
+  if (otherN !== n || comparison.dataset_name !== experiment.dataset_name ||
+      JSON.stringify(comparison.notes?.questions || []) !== JSON.stringify(experiment.notes?.questions || []) ||
+      !Number.isFinite(other['hit@5'])) {
+    messages.push('같은 질문과 같은 채점 수가 아니어서 승자를 정하지 않았어요.'); return messages;
+  }
+  const delta = count - Math.round(n * other['hit@5']);
+  const arm = item => item.notes?.comparison?.position === 1 ? 'B' : item.notes?.comparison?.position === 0 ? 'A' : item.name;
+  messages.push(delta === 0 ? '두 설정이 정답 쪽을 찾은 질문 수가 같아요. 무승부예요.' : `${arm(delta > 0 ? experiment : comparison)}가 ${arm(delta > 0 ? comparison : experiment)}보다 질문 ${Math.abs(delta)}개를 더 맞혔어요. ${arm(delta > 0 ? experiment : comparison)}가 이겼어요.`);
+  return messages;
+}
