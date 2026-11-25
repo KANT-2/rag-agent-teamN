@@ -4,13 +4,9 @@ import { fmtTime, shortModel } from "./format.js";
 
 /** Trace 단계 이름 (연산자의 trace_name 포함) */
 const STAGE_LABELS = {
-  rag_pipeline: "전체", query_processing: "질문 처리", query_embedding: "질문 임베딩",
-  dense_retrieval: "벡터 검색", bm25_retrieval: "BM25 검색", rrf_fusion: "결과 합치기", weighted_fusion: "점수 가중합",
-  reranking: "재정렬", context_assembly: "문맥 구성", prompt_construction: "프롬프트 작성", llm_generation: "답변 생성",
-  citation_validation: "인용 검증", workbench_step: "단계별 작업 실행", build_index: "인덱스 빌드",
-  pdf_parsing: "PDF 파싱", chunking: "청킹", embedding: "임베딩", vector_indexing: "벡터 색인", index_text: "색인 텍스트",
-  expand_parent: "부모로 확장", expand_section: "섹션으로 확장", expand_neighbors: "이웃으로 확장",
-  mmr: "다양성 재정렬", limit: "상위 N개", min_score: "점수 하한",
+  rag_pipeline: "전체 흐름", workbench_step: "단계 실행", index_text: "검색에 쓸 글",
+  expand_parent: "큰 조각까지 함께 보기", expand_section: "같은 절까지 함께 보기", expand_neighbors: "앞뒤 조각 함께 보기",
+  mmr: "비슷한 조각 줄이기", limit: "앞의 조각만 남기기", min_score: "점수가 낮은 조각 빼기",
 };
 
 const STATUS_LABELS = {
@@ -24,39 +20,14 @@ export const JOB_KIND_LABELS = { run_experiment: plain("experiments"), build_ind
   build_submission_index: "공식 제출용 검색 색인 만들기" };
 export const TRACE_TYPE_LABELS = { online: "질문에 답하기", offline: "검색 색인 만들기" };
 export const BASIS_LABELS = { explicit: "본문에 모델 명시", document_default: "문서 기본 모델", unknown: "근거 없음" };
-const LEGACY_CACHE_STAGE_LABELS = {
-  pdf_parsing: "PDF 파싱", embedding: "청크 임베딩", index: "인덱스 재사용", query_embedding: "질문 임베딩",
-  retrieval: "검색 (검색기·융합)", reranking: "재정렬", llm_generation: "LLM 생성", summary: "LLM 요약 (인덱스)",
-};
-export const CACHE_STAGE_LABELS = Object.fromEntries(Object.entries(LEGACY_CACHE_STAGE_LABELS).map(([key,value]) => [key, glossary(key)?.plain || value]));
+export const CACHE_STAGE_LABELS = Object.fromEntries(['pdf_parsing','embedding','index','query_embedding','retrieval','reranking','llm_generation','summary'].map(key => [key,plain(key)]));
 export const CACHE_MODE_LABELS = { read_write: "읽고 쓰기", read: "읽기만", write: "새로 계산해 덮어쓰기", bypass: "사용 안 함" };
 export const MODE_LABELS = { rag: "검색한 문맥으로 답변", llm_only: "검색 없이 답변", gold_context: "지정한 쪽으로 답변" };
 
 /** 파이프라인 설정의 칸 (편집기·설정 경로·작업 설정 요약) */
-const LEGACY_PART_LABELS = {
-  parse: "파싱", chunking: "청킹", indexes: "인덱스", query: "질문 처리", retrieval: "검색", post: "후처리",
-  context: "문맥 구성", prompt: "프롬프트", generation: "답변 생성", validation: "검증",
-};
-
-export const PART_LABELS = Object.fromEntries(Object.keys(LEGACY_PART_LABELS).map(key => [key, glossary(key)?.plain || LEGACY_PART_LABELS[key]]));
-
-/** 단계별로 만들기과 저장한 단계 설정의 단계 */
-const LEGACY_STAGE_SETTINGS = {
-  parse: PART_LABELS.parse, chunking: PART_LABELS.chunking, embed: STAGE_LABELS.embedding, retrieval: PART_LABELS.retrieval,
-  answer: "답변", query: PART_LABELS.query, query_embedding: STAGE_LABELS.query_embedding,
-  dense: STAGE_LABELS.dense_retrieval, bm25: STAGE_LABELS.bm25_retrieval, fusion: STAGE_LABELS.rrf_fusion,
-  rerank: STAGE_LABELS.reranking, context: PART_LABELS.context, prompt: STAGE_LABELS.prompt_construction,
-  generation: PART_LABELS.generation, validation: STAGE_LABELS.citation_validation,
-};
-
-/** 데이터 실험 화면(PDF·청킹·임베딩·검색 버전)의 단계 */
-const LEGACY_LAB_STAGES = {
-  pdf: STAGE_LABELS.pdf_parsing, chunking: STAGE_LABELS.chunking, embedding: STAGE_LABELS.embedding,
-  retrieval: PART_LABELS.retrieval, index: "공유 인덱스",
-};
-
-export const STAGE_SETTING_LABELS = Object.fromEntries(Object.keys(LEGACY_STAGE_SETTINGS).map(key => [key, plain(key)]));
-export const LAB_STAGE_LABELS = Object.fromEntries(Object.keys(LEGACY_LAB_STAGES).map(key => [key, glossary(key)?.plain || LEGACY_LAB_STAGES[key]]));
+export const PART_LABELS = Object.fromEntries(['parse','chunking','indexes','query','retrieval','post','context','prompt','generation','validation'].map(key => [key,plain(key)]));
+export const STAGE_SETTING_LABELS = Object.fromEntries(['parse','chunking','embed','retrieval','answer','query','query_embedding','dense','bm25','fusion','rerank','context','prompt','generation','validation'].map(key => [key,plain(key)]));
+export const LAB_STAGE_LABELS = Object.fromEntries(['pdf','chunking','embedding','retrieval','index'].map(key => [key,plain(key)]));
 
 export const statusLabel = (code) => STATUS_LABELS[code] || code;
 export const methodLabel = (code) => METHOD_LABELS[code] || code;
