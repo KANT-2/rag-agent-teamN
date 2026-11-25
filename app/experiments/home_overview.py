@@ -77,8 +77,15 @@ def overview(owner: str) -> dict:
     for failure in failures:
         key = failure["station"]["key"]
         station_counts[key] = station_counts.get(key, 0) + 1
+    today = now.replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
+    counted = (Run.status == "ok", Run.created_at >= today, access.trace_visible(Run.trace_id, owner))
+    today_counts = {
+        "submission": db.scalar(select(func.count()).select_from(Run).where(*counted, Run.created_by.startswith("submission:"))),
+        "manual": db.scalar(select(func.count()).select_from(Run).where(*counted, Run.experiment_id.is_(None),
+            or_(Run.created_by.is_(None), ~Run.created_by.startswith("submission:")))),
+    }
     return {
-        "route": route, "arrivals": arrivals, "arrival_counts": totals,
+        "route": route, "arrivals": arrivals, "arrival_counts": totals, "today_arrival_counts": today_counts,
         "submission": ({key: submission[key] for key in ("submission_id", "work_name", "index_version",
             "activated_at", "activated_by", "finished_at")} if submission else None),
         "submission_typical_ms": median([r["total_ms"] for r in durations]) if durations else None,

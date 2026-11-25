@@ -1597,3 +1597,12 @@ body { overflow-x: clip; }
 .submission-copy-field :is(input,textarea) { padding-right:8rem; }
 .submission-copy-field > .btn { position:absolute; right:5px; bottom:5px; min-height:32px; border-radius:10px; }
 @media(max-width:600px) { #view-submission .kv-list { grid-template-columns:minmax(0,1fr); } .submission-step-title { flex-wrap:wrap; } }
+
+/* V7: desktop guidance owns a row; mobile guidance is a bounded bottom sheet. */
+.beginner-tour { position:relative; inset:auto; width:100%; max-width:100%; padding:20px 24px; border-radius:22px; box-shadow:none; }
+.tour-target { outline:3px solid var(--line-question); outline-offset:5px; scroll-margin-top:18px; scroll-margin-bottom:290px; }
+@media(max-width:600px) {
+  .beginner-tour { position:fixed; inset:auto 10px 10px; width:calc(100% - 20px); max-height:260px; overflow-y:auto; border-radius:22px 22px 14px 14px; padding:16px; box-shadow:0 -8px 28px #1b2a4a25; }
+  .beginner-tour p { margin-block:8px; }
+  .transit-home:has(.beginner-tour) { padding-bottom:280px; }
+}

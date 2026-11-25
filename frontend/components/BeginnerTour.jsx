@@ -11,14 +11,24 @@ export function BeginnerTour({ active }) {
   const [step,setStep] = useState(0);
   useEffect(() => { const show=() => { setStep(0); setOpen(true); }; window.addEventListener('rag-tour',show); return () => window.removeEventListener('rag-tour',show); }, []);
   function close() { setOpen(false); try { localStorage.setItem('rag-tour-done','1'); } catch { /* Closing works without storage. */ } }
+  useEffect(() => {
+    if (!open || !active) return;
+    const target=document.querySelector(step===0?'.transit-card':step===1?'.home-question-form':'.comparison-card');
+    target?.classList.add('tour-target');
+    return ()=>target?.classList.remove('tour-target');
+  },[open,active,step]);
+  function next(value) {
+    setStep(value);
+    if (matchMedia('(max-width:600px)').matches) requestAnimationFrame(()=>document.querySelector(value===0?'.transit-card':value===1?'.home-question-form':'.comparison-card')?.scrollIntoView({block:'start'}));
+  }
   if (!open || !active) return null;
   const item=STEPS[step];
   return <aside className="beginner-tour" aria-label="처음 둘러보기">
     <div className="block-head"><h2>{step+1}/3 · {item.title}</h2><button className="btn btn-sm" onClick={close}>둘러보기 닫기</button></div>
     <p>{item.text}</p><div className="actions">
       <button className="btn" onClick={() => { navigate(href(item.view,step === 2 ? {new:'chunks'} : {})); if (step === 1) document.getElementById('home-question')?.focus(); close(); }}>{item.action}</button>
-      {step > 0 && <button className="btn" onClick={() => setStep(step-1)}>이전 안내</button>}
-      {step < 2 ? <button className="btn btn-primary" onClick={() => setStep(step+1)}>다음 안내</button> : <button className="btn btn-primary" onClick={close}>둘러보기 마치기</button>}
+      {step > 0 && <button className="btn" onClick={() => next(step-1)}>이전 안내</button>}
+      {step < 2 ? <button className="btn btn-primary" onClick={() => next(step+1)}>다음 안내</button> : <button className="btn btn-primary" onClick={close}>둘러보기 마치기</button>}
     </div>
   </aside>;
 }

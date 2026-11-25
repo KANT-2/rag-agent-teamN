@@ -14,7 +14,9 @@ const STOPS = [
 const stopHref = (key) => key === "question" ? "#home-question" : href(
   ["generation"].includes(key) ? "rag-work" : ["validation", "arrival"].includes(key) ? "traces" : key);
 
-export function TransitMap({ failures = {}, answers = 0, submissionAnswers = 0, experiments = 0, best }) {
+export function TransitMap({ failures = {}, answers = 0, submissionAnswers = 0, experiments = 0, best, todayCounts = {} }) {
+  const today=(todayCounts.manual || 0)+(todayCounts.submission || 0);
+  const arrivalLabel=`오늘 도착한 답 ${today}개 (공식 제출 ${todayCounts.submission || 0} · 직접 ${todayCounts.manual || 0})`;
   const comparison = experiments ? (best ? `최고 Hit@5 ${(best.hit_at_5 * 100).toFixed(1)}%` : "비교 결과를 기다려요") : "개통 전";
   const status = (stop) => failures[stop.key] ? `오늘 멈춘 작업 ${failures[stop.key]}건` : "운행 가능";
   const aria = (stop) => `${stop.name}, ${stop.term}, ${status(stop)}${stop.key === "arrival" ? `, 답변 ${answers}건` : ""}`;
@@ -41,8 +43,8 @@ export function TransitMap({ failures = {}, answers = 0, submissionAnswers = 0, 
         <text x={stop.x} y={stop.labelY + 20} textAnchor="middle" className="station-term">{stop.term}</text>
         {failures[stop.key] > 0 && <g><rect x={stop.x + 16} y={stop.y + 14} width="54" height="26" rx="13" fill="var(--line-stop)" />
           <text x={stop.x + 43} y={stop.y + 32} textAnchor="middle" fill="white" fontSize="13" fontWeight="700">멈춤</text></g>}
-        {stop.key === "arrival" && <><text x="1110" y="200" textAnchor="middle" className="arrival-count transit-number">{answers.toLocaleString("ko")}</text>
-          <text x="1110" y="222" textAnchor="middle" className="station-term">{submissionAnswers ? `공식 제출 ${submissionAnswers.toLocaleString("ko")}건 포함` : "도착한 답변"}</text></>}
+        {stop.key === "arrival" && <><text x="1110" y="165" textAnchor="middle" className="station-term">오늘 도착한 답</text><text x="1110" y="200" textAnchor="middle" className="arrival-count transit-number">{today.toLocaleString("ko")}</text>
+          <text x="1110" y="222" textAnchor="middle" className="station-term">{`공식 제출 ${todayCounts.submission || 0} · 직접 ${todayCounts.manual || 0}`}</text></>}
       </a>)}
       <a className="transit-station" href={href("experiments")} aria-label={`비교 결과, ${comparison}${failures.experiments ? ", 오늘 멈춘 작업 있음" : ""}`}>
         <rect className="station-target" x="718" y="338" width="370" height="84" rx="12" fill="transparent" />
@@ -57,7 +59,7 @@ export function TransitMap({ failures = {}, answers = 0, submissionAnswers = 0, 
     <ol className="vertical-map" aria-label="세로 노선도">
       {mobileStops.map((stop) => <li key={stop.key} className={`${stop.line} ${stop.transfer ? "transfer" : ""}`}>
         <a href={stopHref(stop.key)} aria-label={aria(stop)}><strong>{stop.name}{failures[stop.key] > 0 && <span className="stop-badge">멈춤</span>}</strong>
-          <span>{stop.term}{stop.key === "arrival" ? `, 답변 ${answers.toLocaleString("ko")}건` : ""}</span></a>
+          <span>{stop.key === "arrival" ? arrivalLabel : stop.term}</span></a>
       </li>)}
       <li className={`compare ${experiments ? "open" : ""}`}><a href={href("experiments")}><strong>비교 결과{failures.experiments > 0 && <span className="stop-badge">멈춤</span>}</strong><span>{comparison}</span></a></li>
     </ol>

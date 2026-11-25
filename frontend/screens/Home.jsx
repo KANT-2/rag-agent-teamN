@@ -47,50 +47,6 @@ function Arrivals({ data, tab, setTab }) {
   </section>;
 }
 
-function Failure({ job, old = false, onRetried }) {
-  const [retry, retryState] = useAction(async () => {
-    if (job.retry.kind === "index") {
-      const result = await api("/indexes", { method: "POST", sendKey: true, body: { config: job.retry.config, user: "local" } });
-      watchJob(result.job_id);
-      onRetried();
-      return;
-    }
-    if (job.retry.kind === "submission_index") {
-      const work = await api(`/rag-work/${encodeURIComponent(job.retry.work_id)}`);
-      const result = await api("/submissions/index", { method: "POST", sendKey: true,
-        body: { work_id: job.retry.work_id, revision: work.revision } });
-      watchJob(result.job_id);
-      onRetried();
-      return;
-    }
-    if (job.retry.kind === "shared_results") {
-      const result = await api("/indexes/from-results", { method: "POST", body: job.retry.sources });
-      watchJob(result.job_id);
-      onRetried();
-      return;
-    }
-    const { work_id, stage } = job.retry;
-    const base = `/rag-work/${encodeURIComponent(work_id)}`;
-    const detail = await api(`${base}/steps/${encodeURIComponent(stage)}/config`);
-    const result = await api(`${base}/steps/${encodeURIComponent(stage)}/start`, { method: "POST", sendKey: true,
-      body: { revision: detail.revision, config: detail.config, question: job.retry.question, sources: job.retry.sources } });
-    watchJob(result.job_id);
-    onRetried();
-  });
-  const key = keyMissing(job.error);
-  const station = job.station || { key: "embedding", name: "검색용 변환" };
-  const screen = ["generation"].includes(station.key) ? "rag-work" : station.key === "validation" ? "traces" : station.key;
-  return <li className={old ? "old-failure" : "operation-failure"}>
-    {!old && <span className="operation-line prep">멈춤</span>}
-    <div><strong>{station.name}역에서 멈췄어요</strong>
-      <p>{creatorLabel(job)} 님 작업이 <time dateTime={job.updated_at}>{fmtTime(job.updated_at)}</time>에 멈췄어요. {key ? "사용할 수 있는 OpenAI 키가 없어서예요. 설정에서 키를 넣어 주세요." : `${safeError(job.error)} 이 단계의 설정과 입력을 확인해 주세요.`}</p>
-      <div className="actions">{key && <a className="btn" href={href("settings")}>키 넣기</a>}
-        {job.retry && <Button className="btn operation-retry" busy={retryState.busy} onClick={retry}>다시 실행</Button>}
-        {!key && <a className="operation-link" href={href(screen, job.work_id ? { work: job.work_id, stage: job.stage } : {})}>이 단계 확인하기</a>}
-      </div><Status error={retryState.error} /></div>
-  </li>;
-}
-
 function Operations({ data }) {
   return <section className="operation-board" aria-labelledby="operations-title">
     <h2 id="operations-title">운행 정보</h2>
@@ -124,19 +80,19 @@ export function Home({ active }) {
   const route = data?.route;
   const cache = data?.cache;
   return <section id="view-home" className="transit-home">
-    <BeginnerTour active={active} />
     <section className="transit-hero" aria-labelledby="home-title">
       <div><ScreenTitle id="home-title">질문이 답이 되기까지</ScreenTitle><p>매뉴얼 문서는 파란 노선을 타고 준비되고, 질문은 초록 노선을 타요. 둘은 찾아보기역에서 만나요.</p></div>
       <form className="home-question-form" onSubmit={(event) => { event.preventDefault(); if (route && question.trim()) ask(question.trim(), route.index_version); }}>
         <Field label="매뉴얼에 물어볼 내용"><TextInput id="home-question" value={question} onChange={(event) => setQuestion(event.target.value)} required maxLength={2000}
           placeholder="예: MFC-L2800DW 토너 카트리지 교체 방법" disabled={asking.busy} aria-describedby="home-route" /></Field>
         <Button type="submit" className="btn home-ask" busy={asking.busy} disabled={!route}>질문하기</Button>
-        <p id="home-route">{route ? <>{route.source === "submission" ? `공식 제출 노선(${route.name})` : "최신 색인 노선"}으로 찾아요. {key || sess.server_openai ? "OpenAI 키를 사용할 수 있어요." : <>키를 넣기 전에는 단어로 검색해 찾은 문단을 보여 드려요. <a href={href("settings")}>키 넣기</a></>}</> : <>아직 준비된 색인이 없어요. <a href={href("embedding")}>검색용 변환 시작하기</a></>}</p>
+        <p id="home-route">{route ? <><span tabIndex={0} className="glossary-term" data-tip={`지금은 ‘${route.name}’의 문서와 검색 설정을 써요.`}>팀 기본 설정으로 찾아요</span> · <a href={href(route.source==='submission'?'submission':'embedding')}>바꾸기</a>{!key && !sess.server_openai && <> · <a href={href('settings')}>답 쓰기 키 넣기</a></>}</> : <>아직 준비된 색인이 없어요. <a href={href("embedding")}>검색용 변환 시작하기</a></>}</p>
         {(asking.busy || asking.error || asking.result) && <div className="home-question-status" aria-live="polite">{asking.busy && "질문이 초록 노선을 따라가고 있어요."}<Status error={asking.error}>{asking.result && "답이 도착했어요. 최근 도착한 답에서 근거와 실행 기록을 확인해 주세요."}</Status></div>}
       </form>
     </section>
+    <BeginnerTour active={active} />
     <LoadState loading={request.loading && !data} error={request.error} retry={request.reload}>노선 운행 정보를 불러오고 있어요.</LoadState>
-    <TransitMap failures={data?.station_failures} answers={total} submissionAnswers={data?.arrival_counts?.submission} experiments={data?.experiments} best={data?.best_experiment} />
+    <TransitMap todayCounts={data?.today_arrival_counts} failures={data?.station_failures} answers={total} submissionAnswers={data?.arrival_counts?.submission} experiments={data?.experiments} best={data?.best_experiment} />
     <div className="transit-columns"><Arrivals data={data} tab={tab} setTab={setTab} />
       <aside className="transit-side" aria-label="운행과 팀 정보"><Operations data={data} reload={request.reload} />
         <section className={`comparison-card ${data?.experiments ? "open" : ""}`} aria-labelledby="comparison-title">

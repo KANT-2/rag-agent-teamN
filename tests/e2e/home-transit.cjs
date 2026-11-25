@@ -16,7 +16,8 @@ exports.homeScenarios = async ({ step, page, go, api, poll }) => {
     try {
       await page.reload();
       const home = page.locator("#view-home");
-      await expect(home).toContainText("Luna 교정 데이터 v2");
+      await expect(home.locator("#home-route")).toContainText("팀 기본 설정으로 찾아요");
+      await expect(home.locator("#home-route [data-tip]")).toHaveAttribute("data-tip",/Luna 교정 데이터 v2/);
       await expect(home.getByRole("heading", { name: "비교 노선이 열렸어요" })).toBeVisible();
       await expect(home.getByRole("link", { name: /검색용 변환·색인, 문서 임베딩·색인, 오늘 멈춘 작업/ })).toBeVisible();
       await expect(home.getByRole("button", { name: "키 넣기", exact: true })).toHaveCount(0);
@@ -57,6 +58,18 @@ exports.homeScenarios = async ({ step, page, go, api, poll }) => {
       await go("home");
       assert.ok(!/@/.test(await home.innerText()), "raw email is visible");
       assert.ok(!/@/.test(await page.locator(".top-account").innerText()), "raw email is visible in avatar");
+      await page.getByRole('button',{name:'용어',exact:true}).click();
+      await page.getByRole('dialog',{name:'용어 사전'}).getByRole('button',{name:'처음 둘러보기 다시 보기'}).click();
+      const tour=page.getByRole('complementary',{name:'처음 둘러보기'});
+      const guide=await tour.boundingBox(),map=await home.locator('.transit-card').boundingBox();
+      assert.ok(guide.y+guide.height<=map.y,'desktop tour must own space before the map');
+      await page.setViewportSize({width:390,height:844});
+      await tour.getByRole('button',{name:'다음 안내',exact:true}).click();
+      await expect(home.locator('#home-question')).toBeInViewport({ratio:1});
+      const sheet=await tour.boundingBox(),input=await home.locator('#home-question').boundingBox();
+      assert.ok(input.y+input.height<=sheet.y,'mobile sheet must not cover its question target');
+      await tour.getByRole('button',{name:'둘러보기 닫기',exact:true}).click();
+      await page.setViewportSize({width:1440,height:1000});
       const output = path.resolve(".uitest/home-transit");
       fs.mkdirSync(output, { recursive: true });
       await page.setViewportSize({ width: 1440, height: 1700 });

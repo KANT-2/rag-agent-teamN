@@ -49,3 +49,22 @@ def test_home_uses_active_submission_and_keeps_private_indexes_scoped(lab_env, t
     assert data["route"]["index_version"] == "shared_latest" and data["submission"]["finished_at"] == now
     with pytest.raises(NoResultFound):
         ask("용지 걸림", private, "alice", None)
+
+
+def test_today_arrivals_do_not_label_historical_answers_as_today(lab_env, test_cfg, set_env):
+    from datetime import timedelta
+    from sqlalchemy import update
+    from app.experiments.home_overview import overview
+    from app.pipeline.offline import build_index
+    from app.schemas.models import utcnow
+    from app.storage import db
+    from app.storage.models import Run
+    set_env(OPENAI_API_KEY="")
+    index=build_index(test_cfg).index_version
+    first=ask("어제 질문",index,"alice",None)
+    db.execute(update(Run).where(Run.trace_id==first["trace_id"]).values(created_at=(utcnow()-timedelta(days=2)).isoformat()))
+    ask("오늘 질문",index,"alice",None)
+    data=overview("alice")
+    assert data["arrival_counts"]["manual"]==2
+    assert data["today_arrival_counts"]=={"manual":1,"submission":0}
+    assert overview("bob")["today_arrival_counts"]["manual"]==1  # shared manual index traces stay team-visible
