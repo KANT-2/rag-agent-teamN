@@ -1364,3 +1364,8 @@ body { overflow-x: clip; }
 #view-submission > .submission-skeleton { height: 36rem; background: var(--sunken); border-radius: 12px; }
 #view-experiments .job-queue { height: 6rem; overflow: auto; }
 .list-count { min-height: 1.5rem; }
+/* A4: option text cannot resize catalog filters after arrival. */
+.filter .ui-field-inline { flex: 0 0 16rem; width: 16rem; max-width: 100%; }
+.filter .ui-field-inline > .ui-select, .ui-field-inline > .ui-select { width: 13rem; min-width: min(13rem, 100%); }
+.filter-row > .ui-select { width: 13rem; }
+.filter .ui-input { min-width: min(13rem, 100%); }
