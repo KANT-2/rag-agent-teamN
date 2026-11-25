@@ -50,7 +50,7 @@ def page(rows: list[Row], *, offset: int, limit: int, search: str = "", status: 
     def matches(row: Row) -> bool:
         if not keep(row) or (status and row["status"] != status):
             return False
-        if query and not any(query in value.casefold() for value in (row.get("alias"), *searchable(row)) if value):
+        if query and not any(query in value.casefold() for value in (row.get("alias"), row.get("created_by"), *searchable(row)) if value):
             return False
         if after or before:
             if not row["created_at"]:
@@ -67,7 +67,7 @@ def page(rows: list[Row], *, offset: int, limit: int, search: str = "", status: 
 
 def version_jobs(stage: str, owner: str, record_id: str | None = None) -> list[dict]:
     """버전 목록용 요청·저장 메타데이터. 결과 본문과 자격 증명은 조회하지 않는다."""
-    statement = select(Job.job_id, Job.payload, Job.created_at, Job.status, Job.progress, Job.error,
+    statement = select(Job.job_id, Job.payload, Job.created_at, Job.owner.label("created_by"), Job.status, Job.progress, Job.error,
                        LabRun.label, LabRun.inputs).outerjoin(LabRun,
         (LabRun.record_id == Job.job_id) & (LabRun.owner == Job.owner) & (LabRun.stage == Job.stage)).where(
             Job.kind == DATA_VERSION, Job.owner == owner, Job.stage == stage)

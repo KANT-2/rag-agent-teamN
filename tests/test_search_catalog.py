@@ -37,6 +37,7 @@ def test_search_catalog_records_progress_lineage_settings_and_access(lab_env, te
     request = {"stage": "chunking", "source": chunk, "question": "  용지 걸림  ", "top_k": 2}
     record_id = queue(f"{SEARCH}/jobs", request)
     row, = catalog(status="queued", source_stage="chunking", method="bm25")["records"]
+    assert row["created_by"] == "local"
     assert row["source"] == chunk and row["question"] == request["question"].strip()
     assert row["version"] == record_id and row["progress"]["completed"] == 0
     assert row["request"] == {"top_k": 2, "level": None, "index": None}
@@ -89,6 +90,7 @@ def test_search_catalog_records_progress_lineage_settings_and_access(lab_env, te
         failed_id = queue(f"{SEARCH}/jobs", request)
         assert run_next()
         failed, = catalog(status="failed")["records"]
+        assert failed["created_by"] == "another-member"
         assert failed["version"] == failed_id and failed["error"]
 
 

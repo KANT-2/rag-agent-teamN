@@ -6,7 +6,7 @@ import { ColumnChart, PairBar } from "../components/charts.jsx";
 import { useConfirm, useToast } from "../components/feedback.jsx";
 import { Empty, LoadState, Row, ScreenTitle, Tag } from "../components/ui.jsx";
 import { api } from "../lib/api.js";
-import { fmtCount, fmtMs, fmtRatio, fmtShort, fmtTime, sizeLabel } from "../lib/format.js";
+import { creatorLabel, fmtCount, fmtMs, fmtRatio, fmtShort, fmtTime, sizeLabel } from "../lib/format.js";
 import { useAsync } from "../lib/hooks.js";
 import { jobProgress, useJobs } from "../lib/jobs.js";
 import { CACHE_STAGE_LABELS, JOB_KIND_LABELS, indexLabel, statusClass, statusLabel } from "../lib/labels.js";
@@ -36,7 +36,7 @@ function RecentRuns({ runs, indexes }) {
           <Row key={run.run_id} title={run.question || "질문 없음"} href={href("traces", { trace: run.trace_id || "" })}
                aside={<Tag className={run.status === "error" || run.status === "cancelled" ? statusClass(run.status) : ""}
                  data-tip={run.status === "cancelled" ? statusLabel(run.status) : undefined}>{fmtShort(run.total_ms)}</Tag>}
-               meta={[fmtTime(run.created_at), run.status === "cancelled" && statusLabel(run.status), indexes.length > 1 ? indexLabel(indexes.find((i) => i.index_version === run.index_version), indexes) : null,
+               meta={[`작업자 ${creatorLabel(run)}`, fmtTime(run.created_at), run.status === "cancelled" && statusLabel(run.status), indexes.length > 1 ? indexLabel(indexes.find((i) => i.index_version === run.index_version), indexes) : null,
                  run.summary?.validation ? statusLabel(run.summary.validation) : null].filter(Boolean).join(" · ")} />
         ))}
       </ul>
@@ -85,7 +85,7 @@ function JobRow({ job }) {
   const running = progress && job.status === "running";
   return (
     <Row title={JOB_KIND_LABELS[job.kind] || job.kind} tip={job.job_id} status={job.status}
-         meta={[fmtTime(job.created_at), job.error || (running ? `${progress.done}/${progress.total}` : job.progress?.message)].filter(Boolean).join(" · ")}
+         meta={[`작업자 ${creatorLabel(job)}`, fmtTime(job.created_at), job.error || (running ? `${progress.done}/${progress.total}` : job.progress?.message)].filter(Boolean).join(" · ")}
          bar={running ? { pct: progress.done / progress.total * 100, tip: `${progress.done}/${progress.total} 진행` } : null} />
   );
 }

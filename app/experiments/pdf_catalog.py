@@ -23,10 +23,12 @@ def _private_versions(owner: str) -> list[dict]:
     records = []
     for job in version_jobs("pdf", owner):
         records.append({"kind": "version", "record_id": job["job_id"], "filename": job["payload"]["filename"],
-            "created_at": job["created_at"], "status": job["status"], "progress": job["progress"], "error": job["error"],
+            "created_at": job["created_at"], "created_by": job["created_by"],
+            "status": job["status"], "progress": job["progress"], "error": job["error"],
             "parse": job["payload"]["parse"], "page_count": (job["progress"] or {}).get("total")
             or (job["inputs"] or {}).get("page_count")})
-    outputs = db.rows(select(WorkOutput.attempt_id, WorkOutput.started_at, WorkOutput.config, WorkOutput.summary, RagWork.source_file)
+    outputs = db.rows(select(WorkOutput.attempt_id, WorkOutput.started_at, WorkOutput.config, WorkOutput.summary,
+        RagWork.source_file, RagWork.owner.label("created_by"))
         .join(RagWork, RagWork.work_id == WorkOutput.work_id).where(RagWork.owner == owner, WorkOutput.stage == "parse"))
     for output in outputs:
         documents = output["summary"].get("documents")
@@ -34,7 +36,8 @@ def _private_versions(owner: str) -> list[dict]:
             documents = {output["source_file"]: output["summary"]}
         for filename, document in documents.items():
             records.append({"kind": "work", "record_id": output["attempt_id"], "filename": filename,
-                "created_at": output["started_at"], "status": JobStatus.DONE, "progress": None, "error": None,
+                "created_at": output["started_at"], "created_by": output["created_by"],
+                "status": JobStatus.DONE, "progress": None, "error": None,
                 "parse": output["config"], "page_count": document["pages"]})
     return records
 
@@ -59,6 +62,7 @@ def _shared_versions() -> list[dict]:
             "kind": "archive", "record_id": path,
             "filename": source.get("source_file") or Path(path).stem.rsplit("__", 1)[0] + ".pdf",
             "created_at": index.get("created_at") or updated,
+            "created_by": index.get("created_by"),
             "status": JobStatus.DONE, "progress": None, "error": None, "parse": index.get("pipeline", {}).get("parse"),
             "page_count": count, "version": index.get("index_version") or Path(path).stem.rsplit("__", 1)[-1],
             "reusable": bool(document),
@@ -76,7 +80,7 @@ def _present(row: dict) -> dict:
         "record_id": row["record_id"], "kind": row["kind"], "filename": row["filename"],
         "version": row.get("version", row["record_id"]), "parser": parser,
         "parser_label": operator_label("parse", parser) if parser else None, "created_at": row["created_at"],
-        "parse": row["parse"],
+        "parse": row["parse"], "created_by": row["created_by"],
         "status": row["status"], "page_count": row["page_count"], "progress": row["progress"], "error": row["error"],
         "reusable": row["status"] == JobStatus.DONE and row.get("reusable", True),
     }

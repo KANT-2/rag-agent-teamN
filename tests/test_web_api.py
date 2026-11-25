@@ -238,8 +238,8 @@ def test_run_and_trace_lists_filter_by_source_search_and_page(lab_env, test_cfg)
 
     from app.pipeline.online import run_query
 
-    iv = build_index(test_cfg).index_version
-    manual = run_query("MFC-B200DW 용지 걸림", test_cfg, iv, generate=False)
+    iv = build_index(test_cfg, created_by="index-builder@example.com").index_version
+    manual = run_query("MFC-B200DW 용지 걸림", test_cfg, iv, created_by="question-author@example.com", generate=False)
     batch = run_query("토너 교체 방법", test_cfg, iv, generate=False, experiment_id="exp_x")
 
     response = Response()
@@ -251,10 +251,12 @@ def test_run_and_trace_lists_filter_by_source_search_and_page(lab_env, test_cfg)
     assert len(runs.runs(page, OWNER, limit=1, offset=1)) == 1 and page.headers["X-Total-Count"] == "2"
 
     listed = runs.traces(Response(), OWNER, source="manual")
+    assert listed[0]["created_by"] == "question-author@example.com"
     assert [t["trace_id"] for t in listed] == [manual["trace_id"]]
     assert listed[0]["question"] == "MFC-B200DW 용지 걸림" and listed[0]["total_ms"] > 0 and listed[0]["has_error"] == 0
     assert [t["trace_id"] for t in runs.traces(Response(), OWNER, source="experiment")] == [batch["trace_id"]]
     assert [t["stage_type"] for t in runs.traces(Response(), OWNER, source="index")] == ["offline"]
+    assert runs.traces(Response(), OWNER, source="index")[0]["created_by"] == "index-builder@example.com"
     assert runs.traces(Response(), OWNER, errors_only=True) == []
     total = Response()
     runs.traces(total, OWNER, limit=1)

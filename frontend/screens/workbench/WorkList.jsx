@@ -2,6 +2,7 @@ import { Checkbox, Field, FieldSet, TextInput } from "../../components/form.jsx"
 import { api } from "../../lib/api.js";
 import { useAction } from "../../lib/hooks.js";
 import { isJobActive } from "../../lib/jobs.js";
+import { creatorLabel } from "../../lib/format.js";
 import { navigate, readRoute } from "../../lib/router.js";
 import { Button, LoadState, ScreenTitle, Status } from "../../components/ui.jsx";
 import { useWorkList } from "./work-hooks.js";
@@ -52,6 +53,7 @@ export function WorkList({ catalog, active }) {
               <li key={work.work_id}>
                 <a href={workHref(work.work_id)} className="work-list-link">
                   <strong>{work.name}</strong>
+                  <span className="small faint">작업자 {creatorLabel(work)}</span>
                   <span className="small faint">{work.source_files.join(", ")} · {work.completed.length}/{catalog?.workflow.length} 단계</span>
                   {work.job && <span className="small">{workJobText(work.job)}{isJobActive(work.job) &&
                     <span className="work-job-dots" aria-hidden="true" />}</span>}

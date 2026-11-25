@@ -3,7 +3,7 @@ import { Field, FieldSet, OptionCard, OptionList, TextInput } from "../../compon
 import { useState } from "react";
 import { Button, Empty, LoadState } from "../../components/ui.jsx";
 import { api } from "../../lib/api.js";
-import { fmtTime } from "../../lib/format.js";
+import { creatorLabel, fmtTime } from "../../lib/format.js";
 import { useAsync } from "../../lib/hooks.js";
 import { CatalogFilter, CatalogPager, useCatalogPaging } from "./VersionCatalog.jsx";
 
@@ -84,6 +84,6 @@ export function VersionPicker({ stage, label, legend = null, placeholder, query 
   </Wrapper>;
 }
 
-/** 버전 목록 한 줄의 부가 설명: 항목들을 ' · ' 로 잇고 만든 시각을 붙인다 */
+/** 버전 목록 한 줄의 부가 설명: 항목들을 ' · ' 로 잇고 작업자·생성 시각을 붙인다 */
 export const versionSummary = (record, ...parts) =>
-  [...parts, record.created_at && fmtTime(record.created_at)].filter(Boolean).join(" · ");
+  [...parts, `작업자 ${creatorLabel(record)}`, record.created_at && fmtTime(record.created_at)].filter(Boolean).join(" · ");

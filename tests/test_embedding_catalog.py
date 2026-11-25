@@ -35,6 +35,7 @@ def test_saved_embedding_jobs_keep_exact_chunk_source_and_vectors(lab_env, as_ow
     queued = _get(client, status="queued")
     assert queued["active"] and queued["total"] == 1
     row = queued["records"][0]
+    assert row["created_by"] == "local"
     assert row["record_id"] == job and row["filename"] == FILENAME and row["source"] == source
     assert row["progress"]["completed"] == 0 and row["dimension"] is None
     assert _get(client, search=source["record_id"].upper())["records"] == [row]
@@ -95,7 +96,7 @@ def test_embedding_catalog_retains_owned_work_and_shared_indexes(lab_env, test_c
     with pymupdf.open(directory / FILENAME) as pdf:
         pdf[2].insert_text((100, 400), "Second Manual Marker")
         pdf.save(directory / "second_manual.pdf")
-    index = build_index(test_cfg).index_version
+    index = build_index(test_cfg, created_by="index-builder@example.com").index_version
     root = "/api/rag-work"
     work = _post(client, root, {"source_file": FILENAME, "question": "무선 설정"})
     path = f"{root}/{work['work_id']}"
@@ -105,6 +106,7 @@ def test_embedding_catalog_retains_owned_work_and_shared_indexes(lab_env, test_c
 
     rows = {row["kind"]: row for row in _get(client, status="done")["records"]}
     assert set(rows) == {"work", "index"}
+    assert rows["index"]["created_by"] == "index-builder@example.com" and rows["work"]["created_by"] == "local"
     assert rows["index"]["source"] == {"kind": "index", "record_id": index}
     assert rows["index"]["documents"] == [FILENAME, "second_manual.pdf"]
     assert rows["index"]["model"] == "hash-64" and rows["index"]["indexes"] == ["chunk"]

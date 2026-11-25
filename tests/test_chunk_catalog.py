@@ -49,6 +49,7 @@ def test_chunk_catalog_shows_whole_document_jobs_progress_and_filters(lab_env, a
     catalog = _get(client)
     assert catalog["active"] and catalog["total"] == 1
     queued = catalog["records"][0]
+    assert queued["created_by"] == "local"
     assert queued["filename"] == FILENAME and queued["parser"] == "pymupdf"
     assert queued["version"] == queued["record_id"] == job
     assert queued["parse_version"] == source["record_id"]
@@ -148,7 +149,7 @@ def test_chunk_catalog_preserves_work_and_shared_multi_document_lineage(lab_env,
     with pymupdf.open(directory / FILENAME) as pdf:
         pdf[2].insert_text((100, 400), "Second Manual Marker")
         pdf.save(directory / second)
-    index = build_index(test_cfg).index_version
+    index = build_index(test_cfg, created_by="index-builder@example.com").index_version
     work = _post(client, "/api/rag-work", {"source_file": FILENAME, "question": "무선 설정"}, 200)["work_id"]
     _post(client, f"/api/rag-work/{work}/steps/parse", {"revision": 0, "config": {"op": "pymupdf"}}, 200)
     _post(client, f"/api/rag-work/{work}/steps/chunking", {"revision": 1, "config": CHUNKING}, 200)
@@ -157,6 +158,7 @@ def test_chunk_catalog_preserves_work_and_shared_multi_document_lineage(lab_env,
     assert {row["kind"] for row in rows} == {"work", "index"}
     work_row = next(row for row in rows if row["kind"] == "work")
     shared = next(row for row in rows if row["kind"] == "index")
+    assert shared["created_by"] == "index-builder@example.com" and work_row["created_by"] == "local"
     assert shared["record_id"] == index and shared["source"] is None and shared["parse_version"] == index
     assert shared["documents"] == [FILENAME, second]
     assert _get(client, search=second)["records"] == [shared]

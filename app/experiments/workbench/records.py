@@ -82,6 +82,7 @@ def overview(work: dict) -> dict:
     outputs = work["state"]["outputs"]
     result = {key: work[key] for key in ("work_id", "name", "source_file", "question", "updated_at", "revision")}
     result.update(
+        created_by=work["owner"],
         source_files=work["state"]["source_files"],
         completed=list(outputs),
         configured=work["state"].get("configured", []),

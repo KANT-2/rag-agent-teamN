@@ -33,7 +33,8 @@ def _saved_rows(owner: str, record_id: str | None = None) -> list[dict]:
         inputs = job["inputs"] or {}
         settings = inputs.get("settings") or {}
         records.append({"kind": "version", "record_id": job["job_id"], "label": job["label"],
-            "created_at": job["created_at"], "status": job["status"], "progress": job["progress"], "error": job["error"],
+            "created_at": job["created_at"], "created_by": job["created_by"],
+            "status": job["status"], "progress": job["progress"], "error": job["error"],
             "embed": settings.get("embed", job["payload"]["embed"]), "level": settings.get("level", job["payload"].get("level")),
             "parents": inputs.get("parents", [job["payload"]["source"]]), "actual_model": inputs.get("model"),
             "dimension": inputs.get("dimension"), "vector_count": inputs.get("vector_count")})
@@ -63,11 +64,11 @@ def _index_metadata(owner: str, record_id: str | None = None) -> list[dict]:
     fields = (IndexVersionRecord.index_version, IndexVersionRecord.pipeline, IndexVersionRecord.embedding_dim,
               Artifact.updated_at.label("manifest_updated"))
     manifest_path = "indexes/" + IndexVersionRecord.index_version + "/manifest.json"
-    shared = select(*fields, IndexVersionRecord.created_at).outerjoin(Artifact, Artifact.path == manifest_path).where(
+    shared = select(*fields, IndexVersionRecord.created_at, IndexVersionRecord.created_by).outerjoin(Artifact, Artifact.path == manifest_path).where(
         IndexVersionRecord.work_id.is_(None), IndexVersionRecord.status == IndexStatus.READY, IndexVersionRecord.embedding_dim > 0,
         exists(select(Artifact.path).where(Artifact.path == "indexes/" + IndexVersionRecord.index_version + "/vectors.npy",
                                           Artifact.work_id.is_(None))).correlate_except(Artifact))
-    work = select(*fields, WorkOutput.started_at.label("created_at"), WorkOutput.attempt_id, RagWork.source_file,
+    work = select(*fields, WorkOutput.started_at.label("created_at"), RagWork.owner.label("created_by"), WorkOutput.attempt_id, RagWork.source_file,
         WorkOutput.inputs["chunking"].as_string().label("chunk_version")).select_from(WorkOutput)        .join(RagWork, RagWork.work_id == WorkOutput.work_id)        .join(IndexVersionRecord, IndexVersionRecord.index_version == WorkOutput.payload["index_version"].as_string())        .outerjoin(Artifact, Artifact.path == manifest_path).where(RagWork.owner == owner, WorkOutput.stage == "embed",
             IndexVersionRecord.status == IndexStatus.READY, IndexVersionRecord.embedding_dim > 0,
             or_(IndexVersionRecord.work_id.is_(None), IndexVersionRecord.work_id == WorkOutput.work_id))
@@ -126,7 +127,8 @@ def catalog_records(owner: str, record_id: str | None = None) -> list[dict]:
             "indexes": [item["name"] for item in embeds if not indexes or indexes.get(item["name"], {}).get("n")],
             "level": embeds[0]["level"] if len(embeds) == 1 else None,
             "dimension": row["embedding_dim"], "vector_count": sum(counts) if counts else None,
-            "created_at": row["created_at"], "status": JobStatus.DONE, "progress": None, "error": None,
+            "created_at": row["created_at"], "created_by": row["created_by"],
+            "status": JobStatus.DONE, "progress": None, "error": None,
         })
     return version_aliases.attach(newest_first(records), owner, "embedding")
 

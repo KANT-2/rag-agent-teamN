@@ -28,6 +28,7 @@ def test_work_uses_multiple_pdfs_and_preserves_document_provenance(lab_env):
     created = client.post(root, json={"source_files": [first, second], "question": "무선 LAN secondmanual"})
     assert created.is_success, created.text
     work = created.json()
+    assert work["created_by"] == "local"
     assert work["source_files"] == [first, second]
     path = f"{root}/{work['work_id']}"
     settings["bm25"]["step"]["params"].update(top_k=20, tokenizer="whitespace")
@@ -35,6 +36,8 @@ def test_work_uses_multiple_pdfs_and_preserves_document_provenance(lab_env):
         response = client.post(f"{path}/steps/{stage}", json={"revision": work["revision"], "config": settings[stage]})
         assert response.is_success, response.text
         work = response.json()["work"]
+
+    assert {row["created_by"] for row in client.get("/api/data/versions/search").json()["records"]} == {"local"}
 
     def result(stage, filename=second):
         response = client.get(f"{path}/steps/{stage}", params={"preview": True, "pdf_page": 3, "filename": filename})

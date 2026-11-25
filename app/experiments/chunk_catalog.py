@@ -26,17 +26,19 @@ def _private_versions(owner: str) -> list[dict]:
         settings = inputs.get("settings") or {}
         parents = inputs.get("parents") or []
         records.append({"kind": "version", "record_id": job["job_id"], "filename": job["label"],
-            "created_at": job["created_at"], "status": job["status"], "progress": job["progress"], "error": job["error"],
+            "created_at": job["created_at"], "created_by": job["created_by"],
+            "status": job["status"], "progress": job["progress"], "error": job["error"],
             "parse": settings.get("parse"), "chunking": settings.get("chunking", job["payload"]["chunking"]),
             "source": parents[0] if parents else job["payload"]["source"], "chunk_count": inputs.get("chunk_count"),
             "documents": None})
-    outputs = db.rows(select(WorkOutput.attempt_id, RagWork.source_file, WorkOutput.started_at, WorkOutput.config,
+    outputs = db.rows(select(WorkOutput.attempt_id, RagWork.source_file, RagWork.owner.label("created_by"), WorkOutput.started_at, WorkOutput.config,
         WorkOutput.inputs, WorkOutput.summary, func.json_array_length(WorkOutput.payload, "$.rows").label("row_count"))
         .join(RagWork, RagWork.work_id == WorkOutput.work_id).where(RagWork.owner == owner, WorkOutput.stage == "chunking"))
     for output in outputs:
         parse = output["inputs"].get("parse")
         records.append({"kind": "work", "record_id": output["attempt_id"], "filename": output["source_file"],
-            "created_at": output["started_at"], "status": JobStatus.DONE, "progress": None, "error": None,
+            "created_at": output["started_at"], "created_by": output["created_by"],
+            "status": JobStatus.DONE, "progress": None, "error": None,
             "parse": None, "chunking": output["config"],
             "source": {"kind": "work", "record_id": parse} if parse else None,
             "chunk_count": output["summary"].get("chunks", output["row_count"]),
@@ -101,7 +103,7 @@ def _shared_documents(version: str, parents: list[dict]) -> list[str]:
 
 def _shared_versions() -> list[dict]:
     rows = db.rows(select(IndexVersionRecord.index_version.label("record_id"), IndexVersionRecord.created_at,
-        IndexVersionRecord.pipeline, IndexVersionRecord.chunk_count).where(IndexVersionRecord.work_id.is_(None),
+        IndexVersionRecord.created_by, IndexVersionRecord.pipeline, IndexVersionRecord.chunk_count).where(IndexVersionRecord.work_id.is_(None),
         IndexVersionRecord.status == IndexStatus.READY, exists(select(Artifact.path).where(Artifact.work_id.is_(None),
             Artifact.path == "indexes/" + IndexVersionRecord.index_version + "/chunks.jsonl"))))
     for row in rows:
@@ -143,7 +145,7 @@ def _present(row: dict) -> dict:
         "parser": parser, "parser_label": operator_label("parse", parser) if parser else None,
         "method": " / ".join(" → ".join(operator_label("chunk", op) for op in layer) for layer in methods) or None,
         "method_names": list(dict.fromkeys(op for layer in methods for op in layer)),
-        "chunk_count": row["chunk_count"], "created_at": row["created_at"], "status": row["status"],
+        "chunk_count": row["chunk_count"], "created_at": row["created_at"], "created_by": row["created_by"], "status": row["status"],
         "progress": row["progress"], "error": row["error"], "source": _ref(row["source"]), "chunking": row["chunking"],
     }
 

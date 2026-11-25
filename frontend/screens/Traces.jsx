@@ -3,7 +3,7 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import { Waterfall } from "../components/charts.jsx";
 import { Button, Loading, ScreenTitle, SelectableList, Status } from "../components/ui.jsx";
 import { api } from "../lib/api.js";
-import { fmtMs, fmtShort, fmtTime } from "../lib/format.js";
+import { creatorLabel, fmtMs, fmtShort, fmtTime } from "../lib/format.js";
 import { useAsync, useCompactLayout } from "../lib/hooks.js";
 import { indexLabel, stageLabel, statusLabel, TRACE_TYPE_LABELS } from "../lib/labels.js";
 import { indexes, useOperatorLabels } from "../lib/resources.js";
@@ -72,7 +72,7 @@ function TraceDetail({ id, trace, available, refresh, active, reveal }) {
     {stage && <div id="trace-detail">
       <div className="detail-head">
         <h2 id="trace-detail-title" ref={title} tabIndex={-1} data-tip={id}>{traceTitle(trace || { trace_id: id, stage_type: stage.stage_type, started_at: stages[0].start_time }, available)}</h2>
-        <p className="small faint">{stages.length}단계 · 전체 {fmtMs(Number.isFinite(end - start) ? end - start : stage.duration_ms)} · {fmtTime(stages[0].start_time)}
+        <p className="small faint">작업자 {creatorLabel(trace || {})} · {stages.length}단계 · 전체 {fmtMs(Number.isFinite(end - start) ? end - start : stage.duration_ms)} · {fmtTime(stages[0].start_time)}
           {cache.length > 0 && ` · 캐시 적중 ${cached.length}/${cache.length}단계`}{saved > 0 && ` (약 ${fmtShort(saved)} 절약)`}</p>
       </div>
       <section className="trace-section" aria-label="파이프라인 흐름">
@@ -162,7 +162,7 @@ function StageTab({ active, params, refresh, available }) {
       <SelectableList label="Trace 목록" current={current} onSelect={(id) => { setReveal(true); setRouteParams({ trace: id }); }}
         items={traces.map((trace) => ({
           key: trace.trace_id, label: traceTitle(trace, available), error: Boolean(trace.has_error) || trace.run_status === "error",
-          meta: [trace.has_error && "오류", trace.run_status === "cancelled" && statusLabel(trace.run_status), fmtTime(trace.started_at), TRACE_TYPE_LABELS[trace.stage_type] || trace.stage_type,
+          meta: [`작업자 ${creatorLabel(trace)}`, trace.has_error && "오류", trace.run_status === "cancelled" && statusLabel(trace.run_status), fmtTime(trace.started_at), TRACE_TYPE_LABELS[trace.stage_type] || trace.stage_type,
             trace.experiment_id && "실험", trace.total_ms != null ? fmtShort(trace.total_ms) : `${trace.stages}단계`].filter(Boolean).join(" · "),
         }))} />
       {paged.length < (response.data?.total || 0) && <Button id="trace-more" className="btn btn-quiet btn-sm more-btn"

@@ -34,6 +34,7 @@ def test_pdf_catalog_shows_full_document_jobs_and_filters(lab_env, as_owner, mon
     before = client.get(CATALOG).json()
     assert before["active"] and before["total"] == 1
     row = before["records"][0]
+    assert row["created_by"] == "local"
     assert row["filename"] == SAMPLE["filename"] and row["parser"] == PARSE["op"]
     assert datetime.fromisoformat(row["created_at"]).tzinfo is not None
     assert row["status"] == "queued" and row["page_count"] == 5
@@ -125,7 +126,7 @@ def test_pdf_catalog_includes_shared_archives_and_owned_work(lab_env, test_cfg, 
     from app.storage.artifacts import write_jsonl
 
     client = TestClient(app)
-    shared = build_index(test_cfg).index_version
+    shared = build_index(test_cfg, created_by="index-builder@example.com").index_version
     work = client.post("/api/rag-work", json={"source_file": SAMPLE["filename"], "question": "무선 설정"}).json()
     response = client.post(f"/api/rag-work/{work['work_id']}/steps/parse", json={"revision": 0, "config": PARSE})
     assert response.is_success, response.text
@@ -135,11 +136,14 @@ def test_pdf_catalog_includes_shared_archives_and_owned_work(lab_env, test_cfg, 
     assert all(row["filename"] == SAMPLE["filename"] and row["page_count"] == 5 for row in rows)
     archive = next(row for row in rows if row["kind"] == "archive")
     assert archive["version"] == shared
+    assert archive["created_by"] == "index-builder@example.com"
+    assert next(row for row in rows if row["kind"] == "work")["created_by"] == "local"
     with as_owner("another-member"):
         assert _records(client) == [archive]
         legacy_path = "parsed/older_manual__legacy.jsonl"
         write_jsonl(legacy_path, [{"source_file": "older_manual.pdf", "text": "저장된 페이지"}])
         assert {row["record_id"] for row in _records(client)} == {legacy_path, archive["record_id"]}
+        assert next(row for row in _records(client) if row["record_id"] == legacy_path)["created_by"] is None
         assert _records(client, reusable=True) == [archive]
 
 

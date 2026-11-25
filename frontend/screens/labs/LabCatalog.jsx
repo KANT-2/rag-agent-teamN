@@ -1,6 +1,7 @@
 /** PDF·청킹·임베딩·검색 화면이 함께 쓰는 버전 목록: 필터·쪽 이동·새로 만들기 대화상자·주소의 선택 버전. */
 import { useState } from "react";
 import { Empty, LoadState } from "../../components/ui.jsx";
+import { creatorLabel } from "../../lib/format.js";
 import { setRouteParams } from "../../lib/router.js";
 import { CatalogFilters, CatalogPager, useCatalogList, useCatalogPaging } from "./VersionCatalog.jsx";
 
@@ -67,12 +68,13 @@ export function LabCatalogSection({ catalog, label, heading, filterLabel, placeh
 export function CatalogTable({ className, label, columns, records, rowKey, onOpen, name, row }) {
   return <div className="table-wrap">
     <table className={`data-table version-catalog-table ${className}`} aria-label={label}>
-      <thead><tr><th scope="col">별칭</th>{columns.map((column) => <th key={column} scope="col">{column}</th>)}</tr></thead>
+      <thead><tr><th scope="col">별칭</th><th scope="col">작업자</th>{columns.map((column) => <th key={column} scope="col">{column}</th>)}</tr></thead>
       <tbody>{records.map((record) => {
         const ready = record.status === "done";
         return <tr key={rowKey(record)} className={ready ? "version-catalog-ready" : undefined}
           onClick={ready ? (event) => { if (!event.target.closest("button, a")) onOpen(record); } : undefined}>
           <td className="version-alias">{record.alias}</td>
+          <td>{creatorLabel(record)}</td>
           {row(record, ready ? <button type="button" className="link-btn" onClick={() => onOpen(record)}>{name(record)}</button>
             : name(record))}
         </tr>;

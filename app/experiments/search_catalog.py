@@ -22,24 +22,29 @@ def _rows(owner: str) -> list[dict]:
     for job in version_jobs("retrieval", owner):
         inputs = job["inputs"] if job["inputs"] is not None else job["payload"]
         records.append({"kind": "preview", "record_id": job["job_id"], "question": job["payload"]["question"],
-            "created_at": job["created_at"], "status": job["status"], "progress": job["progress"], "error": job["error"],
+            "created_at": job["created_at"], "created_by": job["created_by"],
+            "status": job["status"], "progress": job["progress"], "error": job["error"],
             "inputs": inputs, "hit_count": (job["inputs"] or {}).get("hit_count"), "step": None})
-    for saved in db.rows(select(LabRun.record_id, LabRun.label, LabRun.created_at, LabRun.inputs).where(
+    for saved in db.rows(select(LabRun.record_id, LabRun.label, LabRun.created_at, LabRun.owner.label("created_by"), LabRun.inputs).where(
         LabRun.owner == owner, LabRun.stage == "retrieval", ~exists(select(Job.job_id).where(Job.job_id == LabRun.record_id)))):
         records.append({"kind": "preview", "record_id": saved["record_id"], "question": saved["label"],
-            "created_at": saved["created_at"], "status": JobStatus.DONE, "progress": None, "error": None,
+            "created_at": saved["created_at"], "created_by": saved["created_by"],
+            "status": JobStatus.DONE, "progress": None, "error": None,
             "inputs": saved["inputs"], "hit_count": saved["inputs"].get("hit_count"), "step": None})
     for output in db.rows(select(WorkOutput.attempt_id, lab_history.WORK_QUESTION.label("question"), WorkOutput.started_at,
+        RagWork.owner.label("created_by"),
         WorkOutput.inputs, WorkOutput.stage, func.json_array_length(WorkOutput.payload, "$.rows").label("hit_count"))
         .join(RagWork, RagWork.work_id == WorkOutput.work_id).where(RagWork.owner == owner,
             WorkOutput.stage.in_(("dense", "bm25", "fusion", "rerank")))):
         records.append({"kind": "work", "record_id": output["attempt_id"], "question": output["question"],
-            "created_at": output["started_at"], "status": JobStatus.DONE, "progress": None, "error": None,
+            "created_at": output["started_at"], "created_by": output["created_by"],
+            "status": JobStatus.DONE, "progress": None, "error": None,
             "inputs": output["inputs"], "hit_count": output["hit_count"], "step": output["stage"]})
-    for run in db.rows(select(Run.run_id, Run.question, Run.created_at, Run.index_version,
+    for run in db.rows(select(Run.run_id, Run.question, Run.created_at, Run.created_by, Run.index_version,
         Run.summary["n_results"].as_integer().label("hit_count")).where(lab_history.ARCHIVED_SEARCH)):
         records.append({"kind": "archive", "record_id": run["run_id"], "question": run["question"],
-            "created_at": run["created_at"], "status": JobStatus.DONE, "progress": None, "error": None,
+            "created_at": run["created_at"], "created_by": run["created_by"],
+            "status": JobStatus.DONE, "progress": None, "error": None,
             "inputs": {"index_version": run["index_version"]}, "hit_count": run["hit_count"], "step": None})
     return newest_first(records)
 
@@ -70,7 +75,7 @@ def _present(row: dict) -> dict:
         "kind": row["kind"], "record_id": row["record_id"], "version": row["record_id"],
         "question": row["question"], "source": source, "method": method,
         "method_label": SEARCH_METHODS.get(method, method),
-        "created_at": row["created_at"], "status": row["status"], "hit_count": row["hit_count"],
+        "created_at": row["created_at"], "created_by": row["created_by"], "status": row["status"], "hit_count": row["hit_count"],
         "progress": row["progress"], "error": row["error"], "request": request,
     }
 
