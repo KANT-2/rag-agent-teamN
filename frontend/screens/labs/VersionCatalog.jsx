@@ -65,17 +65,16 @@ export function CatalogFilter({ label, options, value, onChange }) {
 const STATUS_OPTIONS = Object.entries(VERSION_STATUS).map(([name, label]) => ({ name, label }));
 
 export function CatalogFilters({ label, placeholder, paging, filters, onFilter, children }) {
-  const { status, from, to } = filters;
-  return <div className="inline-form version-catalog-filters" role="search" aria-label={label}>
+  const { status, from } = filters;
+  const today=new Date();today.setHours(0,0,0,0);
+  const dateValue=date=>new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  return <div className="version-catalog-filters" role="search" aria-label={label}>
     <Field label="버전 검색" className="version-catalog-search"><TextInput type="search" value={paging.search} placeholder={placeholder} maxLength={240}
-        onChange={(event) => paging.setSearch(event.target.value)} />
-    </Field>
-    <CatalogFilter label="상태" options={STATUS_OPTIONS} value={status} onChange={(value) => onFilter("status", value)} />
-    {children}
-    <Field label="생성 시작일"><TextInput type="date" value={from} max={to || undefined}
-      onChange={(event) => onFilter("from", event.target.value)} /></Field>
-    <Field label="생성 종료일"><TextInput type="date" value={to} min={from || undefined}
-      onChange={(event) => onFilter("to", event.target.value)} /></Field>
+      onChange={event=>paging.setSearch(event.target.value)}/></Field>
+    <div className="chip-filters"><div role="group" aria-label="상태">{[['','전체'],...Object.entries(VERSION_STATUS)].map(([value,text])=><Button key={value} aria-pressed={status===value} onClick={()=>onFilter('status',value)}>{text}</Button>)}</div></div>
+    <details><summary>필터 더 보기</summary><div className="inline-form catalog-extra-filters">{children}
+      <div className="chip-filters" role="group" aria-label="만든 날짜">{[['','전체'],[dateValue(today),'오늘'],[dateValue(new Date(today.getTime()-6*86400000)),'7일']].map(([value,text])=><Button key={text} aria-pressed={(from || '')===value} onClick={()=>{onFilter('from',value);onFilter('to','');}}>{text}</Button>)}</div>
+    </div></details>
   </div>;
 }
 

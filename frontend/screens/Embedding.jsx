@@ -1,3 +1,6 @@
+import { EmbeddingLearning } from "../components/EmbeddingLearning.jsx";
+import { useAsync } from "../lib/hooks.js";
+import { api } from "../lib/api.js";
 import { DataNav } from '../components/DataNav.jsx';
 import { StageIntro } from "../components/Glossary.jsx";
 import { glossary } from "../lib/glossary.js";
@@ -27,6 +30,8 @@ export function Embedding({ active }) {
   const { params } = useRoute();
   const catalog = useLabCatalog("/data/versions/embedding", FILTERS, active);
   const { creating, setCreating, records } = catalog;
+  const latest=useAsync(signal=>api('/data/versions/embedding',{signal,query:{status:'done',limit:1}}),[active],{enabled:active});
+  const latestRecord=latest.data?.records?.[0];
   const [sharing, setSharing] = useState(false);
   const { finished } = useJobs();
   useEffect(() => { if (active) catalog.list.reload(); }, [active, finished]);
@@ -44,13 +49,17 @@ export function Embedding({ active }) {
       </div>
     </header>
     <StageIntro name="embed" />
+    <div className="latest-embedding" aria-label="최신 결과 눈으로 보기">
+      <h2>눈으로 보기 · 같은 뜻은 가까워요</h2>
+      <EmbeddingLearning record={latestRecord} sourceKind={latestRecord?.kind} recordId={latestRecord?.record_id}/>
+    </div>
     <LabCatalogSection catalog={catalog} label="저장된 임베딩 버전" heading="임베딩 버전" filterLabel="임베딩 버전 필터"
       placeholder="별칭, 문서명, 청킹 버전, 모델 또는 버전" loadingText="임베딩 버전을 불러오는 중이에요."
       emptyText="표시할 임베딩 버전이 없어요." pagerLabel="임베딩 버전 목록 페이지"
       filters={<CatalogFilter label="모델" value={catalog.filters.model}
         options={(catalog.list.data?.models || []).map((model) => ({ name: model, label: model }))}
         onChange={(value) => catalog.filter("model", value)} />}>
-      <CatalogTable className="embedding-version-table" label="임베딩 버전 목록" columns={COLUMNS} records={records}
+      <CatalogTable onRetry={setCreating} className="embedding-version-table" label="임베딩 버전 목록" columns={COLUMNS} records={records}
         rowKey={(record) => `${record.kind}-${record.record_id}`} onOpen={openVersion} name={name}
         row={(record, nameCell) => <>
           <td>{nameCell}</td>

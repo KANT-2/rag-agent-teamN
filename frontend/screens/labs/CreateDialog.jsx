@@ -68,7 +68,7 @@ export function VersionPicker({ stage, label, legend = null, placeholder, query 
       }} />}
     </div>
     {!multiple && selected && <p className="small version-picker-selection">선택한 {label} 버전 · {selected.alias && `${selected.alias} · `}{selected.filename && `${selected.filename} · `}
-      <code>{selected.version || selected.record_id}</code></p>}
+      준비한 결과를 이어서 써요.</p>}
     <LoadState loading={list.loading} error={list.error} retry={list.reload}>완료된 {label} 버전을 불러오는 중이에요.</LoadState>
     {list.data && !records.length && <Empty>선택할 {label} 버전이 없어요.</Empty>}
     {records.length > 0 && <OptionList className="version-picker-options">
@@ -76,7 +76,7 @@ export function VersionPicker({ stage, label, legend = null, placeholder, query 
         const { title, summary } = describe(record);
         return <OptionCard key={keyOf(record)} type={multiple ? "checkbox" : "radio"} name={name}
           checked={isSelected(record)} onChange={() => onSelect(record)} title={record.alias || title}
-          subtitle={record.alias ? title : null} code={record.version || record.record_id} summary={summary} />;
+          subtitle={record.alias ? title : null}  summary={summary} />;
       })}
     </OptionList>}
     <CatalogPager offset={offset} size={size} total={list.data?.total || 0} busy={list.loading} onPage={paging.setOffset}

@@ -38,7 +38,7 @@ export function Chunking({ active }) {
         <CatalogFilter label="분할 방식" value={filters.method} options={catalog.list.data?.methods || []}
           onChange={(value) => filter("method", value)} />
       </>}>
-      <CatalogTable className="chunk-version-table" label="청킹 버전 목록" columns={COLUMNS} records={records}
+      <CatalogTable onRetry={setCreating} className="chunk-version-table" label="청킹 버전 목록" columns={COLUMNS} records={records}
         rowKey={(record) => `${record.kind}-${record.record_id}`} onOpen={openVersion}
         name={(record) => record.filename || "—"} row={(record, name) => {
           const sourceLink = record.source && href("pdf", { kind: record.source.kind, version: record.source.record_id });

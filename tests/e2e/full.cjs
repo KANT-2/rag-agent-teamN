@@ -7,6 +7,7 @@ const { chromium } = require("playwright");
 const { verifyGraph } = require("./trace-geometry.cjs");
 const { learningScenarios } = require("./learning.cjs");
 const { beginnerScenarios } = require("./beginner-lab.cjs");
+const { uxScenarios } = require("./ux-round.cjs");
 const { jobsScenarios } = require("./jobs.cjs");
 const { homeScenarios } = require("./home-transit.cjs");
 const { formScenarios } = require("./form-geometry.cjs");
@@ -216,33 +217,21 @@ async function dataRecord(stage, id) {
 }
 async function catalogFilters(view) {
   await go(view);
-  const root = page.locator("#view-" + view);
-  const search = root.getByRole("searchbox");
-  await search.fill("no-such-e2e-version");
-  await expect(root.locator("tbody tr")).toHaveCount(0);
-  await search.fill("");
-  await root
-    .getByRole("combobox", { name: "상태", exact: true })
-    .selectOption("done");
-  await expect(root.locator("tbody tr").first()).toBeVisible();
-  await root.getByLabel("생성 시작일").fill("2020-01-01");
-  await root.getByLabel("생성 종료일").fill("2099-12-31");
-  const selects = root.locator('[role="search"] select');
-  for (let i = 1; i < (await selects.count()); i++) {
-    const select = selects.nth(i);
-    const opts = await select
-      .locator("option")
-      .evaluateAll((nodes) => nodes.map((n) => n.value));
-    if (opts.length > 1) {
-      await select.selectOption(opts[1]);
-      await select.selectOption("");
-    }
+  const root=page.locator('#view-'+view), search=root.getByRole('searchbox',{name:'버전 검색',exact:true});
+  await search.fill('no-such-e2e-version');
+  await expect(root.locator('.version-card')).toHaveCount(0);
+  await search.fill('');
+  await root.getByRole('group',{name:'상태',exact:true}).getByRole('button',{name:'완료',exact:true}).click();
+  await expect(root.locator('.version-card').first()).toBeVisible();
+  const extra=root.locator('.version-catalog-filters > details');
+  await extra.locator('summary').click();
+  for(const label of ['오늘','7일','전체']) await extra.getByRole('group',{name:'만든 날짜'}).getByRole('button',{name:label,exact:true}).click();
+  for(const select of await extra.locator('select').all()) {
+    const opts=await select.locator('option').evaluateAll(nodes=>nodes.map(n=>n.value));
+    if(opts.length>1){await select.selectOption(opts[1]);await select.selectOption('');}
   }
-  await root.getByLabel("생성 시작일").fill("");
-  await root.getByLabel("생성 종료일").fill("");
-  await root
-    .getByRole("combobox", { name: "상태", exact: true })
-    .selectOption("");
+  await extra.locator('summary').click();
+  await root.getByRole('group',{name:'상태',exact:true}).getByRole('button',{name:'전체',exact:true}).click();
 }
 
 (async () => {
@@ -889,6 +878,7 @@ async function catalogFilters(view) {
     await learningScenarios({step,page,go,api,poll,config});
     await beginnerScenarios({ step, page, go, api, poll, config });
     await jobsScenarios({page,go,step,api});
+    await uxScenarios({page,go,step,api});
     await homeScenarios({ step, page, go, api, poll });
     await step(
       "responsive: mobile navigation, work layout and all screens",
@@ -1397,11 +1387,11 @@ async function aliasScenarios() {
       ["search", "retrieval", searchVersion, "E2E search embedding alias"]]) {
       await go(view);
       const screen = page.locator(`#view-${view}`);
-      await screen.getByRole("searchbox").fill(alias);
-      const row = screen.locator(".version-catalog-table tbody tr").filter({ has: page.locator("code", { hasText: id }) }).first();
+      await screen.getByRole("searchbox",{name:"버전 검색",exact:true}).fill(alias);
+      const row = screen.locator(`.version-card[data-record="${id}"]`).first();
       await expect(row.locator(".version-alias")).toHaveText(alias);
       assert.equal(await screen.getByRole("button", {name: "별칭 지정", exact: true}).count(), 0);
-      await row.locator("button.link-btn").click();
+      await row.locator(".card-open-result").click();
       await expect(page.getByRole("dialog")).toContainText(alias);
       await click("닫기", page.getByRole("dialog"));
       const records = await api("get", `/data/versions/${stage}?limit=100`);
@@ -1627,7 +1617,7 @@ async function extendedScenarios() {
       await expect(pager).toContainText("2 /");
       await click("이전", pager);
       await page
-        .locator(".pdf-version-table tbody button.link-btn")
+        .locator(".version-card .card-open-result")
         .first()
         .click();
       await click("닫기", dialog("파싱 결과"));

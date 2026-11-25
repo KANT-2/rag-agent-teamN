@@ -44,7 +44,7 @@ export function Pdf({ active }) {
       pagerLabel="파싱 버전 목록 페이지"
       filters={<CatalogFilter label="파서" value={catalog.filters.parser} options={catalog.list.data?.parsers || []}
         onChange={(value) => catalog.filter("parser", value)} />}>
-      <CatalogTable className="pdf-version-table" label="PDF 파싱 버전 목록" columns={COLUMNS} records={records}
+      <CatalogTable onRetry={setCreating} className="pdf-version-table" label="PDF 파싱 버전 목록" columns={COLUMNS} records={records}
         rowKey={(record) => `${record.kind}-${record.record_id}-${record.filename}`} onOpen={openVersion}
         name={(record) => record.filename} row={(record, name) => <>
           <td>{name}</td>
