@@ -1,3 +1,4 @@
+import { creatorLabel } from "../lib/format.js";
 import { Select, TextInput } from "../components/form.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Button, Empty, Loading, LoadState, Row, ScreenTitle, SelectableList, Status, StatusTag } from "../components/ui.jsx";
@@ -203,7 +204,7 @@ export function Experiments({ active }) {
         <SelectableList label="실험 목록" current={id} onSelect={(key) => choose(key, null, true)}
           items={visible.map((exp) => ({
             key: exp.experiment_id, label: exp.name, error: exp.status === "failed",
-            meta: `${exp.dataset_name} · ${exp.owner} · ${fmtTime(exp.created_at)}`,
+            meta: `${exp.dataset_name} · ${creatorLabel(exp)} · ${fmtTime(exp.created_at)}`,
             tags: [exp.status !== "done" && <StatusTag key="status" status={exp.status} />, noteTag(noteOf.get(exp.experiment_id))].filter(Boolean),
             bar: exp.summary?.["hit@5"] != null ? { pct: exp.summary["hit@5"] * 100, text: fmtRatio(exp.summary["hit@5"]), tip: "Hit@5" } : null,
           }))} />

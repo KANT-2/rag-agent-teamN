@@ -1,3 +1,4 @@
+import { creatorLabel } from "../../lib/format.js";
 import { Field, FieldNote, Select, TextArea, TextInput } from "../../components/form.jsx";
 /** 사람이 쓰는 실험 결과 기록 (가설·관찰·실패 원인·결정)과 두 실험의 기록 비교.
  *  자동 실행 결과(지표·Trace)는 읽기만 한다. 저장 전 내용은 이 브라우저에 임시 저장해 화면을 옮기거나 새로고침해도 남긴다. */
@@ -60,7 +61,7 @@ function BasicInfo({ experiment, context, note, indexes }) {
     ? `${context.run_count}건${Object.keys(context.run_statuses).length > 1 || !context.run_statuses.ok
       ? ` (${Object.entries(context.run_statuses).map(([s, n]) => `${statusLabel(s)} ${n}`).join(", ")})` : ""}`
     : "아직 실행 기록이 없습니다";
-  const author = note ? `${note.created_by}${note.updated_by !== note.created_by ? ` (최근 수정 ${note.updated_by})` : ""}` : "기록 없음";
+  const author = note ? `${creatorLabel(note.created_by)}${note.updated_by !== note.created_by ? ` (최근 수정 ${creatorLabel(note.updated_by)})` : ""}` : "기록 없음";
   // 상태·데이터셋 이름·바뀐 설정은 위 요약에 있으므로 여기서는 재현에 필요한 값만 접어 둔다
   return <>
     {experiment.error && <p className="notice">실행 오류: {experiment.error}</p>}
@@ -287,7 +288,7 @@ function useNoteDraft(id, server, { reload, setServer, onSaved }) {
 
   async function save(baseRevision = base, body = content) {
     if (request.current.sending) return;  // 연속 클릭
-    const login = session.google_user?.email;
+    const login = session.google_user;
     if (!login && !author.trim()) {
       dispatch({ type: "failed", error: new Error("작성자 이름을 입력하세요.") });
       return;
@@ -475,10 +476,10 @@ export function ExperimentNote({ experiment, results, list, indexes, onSaved, do
 
       {!session.google_user && <Field label="작성자" inline><TextInput id="note-author" value={author} maxLength={300}
         onChange={(e) => setAuthor(e.target.value)} placeholder="이름" /></Field>}
-      {session.google_user && <p className="small faint">작성자: {session.google_user.email}</p>}
+      {session.google_user && <p className="small faint">작성자: {creatorLabel(session.google_user)}</p>}
 
       {phase === "conflict" && <div className="notice" role="alert">
-        <p>{error?.message} {conflict ? `(${conflict.updated_by} · ${fmtTime(conflict.updated_at)} · ${conflict.revision}번째 저장)` : ""}</p>
+        <p>{error?.message} {conflict ? `(${creatorLabel(conflict.updated_by)} · ${fmtTime(conflict.updated_at)} · ${conflict.revision}번째 저장)` : ""}</p>
         <p className="small">내가 쓴 내용은 이 화면과 이 브라우저 임시 저장에 그대로 있습니다. 서버 내용을 확인한 뒤 고르세요.</p>
         {conflict && <ConflictDiff mine={content} theirs={editable(conflict.content)} />}
         <div className="actions">
@@ -615,7 +616,7 @@ export function NoteComparison({ aId, bId, version }) {
     ["결정", (s) => DECISIONS[content(s).decision]],
     ["판단 근거", (s) => content(s).decision_rationale || "-"],
     ["다음 실험으로 이어진 이유", (s) => [content(s).next_experiment_id && `→ ${content(s).next_experiment_id}`, content(s).next_plan].filter(Boolean).join("\n") || "-"],
-    ["기록 작성", (s) => (s.note ? `${s.note.updated_by} · ${fmtTime(s.note.updated_at)}` : "기록 없음")],
+    ["기록 작성", (s) => (s.note ? `${creatorLabel(s.note.updated_by)} · ${fmtTime(s.note.updated_at)}` : "기록 없음")],
   ];
   const lines = diffLines(data.differences);
   return <section id="exp-note-compare" className="block">

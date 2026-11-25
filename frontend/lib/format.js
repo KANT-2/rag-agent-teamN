@@ -24,7 +24,22 @@ export function fmtTime(iso) {
 export const fmtRatio = (v) => (missing(v) ? "-" : Number(v).toFixed(3));
 export const fmtCount = (n) => (missing(n) ? "-" : Number(n).toLocaleString("ko"));
 
-export const creatorLabel = (record) => record.created_by || record.owner || "기록 없음";
+let memberNames = new Map();
+export function setMemberNames(members) {
+  memberNames = new Map(members.map((member) => [member.owner, member.nickname]));
+}
+export const creatorLabel = (record = {}) => {
+  const owner = typeof record === "string" ? record : record.created_by || record.owner;
+  if (owner?.startsWith("submission:")) return "공식 제출 배치";
+  return memberNames.get(owner) || "함께 타는 사람";
+};
+// 이 색들은 흰 글자와 WCAG AA 대비(4.5:1 이상)를 충족한다.
+const AVATAR_COLORS = ["#0A6B4C", "#2457A6", "#6A4FB0", "#8B4168", "#795126", "#35616C"];
+export function avatarColor(nickname) {
+  let hash = 2166136261;
+  for (const byte of new TextEncoder().encode(nickname)) hash = Math.imul(hash ^ byte, 16777619) >>> 0;
+  return AVATAR_COLORS[hash % AVATAR_COLORS.length];
+}
 
 export function sizeLabel(bytes) {
   return bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;

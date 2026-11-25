@@ -1,3 +1,4 @@
+import { creatorLabel } from "../lib/format.js";
 import { Field, FieldNote, FieldSet, OptionCard, OptionList, Select, TextArea, TextInput } from "../components/form.jsx";
 import { useState } from "react";
 import { useConfirm, useToast } from "../components/feedback.jsx";
@@ -235,7 +236,7 @@ function ActiveSubmission({ record, onChanged }) {
       {record.can_finish !== false && <Button busy={finishing.busy} aria-haspopup="dialog" onClick={finish}>평가 종료</Button>}
     </div>
     <KvList rows={[["작업", record.work_name], ["작업 버전", record.revision], ["공유 인덱스", record.index_version],
-      ["잠금 시각", fmtTime(record.activated_at)], ["제출 잠근 사람", record.activated_by]]} />
+      ["잠금 시각", fmtTime(record.activated_at)], ["제출 잠근 사람", creatorLabel(record.activated_by)]]} />
     <p className="notice">아래 값을 복사해 Portal에서 직접 제출하세요. Portal 평가가 끝나면 평가 종료를 선택하세요.</p>
     <div className="submission-copy-values">
       <CopyField label="Base URL" value={record.endpoint} onCopy={copy} />

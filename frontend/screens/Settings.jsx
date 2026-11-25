@@ -1,8 +1,10 @@
+import { CacheBlock } from "../components/CacheBlock.jsx";
 import { Field, Select, TextInput } from "../components/form.jsx";
 import { useState } from "react";
 
 import { Button, ScreenTitle, Status } from "../components/ui.jsx";
 import { api, apiUrl, session, setOpenAIKey, setPersonalOpenAIConfigured, useOpenAIKey, useSession } from "../lib/api.js";
+import { creatorLabel, setMemberNames } from "../lib/format.js";
 import { useAction } from "../lib/hooks.js";
 import { catalogFreshness, loadModels, useModels } from "../lib/models.js";
 import { savedTheme, setTheme } from "../lib/theme.js";
@@ -10,6 +12,14 @@ import { savedTheme, setTheme } from "../lib/theme.js";
 export function Settings({ active, authError }) {
   const sess = useSession();
   const tabKey = useOpenAIKey();
+  const [nickname, setNickname] = useState(null);
+  const [rename, renaming] = useAction(async () => {
+    const profile = await api("/team-members/me", { method: "PUT", body: { nickname: nickname ?? sess.profile?.nickname } });
+    const members = await api("/team-members");
+    setMemberNames(members);
+    session.set((prior) => ({ ...prior, profile, members }));
+    return "닉네임을 바꿨어요.";
+  });
   const [draft, setDraft] = useState("");
   const [keyNote, setKeyNote] = useState("");
   const [theme, setThemeChoice] = useState(savedTheme);
@@ -59,9 +69,18 @@ export function Settings({ active, authError }) {
               ? <Button id="google-logout" className="btn btn-quiet" busy={logoutState.busy} onClick={logout}>로그아웃</Button>
               : <a id="google-login" className="btn btn-primary" href={apiUrl("/auth/google/login")}>Google로 로그인</a>}
           </div>
-          <Status error={logoutState.error || (authError ? new Error(authError) : null)}>{sess.google_user}</Status>
+          <Status error={logoutState.error || (authError ? new Error(authError) : null)}>{sess.google_user ? creatorLabel(sess.google_user) : null}</Status>
         </section>
       )}
+      {canUseApi && <section className="block" aria-labelledby="settings-nickname">
+        <h2 id="settings-nickname">내 닉네임</h2>
+        <form className="inline-form" onSubmit={(event) => { event.preventDefault(); rename(); }}>
+          <Field label="닉네임"><TextInput value={nickname ?? sess.profile?.nickname ?? ""} minLength={2} maxLength={30}
+            required onChange={(event) => setNickname(event.target.value)} /></Field>
+          <Button type="submit" busy={renaming.busy}>닉네임 바꾸기</Button>
+        </form>
+        <Status error={renaming.error}>{renaming.result}</Status>
+      </section>}
       <section className="block" aria-labelledby="settings-openai-key">
         <h2 id="settings-openai-key">작업용 OpenAI API 키</h2>
         <p className="note">{sess.google_enabled
@@ -99,6 +118,7 @@ export function Settings({ active, authError }) {
           </Status>
         </section>
       )}
+      {canUseApi && <CacheBlock active={active} />}
       <section className="block" aria-labelledby="settings-theme">
         <h2 id="settings-theme">화면 테마</h2>
         <Field label="색상 모드"><Select fit value={theme} onChange={(e) => { setThemeChoice(e.target.value); setTheme(e.target.value); }}>

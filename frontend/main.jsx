@@ -21,6 +21,7 @@ import { api, session, useWorkingOpenAIKey, useSession } from "./lib/api.js";
 import { jobProgress, onJobFinished, pollJobs, useJobs } from "./lib/jobs.js";
 import { JOB_KIND_LABELS, statusLabel } from "./lib/labels.js";
 import { href, navigate, useRoute } from "./lib/router.js";
+import { setMemberNames } from "./lib/format.js";
 import { applyTheme, savedTheme } from "./lib/theme.js";
 
 /** 화면 목록 (주소 /이름). nav 가 있으면 사이드바 그 묶음에 label 로 보인다. */
@@ -134,7 +135,12 @@ function App() {
 
   useEffect(() => {
     applyTheme(savedTheme());
-    api("/session").then((data) => {
+    api("/session").then(async (data) => {
+      if (!data.authentication_required || data.google_user) {
+        const members = await api("/team-members");
+        setMemberNames(members);
+        data.members = members;
+      }
       session.set({ ...data, loaded: true });
       const url = new URL(location.href);
       const failure = url.searchParams.get("auth");

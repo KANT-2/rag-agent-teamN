@@ -1,3 +1,4 @@
+import { creatorLabel } from "../../lib/format.js";
 import { Field, Select } from "../../components/form.jsx";
 import { useState } from "react";
 import { Modal } from "../../components/Modal.jsx";
@@ -57,7 +58,7 @@ export function ExperimentSummary({ experiment, comparison, list, indexes }) {
   const b = comparison ? comparison.summary || {} : null;
   const index = (id) => indexLabel(indexes.find((item) => item.index_version === id), indexes);
   const facts = [
-    ["상태", statusLabel(experiment.status)], ["데이터셋", experiment.dataset_name], ["담당자", experiment.owner],
+    ["상태", statusLabel(experiment.status)], ["데이터셋", experiment.dataset_name], ["담당자", creatorLabel(experiment)],
     ["문항", a.n_questions], ["오류", a.n_errors || null],
     settings && ["저장한 설정", Object.entries(settings).map(([key, name]) => `${STAGE_SETTING_LABELS[key]} ${name}`).join(" · ")],
     indexes.length > 1 && ["인덱스", index(experiment.index_version)],
