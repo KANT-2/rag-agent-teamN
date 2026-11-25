@@ -27,8 +27,13 @@ def list_work(owner: Owner) -> list[dict]:
 
 
 @router.post("")
-def create(req: records.WorkRequest, owner: Owner) -> dict:
+def create(req: records.WorkRequest, owner: Owner, key: OpenAIKey = None) -> dict:
     with http_errors():
+        if req.index_version:
+            from app.experiments.home_question import ask
+            if not req.question:
+                raise ValueError("매뉴얼에 물어볼 내용을 적어 주세요.")
+            return ask(req.question, req.index_version, owner, key)
         return records.create(req, owner)
 
 

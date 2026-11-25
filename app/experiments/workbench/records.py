@@ -26,6 +26,7 @@ Title = Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]
 
 
 class WorkRequest(BaseModel):
+    index_version: str | None = None  # 홈에서 준비된 색인에 질문할 때
     source_file: str | None = None
     source_files: list[str] | None = None
     question: QuestionText | None = None
