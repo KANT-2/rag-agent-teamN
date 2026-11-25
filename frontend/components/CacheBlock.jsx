@@ -14,10 +14,10 @@ export function CacheBlock({ active }) {
     if (!await confirm({ title: "캐시 비우기", message: `${what}를 비울까요? 색인과 실행 기록, 저장한 결과는 그대로예요.`, ok: "비우기" })) return;
     try {
       const res = await api("/cache", { method: "DELETE", query: { stage } });
-      toast(`${stage ? label : "전체"} 캐시 ${fmtCount(res.deleted)}개를 비웠습니다.`);
+      toast(`${stage ? label : "전체"} 캐시 ${fmtCount(res.deleted)}개를 비웠어요.`);
       reload();
     } catch (err) {
-      toast(`캐시를 비우지 못했습니다: ${err.message}`, true);
+      toast(`캐시를 비우지 못했어요: ${err.message}`, true);
     }
   };
   const summary = (c) => `${fmtCount(c.entries)}개, ${sizeLabel(c.bytes)}`
@@ -31,7 +31,7 @@ export function CacheBlock({ active }) {
         {total?.entries > 0 && <button type="button" className="btn btn-quiet btn-sm" onClick={() => clear(null, "전체", 0)}>모두 비우기</button>}
       </div>
       <p className="small faint">
-        {error ? `캐시 정보를 불러오지 못했습니다: ${error.message}` : total ? (total.entries ? summary(total) : "쌓인 캐시가 없습니다.") : ""}
+        {error ? `캐시 정보를 불러오지 못했어요: ${error.message}` : total ? (total.entries ? summary(total) : "쌓인 캐시가 없어요.") : ""}
       </p>
       <ul className="rows compact">
         {(data?.stages || []).filter((st) => st.entries).map((st) => {

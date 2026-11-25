@@ -42,7 +42,7 @@ function ChunkSourceText({ text, bounds }) {
     <h3>입력 파싱 텍스트</h3>
     {typeof text === "string" ? <pre className="code-box work-preview-text chunk-source-text" ref={pane} tabIndex={0}>
       {split ? <>{split[0]}<mark ref={highlight}>{split[1]}</mark>{split[2]}</> : text || "(추출된 텍스트 없음)"}
-    </pre> : <Empty>저장된 입력 파싱 텍스트가 없습니다.</Empty>}
+    </pre> : <Empty>저장된 입력 파싱 텍스트가 없어요.</Empty>}
   </section>;
 }
 
@@ -70,7 +70,7 @@ function ChunkDocument({ selection, filename, onDocument }) {
   const sourceAvailable = typeof response?.source_text === "string";
 
   return <>
-    <LoadState loading={first.loading} error={first.error} retry={first.reload}>저장된 청킹 결과를 불러오는 중입니다.</LoadState>
+    <LoadState loading={first.loading} error={first.error} retry={first.reload}>저장된 청킹 결과를 불러오는 중이에요.</LoadState>
     {response && <>
       <div className="actions small version-metadata">
         {response.documents?.length > 1 ? <Field label="문서"><Select value={response.filename} onChange={(event) => onDocument(event.target.value)}>
@@ -91,8 +91,8 @@ function ChunkDocument({ selection, filename, onDocument }) {
         <ChunkSourceText text={response.source_text} bounds={active} />
         <section className="form-stack" aria-label="청크 목록">
           <div className="block-head"><h3>청크 목록</h3><span className="small faint">{response.total}개</span></div>
-          {offset > 0 && <LoadState loading={next.loading} error={next.error} retry={next.reload}>청크를 불러오는 중입니다.</LoadState>}
-          {!current.loading && !current.error && !rows.length && <Empty>저장된 청크가 없습니다.</Empty>}
+          {offset > 0 && <LoadState loading={next.loading} error={next.error} retry={next.reload}>청크를 불러오는 중이에요.</LoadState>}
+          {!current.loading && !current.error && !rows.length && <Empty>저장된 청크가 없어요.</Empty>}
           {rows.length > 0 && <ol className="rows chunk-comparison-rows" start={offset + 1}>
             {rows.map((chunk, index) => {
               const start = Math.max(0, chunk.char_start - sourceStart);

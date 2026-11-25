@@ -90,7 +90,7 @@ function RunPicker({ slot, source, run, choose, active }) {
             item.experiment_id && "실험 실행"].filter(Boolean).join(" · ")}</span>
         </li>)}
         {!items.length && <li className="combo-empty" role="presentation">{candidates.error?.message ||
-          (candidates.loading ? "불러오는 중…" : "조건에 맞는 실행이 없습니다.")}</li>}
+          (candidates.loading ? "불러오는 중…" : "조건에 맞는 실행이 없어요.")}</li>}
         {more && <li id={`${listId}-${items.length}`} className="combo-more" role="option" aria-selected={items.length === cursor}
           onMouseDown={(e) => e.preventDefault()} onClick={() => pick(items.length)}>더 보기 ({total - items.length}건 남음)</li>}
       </ul>
@@ -140,7 +140,7 @@ function ComparisonSections({ pair }) {
     ["답변", ({ run, result }) => {
       const answer = run.error || result?.final_answer || result?.generation?.answer;
       return <pre className={`answer-box${answer ? "" : " is-empty"}`}>{answer ||
-        (run.status === "running" ? "실행 중이라 아직 결과가 없습니다." : result?.retrieval?.length ? "검색만 실행했습니다." : "답변 없음")}</pre>;
+        (run.status === "running" ? "실행 중이라 아직 결과가 없어요." : result?.retrieval?.length ? "검색만 실행했어요." : "답변 없음")}</pre>;
     }],
     ["검색 상위 5건", (_, i) => hits[i].length ? <div className="hbars">{hits[i].map((hit, n) =>
       <HBar key={n} label={`#${hit.rank} ${sourcePageLabel(hit)} ${hit.section_title || ""}`} value={Number(hit.score)} max={scoreMax}

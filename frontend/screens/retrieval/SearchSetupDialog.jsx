@@ -43,13 +43,13 @@ export function SearchSetupDialog({ initial, onClose, onQueued, onOpenResult }) 
     onQueued();
   });
 
-  return <Modal open title="새 검색" onClose={onClose} as="form" bodyProps={{
+  return <Modal open title="찾아보기" onClose={onClose} as="form" bodyProps={{
     id: "search-setup", onSubmit: (event) => {
       event.preventDefault();
       if (matches.data) enqueue();
     },
   }} footer={<CreateDialogFooter formId="search-setup" onClose={onClose} existing={existing} onOpen={onOpenResult}
-    openLabel="기존 결과 열기" startLabel="검색 시작" rerunLabel="다시 검색" busy={job.busy} disabled={!matches.data} />}>
+    openLabel="기존 결과 열기" startLabel="찾아보기 실행" rerunLabel="다시 찾아보기" busy={job.busy} disabled={!matches.data} />}>
     <StageIntro name="retrieval" />
     <Field label="별칭"><TextInput value={alias} onChange={(event) => setAlias(event.target.value)} maxLength={120} placeholder="비우면 문서·설정·생성 시각으로 자동 지정" /></Field>
     <FieldSet legend="입력 버전">
@@ -79,7 +79,7 @@ export function SearchSetupDialog({ initial, onClose, onQueued, onOpenResult }) 
     <p className="note">조각을 많이 고를수록 빠뜨리는 게 줄지만 느려져요.</p>
     <FieldSet legend="검색 설정">
       <LoadState loading={retrySource.loading} error={retrySource.error} retry={retrySource.reload}>
-        선택한 입력 버전의 설정을 불러오는 중입니다.
+        선택한 입력 버전의 설정을 불러오는 중이에요.
       </LoadState>
       <Field label="질문"><TextArea value={question} rows={3} maxLength={4000} placeholder="예: 토너 교체 방법" required
           onChange={(event) => setQuestion(event.target.value)} />
@@ -95,8 +95,8 @@ export function SearchSetupDialog({ initial, onClose, onQueued, onOpenResult }) 
         </Field>}
       </div>
     </FieldSet>
-    <LoadState loading={matches.loading} error={matches.error} retry={matches.reload}>같은 입력과 설정의 검색 기록을 확인하는 중입니다.</LoadState>
-    {existing && <p className="note version-metadata">같은 질문, 입력 버전과 설정으로 저장한 검색 결과가 있습니다.
+    <LoadState loading={matches.loading} error={matches.error} retry={matches.reload}>같은 입력과 설정의 검색 기록을 확인하는 중이에요.</LoadState>
+    {existing && <p className="note version-metadata">같은 질문, 입력 버전과 설정으로 저장한 검색 결과가 있어요.
       {" "}<code>{existing.version || existing.record_id}</code></p>}
     <Status error={job.error} />
   </Modal>;

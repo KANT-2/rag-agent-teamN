@@ -63,7 +63,7 @@ export function McpConnections({ work }) {
     });
     library.set((previous) => ({ ...previous, snapshots: [item, ...previous.snapshots.filter((entry) => entry.snapshot_id !== item.snapshot_id)] }));
     select((previous) => [...new Set([...previous, item.snapshot_id])]);
-    setStatus({ text: "결과를 고정했습니다." });
+    setStatus({ text: "결과를 고정했어요." });
   });
 
   const issueCode = () => action(async () => {
@@ -72,17 +72,17 @@ export function McpConnections({ work }) {
   });
 
   const revoke = async () => {
-    if (!await confirm({ title: "MCP 연결 해제", message: "내 고정 결과에 대한 모든 MCP 연결과 승인 코드를 폐기합니다.", ok: "연결 해제" })) return;
+    if (!await confirm({ title: "MCP 연결 해제", message: "내 고정 결과에 대한 모든 MCP 연결과 승인 코드를 지워요.", ok: "연결 해제" })) return;
     await action(async () => {
       await api(`${libraryPath}/connection`, { method: "DELETE", as: "none" });
       setCode(null);
-      setStatus({ text: "모든 MCP 연결을 해제했습니다." });
+      setStatus({ text: "모든 MCP 연결을 해제했어요." });
     });
   };
 
   async function copy(value) {
     await navigator.clipboard.writeText(value);
-    setStatus({ text: "복사했습니다." });
+    setStatus({ text: "복사했어요." });
   }
 
   const copyPrompts = () => action(async () => {
@@ -129,7 +129,7 @@ export function McpConnections({ work }) {
             <button type="button" className="btn" disabled={busy || library.loading || !work.completed.length} onClick={pin}>결과 고정</button>
           </div>
           {data.snapshots.length > 0 && <>
-            <p className="note">아래 선택은 복사할 조회 조건과 프롬프트에 사용합니다. MCP 연결은 내 고정 결과 전체를 읽을 수 있습니다.</p>
+            <p className="note">아래 선택은 복사할 조회 조건과 프롬프트에 써요. MCP 연결은 내 고정 결과 전체를 읽을 수 있어요.</p>
             <ul className="rows mcp-prompt-list">
               {data.snapshots.map((item) => <li key={item.snapshot_id}>
                 <Checkbox checked={selected.includes(item.snapshot_id)} disabled={busy} onChange={(event) => {
@@ -156,25 +156,25 @@ export function McpConnections({ work }) {
         </section>
         <section className="modal-section" aria-label="MCP 데이터 선택 기준">
           <h3>문서·고정 결과 선택 기준</h3>
-          <p className="note">고정 결과 ID를 지정하면 그 시점의 문서·버전만 읽습니다. ID를 생략한 단일 조회는 가장 최근에 고정한 결과를,
-            검색은 내 고정 결과 전체를 대상으로 합니다. 이후 작업을 수정해도 고정된 결과는 바뀌지 않습니다.</p>
+          <p className="note">고정 결과 ID를 지정하면 그 시점의 문서·버전만 읽어요. ID를 생략한 단일 조회는 가장 최근에 고정한 결과를,
+            검색은 내 고정 결과 전체를 대상으로 합니다. 이후 작업을 수정해도 고정된 결과는 바뀌지 않아요.</p>
           {data.snapshots[0] && <p className="small">기본 단일 조회: {data.snapshots[0].name} · 버전 {data.snapshots[0].revision}
             <code className="mcp-source">{data.snapshots[0].snapshot_id}</code></p>}
-          <p className="note">검색은 각 고정 결과에서 텍스트가 있는 첫 단계만 사용합니다:
+          <p className="note">검색은 각 고정 결과에서 텍스트가 있는 첫 단계만 써요:
             컨텍스트 → 재정렬 → 결합 → 벡터 검색 → BM25 → 청킹 → PDF 분석.
-            키워드 일치 수, 행 순위, 최신 고정 순으로 최대 10건을 돌려주며, 응답의 scope에서 대상과 단계를 확인할 수 있습니다.</p>
+            키워드 일치 수, 행 순위, 최신 고정 순으로 최대 10건을 돌려주며, 응답의 scope에서 대상과 단계를 확인할 수 있어요.</p>
         </section>
         {data.url && <section className="modal-section">
           <h3>클라이언트 연결</h3>
           <ConnectionField label="MCP 주소" value={data.url} onCopy={() => action(() => copy(data.url))} />
-          <p className="note">ChatGPT·Codex·Claude·Gemini에서 한 번 승인하면, 이후 내가 고정하는 결과도 함께 읽을 수 있습니다.</p>
+          <p className="note">ChatGPT·Codex·Claude·Gemini에서 한 번 승인하면, 이후 내가 고정하는 결과도 함께 읽을 수 있어요.</p>
           <div className="actions">
             <button type="button" className="btn" disabled={busy} onClick={issueCode}>승인 코드 발급</button>
             <button type="button" className="btn btn-quiet" disabled={busy} onClick={revoke}>연결 해제</button>
           </div>
           {code && <>
             <ConnectionField label="일회용 승인 코드" value={code.code} onCopy={() => action(() => copy(code.code))} />
-            <p className="note">{code.expires_in / 60}분 동안 한 번 사용할 수 있습니다.</p>
+            <p className="note">{code.expires_in / 60}분 동안 한 번 사용할 수 있어요.</p>
           </>}
         </section>}
         <p className={`status-text${status?.error || (!status && library.error) ? " error" : ""}`} role="status">

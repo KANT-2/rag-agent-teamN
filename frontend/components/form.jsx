@@ -123,7 +123,7 @@ export function Combobox({ id, label, choices, value, onChange, placeholder, cla
       {matches.map((item, index) => <li key={item.value} id={`${listId}-${index}`} role="option"
         aria-selected={item.value === selected?.value} className={classes("ui-combobox-option", index === active && "ui-combobox-active")}
         title={item.summary} onMouseDown={(event) => event.preventDefault()} onClick={() => choose(item)}>{item.name}</li>)}
-      {!matches.length && <li className="ui-combobox-empty" role="presentation">검색 결과가 없습니다.</li>}
+      {!matches.length && <li className="ui-combobox-empty" role="presentation">검색 결과가 없어요.</li>}
     </ul>
   </div>;
 }

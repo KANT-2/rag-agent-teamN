@@ -271,7 +271,7 @@ function StagesEditor({ ops, cfg, edit, refs, onError }) {
           use_model_filter: true, fuse: null,
           retrievers: [{ op: leaf?.embedder ? "dense" : "bm25", params: { index: leaf?.name || indexNames[0] } }] });
       })}>＋ 검색 단계 추가</button>
-      <FieldNote>뒤 단계는 '범위'로 고른 앞 단계 결과 안에서만 찾습니다.</FieldNote>
+      <FieldNote>뒤 단계는 '범위'로 고른 앞 단계 결과 안에서만 찾아요.</FieldNote>
     </>
   );
 }
@@ -428,7 +428,7 @@ export function PresetSelect({ onPick }) {
       const preset = data.find((p) => p.id === e.target.value);
       if (preset) onPick(preset);
     }}>
-      <option value="">{error ? "구조 프리셋을 불러오지 못했습니다" : loading && !data.length ? "구조 프리셋을 불러오는 중…" : "구조 프리셋 적용…"}</option>
+      <option value="">{error ? "구조 프리셋을 불러오지 못했어요" : loading && !data.length ? "구조 프리셋을 불러오는 중…" : "구조 프리셋 적용…"}</option>
       {data.map((p) => <option key={p.id} value={p.id} title={p.description}>{p.label}</option>)}
     </Select>
   );

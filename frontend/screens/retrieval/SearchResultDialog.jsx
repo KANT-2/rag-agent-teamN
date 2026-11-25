@@ -39,7 +39,7 @@ function SearchResultBody({ result, record }) {
           {search.total_ms != null && ` · ${fmtMs(search.total_ms)}`}</span>
       </div>
       {hits.length ? <HitList className="rows retrieval-result-hits" hits={hits} indexVersion={indexVersion} pdfSources={pdfSources} />
-        : <Empty>검색 결과가 없습니다.</Empty>}
+        : <Empty>검색 결과가 없어요.</Empty>}
     </section>
   </div>;
 }
@@ -49,7 +49,7 @@ export function SearchResultDialog({ record, onClose }) {
   const result = useAsync((signal) => api("/data/versions/search/result", { signal, query: { kind, record_id } }),
     [kind, record_id], { keep: false });
   return <Modal open title="저장된 검색 결과" subtitle={record.alias} onClose={onClose}>
-    <LoadState loading={result.loading} error={result.error} retry={result.reload}>검색 결과를 불러오는 중입니다.</LoadState>
+    <LoadState loading={result.loading} error={result.error} retry={result.reload}>검색 결과를 불러오는 중이에요.</LoadState>
     {result.data && <SearchResultBody record={record} result={result.data} />}
   </Modal>;
 }

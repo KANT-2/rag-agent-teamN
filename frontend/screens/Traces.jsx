@@ -69,7 +69,7 @@ function TraceDetail({ id, trace, available, refresh, active, reveal }) {
 
   return <Loading as="section" className="detail-pane" busy={detail.loading && !stage}>
     <Status id="trace-detail-status" error={detail.error} loading={detail.loading}>
-      {detail.loading && !stage ? "불러오는 중…" : detail.data && !stage ? "이 실행 기록의 단계를 찾을 수 없습니다." : ""}
+      {detail.loading && !stage ? "불러오는 중…" : detail.data && !stage ? "이 실행 기록의 단계를 찾을 수 없어요." : ""}
     </Status>
     {stage && <div id="trace-detail">
       <div className="detail-head">
@@ -157,7 +157,7 @@ function StageTab({ active, params, refresh, available }) {
         </div>
       </form>
       <Status id="trace-list-status" error={response.error} loading={response.loading}>
-        {response.loading ? "목록을 불러오는 중입니다." : !traces.length && "조건에 맞는 실행 기록이 없습니다."}
+        {response.loading ? "목록을 불러오는 중이에요." : !traces.length && "조건에 맞는 실행 기록이 없어요."}
       </Status>
       <p className="small faint list-count">{response.data?.total > 0 && `${response.data.total.toLocaleString("ko")}건 중 ${paged.length.toLocaleString("ko")}건`}
         {traces.length > paged.length && " · 선택한 실행 기록 1건 별도 표시"}</p>

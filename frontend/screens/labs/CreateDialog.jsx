@@ -1,5 +1,5 @@
 import { Field, FieldSet, OptionCard, OptionList, TextInput } from "../../components/form.jsx";
-/** 새 파싱·청킹·임베딩·검색 대화상자가 함께 쓰는 부품: 입력 버전 고르기, 같은 설정의 기존 버전 찾기, 아래 버튼 줄. */
+/** 문서 읽기·청킹·임베딩·검색 대화상자가 함께 쓰는 부품: 입력 버전 고르기, 같은 설정의 기존 버전 찾기, 아래 버튼 줄. */
 import { useState } from "react";
 import { Button, Empty, LoadState } from "../../components/ui.jsx";
 import { api } from "../../lib/api.js";
@@ -69,8 +69,8 @@ export function VersionPicker({ stage, label, legend = null, placeholder, query 
     </div>
     {!multiple && selected && <p className="small version-picker-selection">선택한 {label} 버전 · {selected.alias && `${selected.alias} · `}{selected.filename && `${selected.filename} · `}
       <code>{selected.version || selected.record_id}</code></p>}
-    <LoadState loading={list.loading} error={list.error} retry={list.reload}>완료된 {label} 버전을 불러오는 중입니다.</LoadState>
-    {list.data && !records.length && <Empty>선택할 {label} 버전이 없습니다.</Empty>}
+    <LoadState loading={list.loading} error={list.error} retry={list.reload}>완료된 {label} 버전을 불러오는 중이에요.</LoadState>
+    {list.data && !records.length && <Empty>선택할 {label} 버전이 없어요.</Empty>}
     {records.length > 0 && <OptionList className="version-picker-options">
       {records.map((record) => {
         const { title, summary } = describe(record);

@@ -31,7 +31,7 @@ function ArtifactDetail({ path, row, jump, reveal }) {
   const provenance = source.data;
   return <Loading as="section" className="detail-pane" aria-label="산출물 내용" busy={item.loading}>
     <Status id="artifact-detail-status" error={item.error || downloadState.error} loading={item.loading}>
-      {item.loading && "내용을 불러오는 중입니다."}
+      {item.loading && "내용을 불러오는 중이에요."}
     </Status>
     {data && <div id="artifact-detail">
       <div className="detail-head with-aside">
@@ -41,7 +41,7 @@ function ArtifactDetail({ path, row, jump, reveal }) {
       </div>
       {data.rows > 0 && <RowJump key={row} row={row} rows={data.rows} onJump={jump} />}
       {vector && <section className="prov-card" aria-label="출처">
-        <Status error={source.error} loading={source.loading}>{source.loading && "출처를 불러오는 중입니다."}</Status>
+        <Status error={source.error} loading={source.loading}>{source.loading && "출처를 불러오는 중이에요."}</Status>
         {provenance && <VectorSource indexVersion={vector[1]} isVector={vector[2] === "vectors.npy"} source={provenance} />}
       </section>}
       <Synopsis data={data.data} />
@@ -116,7 +116,7 @@ export function Artifacts({ active }) {
             <TextInput compact id="artifact-search" name="search" type="search" placeholder="이름 또는 ID" /><button className="btn">찾기</button></div>
         </form>
         <Status id="artifact-status" error={list.error} loading={list.loading}>
-          {list.loading ? "목록을 불러오는 중입니다." : !visible.length && "조건에 맞는 산출물이 없습니다."}
+          {list.loading ? "목록을 불러오는 중이에요." : !visible.length && "조건에 맞는 산출물이 없어요."}
         </Status>
         <SelectableList label="산출물" current={current} onSelect={(item) => select(item, 1, true)}
           items={visible.map((item) => ({ key: item.path, label: item.path, meta: `${item.format.toUpperCase()} · ${sizeLabel(item.byte_count)}` }))} />

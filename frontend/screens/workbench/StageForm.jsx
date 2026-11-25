@@ -21,10 +21,10 @@ export function LastAnswerResult({ work, stage, source }) {
   return <details className="details-block" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
     <summary>최근 답변 실행 결과</summary>
     {open && <>
-      <LoadState loading={state.loading} error={state.error} retry={state.reload}>실행 결과를 불러오는 중입니다.</LoadState>
+      <LoadState loading={state.loading} error={state.error} retry={state.reload}>실행 결과를 불러오는 중이에요.</LoadState>
       {state.data && (state.data.result
         ? <WorkResultPanel stage={stage} result={state.data.result} offset={0} source={source} />
-        : <p className="empty">최근 답변에서 이 단계의 실행 결과가 없습니다.</p>)}
+        : <p className="empty">최근 답변에서 이 단계의 실행 결과가 없어요.</p>)}
     </>}
   </details>;
 }
@@ -113,21 +113,21 @@ export function StageForm({ work, stage, catalog, operatorCatalog, detail, setti
           onChange={(event) => onTestQuestionChange(event.target.value)} />
       </Field>}
       {query && (testQuestion.trim() ? <p className="note">테스트 질문 · {testQuestion}</p>
-        : <p className="note"><a href={workHref(work.work_id, "query_embedding")}>질문 임베딩</a>에서 테스트 질문을 입력할 수 있습니다.</p>)}
+        : <p className="note"><a href={workHref(work.work_id, "query_embedding")}>질문 임베딩</a>에서 테스트 질문을 입력할 수 있어요.</p>)}
       {(generation || !canRun) && !hasIndex && <p className="note">검색용 변환·색인을 먼저 끝내야 해요. <a href={workHref(work.work_id,"embed")}>그 단계로 가기</a></p>}
       {canRun && !ready && <p className="note">앞 단계가 끝나야 실행할 수 있어요. <a href={workHref(work.work_id, stage.after?.[0] || 'embed')}>먼저 할 단계로 가기</a></p>}
       {!canRun && hasIndex && !testQuestion.trim() && <p className="note">테스트 질문을 입력하면 실행할 수 있어요.{query && <a href={workHref(work.work_id,'query_embedding')}>질문 입력하러 가기</a>}</p>}
       {blocked && <p className="note">현재 실행이 끝나면 버튼을 누를 수 있어요. 위 실행 상태를 확인해 주세요.</p>}
       <div className="actions">
         {canRun && <button id="work-run" className="btn btn-primary" type="submit" disabled={blocked || !ready}>
-          {generation ? "답변 생성" : detail.result && !detail.matches_baseline ? "이 단계 다시 실행" : "이 단계 실행"}
+          {generation ? "답 쓰기" : detail.result && !detail.matches_baseline ? "이 단계 다시 실행" : "이 단계 실행"}
         </button>}
         {!canRun && <>
           <button className="btn" type="submit" disabled={blocked || testing.busy || !testReady}>테스트 실행</button>
           {validation && <button className="btn" type="button" disabled={blocked || testing.busy} onClick={() => {
             const config = readConfig();
             if (config) test(config, null);
-          }}>인용 검증 실행</button>}
+          }}>근거 확인 실행</button>}
           <button id="work-next" className="btn btn-primary" type="button" disabled={blocked || testing.busy} onClick={() => {
             const config = readConfig();
             if (config) goNext(config, detail.revision);
@@ -147,11 +147,11 @@ export function StageForm({ work, stage, catalog, operatorCatalog, detail, setti
         </InvalidFieldsContext.Provider>
       </div>
       {!canRun && <RawData summary="입력값 미리보기" data={draft} open={Boolean(tested || work.completed.includes(stage.key))} />}
-      {testing.busy && <LoadState loading className="work-result-loading">테스트를 실행하는 중입니다.</LoadState>}
+      {testing.busy && <LoadState loading className="work-result-loading">테스트를 실행하는 중이에요.</LoadState>}
       {testing.error && <Status error={testing.error} />}
       {tested && <>
         <WorkResultPanel stage={stage.key} result={tested} label="테스트 결과" offset={0} source={source} />
-        {tested.total > tested.rows.length && <p className="small faint">전체 {tested.total}개 중 처음 {tested.rows.length}개를 표시합니다.</p>}
+        {tested.total > tested.rows.length && <p className="small faint">전체 {tested.total}개 중 처음 {tested.rows.length}개를 보여 줘요.</p>}
       </>}
       </>}
       <Status id="work-stage-status" error={error} />

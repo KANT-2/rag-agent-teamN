@@ -14,7 +14,7 @@ export function PdfImage({ page, src }) {
   const [attempt, setAttempt] = useState(0);
   const image = attempt ? `${src}${src.includes("?") ? "&" : "?"}retry=${attempt}` : src;
   return <div className="work-pdf-image">
-    {failed ? <LoadState error="원본 PDF를 불러오지 못했습니다." retry={() => {
+    {failed ? <LoadState error="원본 PDF를 불러오지 못했어요." retry={() => {
       setAttempt((value) => value + 1);
       setFailed(false);
     }} /> : <img alt={`원본 PDF ${page}쪽`} loading="lazy" decoding="async" src={image} onError={() => setFailed(true)} />}
@@ -42,7 +42,7 @@ function ResultRow({ row, position, itemRef }) {
     const roles = { system: "시스템 지시문", user: "사용자 메시지", assistant: "어시스턴트 메시지" };
     return <li><strong>{roles[row.role] || row.role}</strong><pre className="code-box">{row.content}</pre></li>;
   }
-  const title = [row.level, row.section_title || row.source_file || row.chunk_id].filter(Boolean).join(" · ");
+  const title = [row.level, row.section_title || row.source_file || `문서 조각 ${position + 1}`].filter(Boolean).join(" · ");
   const metrics = [
     row.token_count != null ? `${row.token_count}토큰` : null,
     row.applicable_models?.join(", "),
@@ -111,7 +111,7 @@ function ChunkPage({ result, source }) {
         <div className="form-stack">
           <h3>{start == null ? "추출한 원문" : "청킹에 사용한 원문"}</h3>
           <pre className="code-box work-preview-text" tabIndex={0}>{text || "(추출된 텍스트 없음)"}</pre>
-          {start == null && <p className="note">이 쪽은 청킹 범위에서 제외되었습니다.</p>}
+          {start == null && <p className="note">이 쪽은 청킹 범위에서 빠졌어요.</p>}
         </div>
       </div>
       <h3>이 쪽을 포함한 청크 {result.total}개</h3>
@@ -248,7 +248,7 @@ export function WorkResultPanel({ stage, result, label, offset, source }) {
         {result.question && !result.query && <div className="kv-row"><span>질문</span><span>{result.question}</span></div>}
         {summary.answer && <p className="comparison-answer">{summary.answer}</p>}
         {stage === "generation" && !summary.answer?.trim() &&
-          <p className="note">이 실행의 답변 본문이 비어 있습니다. 최대 출력 토큰을 조정한 뒤 다시 실행할 수 있습니다.</p>}
+          <p className="note">이 실행의 답변 본문이 비어 있어요. 최대 출력 토큰을 조정한 뒤 다시 실행할 수 있어요.</p>}
         {result.query && <div className="kv-box">
           <div className="kv-row"><span>원래 질문</span><span>{result.query.raw_question}</span></div>
           <div className="kv-row"><span>처리한 질문</span><span>{result.query.normalized}</span></div>
@@ -280,10 +280,10 @@ export function WorkResultPanel({ stage, result, label, offset, source }) {
         <div className="actions">
           {artifact && result.rows.length > 0 && <ArtifactLink path={artifact} row={result.pdf?.artifact_row ?? offset + 1}
             label={summary.pages ? "PDF 추출물 보기" : "벡터 행 보기"} />}
-          {result.trace_id && <a className="btn btn-sm" href={href("traces", { trace: result.trace_id })}>Trace 보기</a>}
+          {result.trace_id && <a className="btn btn-sm" href={href("traces", { trace: result.trace_id })}>실행 기록 보기</a>}
         </div>
         <WorkResultBody stage={stage} result={result} offset={offset} source={source} />
-      </div> : <p className="empty">아직 실행하지 않았습니다.</p>}
+      </div> : <p className="empty">아직 실행하지 않았어요.</p>}
     </article>
   );
 }

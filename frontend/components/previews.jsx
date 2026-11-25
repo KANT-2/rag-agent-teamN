@@ -185,7 +185,7 @@ function PdfPagePreview({ file, page, passage, saved = null, onClose, onNavigate
              </button>
            ) : null}>
       {passage && <blockquote className="citation-passage">{passage}</blockquote>}
-      <Status error={error} loading={loading}>{!path ? "출처 쪽 정보가 없습니다." : loading && "추출 텍스트를 불러오는 중"}</Status>
+      <Status error={error} loading={loading}>{!path ? "출처 쪽 정보가 없어요." : loading && "추출 텍스트를 불러오는 중"}</Status>
       <div className="pdf-split-view">
         <figure className="pdf-pane">
           <figcaption className="pane-label">PDF 페이지</figcaption>
@@ -230,7 +230,7 @@ function VectorPreview({ indexVersion, row, onClose }) {
   const source = provenance?.chunk;
   return (
     <Modal open onClose={onClose} title={`벡터 ${row}행`} subtitle={indexVersion}>
-      <Status error={error} loading={loading}>{loading ? "벡터와 출처를 불러오는 중입니다." : ""}</Status>
+      <Status error={error} loading={loading}>{loading ? "벡터와 출처를 불러오는 중이에요." : ""}</Status>
       {provenance && (
         <div className="vector-preview-data">
           <div className="block-head">
@@ -294,7 +294,7 @@ function ArtifactPreview({ path, row: firstRow = 1, title = null, item: given = 
              <button type="button" className="btn btn-sm"
                      onClick={() => downloadArtifact(path).catch(setDownloadError)}>다운로드</button>
            ) : null}>
-      <Status error={error || downloadError} loading={loading}>{loading ? "산출물을 불러오는 중입니다." : ""}</Status>
+      <Status error={error || downloadError} loading={loading}>{loading ? "산출물을 불러오는 중이에요." : ""}</Status>
       {item?.rows > 0 && <RowJump key={row} row={row} rows={item.rows} onJump={setRow} />}
       {item && (
         <div className="artifact-preview-content">

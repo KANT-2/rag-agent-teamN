@@ -39,10 +39,10 @@ export function Settings({ active, authError }) {
       await api("/personal-openai-key", { method: "PUT", body: { key } });
       setOpenAIKey("");
       setPersonalOpenAIConfigured(true);
-      setKeyNote("작업용 OpenAI 키를 계정에 저장했습니다.");
+      setKeyNote("작업용 OpenAI 키를 계정에 저장했어요.");
     } else {
       setOpenAIKey(key);
-      setKeyNote("현재 탭에 OpenAI 키를 저장했습니다.");
+      setKeyNote("현재 탭에 OpenAI 키를 저장했어요.");
     }
     setDraft("");
   });
@@ -53,7 +53,7 @@ export function Settings({ active, authError }) {
       setPersonalOpenAIConfigured(false);
     }
     setOpenAIKey("");
-    setKeyNote("저장된 작업용 OpenAI 키를 지웠습니다.");
+    setKeyNote("저장된 작업용 OpenAI 키를 지웠어요.");
   });
   const keyBusy = saving.busy || removing.busy;
 
@@ -83,9 +83,9 @@ export function Settings({ active, authError }) {
       <section className="block" aria-labelledby="settings-openai-key">
         <h2 id="settings-openai-key">작업용 OpenAI API 키</h2>
         <p className="note">{sess.google_enabled
-          ? "계정에 암호화해 저장합니다. 다음에 로그인하면 임베딩과 답변 생성에 사용할 수 있습니다."
-          : "현재 탭의 임베딩과 답변 생성에 사용합니다."}
-          {configured && " 저장된 키가 있습니다."}</p>
+          ? "계정에 암호화해 저장해요. 다음에 로그인하면 임베딩과 답변 생성에 사용할 수 있어요."
+          : "현재 탭의 임베딩과 답변 생성에 써요."}
+          {configured && " 저장된 키가 있어요."}</p>
         {canUseApi && <form className="inline-form" onSubmit={(event) => {
           event.preventDefault();
           const key = draft.trim();
@@ -103,7 +103,7 @@ export function Settings({ active, authError }) {
           {configured && <Button className="btn btn-quiet" busy={removing.busy} disabled={saving.busy} onClick={removeKey}>지우기</Button>}
           {sess.google_enabled && tabKey && !configured && <Button disabled={keyBusy} onClick={() => saveKey(tabKey)}>이 탭의 키 저장</Button>}
         </form>}
-        {sess.google_enabled && !canUseApi && <p className="note">Google 로그인 후 저장할 수 있습니다.</p>}
+        {sess.google_enabled && !canUseApi && <p className="note">Google 로그인 후 저장할 수 있어요.</p>}
         <Status error={saving.error || removing.error}>{keyNote}</Status>
       </section>
       {canUseApi && (

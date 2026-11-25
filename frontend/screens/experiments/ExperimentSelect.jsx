@@ -50,6 +50,6 @@ export function ExperimentSelect({ id, label, value, onChange, list, base = null
         {grouped.map(([group, items]) => <optgroup key={group} label={group}>{items.map(option)}</optgroup>)}
       </Select>
     </div>
-    {q && <FieldNote as="span">{count ? `${count}개 일치` : "일치하는 실험이 없습니다"}</FieldNote>}
+    {q && <FieldNote as="span">{count ? `${count}개 일치` : "일치하는 실험이 없어요"}</FieldNote>}
   </Field>;
 }

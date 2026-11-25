@@ -44,13 +44,13 @@ export function Retrieval({ active }) {
       <ScreenTitle>{glossary("retrieval").plain}<small>{glossary("retrieval").term}</small></ScreenTitle>
       <div className="actions">
         <Button aria-haspopup="dialog" onClick={() => setBuilding(true)}>원본 PDF로 공유 인덱스 만들기…</Button>
-        <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>새 검색</Button>
+        <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>찾아보기</Button>
       </div>
     </header>
     <StageIntro name="retrieval" />
     <LabCatalogSection catalog={catalog} label="저장된 검색 기록" heading="검색 기록" filterLabel="검색 기록 필터"
-      placeholder="별칭, 질문, 입력 버전 또는 검색 버전" loadingText="검색 기록을 불러오는 중입니다."
-      emptyText="표시할 검색 기록이 없습니다." pagerLabel="검색 기록 목록 페이지"
+      placeholder="별칭, 질문, 입력 버전 또는 검색 버전" loadingText="검색 기록을 불러오는 중이에요."
+      emptyText="표시할 검색 기록이 없어요." pagerLabel="검색 기록 목록 페이지"
       filters={<>
         <CatalogFilter label="검색 방식" options={catalog.list.data?.methods || []} value={filters.method}
           onChange={(value) => filter("method", value)} />
@@ -68,7 +68,7 @@ export function Retrieval({ active }) {
           <td><StatusTag status={record.status} label={VERSION_STATUS[record.status]} /></td>
           <td className="num">{record.hit_count?.toLocaleString("ko") ?? "—"}</td>
           <td><code>{record.version || record.record_id}</code></td>
-          <td><VersionProgress record={record} label="검색 진행 상황" retryLabel="다시 검색"
+          <td><VersionProgress record={record} label="검색 진행 상황" retryLabel="다시 찾아보기"
             onRetry={Object.hasOwn(SEARCH_SOURCES, record.source?.stage) ? setCreating : undefined} /></td>
         </>} />
     </LabCatalogSection>

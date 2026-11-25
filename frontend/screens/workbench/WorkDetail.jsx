@@ -104,9 +104,9 @@ function ResultPane({ work, stage, next, current, requestedOffset, loadingWork, 
       </div>
       <WorkJobStatus {...jobStatus} />
       {detail?.empty_answer && detail.previous_answer &&
-        <p className="note">최근 실행에서 답변 본문을 받지 못했습니다. 아래에는 마지막으로 받은 답변을 표시합니다.</p>}
+        <p className="note">최근 실행에서 답변 본문을 받지 못했어요. 아래에는 마지막으로 받은 답변을 보여 줘요.</p>}
       {pdf?.page_count > 0 && <PdfNavigation pdf={pdf} move={go} documents={work?.source_files || []} />}
-      <LoadState loading={loadingResult && !loadingRows} className="work-result-loading">실행 결과를 불러오는 중입니다.</LoadState>
+      <LoadState loading={loadingResult && !loadingRows} className="work-result-loading">실행 결과를 불러오는 중이에요.</LoadState>
       <Status id="work-result-status" error={error} />
       {error && <div className="actions"><button className="btn btn-sm" type="button" onClick={retry}>다시 불러오기</button></div>}
       <div id="work-result" className={baseline ? "work-results-pair" : undefined} aria-busy={loading || undefined}>
@@ -121,7 +121,7 @@ function ResultPane({ work, stage, next, current, requestedOffset, loadingWork, 
         <span id="work-page-note" className="small faint">{offset + 1}–{Math.min(offset + WORK_PAGE_SIZE, total)} / {total}</span>
         <button id="work-next-page" className="btn btn-sm" type="button" disabled={offset + WORK_PAGE_SIZE >= total}
           onClick={() => go(pdf?.page, offset + WORK_PAGE_SIZE)}>다음</button>
-        <LoadState loading={loadingRows} className="work-result-loading">다음 결과를 불러오는 중입니다.</LoadState>
+        <LoadState loading={loadingRows} className="work-result-loading">다음 결과를 불러오는 중이에요.</LoadState>
       </div>}
       {sharing && result?.attempt_id && <SharedIndexDialog initial={[{ kind: "work", record_id: result.attempt_id,
         filename: [...work.source_files].sort().join(", "), alias: "현재 작업의 임베딩" }]}
@@ -272,7 +272,7 @@ export function WorkDetail({ workId, catalog, params, active }) {
   return (
     <>
       <header className="page-head">
-        <ScreenTitle id="work-title">{work?.name || "단계별 RAG 작업"}</ScreenTitle>
+        <ScreenTitle id="work-title">{work?.name || "단계별로 만들기"}</ScreenTitle>
         <div className="actions">
           {work && <details className="details-block"><summary>더 보기</summary><p className="note">다른 도구에서 이 작업의 설정과 결과를 읽을 수 있게 연결해요.</p><McpConnections work={work} /></details>}
           <a id="work-back" className="btn" href="/rag-work">내 작업 목록</a>
@@ -288,7 +288,7 @@ export function WorkDetail({ workId, catalog, params, active }) {
             <div><h2 id="work-stage-title" ref={heading} tabIndex={-1}>{stage && plain(stage.key)}</h2>{stage && <StageIntro name={stage.key} />}</div>
             <Status id="work-settings-status" error={operatorError || settingsError} />
             {!showResults && <LoadState loading={current.loading} error={current.error} retry={current.retry}>
-              단계 설정을 불러오는 중입니다.
+              단계 설정을 불러오는 중이에요.
             </LoadState>}
             {detail && operatorCatalog && <StageForm key={`${stage.key}:${detail.revision}`} {...{ work, stage, catalog, operatorCatalog, detail, settings,
               blocked: blocked || autoRunning || detail.revision !== work.revision, run, goNext, question: draftQuestion ?? work.question,

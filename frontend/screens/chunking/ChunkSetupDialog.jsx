@@ -45,13 +45,13 @@ export function ChunkSetupDialog({ initial, onClose, onQueued, onOpenVersion }) 
     onQueued();
   });
 
-  return <Modal open title="새 청킹" onClose={onClose} as="form"
+  return <Modal open title="조각 나누기" onClose={onClose} as="form"
     bodyProps={{ id: "chunk-setup", onSubmit: (event) => {
       event.preventDefault();
       if (invalidField) invalidField();
       else if (matches.data) enqueue();
     } }} footer={<CreateDialogFooter formId="chunk-setup" onClose={onClose} existing={existing} onOpen={onOpenVersion}
-      startLabel="청킹 시작" rerunLabel="다시 청킹" busy={job.busy} disabled={!matches.data || Boolean(invalidField)}>
+      startLabel="조각 나누기 실행" rerunLabel="조각 다시 나누기" busy={job.busy} disabled={!matches.data || Boolean(invalidField)}>
       {editing && <SaveSettingButton stage="chunking" config={chunking} disabled={Boolean(invalidField)}>청킹 설정 저장</SaveSettingButton>}
     </CreateDialogFooter>}>
     <StageIntro name="chunking" />
@@ -65,15 +65,15 @@ export function ChunkSetupDialog({ initial, onClose, onQueued, onOpenVersion }) 
         <Radio name="chunk-mode" checked={!editing} onChange={() => setMode("preset")}>프리셋 적용</Radio>
         <Radio name="chunk-mode" checked={editing} onChange={() => setMode("direct")}>직접 설정</Radio>
       </RadioGroup>
-      <LoadState loading={base.loading} error={base.error} retry={defaultConfig.reload}>기본 설정을 불러오는 중입니다.</LoadState>
+      <LoadState loading={base.loading} error={base.error} retry={defaultConfig.reload}>기본 설정을 불러오는 중이에요.</LoadState>
       {editing ? <>
-        <LoadState loading={catalog.loading} error={catalog.error} retry={operators.reload}>청킹 설정 항목을 불러오는 중입니다.</LoadState>
+        <LoadState loading={catalog.loading} error={catalog.error} retry={operators.reload}>청킹 설정 항목을 불러오는 중이에요.</LoadState>
         {config && catalog.data && <InvalidFieldsContext.Provider value={reportInvalid}>
           <PipelineEditor value={config} onChange={setDraft} parts={["chunking"]} scope="chunking" />
         </InvalidFieldsContext.Provider>}
       </> : <>
-        <LoadState loading={presetList.loading} error={presetList.error} retry={presets.reload}>기본 프리셋을 불러오는 중입니다.</LoadState>
-        <LoadState loading={savedList.loading} error={savedList.error} retry={stageSettings.reload}>저장한 프리셋을 불러오는 중입니다.</LoadState>
+        <LoadState loading={presetList.loading} error={presetList.error} retry={presets.reload}>기본 프리셋을 불러오는 중이에요.</LoadState>
+        <LoadState loading={savedList.loading} error={savedList.error} retry={stageSettings.reload}>저장한 프리셋을 불러오는 중이에요.</LoadState>
         <Field label="청킹 프리셋" htmlFor="chunk-setup-preset">
           <Select id="chunk-setup-preset" value={presetKey} onChange={(event) => setPresetKey(event.target.value)}>
             <option value="">프리셋을 선택하세요</option>
@@ -84,8 +84,8 @@ export function ChunkSetupDialog({ initial, onClose, onQueued, onOpenVersion }) 
         {preset && <p className="small faint">{stageSettingSummary("chunking", preset.chunking, catalog.data)}</p>}
       </>}
     </FieldSet>
-    <LoadState loading={matches.loading} error={matches.error} retry={matches.reload}>같은 입력과 설정의 청킹 버전을 확인하는 중입니다.</LoadState>
-    {existing && <p className="note version-metadata">같은 파싱 버전과 설정으로 저장한 청킹 결과가 있습니다. <code>{existing.version || existing.record_id}</code></p>}
+    <LoadState loading={matches.loading} error={matches.error} retry={matches.reload}>같은 입력과 설정의 청킹 버전을 확인하는 중이에요.</LoadState>
+    {existing && <p className="note version-metadata">같은 파싱 버전과 설정으로 저장한 청킹 결과가 있어요. <code>{existing.version || existing.record_id}</code></p>}
     <Status error={job.error} />
   </Modal>;
 }

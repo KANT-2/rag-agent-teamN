@@ -26,8 +26,8 @@ export function jobProgress(progress) {
 
 function finishedMessage(job) {
   const subject = subjectParticle(JOB_KIND_LABELS[job.kind] || job.kind);
-  return job.status === "done" ? `${subject} 끝났습니다.`
-    : `${subject} 실패했습니다${job.error ? `: ${String(job.error).slice(0, 80)}` : "."}`;
+  return job.status === "done" ? `${subject} 끝났어요.`
+    : `${subject} 실패했어요${job.error ? `: ${String(job.error).slice(0, 80)}` : "."}`;
 }
 
 /** 작업 큐 감시기. 상태(store)와 확인 타이머를 이 안에만 둔다. */

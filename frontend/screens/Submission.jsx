@@ -1,3 +1,4 @@
+import { Term } from "../components/Glossary.jsx";
 import { creatorLabel } from "../lib/format.js";
 import { Field, FieldNote, FieldSet, OptionCard, OptionList, Select, TextArea, TextInput } from "../components/form.jsx";
 import { useState } from "react";
@@ -17,7 +18,7 @@ function OfficialRules({ rules }) {
   if (!rules) return null;
   return <section className="block" aria-label="공식 채점 조건">
     <h2>공식 채점 조건</h2>
-    <FieldNote>공식 기준 안내입니다. 작업의 추가 문서를 제한하지 않으며, 기준과의 차이는 경고로 표시합니다.</FieldNote>
+    <FieldNote>공식 기준 안내예요. 작업의 추가 문서를 제한하지 않으며, 기준과의 차이는 경고로 보여 줘요.</FieldNote>
     <KvList rows={[
       ["답변 모델", rules.generation_model],
       ["임베딩 모델", rules.embedding_model],
@@ -39,7 +40,7 @@ function GradingKey({ state, onSaved }) {
     const result = await api(`${PATH}/grading-key`, { method: "PUT", body: { key } });
     form.reset();
     onSaved();
-    if (result.configured) toast("채점용 API 키를 저장했습니다.");
+    if (result.configured) toast("채점용 API 키를 저장했어요.");
   });
 
   return <section className="block" aria-label="채점용 OpenAI 키">
@@ -48,7 +49,7 @@ function GradingKey({ state, onSaved }) {
         {state.data.configured ? "키 저장됨" : "키 필요"}
       </Tag>}
     </div>
-    <LoadState loading={state.loading} error={state.error} retry={state.reload}>채점용 키 상태를 확인하는 중입니다.</LoadState>
+    <LoadState loading={state.loading} error={state.error} retry={state.reload}>채점용 키 상태를 확인하는 중이에요.</LoadState>
     {state.data && <form className="inline-form submission-key-form" onSubmit={(event) => {
       event.preventDefault();
       save(event.currentTarget);
@@ -78,7 +79,7 @@ function IndexOptions({ indexes, selected, onSelect, disabled }) {
   return <FieldSet disabled={disabled} legend="제출에 사용할 색인">
     <OptionList>
       {indexes.map((index) => <OptionCard key={index.index_version} name="submission-index" value={index.index_version}
-        checked={selected === index.index_version} onChange={() => onSelect(index.index_version)} code={index.index_version}
+        checked={selected === index.index_version} onChange={() => onSelect(index.index_version)} code={index.scope === "work" ? "이 작업의 검색 색인" : "팀이 준비한 검색 색인"}
         summary={<>
           <span>{[index.scope === "work" ? "현재 작업 색인" : "공유 색인",
             index.documents?.length && `문서 ${index.documents.length}개`, index.created_at && fmtTime(index.created_at),
@@ -110,7 +111,7 @@ function Candidate({ workId, revision, keyConfigured, keyRevision, onChanged }) 
   const warnings = [...(candidate?.warnings || []), ...(selected?.warnings || [])];
   const [submit, submitting] = useAction(async () => {
     if (!await confirm({ title: "제출 잠금 확인", ok: "제출 확정",
-      message: `‘${candidate.name}’의 작업 설정, 인덱스 ${indexVersion}, 현재 배포 버전을 평가 종료까지 고정합니다. Portal 제출은 화면에 표시되는 값으로 직접 진행해 주세요.` })) return;
+      message: `‘${candidate.name}’의 작업 설정, 인덱스 ${indexVersion}, 현재 배포 버전을 평가 종료까지 고정해요. Portal 제출은 화면에 표시되는 값으로 직접 진행해 주세요.` })) return;
     await api(`${PATH}/activate`, { method: "POST",
       body: { work_id: workId, revision: candidate.revision, index_version: indexVersion } }).catch(refreshOnConflict);
     onChanged();
@@ -118,7 +119,7 @@ function Candidate({ workId, revision, keyConfigured, keyRevision, onChanged }) 
   const blocked = details.loading || Boolean(details.error) || submitting.busy;
 
   return <div className="form-stack">
-    <LoadState loading={details.loading} error={details.error} retry={details.reload}>선택한 작업의 제출 준비 상태를 확인하는 중입니다.</LoadState>
+    <LoadState loading={details.loading} error={details.error} retry={details.reload}>선택한 작업의 제출 준비 상태를 확인하는 중이에요.</LoadState>
     {candidate && <div className="submission-columns">
       <CandidateSettings candidate={candidate} />
       <section className="block" aria-label="제출 준비 상태">
@@ -131,11 +132,11 @@ function Candidate({ workId, revision, keyConfigured, keyRevision, onChanged }) 
           {candidate.issues.map(({ code, message }) => <li key={`${code}-${message}`}>{message}</li>)}
         </ul>}
         {warnings.length > 0 && <section aria-label="제출 호환성 경고" className="note">
-          <strong>확인 사항 · 제출을 막지 않습니다</strong>
+          <strong>확인 사항 · 제출을 막지 않아요</strong>
           <ul>{warnings.map(({ code, message }) => <li key={code}>{message}</li>)}</ul>
         </section>}
         {indexes.length > 0 ? <IndexOptions indexes={indexes} selected={indexVersion} onSelect={selectIndex} disabled={blocked} />
-          : <Empty>완료된 작업 색인을 선택할 수 없습니다. 단계별 RAG에서 임베딩을 완료하세요.</Empty>}
+          : <Empty>완료된 작업 색인을 선택할 수 없어요. 단계별 RAG에서 임베딩을 완료하세요.</Empty>}
         <Status error={submitting.error} />
         <div className="actions">
           <Button className="btn btn-primary" aria-haspopup="dialog" busy={submitting.busy}
@@ -178,7 +179,7 @@ function RunnerBearer({ locked, version }) {
   });
   const [copy, copying] = useAction(async (value) => {
     await navigator.clipboard.writeText(value);
-    toast("Runner 토큰을 복사했습니다.");
+    toast("Runner 토큰을 복사했어요.");
   });
 
   return <section className="block" aria-label="Runner 인증">
@@ -188,14 +189,14 @@ function RunnerBearer({ locked, version }) {
         {state.data.configured ? "Bearer" : "인증 없음"}
       </Tag>}
     </div>
-    <LoadState loading={state.loading} error={state.error} retry={state.reload}>Runner 인증 상태를 확인하는 중입니다.</LoadState>
+    <LoadState loading={state.loading} error={state.error} retry={state.reload}>Runner 인증 상태를 확인하는 중이에요.</LoadState>
     {state.data && <>
       <p className="note">토큰을 발급하면 <code>POST /agent/invoke</code>에 Bearer 인증이 적용됩니다.
         Portal의 <strong>Agent 설정</strong>에서 Bearer를 선택하고 토큰을 등록하세요.</p>
-      {locked && <p className="note">평가 종료 후에 인증 방식을 변경할 수 있습니다.</p>}
+      {locked && <p className="note">평가 종료 후에 인증 방식을 변경할 수 있어요.</p>}
       {token && <div className="form-stack">
         <CopyField label="Runner Bearer 토큰" value={token} onCopy={copy} />
-        <p className="note">토큰은 발급 직후에만 볼 수 있습니다.</p>
+        <p className="note">토큰은 발급 직후에만 볼 수 있어요.</p>
       </div>}
       <div className="actions">
         <Button busy={changing.busy} disabled={locked || state.loading || Boolean(state.error)} onClick={() => change(true)}>
@@ -214,7 +215,7 @@ function ActiveSubmission({ record, onChanged }) {
   const toast = useToast();
   const [copy, copying] = useAction(async (text) => {
     await navigator.clipboard.writeText(text);
-    toast("복사했습니다.");
+    toast("복사했어요.");
   });
   const [finish, finishing] = useAction(async () => {
     if (!await confirm({ title: "평가 종료", ok: "평가 종료 확인",
@@ -259,22 +260,22 @@ export function Submission({ active }) {
 
   return <section id="view-submission" className="view-section">
     <header className="page-head">
-      <ScreenTitle>제출</ScreenTitle>
+      <ScreenTitle><Term name="submission" /></ScreenTitle>
       <Button className="btn btn-quiet" busy={catalog.loading} onClick={catalog.reload}>상태 새로고침</Button>
     </header>
-    <LoadState loading={catalog.loading} error={catalog.error} retry={catalog.reload}>제출 상태를 불러오는 중입니다.</LoadState>
+    <LoadState loading={catalog.loading} error={catalog.error} retry={catalog.reload}>제출 상태를 불러오는 중이에요.</LoadState>
     {!catalog.data && <div className="submission-skeleton" role="status" aria-label="제출 준비">제출 준비 상태를 확인하고 있어요.</div>}
     {active && catalog.data && <RunnerBearer locked={Boolean(record)} version={catalog.data} />}
     {active && catalog.data && (record ? <ActiveSubmission key={record.submission_id} record={record} onChanged={catalog.reload} /> : <>
       <div className="submission-columns">
         <section className="block" aria-label="제출할 작업">
           <h2>제출할 작업</h2>
-          {candidates.length ? <Field label="저장된 단계별 RAG 작업" htmlFor="submission-work">
+          {candidates.length ? <Field label="저장된 단계별로 만들기" htmlFor="submission-work">
             <Select id="submission-work" value={current?.work_id || ""} onChange={(event) => setSelection(event.target.value)}>
               <option value="">작업을 선택하세요</option>
               {candidates.map(({ work_id, name, revision }) => <option key={work_id} value={work_id}>{name} · 버전 {revision}</option>)}
             </Select>
-          </Field> : <Empty>제출할 단계별 RAG 작업이 없습니다.</Empty>}
+          </Field> : <Empty>제출할 단계별로 만들기이 없어요.</Empty>}
         </section>
         <OfficialRules rules={catalog.data.rules} />
       </div>

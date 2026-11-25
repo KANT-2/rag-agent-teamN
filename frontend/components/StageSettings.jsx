@@ -28,7 +28,7 @@ function SaveDialog({ stage, config, onSaved, onClose }) {
     const saved = await api("/stage-settings", { method: "POST", body: { stage, config, name } });
     await stageSettings.reload();
     onSaved?.(saved);
-    toast("설정을 저장했습니다.");
+    toast("설정을 저장했어요.");
     onClose();
   });
   return <Modal id="stage-save-panel" open onClose={onClose} size="sm" title={`${STAGE_SETTING_LABELS[stage]} 설정 저장`}

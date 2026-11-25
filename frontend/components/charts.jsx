@@ -21,7 +21,7 @@ export function ColumnChart({ items, label = "", fmt = fmtShort, height = 150 })
   const [ref, width] = useWidth();
   const [focus, setFocus] = useState(items.length - 1);
   const bars = useRef([]);
-  if (!items.length) return <div className="chart-empty">표시할 데이터가 없습니다.</div>;
+  if (!items.length) return <div className="chart-empty">표시할 데이터가 없어요.</div>;
   const clickable = items.some((it) => it.onClick);
   const padL = 44, padT = 14, padB = 6;
   const base = height - padB;
@@ -123,7 +123,7 @@ export function PairBar({ label, a, b, max, fmt = fmtRatio, tip = null, extra = 
 export function Waterfall({ stages, selected = null, onSelect = null, scaleTotal = null, className = "",
   fillClass = "", collapseAfter = 0 }) {
   const [expanded, setExpanded] = useState(false);
-  if (!stages.length) return <div className="chart-empty">단계 기록이 없습니다.</div>;
+  if (!stages.length) return <div className="chart-empty">단계 기록이 없어요.</div>;
   const timed = stages.every((st) => Number.isFinite(st.start));
   let cursor = 0;
   const spans = stages.map((st) => {

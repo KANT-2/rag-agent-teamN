@@ -34,11 +34,11 @@ export function Pdf({ active }) {
   return <section id="view-pdf" className="view-section">
     <header className="page-head">
       <ScreenTitle>{glossary("parse").plain}<small>{glossary("parse").term}</small></ScreenTitle>
-      <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>새 파싱</Button>
+      <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>문서 읽기</Button>
     </header>
     <StageIntro name="parse" />
     <LabCatalogSection catalog={catalog} label="PDF 파싱 버전" heading="파싱 버전" filterLabel="파싱 버전 필터"
-      placeholder="별칭, 문서명, 파서 또는 버전" loadingText="파싱 버전을 불러오는 중입니다." emptyText="표시할 파싱 버전이 없습니다."
+      placeholder="별칭, 문서명, 파서 또는 버전" loadingText="파싱 버전을 불러오는 중이에요." emptyText="표시할 파싱 버전이 없어요."
       pagerLabel="파싱 버전 목록 페이지"
       filters={<CatalogFilter label="파서" value={catalog.filters.parser} options={catalog.list.data?.parsers || []}
         onChange={(value) => catalog.filter("parser", value)} />}>
@@ -52,7 +52,7 @@ export function Pdf({ active }) {
           <td className="num">{record.page_count ?? "—"}</td>
           <td><code>{record.version}</code></td>
           <td><VersionProgress record={record} label={`${record.filename} 파싱 진행`} pageCount={record.page_count}
-            onRetry={(retry) => setCreating({ filename: retry.filename, parse: retry.parse })} retryLabel="다시 파싱" /></td>
+            onRetry={(retry) => setCreating({ filename: retry.filename, parse: retry.parse })} retryLabel="문서 다시 읽기" /></td>
         </>} />
     </LabCatalogSection>
     {active && creating && <PdfParseDialog initial={creating} onClose={() => setCreating(null)}

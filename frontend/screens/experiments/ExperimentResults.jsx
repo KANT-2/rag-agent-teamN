@@ -19,13 +19,13 @@ const QUALITY = [
   ["citation_valid_rate", "인용 유효율"], ["answer_accuracy", "답변 정확도"], ["unsupported_answer_rate", "근거 없는 답변", true],
 ];
 const LATENCY = [["latency_p50_ms", "p50"], ["latency_avg_ms", "평균"], ["latency_p95_ms", "p95"]];
-const CACHE_LABEL = "지연 시간에 캐시 적중이 섞여 있습니다. 순수 지연 시간은 캐시를 끄고 실행해야 나옵니다.";
+const CACHE_LABEL = "지연 시간에 캐시 적중이 섞여 있어요. 순수 지연 시간은 캐시를 끄고 실행해야 나옵니다.";
 
 function MetricBars({ metrics, a, b, time = false }) {
   const available = metrics.filter(([key]) => a[key] != null || b?.[key] != null);
   const max = time ? Math.max(1, ...available.flatMap(([key]) => [a[key] || 0, b?.[key] || 0])) : 1;
   const fmt = time ? fmtShort : fmtRatio;
-  if (!available.length) return <Empty className="chart-empty">{time ? "기록 없음" : "아직 지표가 없습니다."}</Empty>;
+  if (!available.length) return <Empty className="chart-empty">{time ? "기록 없음" : "아직 지표가 없어요."}</Empty>;
   return <div className="hbars">{available.map(([key, label, lower]) => {
     if (!b) return <HBar key={key} label={key === "hit@5" ? <Term name="hit5">Hit@5</Term> : key === "mrr@10" ? <Term name="mrr10">MRR@10</Term> : label} value={a[key]} max={max} text={fmt(a[key])} />;
     const delta = a[key] == null || b[key] == null ? 0 : b[key] - a[key];
@@ -131,7 +131,7 @@ function EvidenceCell({ row, evidence }) {
   // 편집 패널 옆의 좁은 표에 맞게 짧게 보이되, 읽는 이름은 무엇을 하는지 드러나게 한다
   return <td><Button className="btn btn-quiet btn-sm evidence-btn" disabled={added}
     aria-label={added ? "근거에 추가됨" : "근거로 추가"}
-    data-tip={added ? "이미 결과 기록의 근거에 있습니다" : "이 문항의 실행을 결과 기록 근거로 붙입니다"}
+    data-tip={added ? "이미 결과 기록의 근거에 있어요" : "이 문항의 실행을 결과 기록 근거로 붙여요"}
     onClick={() => evidence.add(row.run_id)}>{added ? "추가됨" : "+ 추가"}</Button></td>;
 }
 
@@ -167,7 +167,7 @@ export function ResultsTable({ rows, id, changed, evidence = null, title = "문�
           <span className="mono small">{fmtShort(row.latency_ms)}</span></span></td>
         <td><Judgment id={id} row={row} changed={changed} /></td>
       </tr>)}
-      {!visible.length && <tr><td colSpan={evidence ? 7 : 6} className="empty">조건에 맞는 문항이 없습니다.</td></tr>}</tbody>
+      {!visible.length && <tr><td colSpan={evidence ? 7 : 6} className="empty">조건에 맞는 문항이 없어요.</td></tr>}</tbody>
     </table></div>
     {visible.length > limit && <Button className="btn btn-quiet btn-sm more-btn" onClick={() => setLimit(limit + 100)}>더 보기 ({visible.length - limit}개 남음)</Button>}
   </section>;
@@ -204,7 +204,7 @@ export function PairedAnswers({ pair, changed }) {
         return <section key={experiment.experiment_id} className="block">
           <h3>{i ? "B" : "A"} · {experiment.name}</h3>
           <p className="small faint">{Object.values(settings).filter(Boolean).join(" · ")}</p>
-          <p className="comparison-answer">{result?.answer || result?.error || experiment.error || "답변 기록이 없습니다."}</p>
+          <p className="comparison-answer">{result?.answer || result?.error || experiment.error || "답변 기록이 없어요."}</p>
           <h4 className="sub-label">검색 순위와 출처</h4>
           <ol className="rows">{(result?.retrieved || []).map((source, j) => <li key={j} className="actions">
             <span className="small">{source.rank}위 · {source.source_file}</span>

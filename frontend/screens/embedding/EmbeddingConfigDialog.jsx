@@ -67,13 +67,13 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
     setDraft({ ...embed, params });
   }
 
-  return <Modal open onClose={onClose} title="새 임베딩" as="form" id="new-embedding"
+  return <Modal open onClose={onClose} title="검색용 변환·색인" as="form" id="new-embedding"
     bodyProps={{ id: "embedding-config-form", onSubmit: (event) => {
       event.preventDefault();
       if (canStart) start();
     } }}
     footer={<CreateDialogFooter formId="embedding-config-form" onClose={onClose} existing={matches.data?.selected}
-      onOpen={onOpenVersion} startLabel="임베딩 시작" rerunLabel="다시 임베딩" busy={job.busy} disabled={!canStart}>
+      onOpen={onOpenVersion} startLabel="검색용 변환·색인 실행" rerunLabel="검색용 변환·색인 다시 실행" busy={job.busy} disabled={!canStart}>
       <SaveSettingButton stage="embed" config={embed} disabled={Boolean(inputError) || !modelAvailable}>임베딩 설정 저장</SaveSettingButton>
     </CreateDialogFooter>}>
     <StageIntro name="embed" />
@@ -104,14 +104,14 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
       {embed && <ParamForm key={embed.op} schema={local ? { ...schema, properties: otherProperties } : schema}
         params={embed.params} modelKind={provider === "openai" ? "embedding" : null}
         onChange={changeParams} onError={(message) => setInputError(new Error(message))} />}
-      {!hasCredential && <FieldNote>OpenAI API 키가 필요합니다.</FieldNote>}
+      {!hasCredential && <FieldNote>OpenAI API 키가 필요해요.</FieldNote>}
       <LoadState loading={retrySource.loading} error={retrySource.error} retry={retrySource.reload}>
-        선택한 청킹 버전의 설정을 불러오는 중입니다.
+        선택한 청킹 버전의 설정을 불러오는 중이에요.
       </LoadState>
-      <LoadState loading={catalogLoading} error={catalogError} retry={operators.reload}>임베딩 모델 설정을 불러오는 중입니다.</LoadState>
+      <LoadState loading={catalogLoading} error={catalogError} retry={operators.reload}>임베딩 모델 설정을 불러오는 중이에요.</LoadState>
       <Status error={inputError || job.error} />
       <LoadState loading={matches.loading} error={matches.error} retry={matches.reload}>
-        같은 설정으로 저장된 임베딩을 확인하는 중입니다.
+        같은 설정으로 저장된 임베딩을 확인하는 중이에요.
       </LoadState>
       {matches.data?.selected && <section aria-label="같은 설정으로 저장된 임베딩">
         <h3>같은 설정으로 저장된 임베딩</h3>

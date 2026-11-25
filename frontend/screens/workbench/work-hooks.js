@@ -1,4 +1,4 @@
-/** 단계별 RAG 작업 데이터 훅: 작업 목록·작업 하나·단계 결과. 진행 중인 실행이 있으면 화면이 열려 있는 동안 다시 받는다. */
+/** 단계별로 만들기 데이터 훅: 작업 목록·작업 하나·단계 결과. 진행 중인 실행이 있으면 화면이 열려 있는 동안 다시 받는다. */
 import { api } from "../../lib/api.js";
 import { useAsync, usePoll } from "../../lib/hooks.js";
 import { isJobActive } from "../../lib/jobs.js";

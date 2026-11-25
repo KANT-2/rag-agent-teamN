@@ -87,8 +87,8 @@ export function TraceGraph({ stages, selected, onSelect, operatorLabel }) {
             </>}
           </g>;
         })}
-      </svg> : <p className="chart-empty">단계 기록이 없습니다.</p>}
+      </svg> : <p className="chart-empty">단계 기록이 없어요.</p>}
     </div>
-    {width > 0 && w > width && <p id="trace-scroll-hint" className="small faint">가로로 스크롤해 나머지 단계를 볼 수 있습니다.</p>}
+    {width > 0 && w > width && <p id="trace-scroll-hint" className="small faint">가로로 스크롤해 나머지 단계를 볼 수 있어요.</p>}
   </>;
 }

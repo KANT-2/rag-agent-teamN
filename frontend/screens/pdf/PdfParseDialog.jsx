@@ -40,14 +40,14 @@ export function PdfParseDialog({ initial, onClose, onQueued, onOpenVersion }) {
     onQueued();
   });
 
-  return <Modal open onClose={onClose} title="새 파싱" as="form" id="pdf-new-parse"
+  return <Modal open onClose={onClose} title="문서 읽기" as="form" id="pdf-new-parse"
     bodyProps={{ id: "pdf-new-parse-form", onSubmit: (event) => {
       event.preventDefault();
       if (invalidField) invalidField();
       else if (matches.data && !inputError) start();
     } }}
     footer={<CreateDialogFooter formId="pdf-new-parse-form" onClose={onClose} existing={matches.data?.selected}
-      onOpen={onOpenVersion} startLabel="파싱 시작" rerunLabel="다시 파싱" busy={job.busy}
+      onOpen={onOpenVersion} startLabel="문서 읽기 실행" rerunLabel="문서 다시 읽기" busy={job.busy}
       disabled={!filename || !parse || !matches.data || Boolean(inputError || invalidField)}>
       <SaveSettingButton stage="parse" config={parse} disabled={Boolean(inputError || invalidField)}>파싱 설정 저장</SaveSettingButton>
     </CreateDialogFooter>}>
@@ -68,12 +68,12 @@ export function PdfParseDialog({ initial, onClose, onQueued, onOpenVersion }) {
       onError={(message) => setInputError(new Error(message))}
       onChange={(params) => { setInputError(null); setDraft({ ...parse, params }); }} />}
     </InvalidFieldsContext.Provider>
-    <LoadState loading={filesLoading} error={filesError} retry={documents.reload}>문서 목록을 불러오는 중입니다.</LoadState>
-    <LoadState loading={catalogLoading} error={catalogError} retry={operators.reload}>파서 목록을 불러오는 중입니다.</LoadState>
-    {unavailableDocument && !filesLoading && !filesError && <p className="note">원본 PDF를 찾을 수 없습니다. {chosenFile}</p>}
+    <LoadState loading={filesLoading} error={filesError} retry={documents.reload}>문서 목록을 불러오는 중이에요.</LoadState>
+    <LoadState loading={catalogLoading} error={catalogError} retry={operators.reload}>파서 목록을 불러오는 중이에요.</LoadState>
+    {unavailableDocument && !filesLoading && !filesError && <p className="note">원본 PDF를 찾을 수 없어요. {chosenFile}</p>}
     <Status error={inputError || job.error} />
     <LoadState loading={matches.loading} error={matches.error} retry={matches.reload}>
-      같은 설정으로 파싱된 문서를 확인하는 중입니다.
+      같은 설정으로 파싱된 문서를 확인하는 중이에요.
     </LoadState>
     {matches.data?.documents.length > 0 && <section className="form-stack" aria-label="같은 설정으로 파싱된 문서">
       <h3>같은 설정으로 파싱된 문서</h3>

@@ -25,7 +25,7 @@ const EMPTY = {
 const AUTHOR_KEY = "rag-note-author";
 const draftKey = (id) => `rag-exp-note-draft:${id}`;
 const NOT_OFFICIAL = "F- 코드는 팀 내부 진단 분류이며 공식 대회 오류 코드가 아닙니다.";
-const NOT_SCORE = "Hit@5·MRR 등은 팀이 만든 평가셋에서 잰 검색 지표입니다. 공식 대회 점수가 아니며, 이 값만으로 공식 점수가 올랐다고 판단할 수 없습니다.";
+const NOT_SCORE = "Hit@5·MRR 등은 팀이 만든 평가셋에서 잰 검색 지표예요. 공식 대회 점수가 아니며, 이 값만으로 공식 점수가 올랐다고 판단할 수 없어요.";
 
 const newRequestId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -60,7 +60,7 @@ function BasicInfo({ experiment, context, note, indexes }) {
   const runs = context.run_count
     ? `${context.run_count}건${Object.keys(context.run_statuses).length > 1 || !context.run_statuses.ok
       ? ` (${Object.entries(context.run_statuses).map(([s, n]) => `${statusLabel(s)} ${n}`).join(", ")})` : ""}`
-    : "아직 실행 기록이 없습니다";
+    : "아직 실행 기록이 없어요";
   const author = note ? `${creatorLabel(note.created_by)}${note.updated_by !== note.created_by ? ` (최근 수정 ${creatorLabel(note.updated_by)})` : ""}` : "기록 없음";
   // 상태·데이터셋 이름·바뀐 설정은 위 요약에 있으므로 여기서는 재현에 필요한 값만 접어 둔다
   return <>
@@ -145,14 +145,14 @@ function EvidenceEditor({ evidence, results, metrics, onChange, disabled, focusL
       <Button className="btn btn-sm" disabled={disabled || !metrics.length} onClick={() => add({ kind: "metric", ref: "", note: "" })}>지표 근거</Button>
       <Button className="btn btn-sm" disabled={disabled} onClick={() => add({ kind: "search", ref: "", note: "" })}>검색 결과·기타</Button>
     </div>
-    {runs.length > 0 && <FieldNote>문항별 결과 표의 '근거로 추가'를 누르면 그 실행을 바로 근거로 붙일 수 있습니다.</FieldNote>}
-    <FieldNote>지표 값은 저장할 때 서버가 이 실험의 자동 평가 요약에서 그대로 옮겨 적습니다.</FieldNote>
+    {runs.length > 0 && <FieldNote>문항별 결과 표의 '근거로 추가'를 누르면 그 실행을 바로 근거로 붙일 수 있어요.</FieldNote>}
+    <FieldNote>지표 값은 저장할 때 서버가 이 실험의 자동 평가 요약에서 그대로 옮겨 적어요.</FieldNote>
   </div>;
 }
 
 function evidenceHint(results, metrics) {
   if (results.length || metrics.length) return null;
-  return <p className="small faint">자동 평가 결과가 없어 실행·지표 근거는 고를 수 없습니다. 검색 결과·기타 근거는 적을 수 있습니다.</p>;
+  return <p className="small faint">자동 평가 결과가 없어 실행·지표 근거는 고를 수 없어요. 검색 결과·기타 근거는 적을 수 있어요.</p>;
 }
 
 /** 읽기 전용 보기 */
@@ -415,7 +415,7 @@ export function ExperimentNote({ experiment, results, list, indexes, onSaved, do
     <div className="actions"><Status error={loaded.error} /><Button className="btn btn-quiet btn-sm" onClick={loaded.reload}>다시 시도</Button></div>
   </section>;
   if (!server) return <section id="exp-note" className="block" aria-busy="true">
-    <div className="block-head"><h3>결과 기록</h3></div><Status loading>기록을 불러오는 중입니다.</Status></section>;
+    <div className="block-head"><h3>결과 기록</h3></div><Status loading>기록을 불러오는 중이에요.</Status></section>;
 
   const { context, failure_codes: codes } = server;
   const metrics = Object.entries(experiment.summary || {}).filter(([, v]) => typeof v === "number");
@@ -480,7 +480,7 @@ export function ExperimentNote({ experiment, results, list, indexes, onSaved, do
 
       {phase === "conflict" && <div className="notice" role="alert">
         <p>{error?.message} {conflict ? `(${creatorLabel(conflict.updated_by)} · ${fmtTime(conflict.updated_at)} · ${conflict.revision}번째 저장)` : ""}</p>
-        <p className="small">내가 쓴 내용은 이 화면과 이 브라우저 임시 저장에 그대로 있습니다. 서버 내용을 확인한 뒤 고르세요.</p>
+        <p className="small">내가 쓴 내용은 이 화면과 이 브라우저 임시 저장에 그대로 있어요. 서버 내용을 확인한 뒤 고르세요.</p>
         {conflict && <ConflictDiff mine={content} theirs={editable(conflict.content)} />}
         <div className="actions">
           <Button className="btn btn-sm" onClick={keepMine}>내 내용으로 다시 저장</Button>
@@ -491,7 +491,7 @@ export function ExperimentNote({ experiment, results, list, indexes, onSaved, do
     {/* 폼이 길어도 저장 버튼과 상태는 항상 보이게 아래에 붙여 둔다 */}
     <div className="note-form-foot">
       {phase === "failed" && <div className="actions" role="alert"><Status error={error} />
-        <span className="small faint">작성한 내용은 이 브라우저에 임시 저장되어 있습니다.</span></div>}
+        <span className="small faint">작성한 내용은 이 브라우저에 임시 저장되어 있어요.</span></div>}
       {phase === "conflict" && <p className="small" role="status">저장 충돌: 위에서 서버 내용과 비교한 뒤 고르세요.</p>}
       <div className="actions">
         <Button id="exp-note-save" type="submit" className="btn btn-primary" busy={phase === "saving"} disabled={!dirty && phase !== "failed"}
@@ -500,7 +500,7 @@ export function ExperimentNote({ experiment, results, list, indexes, onSaved, do
         <Button className="btn btn-quiet" disabled={phase === "saving"} onClick={() => (dirty ? discard() : setEditing(false))}>
           {dirty ? "변경 취소" : "닫기"}</Button>
         {dirty && <Button className="btn btn-quiet" disabled={phase === "saving"} onClick={park}
-          data-tip="저장하지 않은 내용은 이 브라우저에 남겨 두고 편집 패널만 닫습니다">초안 두고 닫기</Button>}
+          data-tip="저장하지 않은 내용은 이 브라우저에 남겨 두고 편집 패널만 닫아요">초안 두고 닫기</Button>}
         <span className="small faint note-form-state">{stateLabel} · {SAVE_KEY_HINT} 저장</span>
       </div>
     </div>
@@ -515,22 +515,22 @@ export function ExperimentNote({ experiment, results, list, indexes, onSaved, do
           {parked ? "초안 이어서 쓰기" : note ? "기록 수정" : "기록 작성"}</Button>}
       </div>
     </div>
-    <p className="small faint">자동 실행 결과와 따로 저장되는 사람의 해석 기록입니다. 저장할 때마다 이전 내용이 기록 이력에 남습니다.</p>
+    <p className="small faint">자동 실행 결과와 따로 저장되는 사람의 해석 기록이에요. 저장할 때마다 이전 내용이 기록 이력에 남아요.</p>
     <BasicInfo experiment={experiment} context={context} note={note} indexes={indexes} />
-    {!context.run_count && <p className="notice">아직 실행 기록이 없습니다. 실행 전 생각(예상 결과·반증 기준)을 먼저 적어 두면 실행 뒤에 잠겨 사후에 바뀌지 않습니다.</p>}
-    {experiment.status === "failed" && !context.has_metrics && <p className="notice">실행이 실패해 자동 평가 지표가 없습니다. 실패 원인과 근거를 직접 기록할 수 있습니다.</p>}
-    {context.stale && <p className="notice">이 기록을 저장한 뒤 실험이 다시 실행되었습니다. 근거의 실행 시도가 지금 결과와 다를 수 있습니다.</p>}
-    {restored && <p className="notice">저장하지 않은 초안을 이 브라우저에서 복원했습니다.{editing ? "" : " '초안 이어서 쓰기'로 계속 쓸 수 있습니다."}
+    {!context.run_count && <p className="notice">아직 실행 기록이 없어요. 실행 전 생각(예상 결과·반증 기준)을 먼저 적어 두면 실행 뒤에 잠겨 사후에 바뀌지 않아요.</p>}
+    {experiment.status === "failed" && !context.has_metrics && <p className="notice">실행이 실패해 자동 평가 지표가 없어요. 실패 원인과 근거를 직접 기록할 수 있어요.</p>}
+    {context.stale && <p className="notice">이 기록을 저장한 뒤 실험이 다시 실행됐어요. 근거의 실행 시도가 지금 결과와 다를 수 있어요.</p>}
+    {restored && <p className="notice">저장하지 않은 초안을 이 브라우저에서 복원했어요.{editing ? "" : " '초안 이어서 쓰기'로 계속 쓸 수 있어요."}
       {" "}<Button className="btn btn-quiet btn-sm" onClick={discard}>초안 버리기</Button></p>}
-    {parked && !restored && <p className="notice">저장하지 않은 초안이 있습니다. 아래 기록은 마지막으로 저장한 내용입니다.
+    {parked && !restored && <p className="notice">저장하지 않은 초안이 있어요. 아래 기록은 마지막으로 저장한 내용이에요.
       {" "}<Button className="btn btn-quiet btn-sm" onClick={discard}>초안 버리기</Button></p>}
 
     {!editing && <PreThoughts experiment={experiment} context={context} note={note} content={content} update={update} editing={false} />}
     {!editing && (note ? <NoteView note={note} experiment={experiment} codes={codes} />
-      : <Empty>아직 결과 기록이 없습니다. '기록 작성'을 눌러 관찰 결과와 판단을 남기세요.</Empty>)}
+      : <Empty>아직 결과 기록이 없어요. '기록 작성'을 눌러 관찰 결과와 판단을 남기세요.</Empty>)}
 
     {editing && (dockable ? dock && <>
-      <p className="small faint">오른쪽 편집 패널에서 작성 중입니다. 아래 문항별 결과의 '근거로 추가'로 실행을 근거에 붙일 수 있습니다.</p>
+      <p className="small faint">오른쪽 편집 패널에서 작성 중이에요. 아래 문항별 결과의 '근거로 추가'로 실행을 근거에 붙일 수 있어요.</p>
       {createPortal(editor, dock)}
     </> : editor)}
     <NoteHistory id={id} revision={note?.revision} />
@@ -621,12 +621,12 @@ export function NoteComparison({ aId, bId, version }) {
   const lines = diffLines(data.differences);
   return <section id="exp-note-compare" className="block">
     <div className="block-head"><h3>실험 기록 비교</h3><span className="small faint">A {sides[0].experiment.name} · B {sides[1].experiment.name}</span></div>
-    {result.error && <div className="actions"><Status error={result.error} /><span className="small faint">아래는 마지막으로 불러온 비교입니다.</span>
+    {result.error && <div className="actions"><Status error={result.error} /><span className="small faint">아래는 마지막으로 불러온 비교예요.</span>
       <Button className="btn btn-quiet btn-sm" onClick={result.reload}>다시 시도</Button></div>}
-    {lines.length > 0 ? <div className="notice"><strong>비교 조건이 다릅니다.</strong> 아래 차이가 결과에 함께 섞여 있습니다.
+    {lines.length > 0 ? <div className="notice"><strong>비교 조건이 다릅니다.</strong> 아래 차이가 결과에 함께 섞여 있어요.
       <dl className="facts note-diff">{lines.map(([label, items]) => <div key={label} className="fact-wide"><dt>{label}</dt><dd>{items.join("\n")}</dd></div>)}</dl>
-    </div> : <p className="small faint">두 실험의 평가셋·인덱스·설정이 같습니다.</p>}
-    {!data.same_dataset && <p className="notice">평가셋이 달라 지표 값을 직접 견줄 수 없습니다.</p>}
+    </div> : <p className="small faint">두 실험의 평가셋·인덱스·설정이 같아요.</p>}
+    {!data.same_dataset && <p className="notice">평가셋이 달라 지표 값을 직접 견줄 수 없어요.</p>}
     <p className="notice">{NOT_SCORE}</p>
     <div className="table-wrap"><table className="data-table note-compare-table">
       <thead><tr><th>항목</th><th>A · {sides[0].experiment.name}</th><th>B · {sides[1].experiment.name}</th></tr></thead>

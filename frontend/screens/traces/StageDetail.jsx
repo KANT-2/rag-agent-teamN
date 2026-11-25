@@ -60,7 +60,7 @@ function ChunkCards({ rows, index, full = false }) {
     const score = row.score ?? row.rerank_score ?? row.rrf_score;
     const text = row.text || chunk.text;
     return <Row key={i} rank={row.rank ?? row.final_rank ?? row.new_rank ?? i + 1}
-      title={row.section_title || row.section || chunk.section_title || row.chunk_id} tip={row.chunk_id}
+      title={row.section_title || row.section || chunk.section_title || `문서 조각 ${i + 1}`} tip={row.chunk_id}
       aside={score == null ? null : <span className="mono small">{Number(score).toFixed(4)}</span>}
       meta={[hit.source_file, sourcePageLabel(hit), row.token_count && `${row.token_count} tok`,
         row.ranks && Object.entries(row.ranks).map(([name, value]) => `${name} ${value ?? "-"}`).join(" / "),
@@ -157,7 +157,7 @@ function StageContent({ stage, input, output, stages, index }) {
     {out.examples?.length > 0 && <StageSection title="색인한 텍스트 예시">{out.examples.map((item, i) =>
       <div key={i} className="msg"><div className="msg-role mono">{item.chunk_id}</div><pre className="msg-body">{item.text}</pre></div>)}</StageSection>}
   </>;
-  return facts.length ? <Facts pairs={facts} /> : <p className="small faint">요약할 내용이 없습니다. 원시 데이터를 보세요.</p>;
+  return facts.length ? <Facts pairs={facts} /> : <p className="small faint">요약할 내용이 없어요. 원시 데이터를 보세요.</p>;
 }
 
 export function StageDetail({ stage, stages, index, heading, operatorLabel }) {

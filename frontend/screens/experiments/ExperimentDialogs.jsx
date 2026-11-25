@@ -119,7 +119,7 @@ function describeData(data) {
 /** 서버가 확인한 실행 계획: A 재사용 여부, A·B 데이터, B 에서 바뀌는 항목 */
 function PlanPreview({ preview, loading, error }) {
   if (error) return <Status id="exp-plan-error" error={error} />;
-  if (!preview) return loading ? <Status loading>실행 계획을 확인하는 중입니다.</Status> : null;
+  if (!preview) return loading ? <Status loading>실행 계획을 확인하는 중이에요.</Status> : null;
   const { a, b } = preview;
   return <section id="exp-plan-preview" className="block form-stack" aria-live="polite" aria-busy={loading}>
     <h3>실행 계획</h3>

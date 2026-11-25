@@ -24,7 +24,7 @@ export function WorkList({ catalog, active }) {
   });
   return (
     <>
-      <header className="page-head"><ScreenTitle id="work-title">단계별 RAG 작업</ScreenTitle></header>
+      <header className="page-head"><ScreenTitle id="work-title">단계별로 만들기</ScreenTitle></header>
       <Status id="work-status" error={creating.error} />
       <div id="work-start" className="two-col">
         <section className="block">
@@ -49,7 +49,7 @@ export function WorkList({ catalog, active }) {
         <section className="block" aria-label="내 작업">
           <h2>내 작업</h2>
           <LoadState loading={loading && !data?.length} error={error} retry={reload}>
-            작업을 불러오는 중입니다.
+            작업을 불러오는 중이에요.
           </LoadState>
           <ul id="work-list" className="rows">
             {data?.map((work) => (
@@ -64,7 +64,7 @@ export function WorkList({ catalog, active }) {
                 </a>
               </li>
             ))}
-            {data?.length === 0 && !loading && !error && <li className="faint">아직 시작한 작업이 없습니다.</li>}
+            {data?.length === 0 && !loading && !error && <li className="faint">아직 시작한 작업이 없어요.</li>}
           </ul>
         </section>
       </div>

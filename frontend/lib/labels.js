@@ -39,7 +39,7 @@ const LEGACY_PART_LABELS = {
 
 export const PART_LABELS = Object.fromEntries(Object.keys(LEGACY_PART_LABELS).map(key => [key, glossary(key)?.plain || LEGACY_PART_LABELS[key]]));
 
-/** 단계별 RAG 작업과 저장한 단계 설정의 단계 */
+/** 단계별로 만들기과 저장한 단계 설정의 단계 */
 const LEGACY_STAGE_SETTINGS = {
   parse: PART_LABELS.parse, chunking: PART_LABELS.chunking, embed: STAGE_LABELS.embedding, retrieval: PART_LABELS.retrieval,
   answer: "답변", query: PART_LABELS.query, query_embedding: STAGE_LABELS.query_embedding,

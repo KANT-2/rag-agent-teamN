@@ -29,7 +29,7 @@ import { applyTheme, savedTheme } from "./lib/theme.js";
 /** 화면 목록 (주소 /이름). nav 가 있으면 사이드바 그 묶음에 label 로 보인다. */
 const VIEWS = [
   { name: "home", Screen: Home, nav: "실행", label: "개요" },
-  { name: "rag-work", Screen: Workbench, nav: "실행", label: "단계별 RAG 작업" },
+  { name: "rag-work", Screen: Workbench, nav: "실행", label: "단계별로 만들기" },
   { name: "traces", Screen: Traces, nav: "실행", label: "Trace" },
   { name: "experiments", Screen: Experiments, nav: "실행", label: "실험" },
   { name: "submission", Screen: Submission, nav: "실행", label: "공식 제출" },
@@ -43,12 +43,12 @@ const VIEWS = [
 const SCREENS = Object.fromEntries(VIEWS.map((item) => [item.name, item.Screen]));
 const DATA_LINKS = ["pdf", "chunking", "embedding", "retrieval"].map(key => [key, plain(key), glossary(key).term]);
 const NAV = [["home", "노선도"], ["rag-work", "단계별로 만들기", "question"], ["pdf", "데이터 준비", "prep"],
-  ["experiments", "비교 실험", "compare"], ["traces", "실행 기록"], ["submission", "공식 제출"]];
+  ["experiments", "비교 실험", "compare"], ["traces", plain("trace")], ["submission", plain("submission")]];
 
 const AUTH_ERRORS = {
-  failed: "Google 로그인 응답을 확인하지 못했습니다. 다시 시도하세요.",
-  denied: "이 Google 계정에는 접근 권한이 없습니다.",
-  unavailable: "Google 로그인에 연결하지 못했습니다.",
+  failed: "Google 로그인 응답을 확인하지 못했어요. 다시 시도하세요.",
+  denied: "이 Google 계정에는 접근 권한이 없어요.",
+  unavailable: "Google 로그인에 연결하지 못했어요.",
 };
 
 function TopBar({ active }) {

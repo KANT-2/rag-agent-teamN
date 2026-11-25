@@ -38,13 +38,13 @@ export function Embedding({ active }) {
       <ScreenTitle>{glossary("embed").plain}<small>{glossary("embed").term}</small></ScreenTitle>
       <div className="actions">
         <Button aria-haspopup="dialog" onClick={() => { setCreating(null); setSharing(true); }}>공유 인덱스 만들기</Button>
-        <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>새 임베딩</Button>
+        <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>검색용 변환·색인</Button>
       </div>
     </header>
     <StageIntro name="embed" />
     <LabCatalogSection catalog={catalog} label="저장된 임베딩 버전" heading="임베딩 버전" filterLabel="임베딩 버전 필터"
-      placeholder="별칭, 문서명, 청킹 버전, 모델 또는 버전" loadingText="임베딩 버전을 불러오는 중입니다."
-      emptyText="표시할 임베딩 버전이 없습니다." pagerLabel="임베딩 버전 목록 페이지"
+      placeholder="별칭, 문서명, 청킹 버전, 모델 또는 버전" loadingText="임베딩 버전을 불러오는 중이에요."
+      emptyText="표시할 임베딩 버전이 없어요." pagerLabel="임베딩 버전 목록 페이지"
       filters={<CatalogFilter label="모델" value={catalog.filters.model}
         options={(catalog.list.data?.models || []).map((model) => ({ name: model, label: model }))}
         onChange={(value) => catalog.filter("model", value)} />}>
@@ -59,7 +59,7 @@ export function Embedding({ active }) {
           <td>{record.created_at ? fmtTime(record.created_at) : "—"}</td>
           <td><StatusTag status={record.status} label={VERSION_STATUS[record.status]} /></td>
           <td><code>{record.version}</code></td>
-          <td><VersionProgress record={record} label={`${name(record)} 임베딩 진행`} onRetry={setCreating} retryLabel="다시 임베딩" /></td>
+          <td><VersionProgress record={record} label={`${name(record)} 임베딩 진행`} onRetry={setCreating} retryLabel="검색용 변환·색인 다시 실행" /></td>
         </>} />
     </LabCatalogSection>
     {active && creating && <EmbeddingConfigDialog initial={creating} onClose={() => setCreating(null)}

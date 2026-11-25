@@ -76,7 +76,7 @@ export function PdfVersionDialog({ selection, onPage, onClose }) {
     <Modal id="pdf-version-result" open onClose={onClose} title="파싱 결과" subtitle={selection.alias}>
       <div className="pdf-page-feedback">
         <LoadState loading={result.loading} error={result.error} retry={result.reload}>
-          {result.data ? `${page}쪽을 불러오는 중입니다.` : "파싱 결과를 불러오는 중입니다."}
+          {result.data ? `${page}쪽을 불러오는 중이에요.` : "파싱 결과를 불러오는 중이에요."}
         </LoadState>
         {result.error && page > 1 && <Button className="btn btn-sm" onClick={() => onPage(1)}>첫 쪽 보기</Button>}
       </div>
@@ -89,11 +89,11 @@ export function RawPdfDialog({ filename, position, onPage, onClose }) {
   const original = useAsync((signal) => api(`/documents/${encodeURIComponent(filename)}`, { signal }), [filename], { keep: false });
   const total = original.data?.page_count;
   const page = Math.min(positivePage(position), total || Infinity);
-  const error = total === 0 ? "PDF에 표시할 쪽이 없습니다." : original.error;
+  const error = total === 0 ? "PDF에 표시할 쪽이 없어요." : original.error;
 
   return (
     <Modal id="pdf-original-result" open onClose={onClose} title="원본 PDF" subtitle={filename}>
-      <LoadState loading={original.loading} error={error} retry={original.reload}>원본 PDF를 불러오는 중입니다.</LoadState>
+      <LoadState loading={original.loading} error={error} retry={original.reload}>원본 PDF를 불러오는 중이에요.</LoadState>
       {total > 0 && <div className="form-stack">
         <PageNavigation page={page} total={total} goTo={onPage} />
         <figure className="work-pdf-figure">

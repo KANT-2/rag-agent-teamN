@@ -41,14 +41,14 @@ function JobQueue({ jobs, request }) {
     onToggle={(e) => { if (open !== null || e.currentTarget.open !== auto) setOpen(e.currentTarget.open); }}>
     <summary className="sub-label list-sub"><h2>작업 큐 <span className="faint">{running ? `· 진행 중 ${running}` : jobs.length ? `· 최근 ${jobs.length}` : ""}</span></h2></summary>
     <LoadState loading={request.loading && !jobs.length} error={request.error} retry={request.reload}>
-      작업을 불러오는 중입니다.
+      작업을 불러오는 중이에요.
     </LoadState>
     {jobs.length > 0 ? <ul id="exp-jobs-list" className="rows compact">{jobs.map((job) => {
       const progress = job.status === "running" && jobProgress(job.progress);
       return <Row key={job.job_id} title={JOB_KIND_LABELS[job.kind] || job.kind} tip={job.job_id} status={job.status}
         meta={[fmtTime(job.created_at), job.error || job.progress?.message].filter(Boolean).join(" · ")}
         bar={progress ? { pct: progress.done / progress.total * 100, tip: `${progress.done}/${progress.total} 진행` } : null} />;
-    })}</ul> : request.data && !request.loading && !request.error && <Empty>작업이 없습니다.</Empty>}
+    })}</ul> : request.data && !request.loading && !request.error && <Empty>작업이 없어요.</Empty>}
   </details>;
 }
 
@@ -202,10 +202,10 @@ export function Experiments({ active }) {
         </form>
         <div id="exp-status">
           <LoadState loading={!experimentList.data && (experimentList.loading || !experimentList.error)}
-            error={experimentList.error} retry={experiments.reload}>실험을 불러오는 중입니다.</LoadState>
+            error={experimentList.error} retry={experiments.reload}>실험을 불러오는 중이에요.</LoadState>
         </div>
         {experimentList.data && <p className="small faint list-count">{filtered.length}개 실험</p>}
-        {hiddenSelection && <p className="small notice list-hidden">보고 있는 실험이 지금 찾기·필터 결과에 없습니다.
+        {hiddenSelection && <p className="small notice list-hidden">보고 있는 실험이 지금 찾기·필터 결과에 없어요.
           {" "}<button type="button" className="link-btn" onClick={clearFilters}>필터 지우기</button></p>}
         <SelectableList label="실험 목록" current={id} onSelect={(key) => choose(key, null, true)}
           items={visible.map((exp) => ({

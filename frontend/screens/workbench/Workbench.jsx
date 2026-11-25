@@ -1,4 +1,4 @@
-/** 단계별 RAG 작업 화면: 주소에 작업이 있으면 그 작업, 없으면 작업 목록. */
+/** 단계별로 만들기 화면: 주소에 작업이 있으면 그 작업, 없으면 작업 목록. */
 import { api } from "../../lib/api.js";
 import { useAsync } from "../../lib/hooks.js";
 import { useScreenParams } from "../../lib/router.js";

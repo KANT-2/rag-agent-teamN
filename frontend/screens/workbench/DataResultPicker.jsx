@@ -20,9 +20,9 @@ export function sourceRefs(selected, stage) {
 export function DataResultPicker({ work, stage, selected, onChange, blocked }) {
   const label = { parse: "PDF 분석", chunking: "청킹", embed: "임베딩" }[stage];
   return <FieldSet disabled={blocked} legend="데이터 탭의 저장 결과">
-    <FieldNote>이 작업의 PDF 결과를 모두 선택하세요. 여러 PDF는 같은 설정으로 만든 결과를 조합할 수 있습니다.
+    <FieldNote>이 작업의 PDF 결과를 모두 선택하세요. 여러 PDF는 같은 설정으로 만든 결과를 조합할 수 있어요.
       {stage !== "parse" && " 선택 결과를 만들 때 사용한 앞 단계 결과도 함께 불러옵니다."}
-      {stage === "embed" && " 저장된 벡터로 색인하며 임베딩 모델을 다시 호출하지 않습니다."}</FieldNote>
+      {stage === "embed" && " 저장된 벡터로 색인하며 임베딩 모델을 다시 호출하지 않아요."}</FieldNote>
     <VersionPicker stage={dataStage[stage]} path={`${workPath(work.work_id, stage)}/sources`} label={label}
       placeholder="문서 이름 또는 버전" name="work-data-source" multiple selected={selected}
       onSelect={(record) => onChange(selected.some((item) => keyOf(item) === keyOf(record))
