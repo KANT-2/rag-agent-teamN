@@ -1,3 +1,4 @@
+import { OptionExamples } from "../../components/OptionExamples.jsx";
 import { OPTION_COPY } from "../../lib/option-copy.js";
 import { operatorName } from "../../lib/help-copy.js";
 import { Term } from "../../components/Glossary.jsx";
@@ -276,6 +277,7 @@ export function NewExperimentDialog({ list, base = null, initial = "chunks", clo
         {stage && <p className="note">{glossary(stage)?.effect}</p>}
         {stage === DATA ? <DataPicker name="exp-new-b-data" label="B에서 쓸 준비한 문서 조각" value={bData} onChange={setBData} /> : stage && <SettingPicker id="exp-new-value" label={`B ${STAGE_SETTING_LABELS[stage]} 값`} choices={[{value:'',name:'고르세요'},...bChoices.choices]} value={value ?? ''} onChange={setValue} />}
         <Status error={bChoices.error} />
+        {stage && stage !== DATA && <OptionExamples key={stage} stage={stage} aSelection={aStages[stage] && aStages[stage] !== DEFAULT ? aStages[stage] : null} bSelection={chosenValue?.body} experimentId={start === "experiment" ? baseId : null} />}
       </section>
       <section hidden={step !== 2} className="form-stack" aria-label="어떤 질문으로 채점할까요">
         <p><Term name="dataset" />은 정답 쪽수가 정해진 질문 모음이에요. 두 설정에 같은 질문을 써요.</p>

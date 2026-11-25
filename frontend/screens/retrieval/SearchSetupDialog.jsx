@@ -1,3 +1,4 @@
+import { OptionExamples } from "../../components/OptionExamples.jsx";
 import { StageIntro } from "../../components/Glossary.jsx";
 import { Field, FieldSet, Select, TextArea, TextInput } from "../../components/form.jsx";
 import { useState } from "react";
@@ -99,5 +100,6 @@ export function SearchSetupDialog({ initial, onClose, onQueued, onOpenResult }) 
     {existing && <p className="note version-metadata">같은 질문, 입력 버전과 설정으로 저장한 검색 결과가 있어요.
       {" "}<code>{existing.version || existing.record_id}</code></p>}
     <Status error={job.error} />
+    <OptionExamples stage="bm25" current={{step:{op:"bm25",params:{top_k:10}}}} changed={{step:{op:"bm25",params:{top_k:Number(topK)||10}}}} source={source && {kind:source.kind,record_id:source.record_id}} sourceStage={stage} question={question} />
   </Modal>;
 }

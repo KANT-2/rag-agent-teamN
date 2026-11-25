@@ -1,3 +1,4 @@
+import { OptionExamples } from "../../components/OptionExamples.jsx";
 import { StageIntro } from "../../components/Glossary.jsx";
 import { Field, FieldGrid, FieldNote, Select, TextInput } from "../../components/form.jsx";
 import { useId, useMemo, useState } from "react";
@@ -122,5 +123,6 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
         </li>)}</ul>
       </section>}
     </div>
+    <OptionExamples stage="embed" current={initial.embed || embed} changed={embed} source={source && {kind:source.kind,record_id:source.record_id}} sourceStage="chunking" />
   </Modal>;
 }

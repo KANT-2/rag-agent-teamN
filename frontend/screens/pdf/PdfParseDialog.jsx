@@ -1,3 +1,4 @@
+import { OptionExamples } from "../../components/OptionExamples.jsx";
 import { StageIntro } from "../../components/Glossary.jsx";
 import { Field, FieldGrid, Select, TextInput } from "../../components/form.jsx";
 import { useMemo, useState } from "react";
@@ -85,5 +86,6 @@ export function PdfParseDialog({ initial, onClose, onQueued, onOpenVersion }) {
         </li>)}
       </ul>
     </section>}
+    <OptionExamples stage="parse" current={initial.parse || {op:"pymupdf",params:{}}} changed={parse} filename={filename} />
   </Modal>;
 }

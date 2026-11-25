@@ -1,3 +1,4 @@
+import { OptionExamples } from "../../components/OptionExamples.jsx";
 import { Field, FieldSet, Radio, RadioGroup, TextArea } from "../../components/form.jsx";
 import { useEffect, useState } from "react";
 import { api } from "../../lib/api.js";
@@ -141,11 +142,13 @@ export function StageForm({ work, stage, catalog, operatorCatalog, detail, setti
       </div>
       <div id="work-presets">{options.length > 0 && <SettingPicker id="work-preset" label="저장한 설정" choices={choices}
         value={preferred} onChange={(id) => load(options.find((setting) => setting.setting_id === id))} />}</div>
-      <div id="work-editor">
+      <div className="options-with-example"><div id="work-editor">
         <InvalidFieldsContext.Provider value={reportInvalid}>
           <StageEditor key={version} stage={stage} workflow={catalog}
             catalog={operatorCatalog} value={draft} onChange={setDraft} onError={setError} />
         </InvalidFieldsContext.Provider>
+      </div>
+      <OptionExamples stage={stage.key} current={detail.config} changed={draft} workId={work.work_id} question={generation ? question : testQuestion} />
       </div>
       {!canRun && <RawData summary="입력값 미리보기" data={draft} open={Boolean(tested || work.completed.includes(stage.key))} />}
       {testing.busy && <LoadState loading className="work-result-loading">테스트를 실행하는 중이에요.</LoadState>}

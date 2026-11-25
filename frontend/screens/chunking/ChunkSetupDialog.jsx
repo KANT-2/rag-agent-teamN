@@ -1,3 +1,4 @@
+import { OptionExamples } from "../../components/OptionExamples.jsx";
 import { StageIntro } from "../../components/Glossary.jsx";
 import { Field, FieldSet, Radio, RadioGroup, Select, TextInput } from "../../components/form.jsx";
 import { useMemo, useState } from "react";
@@ -87,5 +88,6 @@ export function ChunkSetupDialog({ initial, onClose, onQueued, onOpenVersion }) 
     <LoadState loading={matches.loading} error={matches.error} retry={matches.reload}>같은 입력과 설정의 청킹 버전을 확인하는 중이에요.</LoadState>
     {existing && <p className="note version-metadata">같은 파싱 버전과 설정으로 저장한 청킹 결과가 있어요. <code>{existing.version || existing.record_id}</code></p>}
     <Status error={job.error} />
+    <OptionExamples stage="chunking" current={base.data?.chunking} changed={chunking} source={sourceRef} sourceStage="pdf" />
   </Modal>;
 }
