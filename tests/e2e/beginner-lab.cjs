@@ -1,34 +1,114 @@
 const assert = require('node:assert/strict');
+const { expect } = require('playwright/test');
 async function beginnerScenarios({ page, step, go, api, config, poll }) {
   await step('layout: no shift on navigation', async () => {
-    await go('home');
-    // Fonts may load before the navigation measurement begins.
-    await page.evaluate(() => document.fonts.ready);
-    await page.evaluate(() => {
-      window.navigationShifts = [];
-      window.shiftObserver = new PerformanceObserver(list => {
-        // Include hadRecentInput entries: menu clicks must not hide regressions.
-        window.navigationShifts.push(...list.getEntries().map(e => ({ value:e.value, time:e.startTime, input:e.hadRecentInput })));
-      });
-      window.shiftObserver.observe({type:'layout-shift', buffered:false});
+    // A fresh tab exercises cold API loads even when the rest of the suite visited every page.
+    const probe = await page.context().newPage();
+    await probe.route('**/api/**', async route => {
+      const response = await route.fetch();
+      await new Promise(resolve => setTimeout(resolve,350));
+      await route.fulfill({ response });
     });
-    const x = await page.locator('nav.top-nav a').evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().x));
-    for (const route of ['rag-work','pdf','chunking','embedding','retrieval','experiments','traces','submission','settings','home']) {
-      await page.evaluate(() => { window.shiftObserver.takeRecords(); window.navigationShifts = []; });
-      const selector = ['chunking','embedding','retrieval'].includes(route) ? '.data-nav' : route === 'settings' ? '.top-account' : '.top-nav';
-      // Return to data preparation to exercise each actual submenu link.
-      if (selector === '.data-nav' && !(await page.locator('.data-nav').count())) {
-        await page.locator('.top-nav a[href="/pdf"]').click();
-        await page.waitForTimeout(3000);
-        await page.evaluate(() => { window.shiftObserver.takeRecords(); window.navigationShifts = []; });
+    try {
+      await probe.goto(new URL('/',page.url()).href);
+      await expect(probe.locator('#home-title')).toBeVisible();
+      await probe.waitForLoadState('networkidle');
+      await probe.evaluate(() => document.fonts.ready);
+      await probe.evaluate(() => {
+        window.navigationShifts = [];
+        window.shiftObserver = new PerformanceObserver(list => {
+          // Include hadRecentInput: menu clicks must not hide regressions.
+          window.navigationShifts.push(...list.getEntries().map(e => ({value:e.value,time:e.startTime,input:e.hadRecentInput})));
+        });
+        window.shiftObserver.observe({type:'layout-shift',buffered:false});
+      });
+      const x = await probe.locator('nav.top-nav a').evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().x));
+      const routes = ['rag-work','pdf','chunking','embedding','retrieval','experiments','traces','submission','settings','home'];
+      for (const route of [...routes,...routes]) {
+        const selector = ['chunking','embedding','retrieval'].includes(route) ? '.data-nav' : route === 'settings' ? '.top-account' : '.top-nav';
+        await probe.evaluate(() => { window.shiftObserver.takeRecords(); window.navigationShifts = []; });
+        await probe.locator(`${selector} a[href="${route === 'home' ? '/' : '/'+route}"]`).click();
+        await probe.waitForTimeout(3000);
+        const shifts = await probe.evaluate(() => window.navigationShifts);
+        assert.ok(shifts.reduce((sum,e) => sum+e.value,0) < .001, `${route}: ${JSON.stringify(shifts)}`);
+        assert.deepEqual(await probe.locator('nav.top-nav a').evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().x)),x,route);
       }
-      await page.locator(`${selector} a[href="${route === 'home' ? '/' : '/'+route}"]`).click();
-      await page.waitForTimeout(3000);
-      const shifts = await page.evaluate(() => window.navigationShifts);
-      assert.ok(shifts.reduce((sum,e) => sum+e.value,0) < .001, `${route}: ${JSON.stringify(shifts)}`);
-      assert.deepEqual(await page.locator('nav.top-nav a').evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().x)), x, route);
-    }
-    await page.evaluate(() => window.shiftObserver.disconnect());
+      await probe.evaluate(() => window.shiftObserver.disconnect());
+    } finally { await probe.close(); }
+  });
+  await step('beginner: default work journey, failure station and resume', async () => {
+    await go('rag-work');
+    await expect(page.locator('#work-source input:checked')).toHaveCount(1);
+    await expect(page.locator('#work-source')).toContainText('쪽 · 예상');
+    await page.locator('#work-name').fill('처음부터 끝까지 연습');
+    await page.locator('#work-create-submit').click();
+    await expect(page.locator('#work-run-defaults')).toBeEnabled();
+    const id = new URL(page.url()).searchParams.get('work');
+    const failure = `**/api/rag-work/${id}/steps/parse/start`;
+    await page.route(failure,route => route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({detail:'PDF fixture failure'})}));
+    await page.locator('#work-run-defaults').click();
+    await expect(page.locator('.default-run-progress')).toContainText('문서 읽기역에서 멈췄어요');
+    assert.deepEqual((await api('get',`/rag-work/${id}`)).completed,[]);
+    await page.unroute(failure);
+    await page.getByRole('button',{name:'남은 단계 다시 실행',exact:true}).click();
+    const work = await poll(() => api('get',`/rag-work/${id}`),w => w.completed.includes('validation'));
+    await expect(page.locator('.default-run-progress')).toContainText('모든 역을 지나 답이 도착했어요');
+    await expect(page.locator('#work-result')).toContainText('답이 도착했어요');
+    assert.ok(work.completed.includes('embed'));
+    const stops = await page.locator('.work-map a').allTextContents();
+    assert.ok(stops[11].includes('답 쓰기') && stops[12].includes('근거 확인'));
+    await go(`rag-work?work=${id}&stage=dense`);
+    await expect(page.locator('details').filter({has:page.locator('summary', {hasText:'최근 답변 실행 결과'})})).toHaveAttribute('open','');
+  });
+  await step('beginner: new experiment three-step wizard', async () => {
+    await go('experiments');
+    await page.locator('#exp-new').click();
+    const root=page.getByRole('dialog',{name:'새 실험',exact:true});
+    await expect(root.locator('#exp-wizard-heading')).toContainText('1/3');
+    await root.getByRole('button',{name:/조각 크기 400자와 900자/}).click();
+    await root.locator('#exp-wizard-next').click();
+    await expect(root.locator('#exp-wizard-heading')).toContainText('2/3');
+    await root.locator('#exp-new-dataset').selectOption('smoke');
+    await expect(root.locator('#exp-new-dataset option:checked')).toContainText('질문 2개');
+    await root.locator('#exp-wizard-next').click();
+    await expect(root.locator('#exp-wizard-heading')).toContainText('3/3');
+    await expect(root.locator('#exp-plan-preview')).toContainText('조각 나누기');
+    await expect(root.locator('#exp-new-owner')).toHaveCount(0);
+    await expect(root.locator('details').filter({hasText:'목적과 예상 결과 기록하기'})).not.toHaveAttribute('open');
+    const submitted=page.waitForRequest(request => new URL(request.url()).pathname === '/api/experiments/plan' && request.method() === 'POST');
+    await root.locator('#exp-new-name').fill('첫 조각 크기 비교');
+    await root.locator('#exp-new-submit').click();
+    const body=(await submitted).postDataJSON();
+    assert.equal(body.a.chunking,'builtin:chunk400'); assert.equal(body.change.value,'builtin:chunk900');
+    await page.waitForURL(/exp=/);
+    const id=new URL(page.url()).searchParams.get('exp');
+    await poll(() => api('get',`/experiments/${id}`),value => value.experiment.status === 'done');
+    await page.locator('#exp-refresh').click();
+    await expect(page.locator('.metric-story')).toContainText('정답 쪽을 5위 안에 찾았어요');
+  });
+  await step('beginner: searchable glossary, keyboard tooltip and tour replay', async () => {
+    await go('home');
+    await page.getByRole('button',{name:'용어',exact:true}).click();
+    const panel=page.getByRole('dialog',{name:'용어 사전'});
+    await panel.getByRole('searchbox',{name:'용어 찾기'}).fill('MRR');
+    await expect(panel.locator('dt')).toHaveCount(1);
+    await expect(panel.locator('dt')).toContainText('MRR@10');
+    await page.keyboard.press('Escape');
+    await expect(panel).not.toBeVisible();
+    await expect(page.getByRole('button',{name:'용어',exact:true})).toBeFocused();
+    await go('pdf');
+    const term=page.locator('.stage-intro .glossary-term').first();
+    await term.focus(); await expect(page.getByRole('tooltip')).toContainText('PDF에서 글과 표를 꺼내요');
+    await term.hover(); await expect(page.getByRole('tooltip')).toBeVisible();
+    await page.getByRole('button',{name:'용어',exact:true}).click();
+    await panel.getByRole('button',{name:'처음 둘러보기 다시 보기'}).click();
+    await expect(page.locator('.beginner-tour')).toContainText('1/3');
+    await page.getByRole('button',{name:'다음 안내',exact:true}).click();
+    await expect(page.locator('.beginner-tour')).toContainText('2/3');
+    await page.getByRole('button',{name:'다음 안내',exact:true}).click();
+    await expect(page.locator('.beginner-tour')).toContainText('3/3');
+    await page.getByRole('button',{name:'둘러보기 닫기',exact:true}).click();
+    await expect(page.locator('.beginner-tour')).toHaveCount(0);
   });
 }
 module.exports = { beginnerScenarios };

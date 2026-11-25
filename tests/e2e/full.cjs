@@ -251,6 +251,7 @@ async function catalogFilters(view) {
     nodes.forEach((n) => seen.set(n.source + "|" + n.label, n)),
   );
   await context.addInitScript(() => {
+    localStorage.setItem("rag-tour-done", "1");
     for (const type of ["click", "change"])
       document.addEventListener(
         type,
