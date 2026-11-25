@@ -38,5 +38,3 @@ async def meaning_words(request:Request,owner:Owner,key:OpenAIKey=None):
             with deadline_scope(time.monotonic()+60):
                 return embedding.word_view(req.index_version,owner,req.index,req.query,req.confirm_cost,key,req.source_kind,req.record_id)
         return await run_in_threadpool(compute)
-
-
