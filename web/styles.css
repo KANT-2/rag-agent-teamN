@@ -153,13 +153,13 @@ figure { margin: 0; }
 
 /* ---------- 버튼, 입력 ---------- */
 button, input, select, textarea { font: inherit; color: inherit; }
-input, select, textarea {
+:where(input:not([type="radio"], [type="checkbox"], [type="range"], [type="file"], [type="hidden"])), select, textarea {
   background: var(--surface); border: 1px solid var(--rule-strong); border-radius: var(--r);
   padding: 6px 9px; min-width: 0; width: 100%;
 }
 select { padding-right: 4px; }
-input:focus, select:focus, textarea:focus { outline: none; border-color: var(--s1); box-shadow: 0 0 0 3px var(--select); }
-input[type="checkbox"] { width: auto; accent-color: var(--ink); margin: 0; }
+:where(input:not([type="radio"], [type="checkbox"], [type="range"], [type="file"], [type="hidden"])):focus, select:focus, textarea:focus { outline: none; border-color: var(--s1); box-shadow: 0 0 0 3px var(--select); }
+
 textarea { min-height: 8rem; resize: vertical; font-family: var(--mono); font-size: 13px; line-height: 1.6; tab-size: 4; }
 
 .btn {
@@ -192,7 +192,7 @@ textarea { min-height: 8rem; resize: vertical; font-family: var(--mono); font-si
 .inline-label { display: flex; align-items: center; gap: 8px; }
 .inline-label select { width: auto; max-width: 16rem; }
 .checkbox-label { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--ink); cursor: pointer; }
-.work-input-mode input[type="radio"] { width: auto; flex: none; margin: 0; accent-color: var(--ink); }
+
 
 .query-bar { display: flex; gap: 6px; }
 .query-bar input { flex: 1; }
@@ -203,6 +203,48 @@ textarea { min-height: 8rem; resize: vertical; font-family: var(--mono); font-si
   position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap;
 }
 .status-text.error { color: var(--crit-text); }
+
+
+/* ---------- 기본 부품 (ui-*) : 필드·입력 ---------- */
+.ui-field { display: grid; align-content: start; gap: 4px; min-width: 0; font-size: 12px; color: var(--ink-2); }
+.ui-input, .ui-select, .ui-textarea { min-width: 0; }
+.ui-field-note { font-size: 11.5px; color: var(--ink-2); line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; }
+.ui-field-error { font-size: 11.5px; color: var(--crit-text); overflow-wrap: anywhere; }
+.ui-field-grid { display: grid; grid-template-columns: repeat(var(--ui-field-columns), minmax(0, 1fr)); gap: 10px 12px; }
+.ui-fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--rule); border-radius: var(--r); }
+.ui-fieldset > legend { padding-inline: 4px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.ui-fieldset-plain { padding: 0; border: 0; }
+.ui-fieldset-plain > legend { padding: 0; margin-bottom: 6px; }
+
+/* ---------- 기본 부품 (ui-*) : 선택 컨트롤·카드 ---------- */
+.ui-control { box-sizing: border-box; width: 16px; height: 16px; flex: 0 0 16px; padding: 0; margin: 0; accent-color: var(--ink); vertical-align: middle; }
+.ui-toggle-field { display: grid; gap: 4px; min-width: 0; }
+.ui-toggle { display: inline-flex; align-items: center; gap: 7px; min-width: 0; font-size: 13px; color: var(--ink); cursor: pointer; }
+.ui-toggle > span { min-width: 0; overflow-wrap: anywhere; }
+.ui-radio-group { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; min-width: 0; }
+.ui-radio-group-vertical { flex-direction: column; align-items: flex-start; }
+.ui-option-list { display: grid; gap: 6px; list-style: none; padding: 0; margin: 0; min-width: 0; }
+.ui-option-item { min-width: 0; }
+.ui-option-card { display: flex; align-items: flex-start; gap: 8px; min-width: 0; padding: 9px 10px; border: 1px solid var(--rule); border-radius: var(--r); cursor: pointer; }
+.ui-option-card:hover { background: var(--hover); }
+.ui-option-card:has(input:checked) { background: var(--select); border-color: var(--s1); }
+.ui-option-card > .ui-control { margin-top: 3px; }
+.ui-option-card:has(input:disabled), .ui-toggle:has(input:disabled) { cursor: default; }
+.ui-option-content { display: grid; justify-items: start; min-width: 0; overflow-wrap: anywhere; }
+.ui-option-summary { font-size: 12px; color: var(--ink-3); }
+
+/* ---------- 기본 부품 (ui-*) : 검색 선택 ---------- */
+.ui-combobox { display: grid; align-content: start; gap: 4px; min-width: 0; }
+.ui-combobox > .ui-input { text-overflow: ellipsis; }
+.ui-combobox-list { max-height: min(156px, 30dvh); overflow: auto; overscroll-behavior: contain; list-style: none; margin: 0; padding: 4px; background: var(--surface); border: 1px solid var(--rule-strong); border-radius: 6px; }
+.ui-combobox-option { padding: 6px 8px; border-radius: var(--r); cursor: pointer; overflow-wrap: anywhere; }
+.ui-combobox-option:hover, .ui-combobox-option[aria-selected="true"] { background: var(--select); }
+.ui-combobox-active { outline: 1px solid var(--rule-strong); outline-offset: -1px; }
+.ui-combobox-empty { padding: 10px 8px; font-size: 12px; color: var(--ink-3); }
+@media (max-width: 1100px) { .ui-field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.modal .ui-field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 560px) { .ui-field-grid, .modal .ui-field-grid { grid-template-columns: minmax(0, 1fr); } }
+/* ---------- 기본 부품 끝 ---------- */
 
 /* ---------- 탭 ---------- */
 .tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--rule); }
@@ -503,9 +545,6 @@ button.wf-row:hover { background: var(--hover); }
 }
 :is(.chunk-source-option, .retrieval-source-option, .submission-index-option):hover { background: var(--hover); }
 :is(.chunk-source-option, .retrieval-source-option, .submission-index-option):has(input:checked) { background: var(--select); border-color: var(--s1); }
-:is(.chunk-source-option, .retrieval-source-option, .submission-index-option) > input[type="radio"] {
-  inline-size: 1rem; block-size: 1rem; margin: 0.2rem 0 0; padding: 0; accent-color: var(--s1);
-}
 :is(.chunk-source-option, .retrieval-source-option, .submission-index-option) > span { display: grid; justify-items: start; min-width: 0; overflow-wrap: anywhere; }
 .version-metadata, .version-picker-selection { min-width: 0; overflow-wrap: anywhere; }
 .version-picker-selection { padding: 6px 8px; border-radius: var(--r); background: var(--sunken); }
@@ -626,16 +665,16 @@ button.chunk-row-select:is(:hover, [aria-pressed="true"]) { background: var(--se
 .modal-sm { width: min(520px, calc(100vw - 32px)); }
 .modal-lg { width: min(1180px, calc(100vw - 32px)); }
 .modal::backdrop { background: rgba(11, 11, 11, 0.38); }
-.modal[open] { animation: modal-in 120ms ease-out; }
+.modal[open] { display: flex; flex-direction: column; overflow: hidden; animation: modal-in 120ms ease-out; }
 @keyframes modal-in { from { opacity: 0; transform: translateY(6px); } }
 .modal-head {
-  position: sticky; top: 0; z-index: 1;
+  flex: none;
   display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
   padding: 14px 18px 12px; background: var(--surface); border-bottom: 1px solid var(--rule);
 }
 .modal-head h2 { font-size: 15px; }
 .modal-head > :first-child { min-width: 0; overflow-wrap: anywhere; }
-.modal-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 16px 18px 18px; }
+.modal-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 16px 18px 18px; min-height: 0; overflow: auto; overscroll-behavior: contain; }
 :is(#pdf-version-result, #pdf-original-result)[open] {
   --pdf-pane-height: min(36rem, 59dvh);
   display: flex; flex-direction: column; height: min(54rem, calc(100dvh - 48px)); overflow: hidden;
@@ -668,11 +707,11 @@ button.chunk-row-select:is(:hover, [aria-pressed="true"]) { background: var(--se
 .mcp-prompt-list { max-height: 24dvh; overflow-y: auto; }
 .modal .field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .modal-foot {
-  position: sticky; bottom: 0; z-index: 1; background: var(--surface);
+  flex: none; background: var(--surface);
   display: flex; justify-content: flex-end; gap: 8px; padding: 12px 0; border-top: 1px solid var(--rule);
 }
 .modal > .modal-foot { padding-inline: 18px; }
-.modal-body > .modal-foot { margin-bottom: -18px; padding-bottom: 14px; }
+.modal-body > .modal-foot { position: sticky; bottom: -18px; z-index: 1; margin-bottom: -18px; padding-bottom: 14px; }
 @media (max-width: 560px) {
   .modal .field-grid { grid-template-columns: minmax(0, 1fr); }
   .modal { max-height: calc(100vh - 16px); }
@@ -784,21 +823,6 @@ button.chunk-row-select:is(:hover, [aria-pressed="true"]) { background: var(--se
 .combo-meta { color: var(--ink-3); font-size: 11px; font-family: var(--mono); }
 .combo-more { padding: 7px 8px; font-size: 12px; color: var(--ink-2); cursor: pointer; border-top: 1px solid var(--rule); margin-top: 2px; }
 .combo-empty { padding: 10px 8px; font-size: 12px; color: var(--ink-3); }
-.comparison-setting-picker { align-content: start; }
-.comparison-setting-input { position: relative; }
-.comparison-setting-input input { padding-right: 28px; text-overflow: ellipsis; }
-.comparison-setting-input::after {
-  content: ""; position: absolute; right: 12px; top: 45%;
-  width: 6px; height: 6px; border: solid var(--ink-3); border-width: 0 1px 1px 0;
-  transform: translateY(-50%) rotate(45deg); pointer-events: none;
-}
-.comparison-setting-options {
-  max-height: min(156px, var(--options-space, 156px));
-  overscroll-behavior: contain;
-}
-#exp-new-panel > .modal-head, #exp-new-panel > .modal-foot { z-index: 31; }
-.comparison-setting-options .combo-opt { overflow-wrap: anywhere; }
-.comparison-setting-options .combo-opt.combo-active { outline: 1px solid var(--rule-strong); outline-offset: -1px; }
 @media (max-width: 900px) { .combo { flex-basis: 100%; } }
 
 /* ---------- 작업 알림·인증 상태 ---------- */
@@ -948,7 +972,7 @@ details.cfg-section[open] > summary { margin-bottom: 8px; }
     position: sticky; bottom: 0; z-index: 1; flex-wrap: wrap;
     background: var(--surface); padding: 8px 12px;
   }
-  .modal-body > .modal-foot { margin-inline: -12px; margin-bottom: -18px; }
+  .modal-body > .modal-foot { position: sticky; bottom: -18px; z-index: 1; margin-inline: -12px; margin-bottom: -18px; }
   .pe-toolbar > label { display: grid; flex: 1 1 100%; gap: 4px; min-width: 0; }
   .pe-part-body, .pe-card { padding-inline: 8px; }
   .pe-inline { flex-wrap: wrap; }

@@ -1,3 +1,4 @@
+import { FieldSet, OptionList, OptionCard, TextInput } from "../../components/form.jsx";
 /** 새 파싱·청킹·임베딩·검색 대화상자가 함께 쓰는 부품: 입력 버전 고르기, 같은 설정의 기존 버전 찾기, 아래 버튼 줄. */
 import { useState } from "react";
 import { Button, Empty, LoadState } from "../../components/ui.jsx";
@@ -42,7 +43,7 @@ const keyOf = (record) => record && `${record.kind}:${record.record_id}:${record
  * describe(record) → { title, summary }, sameFile: 같은 버전이라도 문서까지 맞아야 고른 것으로 본다.
  */
 export function VersionPicker({ stage, label, legend = null, placeholder, query = {}, filter = null, sameFile = false,
-  name, optionClass = "chunk-source-option", selected, onSelect, describe, path = null, multiple = false }) {
+  name, selected, onSelect, describe, path = null, multiple = false }) {
   const paging = useCatalogPaging(6);
   const [filterValue, setFilterValue] = useState("");
   const { offset, size } = paging;
@@ -52,13 +53,12 @@ export function VersionPicker({ stage, label, legend = null, placeholder, query 
   const records = list.data?.records || [];
   const isSelected = (record) => multiple ? selected.some((item) => keyOf(item) === keyOf(record)) : (sameFile ? keyOf(record) === keyOf(selected)
     : record.kind === selected?.kind && record.record_id === selected?.record_id);
-  const Wrapper = legend ? "fieldset" : "div";
+  const Wrapper = legend ? FieldSet : "div";
 
-  return <Wrapper className={legend ? "form-stack chunk-source-picker" : "form-stack"}>
-    {legend && <legend>{legend}</legend>}
+  return <Wrapper {...(legend ? { legend } : { className: "form-stack" })}>
     <div className="inline-form version-catalog-filters" role="search" aria-label={`입력 ${label} 버전 검색`}>
       <label className="inline-label version-catalog-search">{label} 버전 검색
-        <input type="search" placeholder={`별칭, ${placeholder}`} maxLength={240} value={paging.search}
+        <TextInput type="search" placeholder={`별칭, ${placeholder}`} maxLength={240} value={paging.search}
           onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) event.preventDefault(); }}
           onChange={(event) => paging.setSearch(event.target.value)} />
       </label>
@@ -71,18 +71,14 @@ export function VersionPicker({ stage, label, legend = null, placeholder, query 
       <code>{selected.version || selected.record_id}</code></p>}
     <LoadState loading={list.loading} error={list.error} retry={list.reload}>완료된 {label} 버전을 불러오는 중입니다.</LoadState>
     {list.data && !records.length && <Empty>선택할 {label} 버전이 없습니다.</Empty>}
-    {records.length > 0 && <ul className="rows version-picker-options">
+    {records.length > 0 && <OptionList className="version-picker-options">
       {records.map((record) => {
         const { title, summary } = describe(record);
-        return <li key={keyOf(record)}>
-          <label className={optionClass}>
-            <input type={multiple ? "checkbox" : "radio"} name={name} checked={isSelected(record)} onChange={() => onSelect(record)} />
-            <span><strong>{record.alias || title}</strong>{record.alias && <span>{title}</span>}<code>{record.version || record.record_id}</code>
-              {summary && <span className="small faint">{summary}</span>}</span>
-          </label>
-        </li>;
+        return <OptionCard key={keyOf(record)} type={multiple ? "checkbox" : "radio"} name={name}
+          checked={isSelected(record)} onChange={() => onSelect(record)} title={record.alias || title}
+          subtitle={record.alias ? title : null} code={record.version || record.record_id} summary={summary} />;
       })}
-    </ul>}
+    </OptionList>}
     <CatalogPager offset={offset} size={size} total={list.data?.total || 0} busy={list.loading} onPage={paging.setOffset}
       label={`${label} 버전 선택 페이지`} />
   </Wrapper>;

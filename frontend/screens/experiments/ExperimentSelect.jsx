@@ -1,3 +1,4 @@
+import { Field } from "../../components/form.jsx";
 /** 실험 고르기: 관련 있는 실험을 묶어 먼저 보여 주고, 실험이 많으면 이름·데이터셋으로 좁혀 고를 수 있게 한다. */
 import { useId, useState } from "react";
 import { fmtTime } from "../../lib/format.js";
@@ -36,8 +37,7 @@ export function ExperimentSelect({ id, label, value, onChange, list, base = null
   const count = list.filter((item) => item.experiment_id !== base?.experiment_id && hit(item)).length;
   const option = (item) => <option key={item.experiment_id} value={item.experiment_id}>
     {item.name}{showDataset ? ` · ${item.dataset_name}` : ""} · {fmtTime(item.created_at)}</option>;
-  return <div className={`exp-select ${className}`}>
-    <label htmlFor={id}>{label}</label>
+  return <Field className={`exp-select ${className}`} htmlFor={id} label={label}>
     <div className="exp-select-controls">
       {list.length >= SEARCH_FROM && <>
         <label htmlFor={searchId} className="sr-only">{label} 찾기</label>
@@ -51,5 +51,5 @@ export function ExperimentSelect({ id, label, value, onChange, list, base = null
       </select>
     </div>
     {q && <span className="field-note">{count ? `${count}개 일치` : "일치하는 실험이 없습니다"}</span>}
-  </div>;
+  </Field>;
 }

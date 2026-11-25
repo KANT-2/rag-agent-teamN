@@ -1,3 +1,4 @@
+import { Checkbox, Field, Radio, RadioGroup, FieldGrid, FieldNote, FieldSet, Select, TextArea, TextInput } from "../../components/form.jsx";
 /**
  * 새 실험: 평가셋 → 기준 A(팀 기본·기존 실험, 기존 데이터) → (선택) 한 가지만 바꾼 B → 실행 전 기록.
  * 기존 데이터(공유 인덱스·저장한 임베딩 결과)를 고르면 파싱·청킹·임베딩을 다시 하지 않는다.
@@ -87,8 +88,8 @@ function DataPicker({ name, label, value, onChange }) {
       selected={selected} onSelect={toggle} describe={(record) => ({
         title: record.kind === "index" ? `공유 인덱스 · ${record.filename || "문서 정보 없음"}` : record.filename || "저장한 임베딩 결과",
         summary: versionSummary(record, record.model, record.vector_count != null && `${record.vector_count}개 벡터`) })} />
-    <p className="field-note">공유 인덱스는 하나만, 저장한 임베딩 결과는 평가셋의 문서마다 하나씩 고르세요.
-      고른 데이터는 파싱·청킹·임베딩을 다시 하지 않고 그대로 씁니다.</p>
+    <FieldNote>공유 인덱스는 하나만, 저장한 임베딩 결과는 평가셋의 문서마다 하나씩 고르세요.
+      고른 데이터는 파싱·청킹·임베딩을 다시 하지 않고 그대로 씁니다.</FieldNote>
   </div>;
 }
 
@@ -134,11 +135,6 @@ function PlanPreview({ preview, loading, error }) {
     </>}
     {preview.notes.map((note) => <p key={note} className="notice">{note}</p>)}
   </section>;
-}
-
-function Choice({ name, value, current, onChange, children }) {
-  return <label className="checkbox-label"><input type="radio" name={name} checked={current === value}
-    onChange={() => onChange(value)} />{children}</label>;
 }
 
 /** A 세부 설정 한 줄 (팀 기본에서 시작할 때만): 저장한 단계 설정으로 바꾼다 */
@@ -243,98 +239,93 @@ export function NewExperimentDialog({ list, base = null, close, created }) {
       <Button id="exp-new-submit" type="submit" form="exp-new-form" className="btn btn-primary" busy={state.busy}
         disabled={!ready || preLoading} data-tip={missing[0]}>{plan.change ? "A/B 실행" : "실행"}</Button></>}>
     <div className="form-stack">
-      <div className="field-grid">
-        <label className="field">실험 이름<input id="exp-new-name" name="name" placeholder="비우면 평가셋과 바꾼 단계로 이름을 짓습니다" /></label>
-        {!session.google_user && <label className="field">담당자<input id="exp-new-owner" name="owner" defaultValue={base?.owner || "web"} /></label>}
-      </div>
+      <FieldGrid>
+        <Field label="실험 이름"><TextInput id="exp-new-name" name="name" placeholder="비우면 평가셋과 바꾼 단계로 이름을 짓습니다" /></Field>
+        {!session.google_user && <Field label="담당자"><TextInput id="exp-new-owner" name="owner" defaultValue={base?.owner || "web"} /></Field>}
+      </FieldGrid>
 
-      <fieldset className="form-stack">
-        <legend className="sub-label">1. 무엇으로 평가할까요</legend>
-        <div className="actions">
-          <Choice name="exp-new-mode" value="dataset" current={mode} onChange={setMode}>평가셋 (정답 쪽으로 Hit@5·MRR 계산)</Choice>
-          <Choice name="exp-new-mode" value="questions" current={mode} onChange={setMode}>질문 직접 입력 (답변만 비교)</Choice>
-        </div>
-        {mode === "dataset" ? <label className="field">평가셋<select id="exp-new-dataset" value={selectedDataset}
+      <FieldSet legend="1. 무엇으로 평가할까요" variant="plain">
+        <RadioGroup>
+          <Radio name="exp-new-mode" checked={mode === "dataset"} onChange={() => setMode("dataset")}>평가셋 (정답 쪽으로 Hit@5·MRR 계산)</Radio>
+          <Radio name="exp-new-mode" checked={mode === "questions"} onChange={() => setMode("questions")}>질문 직접 입력 (답변만 비교)</Radio>
+        </RadioGroup>
+        {mode === "dataset" ? <Field label="평가셋"><Select id="exp-new-dataset" value={selectedDataset}
           onChange={(event) => setDataset(event.target.value)}>
           {!names.length && <option value="">평가셋 없음</option>}
           {names.map((name) => <option key={name} value={name}>{name}</option>)}
-        </select></label>
-          : <label className="field"><span>질문 <span className="faint">· 한 줄에 한 질문</span></span>
-            <textarea id="exp-new-questions" rows={3} value={questions} onChange={(event) => setQuestions(event.target.value)}
-              placeholder="TS-05 오류가 뜨면 무엇을 확인하나요?" /></label>}
-      </fieldset>
+        </Select></Field>
+          : <Field label={<><span>질문 <span className="faint">· 한 줄에 한 질문</span></span>
+            </>}><TextArea id="exp-new-questions" rows={3} value={questions} onChange={(event) => setQuestions(event.target.value)}
+              placeholder="TS-05 오류가 뜨면 무엇을 확인하나요?" /></Field>}
+      </FieldSet>
 
-      <fieldset className="form-stack">
-        <legend className="sub-label">2. 기준 A</legend>
-        <div className="actions">
-          <Choice name="exp-new-start" value="default" current={start} onChange={setStart}>팀 기본 설정에서 시작</Choice>
-          <Choice name="exp-new-start" value="experiment" current={start} onChange={setStart}>기존 실험에서 시작</Choice>
-        </div>
+      <FieldSet legend="2. 기준 A" variant="plain">
+        <RadioGroup>
+          <Radio name="exp-new-start" checked={start === "default"} onChange={() => setStart("default")}>팀 기본 설정에서 시작</Radio>
+          <Radio name="exp-new-start" checked={start === "experiment"} onChange={() => setStart("experiment")}>기존 실험에서 시작</Radio>
+        </RadioGroup>
         {start === "experiment" ? <>
-          <ExperimentSelect id="exp-new-base" label="기준 실험" value={baseId} className="field" emptyLabel="실험을 고르세요"
+          <ExperimentSelect id="exp-new-base" label="기준 실험" value={baseId} className="" emptyLabel="실험을 고르세요"
             onChange={chooseBase} list={list} dataset={plan.dataset} />
-          <p className="field-note">그 실험의 설정과 데이터(인덱스)를 그대로 씁니다. 같은 평가셋으로 끝난 실험이면 A를 다시 실행하지 않습니다.</p>
+          <FieldNote>그 실험의 설정과 데이터(인덱스)를 그대로 씁니다. 같은 평가셋으로 끝난 실험이면 A를 다시 실행하지 않습니다.</FieldNote>
         </> : <>
-          <div className="actions" role="group" aria-label="A의 데이터">
-            <Choice name="exp-new-data" value="build" current={dataKind} onChange={setDataKind}>데이터를 설정대로 새로 만들기</Choice>
-            <Choice name="exp-new-data" value="existing" current={dataKind} onChange={setDataKind}>기존 데이터 사용</Choice>
-          </div>
+          <RadioGroup role="group" aria-label="A의 데이터">
+            <Radio name="exp-new-data" checked={dataKind === "build"} onChange={() => setDataKind("build")}>데이터를 설정대로 새로 만들기</Radio>
+            <Radio name="exp-new-data" checked={dataKind === "existing"} onChange={() => setDataKind("existing")}>기존 데이터 사용</Radio>
+          </RadioGroup>
           {dataKind === "existing" && <DataPicker name="exp-new-a-data" label="A 데이터" value={data} onChange={setData} />}
           <details className="details-block">
             <summary>A 세부 설정 (선택 · 저장한 단계 설정으로 바꾸기)</summary>
-            <div className="field-grid">{stageList.filter((key) => !(dataKind === "existing" && OFFLINE.has(key))).map((key) =>
+            <FieldGrid>{stageList.filter((key) => !(dataKind === "existing" && OFFLINE.has(key))).map((key) =>
               <AStagePicker key={key} stage={key} value={aStages[key]}
-                onChange={(choice) => setAStages((prior) => ({ ...prior, [key]: choice }))} />)}</div>
+                onChange={(choice) => setAStages((prior) => ({ ...prior, [key]: choice }))} />)}</FieldGrid>
           </details>
         </>}
-      </fieldset>
+      </FieldSet>
 
-      <fieldset className="form-stack">
-        <legend className="sub-label">3. 비교</legend>
-        <div className="actions">
-          <Choice name="exp-new-compare" value={true} current={compare} onChange={setCompare}>B와 비교 (한 가지만 바꾸기)</Choice>
-          <Choice name="exp-new-compare" value={false} current={compare} onChange={setCompare}>A만 실행{start === "experiment" ? " (같은 설정으로 재현)" : ""}</Choice>
-        </div>
+      <FieldSet legend="3. 비교" variant="plain">
+        <RadioGroup>
+          <Radio name="exp-new-compare" checked={compare === true} onChange={() => setCompare(true)}>B와 비교 (한 가지만 바꾸기)</Radio>
+          <Radio name="exp-new-compare" checked={compare === false} onChange={() => setCompare(false)}>A만 실행{start === "experiment" ? " (같은 설정으로 재현)" : ""}</Radio>
+        </RadioGroup>
         {compare && <>
-          <label className="field">B에서 바꿀 한 가지<select id="exp-new-stage" value={stage}
+          <Field label="B에서 바꿀 한 가지"><Select id="exp-new-stage" value={stage}
             onChange={(event) => { setStage(event.target.value); setValue(undefined); setBData(null); }}>
             <option value="">고르세요</option>
             <option value={DATA}>{CHANGE_LABELS[DATA]}</option>
             {stageList.map((key) => <option key={key} value={key}>{STAGE_SETTING_LABELS[key]}</option>)}
-          </select></label>
+          </Select></Field>
           {stage === DATA && <DataPicker name="exp-new-b-data" label="B 데이터" value={bData} onChange={setBData} />}
           {stage && stage !== DATA && <>
             <SettingPicker id="exp-new-value" label={`B ${STAGE_SETTING_LABELS[stage]} 값`}
               choices={[{ value: "", name: "고르세요" }, ...bChoices.choices]} value={value ?? ""} onChange={setValue} />
-            {OFFLINE.has(stage) && <p className="field-note">파싱·청킹·임베딩을 바꾸면 B의 데이터는 바꾼 설정으로 새로 만듭니다.
-              이미 만든 데이터끼리 비교하려면 '데이터'를 고르세요.</p>}
+            {OFFLINE.has(stage) && <FieldNote>파싱·청킹·임베딩을 바꾸면 B의 데이터는 바꾼 설정으로 새로 만듭니다.
+              이미 만든 데이터끼리 비교하려면 '데이터'를 고르세요.</FieldNote>}
             <Status error={bChoices.error} loading={bChoices.loading}>{bChoices.loading && "고를 수 있는 값을 불러오는 중입니다."}</Status>
           </>}
         </>}
-      </fieldset>
+      </FieldSet>
 
-      {missing.length ? <p className="field-note">{missing[0]}</p>
+      {missing.length ? <FieldNote>{missing[0]}</FieldNote>
         : <PlanPreview preview={stale ? null : preview.data} loading={stale || preview.loading} error={preview.error} />}
 
-      <fieldset className="form-stack">
-        <legend className="sub-label">4. 실행 전 기록</legend>
-        <label className="field">목적<input id="exp-new-purpose" name="purpose" defaultValue={base?.purpose || ""} /></label>
-        <label className="field">가설<input id="exp-new-hypothesis" name="hypothesis" defaultValue={base?.hypothesis || ""} /></label>
-        <label className="field">예상 결과<textarea id="exp-new-expected" key={`expected-${preLoading}`} name="expected_result"
+      <FieldSet legend="4. 실행 전 기록" variant="plain">
+        <Field label="목적"><TextInput id="exp-new-purpose" name="purpose" defaultValue={base?.purpose || ""} /></Field>
+        <Field label="가설"><TextInput id="exp-new-hypothesis" name="hypothesis" defaultValue={base?.hypothesis || ""} /></Field>
+        <Field label="예상 결과"><TextArea id="exp-new-expected" key={`expected-${preLoading}`} name="expected_result"
           className="note-text" rows={2} maxLength={20000} defaultValue={pre.expected_result || ""} readOnly={preLoading}
-          placeholder={preLoading ? "기준 실험의 기록을 불러오는 중" : undefined} /></label>
-        <label className="field">반증 기준 (이 결과면 가설이 틀렸다고 본다)<textarea id="exp-new-falsification"
+          placeholder={preLoading ? "기준 실험의 기록을 불러오는 중" : undefined} /></Field>
+        <Field label="반증 기준 (이 결과면 가설이 틀렸다고 본다)"><TextArea id="exp-new-falsification"
           key={`falsification-${preLoading}`} name="falsification_criteria" className="note-text" rows={2} maxLength={20000}
           defaultValue={pre.falsification_criteria || ""} readOnly={preLoading}
-          placeholder={preLoading ? "기준 실험의 기록을 불러오는 중" : undefined} /></label>
-        <p className="field-note">가설·예상 결과·반증 기준은 {plan.change ? "B 실험의 " : ""}실행 전 기록으로 남고, 실행 뒤에는 바꿀 수 없습니다.</p>
-      </fieldset>
+          placeholder={preLoading ? "기준 실험의 기록을 불러오는 중" : undefined} /></Field>
+        <FieldNote>가설·예상 결과·반증 기준은 {plan.change ? "B 실험의 " : ""}실행 전 기록으로 남고, 실행 뒤에는 바꿀 수 없습니다.</FieldNote>
+      </FieldSet>
 
       <div className="inline-form">
-        <label className="narrow">반복<input id="exp-new-repeats" type="number" min={1} max={20} value={repeats}
+        <label className="narrow">반복<TextInput id="exp-new-repeats" type="number" min={1} max={20} value={repeats}
           onChange={(event) => setRepeats(event.target.value)} /></label>
-        <label className="checkbox-label"><input id="exp-new-generate" type="checkbox" checked={generate}
-          onChange={(event) => setGenerate(event.target.checked)} /> 답변 생성</label>
+        <Checkbox id="exp-new-generate" checked={generate} onChange={(event) => setGenerate(event.target.checked)}> 답변 생성</Checkbox>
       </div>
       <Status id="exp-new-status" error={state.error || datasetError} />
     </div>
