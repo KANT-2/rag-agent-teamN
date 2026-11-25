@@ -197,8 +197,7 @@ export function Traces({ active }) {
     trace:null,source:null,q:null,err:null,wrong:null,invalid:null });
   return <section id="view-traces" className="view-section">
     <header className="page-head"><div><ScreenTitle>{plain("trace")}</ScreenTitle><p>도착한 답과 근거를 보고 어느 역에서 달라졌는지 살펴봐요.</p></div><div className="actions"><Button id="traces-refresh" className="btn btn-quiet" onClick={() => reload((n) => n + 1)}>새로고침</Button><a className="btn btn-primary" href={href("home")}>질문하러 가기</a></div></header>
-    <a className="small" href={href("jobs")}>문서 준비와 작업 진행은 작업 큐에서 봐요 →</a>
-    <div className="tabs" role="tablist" aria-label="실행 기록 보기" onKeyDown={(e) => {
+    <div className="trace-tabs-row"><div className="tabs" role="tablist" aria-label="실행 기록 보기" onKeyDown={(e) => {
       const buttons = [...e.currentTarget.children];
       const current = buttons.indexOf(e.target);
       if (current < 0 || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
@@ -210,7 +209,7 @@ export function Traces({ active }) {
       {TABS.map(([name, label]) => <button type="button" key={name} id={`trace-${name}-tab`} className="tab-btn" data-trace-tab={name}
         role="tab" tabIndex={tab === name ? 0 : -1} aria-selected={tab === name} aria-controls={name === "compare" ? "trace-tab-compare" : "trace-tab-stages"}
         onClick={() => switchTab(name)}>{label}</button>)}
-    </div>
+    </div><a className="small" href={href("jobs")} aria-label="문서 준비와 작업 진행은 작업 큐에서 봐요">작업 큐 →</a></div>
     <div id="trace-tab-stages" className="split" role="tabpanel" aria-labelledby={tab === "work" ? "trace-work-tab" : "trace-stages-tab"} hidden={tab === "compare"}>
       <StageTab active={active && tab !== "compare"} params={params} refresh={refresh} available={available} category={tab === "work" ? "work" : "questions"} />
     </div>

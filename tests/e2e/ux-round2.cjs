@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { expect } = require('playwright/test');
+const { verifyGraph } = require('./trace-geometry.cjs');
 
 async function uxRound2Scenarios({ page, step, go, api }) {
   await step('ux2 W1: daily number labels do not overlap and totals show their period', async () => {
@@ -114,6 +115,22 @@ async function uxRound2Scenarios({ page, step, go, api }) {
       await api('post',`/submissions/${fixture.submission_id}/finish`,{portal_evaluation_completed:true});
       await page.setViewportSize({width:1440,height:1000});
     }
+  });
+
+  await step('ux2 W6: trace tabs are compact and tracks stay connected at three widths', async () => {
+    await go('traces');
+    await page.locator('.file-list[aria-label="실행 기록 목록"] button').first().click();
+    await expect(page.locator('#trace-graph')).toBeVisible();
+    try {
+      for(const width of [1440,900,390]) {
+        await page.setViewportSize({width,height:1000});
+        await verifyGraph(page);
+        const row=page.locator('.trace-tabs-row'),link=row.getByRole('link');
+        const tabs=await row.getByRole('tablist').boundingBox(),job=await link.boundingBox();
+        assert.ok(job.x>=tabs.x+tabs.width && job.y<tabs.y+tabs.height,'jobs link belongs beside the tabs');
+        await expect(page.locator('#trace-graph')).not.toContainText('숫자 순서대로');
+      }
+    } finally { await page.setViewportSize({width:1440,height:1000}); }
   });
 
 }

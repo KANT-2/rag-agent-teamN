@@ -24,15 +24,14 @@ export function TraceGraph({ stages, selected, onSelect, operatorLabel, learning
     else groups.push([node]);
   }
   const slowest=nodes.reduce((best,node)=>(node.duration_ms||0)>(best?.duration_ms||0)?node:best,null);
-  return <div id="trace-graph" className="chart trace-graph" role="region" tabIndex={0} aria-label="실행 노선, 줄마다 왼쪽에서 오른쪽으로 읽어요">
+  return <div id="trace-graph" className="chart trace-graph" role="region" tabIndex={0} aria-label="실행 노선, 넓은 화면에서는 왼쪽부터 좁은 화면에서는 위부터 읽어요">
     {slowest && <p className="trace-time-story">{stageLabel(slowest.stage_name,operatorLabel)}가 전체 {(total/1000).toFixed(2)}초 중 {(slowest.duration_ms/1000).toFixed(2)}초({Math.min(100,Math.round(slowest.duration_ms/total*100))}%)를 썼어요.</p>}
-    <ol className="trace-route">{groups.map((group,i)=><li key={i} className={`trace-route-group ${group.length>1?'trace-parallel':''}`}><span className="trace-route-order">{group.length>1 ? "두 방법으로 찾아요" : `${i+1}번 역`}</span>{group.map(node=>{
+    <ol className={`trace-route${groups.length>12?' trace-route-vertical':''}`} style={{'--trace-stops':groups.length}}>{groups.map((group,i)=><li key={i} className={`trace-route-group ${group.length>1?'trace-parallel':''}`}><span className="trace-route-order">{group.length>1 ? "두 방법으로 찾아요" : `${i+1}번 역`}</span>{group.map(node=>{
       const kind=stageKind(node.stage_name),station=learning?.stations.find(item=>item.stage_id===node.stage_id);
       const percent=Math.min(100,Math.round((node.duration_ms||0)/total*100));
       return <button key={node.stage_id} type="button" className={`trace-node${node.status==='error'?' err':''}${node.index===selected?' selected':''}`} data-code={node.stage_name} data-slowest={node.stage_id===slowest?.stage_id?"true":undefined} aria-pressed={node.index===selected} data-tip={explanation(kind) || stageLabel(node.stage_name,operatorLabel)} onClick={()=>onSelect(node.index)}>
         <span className="trace-station-ring" aria-hidden="true"/><strong>{stageLabel(node.stage_name,operatorLabel)}</strong>{node.stage_id===slowest?.stage_id && <small>가장 오래 걸린 역</small>}<span>{((node.duration_ms||0)/1000).toFixed(2)}초 · {percent}%</span>{(station?.summary_text || node.status==='error') && <span>{node.status==='error'?'여기서 멈췄어요.':station.summary_text}</span>}
       </button>;
     })}</li>)}</ol>
-    <p className="note">숫자 순서대로, 줄마다 왼쪽에서 오른쪽으로 읽어요. 뜻과 단어로 찾기는 같은 번호의 두 선로예요.</p>
   </div>;
 }
