@@ -36,7 +36,7 @@ export function StageEditor({ stage, workflow, catalog, value, onChange, onError
     update(unchanged ? step : { op: "custom", params });
   };
   return <>
-    <Field label="기법"><Select value={step?.op || ""} onChange={(event) => {
+    <Field label="읽거나 처리할 방법"><Select value={step?.op || ""} onChange={(event) => {
         const next = event.target.value ? newStep(ops, stage.slot, event.target.value) : null;
         if (stage.key === "generation" && next?.op === "mock") next.params.model = "mock";
         setManualPrompt(null);
