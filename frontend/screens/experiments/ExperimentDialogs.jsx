@@ -158,6 +158,7 @@ export function NewExperimentDialog({ list, base = null, initial = "chunks", clo
   const { data: names = [], error: datasetError } = datasets.use();
   const session = useSession();
   const [step,setStep] = useState(1);
+  useEffect(() => { document.getElementById("exp-wizard-heading")?.focus(); }, [step]);
   const starter = STARTERS[initial] || STARTERS.chunks;
   const {data:counts = []} = datasetCatalog.use();
   const baseQuestions = base?.notes?.questions;
