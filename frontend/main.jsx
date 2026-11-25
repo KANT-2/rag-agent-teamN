@@ -57,7 +57,7 @@ function TopBar({ active }) {
   useEffect(() => {
     nav.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [active]);
-  const nickname = sess.profile?.nickname || "함께 타는 사람";
+  const nickname = sess.profile?.display_name || "함께 타는 사람";
   return <header className="top-bar">
     <a className="transit-brand" href={href("home")}>
       <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true"><path d="M5 26V15a10 10 0 0 1 10-10h14" stroke="var(--line-prep)" strokeWidth="4" strokeLinecap="round" /><path d="M5 26h24" stroke="var(--line-question)" strokeWidth="4" strokeLinecap="round" /><circle cx="15" cy="26" r="4.5" fill="var(--surface)" stroke="var(--station-ink)" strokeWidth="2.5" /></svg>

@@ -15,51 +15,58 @@ def nickname_seed(owner: str) -> int:
     return value
 
 
-def _ensure(session, owner: str) -> dict:
-    record = session.get(TeamMember, owner)
-    if record is None:
-        used = set(session.scalars(select(TeamMember.nickname)))
-        start, total = nickname_seed(owner), len(ADJECTIVES) * len(ANIMALS)
-        step = 0
-        while True:
-            i = (start + step) % total
-            nickname = f"{ADJECTIVES[i // len(ANIMALS)]} {ANIMALS[i % len(ANIMALS)]}"
-            if step >= total:
-                nickname += f" {step // total + 1}"
-            if nickname not in used:
-                break
-            step += 1
-        record = TeamMember(owner=owner, nickname=nickname, created_at=utcnow().isoformat())
-        session.add(record)
-        session.flush()
-    return {"owner": record.owner, "nickname": record.nickname}
+def _generated(account: str, used: set[str]) -> str:
+    """이름을 정하지 않은 사람에게 보여 줄 닉네임. 저장하지 않고 매번 같은 값을 계산한다."""
+    start, total = nickname_seed(account), len(ADJECTIVES) * len(ANIMALS)
+    for step in range(total * 2):
+        i = (start + step) % total
+        nickname = f"{ADJECTIVES[i // len(ANIMALS)]} {ANIMALS[i % len(ANIMALS)]}"
+        if step >= total:
+            nickname += f" {step // total + 1}"
+        if nickname not in used:
+            return nickname
+    return f"팀원 {start % 10000}"
 
 
-def ensure(owner: str) -> dict:
-    with db.transaction() as session:
-        return _ensure(session, owner)
+def _names(session, owner: str) -> dict[str, str]:
+    """계정별 표시 이름. 본인이 정한 이름이 우선이고, 나머지는 겹치지 않는 자동 닉네임."""
+    columns = (Run.created_by, Experiment.owner, IndexVersionRecord.created_by, RagWork.owner,
+               Job.owner, AgentSubmission.activated_by, ExperimentNote.created_by, ExperimentNote.updated_by, NoteRevision.saved_by)
+    stored = {row.account: row.display_name for row in session.scalars(select(TeamMember))}
+    authors = {value for value in session.scalars(union(*(select(col) for col in columns))) if value}
+    accounts = sorted(a for a in authors | set(stored) | {owner} if not a.startswith("submission:"))
+    used, names = set(stored.values()), {}
+    for account in accounts:
+        if account in stored:
+            names[account] = stored[account]
+        else:
+            names[account] = _generated(account, used)
+            used.add(names[account])
+    return names
 
 
 def members(owner: str) -> list[dict]:
-    # 기존 실행자도 첫 조회 때 등록한다. 정렬과 직렬 쓰기로 충돌을 결정적으로 해소한다.
-    columns = (Run.created_by, Experiment.owner, IndexVersionRecord.created_by, RagWork.owner,
-               Job.owner, AgentSubmission.activated_by, ExperimentNote.created_by, ExperimentNote.updated_by, NoteRevision.saved_by)
     with db.transaction() as session:
-        authors = {value for value in session.scalars(union(*(select(col) for col in columns))) if value}
-        for author in sorted(authors | {owner}):
-            if not author.startswith("submission:"):
-                _ensure(session, author)
-        return [{"owner": row.owner, "nickname": row.nickname}
-                for row in session.scalars(select(TeamMember).order_by(TeamMember.created_at, TeamMember.owner))]
+        names = _names(session, owner)
+    return [{"account": account, "display_name": name} for account, name in names.items()]
 
 
-def rename(owner: str, nickname: str) -> dict:
-    nickname = " ".join(nickname.split())
-    if not 2 <= len(nickname) <= 30 or "@" in nickname or any(ord(c) < 32 for c in nickname):
+def profile(owner: str) -> dict:
+    with db.transaction() as session:
+        return {"account": owner, "display_name": _names(session, owner)[owner]}
+
+
+def rename(owner: str, display_name: str) -> dict:
+    display_name = " ".join(display_name.split())
+    if not 2 <= len(display_name) <= 30 or "@" in display_name or any(ord(c) < 32 for c in display_name):
         raise ValueError("이메일 없이 2자에서 30자 사이의 닉네임을 적어 주세요.")
     with db.transaction() as session:
-        _ensure(session, owner)
-        if session.scalar(select(TeamMember.owner).where(TeamMember.nickname == nickname, TeamMember.owner != owner)):
+        others = {name for account, name in _names(session, owner).items() if account != owner}
+        if display_name in others:
             raise ValueError("함께 쓰는 사람이 같은 닉네임을 사용해요. 다른 닉네임을 적어 주세요.")
-        session.get(TeamMember, owner).nickname = nickname
-    return {"owner": owner, "nickname": nickname}
+        record = session.get(TeamMember, owner)
+        if record is None:
+            session.add(TeamMember(account=owner, display_name=display_name, updated_at=utcnow().isoformat()))
+        else:
+            record.display_name, record.updated_at = display_name, utcnow().isoformat()
+    return {"account": owner, "display_name": display_name}

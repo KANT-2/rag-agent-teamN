@@ -129,7 +129,7 @@ export function Home({ active }) {
     setTab("manual");
     if (!result.error) request.set((prior) => ({ ...prior,
       arrival_counts: { ...prior.arrival_counts, manual: (prior.arrival_counts?.manual || 0) + 1 },
-      arrivals: { ...prior.arrivals, manual: [{ ...result, created_by: sess.profile?.owner || "local", created_at: new Date().toISOString(),
+      arrivals: { ...prior.arrivals, manual: [{ ...result, created_by: sess.profile?.account || "local", created_at: new Date().toISOString(),
         summary: { validation: result.validation?.status } }, ...(prior.arrivals?.manual || [])].slice(0, 5) },
     }));
     request.reload();
@@ -158,7 +158,7 @@ export function Home({ active }) {
           {data?.best_experiment && <p className="best-comparison">최고 Hit@5 <strong className="transit-number">{(data.best_experiment.hit_at_5 * 100).toFixed(1)}%</strong><span>{data.best_experiment.name}</span></p>}
           <a href={href("experiments")} className="btn">{data?.experiments ? "비교 결과 보기" : "첫 비교 만들기"}</a>
         </section>
-        <section className="crew" aria-labelledby="crew-title"><h2 id="crew-title">함께 타는 사람</h2><ul>{(sess.members || []).map((member) => <li key={member.owner}><Avatar name={member.nickname} />{member.nickname}{member.owner === sess.profile?.owner && <span>나</span>}</li>)}</ul>
+        <section className="crew" aria-labelledby="crew-title"><h2 id="crew-title">함께 타는 사람</h2><ul>{(sess.members || []).map((member) => <li key={member.account}><Avatar name={member.display_name} />{member.display_name}{member.account === sess.profile?.account && <span>나</span>}</li>)}</ul>
           <p>닉네임은 형용사와 동물 이름을 조합해 정해지고, 설정에서 바꿀 수 있어요.</p></section>
         <p className="home-cache">{cache?.entries ? <>중간 결과 <span className="transit-number">{sizeLabel(cache.bytes)}</span>를 저장해 두어서 같은 작업을 다시 할 때 약 <span className="transit-number">{seconds(cache.saved_ms || 0)}</span>초를 아꼈어요. </> : "같은 작업의 중간 결과를 저장해서 다음 실행 시간을 아껴요. "}<a href={href("settings")}>설정에서 관리</a></p>
       </aside>

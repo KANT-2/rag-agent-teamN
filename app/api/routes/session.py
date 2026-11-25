@@ -21,5 +21,5 @@ def session(request: Request, response: Response) -> dict:
         info.update(google_enabled=True, google_user=user["email"] if user else None,
                     personal_openai=bool(subject and personal_openai.configured(subject)))
     if not google or info.get("google_user"):
-        info["profile"] = team_members.ensure(info.get("google_user") or "local")
+        info["profile"] = team_members.profile(info.get("google_user") or "local")
     return info

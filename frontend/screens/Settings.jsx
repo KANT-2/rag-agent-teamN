@@ -14,7 +14,7 @@ export function Settings({ active, authError }) {
   const tabKey = useOpenAIKey();
   const [nickname, setNickname] = useState(null);
   const [rename, renaming] = useAction(async () => {
-    const profile = await api("/team-members/me", { method: "PUT", body: { nickname: nickname ?? sess.profile?.nickname } });
+    const profile = await api("/team-members/me", { method: "PUT", body: { display_name: nickname ?? sess.profile?.display_name } });
     const members = await api("/team-members");
     setMemberNames(members);
     session.set((prior) => ({ ...prior, profile, members }));
@@ -75,7 +75,7 @@ export function Settings({ active, authError }) {
       {canUseApi && <section className="block" aria-labelledby="settings-nickname">
         <h2 id="settings-nickname">내 닉네임</h2>
         <form className="inline-form" onSubmit={(event) => { event.preventDefault(); rename(); }}>
-          <Field label="닉네임"><TextInput value={nickname ?? sess.profile?.nickname ?? ""} minLength={2} maxLength={30}
+          <Field label="닉네임"><TextInput value={nickname ?? sess.profile?.display_name ?? ""} minLength={2} maxLength={30}
             required onChange={(event) => setNickname(event.target.value)} /></Field>
           <Button type="submit" busy={renaming.busy}>닉네임 바꾸기</Button>
         </form>

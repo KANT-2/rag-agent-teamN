@@ -14,10 +14,11 @@ class Base(DeclarativeBase):
 
 
 class TeamMember(Base):
+    """PR #14(팀 공용 실험 이력)와 같은 테이블. 본인이 정한 표시 이름만 저장한다."""
     __tablename__ = "team_members"
-    owner: Mapped[str] = mapped_column(Text, primary_key=True)
-    nickname: Mapped[str] = mapped_column(Text, unique=True)
-    created_at: Mapped[str] = mapped_column(Text)
+    account: Mapped[str] = mapped_column(Text, primary_key=True)
+    display_name: Mapped[str] = mapped_column(Text, nullable=False)
+    updated_at: Mapped[str] = mapped_column(Text, nullable=False)
 
 
 class VersionAlias(Base):

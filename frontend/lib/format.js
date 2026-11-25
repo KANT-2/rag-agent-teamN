@@ -33,7 +33,7 @@ function labelHash(label) {
 }
 let memberNames = new Map();
 export function setMemberNames(members) {
-  memberNames = new Map(members.map((member) => [member.owner, member.nickname]));
+  memberNames = new Map(members.map((member) => [member.account, member.display_name]));
 }
 export const creatorLabel = (record = {}) => {
   const owner = typeof record === "string" ? record : record?.created_by || record?.owner;
