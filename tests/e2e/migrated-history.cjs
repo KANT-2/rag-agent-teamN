@@ -27,24 +27,25 @@ const { expect } = require("playwright/test");
     const runs = await response.json();
     assert.equal(runs.length, 31);
     await page.goto("/traces");
-    const traces = await (await page.request.get('/api/traces?limit=200')).json();
+    const traces = (await (await page.request.get('/api/learning/trace-list?category=questions&limit=100')).json()).records;
     await expect(page.locator('.file-list[aria-label="실행 기록 목록"] > li')).toHaveCount(traces.length);
     await expect(page.locator('#trace-source')).toHaveValue('all');
     for (const trace of traces.filter(trace => !runs.some(run => run.trace_id === trace.trace_id))) {
       await page.goto(`/traces?trace=${trace.trace_id}`);
-      await expect(page.locator('.trace-graph svg')).toBeVisible();
+      await expect(page.locator('.trace-route')).toBeVisible();
       await verifyGraph(page);
     }
     for (const run of runs) {
       await page.locator('.file-list[aria-label="실행 기록 목록"] button').filter({ hasText: run.question }).click();
       await expect(page).toHaveURL(new RegExp(`/traces\\?trace=${run.trace_id}$`));
       await expect(page.locator("#trace-detail-title")).toHaveText(run.question);
-      await expect(page.locator(".trace-graph svg")).toBeVisible();
+      await expect(page.locator(".trace-route")).toBeVisible();
       await verifyGraph(page);
       const stages = await (await page.request.get(`/api/traces/${run.trace_id}`)).json();
       const generation = stages.findIndex((stage) => stage.stage_name === "llm_generation");
       assert.ok(generation >= 0);
       await expect(page.locator(".wf-row")).toHaveCount(stages.length);
+      await page.locator("summary").filter({hasText:"시간 자세히"}).click();
       await page.locator(".wf-row").nth(generation).click();
       const detail = await (await page.request.get(`/api/runs/${run.run_id}`)).json();
       await expect(page.locator("#stage-view .answer-box")).toContainText(detail.result.generation.answer.trim().slice(0, 40));
