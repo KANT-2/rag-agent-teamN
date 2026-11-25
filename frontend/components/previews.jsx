@@ -6,7 +6,7 @@ import { Field, TextInput } from "./form.jsx";
 import { createContext, useContext, useEffect, useState } from "react";
 
 import { api, documentPagePath, useSession } from "../lib/api.js";
-import { fmtCount } from "../lib/format.js";
+import { displayIdentity, fmtCount } from "../lib/format.js";
 import { sourcePages, sourcePageLabel, sourcePrintedPages } from "../lib/source-pages.js";
 import { useAsync } from "../lib/hooks.js";
 import { BASIS_LABELS, methodLabel } from "../lib/labels.js";
@@ -342,7 +342,7 @@ export function RawData({ data, open = false, summary = "원본 데이터" }) {
   return (
     <details className="details-block" open={open} onToggle={(e) => setShown(e.currentTarget.open)}>
       <summary>{summary}</summary>
-      {shown && <pre className="code-box tall" tabIndex={0}>{JSON.stringify(data, null, 2)}</pre>}
+      {shown && <pre className="code-box tall" tabIndex={0}>{JSON.stringify(data, displayIdentity, 2)}</pre>}
     </details>
   );
 }

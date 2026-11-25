@@ -1,3 +1,4 @@
+import { displayIdentity } from "../../lib/format.js";
 import { ArtifactLink, PdfLink, PdfSourceLinks, ProvenanceLine } from "../../components/previews.jsx";
 import { Row, Status, StatusTag, Tag } from "../../components/ui.jsx";
 import { api, isAbort } from "../../lib/api.js";
@@ -161,7 +162,7 @@ export function StageDetail({ stage, stages, index, heading, operatorLabel }) {
   const load = useAsync((signal) => Promise.all([loadRef(inputRef, signal), loadRef(outputRef, signal)]), [stage], { keep: false });
   const [input, output] = load.data || [];
   const artifacts = [...new Set([inputRef?.artifact, outputRef?.artifact, ...(stage.artifacts || [])].filter(Boolean))];
-  const raw = (ref, prior) => JSON.stringify(ref?.data ?? ref?.summary ?? prior ?? {}, null, 2);
+  const raw = (ref, prior) => JSON.stringify(ref?.data ?? ref?.summary ?? prior ?? {}, displayIdentity, 2);
   return <div id="trace-stage-detail" className="stage-detail">
     <div className="block-head">
       <h3 id="stage-name-title" className="mono" tabIndex={-1} ref={heading} data-tip={stage.stage_name}>{stageLabel(stage.stage_name, operatorLabel)}</h3>

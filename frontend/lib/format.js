@@ -44,6 +44,9 @@ export const creatorLabel = (record = {}) => {
   const i = labelHash(owner.trim().toLowerCase()) % (NICKNAME_ADJECTIVES.length * NICKNAME_ANIMALS.length);
   return `${NICKNAME_ADJECTIVES[Math.floor(i / NICKNAME_ANIMALS.length)]} ${NICKNAME_ANIMALS[i % NICKNAME_ANIMALS.length]}`;
 };
+const IDENTITY_FIELDS = new Set(["owner", "created_by", "updated_by", "saved_by", "activated_by", "finished_by", "email"]);
+/** 화면의 JSON 미리보기에서도 내부 실행자 식별자는 닉네임으로 보여 준다. */
+export const displayIdentity = (key, value) => IDENTITY_FIELDS.has(key) && typeof value === "string" ? creatorLabel(value) : value;
 // 이 색들은 흰 글자와 WCAG AA 대비(4.5:1 이상)를 충족한다.
 const AVATAR_COLORS = ["#0A6B4C", "#2457A6", "#6A4FB0", "#8B4168", "#795126", "#35616C"];
 export function avatarColor(nickname) {

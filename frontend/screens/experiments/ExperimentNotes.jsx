@@ -563,7 +563,7 @@ function NoteHistory({ id, revision }) {
     <summary className="small">저장 이력 ({revision}회)</summary>
     <Status error={history.error} loading={history.loading}>{history.loading && "불러오는 중"}</Status>
     <ol className="rows compact">{(history.data || []).map((rev) => <li key={rev.revision} className="row no-rank"><div className="row-main">
-      <div className="row-head"><span className="row-title">{rev.revision}번째 · {rev.saved_by}</span>
+      <div className="row-head"><span className="row-title">{rev.revision}번째 · {creatorLabel(rev.saved_by)}</span>
         <span className="small faint">{fmtTime(rev.saved_at)}</span></div>
       <div className="row-meta">{VERDICTS[rev.content.verdict]} · {DECISIONS[rev.content.decision]} · {causeSummary(rev.content)}</div>
       {rev.content.observed_result && <div className="row-meta pre">{rev.content.observed_result}</div>}
