@@ -127,10 +127,13 @@ def chunk_sample(document,page,base,config):
     return {'rows':rows,'count':len(chunks),'chars':sum(len(row['text']) for row in rows),'text':page.text}
 
 
-def rank_rows(rows,question,top_k):
+def rank_rows(rows,question,top_k,params=None):
+    from app.operators.retrieval_tokenizers import tokenize,tokenize_many
+    params=params or {}
+    mode=params.get('tokenizer','kiwi')
     ids=[row['chunk_id'] for row in rows]
-    bm=BM25Index(ids,[words(row['text']) for row in rows])
-    ranked=bm.search(words(question),max(30,min(500,len(rows))))
+    bm=BM25Index(ids,tokenize_many([row['text'] for row in rows],mode),k1=params.get('k1',1.5),b=params.get('b',.75),idf_variant=params.get('idf','lucene'))
+    ranked=bm.search(tokenize(question,mode),max(30,min(500,len(rows))))
     by_id={row['chunk_id']:row for row in rows}
     return [{**by_id[row['chunk_id']],**row,'rank':i+1,'included':i<top_k} for i,row in enumerate(ranked)]
 
@@ -161,7 +164,7 @@ def local_compare(stage,current,changed,document,page,base,question,ranking=None
             return chunk_sample(document,page,base,config)
         if stage in {'bm25','dense','retrieval'}:
             top=int(config.get('top_k') or (config.get('step') or config).get('params',{}).get('top_k') or 30)
-            rows=ranking if ranking is not None else rank_rows(chunk_sample(document,page,base,base.chunking.model_dump())['rows'],question,top)
+            rows=ranking if ranking is not None else rank_rows(chunk_sample(document,page,base,base.chunking.model_dump())['rows'],question,top,(config.get('step') or config).get('params',{}))
             return {'rows':[{**row,'included':i<top,'rank':i+1} for i,row in enumerate(rows)],'count':min(top,len(rows)),'cutoff':top}
         if stage=='context':
             rows=ranking if ranking is not None else rank_rows(chunk_sample(document,page,base,base.chunking.model_dump())['rows'],question,30)
