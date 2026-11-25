@@ -133,10 +133,10 @@ export function StageForm({ work, stage, catalog, operatorCatalog, detail, setti
             if (config) goNext(config, detail.revision);
           }}>다음</button>
         </>}
-        <button id="work-save" className="btn" type="button" disabled={blocked || testing.busy} onClick={() => {
+        <details className="details-block"><summary>더 보기</summary><p className="note">이 단계의 설정을 저장해 다른 작업에서 다시 써요.</p><button id="work-save" className="btn" type="button" disabled={blocked || testing.busy} onClick={() => {
           const config = readConfig();
           if (config) save({ stage: stage.key, config, onSaved: load });
-        }}>프리셋으로 저장</button>
+        }}>설정 저장하기</button></details>
       </div>
       <div id="work-presets">{options.length > 0 && <SettingPicker id="work-preset" label="저장한 설정" choices={choices}
         value={preferred} onChange={(id) => load(options.find((setting) => setting.setting_id === id))} />}</div>

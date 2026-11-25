@@ -272,7 +272,7 @@ export function WorkDetail({ workId, catalog, params, active }) {
       <header className="page-head">
         <ScreenTitle id="work-title">{work?.name || "단계별 RAG 작업"}</ScreenTitle>
         <div className="actions">
-          {work && <McpConnections work={work} />}
+          {work && <details className="details-block"><summary>더 보기</summary><p className="note">다른 도구에서 이 작업의 설정과 결과를 읽을 수 있게 연결해요.</p><McpConnections work={work} /></details>}
           <a id="work-back" className="btn" href="/rag-work">내 작업 목록</a>
         </div>
       </header>
