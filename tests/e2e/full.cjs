@@ -563,6 +563,7 @@ async function catalogFilters(view) {
       "MCP: pin result, prompt copy, URL/code copy, revoke and close",
       async () => {
         await go(`rag-work?work=${workId}&stage=generation`);
+        await page.locator(".page-head details > summary").click();
         await click("MCP 연결");
         const root = dialog("MCP 연결");
         await click("결과 고정", root);
