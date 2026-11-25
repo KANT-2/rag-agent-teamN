@@ -1,4 +1,4 @@
-import { FieldSet, OptionList, OptionCard, TextInput } from "../../components/form.jsx";
+import { Field, FieldSet, OptionCard, OptionList, TextInput } from "../../components/form.jsx";
 /** 새 파싱·청킹·임베딩·검색 대화상자가 함께 쓰는 부품: 입력 버전 고르기, 같은 설정의 기존 버전 찾기, 아래 버튼 줄. */
 import { useState } from "react";
 import { Button, Empty, LoadState } from "../../components/ui.jsx";
@@ -57,11 +57,11 @@ export function VersionPicker({ stage, label, legend = null, placeholder, query 
 
   return <Wrapper {...(legend ? { legend } : { className: "form-stack" })}>
     <div className="inline-form version-catalog-filters" role="search" aria-label={`입력 ${label} 버전 검색`}>
-      <label className="inline-label version-catalog-search">{label} 버전 검색
-        <TextInput type="search" placeholder={`별칭, ${placeholder}`} maxLength={240} value={paging.search}
+      <Field label={<>{label} 버전 검색
+        </>} className="version-catalog-search"><TextInput type="search" placeholder={`별칭, ${placeholder}`} maxLength={240} value={paging.search}
           onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) event.preventDefault(); }}
           onChange={(event) => paging.setSearch(event.target.value)} />
-      </label>
+      </Field>
       {filter && <CatalogFilter label={filter.label} value={filterValue} options={filter.options(list.data) || []} onChange={(value) => {
         setFilterValue(value);
         paging.setOffset(0);

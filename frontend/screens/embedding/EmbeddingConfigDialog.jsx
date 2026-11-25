@@ -1,3 +1,4 @@
+import { Field, FieldGrid, FieldNote, Select, TextInput } from "../../components/form.jsx";
 import { useId, useMemo, useState } from "react";
 import { Modal } from "../../components/Modal.jsx";
 import { ParamForm } from "../../components/pipeline/ParamForm.jsx";
@@ -18,10 +19,10 @@ const METHOD_FILTER = { name: "method", label: "청킹 방식", options: (data) 
 
 function LocalModel({ options, value, onChange }) {
   const listId = useId();
-  return <label>모델<input list={listId} value={value} autoComplete="off" spellCheck={false}
+  return <Field label="모델"><TextInput list={listId} value={value} autoComplete="off" spellCheck={false}
     onChange={(event) => onChange(event.target.value)} />
     <datalist id={listId}>{options.map((name) => <option key={name} value={name} />)}</datalist>
-  </label>;
+  </Field>;
 }
 
 export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersion }) {
@@ -74,7 +75,7 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
       onOpen={onOpenVersion} startLabel="임베딩 시작" rerunLabel="다시 임베딩" busy={job.busy} disabled={!canStart}>
       <SaveSettingButton stage="embed" config={embed} disabled={Boolean(inputError) || !modelAvailable}>임베딩 설정 저장</SaveSettingButton>
     </CreateDialogFooter>}>
-    <label className="field">별칭<input value={alias} onChange={(event) => setAlias(event.target.value)} maxLength={120} placeholder="비우면 문서·설정·생성 시각으로 자동 지정" /></label>
+    <Field label="별칭"><TextInput value={alias} onChange={(event) => setAlias(event.target.value)} maxLength={120} placeholder="비우면 문서·설정·생성 시각으로 자동 지정" /></Field>
     <div className="form-stack">
       <VersionPicker stage="chunking" label="청킹" legend="입력 청킹 버전" placeholder="문서명, 청킹 방식 또는 버전"
         filter={METHOD_FILTER} name="embedding-chunk-source" selected={chunkVersion}
@@ -84,24 +85,24 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
           summary: versionSummary(record, record.method,
             record.chunk_count != null && `청크 ${record.chunk_count.toLocaleString("ko")}개`),
         })} />
-      <div className="field-grid">
-        <label>청킹 계층<select value={level} disabled={!source} onChange={(event) => setLevel(event.target.value)}>
+      <FieldGrid>
+        <Field label="청킹 계층"><Select value={level} disabled={!source} onChange={(event) => setLevel(event.target.value)}>
           <option value="">기본 계층</option>
           {levels.map((name) => <option key={name} value={name}>{name}</option>)}
-        </select></label>
-        <label>임베딩 공급자<select value={provider || ""} onChange={(event) => {
+        </Select></Field>
+        <Field label="임베딩 공급자"><Select value={provider || ""} onChange={(event) => {
           setInputError(null);
           setDraft(newStep(ops, "embed", event.target.value));
         }}>
           {providers.map((item) => <option key={item.name} value={item.name}>{item.label}</option>)}
-        </select></label>
+        </Select></Field>
         {local && localModelProperty && <LocalModel options={localModels} value={embed.params.model ?? localModelProperty.default}
           onChange={(model) => changeParams({ ...embed.params, model })} />}
-      </div>
+      </FieldGrid>
       {embed && <ParamForm key={embed.op} schema={local ? { ...schema, properties: otherProperties } : schema}
         params={embed.params} modelKind={provider === "openai" ? "embedding" : null}
         onChange={changeParams} onError={(message) => setInputError(new Error(message))} />}
-      {!hasCredential && <p className="field-note">OpenAI API 키가 필요합니다.</p>}
+      {!hasCredential && <FieldNote>OpenAI API 키가 필요합니다.</FieldNote>}
       <LoadState loading={retrySource.loading} error={retrySource.error} retry={retrySource.reload}>
         선택한 청킹 버전의 설정을 불러오는 중입니다.
       </LoadState>

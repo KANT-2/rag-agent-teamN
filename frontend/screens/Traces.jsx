@@ -1,3 +1,4 @@
+import { Checkbox, Select, TextInput } from "../components/form.jsx";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { Waterfall } from "../components/charts.jsx";
 import { Button, Loading, ScreenTitle, SelectableList, Status } from "../components/ui.jsx";
@@ -144,14 +145,13 @@ function StageTab({ active, params, refresh, available }) {
     <section ref={listPane} className="list-pane" aria-label="Trace 목록">
       <form id="trace-filter" className="filter keep" role="search" onSubmit={(e) => { e.preventDefault(); filter(query, source, errors); }}>
         <div className="query-bar small-bar"><label htmlFor="trace-search" className="sr-only">질문으로 찾기</label>
-          <input id="trace-search" type="search" placeholder="질문으로 찾기" value={query} onChange={(e) => setDraft({ search, text: e.target.value })} />
+          <TextInput id="trace-search" type="search" placeholder="질문으로 찾기" value={query} onChange={(e) => setDraft({ search, text: e.target.value })} />
           <button type="submit" className="btn">찾기</button></div>
         <div className="filter-row">
           <label htmlFor="trace-source" className="sr-only">종류</label>
-          <select id="trace-source" value={source} onChange={(e) => filter(query, e.target.value, errors)}>
-            {Object.entries(SOURCES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
-          <label className="checkbox-label"><input id="trace-errors" type="checkbox" checked={errors}
-            onChange={(e) => filter(query, source, e.target.checked)} /> 오류만</label>
+          <Select id="trace-source" value={source} onChange={(e) => filter(query, e.target.value, errors)}>
+            {Object.entries(SOURCES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>
+          <Checkbox id="trace-errors" checked={errors} onChange={(e) => filter(query, source, e.target.checked)}> 오류만</Checkbox>
         </div>
       </form>
       <Status id="trace-list-status" error={response.error} loading={response.loading}>

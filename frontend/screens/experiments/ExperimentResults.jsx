@@ -1,3 +1,4 @@
+import { Field, Select } from "../../components/form.jsx";
 import { useState } from "react";
 import { Modal } from "../../components/Modal.jsx";
 import { HBar, PairBar } from "../../components/charts.jsx";
@@ -141,10 +142,10 @@ export function ResultsTable({ rows, id, changed, evidence = null, title = "문�
   const max = Math.max(1, ...rows.map((row) => Number(row.latency_ms) || 0));
   return <section id="exp-results-wrap">
     <div className="block-head"><h3 className="sub-label">{title}</h3>
-      <div className="result-tools"><label className="inline-label small">보기<select id="exp-result-filter" value={filter}
+      <div className="result-tools"><Field label="보기" inline className="small"><Select id="exp-result-filter" value={filter}
         onChange={(e) => { setFilter(e.target.value); setLimit(100); }}>
         {Object.entries(FILTERS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-      </select></label><span className="small faint">{filter && `${rows.length}개 중 `}{visible.length}개</span></div>
+      </Select></Field><span className="small faint">{filter && `${rows.length}개 중 `}{visible.length}개</span></div>
     </div>
     <div className="table-wrap results-scroll" tabIndex={0} aria-label="문항별 결과 표"><table className="data-table results-table">
       <thead><tr>{evidence && <th>근거</th>}{SORT.map(([key, label, accessor, number]) => <th key={key} className={number ? "num" : undefined}

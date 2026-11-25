@@ -1,3 +1,4 @@
+import { Field, Select, TextInput } from "../../components/form.jsx";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { HBar, Waterfall, timingsToStages } from "../../components/charts.jsx";
 import { Button, Status } from "../../components/ui.jsx";
@@ -68,7 +69,7 @@ function RunPicker({ slot, source, run, choose, active }) {
   return <div className="combo" id={`cmp-combo-${key}`}>
     <label htmlFor={`cmp-${key}-input`} className="combo-label"><span className={`slot${key === "b" ? " b" : ""}`}>{slot}</span>실행</label>
     <div className="combo-box">
-      <input id={`cmp-${key}-input`} role="combobox" aria-autocomplete="list" aria-controls={listId} aria-expanded={open}
+      <TextInput id={`cmp-${key}-input`} role="combobox" aria-autocomplete="list" aria-controls={listId} aria-expanded={open}
         aria-activedescendant={open && cursor < count ? `${listId}-${cursor}` : undefined} autoComplete="off" spellCheck={false}
         placeholder="질문으로 찾기" value={draft ?? label} onFocus={openPicker} onClick={() => { if (!open) openPicker(); }} onBlur={close}
         onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => {
@@ -184,9 +185,9 @@ export function RunComparison({ active, routeA, routeB, refresh, indexes }) {
   }
   return <>
     <div className="inline-form toolbar keep cmp-pickers">
-      <label className="cmp-source-label">종류<select id="cmp-source" value={source} onChange={(e) => {
+      <Field label="종류"><Select id="cmp-source" value={source} onChange={(e) => {
         setSource(e.target.value); setPicks(null); setSelection(null); setRouteParams({ a: null, b: null });
-      }}>{Object.entries(RUN_SOURCES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      }}>{Object.entries(RUN_SOURCES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select></Field>
       <RunPicker key={`a-${source}`} slot="A" source={source} run={choices[0]} choose={(item) => choose(0, item)} active={active} />
       <Button id="cmp-swap-btn" className="btn btn-quiet" aria-label="A와 B 바꾸기" onClick={() => setPicks([choices[1], choices[0]])}>⇄</Button>
       <RunPicker key={`b-${source}`} slot="B" source={source} run={choices[1]} choose={(item) => choose(1, item)} active={active} />

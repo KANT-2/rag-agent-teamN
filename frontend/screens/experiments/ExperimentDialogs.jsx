@@ -1,4 +1,4 @@
-import { Checkbox, Field, Radio, RadioGroup, FieldGrid, FieldNote, FieldSet, Select, TextArea, TextInput } from "../../components/form.jsx";
+import { Checkbox, Field, FieldGrid, FieldNote, FieldSet, Radio, RadioGroup, Select, TextArea, TextInput } from "../../components/form.jsx";
 /**
  * 새 실험: 평가셋 → 기준 A(팀 기본·기존 실험, 기존 데이터) → (선택) 한 가지만 바꾼 B → 실행 전 기록.
  * 기존 데이터(공유 인덱스·저장한 임베딩 결과)를 고르면 파싱·청킹·임베딩을 다시 하지 않는다.
@@ -265,7 +265,7 @@ export function NewExperimentDialog({ list, base = null, close, created }) {
           <Radio name="exp-new-start" checked={start === "experiment"} onChange={() => setStart("experiment")}>기존 실험에서 시작</Radio>
         </RadioGroup>
         {start === "experiment" ? <>
-          <ExperimentSelect id="exp-new-base" label="기준 실험" value={baseId} className="" emptyLabel="실험을 고르세요"
+          <ExperimentSelect id="exp-new-base" label="기준 실험" value={baseId} inline={false} emptyLabel="실험을 고르세요"
             onChange={chooseBase} list={list} dataset={plan.dataset} />
           <FieldNote>그 실험의 설정과 데이터(인덱스)를 그대로 씁니다. 같은 평가셋으로 끝난 실험이면 A를 다시 실행하지 않습니다.</FieldNote>
         </> : <>
@@ -323,8 +323,8 @@ export function NewExperimentDialog({ list, base = null, close, created }) {
       </FieldSet>
 
       <div className="inline-form">
-        <label className="narrow">반복<TextInput id="exp-new-repeats" type="number" min={1} max={20} value={repeats}
-          onChange={(event) => setRepeats(event.target.value)} /></label>
+        <Field label="반복" width="narrow"><TextInput id="exp-new-repeats" type="number" min={1} max={20} value={repeats}
+          onChange={(event) => setRepeats(event.target.value)} /></Field>
         <Checkbox id="exp-new-generate" checked={generate} onChange={(event) => setGenerate(event.target.checked)}> 답변 생성</Checkbox>
       </div>
       <Status id="exp-new-status" error={state.error || datasetError} />

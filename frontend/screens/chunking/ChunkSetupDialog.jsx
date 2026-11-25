@@ -1,4 +1,4 @@
-import { Field, RadioGroup, FieldSet, Radio, Select, TextInput } from "../../components/form.jsx";
+import { Field, FieldSet, Radio, RadioGroup, Select, TextInput } from "../../components/form.jsx";
 import { useMemo, useState } from "react";
 import { Modal } from "../../components/Modal.jsx";
 import { PipelineEditor } from "../../components/pipeline/PipelineEditor.jsx";

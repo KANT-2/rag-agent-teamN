@@ -1,3 +1,4 @@
+import { Field, TextInput } from "../../components/form.jsx";
 import { Modal } from "../../components/Modal.jsx";
 import { Button, LoadState } from "../../components/ui.jsx";
 import { api, apiUrl, documentPagePath } from "../../lib/api.js";
@@ -19,7 +20,7 @@ function PageNavigation({ page, total, goTo }) {
       goTo(positivePage(new FormData(event.currentTarget).get("page")));
     }}>
       <Button className="btn btn-sm" disabled={page <= 1} onClick={() => goTo(page - 1)}>이전 쪽</Button>
-      <label>쪽 번호 <input key={page} name="page" type="number" min={1} max={total} step={1} defaultValue={page} required /></label>
+      <Field label="쪽 번호"><TextInput key={page} name="page" type="number" min={1} max={total} step={1} defaultValue={page} required /></Field>
       <span className="small faint">/ {total}쪽</span>
       <Button className="btn btn-sm" type="submit">이동</Button>
       <Button className="btn btn-sm" disabled={page >= total} onClick={() => goTo(page + 1)}>다음 쪽</Button>

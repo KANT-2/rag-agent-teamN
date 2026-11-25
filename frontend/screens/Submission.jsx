@@ -1,3 +1,4 @@
+import { Field, FieldNote, FieldSet, OptionCard, OptionList, Select, TextArea, TextInput } from "../components/form.jsx";
 import { useState } from "react";
 import { useConfirm, useToast } from "../components/feedback.jsx";
 import { RawData } from "../components/previews.jsx";
@@ -15,7 +16,7 @@ function OfficialRules({ rules }) {
   if (!rules) return null;
   return <section className="block" aria-label="공식 채점 조건">
     <h2>공식 채점 조건</h2>
-    <p className="field-note">공식 기준 안내입니다. 작업의 추가 문서를 제한하지 않으며, 기준과의 차이는 경고로 표시합니다.</p>
+    <FieldNote>공식 기준 안내입니다. 작업의 추가 문서를 제한하지 않으며, 기준과의 차이는 경고로 표시합니다.</FieldNote>
     <KvList rows={[
       ["답변 모델", rules.generation_model],
       ["임베딩 모델", rules.embedding_model],
@@ -51,10 +52,9 @@ function GradingKey({ state, onSaved }) {
       event.preventDefault();
       save(event.currentTarget);
     }}>
-      <label className="inline-label">채점용 OpenAI API 키
-        <input name="key" type="password" autoComplete="new-password" spellCheck={false} maxLength={512}
+      <Field label="채점용 OpenAI API 키"><TextInput name="key" type="password" autoComplete="new-password" spellCheck={false} maxLength={512}
           required disabled={action.busy} />
-      </label>
+      </Field>
       <Button type="submit" busy={action.busy}>{state.data.configured ? "키 변경" : "키 저장"}</Button>
     </form>}
     <Status error={action.error} />
@@ -74,20 +74,19 @@ function CandidateSettings({ candidate }) {
 }
 
 function IndexOptions({ indexes, selected, onSelect, disabled }) {
-  return <fieldset className="form-stack submission-index-picker" disabled={disabled}>
-    <legend>제출에 사용할 색인</legend>
-    {indexes.map((index) => <label className="submission-index-option" key={index.index_version}>
-      <input type="radio" name="submission-index" value={index.index_version} checked={selected === index.index_version}
-        onChange={() => onSelect(index.index_version)} />
-      <span><code>{index.index_version}</code>
-        <span className="small faint">{[index.scope === "work" ? "현재 작업 색인" : "공유 색인",
-          index.documents?.length && `문서 ${index.documents.length}개`, index.created_at && fmtTime(index.created_at),
-          index.chunk_count != null && `청크 ${index.chunk_count.toLocaleString("ko")}개`,
-          index.embedding_dim != null && `${index.embedding_dim.toLocaleString("ko")}차원`].filter(Boolean).join(" · ")}</span>
-        {index.documents?.length > 0 && <span className="small faint">{index.documents.join(", ")}</span>}
-      </span>
-    </label>)}
-  </fieldset>;
+  return <FieldSet disabled={disabled} legend="제출에 사용할 색인">
+    <OptionList>
+      {indexes.map((index) => <OptionCard key={index.index_version} name="submission-index" value={index.index_version}
+        checked={selected === index.index_version} onChange={() => onSelect(index.index_version)} code={index.index_version}
+        summary={<>
+          <span>{[index.scope === "work" ? "현재 작업 색인" : "공유 색인",
+            index.documents?.length && `문서 ${index.documents.length}개`, index.created_at && fmtTime(index.created_at),
+            index.chunk_count != null && `청크 ${index.chunk_count.toLocaleString("ko")}개`,
+            index.embedding_dim != null && `${index.embedding_dim.toLocaleString("ko")}차원`].filter(Boolean).join(" · ")}</span>
+          {index.documents?.length > 0 && <span>{index.documents.join(", ")}</span>}
+        </>} />)}
+    </OptionList>
+  </FieldSet>;
 }
 
 function Candidate({ workId, revision, keyConfigured, keyRevision, onChanged }) {
@@ -149,10 +148,9 @@ function Candidate({ workId, revision, keyConfigured, keyRevision, onChanged }) 
 function CopyField({ label, value, onCopy, multiline = false }) {
   const select = (event) => event.currentTarget.select();
   return <div className="submission-copy-field">
-    <label className="field">{label}
-      {multiline ? <textarea readOnly rows={4} value={value} onFocus={select} />
-        : <input readOnly value={value} onFocus={select} />}
-    </label>
+    <Field label={label}>{multiline ? <TextArea readOnly rows={4} value={value} onFocus={select} />
+        : <TextInput readOnly value={value} onFocus={select} />}
+    </Field>
     <Button className="btn btn-sm" disabled={!value} onClick={() => onCopy(value)}>{label} 복사</Button>
   </div>;
 }
@@ -269,12 +267,12 @@ export function Submission({ active }) {
       <div className="submission-columns">
         <section className="block" aria-label="제출할 작업">
           <h2>제출할 작업</h2>
-          {candidates.length ? <div className="field"><label htmlFor="submission-work">저장된 단계별 RAG 작업</label>
-            <select id="submission-work" value={current?.work_id || ""} onChange={(event) => setSelection(event.target.value)}>
+          {candidates.length ? <Field label="저장된 단계별 RAG 작업" htmlFor="submission-work">
+            <Select id="submission-work" value={current?.work_id || ""} onChange={(event) => setSelection(event.target.value)}>
               <option value="">작업을 선택하세요</option>
               {candidates.map(({ work_id, name, revision }) => <option key={work_id} value={work_id}>{name} · 버전 {revision}</option>)}
-            </select>
-          </div> : <Empty>제출할 단계별 RAG 작업이 없습니다.</Empty>}
+            </Select>
+          </Field> : <Empty>제출할 단계별 RAG 작업이 없습니다.</Empty>}
         </section>
         <OfficialRules rules={catalog.data.rules} />
       </div>

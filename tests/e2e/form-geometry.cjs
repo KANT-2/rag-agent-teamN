@@ -11,6 +11,11 @@ async function verifyFormGeometry(root) {
       if (rect.width && (rect.width > 24 || rect.height > 24 || rect.width < 10))
         failures.push(`${input.name || input.id}: control ${rect.width}x${rect.height}`);
     }
+    for (const label of modal.querySelectorAll("label[for]"))
+      if (!document.getElementById(label.htmlFor)) failures.push(`missing label target: ${label.htmlFor}`);
+    for (const control of modal.querySelectorAll("[aria-describedby]"))
+      for (const id of control.getAttribute("aria-describedby").split(/\s+/))
+        if (!document.getElementById(id)) failures.push(`missing description: ${id}`);
     const body = modal.querySelector(".modal-body");
     if (body.scrollWidth > body.clientWidth + 1) failures.push("modal body overflows horizontally");
     for (const list of modal.querySelectorAll(".ui-option-list")) {
@@ -73,11 +78,25 @@ async function formScenarios({ page, go, click, dialog }) {
             const combo = root.locator("#exp-new-value-search");
             await combo.fill("");
             await expect(root.getByRole("listbox")).toBeVisible();
-            // Bring the entire list into view after layout; the component also does this for users.
+            // HEAD needs a manual scroll for capture; final geometry tests the component itself.
             if (phase === "before") await root.getByRole("listbox").scrollIntoViewIfNeeded();
             await capture("-combo");
             if (phase !== "before") {
+              const activeBefore = await combo.getAttribute("aria-activedescendant");
+              for (const key of ["ArrowDown", "Enter", "Escape"])
+                await combo.dispatchEvent("keydown", { key, isComposing: true });
+              await expect(combo).toHaveAttribute("aria-expanded", "true");
+              assert.equal(await combo.getAttribute("aria-activedescendant"), activeBefore);
+              await page.keyboard.press("ArrowDown");
+              const activeId = await combo.getAttribute("aria-activedescendant");
+              const selectedName = await page.locator(`[id="${activeId}"]`).textContent();
+              await page.keyboard.press("Enter");
+              await expect(combo).toHaveValue(selectedName);
+              await expect(combo).toHaveAttribute("aria-expanded", "false");
+              await combo.fill("");
+              await expect(combo).toHaveAttribute("aria-expanded", "true");
               await page.keyboard.press("Escape");
+              await expect(combo).toHaveAttribute("aria-expanded", "false");
               await expect(root).toBeVisible();
             }
           }

@@ -1,3 +1,4 @@
+import { Select, TextInput } from "../components/form.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Button, Empty, Loading, LoadState, Row, ScreenTitle, SelectableList, Status, StatusTag } from "../components/ui.jsx";
 import { api } from "../lib/api.js";
@@ -178,18 +179,18 @@ export function Experiments({ active }) {
         <JobQueue jobs={recentJobs} request={jobs} />
         <form className="filter keep" role="search" onSubmit={(e) => e.preventDefault()}>
           <label htmlFor="exp-search" className="sr-only">실험 찾기</label>
-          <input id="exp-search" type="search" placeholder="이름·담당자·데이터셋으로 찾기" value={search}
+          <TextInput id="exp-search" type="search" placeholder="이름·담당자·데이터셋으로 찾기" value={search}
             onChange={(e) => { setSearch(e.target.value); setLimit(PAGE_SIZE); }} />
           <div className="filter-row">
             <label htmlFor="exp-sort" className="sr-only">정렬</label>
-            <select id="exp-sort" value={sort} onChange={(e) => { setSort(e.target.value); setLimit(PAGE_SIZE); }}>
+            <Select id="exp-sort" value={sort} onChange={(e) => { setSort(e.target.value); setLimit(PAGE_SIZE); }}>
               <option value="recent">최신순</option><option value="hit5">Hit@5 높은 순</option><option value="name">이름순</option>
-            </select>
+            </Select>
             <label htmlFor="exp-dataset-filter" className="sr-only">데이터셋</label>
-            <select id="exp-dataset-filter" value={dataset} onChange={(e) => { setDataset(e.target.value); setLimit(PAGE_SIZE); }}>
+            <Select id="exp-dataset-filter" value={dataset} onChange={(e) => { setDataset(e.target.value); setLimit(PAGE_SIZE); }}>
               <option value="">모든 데이터셋</option>{[...new Set(all.map((item) => item.dataset_name))].filter(Boolean).sort()
                 .map((item) => <option key={item} value={item}>{item}</option>)}
-            </select>
+            </Select>
           </div>
         </form>
         <div id="exp-status">
@@ -216,7 +217,7 @@ export function Experiments({ active }) {
           {data && <div className="actions">
             <Button id="exp-clone-btn" className="btn btn-sm" onClick={() => setDialog({ kind: "new", base: data.experiment })}>이 실험 기준으로 새 실험</Button>
             <ExperimentSelect id="exp-compare-select" label="비교" value={comparisonId || ""} onChange={(value) => choose(id, value)}
-              list={all} base={data.experiment} className="inline-label exp-compare" />
+              list={all} base={data.experiment} className="exp-compare" />
           </div>}
         </div>
         <Status id="exp-detail-status" loading={detail.loading || compare.loading} error={detail.error || compare.error}>

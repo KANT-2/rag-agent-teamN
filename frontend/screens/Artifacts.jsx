@@ -1,3 +1,4 @@
+import { Select, TextInput } from "../components/form.jsx";
 import { useEffect, useRef, useState } from "react";
 import { ArtifactLink, downloadArtifact, PdfLink, RawData, RowJump, Synopsis, synopsisLines, VectorFacts, VectorLink } from "../components/previews.jsx";
 import { Button, Loading, ScreenTitle, SelectableList, Status } from "../components/ui.jsx";
@@ -108,11 +109,11 @@ export function Artifacts({ active }) {
           list.reload();
         }}>
           <label htmlFor="category" className="sr-only">유형</label>
-          <select id="category" value={category} onChange={(e) => { setCategory(e.target.value); reset(); }}>
+          <Select id="category" value={category} onChange={(e) => { setCategory(e.target.value); reset(); }}>
             {Object.entries(CATEGORIES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-          </select>
+          </Select>
           <div className="query-bar small-bar"><label htmlFor="artifact-search" className="sr-only">이름 또는 ID</label>
-            <input id="artifact-search" name="search" type="search" placeholder="이름 또는 ID" /><button className="btn">찾기</button></div>
+            <TextInput id="artifact-search" name="search" type="search" placeholder="이름 또는 ID" /><button className="btn">찾기</button></div>
         </form>
         <Status id="artifact-status" error={list.error} loading={list.loading}>
           {list.loading ? "목록을 불러오는 중입니다." : !visible.length && "조건에 맞는 산출물이 없습니다."}

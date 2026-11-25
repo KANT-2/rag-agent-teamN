@@ -1,3 +1,4 @@
+import { Field, TextInput } from "./form.jsx";
 /**
  * 미리보기 대화상자 (PDF 쪽·벡터 행·산출물·그림)와 그것을 여는 링크.
  * 링크는 새 탭으로도 열 수 있도록 실제 주소(href)를 갖고, 그냥 누르면 대화상자로 연다.
@@ -327,8 +328,8 @@ export function RowJump({ row, rows, onJump }) {
   const [value, setValue] = useState(String(row));
   return (
     <form className="inline-form row-form" onSubmit={(e) => { e.preventDefault(); onJump(Number(value)); }}>
-      <label>행 <input type="number" min="1" max={rows} step="1" required value={value}
-                       onChange={(e) => setValue(e.target.value)} /></label>
+      <Field label="행"><TextInput type="number" min="1" max={rows} step="1" required value={value}
+                       onChange={(e) => setValue(e.target.value)} /></Field>
       <span className="small faint">총 {fmtCount(rows)}행</span>
       <button type="submit" className="btn btn-sm">이동</button>
     </form>
