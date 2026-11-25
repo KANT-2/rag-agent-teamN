@@ -1,3 +1,4 @@
+import { StageIntro } from "../../components/Glossary.jsx";
 import { WorkMap } from "./WorkMap.jsx";
 import { plain } from "../../lib/glossary.js";
 import { Field, Select, TextInput } from "../../components/form.jsx";
@@ -279,7 +280,7 @@ export function WorkDetail({ workId, catalog, params, active }) {
         {jobActive && !currentJob && <WorkJobStatus job={job} cancelling={cancelling.busy} cancel={cancel} error={jobError} />}
         <div className={showResults ? `work-columns${visual ? " work-visual-results" : ""}` : "form-stack"}>
           <section className="block" hidden={!stage}>
-            <div><h2 id="work-stage-title" ref={heading} tabIndex={-1}>{stage && plain(stage.key)}</h2><p id="work-stage-note" className="note">{stage?.help}</p></div>
+            <div><h2 id="work-stage-title" ref={heading} tabIndex={-1}>{stage && plain(stage.key)}</h2>{stage && <StageIntro name={stage.key} />}</div>
             <Status id="work-settings-status" error={operatorError || settingsError} />
             {!showResults && <LoadState loading={current.loading} error={current.error} retry={current.retry}>
               단계 설정을 불러오는 중입니다.
