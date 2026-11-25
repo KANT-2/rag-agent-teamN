@@ -40,7 +40,12 @@ def format_context(ctx: list[ContextRecord], *, section_label: str = "섹션",
         label = f"C{i}"
         labels[label] = c.chunk_id
         models = ", ".join(c.applicable_models) if c.applicable_models else unknown_scope
-        blocks.append(f"[{label}] {section_label}: {c.section_title}\n{scope_label}: {models}\n{CONTENT_MARKER}{c.text}")
+        location = ""
+        if c.citation_source_chunk_id is not None:
+            pages = ", ".join(map(str, c.pdf_pages))
+            printed = ", ".join(c.printed_pages) or "unspecified"
+            location = f"Source: {c.source_file} · PDF page {pages} · printed page {printed}\n"
+        blocks.append(f"[{label}] {section_label}: {c.section_title}\n{scope_label}: {models}\n{location}{CONTENT_MARKER}{c.text}")
     return CONTEXT_SEPARATOR.join(blocks), labels
 
 

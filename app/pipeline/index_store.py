@@ -23,6 +23,7 @@ from app.core.retrieval.tokenizer import tokenize_many
 from sqlalchemy.exc import NoResultFound
 from app.observability.tracer import VECTOR_HEAD
 from app.schemas.models import Chunk
+from app.pipeline.page_boundaries import PageBoundary, load_page_boundaries
 from app.storage import db, vector_store
 from app.storage.artifacts import read_array, read_jsonl
 from app.storage.index_records import get_index_row, index_is_visible
@@ -53,6 +54,8 @@ class LoadedIndex:
     indexes: dict[str, IndexInfo]
     known_models: list[str]
     docs: dict[str, str] = field(default_factory=dict)
+    page_boundaries: dict[str, tuple[PageBoundary, ...]] = field(default_factory=dict)
+    source_documents: dict[str, str] = field(default_factory=dict)
 
     def vectors(self) -> np.ndarray:
         return read_array(f"indexes/{self.index_version}/vectors.npy")
@@ -213,9 +216,12 @@ def load_index(index_version: str) -> LoadedIndex:
         infos[spec["name"]] = IndexInfo(spec["name"], spec["level"], emb, Step.model_validate(spec["represent"]),
                                         [c for c, _ in pairs], [t for _, t in pairs],
                                         [rows_of.get((spec["name"], c)) for c, _ in pairs])
-    docs = {d["document_id"]: d["text"] for d in read_jsonl(f"{prefix}/docs.jsonl")}
+    documents = read_jsonl(f"{prefix}/docs.jsonl")
+    docs = {d["document_id"]: d["text"] for d in documents}
+    pages = load_page_boundaries(row, documents, units)
+    sources = {d["source_file"]: d["document_id"] for d in documents}
     known = sorted({m for c in units for m in c.applicable_models})
-    return LoadedIndex(index_version, units, by_id, pipe, levels, infos, known, docs)
+    return LoadedIndex(index_version, units, by_id, pipe, levels, infos, known, docs, pages, sources)
 
 
 def ensure_vector_index(index_version: str) -> bool:

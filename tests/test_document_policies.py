@@ -123,3 +123,23 @@ def test_general_layout_does_not_turn_incidental_product_codes_into_scope(lab_en
     assert all(block.applicable_models is None for page in pages for block in page.blocks)
     assert all(not segment.models for segment in stream.segments)
     assert "scope_policy" not in LayoutParams().model_dump()
+
+
+def test_general_profile_preserves_home_prefixed_body(lab_env):
+    from app.config import ROOT
+
+    config = PipelineConfig.from_yaml(ROOT / "configs/general-documents.yaml")
+    path = lab_env / "data/pdfs/housing_report.pdf"
+    facts = ["Home ownership rates increased to 67.5 percent.",
+             "The surveyed cohort contained 240 households."]
+    with pymupdf.open() as pdf:
+        page = pdf.new_page()
+        for y, fact in zip((50, 90), facts):
+            page.insert_text((40, y), fact)
+        pdf.save(path)
+
+    parser = operators.get("parse", config.parse.op)
+    document, pages = parser.fn(path, parser.parse(config.parse.params))
+    stream = document_stream(document, pages, config.chunking)
+    assert all(fact in pages[0].text for fact in facts)
+    assert all(fact in stream.text for fact in facts)

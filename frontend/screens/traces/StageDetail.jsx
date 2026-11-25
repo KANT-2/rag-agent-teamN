@@ -1,7 +1,8 @@
-import { ArtifactLink, PdfLink, ProvenanceLine } from "../../components/previews.jsx";
+import { ArtifactLink, PdfLink, PdfSourceLinks, ProvenanceLine } from "../../components/previews.jsx";
 import { Row, Status, StatusTag, Tag } from "../../components/ui.jsx";
 import { api, isAbort } from "../../lib/api.js";
 import { fmtMs, fmtShort } from "../../lib/format.js";
+import { sourcePageLabel } from "../../lib/source-pages.js";
 import { useAsync } from "../../lib/hooks.js";
 import { stageKind, stageLabel, statusLabel } from "../../lib/labels.js";
 
@@ -49,7 +50,7 @@ function ChunkCards({ rows, index, full = false }) {
     const chunk = source?.chunk || {};
     const hit = {
       ...chunk, ...row, source_file: row.source_file || chunk.source_file,
-      pdf_page: row.pdf_page ?? row.pdf_pages?.[0] ?? chunk.pdf_pages?.[0], vector_row: row.vector_row ?? source?.vector_row,
+      vector_row: row.vector_row ?? source?.vector_row,
       applicable_models: row.applicable_models || row.models || chunk.applicable_models,
     };
     const score = row.score ?? row.rerank_score ?? row.rrf_score;
@@ -57,7 +58,7 @@ function ChunkCards({ rows, index, full = false }) {
     return <Row key={i} rank={row.rank ?? row.final_rank ?? row.new_rank ?? i + 1}
       title={row.section_title || row.section || chunk.section_title || row.chunk_id} tip={row.chunk_id}
       aside={score == null ? null : <span className="mono small">{Number(score).toFixed(4)}</span>}
-      meta={[hit.source_file, hit.pdf_page && `p.${hit.pdf_page}`, row.token_count && `${row.token_count} tok`,
+      meta={[hit.source_file, sourcePageLabel(hit), row.token_count && `${row.token_count} tok`,
         row.ranks && Object.entries(row.ranks).map(([name, value]) => `${name} ${value ?? "-"}`).join(" / "),
         row.original_rank && `원래 ${row.original_rank}위`].filter(Boolean).join(" · ")}
       extra={<ProvenanceLine hit={{ ...hit, text }} indexVersion={index} />} body={full ? null : text}>
@@ -129,7 +130,8 @@ function StageContent({ stage, input, output, stages, index }) {
     {out.citations?.length > 0 && <StageSection title={`인용 (${out.citations.length})`}><ul className="rows compact">{out.citations.map((citation, i) =>
       <Row key={i} title={`${citation.label || ""} ${citation.chunk_id || ""}`.trim()} meta={citation.source_file}
         aside={<Tag className={citation.exists_in_context ? "tag-ok" : "tag-err"}>{citation.exists_in_context ? "문맥에 있음" : "문맥에 없음"}</Tag>}>
-        {citation.source_file && citation.pdf_page && <PdfLink file={citation.source_file} page={citation.pdf_page} />}
+        <PdfSourceLinks source={citation} citation />
+        {citation.notes?.length > 0 && <p className="note">{citation.notes.join(" · ")}</p>}
       </Row>)}</ul></StageSection>}
   </>;
   if (name === "pdf_parsing") return <>

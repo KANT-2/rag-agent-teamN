@@ -3,6 +3,7 @@ import { HBar, Waterfall, timingsToStages } from "../../components/charts.jsx";
 import { Button, Status } from "../../components/ui.jsx";
 import { api } from "../../lib/api.js";
 import { cacheSummaryText, fmtMs, fmtShort, fmtTime } from "../../lib/format.js";
+import { sourcePageLabel } from "../../lib/source-pages.js";
 import { useAsync } from "../../lib/hooks.js";
 import { indexLabel, llmLabel, PART_LABELS, postLabel, retrievalLabel, statusLabel } from "../../lib/labels.js";
 import { setRouteParams } from "../../lib/router.js";
@@ -141,8 +142,8 @@ function ComparisonSections({ pair }) {
         (run.status === "running" ? "실행 중이라 아직 결과가 없습니다." : result?.retrieval?.length ? "검색만 실행했습니다." : "답변 없음")}</pre>;
     }],
     ["검색 상위 5건", (_, i) => hits[i].length ? <div className="hbars">{hits[i].map((hit, n) =>
-      <HBar key={n} label={`#${hit.rank} p.${hit.pdf_page} ${hit.section_title || ""}`} value={Number(hit.score)} max={scoreMax}
-        text={Number(hit.score).toFixed(3)} tip={`${hit.source_file} · p.${hit.pdf_page}`} className={i ? "b" : ""} wide />
+      <HBar key={n} label={`#${hit.rank} ${sourcePageLabel(hit)} ${hit.section_title || ""}`} value={Number(hit.score)} max={scoreMax}
+        text={Number(hit.score).toFixed(3)} tip={`${hit.source_file} · ${sourcePageLabel(hit)}`} className={i ? "b" : ""} wide />
     )}</div> : <p className="cmp-empty">검색 결과 없음</p>],
     ["단계별 시간", (_, i) => <Waterfall stages={timing[i]} scaleTotal={timeMax} fillClass={i ? "b" : ""} />],
   ];

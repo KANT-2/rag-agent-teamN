@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 from app.pipeline.document_stream import document_stream
+from app.pipeline.page_boundaries import preserve_page_boundaries, stream_document
 
 import time
 from dataclasses import dataclass, field
@@ -369,7 +370,7 @@ def _build(cfg: PipelineConfig, meta: IndexVersion, pdfs: list[Path], progress: 
     with tracer.stage("build_index", input={"pdfs": [p.name for p in pdfs], "index_version": iv},
                       config=cfg.index_part()) as root:
         units = list(prepared.units) if prepared else []
-        docs = list(prepared.documents) if prepared else []
+        docs = preserve_page_boundaries(prepared.documents, prepared.parsed, cfg.chunking) if prepared else []
         if prepared and prepared.parsed:
             for document in prepared.parsed["documents"]:
                 rows = [row for row in prepared.parsed["rows"] if row["source_file"] == document["source_file"]]
@@ -389,8 +390,7 @@ def _build(cfg: PipelineConfig, meta: IndexVersion, pdfs: list[Path], progress: 
                               config=cfg.chunking, after=["pdf_parsing"]) as st:
                 stream, doc_units = chunk_document(document, pages, cfg)
                 st.summary, st.output = chunking_trace(doc_units, level_names)
-            docs.append({"document_id": document.document_id, "source_file": document.source_file,
-                         "text": stream.text})
+            docs.append(stream_document(stream))
             units.extend(doc_units)
         units.sort(key=lambda u: level_names.index(u.level))  # 계층 순서대로 (같은 계층 안에서는 문서 순서)
 

@@ -17,6 +17,7 @@ from app.observability.tracer import Tracer
 from app.pipeline import online, stages
 from app.pipeline.chunk_levels import level_stats
 from app.pipeline.index_store import load_index
+from app.pipeline.page_boundaries import stream_document
 from app.pipeline.offline import (
     PreparedChunks,
     build_index,
@@ -105,8 +106,7 @@ class StepExecution:
             document = Document.model_validate(source)
             stream, chunks = chunk_document(document, by_file.get(document.source_file, []), self.cfg)
             units.extend(chunks)
-            documents.append({"document_id": document.document_id, "source_file": document.source_file,
-                              "text": stream.text, "page_starts": stream.page_starts})
+            documents.append(stream_document(stream))
         summary = {"chunks": len(units), "levels": level_stats(units),
                    "documents": [doc["source_file"] for doc in documents]}
         return summary, {"rows": units, "documents": documents}
@@ -117,8 +117,7 @@ class StepExecution:
         output_id = self.work["state"]["outputs"]["chunking"]
         prepared = PreparedChunks(output_id, self.work["source_version"],
                                   [Chunk.model_validate(row) for row in data["rows"]],
-                                  [{key: doc[key] for key in ("document_id", "source_file", "text")}
-                                   for doc in data["documents"]])
+                                  [dict(doc) for doc in data["documents"]], parsed=self.read("parse"))
         indexed = {unit.source_file for unit in prepared.units if unit.level == self.cfg.indexes[-1].level}
         missing = [pdf.name for pdf in pdfs if pdf.name not in indexed]
         if missing:

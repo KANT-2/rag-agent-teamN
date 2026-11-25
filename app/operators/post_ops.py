@@ -90,15 +90,24 @@ def expand_parent(hits: list[SearchResult], p: ParentParams, ctx) -> list[Search
 def _span_result(ctx, base: SearchResult, doc_id: str, start: int, end: int, units: list, uid: str, method: str,
                  expanded_from: list[str], max_chars: int) -> SearchResult:
     text = ctx.idx.span_text(doc_id, start, end)
-    if max_chars and len(text) > max_chars:
+    document_text = getattr(ctx.idx, "docs", {}).get(doc_id)
+    if document_text is not None:
+        source_span = document_text[start:end]
+        if source_span.strip() == text:
+            start += len(source_span) - len(source_span.lstrip())
+            end = start + len(text)
+    truncated = bool(max_chars and len(text) > max_chars)
+    if truncated:
         text = text[:max_chars] + "…"
+        end = start + max_chars
     pages = sorted({pg for u in units for pg in u.pdf_pages})
     printed = list(dict.fromkeys(pp for u in units for pp in u.printed_pages))
     return base.model_copy(update={
         "chunk_id": uid, "text": text, "pdf_pages": pages, "pdf_page": pages[0] if pages else base.pdf_page,
         "printed_pages": printed, "char_start": start, "char_end": end, "vector_row": None, "retrieval_method": method,
         "expanded_from": expanded_from, "parent_id": None,
-        "details": {**base.details, "units": [u.chunk_id for u in units]}})
+        "details": {**base.details, "units": [u.chunk_id for u in units],
+                    **({"source_text_truncated": True} if truncated else {})}})
 
 
 class SectionExpandParams(BaseModel):

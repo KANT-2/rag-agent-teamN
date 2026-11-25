@@ -31,8 +31,11 @@ class BudgetParams(BaseModel):
 @operator("context", "budget", "개수·토큰 예산으로 고르기", BudgetParams,
           "중복을 빼고, 개수와 토큰 예산 안에서 앞 순위부터 넣습니다.")
 def budget(hits, p: BudgetParams, ctx) -> tuple[list, list]:
-    return assemble_context(hits, ctx.idx.by_id, top_k=p.top_k, max_tokens=p.max_tokens, order=p.order,
-                            dedupe=p.dedupe)
+    from app.pipeline.page_boundaries import split_page_contexts
+
+    records, excluded = assemble_context(hits, ctx.idx.by_id, top_k=p.top_k, max_tokens=p.max_tokens,
+                                        order=p.order, dedupe=p.dedupe)
+    return split_page_contexts(records, ctx.idx), excluded
 
 
 # ---------------------------------------------------------------------------

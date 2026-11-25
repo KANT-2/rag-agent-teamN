@@ -59,7 +59,7 @@ def _response(result: dict, usage: ProviderUsage, model: str, embedding_model: s
     evidence = _evidence(result)
     validation = result.get("validation", {})
     abstained = (not answer or not evidence or validation.get("declared_insufficient") is True
-                 or validation.get("status") in ("invalid_citation", "page_mismatch", "model_mismatch"))
+                 or validation.get("status") in ("invalid_citation", "page_mismatch", "model_mismatch", "ambiguous_page"))
     ids = list(dict.fromkeys(hit["chunk_id"] for hit in result.get("retrieval", [])))
     return {
         "answer": ABSTAIN_ANSWER if abstained else answer,

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from app.pipeline.document_stream import document_stream
+from app.pipeline.page_boundaries import preserve_page_boundaries, stream_document
 
 from dataclasses import dataclass, field
 import json
@@ -121,9 +122,10 @@ def _chunked(ref: VersionRef, owner: str) -> Snapshot:
             pages = [DocumentPage.model_validate(row) for row in snapshot.payloads["parse"]["rows"]
                      if row["source_file"] == document.source_file]
             stream = document_stream(document, pages, spec)
-            documents.append({"document_id": document.document_id, "source_file": document.source_file,
-                              "text": stream.text, "page_starts": stream.page_starts})
+            documents.append(stream_document(stream))
         payload["documents"] = documents
+    payload = {**payload, "documents": preserve_page_boundaries(
+        payload["documents"], snapshot.payloads["parse"], ChunkingSpec.model_validate(config))}
     snapshot.payloads["chunking"] = payload
     return snapshot
 

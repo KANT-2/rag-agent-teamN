@@ -218,6 +218,8 @@ class ContextRecord(BaseModel):
     model_scope_basis: ModelScopeBasis = "unknown"
     level: str = "chunk"
     expanded_from: list[str] = []
+    # A citation slice keeps the identity of the merged/expanded search context.
+    citation_source_chunk_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class ExcludedChunk(BaseModel):
@@ -225,9 +227,9 @@ class ExcludedChunk(BaseModel):
     reason: str
 
 
-# 인용 검증 결과. 먼저 걸린 것 하나: 없는 라벨 > 쪽 번호 불일치 > 다른 모델 근거 > 근거 부족 선언 > 인용 없음 > 정상
+# 인용 검증 결과. 없는 라벨 > 쪽 불일치 > 다른 모델 > 근거 부족 > 인용 쪽 미확정 > 인용 없음 > 정상
 ValidationStatus = Literal["valid", "invalid_citation", "page_mismatch", "model_mismatch", "insufficient_evidence",
-                           "no_citation"]
+                           "no_citation", "ambiguous_page"]
 UNSUPPORTED_STATUSES = ("no_citation", "invalid_citation", "page_mismatch")  # 근거로 뒷받침되지 않은 답변
 
 
@@ -236,6 +238,10 @@ class Citation(BaseModel):
     source_file: str | None = None
     pdf_page: int | None = None
     printed_page: str | None = None
+    # A range is preserved when an old context has no verified per-page text bounds.
+    # Such a range is never promoted to its first page as an exact citation.
+    pdf_pages: list[int] = Field(default_factory=list, exclude_if=lambda value: not value)
+    printed_pages: list[str] = Field(default_factory=list, exclude_if=lambda value: not value)
     exists_in_context: bool = False
     model_applicable: bool | None = None
     notes: list[str] = []
