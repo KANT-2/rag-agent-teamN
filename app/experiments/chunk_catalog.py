@@ -33,7 +33,7 @@ def _private_versions(owner: str) -> list[dict]:
             "documents": None})
     outputs = db.rows(select(WorkOutput.attempt_id, RagWork.source_file, RagWork.owner.label("created_by"), WorkOutput.started_at, WorkOutput.config,
         WorkOutput.inputs, WorkOutput.summary, func.json_array_length(WorkOutput.payload, "$.rows").label("row_count"))
-        .join(RagWork, RagWork.work_id == WorkOutput.work_id).where(RagWork.owner == owner, WorkOutput.stage == "chunking"))
+        .join(RagWork, RagWork.work_id == WorkOutput.work_id).where(WorkOutput.stage == "chunking"))
     for output in outputs:
         parse = output["inputs"].get("parse")
         records.append({"kind": "work", "record_id": output["attempt_id"], "filename": output["source_file"],
@@ -64,11 +64,11 @@ def _source_metadata(source: dict, owner: str) -> dict:
         return _archive_metadata(record_id)
     if kind == "version":
         record = db.row(select(LabRun.label.label("filename"), LabRun.inputs["settings"]["parse"].label("parse"))
-            .where(LabRun.record_id == record_id, LabRun.owner == owner, LabRun.stage == "pdf", lab_history.DOCUMENT_VERSION))
+            .where(LabRun.record_id == record_id, LabRun.stage == "pdf", lab_history.DOCUMENT_VERSION))
     elif kind == "work":
         record = db.row(select(RagWork.source_file.label("filename"), WorkOutput.config.label("parse"))
             .join(RagWork, RagWork.work_id == WorkOutput.work_id)
-            .where(WorkOutput.attempt_id == record_id, RagWork.owner == owner, WorkOutput.stage == "parse"))
+            .where(WorkOutput.attempt_id == record_id, WorkOutput.stage == "parse"))
     else:
         return {}
     return {**record, "filename": source.get("filename") or record["filename"]} if record else {}

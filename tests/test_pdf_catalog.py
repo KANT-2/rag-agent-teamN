@@ -47,8 +47,8 @@ def test_pdf_catalog_shows_full_document_jobs_and_filters(lab_env, as_owner, mon
     assert _records(client, status="done") == []
 
     with as_owner("another-member"):
-        assert _records(client) == []
-        assert client.get(f"/api/data/versions/jobs/{job}").status_code == 404
+        assert _records(client) == [row]
+        assert client.get(f"/api/data/versions/jobs/{job}").status_code == 200
 
     original_parse = data_versions.create_parse
     reported = []
@@ -95,7 +95,7 @@ def test_same_pdf_settings_match_visible_documents_and_allow_reparsing(lab_env, 
     first = _queue(client, SAMPLE)
     second = _queue(client, {**SAMPLE, "filename": "second_manual.pdf"})
     with as_owner("another-member"):
-        _queue(client, {**SAMPLE, "filename": "private_manual.pdf"})
+        teammate = _queue(client, {**SAMPLE, "filename": "private_manual.pdf"})
     for _ in range(3):
         assert run_next()
 
@@ -104,7 +104,7 @@ def test_same_pdf_settings_match_visible_documents_and_allow_reparsing(lab_env, 
     assert response.is_success, response.text
     matches = response.json()
     assert {row["filename"]: row["version"] for row in matches["documents"]} == {
-        "sample_manual.pdf": first, "second_manual.pdf": second,
+        "sample_manual.pdf": first, "second_manual.pdf": second, "private_manual.pdf": teammate,
     }
     assert matches["selected"]["version"] == first
     options_changed = client.post(f"{CATALOG}/matches", json={
@@ -117,7 +117,7 @@ def test_same_pdf_settings_match_visible_documents_and_allow_reparsing(lab_env, 
     assert {row["version"] for row in _records(client, search=SAMPLE["filename"])} == {repeat, first}
     assert client.post(f"{CATALOG}/matches", json=request).json()["selected"]["version"] == repeat
     assert _records(client, limit=1)[0]["version"] == repeat
-    assert _records(client, limit=1, offset=1)[0]["version"] == second
+    assert _records(client, limit=1, offset=1)[0]["version"] == teammate
 
 
 def test_pdf_catalog_includes_shared_archives_and_owned_work(lab_env, test_cfg, as_owner):
@@ -139,12 +139,12 @@ def test_pdf_catalog_includes_shared_archives_and_owned_work(lab_env, test_cfg, 
     assert archive["created_by"] == "index-builder@example.com"
     assert next(row for row in rows if row["kind"] == "work")["created_by"] == "local"
     with as_owner("another-member"):
-        assert _records(client) == [archive]
+        assert _records(client) == rows
         legacy_path = "parsed/older_manual__legacy.jsonl"
         write_jsonl(legacy_path, [{"source_file": "older_manual.pdf", "text": "저장된 페이지"}])
-        assert {row["record_id"] for row in _records(client)} == {legacy_path, archive["record_id"]}
+        assert {row["record_id"] for row in _records(client)} == {legacy_path, *(row["record_id"] for row in rows)}
         assert next(row for row in _records(client) if row["record_id"] == legacy_path)["created_by"] is None
-        assert _records(client, reusable=True) == [archive]
+        assert _records(client, reusable=True) == rows
 
 
 def test_manual_parse_input_is_not_resent_with_every_listing_or_page(lab_env, as_owner):

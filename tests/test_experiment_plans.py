@@ -52,7 +52,7 @@ def test_saved_data_runs_without_recomputing_and_b_changes_one_stage(client, tes
     from app.workers.worker import main as work
 
     embedded = _saved_embedding(client, test_cfg)
-    bm25 = _setting(client, "retrieval", "BM25", {"method": "bm25", "top_k": 3})
+    bm25 = _setting(client, "retrieval", "BM25", {"method": "bm25", "top_k": 5})
     plan = {"dataset": "smoke", "data": {"sources": [_ref(embedded)]},
             "change": {"stage": "retrieval", "value": bm25},
             "hypothesis": "BM25가 오류 코드 질문에 더 맞다", "expected_result": "B의 Hit@5가 높다",
@@ -112,6 +112,10 @@ def test_b_must_change_exactly_one_thing(client, test_cfg):
     chunking = test_cfg.chunking.model_dump()
     chunking["levels"][0]["steps"][-1]["params"].update(size=110, overlap=10)
     shorter = _setting(client, "chunking", "짧은 청킹", chunking)
+    multiple = _post(client, f"{PLAN}/preview", {**base, "change": {"stage": "chunking", "value": shorter}}, 422)
+    assert "변수 하나" in multiple["detail"]
+    chunking["levels"][0]["steps"][-1]["params"]["overlap"] = 20
+    shorter = _setting(client, "chunking", "크기만 변경", chunking)
     rebuilt = _post(client, f"{PLAN}/preview", {**base, "change": {"stage": "chunking", "value": shorter}})
     assert rebuilt["b"]["stages"] == ["chunking"] and rebuilt["b"]["data"] == {"kind": "build"}
     assert any("새로 합니다" in note for note in rebuilt["notes"])
@@ -140,6 +144,26 @@ def test_single_run_from_team_default_with_typed_questions(client):
     exp = client.get(f"/api/experiments/{created['experiments'][0]}").json()["experiment"]
     assert exp["status"] == "done" and exp["name"] == "기본 확인" and exp["dataset_name"] == "직접 입력"
     assert "comparison" not in exp["notes"] and "data" not in exp["notes"]
+
+
+def test_a_and_b_retain_selected_stage_version_references(client, test_cfg):
+    embedded = _saved_embedding(client, test_cfg)
+    versions = {stage: client.get(f"/api/data/versions/{path}").json()["records"][0]
+                for stage, path in (("parse", "pdf"), ("chunking", "chunking"), ("embed", "embedding"))}
+    source = _ref(versions["parse"])
+    chunking = test_cfg.chunking.model_dump()
+    chunking["levels"][0]["steps"][-1]["params"]["size"] = 110
+    changed = save_version(client, "chunking", source=source, chunking=chunking)
+    plan = {"dataset": "smoke", "a": {stage: _ref(row) for stage, row in versions.items()},
+            "change": {"stage": "chunking", "value": _ref(changed)}, "hypothesis": "크기 하나를 줄여 비교한다"}
+    preview = _post(client, f"{PLAN}/preview", plan)
+    assert len(preview["b"]["changes"]) == 1
+    created = _post(client, PLAN, plan)
+    a, b = [client.get(f"/api/experiments/{exp_id}").json()["experiment"] for exp_id in created["experiments"]]
+    assert a["notes"]["stage_sources"]["embed"]["record_id"] == embedded["record_id"]
+    assert a["notes"]["stage_sources"]["chunking"]["record_id"] == versions["chunking"]["record_id"]
+    assert b["notes"]["stage_sources"]["chunking"]["record_id"] == changed["record_id"]
+    assert b["parent_experiment_id"] == a["experiment_id"] and len(b["changed_fields"]) == 1
 
 
 def test_rerunning_an_experiment_reuses_its_data_but_runs_again(client):

@@ -56,12 +56,22 @@ export function ExperimentSummary({ experiment, comparison, list, indexes }) {
   const a = experiment.summary || {};
   const b = comparison ? comparison.summary || {} : null;
   const index = (id) => indexLabel(indexes.find((item) => item.index_version === id), indexes);
+  const selectedSources = Object.entries(experiment.notes?.stage_sources || {}).filter(([, source]) => source && typeof source === "object")
+    .map(([stage, source]) => ({ stage, ...source }));
+  selectedSources.push(...(experiment.notes?.data?.sources || []).map((source) => ({ stage: "embed", ...source })));
+  const dataIndex = experiment.notes?.data?.index_version;
+  if (dataIndex) selectedSources.push({ stage: "embed", kind: "index", record_id: dataIndex });
   const facts = [
-    ["상태", statusLabel(experiment.status)], ["데이터셋", experiment.dataset_name], ["담당자", experiment.owner],
+    ["상태", statusLabel(experiment.status)], ["데이터셋", experiment.dataset_name], ["작성자", experiment.owner_name || experiment.owner],
     ["문항", a.n_questions], ["오류", a.n_errors || null],
     settings && ["저장한 설정", Object.entries(settings).map(([key, name]) => `${STAGE_SETTING_LABELS[key]} ${name}`).join(" · ")],
     indexes.length > 1 && ["인덱스", index(experiment.index_version)],
-    parent && ["기준 실험", `${parent.name} · ${fmtTime(parent.created_at)}`],
+    parent && ["기준 실험", <a href={href("experiments", { exp: parent.experiment_id })}>{parent.name} · {fmtTime(parent.created_at)}</a>],
+    selectedSources.length > 0 && ["선택한 원본 버전", <ul>{selectedSources.map((source, position) => <li key={position}>
+      <a href={href({ parse: "pdf", chunking: "chunking", embed: "embedding", retrieval: "retrieval" }[source.stage] || source.stage,
+        { version: source.record_id, kind: source.kind, doc: source.filename })}>{STAGE_SETTING_LABELS[source.stage]} · {source.record_id}</a>
+    </li>)}</ul>],
+    experiment.notes?.local_origin && ["로컬 등록", `원본 ${experiment.notes.local_origin.source_id} · 코드 ${experiment.notes.local_origin.source_code_sha || "기록 없음"}`],
     changed.length > 0 && ["바뀐 설정", changed.join("\n")],
     // 목적·가설은 아래 '결과 기록'의 실험 전 사고 기록에 한 번만 보여 준다
   ].filter((entry) => entry && entry[1] != null && entry[1] !== "");

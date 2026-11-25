@@ -4,6 +4,7 @@ from sqlalchemy.dialects.sqlite import insert
 from app.schemas.models import IndexVersion
 from app.storage import access, db
 from app.storage.models import IndexVersionRecord as Index, IndexBuildHead
+from app.identity import with_names
 
 
 def get_index_row(index_version: str) -> dict | None:
@@ -18,7 +19,7 @@ def list_indexes(status: str | None = "ready") -> list[dict]:
     statement = select(Index).where(Index.work_id.is_(None))
     if status:
         statement = statement.where(Index.status == status)
-    return db.rows(statement.order_by(Index.created_at.desc()))
+    return [with_names(record) for record in db.rows(statement.order_by(Index.created_at.desc()))]
 
 
 def index_is_visible(index_version: str, owner: str) -> bool:

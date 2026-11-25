@@ -22,8 +22,8 @@ def catalog() -> dict:
 
 
 @router.get("")
-def list_work(owner: Owner) -> list[dict]:
-    return records.list_work(owner)
+def list_work(owner: Owner, search: str = Query("", max_length=240)) -> list[dict]:
+    return records.list_work(owner, search)
 
 
 @router.post("")
@@ -64,7 +64,7 @@ def saved_sources(work_id: str, stage: str, owner: Owner,
                   offset: Annotated[int, Query(ge=0)] = 0, limit: Annotated[int, Query(ge=1, le=100)] = 6,
                   search: str = "") -> dict:
     with http_errors():
-        return source_results.list_sources(records.get_record(work_id, owner), stage, owner, offset, limit, search)
+        return source_results.list_sources(records.get_record(work_id, owner, shared=True), stage, owner, offset, limit, search)
 
 
 @router.get("/{work_id}/steps/{stage}/config")

@@ -67,7 +67,7 @@ const STATUS_OPTIONS = Object.entries(VERSION_STATUS).map(([name, label]) => ({ 
 export function CatalogFilters({ label, placeholder, paging, filters, onFilter, children }) {
   const { status, from, to } = filters;
   return <div className="inline-form version-catalog-filters" role="search" aria-label={label}>
-    <Field label="버전 검색" className="version-catalog-search"><TextInput type="search" value={paging.search} placeholder={placeholder} maxLength={240}
+    <Field label="버전 검색" className="version-catalog-search"><TextInput type="search" value={paging.search} placeholder={`작성자, ${placeholder}`} maxLength={240}
         onChange={(event) => paging.setSearch(event.target.value)} />
     </Field>
     <CatalogFilter label="상태" options={STATUS_OPTIONS} value={status} onChange={(value) => onFilter("status", value)} />

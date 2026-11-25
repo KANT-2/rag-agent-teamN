@@ -64,8 +64,8 @@ def test_chunk_catalog_shows_whole_document_jobs_progress_and_filters(lab_env, a
     assert _get(client, method="recursive")["total"] == 0
     assert _get(client, parser="pymupdf", method="fixed", status="queued")["records"] == [queued]
     with as_owner("another-member"):
-        assert _get(client)["records"] == []
-        assert client.get(f"{JOBS}/{job}").status_code == 404
+        assert _get(client)["records"] == [queued]
+        assert client.get(f"{JOBS}/{job}").status_code == 200
 
     original = data_versions.chunk_document
 
@@ -110,18 +110,18 @@ def test_chunk_duplicate_settings_use_exact_owned_parent_and_page_saved_text(lab
     }}, 200)["selected"] is None
 
     with as_owner("another-member"):
-        assert _post(client, f"{CATALOG}/matches", request, 200)["selected"] is None
-        assert client.get(f"{CATALOG}/result", params={"kind": "version", "record_id": first}).status_code == 404
-        denied = _post(client, CATALOG, request, 202)["job_id"]
+        assert _post(client, f"{CATALOG}/matches", request, 200)["selected"]["record_id"] == first
+        assert client.get(f"{CATALOG}/result", params={"kind": "version", "record_id": first}).status_code == 200
+        copied = _post(client, CATALOG, request, 202)["job_id"]
         assert run_next()
-        failed = _get(client, status="failed")["records"][0]
-        assert failed["version"] == denied and failed["error"]
-        assert failed["filename"] is None and failed["parser"] is None
+        done, = _get(client, search="another-member")["records"]
+        assert done["version"] == copied and done["status"] == "done" and not done["error"]
+        assert done["filename"] == FILENAME and done["parser"] == "pymupdf"
 
     retry = _post(client, CATALOG, {**request, "chunking": normalized}, 202)["job_id"]
     assert retry != first and run_next()
     assert _post(client, f"{CATALOG}/matches", request, 200)["selected"]["version"] == retry
-    assert _get(client, limit=1, offset=1)["records"][0]["version"] == first
+    assert _get(client, limit=1, offset=1)["records"][0]["version"] == copied
     original = _get(client, f"{CATALOG}/result", kind="version", record_id=first)
     assert original["parents"] == [source]
     assert original["settings"]["parse"]["op"] == "pymupdf"
@@ -168,8 +168,8 @@ def test_chunk_catalog_preserves_work_and_shared_multi_document_lineage(lab_env,
     _assert_spans(work_result)
 
     with as_owner("another-member"):
-        assert _get(client)["records"] == [shared]
-        assert client.get(f"{CATALOG}/result", params={"kind": "work", "record_id": work_row["record_id"]}).status_code == 404
+        assert _get(client)["records"] == rows
+        assert client.get(f"{CATALOG}/result", params={"kind": "work", "record_id": work_row["record_id"]}).status_code == 200
         for filename in shared["documents"]:
             result = _get(client, f"{CATALOG}/result", kind="index", record_id=index, filename=filename)
             assert result["documents"] == [FILENAME, second] and result["filename"] == filename

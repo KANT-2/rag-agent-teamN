@@ -137,7 +137,7 @@ def test_work_and_shared_index_results_can_be_reused(lab_env, test_cfg, kind):
     assert client.get(f"/api/rag-work/{work['work_id']}/steps/embed?preview=true").json()["result"]["rows"]
 
 
-def test_sources_check_owner_pdf_hash_and_active_job(lab_env, test_cfg, as_owner):
+def test_team_sources_keep_pdf_hash_and_active_job_checks(lab_env, test_cfg, as_owner):
     from app.api.main import app
     from app.experiments.workbench import jobs
 
@@ -146,9 +146,9 @@ def test_sources_check_owner_pdf_hash_and_active_job(lab_env, test_cfg, as_owner
     with as_owner("another-user"):
         work = create_work(client)
         root = f"/api/rag-work/{work['work_id']}"
-        assert client.get(f"{root}/steps/parse/sources").json()["records"] == []
+        assert parsed["record_id"] in {row["record_id"] for row in client.get(f"{root}/steps/parse/sources").json()["records"]}
         response = client.post(f"{root}/steps/parse", json={"revision": 0, "config": {}, "sources": [parsed]})
-        assert response.status_code == 404
+        assert response.status_code == 200
     work = create_work(client)
     root = f"/api/rag-work/{work['work_id']}"
     first = client.post(f"{root}/steps/chunking/start", json={"revision": 0, "config": {}, "sources": [chunks]})

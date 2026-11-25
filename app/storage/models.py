@@ -13,6 +13,13 @@ class Base(DeclarativeBase):
     pass
 
 
+class TeamMember(Base):
+    __tablename__ = "team_members"
+    account: Mapped[str] = mapped_column(Text, primary_key=True)
+    display_name: Mapped[str] = mapped_column(Text, nullable=False)
+    updated_at: Mapped[str] = mapped_column(Text, nullable=False)
+
+
 class VersionAlias(Base):
     __tablename__ = "version_aliases"
     owner: Mapped[str] = mapped_column(Text, primary_key=True)

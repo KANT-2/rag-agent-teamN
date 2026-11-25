@@ -45,8 +45,11 @@ def test_saved_vectors_publish_to_shared_index_with_reusable_parsing(lab_env, te
     paths = data_versions._archive_paths(version)
     assert len(paths) == 2
     with as_owner("another-user"):
-        assert client.get("/api/indexes/sources").json()["records"] == []
-        assert client.post("/api/indexes/from-results", json={"sources": refs}).status_code == 404
+        assert {ref["record_id"] for ref in refs} <= {row["record_id"] for row in client.get("/api/indexes/sources").json()["records"]}
+        teammate = client.post("/api/indexes/from-results", json={"sources": refs})
+        assert teammate.status_code == 202
+        assert run_next("team")
+        assert client.get(f"/api/jobs/{teammate.json()['job_id']}").json()["status"] == "done"
         assert client.get(f"/api/indexes/{version}/vectors/0").is_success
         for path in paths:
             document, pages, _ = data_versions._parsed(data_versions.VersionRef(kind="archive", record_id=path), "another-user")
@@ -82,7 +85,7 @@ def test_work_embedding_can_be_shared_without_changing_private_index(lab_env, te
     assert shared != original and get_index_row(original)["work_id"] == work["work_id"]
     assert get_index_row(shared)["work_id"] is None
     with as_owner("another-user"):
-        assert client.get(f"/api/indexes/{original}/vectors/0").status_code == 404
+        assert client.get(f"/api/indexes/{original}/vectors/0").status_code == 200
         assert client.get(f"/api/indexes/{shared}/vectors/0").is_success
 
 

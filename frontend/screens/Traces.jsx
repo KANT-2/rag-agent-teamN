@@ -144,8 +144,8 @@ function StageTab({ active, params, refresh, available }) {
   return <>
     <section ref={listPane} className="list-pane" aria-label="Trace 목록">
       <form id="trace-filter" className="filter keep" role="search" onSubmit={(e) => { e.preventDefault(); filter(query, source, errors); }}>
-        <div className="query-bar small-bar"><label htmlFor="trace-search" className="sr-only">질문으로 찾기</label>
-          <TextInput compact id="trace-search" type="search" placeholder="질문으로 찾기" value={query} onChange={(e) => setDraft({ search, text: e.target.value })} />
+        <div className="query-bar small-bar"><label htmlFor="trace-search" className="sr-only">질문·작성자로 찾기</label>
+          <TextInput compact id="trace-search" type="search" placeholder="질문·작성자로 찾기" value={query} onChange={(e) => setDraft({ search, text: e.target.value })} />
           <button type="submit" className="btn">찾기</button></div>
         <div className="filter-row">
           <label htmlFor="trace-source" className="sr-only">종류</label>

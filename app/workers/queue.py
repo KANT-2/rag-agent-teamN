@@ -14,6 +14,7 @@ from app.schemas.models import utcnow
 from app.storage import credentials, db
 from app.storage.models import Job
 from app.storage.status import ACTIVE, JobStatus
+from app.identity import with_names
 
 logger = logging.getLogger(__name__)
 BUILD_INDEX = "build_index"
@@ -54,17 +55,18 @@ def get(job_id: str, *, kinds: Iterable[str] | None = None, owner: str | None = 
     record = db.row(statement)
     if record is None:
         raise NoResultFound("작업을 찾을 수 없습니다.")
-    return record
+    return with_names(record)
 
 
 def latest_for_work(work_id: str) -> dict[str, Any] | None:
-    return db.row(select(*(getattr(Job, field) for field in STATUS_FIELDS)).where(Job.work_id == work_id)
-                  .order_by(Job.created_at.desc()).limit(1))
+    record = db.row(select(*(getattr(Job, field) for field in STATUS_FIELDS)).where(Job.work_id == work_id)
+                    .order_by(Job.created_at.desc()).limit(1))
+    return with_names(record) if record else None
 
 
 def list_team(limit: int = 50) -> list[dict[str, Any]]:
-    return db.rows(select(*(getattr(Job, field) for field in (*STATUS_FIELDS, "payload")))
-                   .where(Job.kind.in_(TEAM_KINDS)).order_by(Job.created_at.desc()).limit(limit))
+    return [with_names(record) for record in db.rows(select(*(getattr(Job, field) for field in (*STATUS_FIELDS, "payload")))
+                   .where(Job.kind.in_(TEAM_KINDS)).order_by(Job.created_at.desc()).limit(limit))]
 
 
 def team_counts() -> dict[str, int]:

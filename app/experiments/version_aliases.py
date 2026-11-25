@@ -4,6 +4,7 @@ from sqlalchemy.dialects.sqlite import insert
 
 from app.storage import db
 from app.storage.models import VersionAlias
+from app.identity import members, with_names
 
 
 def default_alias(row: dict) -> str:
@@ -14,9 +15,12 @@ def default_alias(row: dict) -> str:
 
 
 def attach(rows: list[dict], owner: str, stage: str) -> list[dict]:
-    aliases = {(row["kind"], row["record_id"], row["document"]): row["alias"]
-               for row in db.rows(select(VersionAlias).where(VersionAlias.owner == owner, VersionAlias.stage == stage))}
-    return [{**row, "alias": aliases.get((row["kind"], row["record_id"], row["filename"] if stage == "pdf" else "")) or default_alias(row)}
+    names = members()
+    aliases = {(row["owner"], row["kind"], row["record_id"], row["document"]): row["alias"]
+               for row in db.rows(select(VersionAlias).where(VersionAlias.stage == stage))}
+    def label(row, account):
+        return aliases.get((account, row["kind"], row["record_id"], row["filename"] if stage == "pdf" else ""))
+    return [{**with_names(row, names), "alias": label(row, owner) or label(row, row.get("created_by")) or default_alias(row)}
             for row in rows]
 
 

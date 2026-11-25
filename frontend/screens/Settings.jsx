@@ -3,7 +3,7 @@ import { useState } from "react";
 
 import { Button, ScreenTitle, Status } from "../components/ui.jsx";
 import { api, apiUrl, session, setOpenAIKey, setPersonalOpenAIConfigured, useOpenAIKey, useSession } from "../lib/api.js";
-import { useAction } from "../lib/hooks.js";
+import { useAction, useAsync } from "../lib/hooks.js";
 import { catalogFreshness, loadModels, useModels } from "../lib/models.js";
 import { savedTheme, setTheme } from "../lib/theme.js";
 
@@ -15,6 +15,12 @@ export function Settings({ active, authError }) {
   const [theme, setThemeChoice] = useState(savedTheme);
   const canUseApi = sess.loaded && (!sess.google_enabled || Boolean(sess.google_user));
   const configured = sess.google_enabled ? sess.personal_openai : Boolean(tabKey);
+  const profile = useAsync((signal) => api("/team-members/me", { signal }), [], { enabled: active && canUseApi });
+  const [saveProfile, savingProfile] = useAction(async (fields) => {
+    const saved = await api("/team-members/me", { method: "PUT", body: { display_name: fields.get("display_name").trim() } });
+    profile.reload();
+    return saved;
+  });
   const models = useModels(active && canUseApi);
   const [logout, logoutState] = useAction(async () => {
     await api("/auth/logout", { method: "POST", as: "none" });
@@ -51,6 +57,19 @@ export function Settings({ active, authError }) {
   return (
     <section id="view-settings" className="view-section">
       <header className="page-head"><ScreenTitle>설정</ScreenTitle></header>
+      {canUseApi && <section className="block" aria-label="작성자 이름">
+        <h2>작성자 이름</h2>
+        <p className="note">이 이름을 기존 기록과 새 작업에 표시하며, 팀원이 이름으로 검색할 수 있습니다.</p>
+        {profile.data && <form key={profile.data.display_name} className="inline-form" onSubmit={(event) => {
+          event.preventDefault(); saveProfile(new FormData(event.currentTarget));
+        }}>
+          <Field label="실제 이름" note={`연결 계정: ${profile.data.account}`}>
+            <TextInput name="display_name" defaultValue={profile.data.display_name} maxLength={120} required />
+          </Field>
+          <Button type="submit" busy={savingProfile.busy}>이름 저장</Button>
+        </form>}
+        <Status error={profile.error || savingProfile.error}>{savingProfile.result !== undefined && "이름을 저장했습니다. 기록 목록을 새로고침하면 반영됩니다."}</Status>
+      </section>}
       {sess.google_enabled && (
         <section className="block" aria-labelledby="settings-google">
           <h2 id="settings-google">Google 로그인</h2>

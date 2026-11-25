@@ -1,4 +1,5 @@
 import { Checkbox, Field, FieldSet, TextInput } from "../../components/form.jsx";
+import { useState } from "react";
 import { api } from "../../lib/api.js";
 import { useAction } from "../../lib/hooks.js";
 import { isJobActive } from "../../lib/jobs.js";
@@ -7,10 +8,13 @@ import { navigate, readRoute } from "../../lib/router.js";
 import { Button, LoadState, ScreenTitle, Status } from "../../components/ui.jsx";
 import { useWorkList } from "./work-hooks.js";
 import { workHref, workJobText } from "./work-api.js";
+import { LocalImportDialog } from "./LocalImportDialog.jsx";
 
-/** 새 작업 만들기와 내 작업 목록 */
+/** 새 작업 만들기와 팀 작업 목록 */
 export function WorkList({ catalog, active }) {
-  const { data, error, loading, reload } = useWorkList(active);
+  const [search, setSearch] = useState("");
+  const [importing, setImporting] = useState(false);
+  const { data, error, loading, reload } = useWorkList(active, search);
   const documents = catalog?.documents || [];
   const [create, creating] = useAction(async (fields) => {
     const sourceFiles = fields.getAll("source_files");
@@ -22,7 +26,10 @@ export function WorkList({ catalog, active }) {
   });
   return (
     <>
-      <header className="page-head"><ScreenTitle id="work-title">단계별 RAG 작업</ScreenTitle></header>
+      <header className="page-head"><ScreenTitle id="work-title">단계별 RAG 작업</ScreenTitle>
+        <Button onClick={() => setImporting(true)}>로컬 결과 등록</Button>
+      </header>
+      {importing && <LocalImportDialog close={() => { setImporting(false); reload(); }} />}
       <Status id="work-status" error={creating.error} />
       <div id="work-start" className="two-col">
         <section className="block">
@@ -43,8 +50,12 @@ export function WorkList({ catalog, active }) {
             </div>
           </form>
         </section>
-        <section className="block" aria-label="내 작업">
-          <h2>내 작업</h2>
+        <section className="block" aria-label="팀 작업">
+          <h2>팀 작업</h2>
+          <form className="actions" role="search" onSubmit={(event) => { event.preventDefault(); setSearch(new FormData(event.currentTarget).get("search").trim()); }}>
+            <Field label="작성자·작업 검색"><TextInput name="search" type="search" placeholder="작성자 이름 또는 작업 이름" maxLength={240} /></Field>
+            <Button type="submit">찾기</Button>
+          </form>
           <LoadState loading={loading && !data?.length} error={error} retry={reload}>
             작업을 불러오는 중입니다.
           </LoadState>

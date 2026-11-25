@@ -7,6 +7,7 @@ from app.schemas.models import utcnow
 from app.storage import access, db
 from app.storage.artifacts import read_json
 from app.storage.models import Experiment, IndexVersionRecord, Run, StageTrace, WorkTrace, RagWork
+from app.identity import matching_accounts, with_names
 
 RunSource = Literal["all", "manual", "experiment"]
 TraceSource = Literal["all", "manual", "work", "experiment", "index"]
@@ -36,19 +37,20 @@ def list_runs(owner: str, *, limit: int, offset: int, experiment_id: str | None,
     elif source == "experiment":
         conditions.append(Run.experiment_id.is_not(None))
     if search.strip():
-        conditions.append(Run.question.like(f"%{search.strip()}%"))
+        conditions.append(or_(Run.question.like(f"%{search.strip()}%"), Run.created_by.like(f"%{search.strip()}%"),
+                              Run.created_by.in_(matching_accounts(search))))
     if status:
         conditions.append(Run.status == status)
     total = db.scalar(select(func.count()).select_from(Run).where(*conditions))
     rows = db.rows(select(Run).where(*conditions).order_by(Run.created_at.desc()).limit(limit).offset(offset))
-    return rows, total
+    return [with_names(row) for row in rows], total
 
 
 def get_run(run_id: str, owner: str) -> dict:
     record = db.row(select(Run).where(Run.run_id == run_id, access.trace_visible(Run.trace_id, owner)))
     if record is None:
         raise NoResultFound("실행 기록을 찾을 수 없습니다.")
-    return {"run": record, "result": read_json(record["result_path"]) if record["result_path"] else None}
+    return {"run": with_names(record), "result": read_json(record["result_path"]) if record["result_path"] else None}
 
 
 def list_traces(owner: str, *, limit: int, offset: int, search: str,
@@ -78,11 +80,12 @@ def list_traces(owner: str, *, limit: int, offset: int, search: str,
     elif source == "work":
         query = query.where(WorkTrace.work_id.is_not(None))
     if search.strip():
-        query = query.where(question.like(f"%{search.strip()}%"))
+        query = query.where(or_(question.like(f"%{search.strip()}%"), author.like(f"%{search.strip()}%"),
+                                author.in_(matching_accounts(search))))
     if errors_only:
         query = query.where(or_(stages.c.has_error == 1, Run.status == "error"))
     total = db.scalar(select(func.count()).select_from(query.subquery()))
-    return db.rows(query.order_by(stages.c.started_at.desc()).limit(limit).offset(offset)), total
+    return [with_names(row) for row in db.rows(query.order_by(stages.c.started_at.desc()).limit(limit).offset(offset))], total
 
 
 def trace_is_visible(trace_id: str, owner: str) -> bool:

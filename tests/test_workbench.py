@@ -372,16 +372,31 @@ def test_hands_on_work_uses_saved_outputs_and_freezes_comparison_baseline(lab_en
 
     app.dependency_overrides[current_owner] = lambda: "another-member"
     try:
-        assert client.get(root).json() == []
-        assert client.get(path).status_code == 404
-        assert client.get(f"{other_path}/steps/validation").status_code == 404
-        assert client.get(f"{path}/pages/3/image").status_code == 404
+        assert {work["work_id"] for work in client.get(root).json()} >= {path.rsplit('/', 1)[-1], other_path.rsplit('/', 1)[-1]}
+        viewed = client.get(path).json()
+        assert viewed["can_edit"] is False and viewed["created_by"] == "local"
+        assert client.get(f"{other_path}/steps/validation").status_code == 200
+        assert client.get(f"{path}/pages/3/image").status_code == 200
         assert client.post(prompts, json=selection).status_code == 404
-        assert client.get(f"/api/traces/{parse_trace}").status_code == 404
-        assert parse_trace not in {row["trace_id"] for row in client.get("/api/traces").json()}
-        assert client.get("/api/artifacts/item", params={"path": parse_artifact}).status_code == 404
-        assert client.get("/api/artifacts/download", params={"path": parse_artifact}).status_code == 404
-        assert parse_artifact not in {row["path"] for row in client.get("/api/artifacts?category=parsed").json()}
+        assert client.get(f"/api/traces/{parse_trace}").status_code == 200
+        assert parse_trace in {row["trace_id"] for row in client.get("/api/traces").json()}
+        assert client.get("/api/artifacts/item", params={"path": parse_artifact}).status_code == 200
+        assert client.get("/api/artifacts/download", params={"path": parse_artifact}).status_code == 200
+        assert parse_artifact in {row["path"] for row in client.get("/api/artifacts?category=parsed").json()}
+        settings = client.get(f"{path}/steps/query/config").json()
+        assert client.put(f"{path}/steps/query/config", json=settings).status_code == 404
+        assert client.post(f"{path}/steps/parse/start", json={"revision": viewed["revision"], "config": {"op": "pymupdf"}}).status_code == 404
+        copied = client.post(f"{path}/comparison", json={"revision": viewed["revision"]})
+        assert copied.is_success, copied.text
+        assert copied.json()["created_by"] == "another-member" and copied.json()["comparison"]["work_id"] == viewed["work_id"]
+        copied_work = copied.json()
+        copied_path = f"{root}/{copied_work['work_id']}"
+        executed = client.post(f"{copied_path}/steps/bm25", json={"revision": copied_work["revision"],
+            "config": {"step": {"op": "bm25", "params": {"top_k": 1, "tokenizer": "whitespace"}}}})
+        assert executed.is_success, executed.text
+        search = client.get(f"{copied_path}/steps/bm25").json()["result"]
+        saved_search = client.get("/api/data/versions/search/result", params={"kind": "work", "record_id": search["attempt_id"]})
+        assert saved_search.is_success and saved_search.json()["pdf_sources"]
     finally:
         app.dependency_overrides.pop(current_owner)
 

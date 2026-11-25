@@ -31,6 +31,7 @@ from app.observability.tracer import new_id
 from app.schemas.models import utcnow
 from app.storage import db
 from app.storage.status import ExperimentStatus
+from app.identity import with_names
 
 FAILURE_CODES: dict[str, str] = {
     "F-PARSE": "파싱", "F-CHUNK": "청킹", "F-INDEX": "임베딩·인덱스", "F-RETR": "검색", "F-RERANK": "재순위",
@@ -129,7 +130,7 @@ def _note_row(session: Session, exp_id: str) -> dict[str, Any] | None:
 def _public(note: dict[str, Any] | None) -> dict[str, Any] | None:
     if note is None:
         return None
-    return {k: v for k, v in note.items() if k != "last_request_id"}
+    return with_names({k: v for k, v in note.items() if k != "last_request_id"})
 
 
 def _pre_locked(note: dict[str, Any] | None, exp: dict[str, Any]) -> bool:
@@ -174,9 +175,9 @@ def list_notes() -> list[dict[str, Any]]:
 def revisions(exp_id: str) -> list[dict[str, Any]]:
     with db.session() as session:
         _experiment(session, exp_id)
-        return db.rows(select(NoteRevision.revision, NoteRevision.saved_at, NoteRevision.saved_by,
+        return [with_names(row) for row in db.rows(select(NoteRevision.revision, NoteRevision.saved_at, NoteRevision.saved_by,
             NoteRevision.experiment_attempt, NoteRevision.content).join(ExperimentNote, ExperimentNote.note_id == NoteRevision.note_id)
-            .where(ExperimentNote.experiment_id == exp_id).order_by(NoteRevision.revision.desc()))
+            .where(ExperimentNote.experiment_id == exp_id).order_by(NoteRevision.revision.desc()))]
 
 
 # ---------------------------------------------------------------------------

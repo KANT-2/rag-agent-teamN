@@ -2,7 +2,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 
-def test_work_traces_are_listed_searchable_and_owner_scoped(lab_env, as_owner, test_cfg):
+def test_work_traces_are_listed_and_readable_by_teammates(lab_env, as_owner, test_cfg):
     from app.api.main import app
     from app.storage import db
     from app.storage.models import WorkTrace
@@ -27,10 +27,10 @@ def test_work_traces_are_listed_searchable_and_owner_scoped(lab_env, as_owner, t
         assert client.get('/api/traces', params={'trace_id': trace_id}).json()[0]['trace_id'] == trace_id
         assert shared <= {row['trace_id'] for row in client.get('/api/traces').json()}
     with as_owner("bob"):
-        assert client.get("/api/traces", params={"source": "work"}).json() == []
-        assert client.get(f"/api/traces/{trace_id}").status_code == 404
-        assert client.get('/api/traces', params={'trace_id': trace_id}).json() == []
-        assert {row['trace_id'] for row in client.get('/api/traces').json()} == shared
+        assert client.get("/api/traces", params={"source": "work"}).json()[0]["created_by"] == "alice"
+        assert client.get(f"/api/traces/{trace_id}").status_code == 200
+        assert client.get('/api/traces', params={'trace_id': trace_id}).json()[0]["trace_id"] == trace_id
+        assert {row['trace_id'] for row in client.get('/api/traces').json()} == shared | {trace_id}
 
 
 def test_index_list_and_trace_detail_carry_only_a_reference_to_manual_input(lab_env, test_cfg):

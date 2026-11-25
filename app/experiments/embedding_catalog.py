@@ -43,9 +43,9 @@ def _saved_rows(owner: str, record_id: str | None = None) -> list[dict]:
 
 def _chunk_documents(owner: str) -> dict[tuple[str, str], list[str]]:
     documents = {("version", row["record_id"]): [row["label"]] for row in db.rows(
-        select(LabRun.record_id, LabRun.label).where(LabRun.owner == owner, LabRun.stage == "chunking")) if row["label"]}
+        select(LabRun.record_id, LabRun.label).where(LabRun.stage == "chunking")) if row["label"]}
     for row in db.rows(select(WorkOutput.attempt_id, WorkOutput.summary["documents"].label("documents"), RagWork.source_file)
-        .join(RagWork, RagWork.work_id == WorkOutput.work_id).where(RagWork.owner == owner, WorkOutput.stage == "chunking")):
+        .join(RagWork, RagWork.work_id == WorkOutput.work_id).where(WorkOutput.stage == "chunking")):
         documents[("work", row["attempt_id"])] = row["documents"] or [row["source_file"]]
     return documents
 
@@ -69,7 +69,7 @@ def _index_metadata(owner: str, record_id: str | None = None) -> list[dict]:
         exists(select(Artifact.path).where(Artifact.path == "indexes/" + IndexVersionRecord.index_version + "/vectors.npy",
                                           Artifact.work_id.is_(None))).correlate_except(Artifact))
     work = select(*fields, WorkOutput.started_at.label("created_at"), RagWork.owner.label("created_by"), WorkOutput.attempt_id, RagWork.source_file,
-        WorkOutput.inputs["chunking"].as_string().label("chunk_version")).select_from(WorkOutput)        .join(RagWork, RagWork.work_id == WorkOutput.work_id)        .join(IndexVersionRecord, IndexVersionRecord.index_version == WorkOutput.payload["index_version"].as_string())        .outerjoin(Artifact, Artifact.path == manifest_path).where(RagWork.owner == owner, WorkOutput.stage == "embed",
+        WorkOutput.inputs["chunking"].as_string().label("chunk_version")).select_from(WorkOutput)        .join(RagWork, RagWork.work_id == WorkOutput.work_id)        .join(IndexVersionRecord, IndexVersionRecord.index_version == WorkOutput.payload["index_version"].as_string())        .outerjoin(Artifact, Artifact.path == manifest_path).where(WorkOutput.stage == "embed",
             IndexVersionRecord.status == IndexStatus.READY, IndexVersionRecord.embedding_dim > 0,
             or_(IndexVersionRecord.work_id.is_(None), IndexVersionRecord.work_id == WorkOutput.work_id))
     if record_id is not None:

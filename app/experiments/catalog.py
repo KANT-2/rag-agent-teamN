@@ -50,7 +50,7 @@ def page(rows: list[Row], *, offset: int, limit: int, search: str = "", status: 
     def matches(row: Row) -> bool:
         if not keep(row) or (status and row["status"] != status):
             return False
-        if query and not any(query in value.casefold() for value in (row.get("alias"), row.get("created_by"), *searchable(row)) if value):
+        if query and not any(query in value.casefold() for value in (row.get("alias"), row.get("created_by"), row.get("created_by_name"), *searchable(row)) if value):
             return False
         if after or before:
             if not row["created_at"]:
@@ -70,7 +70,7 @@ def version_jobs(stage: str, owner: str, record_id: str | None = None) -> list[d
     statement = select(Job.job_id, Job.payload, Job.created_at, Job.owner.label("created_by"), Job.status, Job.progress, Job.error,
                        LabRun.label, LabRun.inputs).outerjoin(LabRun,
         (LabRun.record_id == Job.job_id) & (LabRun.owner == Job.owner) & (LabRun.stage == Job.stage)).where(
-            Job.kind == DATA_VERSION, Job.owner == owner, Job.stage == stage)
+            Job.kind == DATA_VERSION, Job.stage == stage)
     if record_id is not None:
         statement = statement.where(Job.job_id == record_id)
     return db.rows(statement)

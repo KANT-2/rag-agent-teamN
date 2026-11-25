@@ -315,6 +315,10 @@ def _resolve(plan: Plan, owner: str) -> tuple[list, str, Arm, str | None, Arm | 
     cases, dv = _cases(plan)
     a, reuse = _base(plan, owner, dv)
     b = _variant(a, plan.change, owner) if plan.change else None
+    if b and plan.change.stage != "data":
+        differences = runner.diff_config(a.cfg.model_dump(), b.cfg.model_dump())
+        if len(differences) != 1:
+            raise ValueError("B는 한 번에 설정 변수 하나만 바꿔야 합니다. 바뀐 항목: " + ", ".join(differences))
     gold = {case.gold_source_file for case in cases if getattr(case, "gold_source_file", None)}
     for arm in filter(None, (a, b)):
         if arm.data:
@@ -360,6 +364,13 @@ def create(plan: Plan, owner: str, key: str | None, author: str | None = None) -
                                   if plan.change else subject)
 
     def new(arm: Arm, name: str, parent: str | None, extra: dict) -> str:
+        sources = {stage: value.model_dump(mode="json") if isinstance(value, BaseModel) else value
+                   for stage, value in plan.a.items()}
+        if b and (extra.get("comparison") or {}).get("position") == 1 and plan.change.value is not None:
+            value = plan.change.value
+            sources[plan.change.stage] = value.model_dump(mode="json") if isinstance(value, BaseModel) else value
+        if sources:
+            extra = {"stage_sources": sources, **extra}
         if arm.data:  # 실행할 때도 이 계정으로 저장 결과를 읽는다
             extra = {"data": arm.data, "data_owner": owner, **extra}
         return runner.create_experiment(name, author, arm.cfg, dataset, plan.purpose, plan.hypothesis, parent,

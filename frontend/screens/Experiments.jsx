@@ -2,7 +2,7 @@ import { Select, TextInput } from "../components/form.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Button, Empty, Loading, LoadState, Row, ScreenTitle, SelectableList, Status, StatusTag } from "../components/ui.jsx";
 import { api } from "../lib/api.js";
-import { fmtRatio, fmtTime } from "../lib/format.js";
+import { creatorLabel, fmtRatio, fmtTime } from "../lib/format.js";
 import { useAsync, useCompactLayout } from "../lib/hooks.js";
 import { jobProgress, useJobs } from "../lib/jobs.js";
 import { JOB_KIND_LABELS } from "../lib/labels.js";
@@ -43,7 +43,7 @@ function JobQueue({ jobs, request }) {
     {jobs.length > 0 ? <ul id="exp-jobs-list" className="rows compact">{jobs.map((job) => {
       const progress = job.status === "running" && jobProgress(job.progress);
       return <Row key={job.job_id} title={JOB_KIND_LABELS[job.kind] || job.kind} tip={job.job_id} status={job.status}
-        meta={[fmtTime(job.created_at), job.error || job.progress?.message].filter(Boolean).join(" · ")}
+        meta={[creatorLabel(job), fmtTime(job.created_at), job.error || job.progress?.message].filter(Boolean).join(" · ")}
         bar={progress ? { pct: progress.done / progress.total * 100, tip: `${progress.done}/${progress.total} 진행` } : null} />;
     })}</ul> : request.data && !request.loading && !request.error && <Empty>작업이 없습니다.</Empty>}
   </details>;
@@ -92,7 +92,7 @@ export function Experiments({ active }) {
 
   const query = search.trim().toLocaleLowerCase();
   const filtered = all.filter((item) => (!dataset || item.dataset_name === dataset) &&
-    [item.name, item.owner, item.dataset_name].some((text) => text?.toLocaleLowerCase().includes(query)));
+    [item.name, item.owner, item.owner_name, item.dataset_name, item.hypothesis].some((text) => text?.toLocaleLowerCase().includes(query)));
   if (sort === "name") filtered.sort((a, b) => a.name.localeCompare(b.name, "ko"));
   if (sort === "hit5") filtered.sort((a, b) => (b.summary?.["hit@5"] ?? -1) - (a.summary?.["hit@5"] ?? -1));
   const visible = filtered.slice(0, limit);
@@ -179,7 +179,7 @@ export function Experiments({ active }) {
         <JobQueue jobs={recentJobs} request={jobs} />
         <form className="filter keep" role="search" onSubmit={(e) => e.preventDefault()}>
           <label htmlFor="exp-search" className="sr-only">실험 찾기</label>
-          <TextInput id="exp-search" type="search" placeholder="이름·담당자·데이터셋으로 찾기" value={search}
+          <TextInput id="exp-search" type="search" placeholder="작성자 이름·실험명·가설로 찾기" value={search}
             onChange={(e) => { setSearch(e.target.value); setLimit(PAGE_SIZE); }} />
           <div className="filter-row">
             <label htmlFor="exp-sort" className="sr-only">정렬</label>
@@ -203,7 +203,7 @@ export function Experiments({ active }) {
         <SelectableList label="실험 목록" current={id} onSelect={(key) => choose(key, null, true)}
           items={visible.map((exp) => ({
             key: exp.experiment_id, label: exp.name, error: exp.status === "failed",
-            meta: `${exp.dataset_name} · ${exp.owner} · ${fmtTime(exp.created_at)}`,
+            meta: `${exp.dataset_name} · ${creatorLabel(exp)} · ${fmtTime(exp.created_at)}`,
             tags: [exp.status !== "done" && <StatusTag key="status" status={exp.status} />, noteTag(noteOf.get(exp.experiment_id))].filter(Boolean),
             bar: exp.summary?.["hit@5"] != null ? { pct: exp.summary["hit@5"] * 100, text: fmtRatio(exp.summary["hit@5"]), tip: "Hit@5" } : null,
           }))} />

@@ -58,7 +58,7 @@ export function VersionPicker({ stage, label, legend = null, placeholder, query 
   return <Wrapper {...(legend ? { legend } : { className: "form-stack" })}>
     <div className="inline-form version-catalog-filters" role="search" aria-label={`입력 ${label} 버전 검색`}>
       <Field label={<>{label} 버전 검색
-        </>} className="version-catalog-search"><TextInput type="search" placeholder={`별칭, ${placeholder}`} maxLength={240} value={paging.search}
+        </>} className="version-catalog-search"><TextInput type="search" placeholder={`작성자, 별칭, ${placeholder}`} maxLength={240} value={paging.search}
           onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) event.preventDefault(); }}
           onChange={(event) => paging.setSearch(event.target.value)} />
       </Field>

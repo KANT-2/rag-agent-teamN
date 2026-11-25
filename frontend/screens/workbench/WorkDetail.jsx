@@ -17,7 +17,7 @@ import { SharedIndexDialog } from "../SharedIndexDialog.jsx";
 
 const stageNames = (keys) => keys.map((key) => STAGE_SETTING_LABELS[key]).join(", ");
 
-function WorkJobStatus({ job, submitting, cancelling, cancel, error, sectionRef }) {
+function WorkJobStatus({ job, submitting, cancelling, cancel, error, sectionRef, canCancel = true }) {
   const busy = submitting || isJobActive(job);
   const message = submitting ? "실행을 요청하는 중" : job ? workJobText(job) : "";
   const invalidated = job?.invalidated?.length ? ` · 다시 실행할 단계 ${stageNames(job.invalidated)}` : "";
@@ -31,7 +31,7 @@ function WorkJobStatus({ job, submitting, cancelling, cancel, error, sectionRef 
         </span>
         {busy && <span className="work-job-dots" aria-hidden="true" />}
       </p>
-      {isJobActive(job) && <button id="work-job-cancel" type="button" className="btn btn-sm"
+      {canCancel && isJobActive(job) && <button id="work-job-cancel" type="button" className="btn btn-sm"
         disabled={cancelling || Boolean(job.cancel_requested)} onClick={cancel}>
         {job.cancel_requested ? "취소 중" : "실행 취소"}
       </button>}
@@ -89,14 +89,15 @@ function ResultPane({ work, stage, next, current, requestedOffset, loadingWork, 
         <h2 id="work-result-title">실행 결과</h2>
         <div className="actions">
           {stage?.key === "embed" && result?.attempt_id && <button type="button" className="btn btn-sm"
-            disabled={blocked} onClick={() => setSharing(true)}>공유 인덱스 만들기</button>}
+            disabled={blocked || work.can_edit === false} onClick={() => setSharing(true)}>공유 인덱스 만들기</button>}
           <a id="work-next" className="btn btn-primary btn-sm" href={next && workHref(workId, next.key)}
             hidden={!result || !next}>다음</a>
           <button id="work-compare" className="btn btn-primary btn-sm" type="button" disabled={blocked}
-            hidden={!(result && !work.comparison && !detail?.previous_answer)} onClick={compare}>이 결과로 비교 작업 만들기</button>
+            hidden={!(result && (!work.comparison || work.can_edit === false) && !detail?.previous_answer)} onClick={compare}>
+            {work.can_edit === false ? "내 작업으로 복사해 재현" : "이 결과로 비교 작업 만들기"}</button>
         </div>
       </div>
-      <WorkJobStatus {...jobStatus} />
+      <WorkJobStatus {...jobStatus} canCancel={work.can_edit !== false} />
       {detail?.empty_answer && detail.previous_answer &&
         <p className="note">최근 실행에서 답변 본문을 받지 못했습니다. 아래에는 마지막으로 받은 답변을 표시합니다.</p>}
       {pdf?.page_count > 0 && <PdfNavigation pdf={pdf} move={go} documents={work?.source_files || []} />}
@@ -270,11 +271,17 @@ export function WorkDetail({ workId, catalog, params, active }) {
       <header className="page-head">
         <ScreenTitle id="work-title">{work?.name || "단계별 RAG 작업"}</ScreenTitle>
         <div className="actions">
-          {work && <McpConnections work={work} />}
-          <a id="work-back" className="btn" href="/rag-work">내 작업 목록</a>
+          {work && work.can_edit !== false && <McpConnections work={work} />}
+          <a id="work-back" className="btn" href="/rag-work">팀 작업 목록</a>
         </div>
       </header>
       <Status id="work-status" error={loadError} />
+      {work?.local_origin && <details className="details-block"><summary>로컬 등록 출처</summary>
+        <p>원본 작업 <code>{work.local_origin.source_id}</code> · 원본 실행자 {work.local_origin.source_account}</p>
+        <p>소스 코드 <code>{work.local_origin.source_code_sha || "기록 없음"}</code> · 내보낸 시각 {work.local_origin.exported_at}</p>
+        <p className="small faint">로컬의 저장 결과를 등록했습니다. 공용 서버에서 새로 평가한 결과는 별도 실행으로 남깁니다.</p>
+      </details>}
+      {work?.can_edit === false && <p className="note">{work.created_by_name || work.created_by}님의 작업입니다. 설정과 결과를 조회하고, 내 작업으로 복사해 재현할 수 있습니다.</p>}
       <article id="work-detail" className="form-stack" hidden={Boolean(loadError)}>
         <nav aria-label="작업 단계">
           <ol id="work-steps" className="work-steps">
@@ -289,7 +296,7 @@ export function WorkDetail({ workId, catalog, params, active }) {
             ))}
           </ol>
         </nav>
-        {jobActive && !currentJob && <WorkJobStatus job={job} cancelling={cancelling.busy} cancel={cancel} error={jobError} />}
+        {jobActive && !currentJob && <WorkJobStatus job={job} canCancel={work?.can_edit !== false} cancelling={cancelling.busy} cancel={cancel} error={jobError} />}
         <div className={showResults ? `work-columns${visual ? " work-visual-results" : ""}` : "form-stack"}>
           <section className="block" hidden={!stage}>
             <div><h2 id="work-stage-title" ref={heading} tabIndex={-1}>{stage?.label}</h2><p id="work-stage-note" className="note">{stage?.help}</p></div>
@@ -298,7 +305,7 @@ export function WorkDetail({ workId, catalog, params, active }) {
               단계 설정을 불러오는 중입니다.
             </LoadState>}
             {detail && operatorCatalog && <StageForm key={`${stage.key}:${detail.revision}`} {...{ work, stage, catalog, operatorCatalog, detail, settings,
-              blocked: blocked || detail.revision !== work.revision, run, goNext, question: draftQuestion ?? work.question,
+              blocked: blocked || work.can_edit === false || detail.revision !== work.revision, run, goNext, question: draftQuestion ?? work.question,
               onQuestionChange: setDraftQuestion, testQuestion, onTestQuestionChange: setTestQuestion, source,
               error: stageError, setError: setFormError }} />}
             {!showResults && <LastAnswerResult key={stage.key} work={work} stage={stage.key} source={source} />}

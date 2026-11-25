@@ -24,7 +24,7 @@ export function fmtTime(iso) {
 export const fmtRatio = (v) => (missing(v) ? "-" : Number(v).toFixed(3));
 export const fmtCount = (n) => (missing(n) ? "-" : Number(n).toLocaleString("ko"));
 
-export const creatorLabel = (record) => record.created_by || record.owner || "기록 없음";
+export const creatorLabel = (record) => record.created_by_name || record.owner_name || record.created_by || record.owner || "기록 없음";
 
 export function sizeLabel(bytes) {
   return bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;

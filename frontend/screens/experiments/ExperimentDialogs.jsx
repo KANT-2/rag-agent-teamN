@@ -139,10 +139,12 @@ function PlanPreview({ preview, loading, error }) {
 
 /** A 세부 설정 한 줄 (팀 기본에서 시작할 때만): 저장한 단계 설정으로 바꾼다 */
 function AStagePicker({ stage, value, onChange }) {
-  const { choices } = useStageChoices(stage, { withVersions: false });
+  const { choices } = useStageChoices(stage, { withVersions: true });
   if (choices.length < 2) return null;
+  const selected = typeof value === "object"
+    ? choices.find((choice) => JSON.stringify(choice.body) === JSON.stringify(value))?.value : value;
   return <SettingPicker id={`exp-a-${stage}`} label={`A ${STAGE_SETTING_LABELS[stage]} 설정`} choices={choices}
-    value={value || DEFAULT} onChange={onChange} />;
+    value={selected || DEFAULT} onChange={(next) => onChange(choices.find((choice) => choice.value === next)?.body ?? next)} />;
 }
 
 /**
@@ -259,7 +261,7 @@ export function NewExperimentDialog({ list, base = null, close, created }) {
               placeholder="TS-05 오류가 뜨면 무엇을 확인하나요?" /></Field>}
       </FieldSet>
 
-      <FieldSet legend="2. 기준 A" variant="plain">
+      <FieldSet legend="2. 대조군 A" variant="plain">
         <RadioGroup>
           <Radio name="exp-new-start" checked={start === "default"} onChange={() => setStart("default")}>팀 기본 설정에서 시작</Radio>
           <Radio name="exp-new-start" checked={start === "experiment"} onChange={() => setStart("experiment")}>기존 실험에서 시작</Radio>
@@ -283,7 +285,7 @@ export function NewExperimentDialog({ list, base = null, close, created }) {
         </>}
       </FieldSet>
 
-      <FieldSet legend="3. 비교" variant="plain">
+      <FieldSet legend="3. 실험군 B" variant="plain">
         <RadioGroup>
           <Radio name="exp-new-compare" checked={compare === true} onChange={() => setCompare(true)}>B와 비교 (한 가지만 바꾸기)</Radio>
           <Radio name="exp-new-compare" checked={compare === false} onChange={() => setCompare(false)}>A만 실행{start === "experiment" ? " (같은 설정으로 재현)" : ""}</Radio>
@@ -311,7 +313,7 @@ export function NewExperimentDialog({ list, base = null, close, created }) {
 
       <FieldSet legend="4. 실행 전 기록" variant="plain">
         <Field label="목적"><TextInput id="exp-new-purpose" name="purpose" defaultValue={base?.purpose || ""} /></Field>
-        <Field label="가설"><TextInput id="exp-new-hypothesis" name="hypothesis" defaultValue={base?.hypothesis || ""} /></Field>
+        <Field label="가설"><TextInput id="exp-new-hypothesis" name="hypothesis" defaultValue={base?.hypothesis || ""} maxLength={2000} required /></Field>
         <Field label="예상 결과"><TextArea id="exp-new-expected" key={`expected-${preLoading}`} name="expected_result"
           prose rows={2} maxLength={20000} defaultValue={pre.expected_result || ""} readOnly={preLoading}
           placeholder={preLoading ? "기준 실험의 기록을 불러오는 중" : undefined} /></Field>
