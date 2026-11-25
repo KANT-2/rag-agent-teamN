@@ -152,12 +152,13 @@ function Candidate({ workId, revision, keyConfigured, keyRevision, onChanged }) 
 
 function CopyField({ label, value, onCopy, multiline = false }) {
   const select = (event) => event.currentTarget.select();
-  return <div className="submission-copy-field">
-    <Field label={label}>{multiline ? <TextArea readOnly rows={4} value={value} onFocus={select} />
+  return <Field label={label} className="submission-copy-field">
+    <div className="submission-copy-control" data-multiline={multiline || undefined}>
+      {multiline ? <TextArea readOnly rows={4} value={value} onFocus={select} />
         : <TextInput monospace readOnly value={value} onFocus={select} />}
-    </Field>
-    <Button className="btn btn-sm" disabled={!value} onClick={() => onCopy(value)}>{label} 복사</Button>
-  </div>;
+      <Button className="btn btn-sm" aria-label={`${label} 복사`} disabled={!value} onClick={() => onCopy(value)}>복사</Button>
+    </div>
+  </Field>;
 }
 
 function RunnerBearer({ locked, state, onIssued, onCopied }) {
@@ -275,8 +276,8 @@ export function Submission({ active }) {
     </header>
     <LoadState loading={catalog.loading} error={catalog.error} retry={catalog.reload}>제출 상태를 불러오는 중이에요.</LoadState>
     <SettledContent identity={record?.submission_id || 'prepare'} ready={Boolean(catalog.data && (runner.data || runner.error) && (record || key.data || key.error))}>
-      <ol className="submission-checklist">{['인증 토큰 준비','제출할 작업 잠그기','값 복사해서 Portal에 붙여 넣기','평가 종료'].map((label,i)=><li key={label} className="journey-card submission-step">
-        <button type="button" className="submission-step-title" onClick={()=>setOpened(i+1)} aria-expanded={openStep===i+1}><span className="station-symbol" aria-hidden="true"/><strong>{i+1}. {label}</strong><span>{i+1<currentStep?'✓ 완료':i+1===currentStep?'지금 할 일':'대기'}</span></button>
+      <ol className="submission-checklist">{['인증 토큰 준비','제출할 작업 잠그기','값 복사해서 Portal에 붙여 넣기','평가 종료'].map((label,i)=><li key={label} className="journey-card submission-step" data-state={i+1<currentStep?'done':i+1===currentStep?'current':'waiting'} aria-current={i+1===currentStep?'step':undefined}>
+        <button type="button" className="submission-step-title" onClick={()=>setOpened(i+1)} aria-expanded={openStep===i+1}><span className="station-symbol submission-step-icon" aria-hidden="true">{i+1<currentStep?'✓':null}</span><strong>{i+1}. {label}</strong><span>{i+1<currentStep?'완료':i+1===currentStep?'지금 할 일':'대기'}</span></button>
         <div className="submission-step-body" hidden={openStep!==i+1}>
           {i===0 && <RunnerBearer locked={Boolean(record)} state={runner} onIssued={()=>setTokenPending(true)} onCopied={()=>{setTokenPending(false);setOpened(null);}}/>}
           {i===1 && (record ? <p>‘{record.work_name}’ 설정을 잠갔어요. 평가 중에는 바꿀 수 없어요.</p> : <>
@@ -285,7 +286,7 @@ export function Submission({ active }) {
             <GradingKey state={key} onSaved={()=>setKeyRevision(value=>value+1)}/>
             {current && <Candidate key={current.work_id} workId={current.work_id} revision={current.revision} keyConfigured={key.data?.configured} keyRevision={keyRevision} onChanged={()=>{setOpened(null);catalog.reload();}}/>}
           </>)}
-          {i===2 && (record ? <><ActiveSubmission record={record} onChanged={catalog.reload}/><Button onClick={()=>{setPortalReady(true);setOpened(null);}}>Portal에 값을 붙여 넣었어요</Button></> : <p>②에서 제출할 작업을 먼저 잠가 주세요.</p>)}
+          {i===2 && (record ? <><ActiveSubmission record={record} onChanged={catalog.reload}/><Button className="btn btn-primary submission-portal-ready" onClick={()=>{setPortalReady(true);setOpened(null);}}>Portal에 값을 붙여 넣었어요</Button></> : <p>②에서 제출할 작업을 먼저 잠가 주세요.</p>)}
           {i===3 && (record ? <ActiveSubmission record={record} onChanged={()=>{setPortalReady(false);setOpened(null);catalog.reload();}} finishOnly/> : <p>Portal 평가가 끝나면 여기서 잠금을 풀어요.</p>)}
         </div>
       </li>)}</ol>

@@ -81,6 +81,41 @@ async function uxRound2Scenarios({ page, step, go, api }) {
     await expect(page.locator('.page-tools > summary')).toHaveText('색인 공유 도구');
   });
 
+  await step('ux2 W5: submission states and copy buttons stay inside controls', async () => {
+    const response=await page.request.post('/test-only/transit-fixture');
+    assert.ok(response.ok(),await response.text());
+    const fixture=await response.json();
+    try {
+      await go('submission');
+      await page.locator('#view-submission').getByRole('button',{name:'상태 새로고침',exact:true}).click();
+      const steps=page.locator('.submission-step');
+      await expect(steps.nth(2)).toHaveAttribute('data-state','current');
+      assert.deepEqual(await steps.evaluateAll(nodes=>nodes.map(node=>node.dataset.state)),['done','done','current','waiting']);
+      await expect(steps.nth(0).locator('.submission-step-icon')).toHaveText('✓');
+      await expect(steps.nth(1).locator('.submission-step-icon')).toHaveText('✓');
+      const colours=await steps.locator('.submission-step-icon').evaluateAll(nodes=>nodes.map(node=>getComputedStyle(node).borderColor));
+      assert.equal(new Set(colours).size,3,'completed, current and waiting need distinct styling');
+      await page.getByRole('button',{name:/^3\. 값 복사/}).click();
+      await steps.nth(2).locator('summary').filter({hasText:'배포 버전 번호'}).click();
+      for(const width of [1440,900,390]) {
+        await page.setViewportSize({width,height:1000});
+        for(const control of await steps.nth(2).locator('.submission-copy-control').all()) {
+          const input=await control.locator('input,textarea').boundingBox(),button=await control.getByRole('button').boundingBox();
+          assert.ok(button.x>=input.x+4 && button.x+button.width<=input.x+input.width-4,`copy button must fit horizontally at ${width}px`);
+          assert.ok(button.y>=input.y+4 && button.y+button.height<=input.y+input.height-4,`copy button must fit vertically at ${width}px`);
+          assert.ok(button.height>=44,'copy button must remain touchable');
+        }
+        const ready=steps.nth(2).getByRole('button',{name:'Portal에 값을 붙여 넣었어요',exact:true});
+        await expect(ready).toHaveClass(/btn-primary/);
+        const button=await ready.boundingBox(),body=await steps.nth(2).locator('.submission-step-body').boundingBox();
+        assert.ok(button.width<body.width-8 && button.width<=360,'confirmation should have a natural, bounded width');
+      }
+    } finally {
+      await api('post',`/submissions/${fixture.submission_id}/finish`,{portal_evaluation_completed:true});
+      await page.setViewportSize({width:1440,height:1000});
+    }
+  });
+
 }
 
 module.exports = { uxRound2Scenarios };
