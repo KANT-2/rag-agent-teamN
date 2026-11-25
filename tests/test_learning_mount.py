@@ -25,3 +25,8 @@ def test_keyboard_tooltip_survives_scroll_and_pointer_movement():
 def test_wizard_next_cannot_turn_into_an_implicit_run():
     root = Path(__file__).resolve().parents[1]
     subprocess.run(['node', 'tests/wizard_actions.cjs'], cwd=root, check=True)
+
+
+def test_experiment_initial_layout_settles_before_reveal():
+    root = Path(__file__).resolve().parents[1]
+    subprocess.run(['node', 'tests/initial_reveal.cjs'], cwd=root, check=True)

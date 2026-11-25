@@ -1366,10 +1366,6 @@ body { overflow-x: clip; }
 #view-experiments .job-queue > summary { min-height: 44px; padding-block: 10px; }
 #exp-status { margin: 0; line-height: 1.5rem; position: relative; }
 #exp-detail-status { position: absolute; right: 0; top: 0; z-index: 2; }
-.experiment-detail-skeleton { display: grid; gap: 16px; }
-.skeleton-line, .skeleton-summary { background: var(--sunken); border: 1px solid var(--rule); border-radius: 8px; }
-.skeleton-line { height: 38px; }
-.skeleton-summary { height: 300px; }
 .list-count { min-height: 1.5rem; }
 /* A4: option text cannot resize catalog filters after arrival. */
 .filter .ui-field-inline { flex: 0 0 16rem; width: 16rem; max-width: 100%; }
@@ -1488,3 +1484,18 @@ body { overflow-x: clip; }
 /* S2: a delayed plan must not move the advanced settings during a click. */
 .experiment-plan-slot { height:320px; overflow:auto; scrollbar-gutter:stable; }
 .experiment-estimate { height:3.5rem; overflow:auto; }
+
+/* T2: lay out real initial content before revealing it; no guessed block heights. */
+.experiment-load-boundary { position:relative; min-width:0; }
+.experiment-live { display:grid; gap:16px; min-width:0; }
+.experiment-loading-cover { position:absolute; inset:0; background:var(--sunken); border-radius:8px; padding:16px; color:var(--ink-2); font-size:13px; }
+.experiment-list-pending { visibility:hidden; }
+#view-experiments .experiment-detail-head { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,34rem); align-items:start; }
+.experiment-detail-head > .actions { width:100%; display:grid; grid-template-columns:auto minmax(0,1fr); align-items:start; gap:8px; }
+@media(max-width:900px) { #view-experiments .experiment-detail-head { grid-template-columns:minmax(0,1fr); height:10rem; min-height:10rem; } }
+
+@media(max-width:600px) { .experiment-detail-head > .actions { grid-template-columns:minmax(0,1fr); } }
+
+.experiment-detail-head .exp-compare { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; width:100%; max-width:100%; }
+.experiment-detail-head .exp-select-controls { display:grid; grid-template-columns:minmax(0,.6fr) minmax(0,1fr); width:100%; }
+.experiment-detail-head .exp-select-search { width:100%; min-width:0; }

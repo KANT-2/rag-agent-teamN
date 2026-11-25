@@ -1,8 +1,9 @@
+import { SettledContent } from '../components/SettledContent.jsx';
 import { STARTERS } from "../lib/experiment-starters.js";
 import { plain } from "../lib/glossary.js";
 import { creatorLabel } from "../lib/format.js";
 import { Select, TextInput } from "../components/form.jsx";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Empty, Loading, LoadState, Row, ScreenTitle, SelectableList, Status, StatusTag } from "../components/ui.jsx";
 import { api } from "../lib/api.js";
 import { fmtRatio, fmtTime } from "../lib/format.js";
@@ -70,10 +71,12 @@ export function Experiments({ active }) {
   const { params } = useRoute();
   const experimentList = experiments.use();
   const all = experimentList.data || [];
-  const { data: noteList = [] } = experimentNotes.use();
+  const notesRequest=experimentNotes.use();
+  const noteList=notesRequest.data || [];
   const noteOf = new Map(noteList.map((note) => [note.experiment_id, note]));
   const [noteVersion, setNoteVersion] = useState(0);
-  const { data: availableIndexes = [] } = indexes.use();
+  const indexesRequest=indexes.use();
+  const availableIndexes=indexesRequest.data || [];
   const { finished, active: activeJobs } = useJobs();
   const jobs = useAsync((signal) => api("/jobs", { signal, query: { limit: 12 } }),
     [finished], { enabled: active });
@@ -112,6 +115,18 @@ export function Experiments({ active }) {
   const peer = data?.experiment.notes?.comparison;
   const pair = data && b && peer?.peer === b.experiment.experiment_id
     ? (peer.position === 0 ? [data, b] : [b, data]) : null;
+
+  // A, its peer and their independently loaded notes must occupy their final
+  // layout before the first paint. A later refresh keeps already visible content.
+  const identity=JSON.stringify([id || '',comparisonId || '']);
+  const [noteSettledFor,setNoteSettled]=useState(null),[comparisonSettledFor,setComparisonSettled]=useState(null);
+  const noteSettled=useCallback(settled=>{if(settled)setNoteSettled(identity);},[identity]);
+  const comparisonSettled=useCallback(settled=>{if(settled)setComparisonSettled(identity);},[identity]);
+  const listReady=Boolean((experimentList.data || experimentList.error) && (notesRequest.data || notesRequest.error));
+  const metadataReady=Boolean(indexesRequest.data || indexesRequest.error);
+  const ready=listReady && metadataReady && (!id || detail.error || Boolean(data &&
+    (!comparisonId || comparisonId===id || b || compare.error) && noteSettledFor===identity &&
+    (!b || comparisonSettledFor===identity)));
 
   const expParam = params.get("exp");
   const cmpParam = comparisonParam(params);
@@ -205,49 +220,48 @@ export function Experiments({ active }) {
         </p>
         {hiddenSelection && <p className="small notice list-hidden">보고 있는 실험이 지금 찾기·필터 결과에 없어요.
           {" "}<button type="button" className="link-btn" onClick={clearFilters}>필터 지우기</button></p>}
-        <SelectableList label="실험 목록" current={id} onSelect={(key) => choose(key, null, true)}
+        <SelectableList className={listReady ? 'file-list' : 'file-list experiment-list-pending'} label="실험 목록" current={id} onSelect={(key) => choose(key, null, true)}
           items={visible.map((exp) => ({
             key: exp.experiment_id, label: exp.name, error: exp.status === "failed",
             meta: `${exp.dataset_name} · ${creatorLabel(exp)} · ${fmtTime(exp.created_at)}`,
-            tags: [exp.status !== "done" && <StatusTag key="status" status={exp.status} />, noteTag(noteOf.get(exp.experiment_id))].filter(Boolean),
+            tags: [<StatusTag key="status" status={exp.status} />, noteTag(noteOf.get(exp.experiment_id))].filter(Boolean),
             bar: exp.summary?.["hit@5"] != null ? { pct: exp.summary["hit@5"] * 100, text: fmtRatio(exp.summary["hit@5"]), tip: "Hit@5" } : null,
           }))} />
-        {visible.length < filtered.length && <Button className="btn btn-quiet btn-sm more-btn" onClick={() => setLimit(limit + PAGE_SIZE)}>
+        {visible.length < filtered.length && <Button style={{visibility:listReady ? 'visible' : 'hidden'}} className="btn btn-quiet btn-sm more-btn" onClick={() => setLimit(limit + PAGE_SIZE)}>
           더 보기 ({filtered.length - visible.length}개 남음)</Button>}
       </section>
       <Loading as="section" className="detail-pane" busy={detail.loading && !data}>
-        <div className="detail-head with-aside">
+        <div className="detail-head with-aside experiment-detail-head">
           <div><h2 id="exp-detail-title" ref={heading} tabIndex={-1} data-tip={id}>{data?.experiment.name || "실험을 고르세요"}</h2>
-            {data && <p className="small faint">{fmtTime(data.experiment.created_at)}</p>}</div>
-          {data && <div className="actions">
-            <Button id="exp-clone-btn" className="btn btn-sm" onClick={() => setDialog({ kind: "new", base: data.experiment })}>이 실험 기준으로 새 실험</Button>
+            <p className="small faint">{data ? fmtTime(data.experiment.created_at) : '\u00a0'}</p></div>
+          <div className="actions" style={{visibility:data ? 'visible' : 'hidden'}} aria-hidden={!data} inert={!data}>
+            <Button id="exp-clone-btn" disabled={!data} className="btn btn-sm" onClick={() => setDialog({ kind: "new", base: data?.experiment })}>이 실험 기준으로 새 실험</Button>
             <ExperimentSelect id="exp-compare-select" label="비교" value={comparisonId || ""} onChange={(value) => choose(id, value)}
-              list={all} base={data.experiment} className="exp-compare" />
-          </div>}
+              list={all} base={data?.experiment} className="exp-compare" alwaysSearch disabled={!data} />
+          </div>
         </div>
         <Status id="exp-detail-status" loading={detail.loading || compare.loading} error={detail.error || compare.error}>
           {detail.loading && !data && "불러오는 중"}
         </Status>
-        {experimentList.data && !data && !detail.loading && <section className="block experiment-empty" aria-label="첫 비교 안내">
+        <SettledContent identity={identity} ready={ready}>
+        {!data && <section className="block experiment-empty" aria-label="첫 비교 안내">
           <p>비교 실험은 같은 질문에 두 설정을 써 보는 일이에요. 한 가지를 바꾸면 정답 쪽을 더 잘 찾는지 알 수 있어요.</p>
           <Button className="btn btn-primary" onClick={() => setDialog({kind:'new'})}>첫 비교 만들기</Button>
           <h3>처음에는 이 비교를 해 보세요</h3>
           {Object.entries(STARTERS).map(([key,item]) => <Button key={key} onClick={() => setDialog({kind:'new',initial:key})}>{item.label}</Button>)}
         </section>}
-        {!data && (detail.loading || !experimentList.data) && <div className="experiment-detail-skeleton" aria-label="실험 결과를 불러오고 있어요" aria-busy="true">
-          <div className="skeleton-line"/><div className="skeleton-summary"/><div className="skeleton-summary"/>
-        </div>}
         {data && <>
           <SectionNav sections={[["exp-summary-grid", "요약"], b && ["exp-note-compare", "기록 비교"], ["exp-note", "결과 기록"],
             pair && ["exp-paired-answers", "답변 비교"], data.results?.length > 0 && ["exp-results-wrap", "문항별 결과"]]} />
           <ExperimentSummary experiment={data.experiment} comparison={b?.experiment} list={all} indexes={availableIndexes} />
-          {b && <NoteComparison aId={id} bId={b.experiment.experiment_id} version={noteVersion} />}
+          {b && <NoteComparison aId={id} bId={b.experiment.experiment_id} version={noteVersion} onSettled={comparisonSettled} />}
           <ExperimentNote key={`note-${id}`} experiment={data.experiment} results={data.results || []} list={all} indexes={availableIndexes}
-            onSaved={() => setNoteVersion((n) => n + 1)} dockable={!compact} dock={docked ? dock : null} visible={active} onStatus={setNoteStatus} handle={noteHandle} />
+            onSettled={noteSettled} onSaved={() => setNoteVersion((n) => n + 1)} dockable={!compact} dock={docked ? dock : null} visible={active} onStatus={setNoteStatus} handle={noteHandle} />
           {pair && pair[0].experiment.notes?.questions && <PairedAnswers key={pair[0].experiment.experiment_id} pair={pair} changed={reload} />}
           <ResultsTable key={id} id={id} rows={data.results || []} evidence={evidence} title={pair ? `문항별 결과 · ${data.experiment.name}` : undefined}
             changed={() => { detail.reload(); compare.reload(); experiments.reload(); }} />
         </>}
+        </SettledContent>
       </Loading>
       {docked && <aside id="exp-note-dock" className="note-dock" ref={setDock} aria-label="결과 기록 작성" />}
     </div>

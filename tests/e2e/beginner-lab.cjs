@@ -3,8 +3,15 @@ const { expect } = require('playwright/test');
 async function beginnerScenarios({ page, step, go, api, config, poll }) {
   await step('layout: no shift on navigation', async () => {
     // A fresh tab exercises cold API loads even when the rest of the suite visited every page.
+    if(!(await api('get','/experiments')).length) await api('post','/experiments',{name:'레이아웃용 실험',dataset:'smoke',config,enqueue:false});
+    for(const emptyExperiments of [false,true]) {
     const probe = await page.context().newPage();
     await probe.route('**/api/**', async route => {
+      const url=new URL(route.request().url());
+      if(emptyExperiments && ['/api/experiments','/api/experiment-notes'].includes(url.pathname)) {
+        await new Promise(resolve=>setTimeout(resolve,350));
+        await route.fulfill({json:[]});return;
+      }
       const response = await route.fetch();
       await new Promise(resolve => setTimeout(resolve,350));
       await route.fulfill({ response });
@@ -44,12 +51,21 @@ async function beginnerScenarios({ page, step, go, api, config, poll }) {
         assert.deepEqual(await probe.locator('.top-bar').boundingBox(),headerPosition,'shared header bounds must never change');
         if(steadyBefore)assert.ok(Math.abs((await probe.locator(steady).boundingBox()).y-steadyBefore.y)<.5,`${route}: loaded content must keep its top position`);
         await expect(probe.locator('.data-nav:visible')).toHaveCount(['pdf','chunking','embedding','retrieval'].includes(route) ? 1 : 0);
+        if(route==='experiments') {
+          assert.equal(await probe.locator('#view-experiments .experiment-load-boundary').getAttribute('aria-busy'),'false','real experiment content must be revealed within the measurement window');
+          if(emptyExperiments)await expect(probe.getByRole('region',{name:'첫 비교 안내',exact:true})).toBeVisible();
+          else {
+            await expect(probe.locator('#exp-note')).toBeVisible();
+            await expect(probe.locator('#exp-summary-grid')).toBeVisible();
+          }
+        }
         const shifts = await probe.evaluate(() => window.navigationShifts);
         assert.ok(shifts.reduce((sum,e) => sum+e.value,0) < .001, `${route}: ${JSON.stringify(shifts)}`);
         assert.deepEqual(await probe.locator('nav.top-nav a').evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().x)),x,route);
       }
       await probe.evaluate(() => window.shiftObserver.disconnect());
     } finally { await probe.close(); }
+    }
   });
   await step('beginner: default work journey, failure station and resume', async () => {
     await go('rag-work');

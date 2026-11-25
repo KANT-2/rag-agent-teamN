@@ -350,13 +350,15 @@ const SAVE_KEY_HINT = isMac ? "⌘S" : "Ctrl+S";
  * onStatus 로 편집 여부와 근거로 붙인 실행 목록을 알리고, handle 로 결과 표에서 근거를 붙일 수 있게 한다.
  */
 export function ExperimentNote({ experiment, results, list, indexes, onSaved, dockable = false, dock = null, onStatus, handle,
-  visible = true }) {
+  visible = true, onSettled }) {
   const id = experiment.experiment_id;
   const session = useSession();
   // 실험 상태가 바뀌거나 저장 뒤 다시 불러오는 동안에도 이전 기록을 그대로 둔다 (폼이 사라졌다 나타나며 화면이 튀지 않게)
   const loaded = useAsync((signal) => api(`/experiments/${encodeURIComponent(id)}/note`, { signal }),
     [id, experiment.status, experiment.active_attempt]);
   const server = loaded.data?.experiment?.experiment_id === id ? loaded.data : null;
+  const settled=Boolean(server || loaded.error);
+  useEffect(() => { onSettled?.(settled); }, [onSettled,settled]);
   const { note, content, dirty, editing, parked, phase, error, conflict, restored, author, setAuthor, setEditing, park, update, save,
     discard, keepMine, takeServer } = useNoteDraft(id, server, { reload: loaded.reload, setServer: loaded.set, onSaved });
   const focusEvidence = useRef(false);
@@ -588,11 +590,13 @@ function diffLines(differences) {
     .map(([area, label]) => [label, changedFieldLines(groups[area])]);
 }
 
-export function NoteComparison({ aId, bId, version }) {
+export function NoteComparison({ aId, bId, version, onSettled }) {
   const result = useAsync((signal) => api(`/experiments/${encodeURIComponent(aId)}/compare/${encodeURIComponent(bId)}`, { signal }),
     [aId, bId, version]);
   // 기록을 저장해 다시 불러오는 동안에도 이전 비교를 그대로 둬 아래 화면이 밀리지 않게 한다
   const data = result.data?.a?.experiment?.experiment_id === aId && result.data?.b?.experiment?.experiment_id === bId ? result.data : null;
+  const settled=Boolean(data || result.error);
+  useEffect(() => { onSettled?.(settled); }, [onSettled,settled]);
   if (result.error && !data) return <section id="exp-note-compare" className="block"><h3>실험 기록 비교</h3>
     <div className="actions"><Status error={result.error} /><Button className="btn btn-quiet btn-sm" onClick={result.reload}>다시 시도</Button></div></section>;
   if (!data) return <section id="exp-note-compare" className="block" aria-busy="true"><h3>실험 기록 비교</h3><Status loading>불러오는 중</Status></section>;
