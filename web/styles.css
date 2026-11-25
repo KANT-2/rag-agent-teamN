@@ -796,7 +796,7 @@ button.chunk-row-select:is(:hover, [aria-pressed="true"]) { background: var(--se
   max-height: min(156px, var(--options-space, 156px));
   overscroll-behavior: contain;
 }
-#exp-comparison-panel > .modal-head, #exp-comparison-panel > .modal-foot { z-index: 31; }
+#exp-new-panel > .modal-head, #exp-new-panel > .modal-foot { z-index: 31; }
 .comparison-setting-options .combo-opt { overflow-wrap: anywhere; }
 .comparison-setting-options .combo-opt.combo-active { outline: 1px solid var(--rule-strong); outline-offset: -1px; }
 @media (max-width: 900px) { .combo { flex-basis: 100%; } }

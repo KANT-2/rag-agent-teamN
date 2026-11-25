@@ -1,10 +1,12 @@
 /**
  * 연산자 파라미터 폼. 연산자의 JSON Schema 로 그린다:
  * title → 라벨, description → 도움말, minimum/maximum → 입력 범위, x-ref → 인덱스·계층 이름 고르기,
- * x-widget=textarea/json → 여러 줄/JSON 입력, x-embedding-dimensions → 모델별 출력 차원 제한.
+ * x-widget=textarea/json → 여러 줄/JSON 입력, x-embedding-dimensions → 모델별 출력 차원 제한,
+ * x-hidden → 그리지 않음, x-stored-in → 서버가 저장한 원문의 참조({sha256, chars})가 든 파라미터 이름.
  */
 import { useId, useRef, useState } from "react";
 
+import { api } from "../../lib/api.js";
 import { catalogMessage, useModels } from "../../lib/models.js";
 import { paramKind, parseStringLines } from "../../lib/pipeline.js";
 import { useReportInvalid } from "../../lib/validity.js";
@@ -31,11 +33,12 @@ function ModelNote({ kind, id }) {
   );
 }
 
-function Field({ name, prop, value, refs, onChange, modelKind, dims, onError }) {
+function Field({ name, prop, value, stored, refs, onChange, modelKind, dims, onError }) {
   const id = useId();
   const kind = paramKind(prop);
   const [linesDraft, setLinesDraft] = useState(null);
-  const [invalid, setInvalid] = useState(() => kind.kind === "json" && !String(value ?? prop.default ?? "").trim());
+  const [loading, setLoading] = useState(false);
+  const [invalid, setInvalid] = useState(() => kind.kind === "json" && !stored && !String(value ?? prop.default ?? "").trim());
   const inputRef = useRef(null);
   useReportInvalid(invalid, () => inputRef.current?.focus());
   const label = prop.title && prop.title.toLowerCase() !== name.replace(/_/g, " ") ? prop.title : name;
@@ -104,8 +107,15 @@ function Field({ name, prop, value, refs, onChange, modelKind, dims, onError }) 
                 }} />
     );
   } else if (kind.kind === "json") {
+    // 저장된 설정의 원문은 서버에 한 번만 저장되고 설정에는 참조(stored)만 있다. 비워 두면 그 원문을 그대로 쓴다.
     const validateJson = (text) => {
       setLinesDraft(text);
+      if (!text.trim() && stored) {
+        inputRef.current?.setCustomValidity("");
+        setInvalid(false);
+        onChange(undefined);
+        return;
+      }
       try {
         if (!text.trim()) throw new Error("empty");
         JSON.parse(text);
@@ -119,13 +129,28 @@ function Field({ name, prop, value, refs, onChange, modelKind, dims, onError }) 
       onChange(text);
     };
     input = <div className="form-stack">
-      <textarea id={id} ref={inputRef} rows={12} className="mono" spellCheck={false} value={linesDraft ?? current ?? ""} required
-        aria-describedby={describedBy} aria-invalid={invalid || undefined}
-        placeholder="외부에서 분석한 JSON을 붙여 넣으세요."
+      {stored && !(linesDraft ?? current) && <p className="field-note">
+        저장된 입력 사용 중 · {stored.chars.toLocaleString("ko")}자. 바꾸려면 새 JSON을 붙여 넣으세요.</p>}
+      <textarea id={id} ref={inputRef} rows={12} className="mono" spellCheck={false} value={linesDraft ?? current ?? ""}
+        required={!stored} aria-describedby={describedBy} aria-invalid={invalid || undefined}
+        placeholder={stored ? "비워 두면 저장된 입력을 그대로 씁니다." : "외부에서 분석한 JSON을 붙여 넣으세요."}
         onChange={(event) => validateJson(event.target.value)}
         onBlur={(event) => { if (!event.target.checkValidity()) onError("올바른 JSON을 입력하세요."); }} />
-      {prop["x-example"] && <button type="button" className="btn btn-quiet btn-sm"
-        onClick={() => validateJson(prop["x-example"])}>입력 예시 넣기</button>}
+      <div className="actions">
+        {stored && !(linesDraft ?? current) && <button type="button" className="btn btn-quiet btn-sm" disabled={loading}
+          onClick={async () => {
+            setLoading(true);
+            try {
+              validateJson((await api(`/inputs/${stored.sha256}`)).text);
+            } catch (err) {
+              onError(err.message);
+            } finally {
+              setLoading(false);
+            }
+          }}>{loading ? "불러오는 중…" : "저장된 입력 불러와 고치기"}</button>}
+        {prop["x-example"] && <button type="button" className="btn btn-quiet btn-sm"
+          onClick={() => validateJson(prop["x-example"])}>입력 예시 넣기</button>}
+      </div>
     </div>;
   } else if (kind.kind === "textarea") {
     input = <textarea id={id} rows={5} spellCheck={false} value={current ?? ""} aria-describedby={describedBy}
@@ -151,7 +176,7 @@ function Field({ name, prop, value, refs, onChange, modelKind, dims, onError }) 
  * modelKind: OpenAI 모델 후보를 붙일 종류 (generation | embedding)
  */
 export function ParamForm({ schema, params, onChange, refs = {}, modelKind = null, onError = () => {} }) {
-  const props = Object.entries(schema?.properties || {});
+  const props = Object.entries(schema?.properties || {}).filter(([, prop]) => !prop["x-hidden"]);
   if (!props.length) return null;
   const model = params.model ?? schema.properties.model?.default;
   const dims = dimensionSpec(schema, model);
@@ -166,7 +191,8 @@ export function ParamForm({ schema, params, onChange, refs = {}, modelKind = nul
   return (
     <div className="cfg-grid pe-params">
       {props.map(([key, prop]) => (
-        <Field key={key} name={key} prop={prop} value={params[key]} refs={refs} modelKind={modelKind} dims={dims}
+        <Field key={key} name={key} prop={prop} value={params[key]} stored={prop["x-stored-in"] ? params[prop["x-stored-in"]] : null}
+               refs={refs} modelKind={modelKind} dims={dims}
                onChange={(value) => set(key, value)} onError={onError} />
       ))}
       {dims?.note && <p className="field-note cfg-wide">{dims.note}</p>}

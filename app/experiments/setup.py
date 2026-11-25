@@ -94,6 +94,38 @@ def save_setting(req: StageSetting) -> dict:
     return setting
 
 
+Selection = str | data_versions.VersionRef
+
+
+def selection_config(stage: str, choice: Selection, owner: str, by_id: dict[str, dict] | None = None) -> tuple[dict, str]:
+    """실험 화면에서 고른 단계 값 → (그 단계 설정, 표시 이름).
+    choice 는 저장한 단계 설정 ID 이거나, 데이터 탭에 저장한 버전(그 버전을 만든 설정을 가져온다)이다."""
+    if isinstance(choice, data_versions.VersionRef):
+        module = {"parse": pdf_catalog, "chunking": chunk_catalog, "embed": embedding_catalog,
+                  "retrieval": search_catalog}.get(stage)
+        if module is None:
+            raise ValueError("이 단계는 저장된 데이터 버전을 선택할 수 없습니다.")
+        row = next((item for item in module.catalog_records(owner) if item["kind"] == choice.kind
+                    and item["record_id"] == choice.record_id and item["status"] == "done"
+                    and (stage != "parse" or not choice.filename or item["filename"] == choice.filename)), None)
+        if row is None:
+            raise NoResultFound("선택한 데이터 버전을 찾을 수 없습니다.")
+        if stage == "retrieval":
+            result = search_catalog.result(owner, choice)
+            return SearchSetting.model_validate({**result["settings"], "method": row["method"]}).model_dump(), row["alias"]
+        config = row.get({"parse": "parse", "chunking": "chunking", "embed": "embed"}[stage])
+        if not config:
+            raise ValueError("단일 단계 설정을 확인할 수 없는 버전입니다.")
+        return config, row["alias"]
+    by_id = by_id if by_id is not None else {setting["setting_id"]: setting for setting in settings()}
+    setting = by_id.get(choice)
+    if setting is None:
+        raise NoResultFound("저장한 설정을 찾을 수 없습니다.")
+    if setting["stage"] != stage:
+        raise ValueError("다른 단계에서 저장한 설정입니다.")
+    return setting["config"], setting["name"]
+
+
 def create_comparison(req: Comparison, owner: str, key: str | None) -> dict:
     by_id = {setting["setting_id"]: setting for setting in settings()}
     base = baseline_config()
@@ -108,33 +140,7 @@ def create_comparison(req: Comparison, owner: str, key: str | None) -> dict:
         for stage, setting_id in choices.items():
             if setting_id is None:
                 continue
-            if isinstance(setting_id, data_versions.VersionRef):
-                module = {"parse": pdf_catalog, "chunking": chunk_catalog, "embed": embedding_catalog,
-                          "retrieval": search_catalog}.get(stage)
-                if module is None:
-                    raise ValueError("이 단계는 저장된 데이터 버전을 선택할 수 없습니다.")
-                row = next((item for item in module.catalog_records(owner) if item["kind"] == setting_id.kind
-                            and item["record_id"] == setting_id.record_id and item["status"] == "done"
-                            and (stage != "parse" or not setting_id.filename or item["filename"] == setting_id.filename)), None)
-                if row is None:
-                    raise NoResultFound("선택한 데이터 버전을 찾을 수 없습니다.")
-                if stage == "retrieval":
-                    result = search_catalog.result(owner, setting_id)
-                    selected[stage] = SearchSetting.model_validate({**result["settings"], "method": row["method"]}).model_dump()
-                else:
-                    config = row.get({"parse": "parse", "chunking": "chunking", "embed": "embed"}[stage])
-                    if not config:
-                        raise ValueError("단일 단계 설정을 확인할 수 없는 버전입니다.")
-                    selected[stage] = config
-                names[stage] = row["alias"]
-                continue
-            setting = by_id.get(setting_id)
-            if setting is None:
-                raise NoResultFound("저장한 설정을 찾을 수 없습니다.")
-            if setting["stage"] != stage:
-                raise ValueError("다른 단계에서 저장한 설정입니다.")
-            selected[stage] = setting["config"]
-            names[stage] = setting["name"]
+            selected[stage], names[stage] = selection_config(stage, setting_id, owner, by_id)
         selected.setdefault("answer", {"generation": generation})
         cfg = _assemble(base, selected)
         _check_answer_model(cfg)

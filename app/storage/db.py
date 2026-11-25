@@ -98,6 +98,18 @@ def transaction() -> Iterator[Session]:
         yield current
 
 
+def execute_now(statement) -> None:
+    """이 스레드의 쓰기 트랜잭션 안이면 그 안에서, 아니면 (읽기 세션 도중이라도) 별도 연결의 짧은 쓰기
+    트랜잭션으로 바로 반영한다. 읽기 트랜잭션을 쓰기로 승격하다 다른 쓰기와 부딪히지 않게 한다."""
+    current = getattr(_local, "session", None)
+    if current is not None and current.connection().get_execution_options().get("sqlite_immediate"):
+        current.execute(statement)
+        return
+    with get_engine().connect().execution_options(sqlite_immediate=True) as connection:
+        with connection.begin():
+            connection.execute(statement)
+
+
 def to_dict(value: Base | Row | None) -> dict[str, Any] | None:
     if value is None:
         return None

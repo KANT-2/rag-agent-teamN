@@ -5,13 +5,15 @@ import json
 from dataclasses import replace
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.core.chunking.chunkers import length_fn, recursive_unit_spans
 from app.core.chunking.stream import segment_scope, segments_for_span
 from app.operators import operator
 from app.operators._input import input_schema
 from app.operators.chunk_ops import ChunkContext, MergeParams, Span
+from app.storage import input_blobs
+from app.storage.input_blobs import InputRef
 
 ATOMIC = {"table_row", "procedure", "warning", "error"}
 SEPARATORS = ["\n\n", "\n", ". ", " ", ""]
@@ -121,28 +123,37 @@ MANUAL_CHUNK_EXAMPLE = json.dumps({"chunks": [{"source_file": "laser_dcpl2508dw.
 class ManualChunkParams(StructuredParams):
     content: str = Field("", title="청크 목록 (JSON)",
                          description="외부에서 선택한 본문을 chunks JSON으로 붙여 넣으세요. text는 파싱 본문과 정확히 일치해야 합니다. start/end는 페이지 시작 기준 0부터, end는 제외입니다.",
+                         exclude_if=lambda value: value == "",
                          json_schema_extra={"x-widget": "json", "x-example": MANUAL_CHUNK_EXAMPLE,
-                                            "x-json-schema": input_schema(ManualChunks)})
+                                            "x-json-schema": input_schema(ManualChunks), "x-stored-in": "content_ref"})
+    content_ref: InputRef | None = Field(None, title="저장된 청크 목록", json_schema_extra={"x-hidden": True})
     keep_remaining: bool = Field(True, title="선택하지 않은 본문 유지",
                                 description="켜면 나머지 본문도 구조 단위로 나눕니다. 끄면 입력한 청크만 남습니다.")
 
     unmatched_files: Literal["error", "keep"] = Field("error", title="파일명 불일치",
                                                        description="입력에 현재 PDF가 없을 때 중단하거나 자동 청킹을 유지합니다.")
 
-    @field_validator("content")
-    @classmethod
-    def valid_content(cls, value: str) -> str:
-        if value.strip():
-            ManualChunks.model_validate_json(value)
-        return value
+    @model_validator(mode="after")
+    def stored_content(self):
+        # 붙여 넣은 원문은 검사 후 한 번만 저장하고 참조만 남긴다 (설정마다 원문이 복사되지 않게).
+        if self.content.strip():
+            ManualChunks.model_validate_json(self.content)
+            self.content_ref = InputRef.model_validate(input_blobs.put(self.content))
+            self.content = ""
+        elif self.content_ref is not None:
+            input_blobs.validate(self.content_ref, ManualChunks)
+        return self
+
+    def chunks_json(self) -> str:
+        return input_blobs.get(self.content_ref) if self.content_ref is not None else ""
 
 
 @operator("chunk", "manual", "직접 입력 (외부 청크 목록)", ManualChunkParams,
           "Luna 등 외부에서 정한 청크를 페이지·본문 또는 문자 범위로 입력합니다. 반복 본문은 occurrence(1부터)로 지정합니다.")
 def manual_chunks(spans: list[Span], p: ManualChunkParams, ctx: ChunkContext) -> list[Span]:
-    if not p.content.strip():
+    if p.content_ref is None:
         raise ValueError("청크 목록 JSON을 입력하세요.")
-    entries = [entry for entry in ManualChunks.model_validate_json(p.content).chunks
+    entries = [entry for entry in ManualChunks.model_validate_json(p.chunks_json()).chunks
                if entry.source_file == ctx.stream.document.source_file]
     if not entries and p.unmatched_files == "error":
         raise ValueError(f"입력 JSON에 {ctx.stream.document.source_file}의 청크가 없습니다. source_file을 확인하세요.")

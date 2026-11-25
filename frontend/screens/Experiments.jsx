@@ -7,7 +7,7 @@ import { jobProgress, useJobs } from "../lib/jobs.js";
 import { JOB_KIND_LABELS } from "../lib/labels.js";
 import { experimentNotes, experiments, indexes } from "../lib/resources.js";
 import { setRouteParams, useRoute } from "../lib/router.js";
-import { ComparisonDialog, DatasetDialog } from "./experiments/ExperimentDialogs.jsx";
+import { NewExperimentDialog } from "./experiments/ExperimentDialogs.jsx";
 import { DECISIONS, ExperimentNote, NoteComparison, VERDICTS } from "./experiments/ExperimentNotes.jsx";
 import { ExperimentSummary, PairedAnswers, ResultsTable } from "./experiments/ExperimentResults.jsx";
 import { ExperimentSelect } from "./experiments/ExperimentSelect.jsx";
@@ -171,8 +171,7 @@ export function Experiments({ active }) {
   return <section id="view-experiments" className="view-section">
     <header className="page-head"><ScreenTitle>실험</ScreenTitle><div className="actions">
       <Button id="exp-refresh" className="btn btn-quiet" onClick={reload}>새로고침</Button>
-      <Button id="exp-toggle-dataset" onClick={() => setDialog({ kind: "dataset" })}>새 데이터셋 실험</Button>
-      <Button id="exp-toggle-create" className="btn btn-primary" onClick={() => setDialog({ kind: "comparison" })}>새 비교 실험</Button>
+      <Button id="exp-new" className="btn btn-primary" onClick={() => setDialog({ kind: "new" })}>새 실험</Button>
     </div></header>
     <div className={`split${docked ? " note-docked" : ""}`}>
       <section className="list-pane" aria-label="실험 목록">
@@ -215,7 +214,7 @@ export function Experiments({ active }) {
           <div><h2 id="exp-detail-title" ref={heading} tabIndex={-1} data-tip={id}>{data?.experiment.name || "실험을 고르세요"}</h2>
             {data && <p className="small faint">{fmtTime(data.experiment.created_at)}</p>}</div>
           {data && <div className="actions">
-            <Button id="exp-clone-btn" className="btn btn-sm" onClick={() => setDialog({ kind: "dataset", clone: data.experiment })}>이 설정으로 복제</Button>
+            <Button id="exp-clone-btn" className="btn btn-sm" onClick={() => setDialog({ kind: "new", base: data.experiment })}>이 실험 기준으로 새 실험</Button>
             <ExperimentSelect id="exp-compare-select" label="비교" value={comparisonId || ""} onChange={(value) => choose(id, value)}
               list={all} base={data.experiment} className="inline-label exp-compare" />
           </div>}
@@ -230,14 +229,13 @@ export function Experiments({ active }) {
           {b && <NoteComparison aId={id} bId={b.experiment.experiment_id} version={noteVersion} />}
           <ExperimentNote key={`note-${id}`} experiment={data.experiment} results={data.results || []} list={all} indexes={availableIndexes}
             onSaved={() => setNoteVersion((n) => n + 1)} dockable={!compact} dock={docked ? dock : null} visible={active} onStatus={setNoteStatus} handle={noteHandle} />
-          {pair && <PairedAnswers key={pair[0].experiment.experiment_id} pair={pair} changed={reload} />}
+          {pair && pair[0].experiment.notes?.questions && <PairedAnswers key={pair[0].experiment.experiment_id} pair={pair} changed={reload} />}
           <ResultsTable key={id} id={id} rows={data.results || []} evidence={evidence} title={pair ? `문항별 결과 · ${data.experiment.name}` : undefined}
             changed={() => { detail.reload(); compare.reload(); experiments.reload(); }} />
         </>}
       </Loading>
       {docked && <aside id="exp-note-dock" className="note-dock" ref={setDock} aria-label="결과 기록 작성" />}
     </div>
-    {dialog?.kind === "dataset" && <DatasetDialog list={all} clone={dialog.clone} close={() => setDialog(null)} created={created} />}
-    {dialog?.kind === "comparison" && <ComparisonDialog close={() => setDialog(null)} created={created} />}
+    {dialog?.kind === "new" && <NewExperimentDialog list={all} base={dialog.base} close={() => setDialog(null)} created={created} />}
   </section>;
 }

@@ -172,16 +172,19 @@ export function PairedAnswers({ pair, changed }) {
   const [open, setOpen] = useState(null);
   const first = pair[0].experiment;
   const active = pair.some(({ experiment }) => ["created", "queued", "running"].includes(experiment.status));
-  const resume = first.notes.comparison.browser_key && !pair.some(({ experiment }) => experiment.status === "running")
+  // 기존 실험을 A 로 다시 쓴 비교는 A 에 비교 정보가 없다 (B 에만 있다)
+  const info = (experiment) => experiment.notes?.comparison || {};
+  const resume = pair.some(({ experiment }) => info(experiment).browser_key) && !pair.some(({ experiment }) => experiment.status === "running")
     && pair.some(({ experiment }) => experiment.status === "created");
   const [continueRun, state] = useAction(async () => {
-    await api(`/experiments/${encodeURIComponent(first.experiment_id)}/continue-comparison`, { method: "POST", sendKey: true });
+    const keyed = pair.find(({ experiment }) => info(experiment).browser_key)?.experiment || first;
+    await api(`/experiments/${encodeURIComponent(keyed.experiment_id)}/continue-comparison`, { method: "POST", sendKey: true });
     changed();
   });
   return <section id="exp-paired-answers" className="block">
     <div className="block-head"><h3>질문별 답변 비교</h3>
       {resume && <Button id="exp-continue-comparison" className="btn btn-sm" busy={state.busy} onClick={continueRun}>이어서 실행</Button>}</div>
-    <p className="small faint">{pair.map(({ experiment }, i) => `${i ? "B" : "A"} ${statusLabel(experiment.status)} (${experiment.notes.comparison.provider === "mock" ? "Mock 테스트 답변" : experiment.notes.comparison.provider})`).join(" · ")}</p>
+    <p className="small faint">{pair.map(({ experiment }, i) => `${i ? "B" : "A"} ${statusLabel(experiment.status)} (${info(experiment).provider === "mock" ? "Mock 테스트 답변" : info(experiment).provider || "기존 결과"})`).join(" · ")}</p>
     {state.error && <Status error={state.error} />}
     <ol id="exp-paired-questions" className="rows">{(first.notes.questions || []).map((question, i) => {
       const results = pair.map(({ results }) => results.find((row) => row.question_id === `q${i + 1}`));
@@ -192,10 +195,10 @@ export function PairedAnswers({ pair, changed }) {
     {open && <Modal id="paired-answer-preview" open onClose={() => setOpen(null)} title="답변 비교">
       <p>{open.question}</p><div className="two-col">{pair.map(({ experiment }, i) => {
         const result = open.results[i];
-        const settings = experiment.notes.comparison.settings || {};
+        const settings = info(experiment).settings || {};
         return <section key={experiment.experiment_id} className="block">
-          <h3>{i ? "B" : "A"} · {settings.chunking}</h3>
-          <p className="small faint">{[settings.parse, settings.embed, settings.retrieval, settings.answer].filter(Boolean).join(" · ")}</p>
+          <h3>{i ? "B" : "A"} · {experiment.name}</h3>
+          <p className="small faint">{Object.values(settings).filter(Boolean).join(" · ")}</p>
           <p className="comparison-answer">{result?.answer || result?.error || experiment.error || "답변 기록이 없습니다."}</p>
           <h4 className="sub-label">검색 순위와 출처</h4>
           <ol className="rows">{(result?.retrieved || []).map((source, j) => <li key={j} className="actions">

@@ -16,6 +16,7 @@ from app.operators._parsing_provenance import saved_page_record
 from app.experiments import chunk_catalog, data_versions, embedding_catalog, lab_history, pdf_catalog
 from app.experiments.catalog import page
 from app.experiments.data_versions import VersionRef
+from app.storage import input_blobs
 from app.pipeline import stages
 from app.pipeline.chunk_levels import level_stats
 from app.pipeline.index_store import load_index
@@ -212,13 +213,22 @@ def _document_config(value, names: set[str]):
     if not isinstance(value, dict):
         return value
     result = {key: _document_config(item, names) for key, item in value.items()}
-    if value.get("op") == "manual" and value.get("params", {}).get("content"):
-        content = json.loads(value["params"]["content"])
+    ref = _manual_ref(value)
+    if ref:
+        content = json.loads(input_blobs.get(ref))
         for key in ("pages", "chunks"):
             if key in content:
                 content[key] = [row for row in content[key] if row["source_file"] in names]
-        result["params"]["content"] = json.dumps(content, ensure_ascii=False)
+        params = {key: item for key, item in result["params"].items() if key != "content"}
+        result["params"] = {**params, "content_ref": input_blobs.put(json.dumps(content, ensure_ascii=False))}
     return result
+
+
+def _manual_ref(value: dict) -> dict | None:
+    """직접 입력 설정의 원문 참조. 예전 형식(원문이 params.content 에 그대로 있는 설정)이면 저장하고 참조를 만든다."""
+    if value.get("op") != "manual":
+        return None
+    return input_blobs.externalize(value)["params"].get("content_ref")
 
 
 def _merge_config(left, right):
@@ -226,13 +236,14 @@ def _merge_config(left, right):
         return left
     if isinstance(left, dict) and isinstance(right, dict) and left.keys() == right.keys():
         if left.get("op") == right.get("op") == "manual":
-            a, b = left["params"], right["params"]
-            if {key: value for key, value in a.items() if key != "content"} == {
-                key: value for key, value in b.items() if key != "content"
+            a, b = input_blobs.externalize(left)["params"], input_blobs.externalize(right)["params"]
+            if "content_ref" in a and "content_ref" in b and {key: value for key, value in a.items() if key != "content_ref"} == {
+                key: value for key, value in b.items() if key != "content_ref"
             }:
-                first, second = json.loads(a["content"]), json.loads(b["content"])
+                first, second = json.loads(input_blobs.get(a["content_ref"])), json.loads(input_blobs.get(b["content_ref"]))
                 key = "pages" if "pages" in first else "chunks"
-                return {**left, "params": {**a, "content": json.dumps({key: first[key] + second[key]}, ensure_ascii=False)}}
+                merged = input_blobs.put(json.dumps({key: first[key] + second[key]}, ensure_ascii=False))
+                return {**left, "params": {**a, "content_ref": merged}}
         return {key: _merge_config(left[key], right[key]) for key in left}
     if isinstance(left, list) and isinstance(right, list) and len(left) == len(right):
         return [_merge_config(a, b) for a, b in zip(left, right)]

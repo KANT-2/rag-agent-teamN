@@ -34,13 +34,27 @@ def list_sources(owner: str, *, offset: int, limit: int, search: str) -> dict:
 
 
 def _snapshot(req: SharedIndexRequest, owner: str):
-    snapshot = source_results.load_saved("embed", req.sources, owner)
+    return saved_sources(req.sources, owner)
+
+
+def saved_sources(sources: list[VersionRef], owner: str):
+    """저장한 임베딩 결과들(문서마다 하나)과 그 원본 PDF 경로. 원본이 바뀌었으면 ValueError."""
+    snapshot = source_results.load_saved("embed", sources, owner)
     documents = snapshot.payloads["parse"]["documents"]
     paths = [require_pdf(document["source_file"]) for document in documents]
     for document, path in zip(documents, paths):
         if document["sha256"] != file_sha256(path):
             raise ValueError("저장한 결과의 원본 PDF가 현재 파일과 다릅니다. 새 결과를 선택하세요.")
     return snapshot, paths
+
+
+def source_pipeline(snapshot) -> dict:
+    """저장한 결과로 만들 인덱스의 설정 {parse, chunking, indexes}."""
+    return {
+        "parse": snapshot.configs["parse"], "chunking": snapshot.configs["chunking"],
+        "indexes": [{"name": "chunk", "level": snapshot.configs["chunking"]["levels"][-1]["name"],
+                     "represent": snapshot.represent, "embedder": snapshot.configs["embed"]}],
+    }
 
 
 def enqueue(req: SharedIndexRequest, owner: str) -> dict:
@@ -52,11 +66,7 @@ def enqueue(req: SharedIndexRequest, owner: str) -> dict:
 
 def build(req: SharedIndexRequest, owner: str, progress) -> dict:
     snapshot, paths = _snapshot(req, owner)
-    config = PipelineConfig.model_validate({
-        "parse": snapshot.configs["parse"], "chunking": snapshot.configs["chunking"],
-        "indexes": [{"name": "chunk", "level": snapshot.configs["chunking"]["levels"][-1]["name"],
-                     "represent": snapshot.represent, "embedder": snapshot.configs["embed"]}],
-    })
+    config = PipelineConfig.model_validate(source_pipeline(snapshot))
     chunks = snapshot.payloads["chunking"]
     signature = stable_hash((owner, [ref.model_dump(mode="json") for ref in req.sources]), 32)
     prepared = PreparedChunks(

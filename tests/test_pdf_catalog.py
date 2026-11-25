@@ -147,11 +147,10 @@ def test_manual_parse_input_is_not_resent_with_every_listing_or_page(lab_env, as
     import json
 
     from app.api.main import app
-    from app.experiments.data_versions import INLINE_CONTENT_LIMIT
     from app.workers.worker import run_next
 
     client = TestClient(app)
-    body = "외부 분석 본문 " * (INLINE_CONTENT_LIMIT // 4)
+    body = "외부 분석 본문 " * 1000
     content = json.dumps({"pages": [{"source_file": SAMPLE["filename"], "pdf_page": page, "text": f"{page}쪽 {body}"}
                                     for page in (1, 2)]}, ensure_ascii=False)
     request = {**SAMPLE, "parse": {"op": "manual", "params": {"content": content, "extract_images": False}}}
@@ -159,15 +158,19 @@ def test_manual_parse_input_is_not_resent_with_every_listing_or_page(lab_env, as
     assert run_next()
 
     listed = _records(client, status="done")[0]
-    assert "content" not in listed["parse"]["params"]
-    assert listed["parse"]["params"]["content_chars"] == len(content)
+    ref = listed["parse"]["params"]["content_ref"]
+    assert "content" not in listed["parse"]["params"] and ref["chars"] == len(content)
 
     page = client.get("/api/labs/history/pdf/result", params={"kind": "version", "record_id": job, "pdf_page": 2})
     assert page.is_success, page.text
     assert "content" not in page.json()["settings"]["parse"]["params"]
-    assert page.json()["settings"]["parse"]["params"]["content_chars"] == len(content)
+    assert page.json()["settings"]["parse"]["params"]["content_ref"] == ref
     assert page.json()["result"]["rows"][0]["text"].startswith("2쪽 외부 분석 본문")
 
+    # 원문을 다시 붙여 넣은 요청도 같은 참조가 되어 같은 설정으로 찾는다. 실패 버전의 '다시 파싱'은 참조로 다시 실행한다.
     matches = client.post(f"{CATALOG}/matches", json=request).json()
     assert matches["selected"]["version"] == job
-    assert "content" not in matches["selected"]["parse"]["params"]
+    assert matches["selected"]["parse"]["params"]["content_ref"] == ref
+    rerun = _queue(client, {**SAMPLE, "parse": listed["parse"]})
+    assert run_next() and rerun != job
+    assert _records(client, search=rerun)[0]["status"] == "done"

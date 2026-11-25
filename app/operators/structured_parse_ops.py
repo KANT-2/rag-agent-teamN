@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import pymupdf
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.cancellation import checkpoint
 from app.core.parsing.models_detect import find_models, model_scope_markers
@@ -17,6 +17,8 @@ from app.operators import operator
 from app.operators._input import input_schema
 from app.operators.parse_ops import ParseContext, PdfParams
 from app.schemas.models import ContentBlock, PageRole, ParsingProvenance
+from app.storage import input_blobs
+from app.storage.input_blobs import InputRef
 
 
 class LayoutParams(PdfParams):
@@ -140,8 +142,10 @@ class ManualParseParams(PdfParams):
         description="source는 원본 PDF 목차를 사용합니다. validate는 외부 경로와 목차가 다르면 중단합니다. manual은 외부 경로를 명시적으로 우선합니다. 목차 없는 문서는 외부 경로를 유지합니다.")
     content: str = Field("", title="PDF 분석 결과 (JSON)",
                          description="Luna 등 외부 도구가 만든 pages JSON을 붙여 넣으세요. source_file은 선택한 PDF의 정확한 파일명, pdf_page는 1부터입니다.",
+                         exclude_if=lambda value: value == "",
                          json_schema_extra={"x-widget": "json", "x-example": MANUAL_PARSE_EXAMPLE,
-                                            "x-json-schema": input_schema(ManualPages)})
+                                            "x-json-schema": input_schema(ManualPages), "x-stored-in": "content_ref"})
+    content_ref: InputRef | None = Field(None, title="저장된 PDF 분석 결과", json_schema_extra={"x-hidden": True})
     base_parser: Literal["pymupdf", "pdfplumber", "pymupdf4llm"] = Field("pymupdf", title="미입력 페이지 파서")
     missing_pages: Literal["keep", "error"] = Field("keep", title="미입력 페이지",
                                                      description="keep은 자동 파싱을 유지하고, error는 빠진 페이지를 오류로 표시합니다.")
@@ -149,20 +153,27 @@ class ManualParseParams(PdfParams):
     unmatched_files: Literal["error", "keep"] = Field("error", title="파일명 불일치",
                                                        description="error는 입력에 현재 PDF가 없으면 중단합니다. 여러 PDF 중 일부만 수정할 때는 keep을 선택하세요.")
 
-    @field_validator("content")
-    @classmethod
-    def valid_content(cls, value: str) -> str:
-        if value.strip():
-            ManualPages.model_validate_json(value)
-        return value
+    @model_validator(mode="after")
+    def stored_content(self):
+        # 붙여 넣은 원문은 검사 후 한 번만 저장하고 참조만 남긴다 (설정마다 원문이 복사되지 않게).
+        if self.content.strip():
+            ManualPages.model_validate_json(self.content)
+            self.content_ref = InputRef.model_validate(input_blobs.put(self.content))
+            self.content = ""
+        elif self.content_ref is not None:
+            input_blobs.validate(self.content_ref, ManualPages)
+        return self
+
+    def pages_json(self) -> str:
+        return input_blobs.get(self.content_ref) if self.content_ref is not None else ""
 
 
 @operator("parse", "manual", "직접 입력 (외부 PDF 분석)", ManualParseParams,
           "Codex·Luna가 분석한 페이지 본문이나 구조화 블록을 JSON으로 입력합니다. 원본 PDF와 페이지·출처를 연결합니다.")
 def manual_parse(path: Path, p: ManualParseParams, ctx: ParseContext | None = None):
-    if not p.content.strip():
+    if p.content_ref is None:
         raise ValueError("PDF 분석 결과 JSON을 입력하세요.")
-    supplied = [page for page in ManualPages.model_validate_json(p.content).pages if page.source_file == path.name]
+    supplied = [page for page in ManualPages.model_validate_json(p.pages_json()).pages if page.source_file == path.name]
     if not supplied and p.unmatched_files == "error":
         raise ValueError(f"입력 JSON에 {path.name}의 페이지가 없습니다. source_file을 확인하세요.")
     with pymupdf.open(path) as pdf:

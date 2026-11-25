@@ -731,14 +731,16 @@ async function catalogFilters(view) {
         });
         await go("experiments");
         await page.locator("#exp-refresh").click();
-        await page.locator("#exp-toggle-dataset").click();
-        await page
-          .locator("#exp-ds-parent")
-          .selectOption(template.experiment_id);
-        await page.locator("#exp-ds-dataset").selectOption("smoke");
-        await page.locator("#exp-ds-generate").check();
-        await page.locator("#exp-ds-name").fill("E2E dataset");
-        await page.locator("#exp-ds-submit").click();
+        await page.locator("#exp-new").click();
+        const create = dialog("새 실험");
+        await create.getByLabel("기존 실험에서 시작").check();
+        await page.locator("#exp-new-base").selectOption(template.experiment_id);
+        await page.locator("#exp-new-dataset").selectOption("smoke");
+        await create.getByLabel(/A만 실행/).check();
+        await page.locator("#exp-new-generate").check();
+        await page.locator("#exp-new-name").fill("E2E dataset");
+        await expect(page.locator("#exp-plan-preview")).toContainText("새로 실행");
+        await page.locator("#exp-new-submit").click();
         await page.waitForURL(/exp=/);
         experimentId = new URL(page.url()).searchParams.get("exp");
         await poll(
@@ -768,8 +770,8 @@ async function catalogFilters(view) {
         ])
           await page.locator("#exp-result-filter").selectOption(value);
         await page.locator("#exp-clone-btn").click();
-        await expect(dialog("실험 복제 · E2E dataset")).toBeVisible();
-        await click("취소", dialog("실험 복제 · E2E dataset"));
+        await expect(dialog("새 실험 · E2E dataset 기준")).toBeVisible();
+        await click("취소", dialog("새 실험 · E2E dataset 기준"));
         await page.locator("#exp-search").fill("missing");
         await expect(
           page.locator('[aria-label="실험 목록"] .selectable-list button'),
@@ -798,21 +800,23 @@ async function catalogFilters(view) {
         });
         await go("experiments");
         await page.reload();
-        await page.locator("#exp-toggle-create").click();
-        await page.locator("#exp-compare-a-embed-search").fill("E2E embed");
+        await page.locator("#exp-new").click();
+        const create = dialog("새 실험");
+        await create.getByLabel(/질문 직접 입력/).check();
+        await page.locator("#exp-new-questions").fill("용지 걸림\nTS-05 오류");
+        await create.locator("summary", { hasText: "A 세부 설정" }).click();
+        await page.locator("#exp-a-embed-search").fill("E2E embed");
         await page
           .getByRole("option", { name: "E2E embed", exact: true })
           .click();
-        const bChunks = page.locator("#exp-compare-b-chunking-search");
-        await bChunks.fill("E2E alternate chunks");
+        await page.locator("#exp-new-stage").selectOption("chunking");
+        await page.locator("#exp-new-value-search").fill("E2E alternate chunks");
         await page
           .getByRole("option", { name: "E2E alternate chunks", exact: true })
           .click();
-        await page.locator("#exp-comparison-name").fill("E2E pair");
-        await page
-          .locator("#exp-comparison-questions")
-          .fill("용지 걸림\nTS-05 오류");
-        await page.locator("#exp-comparison-submit").click();
+        await page.locator("#exp-new-name").fill("E2E pair");
+        await expect(page.locator("#exp-plan-preview")).toContainText("B에서 바뀌는 단계 · 청킹");
+        await page.locator("#exp-new-submit").click();
         await page.waitForURL(/exp=/);
         const exp = new URL(page.url()).searchParams.get("exp");
         await poll(
@@ -823,8 +827,8 @@ async function catalogFilters(view) {
         await button("답변 나란히 보기").first().click();
         await expect(dialog("답변 비교")).toContainText("A ·");
         await click("닫기", dialog("답변 비교"));
-        await page.locator("#exp-toggle-create").click();
-        await click("취소", dialog("새 비교 실험"));
+        await page.locator("#exp-new").click();
+        await click("취소", dialog("새 실험"));
       },
     );
     await aliasScenarios();
@@ -962,7 +966,7 @@ async function catalogFilters(view) {
       root = dialog("새 청킹");
       await root.locator('[name="chunk-source"]').first().check();
       await root.getByLabel("직접 설정", { exact: true }).check();
-      const op = root.locator("select.pe-op").first();
+      const op = root.locator(".pe-steps select.pe-op").first();
       await expect(op.locator('option[value="structured"]')).toHaveCount(1);
       await expect(op.locator('option[value="merge_scoped"]')).toHaveCount(1);
       await op.selectOption("manual");
@@ -1311,8 +1315,8 @@ async function notesScenarios() {
       assert.ok((await page.locator("#exp-compare-select optgroup").count()) > 0, "comparison picker groups experiments");
       await page.locator("#exp-clone-btn").click();
       const clone = page.getByRole("dialog").last();
-      await expect(clone.locator("textarea#exp-ds-expected")).toBeVisible();
-      await expect(clone.locator("textarea#exp-ds-falsification")).toBeVisible();
+      await expect(clone.locator("textarea#exp-new-expected")).toBeVisible();
+      await expect(clone.locator("textarea#exp-new-falsification")).toBeVisible();
       await click("취소", clone);
     },
   );
@@ -1350,13 +1354,19 @@ async function aliasScenarios() {
       await click("취소", root);
     }
     await go("experiments");
-    await page.locator("#exp-toggle-create").click();
-    const root = dialog("새 비교 실험");
+    await page.locator("#exp-new").click();
+    const root = dialog("새 실험");
     for (const [stage, alias] of [["parse", "pdf"], ["chunking", "chunking"], ["embed", "embedding"]]) {
-      await root.locator(`#exp-compare-a-${stage}-search`).fill(`E2E ${alias} alias`);
-      await expect(root.getByRole("option", { name: `E2E ${alias} alias`, exact: true })).toBeVisible();
-      await root.getByRole("option", { name: `E2E ${alias} alias`, exact: true }).click();
+      await root.locator("#exp-new-stage").selectOption(stage);
+      await root.locator("#exp-new-value-search").fill(`E2E ${alias} alias`);
+      const option = root.getByRole("option", { name: `E2E ${alias} alias (저장 버전의 설정)`, exact: true });
+      await expect(option).toBeVisible();
+      await option.click();
     }
+    // 기존 데이터: 저장한 임베딩 결과를 별칭으로 찾아 고른다
+    await root.getByLabel("기존 데이터 사용").check();
+    await root.getByRole("searchbox", { name: "A 데이터 버전 검색" }).fill("E2E embedding alias");
+    await expect(root.locator(".version-picker-options").getByRole("checkbox")).toHaveCount(1);
     await click("취소", root);
   });
 }
