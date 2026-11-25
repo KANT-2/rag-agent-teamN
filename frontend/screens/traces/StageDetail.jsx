@@ -1,3 +1,4 @@
+import { FriendlyError } from "../../components/FriendlyError.jsx";
 import { displayIdentity } from "../../lib/format.js";
 import { ArtifactLink, PdfLink, PdfSourceLinks, ProvenanceLine } from "../../components/previews.jsx";
 import { Row, Status, StatusTag, Tag } from "../../components/ui.jsx";
@@ -173,7 +174,7 @@ export function StageDetail({ stage, stages, index, heading, operatorLabel }) {
     </div>
     {artifacts.length > 0 && <div id="stage-artifact-links" className="actions">{artifacts.map((path) =>
       <ArtifactLink key={path} path={path} label={`산출물 열기 · ${path.split("/").pop()}`} />)}</div>}
-    {stage.error_message && <div className="error-box"><h4>오류</h4><pre>{stage.error_message}</pre></div>}
+    {stage.error_message && <FriendlyError error={stage.error_message} />}
     <div id="stage-view" className="stage-view" aria-live="polite">
       <Status error={load.error || input?.error || output?.error} loading={load.loading}>{load.loading && "내용을 불러오는 중…"}</Status>
       {input && output && <StageContent {...{ stage, stages, input, output }} index={index || stage.config_snapshot?.index_version} />}

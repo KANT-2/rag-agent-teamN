@@ -20,7 +20,7 @@ export function workPageImage(workId, page, filename) {
 
 export function workJobText(job) {
   const stage = STAGE_SETTING_LABELS[job.stage];
-  if (job.status === "failed") return `${stage} 실행 실패 · ${job.error}`;
+  if (job.status === "failed") return `${stage}역에서 멈췄어요`;
   if (job.status === "done") return `${stage} 실행 완료`;
   if (job.status === "cancelled") return `${stage} 실행 취소됨`;
   if (job.cancel_requested) return `${stage} 취소 중`;

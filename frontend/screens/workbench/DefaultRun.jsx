@@ -1,3 +1,4 @@
+import { FriendlyError } from "../../components/FriendlyError.jsx";
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../lib/api.js';
 import { plain } from '../../lib/glossary.js';
@@ -38,7 +39,7 @@ export function DefaultRun({ work, catalog, onWork, blocked, onRunning }) {
       {state.busy && <Button onClick={stop}>실행 멈추기</Button>}</div>
     <div className="default-run-progress" role="status" aria-live="polite">{state.busy && `${plain(state.stage || 'parse')}역을 지나고 있어요.`}
       {state.done && '모든 역을 지나 답이 도착했어요. 아래에서 답과 근거를 확인해 보세요.'}
-      {state.error && <><p>{state.error.message}</p><a className="btn" href={workHref(work.work_id,state.error.stage || state.stage)}>멈춘 단계 확인하기</a><Button onClick={start}>남은 단계 다시 실행</Button></>}
+      {state.error && <><p>{plain(state.error.stage || state.stage)}역에서 멈췄어요.</p><FriendlyError error={state.error} /><a className="btn" href={workHref(work.work_id,state.error.stage || state.stage)}>멈춘 단계 확인하기</a><Button onClick={start}>남은 단계 다시 실행</Button></>}
     </div>
   </section>;
 }

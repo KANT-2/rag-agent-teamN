@@ -1,3 +1,4 @@
+import { FriendlyError } from "../../components/FriendlyError.jsx";
 import { DefaultRun } from "./DefaultRun.jsx";
 import { StageIntro } from "../../components/Glossary.jsx";
 import { WorkMap } from "./WorkMap.jsx";
@@ -39,6 +40,7 @@ function WorkJobStatus({ job, submitting, cancelling, cancel, error, sectionRef 
         disabled={cancelling || Boolean(job.cancel_requested)} onClick={cancel}>
         {job.cancel_requested ? "취소 중" : "실행 취소"}
       </button>}
+      {job?.status === "failed" && <FriendlyError error={job.error} />}
       <Status id="work-job-error" error={error} />
     </section>
   );
