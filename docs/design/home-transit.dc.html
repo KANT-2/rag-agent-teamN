@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>노선도형 홈</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;family=Barlow+Semi+Condensed:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#F3F5F7}
+a{color:#1F5FC4}a:hover{color:#174A99}
+:focus-visible{outline:3px solid #1F5FC4;outline-offset:3px}
+.num{font-family:'Barlow Semi Condensed','Noto Sans KR',sans-serif;font-variant-numeric:tabular-nums}
+.nav a{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:10px;text-decoration:none;color:#1B2A4A;font-size:14.5px;font-weight:500;white-space:nowrap}
+.nav a:hover{background:#E4E9EF;color:#1B2A4A}
+.nav a[aria-current="page"]{background:#1B2A4A;color:#FFFFFF}
+.ln{flex:none;width:12px;height:12px;border-radius:50%;border:3px solid currentColor;box-sizing:border-box;background:#FFFFFF}
+.stn{cursor:pointer}
+.stn:hover circle.ring{stroke-width:7}
+.stn:focus-visible{outline:none}
+.stn:focus-visible circle.ring{stroke:#1F5FC4;stroke-width:7}
+@keyframes ride{0%{transform:translateX(0);opacity:0}6%{opacity:1}40%{transform:translateX(430px)}52%{transform:translateX(430px)}94%{opacity:1}100%{transform:translateX(1020px);opacity:0}}
+.train{animation:ride 4.2s cubic-bezier(.45,0,.3,1) .8s both}
+.btn{font:inherit;font-size:14px;font-weight:700;padding:8px 14px;min-height:40px;box-sizing:border-box;border-radius:999px;border:1.5px solid #C9D2DE;background:#FFFFFF;color:#1B2A4A;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
+.btn:hover{border-color:#1B2A4A;color:#1B2A4A}
+.arr{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:4px 14px;padding:16px 4px;text-decoration:none;color:#1B2A4A;border-top:1px solid #E1E6EC}
+.arr:hover .aq{text-decoration:underline;text-underline-offset:3px;text-decoration-color:#9AA6B8}
+.vmap{display:none}
+@media (max-width: 760px){
+.page{padding:16px 14px 56px !important}
+.hmap{display:none !important}
+.hero-h{font-size:34px !important}
+.vmap{display:flex !important}
+.nav{flex-wrap:nowrap !important;overflow-x:auto;width:100%;padding-bottom:4px}
+.board{padding:18px !important}
+}
+@media (prefers-reduced-motion: reduce){.train{animation:none;opacity:0}}
+</style>
+</helmet>
+
+<div class="page" style="font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-size: 15px; line-height: 1.55; color: #1B2A4A; background: #F3F5F7; min-height: 100%; box-sizing: border-box; padding: 22px 32px 80px; word-break: keep-all; overflow-wrap: anywhere">
+
+  <header style="max-width: 1320px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px 24px">
+    <a href="#home" style="display: flex; align-items: center; gap: 12px; text-decoration: none; color: #1B2A4A">
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true"><path d="M5 26V15a10 10 0 0 1 10-10h14" stroke="#2F6FD6" stroke-width="4" stroke-linecap="round"></path><path d="M5 26h24" stroke="#0A7F5A" stroke-width="4" stroke-linecap="round"></path><circle cx="15" cy="26" r="4.5" fill="#FFFFFF" stroke="#1B2A4A" stroke-width="2.5"></circle></svg>
+      <span style="display: flex; flex-direction: column; line-height: 1.2"><strong style="font-size: 17px; font-weight: 900; letter-spacing: -0.02em">Brother RAG Lab</strong><span style="font-size: 12.5px; color: #4A5670">매뉴얼 질문 실험실</span></span>
+    </a>
+    <nav class="nav" aria-label="작업 공간" style="display: flex; flex-wrap: wrap; gap: 2px">
+      <a href="#home" aria-current="page">노선도</a>
+      <a href="#rag-work"><span class="ln" style="color: #0A7F5A" aria-hidden="true"></span>단계별로 만들기</a>
+      <a href="#pdf"><span class="ln" style="color: #2F6FD6" aria-hidden="true"></span>데이터 준비</a>
+      <a href="#experiments"><span class="ln" style="color: #E2711D" aria-hidden="true"></span>비교 실험</a>
+      <a href="#traces">실행 기록</a>
+      <a href="#submission">공식 제출</a>
+    </nav>
+    <div style="display: flex; align-items: center; gap: 14px; font-size: 14px">
+      <span style="display: flex; align-items: center; gap: 8px; font-weight: 500"><span style="width: 28px; height: 28px; border-radius: 50%; background: #0A7F5A; color: #FFFFFF; display: grid; place-items: center; font-size: 12.5px; font-weight: 700" aria-hidden="true">느</span>느긋한 수달 님</span>
+      <a href="#settings" style="color: #1B2A4A">설정</a>
+    </div>
+  </header>
+
+  <main style="max-width: 1320px; margin: 34px auto 0; display: flex; flex-direction: column; gap: 30px">
+
+    <section aria-labelledby="hero-title" style="display: flex; flex-wrap: wrap; gap: 24px 48px; align-items: flex-end">
+      <div style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 10px">
+        <h1 id="hero-title" class="hero-h" style="margin: 0; font-size: 44px; line-height: 1.15; font-weight: 900; letter-spacing: -0.035em">질문이 답이 되기까지</h1>
+        <p style="margin: 0; font-size: 16px; color: #4A5670; max-width: 46ch">매뉴얼 문서는 파란 노선을 타고 준비되고, 질문은 초록 노선을 탑니다. 둘은 찾아보기 역에서 만나요.</p>
+      </div>
+      <form style="flex: 1.3 1 520px; display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch" onSubmit="{{ noop }}">
+        <div style="flex: 999 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+          <label for="tq5" style="font-size: 14px; font-weight: 700">매뉴얼에 물어볼 내용</label>
+          <input id="tq5" type="text" placeholder="예: MFC-L2800DW 토너 카트리지 교체 방법" style="font: inherit; font-size: 17px; color: #1B2A4A; background: #FFFFFF; border: 2px solid #1B2A4A; border-radius: 14px; padding: 15px 18px; min-width: 0">
+        </div>
+        <button type="submit" style="flex: 1 1 140px; align-self: flex-end; min-height: 60px; font: inherit; font-size: 17px; font-weight: 900; border: 0; border-radius: 14px; background: #0A7F5A; color: #FFFFFF; cursor: pointer; padding: 0 24px">질문하기</button>
+        <p style="flex-basis: 100%; margin: 0; font-size: 13.5px; color: #4A5670">공식 제출 노선(Luna 교정 데이터 v2)으로 찾습니다. OpenAI 키를 넣기 전에는 답 문장 대신 찾은 문단을 보여 줘요. <a href="#settings">키 넣기</a></p>
+      </form>
+    </section>
+
+    <section aria-label="노선도" style="background: #FFFFFF; border-radius: 24px; box-shadow: 0 1px 0 #DCE2E9, 0 24px 48px -30px rgba(27,42,74,.35); padding: 22px 26px 18px; display: flex; flex-direction: column; gap: 10px">
+      <ul aria-label="노선 안내" style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 14px">
+        <li style="display: flex; align-items: center; gap: 8px"><span style="width: 28px; height: 8px; border-radius: 4px; background: #2F6FD6" aria-hidden="true"></span><strong>준비 노선</strong><span style="color: #5B6680">문서를 찾을 수 있게 만드는 길</span></li>
+        <li style="display: flex; align-items: center; gap: 8px"><span style="width: 28px; height: 8px; border-radius: 4px; background: #0A7F5A" aria-hidden="true"></span><strong>질문 노선</strong><span style="color: #5B6680">질문이 답이 되는 길</span></li>
+        <li style="display: flex; align-items: center; gap: 8px"><span style="width: 28px; height: 0; border-top: 6px dashed #E2711D" aria-hidden="true"></span><strong>비교 노선</strong><span style="color: #5B6680">개통 전</span></li>
+      </ul>
+
+      <svg class="hmap" viewBox="0 0 1200 430" width="100%" style="display: block; font-family: 'Noto Sans KR', sans-serif">
+        <path d="M260 90 V340 a40 40 0 0 0 40 40 H760" fill="none" stroke="#E2711D" stroke-width="10" stroke-linecap="round" stroke-dasharray="18 14"></path>
+        <path d="M90 90 H440 a80 80 0 0 1 80 80 V260" fill="none" stroke="#2F6FD6" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"></path>
+        <path d="M90 260 H1110" fill="none" stroke="#FFFFFF" stroke-width="24"></path>
+        <path d="M90 260 H1110" fill="none" stroke="#0A7F5A" stroke-width="12" stroke-linecap="round"></path>
+
+        <circle class="train" cx="90" cy="260" r="10" fill="#0A7F5A" stroke="#FFFFFF" stroke-width="4"></circle>
+
+        <a class="stn" href="#pdf" aria-label="문서 읽기, PDF 분석">
+          <circle class="ring" cx="90" cy="90" r="13" fill="#FFFFFF" stroke="#1B2A4A" stroke-width="5"></circle>
+          <text x="90" y="44" text-anchor="middle" font-size="18" font-weight="700" fill="#1B2A4A">문서 읽기</text>
+          <text x="90" y="64" text-anchor="middle" font-size="13" fill="#5B6680">PDF 분석</text>
+        </a>
+        <a class="stn" href="#chunking" aria-label="조각 나누기, 청킹. 비교 노선이 갈라지는 역">
+          <circle class="ring" cx="260" cy="90" r="17" fill="#FFFFFF" stroke="#1B2A4A" stroke-width="5"></circle>
+          <circle cx="260" cy="90" r="5" fill="#1B2A4A"></circle>
+          <text x="260" y="44" text-anchor="middle" font-size="18" font-weight="700" fill="#1B2A4A">조각 나누기</text>
+          <text x="260" y="64" text-anchor="middle" font-size="13" fill="#5B6680">청킹</text>
+        </a>
+        <a class="stn" href="#embedding" aria-label="검색용 변환, 임베딩. 운행 장애: 오늘 멈춘 작업 있음">
+          <circle class="ring" cx="400" cy="90" r="13" fill="#FFFFFF" stroke="#1B2A4A" stroke-width="5"></circle>
+          <text x="400" y="44" text-anchor="middle" font-size="18" font-weight="700" fill="#1B2A4A">검색용 변환</text>
+          <text x="400" y="64" text-anchor="middle" font-size="13" fill="#5B6680">임베딩</text>
+          <rect x="416" y="104" width="54" height="26" rx="13" fill="#D23B3B"></rect>
+          <text x="443" y="122" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">멈춤</text>
+        </a>
+        <a class="stn" href="#retrieval" aria-label="찾아보기, 검색. 준비 노선과 질문 노선의 환승역">
+          <circle class="ring" cx="520" cy="260" r="24" fill="#FFFFFF" stroke="#1B2A4A" stroke-width="6"></circle>
+          <path d="M509 260h22M524 253l7 7-7 7" fill="none" stroke="#1B2A4A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+          <text x="520" y="312" text-anchor="middle" font-size="19" font-weight="900" fill="#1B2A4A">찾아보기</text>
+          <text x="520" y="332" text-anchor="middle" font-size="13" fill="#5B6680">검색, 환승역</text>
+        </a>
+        <a class="stn" href="#home" aria-label="질문 출발역">
+          <circle class="ring" cx="90" cy="260" r="13" fill="#FFFFFF" stroke="#1B2A4A" stroke-width="5"></circle>
+          <text x="90" y="300" text-anchor="middle" font-size="18" font-weight="700" fill="#1B2A4A">질문</text>
+          <text x="90" y="320" text-anchor="middle" font-size="13" fill="#5B6680">출발</text>
+        </a>
+        <a class="stn" href="#rag-work" aria-label="답 쓰기, 생성">
+          <circle class="ring" cx="760" cy="260" r="13" fill="#FFFFFF" stroke="#1B2A4A" stroke-width="5"></circle>
+          <text x="760" y="300" text-anchor="middle" font-size="18" font-weight="700" fill="#1B2A4A">답 쓰기</text>
+          <text x="760" y="320" text-anchor="middle" font-size="13" fill="#5B6680">생성</text>
+        </a>
+        <a class="stn" href="#traces" aria-label="근거 확인, 인용 검증">
+          <circle class="ring" cx="960" cy="260" r="13" fill="#FFFFFF" stroke="#1B2A4A" stroke-width="5"></circle>
+          <text x="960" y="300" text-anchor="middle" font-size="18" font-weight="700" fill="#1B2A4A">근거 확인</text>
+          <text x="960" y="320" text-anchor="middle" font-size="13" fill="#5B6680">인용 검증</text>
+        </a>
+        <a class="stn" href="#traces" aria-label="답변 도착, 246건">
+          <circle class="ring" cx="1110" cy="260" r="24" fill="#0A7F5A" stroke="#1B2A4A" stroke-width="6"></circle>
+          <circle cx="1110" cy="260" r="8" fill="#FFFFFF"></circle>
+          <text x="1110" y="312" text-anchor="middle" font-size="19" font-weight="900" fill="#1B2A4A">답변 도착</text>
+          <text x="1110" y="200" text-anchor="middle" font-size="54" font-weight="700" fill="#0A7F5A" style="font-family: 'Barlow Semi Condensed', sans-serif">246</text>
+          <text x="1110" y="222" text-anchor="middle" font-size="13" fill="#5B6680">공식 제출 답변</text>
+        </a>
+        <a class="stn" href="#experiments" aria-label="비교 결과역, 개통 전. 첫 비교 만들기">
+          <circle class="ring" cx="760" cy="380" r="15" fill="#FFFFFF" stroke="#E2711D" stroke-width="5" stroke-dasharray="6 5"></circle>
+          <text x="800" y="376" font-size="17" font-weight="700" fill="#1B2A4A">비교 결과</text>
+          <text x="800" y="398" font-size="13" fill="#5B6680">개통 전, 눌러서 첫 비교 만들기</text>
+        </a>
+      </svg>
+
+      <ol class="vmap" aria-label="노선도" style="list-style: none; margin: 6px 0 0; padding: 0; flex-direction: column; gap: 0">
+        <sc-for list="{{ vstops }}" as="v" hint-placeholder-count="8">
+          <li style="display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 0 14px">
+            <span style="position: relative; display: flex; justify-content: center">
+              <span style="{{ v.line }}" aria-hidden="true"></span>
+              <span style="{{ v.dot }}" aria-hidden="true"></span>
+            </span>
+            <a href="{{ v.href }}" style="display: flex; flex-direction: column; padding: 8px 0 18px; text-decoration: none; color: #1B2A4A; line-height: 1.35">
+              <strong style="font-size: 16px">{{ v.name }}</strong>
+              <span style="font-size: 13px; color: #5B6680">{{ v.term }}</span>
+            </a>
+          </li>
+        </sc-for>
+      </ol>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start">
+
+      <section aria-labelledby="arr-title" style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+          <h2 id="arr-title" style="margin: 0; font-size: 22px; font-weight: 900; letter-spacing: -0.02em">최근 도착한 답</h2>
+          <div role="group" aria-label="답변 출처" style="display: flex; gap: 6px">
+            <button type="button" class="btn" aria-pressed="{{ manualPressed }}" onClick="{{ showManual }}" style="{{ manualStyle }}">직접 물어본 것 0</button>
+            <button type="button" class="btn" aria-pressed="{{ submissionPressed }}" onClick="{{ showSubmission }}" style="{{ submissionStyle }}">공식 제출 246</button>
+          </div>
+        </div>
+        <sc-if value="{{ isManual }}" hint-placeholder-val="{{ false }}">
+          <div style="border-top: 1px solid #E1E6EC; padding: 26px 4px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start">
+            <strong style="font-size: 17px">아직 직접 출발한 질문이 없어요</strong>
+            <p style="margin: 0; color: #4A5670; max-width: 54ch">위 입력칸에 질문을 적고 질문하기를 누르면, 질문이 초록 노선을 따라가 여기에 답으로 도착합니다.</p>
+            <button type="button" class="btn" onClick="{{ showSubmission }}">공식 제출 답변 보기</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{ isSubmission }}" hint-placeholder-val="{{ true }}">
+          <ul style="list-style: none; margin: 0; padding: 0">
+            <sc-for list="{{ arrivals }}" as="a" hint-placeholder-count="5">
+              <li>
+                <a class="arr" href="#traces">
+                  <span style="width: 30px; height: 30px; border-radius: 50%; background: #0A7F5A; color: #FFFFFF; display: grid; place-items: center; font-size: 13px; font-weight: 900; margin-top: 2px" aria-hidden="true">질</span>
+                  <span class="aq" style="font-size: 15.5px; font-weight: 500; line-height: 1.55; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical">{{ a.q }}</span>
+                  <span style="text-align: right; white-space: nowrap; line-height: 1.1"><span class="num" style="font-size: 28px; font-weight: 700">{{ a.time }}</span><span style="font-size: 13px; color: #5B6680; margin-left: 3px">초</span></span>
+                  <span></span>
+                  <span style="display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: #5B6680">
+                    <span>공식 제출 배치</span><span class="num" style="font-size: 14px">11/25 09:12</span>
+                    <span style="display: inline-flex; align-items: center; gap: 5px; color: #0A6B4C; font-weight: 700"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#0A6B4C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"></path></svg>근거 확인됨</span>
+                  </span>
+                  <span></span>
+                </a>
+              </li>
+            </sc-for>
+          </ul>
+          <a href="#traces" style="font-size: 14px; font-weight: 700; padding-top: 6px">실행 기록에서 246개 모두 보기</a>
+        </sc-if>
+      </section>
+
+      <div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 22px">
+        <section class="board" aria-labelledby="ops-title" style="background: #1B2A4A; color: #FFFFFF; border-radius: 22px; padding: 22px 24px; display: flex; flex-direction: column; gap: 16px">
+          <h2 id="ops-title" style="margin: 0; font-size: 19px; font-weight: 900">운행 정보</h2>
+          <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px">
+            <li style="display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 2px 12px">
+              <span style="grid-row: span 2; width: 40px; height: 24px; border-radius: 12px; background: #0A7F5A; font-size: 12px; font-weight: 700; display: grid; place-items: center">질문</span>
+              <strong style="font-size: 15px">공식 제출 운행 중</strong>
+              <span style="font-size: 13.5px; color: #C5D0E3">Luna 교정 데이터 v2, 기존 검색. 느긋한 수달 님이 11/25 08:56에 시작했고, 보통 <span class="num" style="font-size: 15px; color: #FFFFFF">3.4</span>초 걸려요.</span>
+            </li>
+            <li style="display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 2px 12px; background: rgba(210,59,59,.16); margin: 0 -12px; padding: 12px; border-radius: 14px; box-shadow: inset 0 0 0 1.5px rgba(255,120,120,.45)">
+              <span style="grid-row: span 3; width: 40px; height: 24px; border-radius: 12px; background: #2F6FD6; font-size: 12px; font-weight: 700; display: grid; place-items: center">준비</span>
+              <strong style="font-size: 15px">검색용 변환역에서 멈췄어요</strong>
+              <span style="font-size: 13.5px; color: #E3E8F1">부지런한 고래 님의 검색 색인 만들기가 오늘 09:26에 멈췄습니다. OpenAI 키가 없어서예요.</span>
+              <span style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px"><a href="#settings" class="btn" style="background: #FFFFFF; border-color: #FFFFFF">키 넣기</a><button type="button" class="btn" style="background: transparent; color: #FFFFFF; border-color: #8B9AB8">다시 실행</button></span>
+            </li>
+            <li>
+              <button type="button" onClick="{{ toggleOld }}" aria-expanded="{{ oldAria }}" style="width: 100%; font: inherit; font-size: 14px; color: #C5D0E3; background: transparent; border: 0; border-top: 1px solid #33456B; padding: 12px 0 0; min-height: 44px; cursor: pointer; display: flex; justify-content: space-between; align-items: center">
+                <span>어제 멈춘 작업 1건</span>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#C5D0E3" stroke-width="1.8" style="{{ chevron }}" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg>
+              </button>
+              <sc-if value="{{ oldOpen }}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 8px; font-size: 13.5px; color: #E3E8F1">
+                  <strong style="color: #FFFFFF; font-size: 14.5px">공식 색인 만들기 실패, 11/24 08:46</strong>
+                  <span>느긋한 수달 님 작업. inkjet_dcpt830dw.pdf 25쪽을 읽은 결과가 없어 문서 읽기역에서 멈췄습니다.</span>
+                  <a href="#pdf" style="color: #9EC3FF; font-weight: 700">이 PDF 다시 읽기</a>
+                </div>
+              </sc-if>
+            </li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="cmp-title" style="border: 2px dashed #E2711D; border-radius: 22px; padding: 20px 22px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start">
+          <h2 id="cmp-title" style="margin: 0; font-size: 18px; font-weight: 900">비교 노선은 개통 전이에요</h2>
+          <p style="margin: 0; font-size: 14.5px; color: #3A4660">조각 나누기역에서 설정을 두 갈래로 나눠 같은 질문 세트를 돌리면, 어느 쪽이 정답 쪽을 더 잘 찾는지 점수로 나옵니다.</p>
+          <a href="#experiments" class="btn" style="border-color: #E2711D">첫 비교 만들기</a>
+        </section>
+
+        <section aria-labelledby="crew-title" style="display: flex; flex-direction: column; gap: 10px">
+          <h2 id="crew-title" style="margin: 0; font-size: 18px; font-weight: 900">함께 타는 사람</h2>
+          <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px">
+            <li style="display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 1px 0 #DCE2E9; font-size: 14px"><span style="width: 28px; height: 28px; border-radius: 50%; background: #0A7F5A; color: #FFFFFF; display: grid; place-items: center; font-size: 12px; font-weight: 700" aria-hidden="true">느</span>느긋한 수달<span style="font-size: 12.5px; color: #5B6680">나</span></li>
+            <li style="display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 1px 0 #DCE2E9; font-size: 14px"><span style="width: 28px; height: 28px; border-radius: 50%; background: #6A4FB0; color: #FFFFFF; display: grid; place-items: center; font-size: 12px; font-weight: 700" aria-hidden="true">부</span>부지런한 고래</li>
+          </ul>
+          <p style="margin: 0; font-size: 13px; color: #4A5670">닉네임은 로그인할 때 형용사와 동물 이름을 조합해 정해지고, 설정에서 바꿀 수 있어요.</p>
+        </section>
+
+        <p style="margin: 0; font-size: 13.5px; color: #4A5670">중간 결과 120.4MB를 저장해 두어서 같은 작업을 다시 할 때 약 79초를 아꼈습니다. <a href="#settings">설정에서 관리</a></p>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1700}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tab: 'submission', oldOpen: false };
+  }
+  renderVals() {
+    const s = this.state;
+    const raw = [
+      ['MFC-L2805DW로 I-Fax(인터넷 팩스)를 받을 때 첨부 파일이 TIFF-F 형식이 아니면 어떻게 되고, 받는 도중 용지가 떨어지면 받은 데이터는 어떻게 처리되나요?', '3.8'],
+      ['MFC-T930DW로 Brother Web Connect를 쓰려고 Mac에서 액세스 신청을 합니다. 어느 주소로 접속하면 되고, 신청 후 받은 임시 ID는 얼마 동안 유효한가요?', '2.5'],
+      ['MFC-L2885DW의 서버로 팩스 전송 기능을 쓰려고 합니다. 대상 번호 앞에 붙는 접두어는 보통 어떤 형식이고, 대상 팩스 번호는 최대 몇 자리까지 입력할 수 있나요?', '3.0'],
+      ['MFC-T930DW에서 동보 전송 그룹을 만들려고 합니다. 그룹은 최대 몇 개까지 저장할 수 있고, 큰 그룹 하나에는 번호를 최대 몇 개까지 넣을 수 있나요?', '2.6'],
+      ['공유기를 바꾸면서 프린터의 네트워크 설정을 처음 상태로 초기화하려 합니다(관리자 암호 제외). DCP-T530DW와 MFC-T930DW에서는 각각 어느 메뉴 항목을 선택해야 하나요?', '5.2']
+    ];
+    const stops = [
+      ['문서 읽기', 'PDF 분석, 준비 노선', '#pdf', '#2F6FD6', '#2F6FD6', false],
+      ['조각 나누기', '청킹', '#chunking', '#2F6FD6', '#2F6FD6', false],
+      ['검색용 변환', '임베딩, 오늘 멈춤', '#embedding', '#2F6FD6', '#2F6FD6', false],
+      ['찾아보기', '검색, 질문 노선으로 환승', '#retrieval', '#2F6FD6', '#0A7F5A', true],
+      ['답 쓰기', '생성', '#rag-work', '#0A7F5A', '#0A7F5A', false],
+      ['근거 확인', '인용 검증', '#traces', '#0A7F5A', '#0A7F5A', false],
+      ['답변 도착', '공식 제출 246건', '#traces', '#0A7F5A', null, true]
+    ];
+    const vstops = stops.map((st, i) => ({
+      name: st[0], term: st[1], href: st[2],
+      line: st[4] ? 'position:absolute;top:18px;bottom:-18px;left:50%;width:8px;margin-left:-4px;background:' + st[4] : 'display:none',
+      dot: 'position:relative;z-index:1;margin-top:' + (st[5] ? '6px' : '10px') + ';width:' + (st[5] ? '26px' : '18px') + ';height:' + (st[5] ? '26px' : '18px') + ';border-radius:50%;background:#FFFFFF;box-sizing:border-box;border:' + (st[5] ? '5px' : '4px') + ' solid #1B2A4A'
+    }));
+    const isManual = s.tab === 'manual';
+    const on = 'background:#1B2A4A;color:#FFFFFF;border-color:#1B2A4A';
+    return {
+      arrivals: raw.map((r) => ({ q: r[0], time: r[1] })),
+      vstops,
+      isManual, isSubmission: !isManual,
+      manualPressed: isManual ? 'true' : 'false',
+      submissionPressed: isManual ? 'false' : 'true',
+      manualStyle: isManual ? on : '',
+      submissionStyle: isManual ? '' : on,
+      showManual: () => this.setState({ tab: 'manual' }),
+      showSubmission: () => this.setState({ tab: 'submission' }),
+      oldOpen: s.oldOpen,
+      oldAria: s.oldOpen ? 'true' : 'false',
+      chevron: s.oldOpen ? 'transform: rotate(180deg)' : '',
+      toggleOld: () => this.setState({ oldOpen: !s.oldOpen }),
+      noop: (e) => { if (e && e.preventDefault) e.preventDefault(); }
+    };
+  }
+}
+</script>
+</body>
+</html>

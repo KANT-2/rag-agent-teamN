@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 
+import { Avatar } from "./components/Avatar.jsx";
 import { FeedbackProvider, useToast } from "./components/feedback.jsx";
 import { PreviewProvider } from "./components/previews.jsx";
 import { StageSettingsProvider } from "./components/StageSettings.jsx";
@@ -39,9 +40,10 @@ const VIEWS = [
   { name: "settings", Screen: Settings },
 ];
 const SCREENS = Object.fromEntries(VIEWS.map((item) => [item.name, item.Screen]));
-const NAV = [...new Set(VIEWS.map((item) => item.nav).filter(Boolean))].map((label) => ({
-  label, links: VIEWS.filter((item) => item.nav === label).map((item) => [item.name, item.label]),
-}));
+const DATA_LINKS = [["pdf", "문서 읽기", "PDF 분석"], ["chunking", "조각 나누기", "청킹"],
+  ["embedding", "검색용 변환", "임베딩"], ["retrieval", "찾아보기", "검색"]];
+const NAV = [["home", "노선도"], ["rag-work", "단계별로 만들기", "question"], ["pdf", "데이터 준비", "prep"],
+  ["experiments", "비교 실험", "compare"], ["traces", "실행 기록"], ["submission", "공식 제출"]];
 
 const AUTH_ERRORS = {
   failed: "Google 로그인 응답을 확인하지 못했습니다. 다시 시도하세요.",
@@ -49,60 +51,26 @@ const AUTH_ERRORS = {
   unavailable: "Google 로그인에 연결하지 못했습니다.",
 };
 
-function JobBadge() {
-  const { active } = useJobs();
-  if (!active.length) return null;
-  const running = active.find((j) => j.status === "running");
-  const progress = running ? jobProgress(running.progress) : null;
-  const tip = active.map((j) => `${JOB_KIND_LABELS[j.kind] || j.kind} · ${statusLabel(j.status)}${j.progress?.message ? ` · ${j.progress.message}` : ""}`).join("\n");
-  return (
-    <a className="job-badge" href={href("home")} data-tip={tip}>
-      <span className="job-spinner" aria-hidden="true" />
-      <span>작업 {active.length}건 진행 중{progress ? ` · ${progress.done}/${progress.total}` : ""}</span>
-    </a>
-  );
-}
-
-function StatusPill({ label, ready, warn = false }) {
-  const dot = ["status-dot", ready ? "ready" : "", warn ? "warn" : ""].filter(Boolean).join(" ");
-  return (
-    <span className="key-state" aria-label={label} data-tip={label}>
-      <span className={dot} aria-hidden="true" /><span>{label}</span>
-    </span>
-  );
-}
-
-function Sidebar({ active }) {
+function TopBar({ active }) {
   const sess = useSession();
-  const key = useWorkingOpenAIKey();
-  const personalKeySaved = sess.google_enabled && key;
-  const openai = key ? "OpenAI 키 있음 (이 탭)" : sess.server_openai ? "OpenAI 서버 키 사용" : "OpenAI 키 없음";
-  return (
-    <aside className="sidebar">
-      <a className="brand" href={href("home")}>
-        <strong>Brother RAG Lab</strong>
-        <span>프린터 매뉴얼 검색 실험</span>
-      </a>
-      <nav className="main-nav" aria-label="작업 공간">
-        {NAV.map(({ label, links }) => (
-          <div key={label} className="nav-block" role="group" aria-label={label}>
-            <span className="nav-group" aria-hidden="true">{label}</span>
-            {links.map(([view, text]) => (
-              <a key={view} href={href(view)} aria-current={active === view ? "page" : undefined}>{text}</a>
-            ))}
-          </div>
-        ))}
-      </nav>
-      <div className="sidebar-foot">
-        <JobBadge />
-        {sess.authentication_required && !sess.google_user && <StatusPill label="Google 로그인 필요" warn />}
-        {!personalKeySaved && (
-          <StatusPill label={openai} ready={Boolean(key || sess.server_openai)} />
-        )}
-        <a className="btn btn-quiet btn-sm sidebar-settings" href={href("settings")} aria-current={active === "settings" ? "page" : undefined}>설정</a>
-      </div>
-    </aside>
-  );
+  const nav = useRef(null);
+  const dataActive = DATA_LINKS.some(([key]) => key === active);
+  useEffect(() => {
+    nav.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [active]);
+  const nickname = sess.profile?.nickname || "함께 타는 사람";
+  return <header className="top-bar">
+    <a className="transit-brand" href={href("home")}>
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true"><path d="M5 26V15a10 10 0 0 1 10-10h14" stroke="var(--line-prep)" strokeWidth="4" strokeLinecap="round" /><path d="M5 26h24" stroke="var(--line-question)" strokeWidth="4" strokeLinecap="round" /><circle cx="15" cy="26" r="4.5" fill="var(--surface)" stroke="var(--station-ink)" strokeWidth="2.5" /></svg>
+      <span><strong>Brother RAG Lab</strong><small>매뉴얼 질문 실험실</small></span>
+    </a>
+    <nav ref={nav} className="top-nav" aria-label="작업 공간">{NAV.map(([view, label, line]) => <a key={view} href={href(view)}
+      aria-current={(view === "pdf" ? dataActive : active === view) ? "page" : undefined}>
+      {line && <span className={`nav-line ${line}`} aria-hidden="true" />}{label}</a>)}</nav>
+    <div className="top-account"><span className="my-nickname"><Avatar name={nickname} /><span>{nickname} 님</span></span>
+      <a href={href("settings")} aria-current={active === "settings" ? "page" : undefined}>설정</a></div>
+    {dataActive && <nav className="data-nav" aria-label="데이터 준비 단계">{DATA_LINKS.map(([view, label, term]) => <a key={view} href={href(view)} aria-current={active === view ? "page" : undefined}>{label}<small>{term}</small></a>)}</nav>}
+  </header>;
 }
 
 /** 화면마다 제목(ScreenTitle) 요소를 기억하는 ref 콜백 */
@@ -169,7 +137,7 @@ function App() {
         본문으로 건너뛰기
       </a>
       <div className="app">
-        <Sidebar active={sess.loaded ? screen : null} />
+        <TopBar active={sess.loaded ? screen : null} />
         <div className="main-col">
           <main id="main-content" ref={main} className="workspace-shell" tabIndex={-1}>
             {sess.loaded && [...visited].map((name) => {
