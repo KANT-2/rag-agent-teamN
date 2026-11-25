@@ -1312,7 +1312,7 @@ button, .btn { min-height: 44px; }
 }
 .top-nav a[aria-current="page"], .arrival-tabs .btn[aria-pressed="true"] { background: #1B2A4A; border-color: #1B2A4A; color: white; }
 
-.page-head h1 > small { margin-left: 10px; font-size: 13px; font-weight: 500; color: var(--ink-3); }
+.page-head h1 > small { margin-left: 10px; font-size: 13px; line-height:1; font-weight: 500; color: var(--ink-3); }
 .num, .transit-number, time { font-family: var(--numeric); font-variant-numeric: tabular-nums; }
 .arrival-count { fill: var(--question-text); }
 
@@ -1659,7 +1659,7 @@ body { overflow-x: clip; }
 .btn-primary { background:var(--station-ink); color:var(--surface); border-color:var(--station-ink); }
 .btn-quiet { background:transparent; border-color:transparent; }
 .page-head { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 18px; align-items:start; min-height:80px; }
-.page-head h1 { font-size:24px; line-height:32px; min-height:32px; margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.page-head h1 { font-size:24px; line-height:32px; height:32px; min-height:32px; margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .page-head > div:first-child:has(h1) { display:grid; gap:6px; min-width:0; }
 .page-head > div > p { font-size:14px; line-height:20px; min-height:40px; margin:0; color:var(--ink-2); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .view-section h2 { font-size:18px; line-height:1.4; }
