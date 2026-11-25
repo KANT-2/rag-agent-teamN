@@ -47,6 +47,12 @@ function Arrivals({ data, tab, setTab }) {
 
 function Failure({ job, old = false, onRetried }) {
   const [retry, retryState] = useAction(async () => {
+    if (job.retry.kind === "index") {
+      const result = await api("/indexes", { method: "POST", sendKey: true, body: { config: job.retry.config, user: "local" } });
+      watchJob(result.job_id);
+      onRetried();
+      return;
+    }
     const { work_id, stage } = job.retry;
     const base = `/rag-work/${encodeURIComponent(work_id)}`;
     const detail = await api(`${base}/steps/${encodeURIComponent(stage)}/config`);

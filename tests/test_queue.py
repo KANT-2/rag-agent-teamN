@@ -44,3 +44,19 @@ def test_progress_throttles_unknown_totals_and_flushes_completion(lab_env, monke
             queue.finish(job["job_id"])
     finally:
         event.remove(engine, "after_cursor_execute", updated)
+
+
+def test_index_retry_forwards_personal_key_without_putting_it_in_payload(lab_env, test_cfg, monkeypatch):
+    from types import SimpleNamespace
+    from app.pipeline import offline
+    seen = []
+    def build(cfg, owner, *, progress, openai_api_key):
+        seen.append((owner, openai_api_key))
+        return SimpleNamespace(index_version="test_index", chunk_count=3)
+    monkeypatch.setattr(offline, "build_index", build)
+    job_id = worker.queue_index_build(test_cfg.model_dump(), "local", "sk-personal-test")
+    assert "sk-personal-test" not in str(queue.get(job_id))
+    assert queue.credential(job_id) == "sk-personal-test"
+    assert worker.run_next()
+    assert seen == [("local", "sk-personal-test")]
+    assert queue.get(job_id)["status"] == "done" and queue.credential(job_id) is None

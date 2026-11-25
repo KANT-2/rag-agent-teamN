@@ -1,7 +1,9 @@
 """홈의 노선·답변·운행 정보. 개인 작업은 요청자에게 보이는 것만 포함한다."""
 from datetime import timedelta
 from statistics import median
+from yaml import YAMLError
 from sqlalchemy import func, or_, select
+from app.config import PipelineConfig
 from app.experiments.transit import station_for_job
 from app.schemas.models import utcnow
 from app.storage import access, cache, db, run_records
@@ -39,6 +41,13 @@ def overview(owner: str) -> dict:
         item["retry"] = ({"work_id": job["work_id"], "stage": job["stage"],
                            "question": job["payload"].get("question"), "sources": job["payload"].get("sources")}
                          if job["kind"] == "work_step" and job["owner"] == owner else None)
+        if job["kind"] == queue.BUILD_INDEX and job["payload"].get("config_yaml"):
+            try:
+                config = PipelineConfig.from_yaml_str(job["payload"]["config_yaml"]).model_dump()
+            except (ValueError, YAMLError):
+                pass  # 읽을 수 없는 과거 설정은 단계 화면에서 고친다.
+            else:
+                item["retry"] = {"kind": "index", "config": config}
         failures.append(item)
     submission = db.row(select(AgentSubmission).order_by(AgentSubmission.activated_at.desc()).limit(1))
     active = submission if submission and not submission["finished_at"] else None

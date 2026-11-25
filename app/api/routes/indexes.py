@@ -6,7 +6,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 
-from app.api.deps import Owner, actor, http_errors
+from app.api.deps import OpenAIKey, Owner, actor, http_errors
 from app.pipeline.index_store import visible_chunk_provenance, visible_vector_row
 from app.storage.index_records import list_indexes
 from app.experiments import shared_indexes
@@ -27,9 +27,9 @@ class BuildRequest(BaseModel):
 
 
 @router.post("/indexes")
-def build(req: BuildRequest, request: Request) -> dict:
+def build(req: BuildRequest, request: Request, key: OpenAIKey = None) -> dict:
     with http_errors():
-        return {"job_id": queue_index_build(req.config, actor(request, req.user))}
+        return {"job_id": queue_index_build(req.config, actor(request, req.user), key)}
 
 
 @router.get("/indexes/sources")

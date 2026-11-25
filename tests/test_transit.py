@@ -34,3 +34,16 @@ def test_overview_scopes_failures_and_folds_older_than_24_hours(lab_env):
     assert data["active_jobs"] == []
     assert data["route"] is None and data["best_experiment"] is None
     assert data["arrival_counts"] == {"manual": 0, "submission": 0}
+
+
+def test_shared_index_failures_offer_existing_build_api_and_tolerate_old_yaml(lab_env, test_cfg):
+    from app.experiments.home_overview import overview
+    from app.workers import queue
+    good = queue.enqueue(queue.BUILD_INDEX, {"config_yaml": test_cfg.to_yaml()}, "alice", key="sk-retry-test")
+    bad = queue.enqueue(queue.BUILD_INDEX, {"config_yaml": "[broken"}, "alice")
+    queue.fail(good["job_id"], ValueError("OpenAI 키가 없어요"))
+    queue.fail(bad["job_id"], ValueError("이전 설정을 읽지 못했어요"))
+    failures = {job["job_id"]: job for job in overview("bob")["failures"]}
+    assert failures[good["job_id"]]["retry"] == {"kind": "index", "config": test_cfg.model_dump()}
+    assert failures[bad["job_id"]]["retry"] is None
+    assert "sk-retry-test" not in str(failures)
