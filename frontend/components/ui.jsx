@@ -131,10 +131,10 @@ export function RankStrip({ rank }) {
 export function SelectableList({ items, current, onSelect, label, className = "file-list" }) {
   return (
     <ul className={className} aria-label={label}>
-      {items.map(({ key, label: text, meta, tags, bar, error }) => (
+      {items.map(({ key, label: text, meta, tags, bar, error, tip }) => (
         <li key={key}>
           <button type="button" className={error ? "has-error" : undefined}
-                  aria-current={key === current ? "true" : undefined} onClick={() => onSelect(key)}>
+                  data-tip={tip} aria-current={key === current ? "true" : undefined} onClick={() => onSelect(key)}>
             {text}
             {meta && <small>{meta}</small>}
             {tags?.length > 0 && <span className="list-tags">{tags}</span>}

@@ -1,3 +1,5 @@
+import { Term } from "../components/Glossary.jsx";
+import { plain } from "../lib/glossary.js";
 import { Checkbox, Select, TextInput } from "../components/form.jsx";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { Waterfall } from "../components/charts.jsx";
@@ -13,15 +15,15 @@ import { StageDetail } from "./traces/StageDetail.jsx";
 import { TraceGraph } from "./traces/TraceGraph.jsx";
 
 const PAGE_SIZE = 50;
-const SOURCES = { all: "전체", manual: "직접 실행한 질의", submission: "공식 제출", work: "개인 작업 단계", experiment: "실험 실행", index: "인덱스 빌드" };
-const TABS = [["stages", "단계"], ["compare", "실행 비교"]];
+const SOURCES = { all: "전체", manual: "직접 실행한 질의", submission: "공식 제출", work: "개인 작업 단계", experiment: "실험 실행", index: "검색 색인 만들기" };
+const TABS = [["stages", "지나온 단계"], ["compare", "두 실행 비교"]];
 
 function traceTitle(trace, available) {
   if (trace?.question) return trace.question;
   const index = available.find((item) => item.trace_id === trace?.trace_id);
-  if (index) return `인덱스 빌드 · ${indexLabel(index, available)}`;
-  if (trace?.stage_type === "offline") return "인덱스 빌드";
-  return trace?.started_at ? `질의 (${fmtTime(trace.started_at)})` : "질의";
+  if (index) return `검색 색인 만들기 (${indexLabel(index, available)})`;
+  if (trace?.stage_type === "offline") return "검색 색인 만들기";
+  return trace?.started_at ? `질문에 답하기 (${fmtTime(trace.started_at)})` : "질문에 답하기";
 }
 
 function TraceDetail({ id, trace, available, refresh, active, reveal }) {
@@ -67,7 +69,7 @@ function TraceDetail({ id, trace, available, refresh, active, reveal }) {
 
   return <Loading as="section" className="detail-pane" busy={detail.loading && !stage}>
     <Status id="trace-detail-status" error={detail.error} loading={detail.loading}>
-      {detail.loading && !stage ? "불러오는 중…" : detail.data && !stage ? "해당 Trace의 단계를 찾을 수 없습니다." : ""}
+      {detail.loading && !stage ? "불러오는 중…" : detail.data && !stage ? "이 실행 기록의 단계를 찾을 수 없습니다." : ""}
     </Status>
     {stage && <div id="trace-detail">
       <div className="detail-head">
@@ -89,7 +91,7 @@ function TraceDetail({ id, trace, available, refresh, active, reveal }) {
   </Loading>;
 }
 
-/** 받은 Trace 목록: 첫 쪽이거나 필터가 바뀌면 새로 시작하고, 다음 쪽은 이어 붙인다 (같은 Trace 는 새 값으로). */
+/** 받은 실행 기록 목록: 첫 쪽이거나 필터가 바뀌면 새로 시작하고, 다음 쪽은 이어 붙인다 (같은 Trace 는 새 값으로). */
 function tracePages(state, { filters, page, items }) {
   if (page === 0 || state.filters !== filters) return { filters, items };
   const merged = new Map(state.items.map((item) => [item.trace_id, item]));
@@ -142,7 +144,7 @@ function StageTab({ active, params, refresh, available }) {
     response.reload();
   }
   return <>
-    <section ref={listPane} className="list-pane" aria-label="Trace 목록">
+    <section ref={listPane} className="list-pane" aria-label="실행 기록 목록">
       <form id="trace-filter" className="filter keep" role="search" onSubmit={(e) => { e.preventDefault(); filter(query, source, errors); }}>
         <div className="query-bar small-bar"><label htmlFor="trace-search" className="sr-only">질문으로 찾기</label>
           <TextInput compact id="trace-search" type="search" placeholder="질문으로 찾기" value={query} onChange={(e) => setDraft({ search, text: e.target.value })} />
@@ -155,13 +157,13 @@ function StageTab({ active, params, refresh, available }) {
         </div>
       </form>
       <Status id="trace-list-status" error={response.error} loading={response.loading}>
-        {response.loading ? "목록을 불러오는 중입니다." : !traces.length && "조건에 맞는 Trace가 없습니다."}
+        {response.loading ? "목록을 불러오는 중입니다." : !traces.length && "조건에 맞는 실행 기록이 없습니다."}
       </Status>
       <p className="small faint list-count">{response.data?.total > 0 && `${response.data.total.toLocaleString("ko")}건 중 ${paged.length.toLocaleString("ko")}건`}
-        {traces.length > paged.length && " · 선택한 Trace 1건 별도 표시"}</p>
-      <SelectableList label="Trace 목록" current={current} onSelect={(id) => { setReveal(true); setRouteParams({ trace: id }); }}
+        {traces.length > paged.length && " · 선택한 실행 기록 1건 별도 표시"}</p>
+      <SelectableList label="실행 기록 목록" current={current} onSelect={(id) => { setReveal(true); setRouteParams({ trace: id }); }}
         items={traces.map((trace) => ({
-          key: trace.trace_id, label: traceTitle(trace, available), error: Boolean(trace.has_error) || trace.run_status === "error",
+          key: trace.trace_id, label: traceTitle(trace, available), tip: available.find(item => item.trace_id === trace.trace_id)?.pipeline ? JSON.stringify(available.find(item => item.trace_id === trace.trace_id).pipeline) : trace.trace_id, error: Boolean(trace.has_error) || trace.run_status === "error",
           meta: [`작업자 ${creatorLabel(trace)}`, trace.has_error && "오류", trace.run_status === "cancelled" && statusLabel(trace.run_status), fmtTime(trace.started_at), TRACE_TYPE_LABELS[trace.stage_type] || trace.stage_type,
             trace.experiment_id && "실험", trace.total_ms != null ? fmtShort(trace.total_ms) : `${trace.stages}단계`].filter(Boolean).join(" · "),
         }))} />
@@ -170,7 +172,7 @@ function StageTab({ active, params, refresh, available }) {
     </section>
     {current ? <TraceDetail key={current} id={current} trace={traces.find((item) => item.trace_id === current)}
       available={available} refresh={refresh} active={active} reveal={reveal || Boolean(params.get("trace"))} />
-      : <section className="detail-pane"><Status>Trace를 고르세요.</Status></section>}
+      : <section className="detail-pane"><Status>실행 기록을 고르면 지나온 단계와 시간을 볼 수 있어요.</Status></section>}
   </>;
 }
 
@@ -181,8 +183,8 @@ export function Traces({ active }) {
   const tab = params.get("tab") === "compare" ? "compare" : "stages";
   const switchTab = (name) => setRouteParams({ tab: name === "compare" ? name : null });
   return <section id="view-traces" className="view-section">
-    <header className="page-head"><ScreenTitle>Trace</ScreenTitle><Button id="traces-refresh" onClick={() => reload((n) => n + 1)}>새로고침</Button></header>
-    <div className="tabs" role="tablist" aria-label="Trace 보기" onKeyDown={(e) => {
+    <header className="page-head"><ScreenTitle>{plain("trace")}</ScreenTitle><Button id="traces-refresh" onClick={() => reload((n) => n + 1)}>새로고침</Button></header>
+    <div className="tabs" role="tablist" aria-label="실행 기록 보기" onKeyDown={(e) => {
       const buttons = [...e.currentTarget.children];
       const current = buttons.indexOf(e.target);
       if (current < 0 || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;

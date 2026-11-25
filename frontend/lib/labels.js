@@ -22,7 +22,7 @@ const STATUS_LABELS = {
 const METHOD_LABELS = { dense: "벡터", bm25: "BM25", hybrid: "하이브리드", rrf: "하이브리드" };
 export const JOB_KIND_LABELS = { run_experiment: "실험 실행", build_index: "인덱스 빌드",
   build_submission_index: "공식 인덱스 빌드" };
-export const TRACE_TYPE_LABELS = { online: "질의", offline: "인덱스 빌드" };
+export const TRACE_TYPE_LABELS = { online: "질문에 답하기", offline: "검색 색인 만들기" };
 export const BASIS_LABELS = { explicit: "본문에 모델 명시", document_default: "문서 기본 모델", unknown: "근거 없음" };
 export const CACHE_STAGE_LABELS = {
   pdf_parsing: "PDF 파싱", embedding: "청크 임베딩", index: "인덱스 재사용", query_embedding: "질문 임베딩",
@@ -109,13 +109,13 @@ export function indexLabel(index, all = []) {
   if (!index) return "-";
   const pipeline = index.pipeline;
   const levels = pipeline?.chunking?.levels;
-  if (!levels?.length) return index.index_version;
+  if (!levels?.length) return "준비한 검색 색인";
   const last = levels[levels.length - 1].steps.slice(-1)[0]?.params || {};
   const embedder = pipeline.indexes?.find((ix) => ix.embedder)?.embedder;
-  const chunking = levels.length > 1 ? `계층 ${levels.map((l) => l.name).join("⊃")}` : levels[0].steps.map((s) => s.op).join("+");
-  const base = [`${chunking}${last.size ? ` ${last.size}${last.overlap ? `/${last.overlap}` : ""}` : ""}`,
-    embedder ? shortModel(embedder.params?.model || embedder.op) : "BM25 전용",
-    pipeline.indexes?.length > 1 ? `인덱스 ${pipeline.indexes.length}개` : null].filter(Boolean).join(" · ");
+  const model = embedder?.params?.model || embedder?.op;
+  const models = { 'text-embedding-3-small':'OpenAI 소형 변환 모델', 'text-embedding-3-large':'OpenAI 대형 변환 모델', hash:'연습용 변환 모델' };
+  const base = [`조각 ${last.size ? `${last.size}자` : '기본 크기'}`, embedder ? models[model] || shortModel(model) : '단어로만 찾기',
+    pipeline.indexes?.length > 1 ? `색인 ${pipeline.indexes.length}개` : null].filter(Boolean).join(', ');
   const twins = all.filter((other) => other !== index && JSON.stringify(other.pipeline) === JSON.stringify(pipeline));
   return twins.length ? `${base} (${fmtTime(index.created_at)})` : base;
 }
