@@ -13,7 +13,7 @@ import { StageDetail } from "./traces/StageDetail.jsx";
 import { TraceGraph } from "./traces/TraceGraph.jsx";
 
 const PAGE_SIZE = 50;
-const SOURCES = { all: "전체", manual: "직접 실행한 질의", work: "개인 작업 단계", experiment: "실험 실행", index: "인덱스 빌드" };
+const SOURCES = { all: "전체", manual: "직접 실행한 질의", submission: "공식 제출", work: "개인 작업 단계", experiment: "실험 실행", index: "인덱스 빌드" };
 const TABS = [["stages", "단계"], ["compare", "실행 비교"]];
 
 function traceTitle(trace, available) {

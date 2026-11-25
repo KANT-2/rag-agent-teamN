@@ -8,8 +8,8 @@ from app.storage import access, db
 from app.storage.artifacts import read_json
 from app.storage.models import Experiment, IndexVersionRecord, Run, StageTrace, WorkTrace, RagWork
 
-RunSource = Literal["all", "manual", "experiment"]
-TraceSource = Literal["all", "manual", "work", "experiment", "index"]
+RunSource = Literal["all", "manual", "submission", "experiment"]
+TraceSource = Literal["all", "manual", "submission", "work", "experiment", "index"]
 
 
 def create_run(run_id: str, *, trace_id: str, question: str, created_by: str, config_hash: str,
@@ -32,7 +32,9 @@ def list_runs(owner: str, *, limit: int, offset: int, experiment_id: str | None,
         attempt = select(Experiment.active_attempt).where(Experiment.experiment_id == Run.experiment_id).scalar_subquery()
         conditions.extend((Run.experiment_id == experiment_id, Run.experiment_attempt.is_(attempt)))
     if source == "manual":
-        conditions.append(Run.experiment_id.is_(None))
+        conditions.extend((Run.experiment_id.is_(None), or_(Run.created_by.is_(None), ~Run.created_by.startswith("submission:"))))
+    elif source == "submission":
+        conditions.append(Run.created_by.startswith("submission:"))
     elif source == "experiment":
         conditions.append(Run.experiment_id.is_not(None))
     if search.strip():
@@ -70,7 +72,10 @@ def list_traces(owner: str, *, limit: int, offset: int, search: str,
     if trace_id:
         query = query.where(stages.c.trace_id == trace_id)
     if source == "manual":
-        query = query.where(stages.c.stage_type == "online", Run.experiment_id.is_(None))
+        query = query.where(stages.c.stage_type == "online", Run.experiment_id.is_(None),
+                            or_(Run.created_by.is_(None), ~Run.created_by.startswith("submission:")))
+    elif source == "submission":
+        query = query.where(Run.created_by.startswith("submission:"))
     elif source == "experiment":
         query = query.where(Run.experiment_id.is_not(None))
     elif source == "index":

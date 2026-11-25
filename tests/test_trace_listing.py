@@ -58,3 +58,23 @@ def test_index_list_and_trace_detail_carry_only_a_reference_to_manual_input(lab_
     assert any(ref["sha256"] in json.dumps(stage["config_snapshot"]) for stage in response.json())
     assert client.get(f"/api/inputs/{ref['sha256']}").json() == {**ref, "text": content}
     assert client.get(f"/api/inputs/{'0' * 64}").status_code == 404
+
+
+def test_submission_runs_and_traces_are_separate_from_manual(lab_env, test_cfg):
+    from app.api.main import app
+    from app.pipeline.offline import build_index
+    from app.pipeline.online import run_query
+
+    index = build_index(test_cfg).index_version
+    manual = run_query("직접 질문", test_cfg, index, created_by="member@example.test", generate=False)
+    submission = run_query("공식 질문", test_cfg, index, created_by="submission:sub_1", generate=False)
+    legacy = run_query("이전 질문", test_cfg, index, generate=False)
+    client = TestClient(app)
+    for path, key in (("runs", "run_id"), ("traces", "trace_id")):
+        direct = client.get(f"/api/{path}", params={"source": "manual"})
+        assert direct.is_success and direct.headers["X-Total-Count"] == "2"
+        assert {row[key] for row in direct.json()} == {manual[key], legacy[key]}
+        official = client.get(f"/api/{path}", params={"source": "submission"})
+        assert official.is_success and official.headers["X-Total-Count"] == "1"
+        assert [row[key] for row in official.json()] == [submission[key]]
+        assert client.get(f"/api/{path}", params={"source": "submission", "search": "직접"}).json() == []
