@@ -145,7 +145,10 @@ const step = async (name, run) => {
   );
 };
 async function expandAdvanced(root = page) {
-  for (const summary of await root.locator('details:not([open]) > summary').filter({hasText:'고급 설정'}).all()) await summary.click();
+  // Opening a details removes it from the closed-details selector. Re-query
+  // the first remaining element instead of using shifting nth() locators.
+  const summaries=root.locator('details:not([open]) > summary').filter({hasText:'고급 설정'});
+  while(await summaries.count()) await summaries.first().click();
 }
 async function saveSetting(name, root = page, label = "설정 저장하기") {
   if (label === "설정 저장하기") await root.locator('details:has(#work-save) > summary').click();
@@ -366,7 +369,7 @@ async function catalogFilters(view) {
           await expect(probe.locator("#openai-key")).toBeVisible();
           await probe.locator("#openai-key").fill("sk-e2e-unsaved-route-draft");
           await probe.evaluate(() => { window.e2eRouteMarker = "same-document"; });
-          await probe.locator(".brand").click();
+          await probe.getByRole("link", {name:/Brother RAG Lab/}).click();
           await expect(probe).toHaveURL(baseURL + "/");
           assert.equal(await probe.evaluate(() => window.e2eRouteMarker), "same-document");
           await probe.goBack();
@@ -521,7 +524,8 @@ async function catalogFilters(view) {
             .first()
             .selectOption({ index: 1 });
         }
-        await click("테스트 실행");
+        await expect(button("테스트 실행", page.locator("#work-stage-form"))).toBeEnabled();
+        await click("테스트 실행", page.locator("#work-stage-form"));
         await expect(page.locator("#work-stage-form")).toContainText(
           "테스트 결과", { timeout: 30000 },
         );
@@ -575,6 +579,7 @@ async function catalogFilters(view) {
         await click("MCP 조회 조건 복사", root);
         const scopeText = await poll(() => page.evaluate(() => navigator.clipboard.readText()), (text) => text.includes("snapshot_ids="));
         assert.ok(scopeText.includes("snapshot_id: pin_"));
+        await expect(button("프롬프트 복사", root)).toBeEnabled();
         await click("프롬프트 복사", root);
         await poll(
           () => page.evaluate(() => navigator.clipboard.readText()),
@@ -1752,12 +1757,19 @@ async function recoveryScenarios() {
 async function tracesScenarios() {
   await step("traces: default all, work records, selected list item and refresh paging", async () => {
     const workTraces = (await api("get", "/learning/trace-list?source=work&category=questions&limit=100")).records;
-    assert.ok(workTraces.length > 0);
+    assert.ok(workTraces.length > 0,'completed work answers belong to the question tab');
+    const workStages=(await api('get','/learning/trace-list?source=work&category=work&limit=100')).records;
+    assert.ok(workStages.length>0,'offline work steps belong to the work tab');
     await go(`traces?trace=${workTraces[0].trace_id}`);
     await expect(page.locator("#trace-source")).toHaveValue("all");
     await expect(page.locator('.file-list[aria-label="실행 기록 목록"] button[aria-current="true"]')).toHaveCount(1);
     await page.locator("#trace-source").selectOption("work");
     await expect(page.locator('.file-list[aria-label="실행 기록 목록"] > li')).toHaveCount(Math.min(50, workTraces.length));
+    await page.getByRole('tab',{name:'색인 만들기·작업',exact:true}).click();
+    await expect(page.getByRole('tab',{name:'색인 만들기·작업',exact:true})).toHaveAttribute('aria-selected','true');
+    await page.locator('#trace-source').selectOption('work');
+    await expect(page.locator('#view-traces .file-list[aria-label="실행 기록 목록"] > li')).toHaveCount(Math.min(50,workStages.length));
+    await page.getByRole('tab',{name:'질문 실행',exact:true}).click();
     await page.locator("#trace-source").selectOption("all");
     await page.locator("#trace-more").click();
     await expect(page.locator('.file-list[aria-label="실행 기록 목록"] > li')).toHaveCount(100);

@@ -16,7 +16,9 @@ export function GlossaryPanel() {
   const dialog = useRef(null), trigger = useRef(null);
   useEffect(() => { if (open) dialog.current?.showModal(); else dialog.current?.close(); }, [open]);
   return <><button ref={trigger} className="btn btn-sm" type="button" onClick={() => setOpen(true)}>용어</button>
-    <dialog ref={dialog} className="glossary-panel" aria-labelledby="glossary-title" onClose={() => { setOpen(false); trigger.current?.focus(); }}>
+    <dialog ref={dialog} className="glossary-panel" aria-labelledby="glossary-title" onCancel={event => { event.preventDefault(); setOpen(false); }}
+      onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setOpen(false); } }}
+      onClose={() => { setOpen(false); trigger.current?.focus(); }}>
       <div className="block-head"><h2 id="glossary-title">용어 사전</h2><button className="btn" onClick={() => setOpen(false)}>닫기</button></div>
       <Field label="용어 찾기"><TextInput autoFocus type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="쉬운 이름이나 기술 용어로 찾아요" /></Field>
       <button className="btn" onClick={() => { try { localStorage.removeItem('rag-tour-done'); } catch {} window.dispatchEvent(new Event('rag-tour')); setOpen(false); navigate(href('home')); }}>처음 둘러보기 다시 보기</button>

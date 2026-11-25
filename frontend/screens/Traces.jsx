@@ -167,7 +167,7 @@ function StageTab({ active, params, refresh, available, category }) {
       <Status id="trace-list-status" error={response.error} loading={response.loading}>
         {response.loading ? "목록을 불러오는 중이에요." : !traces.length && "조건에 맞는 실행 기록이 없어요."}
       </Status>
-      <p className="small faint list-count">{response.data && `${category === "questions" ? "질문 실행" : "색인 만들기·작업"} ${response.data.total.toLocaleString("ko")}개 중 최근 ${paged.length.toLocaleString("ko")}개`}
+      <p className="small faint list-count">{`${category === "questions" ? "질문 실행" : "색인 만들기·작업"} ${response.data ? `${response.data.total.toLocaleString("ko")}개 중 최근 ${paged.length.toLocaleString("ko")}개` : "목록을 불러오고 있어요."}`}
         {traces.length > paged.length && " · 선택한 실행 기록 1건 별도 표시"}</p>
       <SelectableList label="실행 기록 목록" current={current} onSelect={(id) => { setReveal(true); setRouteParams({ trace: id }); }}
         items={traces.map((trace) => ({
@@ -189,7 +189,8 @@ export function Traces({ active }) {
   const { data: available = [] } = indexes.use();
   const [refresh, reload] = useState(0);
   const tab = ["compare","work"].includes(params.get("tab")) ? params.get("tab") : "stages";
-  const switchTab = (name) => setRouteParams({ tab: name === "compare" ? name : null });
+  const switchTab = (name) => setRouteParams({ tab: name === "stages" ? null : name,
+    trace:null,source:null,q:null,err:null,wrong:null,invalid:null });
   return <section id="view-traces" className="view-section">
     <header className="page-head"><ScreenTitle>{plain("trace")}</ScreenTitle><Button id="traces-refresh" onClick={() => reload((n) => n + 1)}>새로고침</Button></header>
     <div className="tabs" role="tablist" aria-label="실행 기록 보기" onKeyDown={(e) => {
@@ -202,7 +203,7 @@ export function Traces({ active }) {
       buttons[next].focus();
     }}>
       {TABS.map(([name, label]) => <button type="button" key={name} id={`trace-${name}-tab`} className="tab-btn" data-trace-tab={name}
-        role="tab" tabIndex={tab === name ? 0 : -1} aria-selected={tab === name} aria-controls={`trace-tab-${name}`}
+        role="tab" tabIndex={tab === name ? 0 : -1} aria-selected={tab === name} aria-controls={name === "compare" ? "trace-tab-compare" : "trace-tab-stages"}
         onClick={() => switchTab(name)}>{label}</button>)}
     </div>
     <div id="trace-tab-stages" className="split" role="tabpanel" aria-labelledby={tab === "work" ? "trace-work-tab" : "trace-stages-tab"} hidden={tab === "compare"}>

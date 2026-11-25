@@ -19,7 +19,7 @@ async function learningScenarios({page,step,go,api,poll,config}) {
   await step('examples: table extraction shows actual Markdown table',async()=>{
     await prepare();await go(`rag-work?work=${work.work_id}&stage=parse`);
     const editor=page.locator('#work-editor');
-    for(const summary of await editor.locator('details:not([open]) > summary').all())await summary.click();
+    while(await editor.locator('details:not([open]) > summary').count()) await editor.locator('details:not([open]) > summary').first().click();
     const panel=page.getByRole('complementary',{name:'바꾸면 이렇게 돼요'});
     const response=page.waitForResponse(response=>response.url().endsWith('/learning/examples') && response.request().postDataJSON()?.changed?.params?.extract_tables===true);
     await editor.getByRole('checkbox',{name:'표 추출',exact:true}).check();
@@ -27,12 +27,21 @@ async function learningScenarios({page,step,go,api,poll,config}) {
     await expect(panel.locator('.example-side').nth(1)).toContainText('|');
   });
   await step('examples: top-k moves the discard line',async()=>{
-    await prepare();await go(`rag-work?work=${work.work_id}&stage=bm25`);
+    work=await api('post','/rag-work',{source_files:['sample_manual.pdf'],name:'후보 수 경계 실제 조각'});
+    const parsed=await api('get',`/rag-work/${work.work_id}/steps/parse/config`);
+    await api('post',`/rag-work/${work.work_id}/steps/parse/start`,{config:parsed.config,revision:parsed.revision});
+    await poll(()=>api('get',`/rag-work/${work.work_id}`),value=>value.job?.stage==='parse' && value.job?.status==='done');
+    await go(`rag-work?work=${work.work_id}&stage=chunking`);
+    await page.locator('#work-editor').getByRole('spinbutton',{name:/앞 조각과 겹칠 길이/}).fill('0');
+    await page.locator('#work-editor').getByRole('spinbutton',{name:/조각 하나의 크기/}).fill('80');
+    await page.locator('#work-run').click();
+    await poll(()=>api('get',`/rag-work/${work.work_id}`),value=>value.job?.stage==='chunking' && value.job?.status==='done');
+    await go(`rag-work?work=${work.work_id}&stage=bm25`);
     const panel=page.getByRole('complementary',{name:'바꾸면 이렇게 돼요'});
     await panel.getByRole('textbox',{name:'예시 질문',exact:true}).fill('Printer');
     const response=page.waitForResponse(response=>response.url().endsWith('/learning/examples') && response.request().postDataJSON()?.changed?.step?.params?.top_k===1);
     await page.locator('#work-editor').getByRole('spinbutton',{name:/먼저 고를 조각 수/}).fill('1');
-    const data=await (await response).json();assert.equal(data.changed.cutoff,1);
+    const data=await (await response).json();assert.equal(data.changed.cutoff,1);assert.ok(data.changed.rows.length>1,'fixture must include real discarded candidates');
     await expect(panel.locator('.example-side').nth(1)).toContainText('이 아래는 버려져요');
   });
   let index;
@@ -59,15 +68,15 @@ async function learningScenarios({page,step,go,api,poll,config}) {
     await page.getByRole('dialog').getByRole('button',{name:'닫기',exact:true}).click();
   });
   await step('embedding learning: work result draws actual map points',async()=>{
-    await prepare();
+    const mapWork=await api('post','/rag-work',{source_files:['sample_manual.pdf'],name:'작업의 실제 뜻 지도'});
     for(const stage of ['parse','chunking','embed']) {
-      const detail=await api('get',`/rag-work/${work.work_id}/steps/${stage}/config`);
+      const detail=await api('get',`/rag-work/${mapWork.work_id}/steps/${stage}/config`);
       const settings=stage==='embed' ? {op:'hash',params:{dim:64}} : detail.config;
-      const queued=await api('post',`/rag-work/${work.work_id}/steps/${stage}/start`,{config:settings,revision:detail.revision});
-      await poll(()=>api('get',`/rag-work/${work.work_id}`),value=>value.job?.job_id===queued.job_id && value.job?.status==='done');
+      const queued=await api('post',`/rag-work/${mapWork.work_id}/steps/${stage}/start`,{config:settings,revision:detail.revision});
+      await poll(()=>api('get',`/rag-work/${mapWork.work_id}`),value=>value.job?.job_id===queued.job_id && value.job?.status==='done');
     }
     const response=page.waitForResponse(response=>response.url().endsWith('/learning/map') && response.ok());
-    await go(`rag-work?work=${work.work_id}&stage=embed`);
+    await go(`rag-work?work=${mapWork.work_id}&stage=embed`);
     const data=await (await response).json();assert.ok(data.sampled>0);
     await expect(page.locator('#work-result .meaning-point')).toHaveCount(data.sampled);
   });
@@ -94,9 +103,9 @@ async function learningScenarios({page,step,go,api,poll,config}) {
     await page.locator('.trace-node').filter({hasText:'근거 모으기'}).click();
     await expect(page.locator('.trace-readable-output')).toContainText('문서 조각');
     await page.getByRole('tab',{name:'색인 만들기·작업',exact:true}).click();
-    await expect(page.locator('.list-count')).toContainText('색인 만들기·작업');
+    await expect(page.locator('#view-traces .list-count')).toContainText('색인 만들기·작업');
     await page.getByRole('tab',{name:'질문 실행',exact:true}).click();
-    await expect(page.locator('.list-count')).toContainText('질문 실행');
+    await expect(page.locator('#view-traces .list-count')).toContainText('질문 실행');
   });
 }
 module.exports={learningScenarios};

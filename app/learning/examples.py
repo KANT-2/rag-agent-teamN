@@ -158,14 +158,14 @@ def prompt_sample(question,rows,config):
     return {'text':'\n\n'.join(f"{message['role']}: {message['content']}" for message in messages),'messages':messages,'rows':[]}
 
 
-def local_compare(stage,current,changed,document,page,base,question,ranking=None):
+def local_compare(stage,current,changed,document,page,base,question,ranking=None,candidates=None):
     """Pure calculation surface used by the API and table-driven unit tests."""
     def one(config):
         if stage=='chunking':
             return chunk_sample(document,page,base,config)
         if stage in {'bm25','dense','retrieval'}:
             top=int(config.get('top_k') or (config.get('step') or config).get('params',{}).get('top_k') or 30)
-            rows=ranking if ranking is not None else rank_rows(chunk_sample(document,page,base,base.chunking.model_dump())['rows'],question,top,(config.get('step') or config).get('params',{}))
+            rows=ranking if ranking is not None else rank_rows((candidates if candidates is not None else chunk_sample(document,page,base,base.chunking.model_dump())['rows']),question,top,(config.get('step') or config).get('params',{}))
             return {'rows':[{**row,'included':i<top,'rank':i+1} for i,row in enumerate(rows)],'count':min(top,len(rows)),'cutoff':top}
         if stage=='context':
             rows=ranking if ranking is not None else rank_rows(chunk_sample(document,page,base,base.chunking.model_dump())['rows'],question,30)
@@ -269,6 +269,10 @@ def compare(req: ExampleRequest,owner,key=None):
         left,right=sides
     else:
         ranking=None
+        candidates=None
+        if work and work['state']['outputs'].get('chunking'):
+            chunked=records.read_output(work['state']['outputs']['chunking'],payload=True)
+            candidates=chunked['payload'].get('rows',[])[:2000]
         version=req.index_version
         if work and work['state']['outputs'].get('embed'):
             version=records.read_output(work['state']['outputs']['embed'])['summary']['index_version']
@@ -307,7 +311,7 @@ def compare(req: ExampleRequest,owner,key=None):
                 requires=True
                 left=right={'rows':[],'text':'먼저 검색 색인을 만들고 예시 질문을 변환해 주세요. 뜻 점수를 지어내지 않아요.'}
             else:
-                left,right=local_compare(req.stage,current,changed,document,page,base,question,ranking)
+                left,right=local_compare(req.stage,current,changed,document,page,base,question,ranking,candidates)
     if req.stage=='chunking':
         total_pages=sum(previews.document_metadata(require_pdf(name))['page_count'] for name in work['state']['source_files']) if work else previews.document_metadata(path)['page_count']
         for side in (left,right):

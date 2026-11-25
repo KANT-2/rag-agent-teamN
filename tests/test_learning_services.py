@@ -106,3 +106,22 @@ def test_data_version_forms_and_standalone_embedding_results(lab_env,test_cfg,mo
     terms=embedding.word_view(None,'alice',source_kind='version',record_id=embedded.record_id)
     assert terms['terms'] and terms['neighbours']
     with pytest.raises(NoResultFound):embedding.map_view(None,'bob',source_kind='version',record_id=embedded.record_id)
+
+
+def test_top_k_example_reuses_actual_completed_work_chunks(lab_env,test_cfg,monkeypatch):
+    from app.experiments.workbench import records,steps
+    from app.config import baseline_config
+    monkeypatch.setattr(records,'baseline_config',lambda:test_cfg)
+    monkeypatch.setattr(examples,'baseline_config',lambda:test_cfg)
+    work=records.create(records.WorkRequest(source_files=['sample_manual.pdf']),'alice')
+    for stage in ['parse','chunking']:
+        current=records.get_record(work['work_id'],'alice')
+        config=current['state']['configs'][stage]
+        if stage=='chunking':config={'levels':[{'name':'chunk','steps':[{'op':'recursive','params':{'size':45,'overlap':0}}]}]}
+        steps.run(work['work_id'],'alice',stage,steps.StepRequest(config=config,revision=current['revision']),None)
+    current=records.get_record(work['work_id'],'alice')
+    stored=records.read_output(current['state']['outputs']['chunking'],payload=True)['payload']['rows']
+    result=examples.compare(examples.ExampleRequest(stage='bm25',work_id=work['work_id'],question='용지',current={'step':{'op':'bm25','params':{'top_k':30}}},changed={'step':{'op':'bm25','params':{'top_k':1}}}),'alice')
+    assert len(result['changed']['rows'])>1
+    assert result['changed']['rows'][0]['included'] and not result['changed']['rows'][1]['included']
+    assert {row['chunk_id'] for row in result['changed']['rows']} <= {row['chunk_id'] for row in stored}
