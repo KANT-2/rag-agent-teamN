@@ -1,3 +1,4 @@
+import { Field, TextInput } from "../components/form.jsx";
 import { useState } from "react";
 import { Avatar } from "../components/Avatar.jsx";
 import { TransitMap } from "../components/TransitMap.jsx";
@@ -120,8 +121,8 @@ export function Home({ active }) {
     <section className="transit-hero" aria-labelledby="home-title">
       <div><ScreenTitle id="home-title">질문이 답이 되기까지</ScreenTitle><p>매뉴얼 문서는 파란 노선을 타고 준비되고, 질문은 초록 노선을 타요. 둘은 찾아보기역에서 만나요.</p></div>
       <form className="home-question-form" onSubmit={(event) => { event.preventDefault(); if (route && question.trim()) ask(question.trim(), route.index_version); }}>
-        <div><label htmlFor="home-question">매뉴얼에 물어볼 내용</label><input id="home-question" value={question} onChange={(event) => setQuestion(event.target.value)} required maxLength={2000}
-          placeholder="예: MFC-L2800DW 토너 카트리지 교체 방법" disabled={asking.busy} aria-describedby="home-route" /></div>
+        <Field label="매뉴얼에 물어볼 내용"><TextInput id="home-question" value={question} onChange={(event) => setQuestion(event.target.value)} required maxLength={2000}
+          placeholder="예: MFC-L2800DW 토너 카트리지 교체 방법" disabled={asking.busy} aria-describedby="home-route" /></Field>
         <Button type="submit" className="btn home-ask" busy={asking.busy} disabled={!route}>질문하기</Button>
         <p id="home-route">{route ? <>{route.source === "submission" ? `공식 제출 노선(${route.name})` : "최신 색인 노선"}으로 찾아요. {key || sess.server_openai ? "OpenAI 키를 사용할 수 있어요." : <>키를 넣기 전에는 단어로 검색해 찾은 문단을 보여 드려요. <a href={href("settings")}>키 넣기</a></>}</> : <>아직 준비된 색인이 없어요. <a href={href("embedding")}>검색용 변환 시작하기</a></>}</p>
         {(asking.busy || asking.error || asking.result) && <div className="home-question-status" aria-live="polite">{asking.busy && "질문이 초록 노선을 따라가고 있어요."}<Status error={asking.error}>{asking.result && "답이 도착했어요. 최근 도착한 답에서 근거와 실행 기록을 확인해 주세요."}</Status></div>}

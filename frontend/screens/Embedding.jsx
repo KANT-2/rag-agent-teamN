@@ -33,7 +33,7 @@ export function Embedding({ active }) {
 
   return <section id="view-embedding" className="view-section">
     <header className="page-head">
-      <ScreenTitle>임베딩</ScreenTitle>
+      <ScreenTitle>검색용 변환<small>임베딩</small></ScreenTitle>
       <div className="actions">
         <Button aria-haspopup="dialog" onClick={() => { setCreating(null); setSharing(true); }}>공유 인덱스 만들기</Button>
         <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>새 임베딩</Button>

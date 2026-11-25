@@ -31,7 +31,7 @@ export function Pdf({ active }) {
 
   return <section id="view-pdf" className="view-section">
     <header className="page-head">
-      <ScreenTitle>PDF 분석</ScreenTitle>
+      <ScreenTitle>문서 읽기<small>PDF 분석</small></ScreenTitle>
       <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>새 파싱</Button>
     </header>
     <LabCatalogSection catalog={catalog} label="PDF 파싱 버전" heading="파싱 버전" filterLabel="파싱 버전 필터"

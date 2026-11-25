@@ -18,9 +18,8 @@ import { Settings } from "./screens/Settings.jsx";
 import { Submission } from "./screens/Submission.jsx";
 import { Traces } from "./screens/Traces.jsx";
 import { Workbench } from "./screens/workbench/Workbench.jsx";
-import { api, session, useWorkingOpenAIKey, useSession } from "./lib/api.js";
-import { jobProgress, onJobFinished, pollJobs, useJobs } from "./lib/jobs.js";
-import { JOB_KIND_LABELS, statusLabel } from "./lib/labels.js";
+import { api, session, useSession } from "./lib/api.js";
+import { onJobFinished, pollJobs } from "./lib/jobs.js";
 import { href, navigate, useRoute } from "./lib/router.js";
 import { setMemberNames } from "./lib/format.js";
 import { applyTheme, savedTheme } from "./lib/theme.js";
@@ -105,7 +104,7 @@ function App() {
     applyTheme(savedTheme());
     api("/session").then(async (data) => {
       if (!data.authentication_required || data.google_user) {
-        const members = await api("/team-members");
+        const members = await api("/team-members").catch(() => []);
         setMemberNames(members);
         data.members = members;
       }

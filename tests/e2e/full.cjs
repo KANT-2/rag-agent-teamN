@@ -5,6 +5,7 @@ const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { chromium } = require("playwright");
 const { verifyGraph } = require("./trace-geometry.cjs");
+const { homeScenarios } = require("./home-transit.cjs");
 const { formScenarios } = require("./form-geometry.cjs");
 const { expect } = require("playwright/test");
 const out = process.env.E2E_DIR;
@@ -319,7 +320,7 @@ async function catalogFilters(view) {
       return;
     }
     await step(
-      "navigation: all 11 screens, sidebar links and empty states",
+      "navigation: all 11 screens, top menu links and empty states",
       async () => {
         await go("home");
         for (const view of [
@@ -337,7 +338,7 @@ async function catalogFilters(view) {
         ]) {
           if (view === "artifacts") await go(view);
           else
-            await page.locator(`.sidebar a[href="${view === "home" ? "/" : `/${view}`}"]`).first().click();
+            await page.locator(`.top-bar a[href="${view === "home" ? "/" : `/${view}`}"]`).first().click();
           await expect(page.locator("h1:visible")).toHaveCount(1);
           await expect(page).toHaveURL(baseURL + (view === "home" ? "/" : `/${view}`));
         }
@@ -844,6 +845,7 @@ async function catalogFilters(view) {
     await artifactsScenarios();
     await submissionScenarios();
     await recoveryScenarios();
+    await homeScenarios({ step, page, go, api, poll });
     await step(
       "responsive: mobile navigation, work layout and all screens",
       async () => {
@@ -1651,6 +1653,16 @@ async function extendedScenarios() {
       await click("알림 닫기");
     },
   );
+  await step("settings: nickname change survives reload", async () => {
+    await go("settings");
+    await page.getByRole("textbox", { name: "닉네임", exact: true }).fill("다정한 테스트 수달");
+    await click("닉네임 바꾸기");
+    await expect(page.locator("#view-settings")).toContainText("닉네임을 바꿨어요.");
+    await page.reload();
+    await expect(page.getByRole("textbox", { name: "닉네임", exact: true })).toHaveValue("다정한 테스트 수달");
+    await expect(page.locator(".top-account")).toContainText("다정한 테스트 수달");
+  });
+
 }
 
 async function recoveryScenarios() {

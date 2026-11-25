@@ -29,3 +29,12 @@ E2E_REUSE="$PWD/.uitest/e2e-LOCAL" npm run test:e2e -- --only 'previews:'
 ```
 
 실제 Google OAuth, 외부 MCP 클라이언트 연결, Portal 제출, 유료 API 응답 품질, 운영 Docker·Qdrant 연결은 별도 환경에서 확인해야 합니다. 로컬 결과를 해당 외부 연결의 성공으로 집계하지 않습니다.
+
+홈 노선도와 캐시 관리만 검사하려면 다음 명령을 사용합니다.
+
+```bash
+npm run test:e2e -- --only 'home'
+npm run test:e2e -- --only 'settings'
+```
+
+홈 시나리오는 합성 데이터로 직접 질문과 공식 제출 분리, 최근/이전 실패, 재실행, 실제 질문 API, 역의 키보드 이동, 모바일 너비와 다크 모드를 검사합니다. 1440px와 390px 스크린샷은 `.uitest/home-transit/home-1440.png`, `home-390.png`에 저장하며 Git에 포함하지 않습니다. 전 화면 메뉴는 `--only 'navigation:'`, 모바일 전 화면 배치는 `--only 'responsive:'`로 선택할 수 있습니다. 서버 소켓이나 Chromium 실행을 차단하는 환경에서는 브라우저 검증을 진행할 수 없습니다.

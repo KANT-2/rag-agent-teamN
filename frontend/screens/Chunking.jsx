@@ -22,7 +22,7 @@ export function Chunking({ active }) {
 
   return <section id="view-chunking" className="view-section">
     <header className="page-head">
-      <ScreenTitle>청킹</ScreenTitle>
+      <ScreenTitle>조각 나누기<small>청킹</small></ScreenTitle>
       <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>새 청킹</Button>
     </header>
     <LabCatalogSection catalog={catalog} label="청킹 버전" heading="청킹 버전" filterLabel="청킹 버전 필터"
