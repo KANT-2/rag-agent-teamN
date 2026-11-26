@@ -56,7 +56,7 @@ function Operations({ data }) {
   return <section className="operation-board" aria-labelledby="operations-title">
     <h2 id="operations-title">운행 정보</h2>
     <p>{data?.submission && !data.submission.finished_at ? '공식 제출 노선이 운행 중이에요.' : '팀 기본 설정으로 질문할 수 있어요.'}</p>
-    <p>진행 중 {data?.active_jobs?.length || 0}개 · 오늘 멈춤 {data?.failures?.length || 0}개</p>
+    <p>진행 중 {data?.active_jobs?.length || 0}개  오늘 멈춤 {data?.failures?.length || 0}개</p>
     <a className="operation-link" href={href('jobs')}>작업 큐에서 모두 보기 →</a>
   </section>;
 }
@@ -92,7 +92,7 @@ export function Home({ active }) {
         <Field label="매뉴얼에 물어볼 내용"><TextInput id="home-question" value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={2000}
           placeholder="예: MFC-L2800DW 토너 카트리지 교체 방법" disabled={asking.busy} aria-describedby="home-route" /></Field>
         <Button type="submit" className="btn home-ask" busy={asking.busy} disabled={!route}>질문하기</Button>
-        <Status error={questionError}/><p id="home-route">{route ? <><span tabIndex={0} className="glossary-term" data-tip={`지금은 ‘${route.name}’의 문서와 검색 설정을 써요.`}>팀 기본 설정으로 찾아요</span> · <a href={href(route.source==='submission'?'submission':'embedding')}>바꾸기</a>{!key && !sess.server_openai && <> · <a href={href('settings')}>답 쓰기 키 넣기</a></>}</> : <>아직 준비된 색인이 없어요. <a href={href("embedding")}>검색용 변환 시작하기</a></>}</p>
+        <Status error={questionError}/><p id="home-route">{route ? <><span>팀 기본 설정으로 찾아요</span>  <a href={href(route.source==='submission'?'submission':'embedding')}>바꾸기</a>{!key && !sess.server_openai && <>  <a href={href('settings')}>답 쓰기 키 넣기</a></>}</> : <>아직 준비된 색인이 없어요. <a href={href("embedding")}>검색용 변환 시작하기</a></>}</p>
         {(asking.busy || asking.error || asking.result) && <div className="home-question-status" aria-live="polite">{asking.busy && "질문이 초록 노선을 따라가고 있어요."}<Status error={asking.error}>{asking.result && "답이 도착했어요. 최근 도착한 답에서 근거와 실행 기록을 확인해 주세요."}</Status></div>}
       </form>
     </section>

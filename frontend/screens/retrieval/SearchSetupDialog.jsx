@@ -10,7 +10,7 @@ import { useAction, useAsync } from "../../lib/hooks.js";
 import { LAB_STAGE_LABELS } from "../../lib/labels.js";
 import { CreateDialogFooter, useMatches, VersionPicker, versionSummary } from "../labs/CreateDialog.jsx";
 
-/** 검색에 쓸 수 있는 입력 버전: 단계 → 검색 방식 · 세는 단위 (이름은 LAB_STAGE_LABELS) */
+/** 검색에 쓸 수 있는 입력 버전: 단계 → 검색 방식  세는 단위 (이름은 LAB_STAGE_LABELS) */
 export const SEARCH_SOURCES = {
   chunking: { method: "BM25", count: "청크" },
   embedding: { method: "벡터 검색", count: "벡터" },
@@ -65,7 +65,7 @@ export function SearchSetupDialog({ initial, onClose, onQueued, onOpenResult }) 
           setInput("");
         }}>
           {Object.entries(SEARCH_SOURCES).map(([id, { method }]) =>
-            <option key={id} value={id}>{method} · {LAB_STAGE_LABELS[id]} 버전</option>)}
+            <option key={id} value={id}>{method}  {LAB_STAGE_LABELS[id]} 버전</option>)}
         </Select>
       </Field>
       <VersionPicker key={stage} stage={stage} label={LAB_STAGE_LABELS[stage]} placeholder="문서명 또는 버전"

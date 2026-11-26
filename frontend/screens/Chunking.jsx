@@ -1,4 +1,3 @@
-import { Term } from "../components/Glossary.jsx";
 import { DataNav } from '../components/DataNav.jsx';
 import { glossary } from "../lib/glossary.js";
 import { Button, ScreenTitle, StatusTag } from "../components/ui.jsx";
@@ -25,7 +24,7 @@ export function Chunking({ active }) {
 
   return <section id="view-chunking" className="view-section">
     <header className="page-head">
-      <div><ScreenTitle>{glossary("chunking").plain}<small><Term name="chunking">{glossary("chunking").term}</Term></small></ScreenTitle><p>{glossary("chunking").what} 나눈 결과를 설정별로 모아 봐요.</p></div>
+      <div><ScreenTitle>{glossary("chunking").plain}</ScreenTitle><p>{glossary("chunking").what} 나눈 결과를 설정별로 모아 봐요.</p></div>
       <div className="actions"><Button className="btn btn-quiet" aria-haspopup="dialog" onClick={() => setCreating({})}>고급: 이 단계만 따로 만들기</Button><a className="btn btn-primary" href="/rag-work">새 작업 시작하기</a></div>
     </header>
     <DataNav current="chunking" />
@@ -37,7 +36,7 @@ export function Chunking({ active }) {
         <CatalogFilter label="분할 방식" value={filters.method} options={catalog.list.data?.methods || []}
           onChange={(value) => filter("method", value)} />
       </>}>
-      <CatalogTable onRetry={setCreating} className="chunk-version-table" label="청킹 버전 목록" columns={COLUMNS} records={records}
+      <CatalogTable onRenamed={catalog.list.reload} onRetry={setCreating} className="chunk-version-table" label="청킹 버전 목록" columns={COLUMNS} records={records}
         rowKey={(record) => `${record.kind}-${record.record_id}`} onOpen={openVersion}
         name={(record) => record.filename || "—"} row={(record, name) => {
           const sourceLink = record.source && href("pdf", { kind: record.source.kind, version: record.source.record_id });

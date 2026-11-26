@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ParamForm } from "../../components/pipeline/ParamForm.jsx";
 import { PipelineEditor } from "../../components/pipeline/PipelineEditor.jsx";
 import { newStep, openaiModelKind, operatorIndex, schemaDefaults } from "../../lib/pipeline.js";
+import { displayName } from "../../lib/format.js";
 
 export function StageEditor({ stage, workflow, catalog, value, onChange, onError }) {
   const [manualPrompt, setManualPrompt] = useState(null);
@@ -36,14 +37,14 @@ export function StageEditor({ stage, workflow, catalog, value, onChange, onError
     update(unchanged ? step : { op: "custom", params });
   };
   return <>
-    <Field label="읽거나 처리할 방법"><Select value={step?.op || ""} onChange={(event) => {
+    <Field label={({parse:'읽기 방식',embed:'변환 방식',dense:'검색 방식',bm25:'검색 방식',fusion:'결합 방식',rerank:'재정렬 방식',context:'근거 구성 방식',prompt:'지시문 방식',generation:'답변 생성 방식'})[stage.key] || '처리 방식'}><Select value={step?.op || ""} onChange={(event) => {
         const next = event.target.value ? newStep(ops, stage.slot, event.target.value) : null;
         if (stage.key === "generation" && next?.op === "mock") next.params.model = "mock";
         setManualPrompt(null);
         update(next);
       }}>
         {stage.kind === "optional" && <option value="">사용 안 함</option>}
-        {choices.map(({ name, label }) => <option key={name} value={name}>{label}</option>)}
+        {choices.map(({ name, label }) => <option key={name} value={name}>{displayName(label)}</option>)}
       </Select>
     </Field>
     {info?.description && <FieldNote className="pe-desc">{info.description}</FieldNote>}

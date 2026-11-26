@@ -1,4 +1,4 @@
-/** 여러 화면이 함께 쓰는 서버 목록 (인덱스·문서·연산자·기본 설정 등). 한 번 받아 두고, 작업이 끝나면 다시 받는다. */
+/** 여러 화면이 함께 쓰는 서버 목록 (인덱스, 문서, 연산자, 기본 설정 등). 한 번 받아 두고, 작업이 끝나면 다시 받는다. */
 import { useEffect } from "react";
 
 import { api, session, useSession } from "./api.js";
@@ -45,25 +45,25 @@ export const documents = sharedResource(() => api("/documents"));
 export const operators = sharedResource(() => api("/operators"));
 /** 팀 기본 설정 (configs/baseline.yaml) */
 export const defaultConfig = sharedResource(() => api("/config/default"));
-/** 팀 기본 설정에 맞춘 구조 프리셋 (청킹 계층·인덱스) */
+/** 팀 기본 설정에 맞춘 구조 프리셋 (청킹 계층, 인덱스) */
 export const presets = sharedResource(async () =>
   api("/config/presets", { method: "POST", body: { config: await defaultConfig.ensure() } }));
-/** 저장한 단계 설정 (파싱·청킹·임베딩·답변 등). 새로 저장하면 다시 받는다. */
+/** 저장한 단계 설정 (파싱, 청킹, 임베딩, 답변 등). 새로 저장하면 다시 받는다. */
 export const stageSettings = sharedResource(async () => (await api("/stage-settings")).settings);
 export const datasetCatalog = sharedResource(() => api("/datasets/catalog"));
 export const datasets = sharedResource(() => api("/datasets"));
 /** 팀 실험 목록 (설정 본문 제외) */
 export const experiments = sharedResource(() => api("/experiments", { query: { compact: true } }));
-/** 실험별 사람 기록 요약 (판단·결정·수정 시각) */
+/** 실험별 사람 기록 요약 (판단, 결정, 수정 시각) */
 export const experimentNotes = sharedResource(() => api("/experiment-notes"));
 
-/** 작업(인덱스 빌드·실험)이 끝나면 결과가 바뀌었을 수 있는 목록을 다시 받는다. */
+/** 작업(인덱스 빌드, 실험)이 끝나면 결과가 바뀌었을 수 있는 목록을 다시 받는다. */
 export function refreshAfterJob() {
   indexes.reload();
   experiments.reload();
 }
 
-/** 연산자 칸·이름 → 화면 라벨. 목록을 아직 못 받았으면 이름 그대로. */
+/** 연산자 칸, 이름 → 화면 라벨. 목록을 아직 못 받았으면 이름 그대로. */
 export function useOperatorLabels() {
   const { data } = operators.use();
   const byKey = new Map((data?.operators || []).map((op) => [`${op.slot}.${op.name}`, op]));

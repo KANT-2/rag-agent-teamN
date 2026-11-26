@@ -5,7 +5,7 @@ import { useAsync } from "../lib/hooks.js";
 import { workLabel } from "../lib/format.js";
 import { McpConnections } from "../screens/workbench/McpConnections.jsx";
 
-/** 설정 > 다른 도구와 연결: 내 작업을 골라 MCP 연결(결과 고정·URL·코드)을 관리한다. */
+/** 설정 > 다른 도구와 연결: 내 작업을 골라 MCP 연결(결과 고정, URL, 코드)을 관리한다. */
 export function ToolConnections({ active }) {
   const works = useAsync(signal => api("/rag-work", { signal }), [], { enabled: active });
   const mine = (works.data || []).filter(work => work.can_edit !== false);

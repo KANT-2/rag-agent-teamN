@@ -39,7 +39,7 @@ function StageSection({ title, children }) {
 
 function Messages({ messages }) {
   return messages?.length > 0 && <div className="msg-list">{messages.map((message, i) => <div key={i} className={`msg msg-${message.role}`}>
-    <div className="msg-role">{message.role} <span className="faint small">· {(message.content || "").length.toLocaleString("ko")}자</span></div>
+    <div className="msg-role">{message.role} <span className="faint small">,  {(message.content || "").length.toLocaleString("ko")}자</span></div>
     <pre className="msg-body">{message.content || ""}</pre>
   </div>)}</div>;
 }
@@ -66,7 +66,7 @@ function ChunkCards({ rows, index, full = false }) {
       aside={score == null ? null : <span className="mono small">{Number(score).toFixed(4)}</span>}
       meta={[hit.source_file, sourcePageLabel(hit), row.token_count && `${row.token_count} tok`,
         row.ranks && Object.entries(row.ranks).map(([name, value]) => `${name} ${value ?? "-"}`).join(" / "),
-        row.original_rank && `원래 ${row.original_rank}위`].filter(Boolean).join(" · ")}
+        row.original_rank && `원래 ${row.original_rank}위`].filter(Boolean).join("  ")}
       extra={<ProvenanceLine hit={{ ...hit, text }} indexVersion={index} />} body={full ? null : text}>
       {full && text && <pre className="chunk-full">{text}</pre>}
     </Row>;
@@ -99,9 +99,9 @@ function StageContent({ stage, input, output, stages, index }) {
   if (RETRIEVAL.has(name) || /^(post|retrieve|fuse)\./.test(stage.operator || "")) {
     return <>
       <Facts pairs={[["질문 토큰", out.query_tokens], ["필터", inp.filter], ["요청 수", inp.top_k], ["대상 인덱스", inp.index],
-        ["벡터 검색", out.request ? `${out.request.collection} · top_k ${out.request.top_k}${out.request.exact ? " · 정확 검색" : ""}` : null],
-        ["범위", inp.scope ? `'${inp.scope.from}' 결과 안 · ${inp.scope.level} 계층 ${inp.scope.n_allowed}개` : null],
-        ["입력 후보", inp.candidates?.length], ["합친 목록", inp.dense && `벡터 ${inp.dense.length} · BM25 ${inp.bm25?.length || 0}`]]} />
+        ["벡터 검색", out.request ? `${out.request.collection}  top_k ${out.request.top_k}${out.request.exact ? "  정확 검색" : ""}` : null],
+        ["범위", inp.scope ? `'${inp.scope.from}' 결과 안  ${inp.scope.level} 계층 ${inp.scope.n_allowed}개` : null],
+        ["입력 후보", inp.candidates?.length], ["합친 목록", inp.dense && `벡터 ${inp.dense.length}  BM25 ${inp.bm25?.length || 0}`]]} />
     </>;
   }
   if (name === "context_assembly") return <>
@@ -117,13 +117,13 @@ function StageContent({ stage, input, output, stages, index }) {
     const promptMessages = messages || sibling.data?.data?.messages;
     return <>
       <StageSection title="답변"><pre className="answer-box">{out.answer || "(답변 없음)"}</pre></StageSection>
-      <Facts pairs={[["모델", [snapshot.provider, snapshot.model].filter(Boolean).join(" · ")],
+      <Facts pairs={[["모델", [snapshot.provider, snapshot.model].filter(Boolean).join("  ")],
         ["토큰", out.usage?.input != null ? `${out.usage.input} → ${out.usage.output}` : null],
         ["비용", out.cost_usd != null ? `$${Number(out.cost_usd).toFixed(6)}` : summary.cost_usd ?? null],
         ["지연", out.latency_ms != null || summary.latency_ms != null ? fmtMs(out.latency_ms ?? summary.latency_ms) : null],
         ["캐시", out.cached ? "전에 만든 같은 답을 다시 썼어요" : null], ["temperature", snapshot.temperature], ["최대 출력 토큰", snapshot.max_output_tokens],
         ["메모", friendlyNotes(out.notes).join(" ") || null]]} />
-      {promptMessages?.length > 0 && <StageSection title={`프롬프트 · 메시지 ${promptMessages.length}개`}><Messages messages={promptMessages} /></StageSection>}
+      {promptMessages?.length > 0 && <StageSection title={`프롬프트  메시지 ${promptMessages.length}개`}><Messages messages={promptMessages} /></StageSection>}
     </>;
   }
   if (name === "citation_validation") return <>
@@ -169,16 +169,16 @@ export function StageDetail({ stage, stages, index, heading, operatorLabel }) {
       <h3 id="stage-name-title" className="mono" tabIndex={-1} ref={heading}>{stageLabel(stage.stage_name, operatorLabel)}</h3>
       <div className="meta-line"><StatusTag status={stage.status} /><Tag>{((stage.duration_ms||0)/1000).toFixed(3)}초</Tag>
         {(stage.cache_hit != null || CACHEABLE.has(stageKind(stage.stage_name))) && <Tag className={stage.cache_hit === 1 ? "tag-ok" : ""}
->{stage.cache_hit === 1 ? `캐시 적중 · 약 ${fmtShort(stage.cache_saved_ms || 0)} 절약`
+>{stage.cache_hit === 1 ? `캐시 적중  약 ${fmtShort(stage.cache_saved_ms || 0)} 절약`
             : stage.cache_hit === 0 ? "캐시 미적중 (저장함)" : "캐시 안 씀"}</Tag>}</div>
     </div>
     {artifacts.length > 0 && <div id="stage-artifact-links" className="actions">{artifacts.map((path) =>
-      <ArtifactLink key={path} path={path} label={`산출물 열기 · ${path.split("/").pop()}`} />)}</div>}
+      <ArtifactLink key={path} path={path} label={`산출물 열기  ${path.split("/").pop()}`} />)}</div>}
     {stage.error_message && <FriendlyError error={stage.error_message} />}
     <div id="stage-view" className="stage-view" aria-live="polite">
       <Status error={load.error || input?.error || output?.error} loading={load.loading}>{load.loading && "내용을 불러오는 중…"}</Status>
       {input && output && <StageContent {...{ stage, stages, input, output }} index={index || stage.config_snapshot?.index_version} />}
     </div>
-    <p id="stage-raw" className="stage-raw-copy small faint">원본 데이터 · <CopyText text={() => raw(input, inputRef)} label="입력 복사" /> · <CopyText text={() => raw(output, outputRef)} label="출력 복사" /> · <CopyText text={() => ({ trace_id: stage.trace_id, stage_id: stage.stage_id, config: stage.config_snapshot || {} })} label="설정 복사" /></p>
+    <p id="stage-raw" className="stage-raw-copy small faint">원본 데이터  <CopyText text={() => raw(input, inputRef)} label="입력 복사" />  <CopyText text={() => raw(output, outputRef)} label="출력 복사" />  <CopyText text={() => ({ trace_id: stage.trace_id, stage_id: stage.stage_id, config: stage.config_snapshot || {} })} label="설정 복사" /></p>
   </div>;
 }

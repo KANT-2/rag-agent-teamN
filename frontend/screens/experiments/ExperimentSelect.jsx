@@ -1,7 +1,7 @@
 import { useSearchQuery } from '../../lib/search.js';
 import { SearchInput } from '../../components/SearchInput.jsx';
 import { Field, FieldNote, Select, TextInput } from "../../components/form.jsx";
-/** 실험 고르기: 관련 있는 실험을 묶어 먼저 보여 주고, 실험이 많으면 이름·데이터셋으로 좁혀 고를 수 있게 한다. */
+/** 실험 고르기: 관련 있는 실험을 묶어 먼저 보여 주고, 실험이 많으면 이름, 데이터셋으로 좁혀 고를 수 있게 한다. */
 import { useId, useState } from "react";
 import { fmtTime } from "../../lib/format.js";
 
@@ -38,7 +38,7 @@ export function ExperimentSelect({ id, label, value, onChange, list, base = null
   const grouped = groups(list.filter((item) => hit(item) || item.experiment_id === value), base, dataset);
   const count = list.filter((item) => item.experiment_id !== base?.experiment_id && hit(item)).length;
   const option = (item) => <option key={item.experiment_id} value={item.experiment_id}>
-    {item.name}{showDataset ? ` · ${item.dataset_name}` : ""} · {fmtTime(item.created_at)}</option>;
+    {item.name}{showDataset ? `  ${item.dataset_name}` : ""}  {fmtTime(item.created_at)}</option>;
   return <Field className={`exp-select ${className}`} inline={inline} width={grow ? "grow" : undefined} htmlFor={id} label={label}>
     <div className="exp-select-controls">
       {(alwaysSearch || list.length >= SEARCH_FROM) && <>

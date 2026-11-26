@@ -37,8 +37,8 @@ function ArtifactDetail({ path, row, jump, reveal }) {
     </Status>
     {data && <div id="artifact-detail">
       <div className="detail-head with-aside">
-        <div><h2 id="artifact-title" className="mono" tabIndex={-1} ref={title}>{CATEGORIES[data.path.split("/")[0]] || "저장한 결과"} · 내용 보기</h2>
-          <p id="artifact-meta" className="mono small faint">{[data.format.toUpperCase(), data.dtype, data.shape?.join(" × ")].filter(Boolean).join(" · ")}</p></div>
+        <div><h2 id="artifact-title" className="mono" tabIndex={-1} ref={title}>{CATEGORIES[data.path.split("/")[0]] || "저장한 결과"}  내용 보기</h2>
+          <p id="artifact-meta" className="mono small faint">{[data.format.toUpperCase(), data.dtype, data.shape?.join(" × ")].filter(Boolean).join("  ")}</p></div>
         <Button id="download-artifact" className="btn btn-sm" busy={downloadState.busy} onClick={download}>다운로드</Button>
       </div>
       <p className="artifact-path small faint"><code id="artifact-path">{data.path}</code></p>
@@ -118,7 +118,7 @@ export function Artifacts({ active }) {
           {list.loading ? "목록을 불러오는 중이에요." : !visible.length && "조건에 맞는 산출물이 없어요."}
         </Status>
         <SelectableList label="산출물" current={current} onSelect={(item) => select(item, 1, true)}
-          items={visible.map((item,i) => ({ key: item.path, label: item.title, meta: `${new Date(item.updated_at).toLocaleString("ko-KR",{timeZone:"Asia/Seoul"})} · ${item.format.toUpperCase()} · ${sizeLabel(item.byte_count)}` }))} />
+          items={visible.map((item,i) => ({ key: item.path, label: item.title, meta: `${new Date(item.updated_at).toLocaleString("ko-KR",{timeZone:"Asia/Seoul"})}  ${item.format.toUpperCase()}  ${sizeLabel(item.byte_count)}` }))} />
         {(offset > 0 || list.data?.length > PAGE_SIZE) && <div className="pagination">
           <Button className="btn btn-quiet btn-sm" disabled={!offset} onClick={() => { select(null); setOffset(offset - PAGE_SIZE); }}>이전</Button>
           <span className="small faint">{offset / PAGE_SIZE + 1} 페이지</span>
@@ -126,7 +126,7 @@ export function Artifacts({ active }) {
         </div>}
       </section>
       {current ? <ArtifactDetail key={current} path={current} row={row} reveal={reveal} jump={(line) => select(current, line)} />
-        : search.query ? <section className="detail-pane"><NoSearchResults search={search}/></section> : <section className="detail-pane" aria-label="산출물 내용"><div className="artifact-empty"><h2>만든 결과를 여기서 다시 열어요</h2><p>문서를 읽거나 질문을 실행하면 원문·조각·실행 기록이 쌓여요.</p><a className="btn btn-primary" href="/rag-work">첫 결과 만들기</a></div></section>}
+        : search.query ? <section className="detail-pane"><NoSearchResults search={search}/></section> : <section className="detail-pane" aria-label="산출물 내용"><div className="artifact-empty"><h2>만든 결과를 여기서 다시 열어요</h2><p>문서를 읽거나 질문을 실행하면 원문, 조각, 실행 기록이 쌓여요.</p><a className="btn btn-primary" href="/rag-work">첫 결과 만들기</a></div></section>}
     </div>
   </section>;
 }

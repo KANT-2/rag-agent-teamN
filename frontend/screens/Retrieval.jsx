@@ -1,4 +1,3 @@
-import { Term } from "../components/Glossary.jsx";
 import { DataNav } from '../components/DataNav.jsx';
 import { glossary } from "../lib/glossary.js";
 import { useState } from "react";
@@ -42,7 +41,7 @@ export function Retrieval({ active }) {
 
   return <section id="view-retrieval" className="view-section">
     <header className="page-head">
-      <div><ScreenTitle>{glossary("retrieval").plain}<small><Term name="retrieval">{glossary("retrieval").term}</Term></small></ScreenTitle><p>{glossary("retrieval").what} 질문마다 찾은 조각을 모아 봐요.</p></div>
+      <div><ScreenTitle>{glossary("retrieval").plain}</ScreenTitle><p>{glossary("retrieval").what} 질문마다 찾은 조각을 모아 봐요.</p></div>
       <div className="actions">
         <Button className="btn btn-quiet" aria-haspopup="dialog" onClick={() => setBuilding(true)}>공유 인덱스 만들기</Button>
         <Button className="btn btn-quiet" aria-haspopup="dialog" onClick={() => setCreating({})}>고급: 이 단계만 따로 만들기</Button><a className="btn btn-primary" href="/rag-work">새 작업 시작하기</a>
@@ -58,7 +57,7 @@ export function Retrieval({ active }) {
         <CatalogFilter label="입력 유형" options={SOURCE_OPTIONS} value={filters.source_stage}
           onChange={(value) => filter("source_stage", value)} />
       </>}>
-      <CatalogTable onRetry={setCreating} className="retrieval-version-table" label="검색 기록 목록" columns={COLUMNS} records={records}
+      <CatalogTable onRenamed={catalog.list.reload} onRetry={setCreating} className="retrieval-version-table" label="검색 기록 목록" columns={COLUMNS} records={records}
         rowKey={(record) => `${record.kind}-${record.record_id}`} onOpen={openResult}
         name={(record) => <span className="retrieval-version-question">{record.question || "—"}</span>}
         row={(record, question) => <>

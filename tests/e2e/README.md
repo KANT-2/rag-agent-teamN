@@ -4,10 +4,13 @@
 npm ci
 npx playwright install chromium
 npm run test:e2e
+npm run test:e2e:full  # 전체 화면 감사가 필요할 때만
 npm run test:e2e:google
 ```
 
 Python 의존성이 설치된 `.venv`와 Node.js 24를 사용합니다. 기존 Chromium을 사용하려면 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`에 실행 파일을 지정합니다.
+
+기본 실행은 결과 재사용 → 실험 이름 변경 → 작업 이름 변경 → 질문·답변 완료 → 답변 무한 스크롤의 실제 사용자 흐름만 검증합니다. 전체 화면·버튼 수집은 `test:e2e:full`로 따로 실행하며 배포마다 반복하지 않습니다. 워커 SIGKILL 복구는 `npm run test:recovery`로 격리 DB와 별도 프로세스에서 검증합니다.
 
 각 실행은 `.uitest/e2e-<timestamp>` 아래에 새 PDF·평가셋·SQLite·API·워커를 만듭니다. `.env`를 읽지 않으며 운영 DB에 접근하지 않습니다. 실제 ORM, 큐, PDF 처리, 임베딩·검색·생성 공급자 코드와 HTTP 요청 형식을 사용합니다. OpenAI HTTP 응답은 결정적인 fixture로 대체하고 공식 제출 문서의 식별 정보도 합성 PDF에 맞춰 대체합니다. Google 세션은 테스트 서버 전용 로그인 경로로 구성합니다. 이 경로와 대체 응답은 운영 앱에서 가져오지 않습니다.
 

@@ -29,7 +29,7 @@ function RunPicker({ slot, source, run, choose, active }) {
   const { items, total } = results;
   const more = items.length < total;
   const count = items.length + Number(more);
-  const label = run?.question ? `${fmtTime(run.created_at)} · ${run.question}` : run?.run_id ? `주소로 연 실행 (${run.run_id})` : "";
+  const label = run?.question ? `${fmtTime(run.created_at)}  ${run.question}` : run?.run_id ? `주소로 연 실행 (${run.run_id})` : "";
   const close = () => setDraft(null);
   function openPicker() {
     setDraft("");
@@ -87,7 +87,7 @@ function RunPicker({ slot, source, run, choose, active }) {
           aria-selected={index === cursor} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(index)}>
           <span className="combo-q">{item.question || "질문 없음"}</span>
           <span className="combo-meta">{[fmtTime(item.created_at), item.status !== "ok" && statusLabel(item.status), fmtShort(item.total_ms),
-            item.experiment_id && "실험 실행"].filter(Boolean).join(" · ")}</span>
+            item.experiment_id && "실험 실행"].filter(Boolean).join("  ")}</span>
         </li>)}
         {!items.length && <li className="combo-empty" role="presentation">{candidates.error?.message ||
           (candidates.loading ? "불러오는 중…" : "조건에 맞는 실행이 없어요.")}</li>}
@@ -144,7 +144,7 @@ function ComparisonSections({ pair }) {
     }],
     ["검색 상위 5건", (_, i) => hits[i].length ? <div className="hbars">{hits[i].map((hit, n) =>
       <HBar key={n} label={`#${hit.rank} ${sourcePageLabel(hit)} ${hit.section_title || ""}`} value={Number(hit.score)} max={scoreMax}
-        text={Number(hit.score).toFixed(3)} tip={`${hit.source_file} · ${sourcePageLabel(hit)}`} className={i ? "b" : ""} wide />
+        text={Number(hit.score).toFixed(3)} tip={`${hit.source_file}  ${sourcePageLabel(hit)}`} className={i ? "b" : ""} wide />
     )}</div> : <p className="cmp-empty">검색 결과 없음</p>],
     ["단계별 시간", (_, i) => <Waterfall stages={timing[i]} scaleTotal={timeMax} fillClass={i ? "b" : ""} seconds />],
   ];
@@ -207,6 +207,6 @@ function recommendedPair(rows) {
 function LearningPair({pair}) {
   const summaries=useAsync(signal=>Promise.all(pair.map(item=>api(`/learning/traces/${encodeURIComponent(item.run.trace_id)}`,{signal}))),[pair[0].run.run_id,pair[1].run.run_id]);
   return <div className="learning-comparison"><p>같은 질문의 다른 실행을 먼저 추천해요. 정답 판정은 답의 내용 전체가 아닌 정답 쪽을 근거로 썼는지예요.</p>
-    <Status error={summaries.error}/><div className="example-pair">{summaries.data?.map((item,i)=><section key={i} className="block"><h3>{i?'B':'A'} · 질문과 답</h3><p>{item.question}</p><pre className="answer-box">{item.answer}</pre><div className="trace-citation-chips">{item.citations.map((row,j)=><PdfSourceLinks key={j} source={row} citation/>)}</div><strong>{item.verdict}</strong><p>{item.validation_text} · {item.seconds.toFixed(2)}초</p><p>{item.settings.join(' · ')}</p></section>)}</div>
+    <Status error={summaries.error}/><div className="example-pair">{summaries.data?.map((item,i)=><section key={i} className="block"><h3>{i?'B':'A'}  질문과 답</h3><p>{item.question}</p><pre className="answer-box">{item.answer}</pre><div className="trace-citation-chips">{item.citations.map((row,j)=><PdfSourceLinks key={j} source={row} citation/>)}</div><strong>{item.verdict}</strong><p>{item.validation_text}  {item.seconds.toFixed(2)}초</p><p>{item.settings.join('  ')}</p></section>)}</div>
   </div>;
 }

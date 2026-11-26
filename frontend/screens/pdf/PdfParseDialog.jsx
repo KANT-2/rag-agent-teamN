@@ -86,7 +86,7 @@ export function PdfParseDialog({ initial, onClose, onQueued, onOpenVersion }) {
       <ul className="rows version-metadata">
         {matches.data.documents.map((record) => <li key={record.record_id}>
           <button type="button" className="link-btn" onClick={() => onOpenVersion(record)}>
-            {record.filename} · 준비한 결과 보기
+            {record.filename}  준비한 결과 보기
           </button>
         </li>)}
       </ul>

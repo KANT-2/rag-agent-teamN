@@ -21,6 +21,7 @@ from typing import Protocol
 import numpy as np
 
 from app.cancellation import checkpoint
+from app.workers.execution import encoder_operation
 from app.core.http import post_with_retry
 from app.observability.provider_usage import record_embedding
 
@@ -87,22 +88,25 @@ class SentenceTransformerEmbedder:
         self.batch_size, self.normalize = batch_size, normalize
 
     def embed_passages(self, texts: list[str]) -> np.ndarray:
-        return self.model.encode([self.passage_prefix + t for t in texts], batch_size=self.batch_size,
-                                 normalize_embeddings=self.normalize, convert_to_numpy=True,
-                                 show_progress_bar=False).astype(np.float32)
+        parts = []
+        for start in range(0, len(texts), self.batch_size):
+            with encoder_operation('sentence_transformer.encode'):
+                parts.append(self.model.encode([self.passage_prefix + t for t in texts[start:start + self.batch_size]],
+                    batch_size=self.batch_size, normalize_embeddings=self.normalize, convert_to_numpy=True,
+                    show_progress_bar=False).astype(np.float32))
+        return np.concatenate(parts) if parts else np.zeros((0, self.dim), np.float32)
 
     def embed_query(self, text: str) -> np.ndarray:
-        return self.model.encode([self.query_prefix + text], normalize_embeddings=self.normalize,
-                                 convert_to_numpy=True, show_progress_bar=False)[0].astype(np.float32)
+        with encoder_operation('sentence_transformer.encode_query'):
+            return self.model.encode([self.query_prefix + text], normalize_embeddings=self.normalize,
+                                     convert_to_numpy=True, show_progress_bar=False)[0].astype(np.float32)
 
 
 @lru_cache(maxsize=4)
 def _load_st(model_name: str):
-    from sentence_transformers import (
-        SentenceTransformer,  # 무거운 import 는 사용 시점에
-    )
-
-    return SentenceTransformer(model_name, device=None)
+    with encoder_operation('sentence_transformer.load'):
+        from sentence_transformers import SentenceTransformer
+        return SentenceTransformer(model_name, device=None)
 
 
 class OpenAIEmbedder:

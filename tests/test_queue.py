@@ -62,13 +62,12 @@ def test_index_retry_forwards_personal_key_without_putting_it_in_payload(lab_env
     assert queue.get(job_id)["status"] == "done" and queue.credential(job_id) is None
 
 
-def test_job_board_includes_only_team_and_own_jobs_without_payload_or_key(lab_env):
+def test_job_board_includes_team_members_without_payload_or_key(lab_env):
     own = queue.enqueue(queue.DATA_VERSION, {"question": "private"}, "alice", key="sk-private", stage="parse")
     other = queue.enqueue(queue.DATA_VERSION, {"question": "secret"}, "bob")
     team = queue.enqueue(queue.BUILD_INDEX, {}, "bob")
     visible = queue.list_visible("alice")
-    assert {item["job_id"] for item in visible} == {own["job_id"], team["job_id"]}
-    assert other["job_id"] not in str(visible)
+    assert {item["job_id"] for item in visible} == {own["job_id"], other["job_id"], team["job_id"]}
     assert all("payload" not in item and "credential" not in item for item in visible)
     assert "sk-private" not in str(visible) and "secret" not in str(visible)
     assert len(queue.list_visible("alice", 1)) == 1
@@ -86,7 +85,7 @@ def test_job_board_summary_counts_all_visible_jobs_and_today(lab_env):
         with queue.claim(job_id=job["job_id"]):
             queue.finish(job["job_id"])
     db.execute(update(Job).where(Job.job_id==old["job_id"]).values(finished_at=(utcnow()-timedelta(days=2)).isoformat()))
-    assert queue.visible_counts("alice") == {"queued":1,"done":2,"today_done":1,"my_unacknowledged_failed":0}
+    assert queue.visible_counts("alice") == {"queued":2,"done":2,"today_done":1,"my_unacknowledged_failed":0}
     assert len(queue.list_visible("alice", 1))==1  # summary is independent of the current page
 
 
@@ -98,4 +97,5 @@ def test_job_retry_retains_only_own_question_and_sources(lab_env):
     row=next(item for item in queue.list_visible("alice") if item["job_id"]==job["job_id"])
     assert row["retry"]=={"question":"재시도할 질문","sources":[]}
     assert "config" not in row["retry"] and "payload" not in row
-    assert job["job_id"] not in str(queue.list_visible("bob"))
+    shared = next(row for row in queue.list_visible('bob') if row['job_id'] == job['job_id'])
+    assert shared['retry'] is None

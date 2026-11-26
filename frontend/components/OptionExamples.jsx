@@ -8,14 +8,14 @@ import { settingChangeStory, settingChanges } from '../lib/setting-story.js';
 
 const localParsers=new Set(['pymupdf','pdfplumber','pymupdf4llm']);
 const importsChunks=config=>(config?.levels || []).some(level=>(level.steps || []).some(step=>step?.op==='manual'));
-// 외부에서 만든 결과를 가져오는 방식(문서 읽기·조각 나누기의 manual)은 붙여 넣은 JSON이 있어야 해서 자동 예시를 부르지 않는다.
-const supportsExample=body=>body.stage==='parse' ? [body.current,body.changed].every(config=>!config?.op || localParsers.has(config.op))
+// 외부에서 만든 결과를 가져오는 방식(문서 읽기, 조각 나누기의 manual)은 붙여 넣은 JSON이 있어야 해서 자동 예시를 부르지 않는다.
+export const supportsExample=body=>body.stage==='parse' ? [body.current,body.changed].every(config=>!config?.op || localParsers.has(config.op))
   : body.stage==='chunking' ? ![body.current,body.changed].some(importsChunks) : true;
 
 export function CostNote({ quote }) {
-  if (!quote) return <span>예상 $0 · 1~12초</span>;
-  return <span>예상 {quote.usd == null ? '비용: 모델 단가 미등록' : `$${quote.usd.toFixed(6)}`} · {quote.seconds.join('~')}초
-    {quote.usd > 0 && <small> · 입력 토큰 상한으로 잡은 추정이에요.</small>}</span>;
+  if (!quote) return <span>예상 $0  1~12초</span>;
+  return <span>예상 {quote.usd == null ? '비용: 모델 단가 미등록' : `$${quote.usd.toFixed(6)}`}  {quote.seconds.join('~')}초
+    {quote.usd > 0 && <small>  입력 토큰 상한으로 잡은 추정이에요.</small>}</span>;
 }
 function Side({ data, label, other }) {
   const rows=data?.rows || [];
@@ -29,17 +29,17 @@ function Side({ data, label, other }) {
       const differs=other?.rows?.[i]?.chunk_id !== row.chunk_id || other?.rows?.[i]?.included !== row.included || other?.rows?.[i]?.text !== row.text;
       return <li key={row.chunk_id || i} className={`${row.included === false ? 'example-excluded' : ''} ${differs ? 'example-changed' : ''}`}>
         {data.cutoff != null && i===data.cutoff && <strong className="example-cutoff">이 아래는 버려져요</strong>}
-        <strong>{row.rank ? `${row.rank}위` : `조각 ${i+1}`} {row.included === false ? '· 이 아래는 버려져요' : ''}</strong>
+        <strong>{row.rank ? `${row.rank}위` : `조각 ${i+1}`} {row.included === false ? ',  이 아래는 버려져요' : ''}</strong>
         <PdfSourceLinks source={row.chunk || row} />
         {row.score != null && <><Track pct={Math.max(0,row.score/max)*100}/><small>점수 {Number(row.score).toFixed(3)}</small></>}
         <p>{row.overlap_text && <mark aria-label="앞 조각과 겹치는 글">{row.overlap_text}</mark>}{(row.text || row.chunk?.text || '').slice(row.overlap_text?.length || 0,800)}</p>
         {row.reason && <small>{row.reason.startsWith('token_budget') ? '길이 한도를 넘어 빠졌어요.' : '개수 한도나 중복 때문에 빠졌어요.'}</small>}
       </li>;
     })}</ol>}
-    {data?.rankings && <div className="example-rankings">{Object.entries(data.rankings).map(([name,ids])=><p key={name} className="small"><strong>{name==='dense' ? '뜻으로 찾은 순위' : '단어로 찾은 순위'}</strong> {ids.slice(0,10).map((item,i)=>`${i+1}위 ${item.label}`).join(' · ')}</p>)}</div>}
+    {data?.rankings && <div className="example-rankings">{Object.entries(data.rankings).map(([name,ids])=><p key={name} className="small"><strong>{name==='dense' ? '뜻으로 찾은 순위' : '단어로 찾은 순위'}</strong> {ids.slice(0,10).map((item,i)=>`${i+1}위 ${item.label}`).join('  ')}</p>)}</div>}
   </section>;
 }
-export function OptionExamples({ stage, current, changed, workId, filename, source, sourceStage, indexVersion, question: suppliedQuestion='', aSelection, bSelection, experimentId }) {
+export function OptionExamples({ stage, current, changed, workId, filename, source, sourceStage, indexVersion, question: suppliedQuestion='', aSelection, bSelection, experimentId, hideQuestion = false }) {
   const [question,setQuestion]=useState('');
   const [snapshot,setSnapshot]=useState(null);
   const [manual,setManual]=useState(null);
@@ -58,10 +58,10 @@ export function OptionExamples({ stage, current, changed, workId, filename, sour
   const busy=supported && (request.loading || manualRequest.loading || !snapshot || JSON.stringify(snapshot)!==identity);
   return <aside className="option-examples" aria-label="바꾸면 이렇게 돼요" aria-busy={busy}>
     <h3>바꾸면 이렇게 돼요</h3>
-    <Field label="예시 질문"><TextInput value={question || suppliedQuestion || data?.question || ''} onChange={event=>setQuestion(event.target.value)} maxLength={2000}/></Field>
+    {!hideQuestion && <Field label="예시 질문"><TextInput value={question || suppliedQuestion || data?.question || ''} onChange={event=>setQuestion(event.target.value)} maxLength={2000}/></Field>}
     {stage==='fusion' && <div className="actions">{['dense_weight','bm25_weight'].map(name=><Field key={name} label={name==='dense_weight' ? '뜻으로 찾기를 믿을 정도 (0~10)' : '단어로 찾기를 믿을 정도 (0~10)'}><TextInput type="number" min={0} max={10} step={.1} value={weights[name]} onChange={event=>setWeights({...weights,[name]:event.target.valueAsNumber || 0})}/></Field>)}<p className="note">가중치 효과를 여기서 비교해요. 저장할 가중치는 각 검색 역에서 바꿔 주세요.</p></div>}
     <p className="example-summary" role="status">{!supported ? '이 방식은 외부에서 분석한 결과를 가져와요. 먼저 분석 결과를 가져온 뒤 실행 결과에서 원문을 확인해 주세요.' : <>{settingChanges(current,changed ?? current).length || !data?.summary ? settingChangeStory(current,changed ?? current,{preview:true}) : ''} {data?.summary || '같은 문서의 대표 쪽을 준비하고 있어요.'}</>}</p>
-    {data?.source && <p className="small faint">{data.source.filename} · PDF {data.source.page}쪽 · 표지와 목차를 피한 실제 문서 예시예요.</p>}
+    {data?.source && <p className="small faint">{data.source.filename}  PDF {data.source.page}쪽  표지와 목차를 피한 실제 문서 예시예요.</p>}
     <Status error={supported ? request.error || manualRequest.error : null}/>
     {data?.requires_execution && <div className="example-consent"><p>자동 갱신으로 외부 모델을 호출하지 않아요.</p>
       {(data.estimates?.length ? data.estimates : [null]).map((quote,i)=><p key={i}><CostNote quote={quote}/></p>)}

@@ -175,3 +175,91 @@ def test_a_and_b_retain_selected_stage_version_references(client, test_cfg):
     assert a["notes"]["stage_sources"]["chunking"]["record_id"] == versions["chunking"]["record_id"]
     assert b["notes"]["stage_sources"]["chunking"]["record_id"] == changed["record_id"]
     assert b["parent_experiment_id"] == a["experiment_id"] and len(b["changed_fields"]) == 1
+
+
+def _completed_work(client, test_cfg, monkeypatch):
+    from app.experiments.workbench import records
+
+    monkeypatch.setattr(records, "baseline_config", lambda: test_cfg)
+    work = _post(client, "/api/rag-work", {"source_file": "sample_manual.pdf", "name": "저장한 작업"})
+    for stage in ("parse", "chunking", "embed"):
+        config = client.get(f"/api/rag-work/{work['work_id']}/steps/{stage}/config").json()["config"]
+        work = _post(client, f"/api/rag-work/{work['work_id']}/steps/{stage}", {
+            "revision": work["revision"], "config": config,
+        })["work"]
+    return work
+
+
+def test_team_work_results_are_pinned_and_reused_without_recomputing(client, test_cfg, monkeypatch, as_owner):
+    import numpy as np
+    from app.config import PipelineConfig
+    from app.pipeline import offline
+    from app.pipeline.index_store import load_index
+    from app.workers.worker import main as run_worker
+
+    with as_owner("alice"):
+        work = _completed_work(client, test_cfg, monkeypatch)
+    root = f"/api/rag-work/{work['work_id']}"
+    result = client.get(f"{root}/steps/embed").json()["result"]
+    source = {"kind": "work", "record_id": result["attempt_id"]}
+    original = load_index(result["summary"]["index_version"])
+    expected = {chunk.chunk_id: original.vectors()[chunk.vector_row].copy() for chunk in original.units}
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("단계별 작업의 저장된 결과를 다시 계산했습니다.")
+
+    monkeypatch.setattr(offline, "parse_document", unexpected)
+    monkeypatch.setattr(offline, "chunk_document", unexpected)
+    monkeypatch.setattr(offline, "embed_index", unexpected)
+    plan = {"dataset": "smoke", "base_work": work["work_id"],
+            "change": {"stage": "dense", "patch": {"top_k": 3}}}
+    with as_owner("bob"):
+        assert work["work_id"] in {row["work_id"] for row in client.get("/api/rag-work?search=저장한 작업").json()}
+        shown = _post(client, f"{PLAN}/preview", plan)
+        assert shown["a"]["data"] == shown["b"]["data"] == {
+            "kind": "sources", "documents": ["sample_manual.pdf"], "sources": [source]}
+        created = _post(client, PLAN, plan)
+        assert len(client.get("/api/rag-work").json()) == 1  # 비교용 작업을 복제하지 않는다
+        assert client.get(root).json()["revision"] == work["revision"]
+
+    # 생성 뒤 원 작업의 설정이 바뀌어도 실험은 생성 시점의 결과를 계속 쓴다.
+    with as_owner("alice"):
+        config = test_cfg.chunking.model_dump()
+        config["levels"][-1]["steps"][-1]["params"]["size"] = 110
+        changed = client.put(f"{root}/steps/chunking/config", json={"revision": work["revision"], "config": config})
+        assert changed.is_success, changed.text
+        assert "embed" not in changed.json()["completed"]
+    run_worker(once=True)
+    a, b = [client.get(f"/api/experiments/{exp_id}").json()["experiment"] for exp_id in created["experiments"]]
+    assert a["status"] == b["status"] == "done", (a["error"], b["error"])
+    assert a["index_version"] == b["index_version"]
+    for exp in (a, b):
+        assert exp["notes"]["base_work"] == work["work_id"]
+        assert exp["notes"]["data"] == {"sources": [source]}
+        assert exp["notes"]["data_owner"] == "bob"
+        assert PipelineConfig.from_yaml_str(exp["config_yaml"]).chunking == test_cfg.chunking
+    shared = load_index(a["index_version"])
+    for chunk in shared.units:
+        np.testing.assert_array_equal(shared.vectors()[chunk.vector_row], expected[chunk.chunk_id])
+
+
+def test_work_data_rejects_stale_pdfs_and_missing_evaluation_documents(client, test_cfg, monkeypatch, lab_env):
+    work = _completed_work(client, test_cfg, monkeypatch)
+    write_dataset(lab_env, [{"question_id": "missing", "question": "다른 문서", "gold_pdf_pages": [1],
+                             "gold_source_file": "other_manual.pdf"}], name="other")
+    missing = _post(client, f"{PLAN}/preview", {"dataset": "other", "base_work": work["work_id"]}, 422)
+    assert "other_manual.pdf" in missing["detail"]
+    with (lab_env / "data/pdfs/sample_manual.pdf").open("ab") as stream:
+        stream.write(b"\nchanged PDF")
+    stale = _post(client, PLAN, {"dataset": "smoke", "base_work": work["work_id"]}, 422)
+    assert "원본 PDF" in stale["detail"]
+    assert client.get("/api/experiments").json() == []
+
+
+def test_work_data_is_kept_for_a_when_b_changes_an_offline_stage(client, test_cfg, monkeypatch):
+    work = _completed_work(client, test_cfg, monkeypatch)
+    shown = _post(client, f"{PLAN}/preview", {"dataset": "smoke", "base_work": work["work_id"],
+                  "change": {"stage": "chunking", "value": "builtin:chunk400"}})
+    assert shown["a"]["data"]["kind"] == "sources"
+    assert shown["b"]["data"] == {"kind": "build"}
+    assert shown["b"]["stages"] == ["chunking"]

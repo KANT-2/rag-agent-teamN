@@ -35,9 +35,9 @@ export function SharedIndexDialog({ initial = [], onClose, onQueued = () => {} }
       <Button className="btn btn-primary" type="submit" form="shared-index-form"
         busy={state.busy} disabled={!selected.length}>공유 인덱스 생성</Button>
     </>}>
-    <p>선택한 문서의 파싱·조각 나누기 결과와 저장된 벡터로 공유 인덱스를 만들어요.
+    <p>선택한 문서의 파싱, 조각 나누기 결과와 저장된 벡터로 공유 인덱스를 만들어요.
       생성한 인덱스와 포함된 문서는 모든 사용자가 조회하고 검색할 수 있어요.</p>
-    <FieldNote>먼저 PDF 분석 → 청킹 → 임베딩을 완료하세요. 여러 문서는 같은 청킹·임베딩 설정으로 만든 결과를 선택하세요.
+    <FieldNote>먼저 PDF 분석 → 청킹 → 임베딩을 완료하세요. 여러 문서는 같은 청킹, 임베딩 설정으로 만든 결과를 선택하세요.
       선택한 벡터를 재사용하므로 임베딩을 다시 계산하지 않아요.</FieldNote>
     <Field label="별칭"><TextInput value={alias} maxLength={120}
       placeholder="예: 프린터 설명서 4종" onChange={(event) => setAlias(event.target.value)} /></Field>

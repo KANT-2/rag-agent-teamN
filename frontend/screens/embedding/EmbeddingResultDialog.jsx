@@ -37,7 +37,7 @@ function ChunkDetails({ row }) {
   const pages = chunk?.pdf_pages;
   return <div className="form-stack">
     {chunk && <p className="small faint">{[chunk.source_file, chunk.level, pages?.length && `PDF ${pages.join(", ")}쪽`]
-      .filter(Boolean).join(" · ")}</p>}
+      .filter(Boolean).join("  ")}</p>}
     <div className="embedding-result-text">{chunk?.text ?? row.text}</div>
     {chunk && row.text && chunk.text !== row.text && <>
       <h4 className="sub-label">실제 임베딩 입력 텍스트</h4>
@@ -80,7 +80,7 @@ export function EmbeddingResultDialog({ kind, recordId, onClose }) {
               {rows.map((row) => <li key={row.vector_row}>
                 <button type="button" className="btn btn-sm" aria-pressed={selected.vector_row === row.vector_row}
                   onClick={() => setSelection(row.vector_row)}>청크 {row.vector_row + 1}
-                  {record.documents?.length > 1 && row.chunk?.source_file && ` · ${row.chunk.source_file}`}
+                  {record.documents?.length > 1 && row.chunk?.source_file && `  ${row.chunk.source_file}`}
                 </button>
               </li>)}
             </ul>

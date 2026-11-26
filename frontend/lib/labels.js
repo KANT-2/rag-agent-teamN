@@ -24,7 +24,7 @@ export const CACHE_STAGE_LABELS = Object.fromEntries(['pdf_parsing','embedding',
 export const CACHE_MODE_LABELS = { read_write: "읽고 쓰기", read: "읽기만", write: "새로 계산해 덮어쓰기", bypass: "사용 안 함" };
 export const MODE_LABELS = { rag: "검색한 문맥으로 답변", llm_only: "검색 없이 답변", gold_context: "지정한 쪽으로 답변" };
 
-/** 파이프라인 설정의 칸 (편집기·설정 경로·작업 설정 요약) */
+/** 파이프라인 설정의 칸 (편집기, 설정 경로, 작업 설정 요약) */
 export const PART_LABELS = Object.fromEntries(['parse','chunking','indexes','query','retrieval','post','context','prompt','generation','validation'].map(key => [key,plain(key)]));
 export const STAGE_SETTING_LABELS = Object.fromEntries(['parse','chunking','embed','retrieval','answer','query','query_embedding','dense','bm25','fusion','rerank','context','prompt','generation','validation'].map(key => [key,plain(key)]));
 export const LAB_STAGE_LABELS = Object.fromEntries(['pdf','chunking','embedding','retrieval','index'].map(key => [key,plain(key)]));
@@ -39,7 +39,7 @@ export function statusClass(status) {
   return "tag-warn";
 }
 
-/** 'coarse/dense_retrieval:toc' → 'coarse · 벡터 검색 (toc)', 'reranking#2' → '재정렬 2'.
+/** 'coarse/dense_retrieval:toc' → 'coarse  벡터 검색 (toc)', 'reranking#2' → '재정렬 2'.
  *  opLabel(이름) 은 STAGE_LABELS 에 없는 새 연산자의 라벨을 연산자 목록에서 찾는다. */
 export function stageLabel(code, opLabel = null) {
   if (!code) return "";
@@ -49,7 +49,7 @@ export function stageLabel(code, opLabel = null) {
   const [baseRep, nth] = rest.split("#");
   const [base, sub] = baseRep.split(":");
   const label = `${glossary(base)?.plain || STAGE_LABELS[base] || opLabel?.(base) || base}${sub ? ` (${sub})` : ""}${nth ? ` ${nth}` : ""}`;
-  return prefix ? `${prefix} · ${label}` : label;
+  return prefix ? `${prefix}  ${label}` : label;
 }
 
 /** 단계 이름 → 종류: 'fine/dense_retrieval:chunk' → 'dense_retrieval' */
@@ -75,7 +75,7 @@ export function llmLabel(gen) {
   return gen.params?.model || gen.model || gen.op || gen.provider;
 }
 
-/** 인덱스 한 줄 이름: 'split_sections+… 600/100 · e5-small' (계층형이면 '계층 parent⊃child …').
+/** 인덱스 한 줄 이름: 'split_sections+… 600/100  e5-small' (계층형이면 '계층 parent⊃child …').
  *  같은 설정의 인덱스가 여럿이면 만든 시각을 붙여 구분한다. */
 export function indexLabel(index, all = []) {
   if (!index) return "-";
@@ -95,14 +95,14 @@ export function indexLabel(index, all = []) {
 const PATH_WORDS = {
   ...PART_LABELS, retrievers: "검색기", fuse: "융합",
   represent: "색인 텍스트", embedder: "임베딩", top_k: "Top-K", scope: "범위", use_model_filter: "모델명 필터",
-  mode: "생성 모드", within: "자를 범위", level: "계층", skip_front_matter: "표지·목차 빼기", size: "크기", overlap: "겹침",
+  mode: "생성 모드", within: "자를 범위", level: "계층", skip_front_matter: "표지, 목차 빼기", size: "크기", overlap: "겹침",
   model: "모델", op: "연산자",
 };
 
-/** 설정 경로 'retrieval.fine.retrievers.0:dense.params.top_k' → '검색 · fine · 검색기 · dense · Top-K' */
+/** 설정 경로 'retrieval.fine.retrievers.0:dense.params.top_k' → '검색  fine  검색기  dense  Top-K' */
 function fieldPathLabel(path) {
   return path.split(".").filter((seg) => !["levels", "steps", "params"].includes(seg))
-    .map((seg) => (seg.includes(":") ? seg.split(":")[1] : (PATH_WORDS[seg] || seg))).join(" · ");
+    .map((seg) => (seg.includes(":") ? seg.split(":")[1] : (PATH_WORDS[seg] || seg))).join("  ");
 }
 
 function formatValue(value) {
@@ -112,7 +112,7 @@ function formatValue(value) {
   return typeof value === "string" && value.includes("/") ? shortModel(value) : String(value);
 }
 
-/** 실험의 changed_fields {경로: [이전, 이후]} → ["검색 · search · 검색기: dense → bm25"] */
+/** 실험의 changed_fields {경로: [이전, 이후]} → ["검색  search  검색기: dense → bm25"] */
 export function changedFieldLines(changed) {
   if (!changed || typeof changed !== "object") return [];
   return Object.entries(changed).map(([field, [from, to]]) => `${fieldPathLabel(field)}: ${formatValue(from)} → ${formatValue(to)}`);

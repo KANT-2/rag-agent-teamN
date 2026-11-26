@@ -1,5 +1,5 @@
 /**
- * 팀 작업 큐(인덱스 빌드·실험 실행) 지켜보기. 실행 중인 작업이 있으면 5초마다 확인하고,
+ * 팀 작업 큐(인덱스 빌드, 실험 실행) 지켜보기. 실행 중인 작업이 있으면 5초마다 확인하고,
  * 끝난 작업은 알림을 띄우고 결과가 바뀌었을 수 있는 목록을 다시 받는다.
  */
 import { api } from "./api.js";
@@ -20,7 +20,7 @@ export function queueBadge(counts = {}) {
 
 /**
  * 작업 진행 {message, completed, total} → 막대로 그릴 수 있으면 { done, total }, 아니면 null.
- * completed·total 이 없으면 "[1/1] 2/6 smoke-02" 같은 문구의 마지막 x/y 를 쓴다 (실험 실행).
+ * completed, total 이 없으면 "[1/1] 2/6 smoke-02" 같은 문구의 마지막 x/y 를 쓴다 (실험 실행).
  */
 export function jobProgress(progress) {
   if (progress?.total > 0 && progress.completed != null) return { done: progress.completed, total: progress.total };
@@ -38,7 +38,7 @@ function finishedMessage(job) {
 
 /** 작업 큐 감시기. 상태(store)와 확인 타이머를 이 안에만 둔다. */
 function createJobWatcher() {
-  /** active: 대기·실행 중인 작업, finished: 지금까지 끝난 작업 수 (화면이 다시 불러올 때 쓰는 신호) */
+  /** active: 대기, 실행 중인 작업, finished: 지금까지 끝난 작업 수 (화면이 다시 불러올 때 쓰는 신호) */
   const store = createStore({ active: [], counts: {}, finished: 0 });
   const known = new Map();
   const listeners = new Set();

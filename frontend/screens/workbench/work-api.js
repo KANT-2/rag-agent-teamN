@@ -25,7 +25,7 @@ export function workJobText(job) {
   if (job.status === "cancelled") return `${stage} 실행 취소됨`;
   if (job.cancel_requested) return `${stage} 취소 중`;
   const { message, completed, total } = job.progress;
-  return `${stage} · ${message}${total > 0 && completed != null ? ` (${completed}/${total})` : ""}`;
+  return `${stage}  ${message}${total > 0 && completed != null ? ` (${completed}/${total})` : ""}`;
 }
 
 export async function fetchWorkResult(workId, stage, offset, page, filename, signal) {

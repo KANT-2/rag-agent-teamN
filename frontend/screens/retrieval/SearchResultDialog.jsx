@@ -22,7 +22,7 @@ function SearchResultBody({ result, record }) {
       <p className="retrieval-result-question">{search.question || record.question || "—"}</p>
       {source && <div className="version-metadata">
         {source.stage === "chunking" || source.stage === "embedding" ? <VersionLink record={source} />
-          : <span>{LAB_STAGE_LABELS[source.stage] || source.stage} · 준비한 검색 색인</span>}
+          : <span>{LAB_STAGE_LABELS[source.stage] || source.stage}  준비한 검색 색인</span>}
       </div>}
       <dl className="facts">
         {method && <div><dt>검색 방식</dt><dd>{method}</dd></div>}
@@ -35,7 +35,7 @@ function SearchResultBody({ result, record }) {
     <section className="form-stack" aria-label="검색 결과 순위">
       <div className="block-head"><h3>검색 결과</h3>
         <span className="small faint">찾은 조각 {hits.length.toLocaleString("ko")}개
-          {search.total_ms != null && ` · ${(search.total_ms/1000).toFixed(2)}초`}</span>
+          {search.total_ms != null && `  ${(search.total_ms/1000).toFixed(2)}초`}</span>
       </div>
       {hits.length ? <HitList className="rows retrieval-result-hits" hits={hits} indexVersion={indexVersion} pdfSources={pdfSources} />
         : <div className="empty-journey"><p>일치하는 조각이 없어요. 같은 문서에서 질문 단어를 짧게 바꾸거나 후보 수를 늘려 보세요.</p><a className="btn" href="/retrieval">질문과 설정 바꾸기</a></div>}

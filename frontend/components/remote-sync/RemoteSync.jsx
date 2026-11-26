@@ -26,7 +26,7 @@ export function PersonalApiKeySettings({active=true}) {
   useEffect(()=>{if(!active)setSecret('');else if(location.hash==='#personal-api-key')document.getElementById('personal-api-key')?.scrollIntoView({block:'start'});},[active]);
   return <section className="block personal-api-key" id="personal-api-key" aria-labelledby="personal-api-key-title"><h2 id="personal-api-key-title">다른 실험실에서 쓸 개인 API 키</h2>
     <p className="note">이 실험실에 결과를 올릴 때 쓰는 출입증이에요. 원격 실험실의 이 화면에서 키를 발급하고, 로컬의 원격 연결에 붙여 넣어요.</p>
-    <p className="personal-key-status">{saved.loading?'키 상태를 확인하고 있어요.':saved.data?.exists?`발급된 키가 있어요 · ${saved.data.expired?'만료됐어요':'만료 '+dateLabel(saved.data.expires_at)}`:'아직 발급한 개인 키가 없어요.'}</p>
+    <p className="personal-key-status">{saved.loading?'키 상태를 확인하고 있어요.':saved.data?.exists?`발급된 키가 있어요  ${saved.data.expired?'만료됐어요':'만료 '+dateLabel(saved.data.expires_at)}`:'아직 발급한 개인 키가 없어요.'}</p>
     <Button className="btn" disabled={saved.loading || Boolean(saved.error)} busy={issuing.busy} onClick={issue}>{saved.data?.exists?'개인 키 다시 발급':'개인 키 발급'}</Button>
     {secret && <div className="form-stack"><p>지금 한 번만 확인할 수 있어요. 필요한 곳에 붙여 넣어 주세요.</p><Field label="새 개인 API 키"><TextInput type="password" readOnly value={secret} autoComplete="off"/></Field><div className="actions"><Button onClick={copy}>개인 키 복사</Button><Button onClick={()=>setSecret('')}>키 표시 닫기</Button></div></div>}
     <Status error={saved.error || issuing.error || copying.error}>{copying.result}</Status>
@@ -60,13 +60,13 @@ export function RemoteLabSettings({ active = true }) {
         onChange={e => setDraft(d => ({ ...d, device: e.target.value }))} /></Field>
       <Field label="원격 개인 API 키"><TextInput type="password" autoComplete="off" value={key} required maxLength={512} placeholder="rlab_…"
         onChange={e => setKey(e.target.value)} /></Field>
-      <p className="note remote-key-guide"><a href={guide || '#remote-url'} target={guide?'_blank':undefined} rel="noopener noreferrer">원격 실험실에서 개인 키 발급하기</a> · 원격 설정의 ‘다른 실험실에서 쓸 개인 API 키’에서 발급해요.</p>
+      <p className="note remote-key-guide"><a href={guide || '#remote-url'} target={guide?'_blank':undefined} rel="noopener noreferrer">원격 실험실에서 개인 키 발급하기</a>  원격 설정의 ‘다른 실험실에서 쓸 개인 API 키’에서 발급해요.</p>
       <p className="note remote-key-note">{saved.data?.configured?'저장된 키가 있어요. 바꿀 때는 새 키를 입력해 주세요.':'원격 주소를 입력하면 위 링크로 키 발급 화면을 열 수 있어요.'}</p>
       <div className="actions"><Button type="submit" busy={saving.busy} disabled={connecting.busy}>연결 저장</Button>
         <Button disabled={!saved.data?.configured || modified || saving.busy} busy={connecting.busy} onClick={connect}>연결 확인</Button>
         <Button disabled={!saved.data?.configured || connecting.busy} busy={removing.busy} onClick={remove}>연결 지우기</Button></div>
     </form>
-    <div className="remote-connection-state" role="status">{modified?'주소·키를 바꿨으면 연결 저장을 먼저 눌러 주세요.':connecting.busy?'원격의 키 주인과 만료일을 확인하고 있어요.':connecting.error?<Status error={connecting.error}/>:connected?.remote_url===saved.data?.url && saved.data?.configured?`연결됐어요 · 키 주인 ${connected.nickname} · 만료 ${dateLabel(connected.expires_at)}`:'연결 확인을 누르면 원격 주소와 저장된 키를 검사해요.'}</div>
+    <div className="remote-connection-state" role="status">{modified?'주소, 키를 바꿨으면 연결 저장을 먼저 눌러 주세요.':connecting.busy?'원격의 키 주인과 만료일을 확인하고 있어요.':connecting.error?<Status error={connecting.error}/>:connected?.remote_url===saved.data?.url && saved.data?.configured?`연결됐어요  키 주인 ${connected.nickname}  만료 ${dateLabel(connected.expires_at)}`:'연결 확인을 누르면 원격 주소와 저장된 키를 검사해요.'}</div>
     <Status loading={saved.loading} error={saved.error || saving.error || removing.error}>{saving.result}</Status>
   </section>;
 }
@@ -83,13 +83,13 @@ function UploadDialog({ item, close }) {
   const job = progress.data?.job, measure = job?.progress;
   const alreadyPresent=check.data?.ok && check.data.create?.length===0;
   return <Modal open id="remote-upload" onClose={close} title="원격에 올리기">
-    <p>필요한 파싱·청킹·벡터와 실험 기록을 함께 올려요.</p>
+    <p>필요한 파싱, 청킹, 벡터와 실험 기록을 함께 올려요.</p>
     {check.loading ? <p className="remote-busy" role="status">묶음을 만들고 원격과 비교하고 있어요. 벡터가 많으면 10~30초 걸려요.</p>
       : <Status error={check.error}>{check.data?.message}</Status>}
     {check.data?.problems?.map(p => <p className="notice" key={p}>{p}</p>)}
     {check.data?.warnings?.map(p => <p className="note" key={p}>{p}</p>)}
     {check.error && <p><a href={href("settings")}>설정에서 원격 주소와 키 확인하기</a></p>}
-    {alreadyPresent && <p className="notice">이미 원격에 모두 있어요 · <a href={check.data.result_link} target="_blank" rel="noopener noreferrer">원격에서 보기</a></p>}
+    {alreadyPresent && <p className="notice">이미 원격에 모두 있어요  <a href={check.data.result_link} target="_blank" rel="noopener noreferrer">원격에서 보기</a></p>}
     {!pushId && <div className="actions"><Button className="btn btn-primary" disabled={!check.data?.ok || alreadyPresent} busy={uploading.busy} onClick={upload}>확인하고 올리기</Button>
       <Button onClick={check.reload} disabled={uploading.busy}>다시 점검</Button></div>}
     {uploading.busy ? <p className="remote-busy" role="status">벡터를 포함한 묶음을 보내고 있어요.</p>
@@ -104,8 +104,8 @@ function UploadDialog({ item, close }) {
 
 export function ImportBadge({ source }) {
   if (!source) return null;
-  return <p className="import-badge small" role="note" aria-label="가져온 결과의 출처">로컬에서 가져옴 · 장비 {source.device} · 올린 사람 {creatorLabel(source.uploader)}
-    {source.score_origin === "local" && <strong> · 로컬 점수</strong>}</p>;
+  return <p className="import-badge small" role="note" aria-label="가져온 결과의 출처">로컬에서 가져옴  장비 {source.device}  올린 사람 {creatorLabel(source.uploader)}
+    {source.score_origin === "local" && <strong>  로컬 점수</strong>}</p>;
 }
 
 export function RemoteResultTools({ kind, recordId, recordKind, score = false,provenance,showBadge=true }) {
@@ -138,6 +138,6 @@ export function ImportedResults({ items = [] }) {
   if (!visible.length) return null;
   return <div className="form-stack"><p>가져온 결과</p>{visible.slice(0, 30).map(i => {
     const [screen,param,kind] = screens[i.kind];
-    return <a key={`${i.kind}:${i.target_id}`} href={href(screen,{[param]:i.target_id,kind})}>{labels[i.kind]} · {i.target_id}</a>;
+    return <a key={`${i.kind}:${i.target_id}`} href={href(screen,{[param]:i.target_id,kind})}>{labels[i.kind]}  {i.target_id}</a>;
   })}</div>;
 }

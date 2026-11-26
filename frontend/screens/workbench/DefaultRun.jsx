@@ -52,7 +52,7 @@ export function DefaultRunButton({ run, blocked }) {
       <div className="form-stack">
         <Field label="끝까지 간 뒤 물어볼 질문"><TextInput value={question} maxLength={2000} onChange={e => setQuestion(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && question.trim()) start(); }} /></Field>
-        <p className="note">남은 역을 팀 기본 설정으로 이어서 실행해요. 변환·답 모델에 따라 내 API 키와 비용이 필요할 수 있어요.</p>
+        <p className="note">남은 역을 팀 기본 설정으로 이어서 실행해요. 변환, 답 모델에 따라 내 API 키와 비용이 필요할 수 있어요.</p>
       </div>
     </Modal>}
   </>;

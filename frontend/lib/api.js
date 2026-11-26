@@ -53,7 +53,7 @@ class ApiError extends Error {
   }
 }
 
-/** 쿼리 문자열. 값이 없는(undefined·null·"") 항목은 보내지 않는다. 배열은 같은 이름을 여러 번 보낸다. */
+/** 쿼리 문자열. 값이 없는(undefined, null, "") 항목은 보내지 않는다. 배열은 같은 이름을 여러 번 보낸다. */
 export function qs(params = {}) {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
@@ -66,11 +66,11 @@ export function qs(params = {}) {
 
 function errorMessage(payload, status) {
   const detail = payload?.detail;
-  if (Array.isArray(detail)) return detail.map((f) => (f.loc ? `${f.loc.join(".")}: ${f.msg}` : f.msg)).join(" · ");
+  if (Array.isArray(detail)) return detail.map((f) => (f.loc ? `${f.loc.join(".")}: ${f.msg}` : f.msg)).join("  ");
   return typeof detail === "string" && detail ? detail : `요청에 실패했어요 (HTTP ${status}).`;
 }
 
-/** 서버 주소: apiUrl("/auth/google/login") → "/api/auth/google/login" (링크·이미지 src 용) */
+/** 서버 주소: apiUrl("/auth/google/login") → "/api/auth/google/login" (링크, 이미지 src 용) */
 export const apiUrl = (path, query = {}) => `/api${path}${qs(query)}`;
 
 /**

@@ -15,7 +15,7 @@ export function FlowStrip({stage,record,traceId,title="이 결과가 지나온 �
   if(!id && !traceId && new URLSearchParams(location.search).has("q"))return null;
   return <section className="flow-strip" aria-label="이 결과가 지나온 전체 흐름" aria-busy={story.loading}>
     <h2>{title}</h2>{unavailable && <p className="small faint">계보를 찾을 수 없어요. 결과 원문이나 만든 과정에서 확인해 주세요.</p>}<ol hidden={unavailable}>
-      <li><Term name="parse"/><span>PDF {show(c.docs)}개 · {show(c.pages)}쪽</span></li>
+      <li><Term name="parse"/><span>PDF {show(c.docs)}개  {show(c.pages)}쪽</span></li>
       <li><Term name="chunking"/><span>{c.chunks==null && story.data?'다음에는 찾기 좋은 조각으로 나눠요':numberStory('chunks',c.chunks)}</span></li>
       <li><Term name="embed"/><span>{c.vectors==null && story.data?'조각을 나누면 검색용 숫자로 바꿔요':numberStory('vectors',c.vectors)}</span></li>
       <li><Term name="top_k"/><span>{c.top_k==null?'질문할 때 후보를 골라요':numberStory('top_k',c.top_k)}</span></li>

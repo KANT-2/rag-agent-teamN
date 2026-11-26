@@ -212,6 +212,11 @@ def test_generation_accepts_a_question_and_preserves_search_history(lab_env, mon
     previous_answer = client.get(f"{path}/steps/generation?preview=true").json()["result"]
     previous_context = client.get(f"{path}/steps/context/last-answer").json()["result"]
     assert previous_context["trace_id"] == previous_answer["trace_id"]
+    paged_context = client.get(f"{path}/steps/context/last-answer?offset=1&limit=1").json()["result"]
+    assert paged_context["rows"] == previous_context["rows"][1:2]
+    assert paged_context["total"] == previous_context["total"]
+    assert paged_context["attempt_id"] == previous_context["attempt_id"]
+    assert client.get(f"{path}/steps/context/last-answer?offset=-1").status_code == 422
 
     def save_config(stage, config):
         response = client.put(f"{path}/steps/{stage}/config", json={"config": config, "revision": work["revision"]})

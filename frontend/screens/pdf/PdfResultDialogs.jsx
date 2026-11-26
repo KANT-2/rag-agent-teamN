@@ -37,7 +37,7 @@ function VersionPage({ response, selection, goTo }) {
   // 저장 버전은 result.document, 보관본은 response.document 에 문서 정보가 있다.
   const doc = result.document || response.document;
   const row = result.rows?.[0] || result.page;
-  // 작업 결과·보관본은 response.source_file, 저장 버전은 문서 정보의 source_file 로 원본 이름을 준다.
+  // 작업 결과, 보관본은 response.source_file, 저장 버전은 문서 정보의 source_file 로 원본 이름을 준다.
   const filename = response.source_file ?? doc?.source_file;
   const sha256 = /^[0-9a-f]{64}$/.test(doc?.sha256 || "") ? doc.sha256 : null;
   const parse = settings?.parse || (response.step === "parse" ? settings : null);
@@ -55,9 +55,9 @@ function VersionPage({ response, selection, goTo }) {
     <div className="form-stack pdf-version-comparison">
       <div className="actions small version-metadata">
         {filename && <strong>{filename}</strong>}
-        {parse?.op && <span>파서 · {label("parse", parse.op)}</span>}
+        {parse?.op && <span>파서  {label("parse", parse.op)}</span>}
       </div>
-      {parse?.op && <p className="small faint result-settings">파싱 설정 · {stageSettingSummary("parse", parse, catalog)} <CopyText text={() => ({ version: selection.version || selection.record_id, parse })} label="설정 복사" /></p>}
+      {parse?.op && <p className="small faint result-settings">파싱 설정  {stageSettingSummary("parse", parse, catalog)} <CopyText text={() => ({ version: selection.version || selection.record_id, parse })} label="설정 복사" /></p>}
       <PageNavigation page={page} total={total} goTo={goTo} />
       <ParsedPage key={`${filename}:${page}`} result={{ pdf, rows: row ? [row] : [] }} source={source} scrollContent />
     </div>

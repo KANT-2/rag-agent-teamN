@@ -35,6 +35,22 @@ class WorkRequest(BaseModel):
     name: Title = ""
 
 
+class WorkRename(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+    previous_name: str | None = None
+
+
+def rename(work_id: str, owner: str, req: WorkRename) -> dict:
+    with db.transaction():
+        work = get_record(work_id, owner)
+        if work["name"] != req.name:
+            if req.previous_name is not None and work["name"] != req.previous_name:
+                raise Conflict("다른 곳에서 작업 이름을 바꿨어요. 새로고침 후 다시 시도해 주세요.")
+            db.execute(update(RagWork).where(RagWork.work_id == work_id, RagWork.owner == owner)
+                       .values(name=req.name, updated_at=utcnow().isoformat()))
+    return {"work_id": work_id, "name": req.name}
+
+
 class StageConfigRequest(BaseModel):
     revision: int = Field(ge=0)
     config: dict

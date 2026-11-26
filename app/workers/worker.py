@@ -117,8 +117,8 @@ def _serve(lane: str, stop: Event, poll_seconds: float) -> None:
         try:
             if run_next(lane):
                 continue
-        except SQLAlchemyError:
-            logger.exception("작업 큐를 읽거나 갱신하지 못했습니다")
+        except Exception:
+            logger.exception("작업 큐를 처리하지 못했습니다 lane=%s", lane)
         stop.wait(poll_seconds)
 
 
@@ -137,11 +137,17 @@ def main(poll_seconds: float = 2.0, once: bool = False) -> None:
     for thread in threads:
         thread.start()
     try:
-        while any(thread.is_alive() for thread in threads):
+        while all(thread.is_alive() for thread in threads):
             time.sleep(poll_seconds)
+        raise RuntimeError('worker lane exited unexpectedly')
     finally:
         stop.set()
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    if '--child' in sys.argv:
+        main()
+    else:
+        from app.workers.supervisor import supervise
+        supervise()

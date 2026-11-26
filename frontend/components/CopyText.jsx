@@ -1,5 +1,5 @@
 import { useState } from 'react';
-/** 화면에 늘어놓지 않아도 되는 기술 값(ID·원본 JSON·오류 원문)은 복사 버튼 하나로만 남긴다. */
+/** 화면에 늘어놓지 않아도 되는 기술 값(ID, 원본 JSON, 오류 원문)은 복사 버튼 하나로만 남긴다. */
 export function CopyText({ text, label = '기술 정보 복사', className = '' }) {
   const [done, setDone] = useState(false);
   return <span className={`copy-text ${className}`.trim()}>

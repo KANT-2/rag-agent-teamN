@@ -265,8 +265,17 @@ def _base(plan: Plan, owner: str, dv: str) -> tuple[Arm, str | None]:
     """기준 A 와, 그대로 다시 쓸 수 있는 기존 실험 ID (없으면 None)."""
     if plan.base_work:
         from app.experiments.workbench.records import experiment_config, get_record
-        work=get_record(plan.base_work,owner,shared=True)
-        return Arm(PipelineConfig.model_validate(experiment_config(plan.base_work,owner)),labels={'base':work['name']}),None
+        work = get_record(plan.base_work, owner, shared=True)
+        cfg = PipelineConfig.model_validate(experiment_config(plan.base_work, owner))
+        attempt = work["state"]["outputs"].get("embed")
+        if attempt:
+            data = {"sources": [{"kind": "work", "record_id": attempt}]}
+            # 저장된 결과의 실제 인덱스 설정을 사용하고 원본 PDF도 확인한다.
+            cfg, extra = bind_to_index(cfg, data_pipeline(data, owner))
+            return Arm(cfg, data, {"base": work["name"]}, extra), None
+        return Arm(cfg, labels={"base": work["name"]}, notes=[
+            "기준 작업의 색인이 아직 완료되지 않아 설정과 문서를 가져와 파싱·청킹·임베딩을 준비합니다."
+        ]), None
     if plan.base_experiment:
         exp = runner.get_experiment(plan.base_experiment)
         cfg = PipelineConfig.from_yaml_str(exp["config_yaml"])

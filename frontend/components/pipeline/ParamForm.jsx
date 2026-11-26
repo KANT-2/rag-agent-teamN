@@ -3,11 +3,13 @@ import { OPTION_COPY, BASIC_OPTIONS } from "../../lib/option-copy.js";
 import { Checkbox, Field, FieldGrid, FieldNote, Select, TextArea, TextInput } from "../form.jsx";
 /**
  * 연산자 파라미터 폼. 연산자의 JSON Schema 로 그린다:
- * title → 라벨, description → 도움말, minimum/maximum → 입력 범위, x-ref → 인덱스·계층 이름 고르기,
+ * title → 라벨, description → 도움말, minimum/maximum → 입력 범위, x-ref → 인덱스, 계층 이름 고르기,
  * x-widget=textarea/json → 여러 줄/JSON 입력, x-embedding-dimensions → 모델별 출력 차원 제한,
  * x-hidden → 그리지 않음, x-stored-in → 서버가 저장한 원문의 참조({sha256, chars})가 든 파라미터 이름.
  */
-import { useId, useRef, useState } from "react";
+import { createContext, useContext, useId, useRef, useState } from "react";
+
+export const WorkParamLayout = createContext(false);
 
 import { api } from "../../lib/api.js";
 import { catalogMessage, useModels } from "../../lib/models.js";
@@ -21,7 +23,7 @@ function dimensionSpec(schema, model) {
   if (!limits) return null;
   const spec = Object.hasOwn(limits, model) ? limits[model] : {};
   const note = spec.fixed != null ? `출력 ${spec.fixed}차원 고정`
-    : spec.max ? `출력 ${spec.min}~${spec.max}차원 · 기본 ${spec.default}차원` : schema["x-embedding-dimension-note"];
+    : spec.max ? `출력 ${spec.min}~${spec.max}차원  기본 ${spec.default}차원` : schema["x-embedding-dimension-note"];
   return { ...spec, note };
 }
 
@@ -36,7 +38,7 @@ function ModelNote({ kind, id }) {
   );
 }
 
-function ParamField({ name, prop, value, stored, refs, onChange, modelKind, dims, onError }) {
+function ParamField({ name, prop, value, stored, refs, onChange, modelKind, dims, onError, compact }) {
   const id = useId();
   const kind = paramKind(prop);
   const [linesDraft, setLinesDraft] = useState(null);
@@ -48,9 +50,9 @@ function ParamField({ name, prop, value, stored, refs, onChange, modelKind, dims
     inputRef.current?.focus();
   });
   const originalLabel = prop.title && prop.title.toLowerCase() !== name.replace(/_/g, " ") ? prop.title : name;
-  const label = OPTION_COPY[name]?.[0] || originalLabel;
-  const hintText = OPTION_COPY[name]?.[1] || helpCopy(prop.description);
-  const recommendation = kind.kind === "number" ? ` 추천값: ${prop.default ?? value ?? '기본값'}${kind.min != null || kind.max != null ? ` · 범위: ${kind.min ?? '제한 없음'}~${kind.max ?? '제한 없음'}` : ''}.` : '';
+  const label = compact ? originalLabel : OPTION_COPY[name]?.[0] || originalLabel;
+  const hintText = compact ? helpCopy(prop.description) : OPTION_COPY[name]?.[1] || helpCopy(prop.description);
+  const recommendation = !compact && kind.kind === "number" ? ` 추천값: ${prop.default ?? value ?? '기본값'}${kind.min != null || kind.max != null ? `  범위: ${kind.min ?? '제한 없음'}~${kind.max ?? '제한 없음'}` : ''}.` : '';
   const hint = hintText || recommendation ? <FieldNote id={`${id}-hint`} as="span">{hintText}{recommendation}</FieldNote> : null;
   const describedBy = hint ? `${id}-hint` : undefined;
   const current = value ?? prop.default;
@@ -138,7 +140,7 @@ function ParamField({ name, prop, value, stored, refs, onChange, modelKind, dims
     };
     input = <div className="form-stack">
       {stored && !(linesDraft ?? current) && <FieldNote>
-        저장된 입력 사용 중 · {stored.chars.toLocaleString("ko")}자. 바꾸려면 새 JSON을 붙여 넣으세요.</FieldNote>}
+        저장된 입력 사용 중  {stored.chars.toLocaleString("ko")}자. 바꾸려면 새 JSON을 붙여 넣으세요.</FieldNote>}
       <TextArea compact id={id} ref={inputRef} rows={12} className="mono" spellCheck={false} value={linesDraft ?? current ?? ""}
         required={!stored} aria-describedby={describedBy} aria-invalid={invalid || undefined}
         placeholder={stored ? "비워 두면 저장된 입력을 그대로 써요." : "외부에서 분석한 JSON을 붙여 넣으세요."}
@@ -183,6 +185,7 @@ function ParamField({ name, prop, value, stored, refs, onChange, modelKind, dims
  * modelKind: OpenAI 모델 후보를 붙일 종류 (generation | embedding)
  */
 export function ParamForm({ schema, params, onChange, refs = {}, modelKind = null, onError = () => {} }) {
+  const compact = useContext(WorkParamLayout);
   const props = Object.entries(schema?.properties || {}).filter(([, prop]) => !prop["x-hidden"]);
   if (!props.length) return null;
   const model = params.model ?? schema.properties.model?.default;
@@ -197,10 +200,14 @@ export function ParamForm({ schema, params, onChange, refs = {}, modelKind = nul
   };
   const fields = (items) => <FieldGrid columns={2} className="pe-params">{items.map(([key, prop]) =>
     <ParamField key={key} name={key} prop={prop} value={params[key]} stored={prop["x-stored-in"] ? params[prop["x-stored-in"]] : null}
-      refs={refs} modelKind={modelKind} dims={dims} onChange={(value) => set(key, value)} onError={onError} />
+      refs={refs} modelKind={modelKind} dims={dims} compact={compact} onChange={(value) => set(key, value)} onError={onError} />
   )}</FieldGrid>;
   const basic = props.filter(([key]) => BASIC_OPTIONS.has(key));
   const advanced = props.filter(([key]) => !BASIC_OPTIONS.has(key));
+  if (compact) {
+    const priority = ([key, prop]) => prop['x-widget'] === 'json' ? 0 : BASIC_OPTIONS.has(key) ? 1 : 2;
+    return <>{fields([...props].sort((a, b) => priority(a) - priority(b)))}{dims?.note && <FieldNote>{dims.note}</FieldNote>}</>;
+  }
   return <>{fields(basic)}{advanced.length > 0 && <div className="param-more" role="group" aria-label="세부 설정"><p className="param-more-label">세부 설정</p>{fields(advanced)}
     {dims?.note && <FieldNote>{dims.note}</FieldNote>}</div>}</>;
 }

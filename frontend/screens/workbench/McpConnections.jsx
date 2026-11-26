@@ -100,10 +100,10 @@ export function McpConnections({ work }) {
   const copyScope = () => action(() => copy([
     "Brother RAG Lab MCP에서 다음 고정 결과만 사용하세요. 다른 고정 결과로 대체하지 마세요.",
     ...data.snapshots.filter((item) => selected.includes(item.snapshot_id)).map((item) =>
-      `${item.name} · ${item.side === "baseline" ? "A 기준" : "현재 결과"} · 버전 ${item.revision}`
-      + ` · 문서: ${item.source_files.join(", ")} · snapshot_id: ${item.snapshot_id}`),
+      `${item.name}  ${item.side === "baseline" ? "A 기준" : "현재 결과"}  버전 ${item.revision}`
+      + `  문서: ${item.source_files.join(", ")}  snapshot_id: ${item.snapshot_id}`),
     `search에는 snapshot_ids=${JSON.stringify(selected)}를 전달하고, 특정 문서를 요청하면 source_files도 지정하세요.`,
-    "get_snapshot/read_stage에는 해당 snapshot_id를 명시하세요. 응답의 scope와 문서·버전을 확인하고 근거를 제시하세요.",
+    "get_snapshot/read_stage에는 해당 snapshot_id를 명시하세요. 응답의 scope와 문서, 버전을 확인하고 근거를 제시하세요.",
   ].join("\n")));
 
   return <>
@@ -137,8 +137,8 @@ export function McpConnections({ work }) {
                       setCopiedText("");
                       select((previous) => checked ? [...previous, item.snapshot_id] : previous.filter((id) => id !== item.snapshot_id));
                     }}>
-                  <span>{item.name} · {item.side === "baseline" ? "A 기준" : "현재 결과"} · 버전 {item.revision}
-                    {!hasPrompt(item) && <small className="faint"> · 프롬프트 작성 전</small>}
+                  <span>{item.name}  {item.side === "baseline" ? "A 기준" : "현재 결과"}  버전 {item.revision}
+                    {!hasPrompt(item) && <small className="faint">  프롬프트 작성 전</small>}
                     <small className="mcp-source">문서: {item.source_files.join(", ")}</small>
                     <code className="mcp-source">{item.snapshot_id}</code>
                   </span>
@@ -155,10 +155,10 @@ export function McpConnections({ work }) {
           </>}
         </section>
         <section className="modal-section" aria-label="MCP 데이터 선택 기준">
-          <h3>문서·고정 결과 선택 기준</h3>
-          <p className="note">고정 결과 ID를 지정하면 그 시점의 문서·버전만 읽어요. ID를 생략한 단일 조회는 가장 최근에 고정한 결과를,
+          <h3>문서, 고정 결과 선택 기준</h3>
+          <p className="note">고정 결과 ID를 지정하면 그 시점의 문서, 버전만 읽어요. ID를 생략한 단일 조회는 가장 최근에 고정한 결과를,
             검색은 내 고정 결과 전체를 대상으로 해요. 이후 작업을 수정해도 고정된 결과는 바뀌지 않아요.</p>
-          {data.snapshots[0] && <p className="small">기본 단일 조회: {data.snapshots[0].name} · 버전 {data.snapshots[0].revision}
+          {data.snapshots[0] && <p className="small">기본 단일 조회: {data.snapshots[0].name}  버전 {data.snapshots[0].revision}
             <code className="mcp-source">{data.snapshots[0].snapshot_id}</code></p>}
           <p className="note">검색은 각 고정 결과에서 텍스트가 있는 첫 단계만 써요:
             컨텍스트 → 재정렬 → 결합 → 벡터 검색 → BM25 → 청킹 → PDF 분석.
@@ -167,7 +167,7 @@ export function McpConnections({ work }) {
         {data.url && <section className="modal-section">
           <h3>클라이언트 연결</h3>
           <ConnectionField label="MCP 주소" value={data.url} onCopy={() => action(() => copy(data.url))} />
-          <p className="note">ChatGPT·Codex·Claude·Gemini에서 한 번 승인하면, 이후 내가 고정하는 결과도 함께 읽을 수 있어요.</p>
+          <p className="note">ChatGPT, Codex, Claude, Gemini에서 한 번 승인하면, 이후 내가 고정하는 결과도 함께 읽을 수 있어요.</p>
           <div className="actions">
             <button type="button" className="btn" disabled={busy} onClick={issueCode}>승인 코드 발급</button>
             <button type="button" className="btn btn-quiet" disabled={busy} onClick={revoke}>연결 해제</button>

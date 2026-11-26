@@ -11,20 +11,32 @@ from __future__ import annotations
 from functools import lru_cache
 
 from app.schemas.models import RerankResult
+from app.cancellation import checkpoint
+from app.workers.execution import encoder_operation
 
 
 @lru_cache(maxsize=2)
 def load_model(model_name: str):
-    from sentence_transformers import CrossEncoder
-
-    return CrossEncoder(model_name, max_length=512)
+    with encoder_operation('cross_encoder.load'):
+        from sentence_transformers import CrossEncoder
+        return CrossEncoder(model_name, max_length=512)
 
 
 def rerank(query: str, candidates: list[tuple[str, str]], model_name: str) -> list[RerankResult]:
     """candidates: [(chunk_id, text)] (기존 순위순). 반환: 새 순위순 RerankResult."""
     if not candidates:
         return []
-    scores = load_model(model_name).predict([(query, t) for _, t in candidates], show_progress_bar=False)
+    checkpoint()
+    model = load_model(model_name)
+    checkpoint()
+    scores = []
+    # Small batches bound cancellation latency and peak inference memory.
+    for start in range(0, len(candidates), 8):
+        checkpoint()
+        with encoder_operation('cross_encoder.predict'):
+            batch = [(query, text) for _, text in candidates[start:start + 8]]
+            scores.extend(model.predict(batch, batch_size=8, show_progress_bar=False))
+        checkpoint()
     order = sorted(range(len(candidates)), key=lambda i: (-float(scores[i]), i))
     return [RerankResult(chunk_id=candidates[i][0], original_rank=i + 1, rerank_score=float(scores[i]),
                          new_rank=new, rank_change=(i + 1) - new) for new, i in enumerate(order, start=1)]

@@ -17,12 +17,12 @@ def attach(rows: list[dict], owner: str, stage: str) -> list[dict]:
     imported={}
     ids=[row['record_id'] for row in rows]
     if ids:
-        for source in db.rows(select(ImportItem.kind,ImportItem.target_id,RemoteImport.owner,RemoteImport.manifest)
+        for source in db.rows(select(ImportItem.kind,ImportItem.target_id,RemoteImport.owner,RemoteImport.manifest['source'].label('source'))
             .join(RemoteImport,RemoteImport.import_id==ImportItem.import_id)
             .where(ImportItem.target_id.in_(ids),RemoteImport.status=='done').order_by(RemoteImport.created_at.desc())):
             key=(source['kind'],source['target_id'])
             if key not in imported:
-                origin=source['manifest']['source']
+                origin=source['source']
                 imported[key]={'device':origin['device'],'uploader':source['owner'],'git_sha':origin.get('git_sha')}
     def origin(row):
         kind='index' if row['kind']=='index' else 'output' if row['kind']=='work' else 'artifact' if row['kind']=='archive' and stage=='pdf' else 'run' if row['kind']=='archive' else {'pdf':'parsing','search':'search'}.get(stage,stage)

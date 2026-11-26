@@ -104,7 +104,7 @@ export function HBar({ label, value, max, text = null, tip = null, className = "
 /** A/B 두 값을 한 줄에 겹쳐 그리는 막대 */
 export function PairBar({ label, a, b, max, fmt = fmtRatio, tip = null, extra = null, wide = false, onClick = null }) {
   return (
-    <BarRow onClick={onClick} wide={wide} tip={tip || `${label}\nA ${fmt(a)}  ·  B ${fmt(b)}`}>
+    <BarRow onClick={onClick} wide={wide} tip={tip || `${label}\nA ${fmt(a)}    B ${fmt(b)}`}>
       <span className="lbl">{label}</span>
       <span className="track pair">
         <span className="fill" style={{ width: `${pct(a, max)}%` }} />
@@ -176,7 +176,7 @@ export function Waterfall({ stages, selected = null, onSelect = null, scaleTotal
 export function timingsToStages(timings, cacheMap = {}) {
   const entries = Object.entries(timings || {}).map(([code, ms]) => {
     const c = cacheMap?.[code];
-    const cacheNote = c?.hit ? `\n캐시 적중 · 약 ${fmtShort(c.saved_ms || 0)} 절약` : (c && c.hit === false ? "\n캐시 미적중" : "");
+    const cacheNote = c?.hit ? `\n캐시 적중  약 ${fmtShort(c.saved_ms || 0)} 절약` : (c && c.hit === false ? "\n캐시 미적중" : "");
     return { key: code, label: stageLabel(code), ms: Number(ms) || 0, cache: c?.hit === true,
       tip: `${stageLabel(code)} (${code})\n${fmtMs(ms)}${cacheNote}` };
   });

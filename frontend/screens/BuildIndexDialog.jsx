@@ -1,5 +1,5 @@
 import { Checkbox, Field, FieldGrid, FieldNote, FieldSet, Select, TextInput } from "../components/form.jsx";
-/** 새 인덱스 빌드: 파싱 → 청킹 계층 → 인덱스(색인 텍스트·임베딩) 편집 + 캐시 정책 → 팀 작업 큐에 넣기. */
+/** 새 인덱스 빌드: 파싱 → 청킹 계층 → 인덱스(색인 텍스트, 임베딩) 편집 + 캐시 정책 → 팀 작업 큐에 넣기. */
 import { useState } from "react";
 
 import { Modal } from "../components/Modal.jsx";
@@ -79,7 +79,7 @@ export function BuildIndexDialog({ onClose, onQueued = () => {} }) {
   }
   const [submit, state] = useAction(async () => {
     const checked = await api("/config/resolve", { method: "POST", body: { config: cfg, scope: "offline" } });
-    if (!checked.ok) throw new Error(`설정을 확인하세요 · ${checked.errors.join(" · ")}`);
+    if (!checked.ok) throw new Error(`설정을 확인하세요  ${checked.errors.join("  ")}`);
     // 검색 단계는 서버가 이 인덱스 구조에 맞춘 기본값이다 (빌드에는 쓰이지 않는다)
     const res = await api("/indexes", { method: "POST", body: { config: { ...checked.config, cache: { ...checked.config.cache, ...cache } }, user } });
     watchJob(res.job_id);
@@ -99,7 +99,7 @@ export function BuildIndexDialog({ onClose, onQueued = () => {} }) {
            </>}>
       {cfg && (
         <>
-          <p>현재 등록된 원본 PDF를 새로 파싱·청킹·검색용으로 변환해요. 생성한 인덱스와 포함된 문서는 모든 사용자가 조회하고 검색할 수 있어요.</p>
+          <p>현재 등록된 원본 PDF를 새로 파싱, 청킹, 검색용으로 변환해요. 생성한 인덱스와 포함된 문서는 모든 사용자가 조회하고 검색할 수 있어요.</p>
           <div className="pe-toolbar">
             <Field label="구조 프리셋"><PresetSelect onPick={(preset) => {
                 setCfg({ ...cfg, chunking: preset.config.chunking, indexes: preset.config.indexes });

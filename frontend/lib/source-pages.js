@@ -28,7 +28,7 @@ export function sourcePageLabel(source, options = {}) {
   const citation = options.citation ?? isCitationSource(source);
   const pages = sourcePages(source, { citation });
   const range = pages.length ? `PDF ${pageRange(pages)}쪽` : "";
-  return [range, citation && !validPage(source?.pdf_page) ? "인용 쪽 미확정" : ""].filter(Boolean).join(" · ");
+  return [range, citation && !validPage(source?.pdf_page) ? "인용 쪽 미확정" : ""].filter(Boolean).join("  ");
 }
 
 export function sourcePrintedPages(source, options = {}) {

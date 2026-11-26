@@ -1,6 +1,5 @@
 import { Modal } from "./components/Modal.jsx";
 import { DATA_VIEWS } from './components/DataNav.jsx';
-import { GlossaryPanel } from "./components/Glossary.jsx";
 import { glossary, plain } from "./lib/glossary.js";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -27,7 +26,6 @@ import { api, session, useSession } from "./lib/api.js";
 import { onJobFinished, pollJobs, queueBadge, useJobs } from "./lib/jobs.js";
 import { href, navigate, useRoute } from "./lib/router.js";
 import { setMemberNames } from "./lib/format.js";
-import { remoteConnection } from "./lib/resources.js";
 import { applyTheme, savedTheme } from "./lib/theme.js";
 
 /** 화면 목록 (주소 /이름). nav 가 있으면 사이드바 그 묶음에 label 로 보인다. */
@@ -80,7 +78,7 @@ function TopBar({ active }) {
       {line && <span className={`nav-line ${line}`} aria-hidden="true" />}{label}{view==='jobs' && jobBadge}</a>)}</nav>
     <div className="mobile-route-menu"><Button ref={menuTrigger} aria-haspopup="dialog" aria-expanded={menuOpen} onClick={()=>setMenuOpen(true)}>메뉴</Button></div>
     {menuOpen && <Modal open title="화면 메뉴" id="mobile-menu" size="sm" onClose={closeMenu}><nav className="mobile-menu-links" aria-label="화면 고르기">{[...NAV,['settings','설정']].map(([view,label,line])=><a key={view} className="btn" href={href(view)} aria-current={(view==='pdf'?dataActive:active===view)?'page':undefined} aria-label={view==='jobs'?jobLabel:undefined} onClick={()=>setMenuOpen(false)}>{line && <span className={`nav-line ${line}`} aria-hidden="true"/>}{label}{view==='jobs' && jobBadge}</a>)}</nav></Modal>}
-    <div className="top-account"><GlossaryPanel /><span className="my-nickname"><Avatar name={nickname} /><span>{nickname} 님</span></span>
+    <div className="top-account"><span className="my-nickname"><Avatar name={nickname} /><span>{nickname} 님</span></span>
       <a href={href("settings")} aria-current={active === "settings" ? "page" : undefined}>설정</a></div>
   </header>;
 }
@@ -107,7 +105,7 @@ function App() {
   const [titles, titleRef] = useScreenTitles();
   const allowed = sess.loaded && !(sess.authentication_required && !sess.google_user);
   const screen = sess.loaded && !allowed ? "settings" : Object.hasOwn(SCREENS, view) ? view : "home";
-  // 한 번 연 화면은 숨겨 두기만 한다 → 다른 화면에 다녀와도 입력·결과가 그대로 남는다
+  // 한 번 연 화면은 숨겨 두기만 한다 → 다른 화면에 다녀와도 입력, 결과가 그대로 남는다
   const [visited, setVisited] = useState(() => new Set([screen]));
   if (!visited.has(screen)) setVisited(new Set([...visited, screen]));
 
@@ -116,12 +114,12 @@ function App() {
   useEffect(() => {
     applyTheme(savedTheme());
     api("/session").then(async (data) => {
-      if (!data.authentication_required || data.google_user) {
-        const [members] = await Promise.all([api("/team-members").catch(() => []),remoteConnection.prepare(data).catch(()=>null)]);
-        setMemberNames(members);
-        data.members = members;
-      }
       session.set({ ...data, loaded: true });
+      if (!data.authentication_required || data.google_user) {
+        const members = await api("/team-members").catch(() => []);
+        setMemberNames(members);
+        session.set(state => ({ ...state, members }));
+      }
       const url = new URL(location.href);
       const failure = url.searchParams.get("auth");
       if (data.google_enabled && failure) {

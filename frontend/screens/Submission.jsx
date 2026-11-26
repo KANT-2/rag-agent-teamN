@@ -86,7 +86,7 @@ function IndexOptions({ indexes, selected, onSelect, disabled }) {
           <span>{[index.scope === "work" ? "현재 작업 색인" : "공유 색인",
             index.documents?.length && `문서 ${index.documents.length}개`, index.created_at && fmtTime(index.created_at),
             index.chunk_count != null && `청크 ${index.chunk_count.toLocaleString("ko")}개`,
-            index.embedding_dim != null && `${index.embedding_dim.toLocaleString("ko")}차원`].filter(Boolean).join(" · ")}</span>
+            index.embedding_dim != null && `${index.embedding_dim.toLocaleString("ko")}차원`].filter(Boolean).join("  ")}</span>
           {index.documents?.length > 0 && <span>{index.documents.join(", ")}</span>}
         </>} />)}
     </OptionList>
@@ -134,16 +134,16 @@ function Candidate({ workId, revision, keyConfigured, keyRevision, onChanged }) 
           {candidate.issues.map(({ code, message }) => <li key={`${code}-${message}`}>{message}</li>)}
         </ul>}
         {warnings.length > 0 && <section aria-label="제출 호환성 경고" className="note">
-          <strong>확인 사항 · 제출을 막지 않아요</strong>
+          <strong>확인 사항  제출을 막지 않아요</strong>
           <ul>{warnings.map(({ code, message }) => <li key={code}>{message}</li>)}</ul>
         </section>}
         {indexes.length > 0 ? <IndexOptions indexes={indexes} selected={indexVersion} onSelect={selectIndex} disabled={blocked} />
-          : <Empty>완료된 작업 색인을 선택할 수 없어요. 단계별로 만들기에서 검색용 변환·색인을 끝내 주세요.</Empty>}
+          : <Empty>완료된 작업 색인을 선택할 수 없어요. 단계별로 만들기에서 검색용 변환, 색인을 끝내 주세요.</Empty>}
         <Status error={submitting.error} />
         <div className="actions">
           <Button className="btn btn-primary" aria-haspopup="dialog" busy={submitting.busy}
             disabled={blocked || !candidate.eligible || !indexVersion || !keyConfigured} onClick={submit}>제출</Button>
-          {(!candidate.eligible || !indexVersion || !keyConfigured) && <p className="note">{!keyConfigured?'채점용 키를 먼저 저장해 주세요.':!indexVersion?'검색용 변환·색인을 먼저 끝내 주세요.':'위의 준비 필요 항목을 먼저 해결해 주세요.'}</p>}
+          {(!candidate.eligible || !indexVersion || !keyConfigured) && <p className="note">{!keyConfigured?'채점용 키를 먼저 저장해 주세요.':!indexVersion?'검색용 변환, 색인을 먼저 끝내 주세요.':'위의 준비 필요 항목을 먼저 해결해 주세요.'}</p>}
         </div>
       </section>
     </div>}
@@ -189,7 +189,7 @@ function RunnerBearer({ locked, state, onIssued, onCopied }) {
 
   return <section className="block" aria-label="Runner 인증">
     <div className="block-head">
-      <h2><Term name="runner"/> · 인증 토큰</h2>
+      <h2><Term name="runner"/>  인증 토큰</h2>
       {state.data && <Tag className={state.data?.configured ? "tag-ok" : ""}>
         {state.data?.configured ? "Bearer" : "인증 없음"}
       </Tag>}
@@ -233,7 +233,7 @@ function ActiveSubmission({ record, onChanged, finishOnly=false }) {
     }
   });
   if (finishOnly) return <section className="block" aria-label="평가 마무리"><h2>Portal에서 평가가 끝났나요?</h2><p>평가가 끝난 뒤 눌러 주세요. 잠금이 풀리면 설정을 다시 바꿀 수 있어요.</p>{record.can_finish!==false ? <Button className="btn btn-primary" busy={finishing.busy} onClick={finish}>평가 종료</Button> : <p>제출을 잠근 사람이 평가를 종료할 수 있어요.</p>}<Status error={finishing.error}/></section>;
-  const memo = `${record.work_name} · 준비한 검색 설정으로 평가해요`
+  const memo = `${record.work_name}  준비한 검색 설정으로 평가해요`
     .slice(0, 200).replace(/[\uD800-\uDBFF]$/, "");
 
   return <section className="block" aria-label="활성 제출">

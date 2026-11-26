@@ -46,7 +46,7 @@ export function newStep(ops, slot, name) {
   return name ? { op: name, params: schemaDefaults(ops.info(slot, name)?.schema) } : null;
 }
 
-/** 파라미터 입력 모양: bool · select · ref(인덱스·계층 이름) · number · lines(문자열 목록) · textarea · text */
+/** 파라미터 입력 모양: bool  select  ref(인덱스, 계층 이름)  number  lines(문자열 목록)  textarea  text */
 export function paramKind(prop) {
   const variants = prop.anyOf || [prop];
   const nullable = variants.some((v) => v.type === "null");
@@ -102,7 +102,7 @@ export function stepShort(ops, slot, step) {
   if (p.k && slot === "fuse") bits.push(`k ${p.k}`);
   if (p.model && ["embed", "generate", "post", "represent"].includes(slot)) bits.push(shortModel(p.model));
   if (p.version) bits.push(p.version);
-  return `${ops.label(slot, step.op)}${bits.length ? ` ${bits.join(" · ")}` : ""}`;
+  return `${ops.label(slot, step.op)}${bits.length ? ` ${bits.join("  ")}` : ""}`;
 }
 
 /** 칸 하나의 요약 (접힌 상태에서도 한눈에) */
@@ -111,11 +111,11 @@ export function partSummary(ops, key, cfg) {
   const slot = PARTS[key].slot;
   switch (key) {
     case "parse": case "context": case "prompt": return stepShort(ops, slot, cfg[key]);
-    case "generation": return `${stepShort(ops, "generate", cfg.generation)} · ${cfg.mode}`;
+    case "generation": return `${stepShort(ops, "generate", cfg.generation)}  ${cfg.mode}`;
     case "chunking": return cfg.chunking.levels.map((lv) => `${lv.name}${lv.within ? `⊂${lv.within}` : ""}: `
       + lv.steps.map((s) => stepShort(ops, "chunk", s)).join(" → ")).join("  |  ");
     case "indexes": return cfg.indexes.map((ix) => `${ix.name}(${ix.level}) ${ops.label("represent", ix.represent.op)}`
-      + (ix.embedder ? ` · ${shortModel(ix.embedder.params?.model || ix.embedder.op)}` : " · BM25 전용")).join("  |  ");
+      + (ix.embedder ? `  ${shortModel(ix.embedder.params?.model || ix.embedder.op)}` : "  BM25 전용")).join("  |  ");
     case "retrieval": return cfg.retrieval.map((st) => `${st.name}${st.scope ? `(⊂${st.scope})` : ""}: `
       + `${st.retrievers.map((r) => `${r.op}:${r.params?.index}`).join("+")}${st.fuse ? ` ${st.fuse.op}` : ""} → ${st.top_k}`).join("  →  ");
     default: {
@@ -131,7 +131,7 @@ export function flowSummary(key, cfg) {
   if (key === "chunking") return `${cfg.chunking.levels.length}계층`;
   if (key === "indexes") return `${cfg.indexes.length}개`;
   if (key === "retrieval") return cfg.retrieval.map((s) => s.retrievers.map((r) => r.op).join("+")).join(" → ");
-  if (["query", "post", "validation"].includes(key)) return cfg[key].length ? cfg[key].map((s) => s.op).join("·") : "없음";
+  if (["query", "post", "validation"].includes(key)) return cfg[key].length ? cfg[key].map((s) => s.op).join(", ") : "없음";
   return cfg[key]?.op || "";
 }
 

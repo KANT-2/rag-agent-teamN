@@ -15,7 +15,7 @@ def overview(owner: str) -> dict:
     now = utcnow()
     from app.local_time import today_start
     cutoff = today_start(now).isoformat()
-    visible = or_(Job.kind.in_(queue.TEAM_KINDS), Job.owner == owner)
+    visible = or_(Job.kind.in_(queue.TEAM_VISIBLE_KINDS), Job.owner == owner)
     recent = db.rows(select(*(getattr(Job, field) for field in (*queue.STATUS_FIELDS, "payload")))
         .where(visible, or_(Job.status.in_(("queued", "running")),
                            (Job.status == "failed") & (Job.updated_at >= cutoff)))

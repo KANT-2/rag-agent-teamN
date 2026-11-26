@@ -1,23 +1,25 @@
 import { RemoteResultTools } from "../../components/remote-sync/RemoteSync.jsx";
+import { RenameButton } from "../../components/RenameButton.jsx";
 import { FriendlyError } from "../../components/FriendlyError.jsx";
 import { DefaultRunButton, DefaultRunProgress, useDefaultRun } from "./DefaultRun.jsx";
-import { StageIntro } from "../../components/Glossary.jsx";
+import { OptionExamples, supportsExample } from "../../components/OptionExamples.jsx";
+import { StageViews } from "./StageViews.jsx";
 import { WorkMap } from "./WorkMap.jsx";
-import { plain } from "../../lib/glossary.js";
-import { Field, Select, TextInput } from "../../components/form.jsx";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { glossary, plain } from "../../lib/glossary.js";
+import { Field, Select, TextArea, TextInput } from "../../components/form.jsx";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { creatorLabel, workLabel } from "../../lib/format.js";
 import { stageSettingSummary } from "../../lib/stage-settings.js";
 import { api } from "../../lib/api.js";
-import { useAction, useCompactLayout } from "../../lib/hooks.js";
+import { useAction, useAsync, useCompactLayout } from "../../lib/hooks.js";
 import { isJobActive } from "../../lib/jobs.js";
 import { STAGE_SETTING_LABELS } from "../../lib/labels.js";
-import { operators, stageSettings } from "../../lib/resources.js";
+import { operators } from "../../lib/resources.js";
 import { navigate, readRoute } from "../../lib/router.js";
 import { useConfirm, useToast } from "../../components/feedback.jsx";
 import { Button, LoadState, ScreenTitle, Status } from "../../components/ui.jsx";
-import { LastAnswerResult, StageForm } from "./StageForm.jsx";
-import { WorkResultPanel, WORK_EVIDENCE_STAGES } from "./WorkResults.jsx";
+import { StageForm } from "./StageForm.jsx";
+import { EmbeddingAnalysis, WorkExecutionInfo, WorkResultPanel } from "./WorkResults.jsx";
 import { RUN_STAGES, workHref, workJobText, workPageImage, workPath, WORK_PAGE_SIZE } from "./work-api.js";
 import { useWork, useWorkResult } from "./work-hooks.js";
 import { SharedIndexDialog } from "../SharedIndexDialog.jsx";
@@ -27,7 +29,7 @@ const stageNames = (keys) => keys.map((key) => STAGE_SETTING_LABELS[key]).join("
 function WorkJobStatus({ job, submitting, cancelling, cancel, error, sectionRef, canEdit = true }) {
   const busy = submitting || isJobActive(job);
   const message = submitting ? "실행을 요청하는 중" : job ? workJobText(job) : "";
-  const invalidated = job?.invalidated?.length ? ` · 다시 실행할 단계 ${stageNames(job.invalidated)}` : "";
+  const invalidated = job?.invalidated?.length ? `  다시 실행할 단계 ${stageNames(job.invalidated)}` : "";
   if (!message && !error) return null;
   return (
     <section id="work-job" ref={sectionRef} className="work-job" aria-label="단계 실행 상태">
@@ -54,13 +56,13 @@ function PdfNavigation({ pdf, move, documents }) {
       event.preventDefault();
       move(event.currentTarget.elements.namedItem("page").valueAsNumber);
     }}>
-      {documents.length > 1 && <Field label="문서" inline><Select value={pdf.filename} onChange={(event) => move(null, 0, event.target.value)}>
+      <Field label="문서" inline><Select value={pdf.filename} onChange={(event) => move(null, 0, event.target.value)}>
           {documents.map((filename) => <option key={filename} value={filename}>{filename}</option>)}
         </Select>
-      </Field>}
+      </Field>
       <button id="work-pdf-prev" className="btn btn-sm" type="button" disabled={pdf.page <= 1}
         onClick={() => move(pdf.page - 1)}>이전 쪽</button>
-      <Field label="PDF" inline><TextInput controlWidth="4.5rem" id="work-pdf-page" key={`${pdf.filename}:${pdf.page}`} name="page" type="number" min={1} max={pdf.page_count}
+      <Field label="현재 쪽" inline><TextInput controlWidth="4.5rem" id="work-pdf-page" key={`${pdf.filename}:${pdf.page}`} name="page" type="number" min={1} max={pdf.page_count}
         defaultValue={pdf.page} step={1} required /></Field>
       <span id="work-pdf-total" className="small faint">/ {pdf.page_count}쪽</span>
       <button className="btn btn-sm" type="submit">이동</button>
@@ -70,76 +72,98 @@ function PdfNavigation({ pdf, move, documents }) {
   );
 }
 
-function ResultPane({ work, stage, next, current, requestedOffset, loadingWork, jobStatus, compare, blocked }) {
+function ResultPane({ work, stage, current, loadingWork, jobStatus, blocked, draft, preview, question, onTestQuestionChange }) {
   const [sharing, setSharing] = useState(false);
+  const [view, setView] = useState('result');
   const { detail, offset, error, loading, retry } = current;
-  const { result, baseline, matches_baseline: matches } = detail ?? {};
+  const saved = useAsync(signal => api(`${workPath(work.work_id, stage.key)}/last-answer`, {signal,query:{limit:WORK_PAGE_SIZE}}),
+    [work.work_id, stage.key, work.revision], {enabled: !RUN_STAGES.has(stage.key) && work.completed.includes(stage.key)});
+  const result = RUN_STAGES.has(stage.key) ? detail?.result : work.completed.includes(stage.key) ? saved.data?.result : null;
+  const loadRows = useCallback(async (record, from, signal) => {
+    if (!RUN_STAGES.has(stage.key)) {
+      return (await api(`${workPath(work.work_id, stage.key)}/last-answer`, {signal,query:{offset:from,limit:32}})).result;
+    }
+    const page = await api(workPath(work.work_id, stage.key), {signal,query:{preview:true,offset:from,limit:32,pdf_page:record.pdf?.page,filename:record.pdf?.filename}});
+    return [page.result,page.baseline].find(candidate => candidate?.attempt_id === record.attempt_id);
+  }, [work.work_id,stage.key]);
+  const baseline = detail?.baseline;
+  const matches = detail?.matches_baseline;
   const pdf = result?.pdf || baseline?.pdf;
-  const total = Math.max(result?.total || 0, baseline?.total || 0);
-  const loadingResult = (loadingWork || loading) && !jobStatus.submitting && !isJobActive(jobStatus.job);
-  const loadingRows = loadingResult && total > WORK_PAGE_SIZE && requestedOffset !== offset;
-  const workId = work?.work_id;
+  const loadingResult = (loadingWork || loading || saved.loading) && !jobStatus.submitting && !isJobActive(jobStatus.job);
+  useEffect(() => {
+    if (preview?.busy || preview?.result || preview?.error) setView('test');
+  }, [preview?.busy, preview?.result, preview?.error]);
+  const items = [{key:'result',label:stage.key === 'generation' ? '답변' : '실행 결과'},
+    ...(!RUN_STAGES.has(stage.key) && work.can_edit !== false ? [{key:'test',label:'테스트'}] : []),
+    ...(supportsExample({stage:stage.key,current:detail?.config,changed:draft?.config || detail?.config}) ? [{key:'example',label:'설정 비교'}] : []),
+    ...(stage.key === 'embed' && result ? [{key:'analysis',label:'벡터 분석'}] : []),
+    {key:'info',label:'실행 정보'}];
+  const activeView = items.some(item => item.key === view) ? view : 'result';
   const go = (page, start = 0, filename = pdf?.filename) => {
-    const target = workHref(workId, stage.key, { page, offset: start, filename });
-    if (target === location.pathname + location.search) {
-      if (error) retry();
-    } else navigate(target);
+    const target = workHref(work.work_id, stage.key, { page, offset: start, filename });
+    if (target === location.pathname + location.search) { if (error) retry(); }
+    else navigate(target);
   };
-  const source = {
-    filename: pdf?.filename,
-    image: (page, filename = pdf?.filename) => workPageImage(workId, page, filename),
-    goTo: go,
-  };
-
-  return (
-    <section id="work-result-pane" className="block" aria-labelledby="work-result-title">
-      <div className="block-head">
-        <h2 id="work-result-title">실행 결과</h2>
-        <div className="actions">
-          {stage?.key === "embed" && result?.attempt_id && <button type="button" className="btn btn-sm"
-            disabled={blocked} onClick={() => setSharing(true)}>공유 인덱스 만들기</button>}
-          <a id="work-next" className="btn btn-primary btn-sm" href={next && workHref(workId, next.key)}
-            hidden={!result || !next}>다음</a>
-          <button id="work-compare" className="btn btn-primary btn-sm" type="button" disabled={!result}
-            hidden={!(result && !detail?.previous_answer)} onClick={()=>navigate(`/experiments?new=work&work=${encodeURIComponent(work.work_id)}`)}>비교 실험 시작하기</button>
+  const source = { filename: pdf?.filename,
+    image: (page, filename = pdf?.filename) => workPageImage(work.work_id, page, filename), goTo: go };
+  return <section id="work-result-pane" className="block" aria-labelledby="work-result-title">
+    <div className="work-pane-head"><h2 id="work-result-title" tabIndex={-1}>{stage.key === 'generation' ? '답변' : '결과'}
+      {stage.key === 'generation' && result && !isJobActive(jobStatus.job) && <span className="answer-arrived" role="status">답변 완료</span>}</h2></div>
+    {(jobStatus.submitting || isJobActive(jobStatus.job) || jobStatus.error || jobStatus.job?.status === 'failed' || jobStatus.job?.status === 'cancelled') && <WorkJobStatus {...jobStatus} />}
+    {draft?.changed && result && <p className="work-result-notice" role="status">아래는 이전 설정의 결과입니다. 변경한 설정은 아직 반영되지 않았습니다.</p>}
+    <StageViews label="단계 결과 보기" items={items} value={activeView} onChange={setView}>
+      {activeView === 'result' && <>
+        {detail?.empty_answer && detail.previous_answer && <p className="note">최근 실행에 답변 본문이 없어 마지막 답변을 표시합니다.</p>}
+        {pdf && <PdfNavigation pdf={pdf} move={go} documents={work.source_files} />}
+        <LoadState loading={loadingResult} error={error || saved.error} retry={error ? retry : saved.reload}>실행 결과를 불러오는 중입니다.</LoadState>
+        {!RUN_STAGES.has(stage.key) && result && <p className="small faint">최근 답변을 생성할 때 사용한 결과입니다.</p>}
+        <div id="work-result" className={baseline ? 'work-results-pair' : undefined} aria-busy={loading || undefined}>
+          {baseline && <WorkResultPanel stage={stage.key} result={baseline} label="A 기준" {...{offset,source,loadRows}} />}
+          {detail && <WorkResultPanel stage={stage.key} result={result}
+            label={detail.previous_answer ? '이전 답변' : baseline ? 'B 비교' : matches ? '가져온 결과' : ''} {...{offset,source,loadRows}} />}
         </div>
-      </div>
-      <WorkJobStatus {...jobStatus} />
-      {detail?.empty_answer && detail.previous_answer &&
-        <p className="note">최근 실행에서 답변 본문을 받지 못했어요. 아래에는 마지막으로 받은 답변을 보여 줘요.</p>}
-      {pdf?.page_count > 0 && <PdfNavigation pdf={pdf} move={go} documents={work?.source_files || []} />}
-      <LoadState loading={loadingResult && !loadingRows} className="work-result-loading">실행 결과를 불러오는 중이에요.</LoadState>
-      <Status id="work-result-status" error={error} />
-      {error && <div className="actions"><button className="btn btn-sm" type="button" onClick={retry}>다시 불러오기</button></div>}
-      <div id="work-result" className={baseline ? "work-results-pair" : undefined} aria-busy={loading || undefined}>
-        {detail && baseline && <WorkResultPanel stage={stage.key} result={baseline} label="A 기준" {...{ offset, source }} />}
-        {detail && <WorkResultPanel stage={stage.key} result={result}
-          label={detail.previous_answer ? "이전 답변" : baseline ? "B 비교" : matches ? "A에서 가져온 결과" : ""}
-          {...{ offset, source }} />}
-      </div>
-      {total > WORK_PAGE_SIZE && <div id="work-pagination" className="actions">
-        <button id="work-prev-page" className="btn btn-sm" type="button" disabled={offset === 0}
-          onClick={() => go(pdf?.page, offset - WORK_PAGE_SIZE)}>이전</button>
-        <span id="work-page-note" className="small faint">{offset + 1}–{Math.min(offset + WORK_PAGE_SIZE, total)} / {total}</span>
-        <button id="work-next-page" className="btn btn-sm" type="button" disabled={offset + WORK_PAGE_SIZE >= total}
-          onClick={() => go(pdf?.page, offset + WORK_PAGE_SIZE)}>다음</button>
-        <LoadState loading={loadingRows} className="work-result-loading">다음 결과를 불러오는 중이에요.</LoadState>
-      </div>}
-      {sharing && result?.attempt_id && <SharedIndexDialog initial={[{ kind: "work", record_id: result.attempt_id,
-        filename: [...work.source_files].sort().join(", "), alias: "현재 작업의 임베딩" }]}
-        onClose={() => setSharing(false)} />}
-    </section>
-  );
+        {!result && !RUN_STAGES.has(stage.key) && !loadingResult && <p className="small faint">테스트를 실행하거나 답변을 생성하면 이 단계의 결과를 확인할 수 있습니다.</p>}
+      </>}
+      {activeView === 'test' && <>
+        <section className="work-test-input" aria-label="단계 테스트">
+          <p>왼쪽 설정으로 이 단계까지 실행합니다.</p>
+          <Field label="테스트 질문"><TextArea name="test-question" form="work-stage-form" rows={3} maxLength={2000}
+            value={question} onChange={event => onTestQuestionChange(event.target.value)} disabled={blocked || preview?.busy} /></Field>
+          <div className="actions"><button className="btn btn-primary" type="submit" form="work-stage-form" name="work-action" value="test"
+            disabled={blocked || preview?.busy || !work.completed.includes('embed') || !question.trim()}>테스트 실행</button>
+            {stage.key === 'validation' && <button className="btn" type="submit" form="work-stage-form" name="work-action" value="answer"
+              disabled={blocked || preview?.busy || !work.completed.includes('generation')}>생성된 답의 근거 확인</button>}
+          </div>
+          {!work.completed.includes('embed') && <p className="note">검색용 변환과 색인을 먼저 완료하세요.</p>}
+        </section>
+        <LoadState loading={preview?.busy}>테스트를 실행하는 중입니다.</LoadState>
+        <Status error={preview?.error} />
+        {preview?.result && <WorkResultPanel stage={stage.key} result={preview.result} offset={0} source={source} />}
+      </>}
+      {activeView === 'example' && detail && <OptionExamples stage={stage.key} current={detail.config} changed={draft?.config || detail.config} workId={work.work_id} question={question} hideQuestion={['parse','chunking','embed'].includes(stage.key)} />}
+      {activeView === 'analysis' && result && <EmbeddingAnalysis result={result} />}
+      {activeView === 'info' && <>
+        {preview?.result && <p className="small faint">마지막 테스트 결과의 실행 정보입니다.</p>}
+        <WorkExecutionInfo result={preview?.result || result} />
+        <div className="work-result-tools actions">
+          {stage.key === 'embed' && result?.attempt_id && <button type="button" className="btn btn-sm" disabled={blocked} onClick={() => setSharing(true)}>공유 인덱스 만들기</button>}
+          {result && stage.key !== 'generation' && <a id="work-compare" className="btn btn-sm" href={`/experiments?new=work&work=${encodeURIComponent(work.work_id)}`}>이 결과로 비교 실험</a>}
+        </div>
+        {work.completed.length > 0 && <RemoteResultTools kind="work" recordId={work.work_id} />}
+      </>}
+    </StageViews>
+    {sharing && result?.attempt_id && <SharedIndexDialog initial={[{kind:'work',record_id:result.attempt_id,
+      filename:[...work.source_files].sort().join(', '),alias:'현재 작업의 임베딩'}]} onClose={() => setSharing(false)} />}
+  </section>;
 }
 
-/** 작업 하나: 단계 목록, 고른 단계의 설정·실행, 실행 결과 */
+/** 작업 하나: 단계 목록, 고른 단계의 설정, 실행, 실행 결과 */
 export function WorkDetail({ workId, catalog, params, active }) {
   const workState = useWork(workId, active);
   const work = workState.data;
   const canEdit = work?.can_edit !== false;
   const loadError = work ? null : workState.error;
   const { data: operatorCatalog, error: operatorError } = operators.use();
-  const { data: settings = [], error: settingsError } = stageSettings.use();
   const heading = useRef(null);
   const jobSection = useRef(null);
   const compact = useCompactLayout();
@@ -150,6 +174,8 @@ export function WorkDetail({ workId, catalog, params, active }) {
   const [draftQuestion, setDraftQuestion] = useState(null);
   const [testQuestion, setTestQuestion] = useState("");
   const [formError, setFormError] = useState("");
+  const [draftState, setDraftState] = useState(null);
+  const [previewState, setPreviewState] = useState(null);
   const workflow = catalog?.workflow || [];
   // 주소에 단계가 없으면 처음 연 때 아직 실행하지 않은 첫 단계를 고르고, 실행이 끝나도 그 단계에 머문다
   const firstOpen = work && catalog
@@ -162,18 +188,29 @@ export function WorkDetail({ workId, catalog, params, active }) {
   const next = stage && workflow[workflow.indexOf(stage) + 1];
   const showResults = !stage || RUN_STAGES.has(stage.key);
   const pageValue = Number(params.get("page"));
-  const offsetValue = Number(params.get("offset"));
   const documentStage = ["parse", "chunking"].includes(stage?.key);
   const requestedFile = params.get("filename");
   const filename = documentStage && work?.source_files.includes(requestedFile) ? requestedFile : null;
   const page = Number.isSafeInteger(pageValue) && pageValue > 0 && documentStage ? pageValue : null;
-  const offset = showResults && Number.isSafeInteger(offsetValue) && offsetValue > 0 && stage?.key !== "parse"
-    ? Math.floor(offsetValue / WORK_PAGE_SIZE) * WORK_PAGE_SIZE : 0;
+  const offset = 0;
   const current = useWorkResult(work, stage, { page, offset, filename, showResults });
   const { detail } = current;
   const job = work?.job;
   const jobActive = isJobActive(job);
   const currentJob = job?.stage === stage?.key ? job : null;
+  const generation = stage?.key === 'generation';
+  const answerJob = useRef(null);
+  useEffect(() => {
+    if (!active || !generation) return;
+    if (isJobActive(currentJob)) answerJob.current = currentJob.job_id;
+    if (currentJob?.status === 'done' && currentJob.job_id === answerJob.current && !current.loading && detail?.result) {
+      answerJob.current = null;
+      const title = document.getElementById('work-result-title');
+      title?.focus({ preventScroll: true });
+      title?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      toast('답변이 도착했어요.');
+    }
+  }, [active, generation, currentJob?.job_id, currentJob?.status, current.loading, detail?.result, toast]);
   const source = work && { image: (number, file) => workPageImage(workId, number, file) };
 
   /** 409: 다른 탭에서 작업이 바뀌었으면 최신 작업을 받아 두고 같은 오류를 보여 준다 */
@@ -195,16 +232,10 @@ export function WorkDetail({ workId, catalog, params, active }) {
   });
 
   const [applyConfig, applying] = useAction(async (config, revision) => {
-    const from = readRoute().params.get("stage");
     const saved = await api(`${workPath(workId, stage.key)}/config`, { method: "PUT", body: { config, revision } })
       .catch(reloadOnConflict);
     workState.set(saved);
     toast("설정 완료");
-    // 저장하는 동안 다른 단계나 화면으로 옮기지 않았을 때만 다음 단계로 간다
-    const route = readRoute();
-    if (next && route.view === "rag-work" && route.params.get("work") === workId && route.params.get("stage") === from) {
-      navigate(workHref(workId, next.key));
-    }
   });
 
   const [cancel, cancelling] = useAction(async () => {
@@ -227,7 +258,6 @@ export function WorkDetail({ workId, catalog, params, active }) {
   const jobError = cancelling.error?.message || "";
   const blocked = jobActive || running.busy || comparing.busy || applying.busy;
   const hasResult = detail?.result || detail?.baseline;
-  const visual = hasResult && (["parse", "chunking", "embed"].includes(stage.key) || WORK_EVIDENCE_STAGES.has(stage.key));
   const missing = detail?.inputs?.filter((input) => input.summary === null).map((input) => STAGE_SETTING_LABELS[input.stage]) ?? [];
 
   function clearStageErrors() {
@@ -259,6 +289,13 @@ export function WorkDetail({ workId, catalog, params, active }) {
     createComparison();
   }
 
+  const draftIdentity = `${workId}:${stage?.key}:${detail?.revision}`;
+  const draft = draftState?.identity === draftIdentity ? draftState : null;
+  const preview = previewState?.identity === draftIdentity ? previewState : null;
+  const resultPane = work && stage && <ResultPane key={`${workId}:${stage.key}`} {...{work,stage,current,blocked,draft,preview}}
+    question={generation ? draftQuestion ?? work.question : testQuestion} onTestQuestionChange={setTestQuestion} loadingWork={!catalog}
+    jobStatus={{canEdit,job:currentJob,submitting:running.busy,cancelling:cancelling.busy,cancel,error:currentJob ? jobError : '',sectionRef:jobSection}} />;
+
   useEffect(() => {
     clearStageErrors();
   }, [stage?.key]);
@@ -277,11 +314,15 @@ export function WorkDetail({ workId, catalog, params, active }) {
     <>
 
       <header className="page-head">
-        <div><ScreenTitle id="work-title">{work ? workLabel(work.name) : "단계별로 만들기"}</ScreenTitle>
+        <div><div className="work-title-line"><ScreenTitle id="work-title">{work ? workLabel(work.name) : "단계별로 만들기"}</ScreenTitle>
+          {work && canEdit && <RenameButton key={workId} label="작업" name={work.name} path={`${workPath(workId)}/name`}
+            maxLength={120} onSaved={workState.reload} />}</div>
           {work && !canEdit
-            ? <p id="work-shared">{creatorLabel(work)}님의 작업이에요 · 보기 전용이에요. 설정과 결과를 내 작업으로 가져와 이어 갈 수 있어요.</p>
-            : <p>지금 역의 결과를 보고 다음 역으로 가요. 처음이면 기본 설정으로 끝까지 실행해 보세요.</p>}</div>
+            ? <p id="work-shared">{creatorLabel(work)}님의 작업이에요  보기 전용이에요. 설정과 결과를 내 작업으로 가져와 이어 갈 수 있어요.</p>
+            : <p>단계별 설정을 바꾸고 입력과 결과를 확인합니다.</p>}</div>
         <div className="actions">
+          {work?.completed?.includes('embed') && <a id="work-experiment" className="btn"
+            href={`/experiments?new=work&work=${encodeURIComponent(work.work_id)}`}>이 결과로 실험하기</a>}
           {work && !canEdit
             ? <Button id="work-reuse" className="btn btn-primary" disabled={blocked} onClick={compare}>이 설정으로 내 작업 만들기</Button>
             : work && catalog ? <DefaultRunButton run={defaultRun} blocked={blocked} /> : null}
@@ -290,25 +331,27 @@ export function WorkDetail({ workId, catalog, params, active }) {
       </header>
       <Status id="work-status" error={loadError || comparing.error} />
       {work && canEdit && <DefaultRunProgress run={defaultRun} work={work} />}
-      {work?.completed?.length > 0 && !isJobActive(work.job) && <div className="work-tools"><RemoteResultTools kind="work" recordId={work.work_id}/></div>}
       {params.get("from_trace") && <p className="note">이전 실행의 설정을 복사했어요. 단계별 작업은 마지막 검색 계층을 살펴봐요. 여러 검색 계층을 그대로 다시 실행하려면 실행 기록에서 “이 질문 다시 실행”을 눌러 주세요.</p>}
       <article id="work-detail" className="form-stack" hidden={Boolean(loadError)}>
-        <WorkMap work={work} workId={workId} stage={stage?.key} runningStage={jobActive ? job.stage === "generation" ? workflow.filter(item => !["parse","chunking","embed"].includes(item.key))[job.progress?.completed ?? 0]?.key : job.stage : null} />
+        <div className="work-stage-navigation">
+          <WorkMap work={work} workId={workId} stage={stage?.key} runningStage={jobActive ? job.stage === "generation" ? workflow.filter(item => !["parse","chunking","embed"].includes(item.key))[job.progress?.completed ?? 0]?.key : job.stage : null} />
+        </div>
         {jobActive && !currentJob && <WorkJobStatus canEdit={canEdit} job={job} cancelling={cancelling.busy} cancel={cancel} error={jobError} />}
-        <div className={showResults ? `work-columns${visual ? " work-visual-results" : ""}` : "form-stack"}>
-          <section className="block" hidden={!stage}>
-            <div><h2 id="work-stage-title" ref={heading} tabIndex={-1}>{stage && plain(stage.key)}</h2>{stage && <StageIntro name={stage.key} />}</div>
-            <Status id="work-settings-status" error={operatorError || settingsError} />
+        {stage && <div className="work-stage-heading"><h2>{plain(stage.key)}</h2><p>{glossary(stage.key)?.what}</p></div>}
+        <div className="work-columns">
+          {generation && resultPane}
+          <section id="work-setting-pane" className="block" hidden={!stage}>
+            <div className="work-pane-head"><h2 id="work-stage-title" ref={heading} tabIndex={-1}>{generation ? (hasResult ? '다시 질문하기' : '질문과 설정') : '설정'}</h2></div>
+            <Status id="work-settings-status" error={operatorError} />
             {!showResults && <LoadState loading={current.loading} error={current.error} retry={current.retry}>
               단계 설정을 불러오는 중이에요.
             </LoadState>}
             {detail && !canEdit && <p id="work-shared-settings" className="note">{stageSettingSummary(stage.key, detail.config, operatorCatalog) || "저장된 단계 설정"}</p>}
-            {detail && canEdit && operatorCatalog && <StageForm key={`${stage.key}:${detail.revision}`} {...{ work, stage, catalog, operatorCatalog, detail, settings,
+            {detail && canEdit && operatorCatalog && <StageForm key={`${stage.key}:${detail.revision}`} {...{ work, stage, catalog, operatorCatalog, detail,
               blocked: blocked || autoRunning || detail.revision !== work.revision, run, goNext, question: draftQuestion ?? work.question,
-              onQuestionChange: setDraftQuestion, testQuestion, onTestQuestionChange: setTestQuestion, source,
-              error: stageError, setError: setFormError }} />}
-            {!showResults && <LastAnswerResult key={stage.key} work={work} stage={stage.key} source={source} />}
-            <div id="work-inputs">
+              onQuestionChange: setDraftQuestion, testQuestion, source,
+              error: stageError, setError: setFormError, onDraft:setDraftState, onPreview:setPreviewState }} />}
+            <div id="work-inputs" hidden={generation}>
               {detail?.inputs?.length > 0 && <div className="actions work-input-links">
                 <span className="small">받는 결과</span>
                 {detail.inputs.map((input) => <a key={input.stage} href={workHref(workId, input.stage)}
@@ -317,9 +360,7 @@ export function WorkDetail({ workId, catalog, params, active }) {
               {missing.length > 0 && stage?.key !== "generation" && <p className="note">{missing.join(", ")} 단계부터 실행하세요.</p>}
             </div>
           </section>
-          {showResults && <ResultPane {...{ work, stage, next, current, compare, blocked }} requestedOffset={offset} loadingWork={!work || !catalog}
-            jobStatus={{ canEdit, job: currentJob, submitting: running.busy, cancelling: cancelling.busy, cancel, error: currentJob ? jobError : "",
-              sectionRef: jobSection }} />}
+          {!generation && resultPane}
         </div>
       </article>
     </>

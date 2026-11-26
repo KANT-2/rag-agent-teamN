@@ -1,4 +1,3 @@
-import { Term } from "../components/Glossary.jsx";
 import { DataNav } from '../components/DataNav.jsx';
 import { glossary } from "../lib/glossary.js";
 import { Button, ScreenTitle, StatusTag } from "../components/ui.jsx";
@@ -34,7 +33,7 @@ export function Pdf({ active }) {
 
   return <section id="view-pdf" className="view-section">
     <header className="page-head">
-      <div><ScreenTitle>{glossary("parse").plain}<small><Term name="parse">{glossary("parse").term}</Term></small></ScreenTitle><p>{glossary("parse").what} 읽은 결과를 문서별로 모아 봐요.</p></div>
+      <div><ScreenTitle>{glossary("parse").plain}</ScreenTitle><p>{glossary("parse").what} 읽은 결과를 문서별로 모아 봐요.</p></div>
       <div className="actions"><Button className="btn btn-quiet" aria-haspopup="dialog" onClick={() => setCreating({})}>고급: 이 단계만 따로 만들기</Button><a className="btn btn-primary" href="/rag-work">새 작업 시작하기</a></div>
     </header>
     <DataNav current="pdf" />
@@ -43,7 +42,7 @@ export function Pdf({ active }) {
       pagerLabel="파싱 버전 목록 페이지"
       filters={<CatalogFilter label="파서" value={catalog.filters.parser} options={catalog.list.data?.parsers || []}
         onChange={(value) => catalog.filter("parser", value)} />}>
-      <CatalogTable onRetry={setCreating} className="pdf-version-table" label="PDF 파싱 버전 목록" columns={COLUMNS} records={records}
+      <CatalogTable onRenamed={catalog.list.reload} onRetry={setCreating} className="pdf-version-table" label="PDF 파싱 버전 목록" columns={COLUMNS} records={records}
         rowKey={(record) => `${record.kind}-${record.record_id}-${record.filename}`} onOpen={openVersion}
         name={(record) => record.filename} row={(record, name) => <>
           <td>{name}</td>

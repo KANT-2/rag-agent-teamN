@@ -1,4 +1,4 @@
-import { explanation, plain } from '../../lib/glossary.js';
+import { plain } from '../../lib/glossary.js';
 import { stageKind, stageLabel } from '../../lib/labels.js';
 import { api } from '../../lib/api.js';
 import { useAsync } from '../../lib/hooks.js';
@@ -7,7 +7,7 @@ const count=value=>Number(value).toLocaleString('ko');
 function PrepStation({ traceId }) {
   const story=useAsync(signal=>api('/learning/journey',{signal,query:{stage:'retrieval',trace_id:traceId}}),[traceId],{enabled:Boolean(traceId),keep:false});
   const c=story.data?.counts || {};
-  const parts=[c.docs!=null && `PDF ${count(c.docs)}개${c.pages!=null?` · ${count(c.pages)}쪽`:''}`,c.chunks!=null && `조각 ${count(c.chunks)}개`,c.vectors!=null && `검색용 숫자 ${count(c.vectors)}개`].filter(Boolean);
+  const parts=[c.docs!=null && `PDF ${count(c.docs)}개${c.pages!=null?`  ${count(c.pages)}쪽`:''}`,c.chunks!=null && `조각 ${count(c.chunks)}개`,c.vectors!=null && `검색용 숫자 ${count(c.vectors)}개`].filter(Boolean);
   const text=story.loading?'확인 중…':parts.length?parts.join(' → '):'준비 기록을 찾지 못했어요.';
   return <li className="trace-route-group trace-prep-group"><div className="trace-route-nodes"><div className="trace-prep" data-line="prep">
     <span className="trace-station-ring" aria-hidden="true"/><strong>준비된 데이터</strong><span className="trace-node-summary">{text}</span><span className="trace-node-time trace-prep-note">미리 준비</span>
@@ -51,7 +51,7 @@ export function TraceGraph({ stages, selected, onSelect, operatorLabel, learning
         const kind=stageKind(node.stage_name),station=learning?.stations.find(item=>item.stage_id===node.stage_id);
         const percent=Math.min(100,Math.round((node.duration_ms||0)/total*100));
         const width=Math.max(Math.min(100,(node.duration_ms||0)/total*100),0.8),left=Math.min(100-width,at(node)/total*100);
-        return <button key={node.stage_id} type="button" data-line={line(kind)} className={`trace-node${node.status==='error'?' err':''}${node.index===selected?' selected':''}`} data-code={node.stage_name} data-slowest={node.stage_id===slowest?.stage_id?"true":undefined} aria-pressed={node.index===selected} data-tip={explanation(kind) || stageLabel(node.stage_name,operatorLabel)} onClick={()=>onSelect(node.index)}>
+        return <button key={node.stage_id} type="button" data-line={line(kind)} className={`trace-node${node.status==='error'?' err':''}${node.index===selected?' selected':''}`} data-code={node.stage_name} data-slowest={node.stage_id===slowest?.stage_id?"true":undefined} aria-pressed={node.index===selected} onClick={()=>onSelect(node.index)}>
           <span className="trace-station-ring" aria-hidden="true"/>
           <strong>{stageLabel(node.stage_name,operatorLabel)}</strong>
           <span className="trace-node-summary">{node.status==='error'?'여기서 멈췄어요.':station?.summary_text || ''}</span>

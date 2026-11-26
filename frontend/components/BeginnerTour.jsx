@@ -24,7 +24,7 @@ export function BeginnerTour({ active }) {
   if (!open || !active) return null;
   const item=STEPS[step];
   return <aside className="beginner-tour" aria-label="처음 둘러보기">
-    <div className="block-head"><h2>{step+1}/3 · {item.title}</h2><button className="btn btn-sm" onClick={close}>둘러보기 닫기</button></div>
+    <div className="block-head"><h2>{step+1}/3  {item.title}</h2><button className="btn btn-sm" onClick={close}>둘러보기 닫기</button></div>
     <p>{item.text}</p><div className="actions">
       <button className="btn" onClick={() => { navigate(href(item.view,step === 2 ? {new:'chunks'} : {})); if (step === 1) document.getElementById('home-question')?.focus(); close(); }}>{item.action}</button>
       {step > 0 && <button className="btn" onClick={() => next(step-1)}>이전 안내</button>}

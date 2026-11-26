@@ -82,7 +82,7 @@ export function ChunkSetupDialog({ initial, onClose, onQueued, onOpenVersion }) 
         <LoadState loading={savedList.loading} error={savedList.error} retry={stageSettings.reload}>저장한 프리셋을 불러오는 중이에요.</LoadState>
         <Field label="청킹 프리셋" htmlFor="chunk-setup-preset">
           <Select id="chunk-setup-preset" value={presetKey} onChange={(event) => setPresetKey(event.target.value)}>
-            <option value="team-default">팀 기본 프리셋 · 처음이면 그대로 써요</option>
+            <option value="team-default">팀 기본 프리셋  처음이면 그대로 써요</option>
             {[{ label: "기본 프리셋", items: builtins }, { label: "저장한 청킹 설정", items: saved }].map(({ label, items }) => items.length > 0 &&
               <optgroup label={label} key={label}>{items.map((item) => <option value={item.id} key={item.id}>{item.label}</option>)}</optgroup>)}
           </Select>

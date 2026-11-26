@@ -16,7 +16,7 @@ export function ExperimentReflection({experiment,version,onSaved,onSettled,reque
     setDirty(false);experimentNotes.reload();note.reload();onSaved?.();return true;
   });
   return <section className="experiment-reflection journey-card line-compare" aria-label="가설과 내 판단">
-    <h2>내 가설과 결과를 함께 봐요</h2><p className="reflection-hypothesis"><strong>가설</strong> · {experiment.hypothesis || note.data?.note?.content?.hypothesis || '가설을 적지 않았어요. 실제 결과를 보고 다음 생각을 적어 보세요.'}</p>
+    <h2>내 가설과 결과를 함께 봐요</h2><p className="reflection-hypothesis"><strong>가설</strong>  {experiment.hypothesis || note.data?.note?.content?.hypothesis || '가설을 적지 않았어요. 실제 결과를 보고 다음 생각을 적어 보세요.'}</p>
     <p className="note">점수가 올라도 가설이 맞았는지는 직접 판단해 주세요. 위 판정 카드의 품질과 비용을 함께 살펴봐요.</p>
     <div className="reflection-fields"><Field label="가설에 대한 내 판단"><Select value={verdict} onChange={event=>{setVerdict(event.target.value);setDirty(true);}}><option value="">고르세요</option><option value="success">맞았어요</option><option value="partial">일부 맞았어요</option><option value="failure">아니었어요</option><option value="inconclusive">아직 몰라요</option></Select></Field>
     <Field label="이 설정은 어떻게 할까요?"><Select value={decision} onChange={event=>{setDecision(event.target.value);setDirty(true);}}><option value="">고르세요</option><option value="adopt">채택</option><option value="hold">보류</option><option value="reject">버림</option></Select></Field></div>

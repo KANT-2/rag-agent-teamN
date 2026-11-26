@@ -1,4 +1,4 @@
-/** 단계별로 만들기 데이터 훅: 작업 목록·작업 하나·단계 결과. 진행 중인 실행이 있으면 화면이 열려 있는 동안 다시 받는다. */
+/** 단계별로 만들기 데이터 훅: 작업 목록, 작업 하나, 단계 결과. 진행 중인 실행이 있으면 화면이 열려 있는 동안 다시 받는다. */
 import { api } from "../../lib/api.js";
 import { useAsync, usePoll } from "../../lib/hooks.js";
 import { isJobActive } from "../../lib/jobs.js";
@@ -21,7 +21,7 @@ export function useWork(workId, active) {
 }
 
 /**
- * 고른 단계의 결과(실행 단계) 또는 설정(그 밖의 단계). 같은 작업·단계 안에서 쪽을 옮기는 동안은 이전 결과를 그대로 보여 준다.
+ * 고른 단계의 결과(실행 단계) 또는 설정(그 밖의 단계). 같은 작업, 단계 안에서 쪽을 옮기는 동안은 이전 결과를 그대로 보여 준다.
  * offset 은 서버가 맞춘 실제 시작 위치다 (주소의 값이 마지막 쪽을 넘으면 마지막 쪽).
  */
 export function useWorkResult(work, stage, { page, offset, filename, showResults }) {

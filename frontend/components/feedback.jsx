@@ -1,4 +1,4 @@
-/** 화면 아래 알림(toast)과 확인 대화상자. 어디서든 useToast()·useConfirm() 으로 부른다. */
+/** 화면 아래 알림(toast)과 확인 대화상자. 어디서든 useToast(), useConfirm() 으로 부른다. */
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 import { Modal } from "./Modal.jsx";

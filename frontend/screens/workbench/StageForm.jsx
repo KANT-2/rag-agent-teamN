@@ -1,162 +1,110 @@
-import { OptionExamples } from "../../components/OptionExamples.jsx";
-import { Field, FieldSet, Radio, RadioGroup, TextArea } from "../../components/form.jsx";
-import { useEffect, useState } from "react";
-import { api } from "../../lib/api.js";
-import { useAction, useAsync } from "../../lib/hooks.js";
-import { stageSettingSummary } from "../../lib/stage-settings.js";
-import { InvalidFieldsContext, useInvalidFields } from "../../lib/validity.js";
-import { RawData } from "../../components/previews.jsx";
-import { SettingPicker, useSaveStageSetting } from "../../components/StageSettings.jsx";
-import { LoadState, Status } from "../../components/ui.jsx";
-import { StageEditor } from "./StageEditor.jsx";
-import { WorkResultPanel } from "./WorkResults.jsx";
-import { DataResultPicker, sourceRefs, sourceSelection } from "./DataResultPicker.jsx";
-import { RUN_STAGES, workHref, workPath } from "./work-api.js";
+import { Field, FieldSet, Radio, RadioGroup, TextArea } from '../../components/form.jsx';
+import { useEffect, useState } from 'react';
+import { api } from '../../lib/api.js';
+import { useAction } from '../../lib/hooks.js';
+import { InvalidFieldsContext, useInvalidFields } from '../../lib/validity.js';
+import { WorkParamLayout } from '../../components/pipeline/ParamForm.jsx';
+import { Status } from '../../components/ui.jsx';
+import { StageEditor } from './StageEditor.jsx';
+import { DataResultPicker, sourceRefs, sourceSelection } from './DataResultPicker.jsx';
+import { RUN_STAGES, workHref, workPath } from './work-api.js';
 
-/** 설정 단계에서 최근 답변 실행의 이 단계 결과. 이 단계까지 끝난 작업에서만 바로 보여 준다. */
-export function LastAnswerResult({ work, stage, source }) {
-  const done = work.completed.includes(stage);
-  const state = useAsync((signal) => api(`${workPath(work.work_id, stage)}/last-answer`, { signal }),
-    [work.work_id, stage, work.revision], { enabled: done });
-  if (!done) return null;
-  return <section className="last-answer-result" aria-label="최근 답변 실행 결과">
-    <h4 className="sub-label">최근 답변 실행 결과</h4>
-    <LoadState loading={state.loading} error={state.error} retry={state.reload}>실행 결과를 불러오는 중이에요.</LoadState>
-    {state.data && (state.data.result
-      ? <WorkResultPanel stage={stage} result={state.data.result} offset={0} source={source} />
-      : <p className="empty">최근 답변에서 이 단계의 실행 결과가 없어요.</p>)}
-  </section>;
-}
-
-/** 단계 설정 편집기와 실행·테스트·저장 버튼 */
-export function StageForm({ work, stage, catalog, operatorCatalog, detail, settings, blocked, run, goNext,
-  question, onQuestionChange, testQuestion, onTestQuestionChange, source, error, setError }) {
-  const save = useSaveStageSetting();
+export function StageForm({ work, stage, catalog, operatorCatalog, detail, blocked, run, goNext,
+  question, onQuestionChange, testQuestion, error, setError, onDraft, onPreview }) {
   const [invalidField, reportInvalid] = useInvalidFields();
   const [draft, setDraft] = useState(detail.config);
-  const [preferred, setPreferred] = useState("");
-  const [version, setVersion] = useState(0);
   const [useData, setUseData] = useState(false);
   const [selectedSources, setSelectedSources] = useState([]);
-  const hasData = ["parse", "chunking", "embed"].includes(stage.key);
-  const generation = stage.key === "generation";
-  const query = stage.key === "query";
-  const validation = stage.key === "validation";
+  const identity = `${work.work_id}:${stage.key}:${detail.revision}`;
+  const hasData = ['parse', 'chunking', 'embed'].includes(stage.key);
+  const generation = stage.key === 'generation';
+  const validation = stage.key === 'validation';
   const canRun = RUN_STAGES.has(stage.key);
   const ready = work.ready.includes(stage.key);
-  const hasIndex = work.completed.includes("embed");
+  const hasIndex = work.completed.includes('embed');
   const testReady = hasIndex && Boolean(testQuestion.trim());
+  const changed = JSON.stringify(draft) !== JSON.stringify(detail.config);
   const [test, testing] = useAction(async (config, input) => {
     const result = await api(`${workPath(work.work_id, stage.key)}/preview`, {
-      method: "POST", body: { config, revision: detail.revision, question: input },
-      sendKey: input !== null && !["query", "bm25"].includes(stage.key),
+      method: 'POST', body: { config, revision: detail.revision, question: input },
+      sendKey: input !== null && !['query', 'bm25'].includes(stage.key),
     });
     return { result, config, input };
   });
   const tested = !testing.busy && !testing.error && testing.result?.config === draft
     && (testing.result.input === null || testing.result.input === testQuestion.trim()) ? testing.result.result : null;
-  const options = settings.filter((item) => item.stage === stage.key);
-  const choices = [{ value: "", name: "이 작업의 설정" }, ...options.map((item) => ({
-    value: item.setting_id, name: item.name, summary: stageSettingSummary(stage.key, item.config, operatorCatalog),
-  }))];
-  const load = (saved) => {
-    setPreferred(saved?.setting_id || "");
-    setDraft(saved?.config || detail.config);
-    setVersion((value) => value + 1);
-  };
-
-  /** 잘못된 칸이 있으면 알리고 그 칸을 보여 준 뒤 null */
+  useEffect(() => { onDraft({ identity, config: draft, changed }); }, [identity, draft, changed, onDraft]);
+  useEffect(() => {
+    onPreview({ identity, result: tested, busy: testing.busy, error: testing.error });
+  }, [identity, tested, testing.busy, testing.error, onPreview]);
   function readConfig() {
     if (invalidField) {
-      setError("입력한 설정 값을 확인하세요.");
+      setError('입력한 설정 값을 확인하세요.');
       invalidField();
       return null;
     }
     return draft;
   }
-  return (
-    <form id="work-stage-form" className="form-stack" onSubmit={(event) => {
-      event.preventDefault();
-      if (useData) {
-        if (!blocked && sourceSelection(work, selectedSources)) {
-          run(detail.config, detail.revision, undefined, sourceRefs(selectedSources, stage.key));
-        }
-        return;
-      }
-      if (blocked || testing.busy || (canRun ? !ready : !testReady)) return;
-      if (generation && !question.trim()) {
-        setError("질문을 입력하세요.");
-        event.currentTarget.elements.question.focus();
-        return;
-      }
-      const config = readConfig();
-      if (!config) return;
-      if (canRun) run(config, detail.revision, generation ? question.trim() : undefined);
-      else test(config, testQuestion.trim());
-    }}>
-      {hasData && <FieldSet disabled={blocked} legend="실행 방식" variant="plain">
-        <RadioGroup>
+  return <form id="work-stage-form" className="form-stack" onSubmit={event => {
+    event.preventDefault();
+    if (useData) {
+      if (!blocked && sourceSelection(work, selectedSources)) run(detail.config, detail.revision, undefined, sourceRefs(selectedSources, stage.key));
+      return;
+    }
+    const action = event.nativeEvent.submitter?.value;
+    const checkAnswer = !canRun && validation && action === 'answer';
+    if (!canRun && !['test', 'answer'].includes(action)) return;
+    if (blocked || testing.busy || (canRun ? !ready : checkAnswer ? !work.completed.includes('generation') : !testReady)) return;
+    if (generation && !question.trim()) {
+      setError('질문을 입력하세요.');
+      event.currentTarget.elements.question.focus();
+      return;
+    }
+    const config = readConfig();
+    if (!config) return;
+    if (canRun) run(config, detail.revision, generation ? question.trim() : undefined);
+    else test(config, checkAnswer ? null : testQuestion.trim());
+  }}>
+    {hasData && <FieldSet disabled={blocked} legend="입력" variant="plain">
+      <RadioGroup>
         <Radio name="work-input-mode" checked={!useData} onChange={() => setUseData(false)}>새로 실행</Radio>
-        <Radio name="work-input-mode" checked={useData} onChange={() => setUseData(true)}>데이터 탭 결과 사용</Radio>
-        </RadioGroup>
-      </FieldSet>}
-      {useData ? <>
-        <DataResultPicker work={work} stage={stage.key} selected={selectedSources} onChange={setSelectedSources} blocked={blocked} />
-        <button id="work-use-data" className="btn btn-primary" type="submit"
-          disabled={blocked || !sourceSelection(work, selectedSources)}>선택한 결과 사용</button>
-      </> : <>
-      {generation && <Field label="질문"><TextArea name="question" rows={3} maxLength={2000} value={question} disabled={blocked}
-          onChange={(event) => onQuestionChange(event.target.value)} required />
+        <Radio name="work-input-mode" checked={useData} onChange={() => setUseData(true)}>저장된 결과 사용</Radio>
+      </RadioGroup>
+    </FieldSet>}
+    {useData ? <>
+      <DataResultPicker work={work} stage={stage.key} selected={selectedSources} onChange={setSelectedSources} blocked={blocked} />
+      <div className="work-execute"><button id="work-use-data" className="btn btn-primary" type="submit"
+        disabled={blocked || !sourceSelection(work, selectedSources)}>선택한 결과 사용</button></div>
+    </> : <>
+      {generation && <Field label="질문">
+        <TextArea name="question" rows={3} maxLength={2000} value={question} disabled={blocked || testing.busy}
+          onChange={event => onQuestionChange(event.target.value)} required />
       </Field>}
-      {!canRun && !query && <Field label="테스트 질문"><TextArea name="test-question" rows={3} maxLength={2000} value={testQuestion} disabled={blocked || testing.busy}
-          onChange={(event) => onTestQuestionChange(event.target.value)} />
-      </Field>}
-      {query && (testQuestion.trim() ? <p className="note">테스트 질문 · {testQuestion}</p>
-        : <p className="note"><a href={workHref(work.work_id, "query_embedding")}>질문 임베딩</a>에서 테스트 질문을 입력할 수 있어요.</p>)}
-      {(generation || !canRun) && !hasIndex && <p className="note">검색용 변환·색인을 먼저 끝내야 해요. <a href={workHref(work.work_id,"embed")}>그 단계로 가기</a></p>}
-      {canRun && !ready && <p className="note">앞 단계가 끝나야 실행할 수 있어요. <a href={workHref(work.work_id, stage.after?.[0] || 'embed')}>먼저 할 단계로 가기</a></p>}
-      {!canRun && hasIndex && !testQuestion.trim() && <p className="note">테스트 질문을 입력하면 실행할 수 있어요.{query && <a href={workHref(work.work_id,'query_embedding')}>질문 입력하러 가기</a>}</p>}
-      {validation && !work.completed.includes("generation") && <p className="note">답 쓰기를 먼저 끝내야 답에 붙은 근거를 확인할 수 있어요. <a href={workHref(work.work_id,"generation")}>답 쓰기로 가기</a></p>}
-      {blocked && <p className="note">현재 실행이 끝나면 버튼을 누를 수 있어요. 위 실행 상태를 확인해 주세요.</p>}
-      <div className="actions">
-        {canRun && <button id="work-run" className="btn btn-primary" type="submit" disabled={blocked || !ready}>
-          {generation ? "답 쓰기" : detail.result && !detail.matches_baseline ? "이 단계 다시 실행" : "이 단계 실행"}
-        </button>}
-        {!canRun && <>
-          <button className="btn" type="submit" disabled={blocked || testing.busy || !testReady}>테스트 실행</button>
-          {validation && <button className="btn" type="button" disabled={blocked || testing.busy || !work.completed.includes("generation")} onClick={() => {
-            const config = readConfig();
-            if (config) test(config, null);
-          }}>근거 확인 실행</button>}
-          <button id="work-next" className="btn btn-primary" type="button" disabled={blocked || testing.busy} onClick={() => {
-            const config = readConfig();
-            if (config) goNext(config, detail.revision);
-          }}>다음</button>
-        </>}
-        <button id="work-save" className="btn btn-quiet" type="button" title="이 단계의 설정을 저장해 다른 작업에서 다시 써요." disabled={blocked || testing.busy} onClick={() => {
-          const config = readConfig();
-          if (config) save({ stage: stage.key, config, onSaved: load });
-        }}>설정 저장하기</button>
+      <fieldset id={generation ? 'work-generation-settings' : undefined} className="work-settings-fields" disabled={blocked || testing.busy}>
+        <legend className="sr-only">{generation ? '답변 설정' : '단계 설정'}</legend>
+        <div id="work-editor"><InvalidFieldsContext.Provider value={reportInvalid}><WorkParamLayout.Provider value>
+          <StageEditor stage={stage} workflow={catalog} catalog={operatorCatalog}
+            value={draft} onChange={setDraft} onError={setError} />
+        </WorkParamLayout.Provider></InvalidFieldsContext.Provider></div>
+      </fieldset>
+      <div className="work-execute" hidden={!canRun && !changed}>
+        {changed && <p className="work-config-state changed" role="status">
+          {canRun ? '설정 변경됨. 실행하면 반영됩니다.' : '설정 변경됨. 적용하면 다음 답변부터 사용합니다.'}
+        </p>}
+        {generation && !hasIndex && <p className="note">검색용 변환과 색인을 먼저 완료하세요. <a href={workHref(work.work_id, 'embed')}>해당 단계로 이동</a></p>}
+        {canRun && !ready && hasData && <p className="note">앞 단계를 먼저 완료하세요. <a href={workHref(work.work_id, stage.after?.[0] || 'parse')}>해당 단계로 이동</a></p>}
+        <div className="actions">
+          {canRun ? <button id="work-run" className="btn btn-primary" type="submit" disabled={blocked || !ready}>
+            {generation ? '답 쓰기' : '이 설정으로 실행'}
+          </button> : changed && <>
+            <button id="work-apply" className="btn btn-primary" type="button" disabled={blocked || testing.busy} onClick={() => {
+              const config = readConfig();
+              if (config) goNext(config, detail.revision);
+            }}>설정 적용</button>
+          </>}
+        </div>
       </div>
-      <div id="work-presets">{options.length > 0 && <SettingPicker id="work-preset" label="저장한 설정" choices={choices}
-        value={preferred} onChange={(id) => load(options.find((setting) => setting.setting_id === id))} />}</div>
-      <div className="options-with-example"><div id="work-editor">
-        <InvalidFieldsContext.Provider value={reportInvalid}>
-          <StageEditor key={version} stage={stage} workflow={catalog}
-            catalog={operatorCatalog} value={draft} onChange={setDraft} onError={setError} />
-        </InvalidFieldsContext.Provider>
-      </div>
-      <OptionExamples stage={stage.key} current={detail.config} changed={draft} workId={work.work_id} question={generation ? question : testQuestion} />
-      </div>
-      {!canRun && <RawData summary="입력값 미리보기" data={draft} open={Boolean(tested || work.completed.includes(stage.key))} />}
-      {testing.busy && <LoadState loading className="work-result-loading">테스트를 실행하는 중이에요.</LoadState>}
-      {testing.error && <Status error={testing.error} />}
-      {tested && <>
-        <WorkResultPanel stage={stage.key} result={tested} label="테스트 결과" offset={0} source={source} />
-        {tested.total > tested.rows.length && <p className="small faint">전체 {tested.total}개 중 처음 {tested.rows.length}개를 보여 줘요.</p>}
-      </>}
-      </>}
-      <Status id="work-stage-status" error={error} />
-    </form>
-  );
+    </>}
+    <Status id="work-stage-status" error={error} />
+  </form>;
 }

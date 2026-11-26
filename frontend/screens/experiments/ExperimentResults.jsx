@@ -46,7 +46,7 @@ function CacheSummary({ a, b }) {
   const cost = stages.reduce((sum, [, row]) => sum + (row.saved_cost || 0), 0);
   return <div id="exp-cache-summary" className="form-stack">
     <div className="block-head"><h3>캐시</h3><span className="small faint">{a.cache_enabled === false ? "캐시 끔"
-      : `적중 ${hits}건 · 약 ${fmtShort(saved)} 절약${cost ? ` · $${cost.toFixed(4)} 절약` : ""}${b ? ` · 비교 실험: ${b.cache_enabled === false ? "캐시 끔" : `적중 ${count(b)}건`}` : ""}`}</span></div>
+      : `적중 ${hits}건  약 ${fmtShort(saved)} 절약${cost ? `  $${cost.toFixed(4)} 절약` : ""}${b ? `  비교 실험: ${b.cache_enabled === false ? "캐시 끔" : `적중 ${count(b)}건`}` : ""}`}</span></div>
     <div className="hbars">{stages.map(([name, row]) => <HBar key={name} label={stageLabel(name)} value={row.hit_rate || 0} max={1}
       text={`${row.hits}/${row.lookups}`} tip={`약 ${fmtMs(row.saved_ms)} 절약`} />)}</div>
     {hits > 0 && <p className="notice">{CACHE_LABEL}</p>}
@@ -63,15 +63,17 @@ export function ExperimentSummary({ experiment, comparison, list, indexes }) {
   const facts = [
     ["상태", statusLabel(experiment.status)], ["데이터셋", experiment.dataset_name], ["담당자", creatorLabel(experiment)],
     ["문항", a.n_questions], ["오류", a.n_errors || null],
-    settings && ["저장한 설정", Object.entries(settings).map(([key, name]) => `${STAGE_SETTING_LABELS[key]} ${name}`).join(" · ")],
+    settings && ["저장한 설정", Object.entries(settings).map(([key, name]) => `${STAGE_SETTING_LABELS[key]} ${name}`).join("  ")],
     indexes.length > 1 && ["인덱스", index(experiment.index_version)],
-    parent && ["기준 실험", `${parent.name} · ${fmtTime(parent.created_at)}`],
+    parent && ["기준 실험", `${parent.name}  ${fmtTime(parent.created_at)}`],
     changed.length > 0 && ["바뀐 설정", changed.join("\n")],
-    // 목적·가설은 아래 '결과 기록'의 실험 전 사고 기록에 한 번만 보여 준다
+    // 목적, 가설은 아래 '결과 기록'의 실험 전 사고 기록에 한 번만 보여 준다
   ].filter((entry) => entry && entry[1] != null && entry[1] !== "");
   return <div id="exp-summary-grid" className="form-stack">
-    <RemoteResultTools key={experiment.experiment_id} kind="experiment" recordId={experiment.experiment_id} provenance={experiment.provenance || null} score />
-    <div className="metric-story" role="status">{metricStory(experiment,comparison).map(line => <p key={line}>{line}</p>)}<p><Term name="hit5" /> · <Term name="mrr10" /></p></div>
+    <div className="experiment-scorecards" aria-label="핵심 결과">{[['hit@5','정답 근거를 찾은 비율',value=>value==null?'—':`${(value*100).toFixed(1)}%`],['mrr@10','정답 순위 점수',fmtRatio],['latency_avg_ms','평균 응답 시간',fmtShort]].map(([key,label,format]) =>
+      <div key={key}><span>{label}</span><strong>{comparison ? 'A ' : ''}{format(a[key])}</strong>{b && <strong>B {format(b[key])}</strong>}</div>)}</div>
+    <p className="metric-story" role="status">{metricStory(experiment,comparison).at(-1)}</p>
+    <details className="experiment-metadata"><summary>설정과 세부 지표</summary>
     <dl className="facts">{facts.map(([label, value]) =>
       <div key={label} className={label === "바뀐 설정" ? "fact-wide" : undefined}><dt>{label}</dt><dd>{value}</dd></div>)}
       {comparison && comparison.index_version !== experiment.index_version && <div className="notice fact-wide">
@@ -80,12 +82,14 @@ export function ExperimentSummary({ experiment, comparison, list, indexes }) {
         두 실험의 데이터셋이 달라요. {experiment.dataset_name} / {comparison.dataset_name}</div>}
     </dl>
     <div className="two-col">
-      <div className="form-stack"><div className="block-head"><h3>검색·답변 지표</h3>
+      <div className="form-stack"><div className="block-head"><h3>검색, 답변 지표</h3>
         {comparison && <div className="legend"><span><i />{experiment.name}</span><span><i className="b" />{comparison.name}</span></div>}</div>
         <MetricBars metrics={QUALITY} a={a} b={b} /></div>
       <div className="form-stack"><div className="block-head"><h3>지연 시간</h3></div><MetricBars metrics={LATENCY} a={a} b={b} time /></div>
     </div>
     <CacheSummary a={a} b={b} />
+    <RemoteResultTools key={experiment.experiment_id} kind="experiment" recordId={experiment.experiment_id} provenance={experiment.provenance || null} score />
+    </details>
   </div>;
 }
 
@@ -191,7 +195,7 @@ export function PairedAnswers({ pair, changed }) {
   return <section id="exp-paired-answers" className="block">
     <div className="block-head"><h3>질문별 답변 비교</h3>
       {resume && <Button id="exp-continue-comparison" className="btn btn-sm" busy={state.busy} onClick={continueRun}>이어서 실행</Button>}</div>
-    <p className="small faint">{pair.map(({ experiment }, i) => `${i ? "B" : "A"} ${statusLabel(experiment.status)} (${info(experiment).provider === "mock" ? "Mock 테스트 답변" : info(experiment).provider || "기존 결과"})`).join(" · ")}</p>
+    <p className="small faint">{pair.map(({ experiment }, i) => `${i ? "B" : "A"} ${statusLabel(experiment.status)} (${info(experiment).provider === "mock" ? "Mock 테스트 답변" : info(experiment).provider || "기존 결과"})`).join("  ")}</p>
     {state.error && <Status error={state.error} />}
     <ol id="exp-paired-questions" className="rows">{(first.notes.questions || []).map((question, i) => {
       const results = pair.map(({ results }) => results.find((row) => row.question_id === `q${i + 1}`));
@@ -204,12 +208,12 @@ export function PairedAnswers({ pair, changed }) {
         const result = open.results[i];
         const settings = info(experiment).settings || {};
         return <section key={experiment.experiment_id} className="block">
-          <h3>{i ? "B" : "A"} · {experiment.name}</h3>
-          <p className="small faint">{Object.values(settings).filter(Boolean).join(" · ")}</p>
+          <h3>{i ? "B" : "A"}  {experiment.name}</h3>
+          <p className="small faint">{Object.values(settings).filter(Boolean).join("  ")}</p>
           <p className="comparison-answer">{result?.answer || result?.error || experiment.error || "답변 기록이 없어요."}</p>
           <h4 className="sub-label">검색 순위와 출처</h4>
           <ol className="rows">{(result?.retrieved || []).map((source, j) => <li key={j} className="actions">
-            <span className="small">{source.rank}위 · {source.source_file}</span>
+            <span className="small">{source.rank}위  {source.source_file}</span>
             {source.pdf_pages?.[0] && <PdfLink file={source.source_file} page={source.pdf_pages[0]} />}</li>)}</ol>
           {result?.run_id && <ArtifactLink path={`runs/${result.run_id}.json`} label="실행 산출물 보기" />}
         </section>;

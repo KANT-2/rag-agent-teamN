@@ -62,7 +62,7 @@ export function usePoll({ data, error, loading, reload }, when, interval, { retr
 }
 
 /**
- * 버튼 하나의 작업 (저장·실행 등): 실행 중 표시, 오류 문장, 마지막 결과.
+ * 버튼 하나의 작업 (저장, 실행 등): 실행 중 표시, 오류 문장, 마지막 결과.
  * const [run, { busy, error, reset }] = useAction(async (args) => …)  — reset() 은 오류 문장을 지운다.
  */
 export function useAction(action) {

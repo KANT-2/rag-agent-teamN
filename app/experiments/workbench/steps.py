@@ -1,8 +1,8 @@
 """단계 실행 (결과를 저장한다)과 저장하지 않는 테스트 실행."""
 from __future__ import annotations
 
-from sqlalchemy import update
-from app.storage.models import RagWork, WorkOutput
+from sqlalchemy import select, update
+from app.storage.models import JobCheckpoint, RagWork, WorkOutput
 
 import time
 from collections.abc import Callable
@@ -147,6 +147,7 @@ def run(work_id: str, owner: str, stage: str, req: StepRequest, key: str | None,
 
         payloads = {}
         attempts = []
+        saved_steps = ((queue.get(job_id)['execution'] or {}).get('completed_steps') or {}) if job_id else {}
 
         def read(parent: str) -> dict:
             if parent in payloads:
@@ -162,14 +163,30 @@ def run(work_id: str, owner: str, stage: str, req: StepRequest, key: str | None,
             for i, step in enumerate(steps):
                 if len(steps) > 1:
                     progress(f"{stages.BY_KEY[step].label} 실행 중", i, len(steps))
+                if step in saved_steps:
+                    saved = db.scalar(select(JobCheckpoint.output).where(JobCheckpoint.job_id == job_id, JobCheckpoint.stage == step))
+                    if saved is None or saved['config'] != configs[step]:
+                        raise Conflict('저장된 재개 결과와 현재 단계 설정이 다릅니다.')
+                    outputs[step] = saved_steps[step]
+                    payloads[step] = saved['payload']
+                    attempts.append(WorkOutput(**saved))
+                    continue
                 attempt_id = new_id("step")
                 execution = StepExecution(cfg, configs, work, read, tracer, key, attempt_id, progress)
                 started_at = utcnow().isoformat()
                 summary, payload = execution.run(step)
                 checkpoint()
-                attempts.append(WorkOutput(attempt_id=attempt_id, config=configs[step], summary=summary, payload=payload,
+                output = WorkOutput(attempt_id=attempt_id, config=configs[step], summary=summary, payload=payload,
                     trace_id=tracer.trace_id, inputs=dict(outputs), work_id=work_id, stage=step,
-                    started_at=started_at, completed_at=utcnow().isoformat()))
+                    started_at=started_at, completed_at=utcnow().isoformat())
+                if job_id:
+                    with db.transaction() as session:
+                        checkpoint()
+                        session.add(JobCheckpoint(job_id=job_id, stage=step, output=db.to_dict(output)))
+                        saved_steps[step] = attempt_id
+                        queue.update_execution(job_id, {'completed_steps': dict(saved_steps), 'external_pending': False,
+                                                        'last_stage': step}, session=session)
+                attempts.append(output)
                 outputs[step] = attempt_id
                 payloads[step] = payload
             trace.summary = {"stage": stage, "steps": list(steps)}

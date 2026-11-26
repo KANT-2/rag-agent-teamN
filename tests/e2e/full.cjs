@@ -14,6 +14,7 @@ const { uxRound2Scenarios } = require("./ux-round2.cjs");
 const { uxRound3Scenarios } = require("./ux-round3.cjs");
 const { yLabScenarios } = require("./y-lab.cjs");
 const { zScenarios } = require('./z-round.cjs');
+const { workExperimentScenarios } = require('./work-experiments.cjs');
 async function openSourcePicker(root) {
   for(const toggle of await root.locator('.version-picker-selection > button').all()) {
     if(await toggle.isVisible() && await toggle.getAttribute('aria-expanded')==='false') await toggle.click();
@@ -768,12 +769,12 @@ async function catalogFilters(view) {
         await page.locator("#exp-refresh").click();
         await page.locator("#exp-new").click();
         const create = dialog("새 실험");
+        await create.getByLabel("기존 실험에서 시작").check();
+        await page.locator("#exp-new-base").selectOption(template.experiment_id);
         await create.locator("#exp-wizard-next").click();
         await page.locator("#exp-new-dataset").selectOption("smoke");
         await create.locator("#exp-wizard-next").click();
         await expandAdvanced(create);
-        await create.getByLabel("기존 실험에서 시작").check();
-        await page.locator("#exp-new-base").selectOption(template.experiment_id);
         await create.getByLabel(/A만 실행/).check();
         await page.locator("#exp-new-generate").check();
         await page.locator("#exp-new-name").fill("E2E dataset");
@@ -890,6 +891,36 @@ async function catalogFilters(view) {
     await uxRound3Scenarios({page,step,api});
     await yLabScenarios({page,go,step,api,poll});
     await zScenarios({page,go,step,api,poll});
+    await workExperimentScenarios({step,page,go,api,poll,config});
+    await step("rename work and experiment records", async () => {
+      const work = await api("post", "/rag-work", { name: "원래 작업", source_file: "sample_manual.pdf" });
+      const exp = await api("post", "/experiments", { name: "원래 실험", owner: "local", dataset: "smoke",
+        config, enqueue: false, generate: false });
+      for (const [label, route, title, width] of [
+        ["작업", `rag-work?work=${work.work_id}`, "#work-title", 390],
+        ["실험", `experiments?exp=${exp.experiment_id}`, "#exp-detail-title", 1440],
+      ]) {
+        await page.setViewportSize({ width, height: 900 });
+        await go(route);
+        await page.getByRole("button", { name: label + " 이름 변경" }).click();
+        const dialog = page.getByRole("dialog", { name: label + " 이름 변경" });
+        const input = dialog.getByRole("textbox", { name: label + " 이름" });
+        await expect(input).toBeFocused();
+        await input.fill("  ");
+        await expect(dialog.getByRole("button", { name: "저장", exact: true })).toBeDisabled();
+        await input.fill("이름 변경 검증 " + label);
+        await input.press("Enter");
+        await expect(dialog).not.toBeVisible();
+        await expect(page.locator(title)).toContainText("이름 변경 검증 " + label);
+        await page.reload();
+        await expect(page.locator(title)).toContainText("이름 변경 검증 " + label);
+        await page.getByRole("button", { name: label + " 이름 변경" }).click();
+        await input.fill("취소할 수정");
+        await dialog.getByRole("button", { name: "취소", exact: true }).click();
+        await expect(page.locator(title)).toContainText("이름 변경 검증 " + label);
+      }
+      await page.setViewportSize({ width: 1440, height: 1000 });
+    });
     await homeScenarios({ step, page, go, api, poll });
     await reviewScenarios({step,page,go,api,poll});
     await step(

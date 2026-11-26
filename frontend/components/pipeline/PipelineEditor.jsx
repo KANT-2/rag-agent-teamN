@@ -3,9 +3,9 @@ import { Checkbox, Field, FieldNote, Select, TextInput } from "../form.jsx";
  * 파이프라인 단계 편집기.
  *
  * 설정은 고정 골격(파싱 → 청킹 계층 → 인덱스 → 질문 처리 → 검색 단계 → 후처리 → 문맥 → 프롬프트 → 생성 → 검증)이고,
- * 칸마다 서버에 등록된 연산자를 골라 쌓는다. 화면은 조합·순서·값만 바꾼다 (기법 코드는 app/operators/*.py).
+ * 칸마다 서버에 등록된 연산자를 골라 쌓는다. 화면은 조합, 순서, 값만 바꾼다 (기법 코드는 app/operators/*.py).
  * 편집할 때마다 /api/config/resolve 로 검사해 어디가 왜 틀렸는지, 쓸 인덱스가 있는지 알려 준다.
- * 구조를 바꿨을 때(연산자 추가·교체 등)는 서버가 채운 기본값을 화면에 받아 온다.
+ * 구조를 바꿨을 때(연산자 추가, 교체 등)는 서버가 채운 기본값을 화면에 받아 온다.
  */
 import { useEffect, useId, useRef, useState } from "react";
 
@@ -58,7 +58,7 @@ function StepEditor({ ops, slot, step, onChange, refs, allowNone = false, noneLa
   );
 }
 
-/** 순서 있는 연산자 목록 (청킹 단계·질문 처리·후처리·검증·검색기) */
+/** 순서 있는 연산자 목록 (청킹 단계, 질문 처리, 후처리, 검증, 검색기) */
 function StepList({ ops, slot, list, onChange, refs, min = 0, addLabel = "단계 추가", makeStep = null, onError }) {
   const addId = useId();
   const edit = (mutate, structural = true) => {
@@ -124,7 +124,7 @@ function LevelsEditor({ ops, cfg, edit, refs, onError }) {
       </div>
       {!cfg.chunking.stream && (
         <Checkbox id={skipId} checked={cfg.chunking.skip_front_matter !== false} onChange={(e) => edit((c) => { c.chunking.skip_front_matter = e.target.checked; }, false)}>
-          표지·목차 쪽 빼기
+          표지, 목차 쪽 빼기
         </Checkbox>
       )}
       <ol className="pe-cards">
@@ -196,7 +196,7 @@ function IndexesEditor({ ops, cfg, edit, refs, onError }) {
             </div>
             <div className="pe-sub">
               <h5>임베딩 (벡터 검색용)</h5>
-              <StepEditor ops={ops} slot="embed" step={ix.embedder} refs={refs} allowNone noneLabel="없음 · BM25 전용" onError={onError}
+              <StepEditor ops={ops} slot="embed" step={ix.embedder} refs={refs} allowNone noneLabel="없음  BM25 전용" onError={onError}
                           onChange={(s, structural) => edit((c) => { c.indexes[i].embedder = s; }, structural)} />
             </div>
           </li>
@@ -301,8 +301,8 @@ function PartBody({ ops, part, cfg, edit, refs, onError }) {
 
 /**
  * value: 파이프라인 설정, onChange(새 설정). parts: 이 편집기가 맡는 칸.
- * locked: 보여 주기만 하는 칸 (예: 질의 실행 화면의 인덱스 부분). scope·indexVersion: 검사 방법 (/config/resolve).
- * onResolved(검사 결과): 해시·인덱스 버전·오류를 바깥에 알린다.
+ * locked: 보여 주기만 하는 칸 (예: 질의 실행 화면의 인덱스 부분). scope, indexVersion: 검사 방법 (/config/resolve).
+ * onResolved(검사 결과): 해시, 인덱스 버전, 오류를 바깥에 알린다.
  */
 export function PipelineEditor({ value, onChange, parts, locked = [], lockNote = "", scope = "all", indexVersion = null,
   open = [], validate = true, onResolved = () => {} }) {
@@ -357,7 +357,7 @@ export function PipelineEditor({ value, onChange, parts, locked = [], lockNote =
 
   if (!value || !catalog) return <Status loading>편집기를 준비하는 중</Status>;
 
-  /** mutate(초안) 으로 설정을 고친다. structural: 칸 구성이 바뀜(연산자 추가·교체·이름 등) */
+  /** mutate(초안) 으로 설정을 고친다. structural: 칸 구성이 바뀜(연산자 추가, 교체, 이름 등) */
   const edit = (mutate, structural = true) => {
     const next = structuredClone(value);
     mutate(next);
@@ -370,7 +370,7 @@ export function PipelineEditor({ value, onChange, parts, locked = [], lockNote =
     head?.parentElement.scrollIntoView({ block: "nearest" });
     head?.focus({ preventScroll: true });
   };
-  const errorText = inputError || (result && !result.ok ? `설정 오류 ${result.errors.length}개 · ${result.errors.join(" · ")}` : null);
+  const errorText = inputError || (result && !result.ok ? `설정 오류 ${result.errors.length}개  ${result.errors.join("  ")}` : null);
 
   return (
     <div className="pe">

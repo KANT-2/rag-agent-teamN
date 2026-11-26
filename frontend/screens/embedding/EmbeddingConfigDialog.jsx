@@ -73,13 +73,13 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
     setDraft({ ...embed, params });
   }
 
-  return <Modal open onClose={onClose} title="검색용 변환·색인" as="form" id="new-embedding"
+  return <Modal open onClose={onClose} title="검색용 변환, 색인" as="form" id="new-embedding"
     bodyProps={{ id: "embedding-config-form", onSubmit: (event) => {
       event.preventDefault();
       if (canStart) start();
     } }}
     footer={<CreateDialogFooter formId="embedding-config-form" onClose={onClose} existing={matches.data?.selected}
-      onOpen={onOpenVersion} startLabel="검색용 변환·색인 실행" rerunLabel="검색용 변환·색인 다시 실행" busy={job.busy} disabled={!canStart}>
+      onOpen={onOpenVersion} startLabel="검색용 변환, 색인 실행" rerunLabel="검색용 변환, 색인 다시 실행" busy={job.busy} disabled={!canStart}>
       <SaveSettingButton stage="embed" config={embed} disabled={Boolean(inputError) || !modelAvailable}>임베딩 설정 저장</SaveSettingButton>
     </CreateDialogFooter>}>
     <div className="settings-example-layout"><div className="settings-controls">
@@ -125,7 +125,7 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
         <h3>같은 설정으로 저장된 임베딩</h3>
         <ul className="rows version-metadata">{matches.data.records.map((record) => <li key={record.record_id}>
           <button type="button" className="link-btn" onClick={() => onOpenVersion(record)}>
-            {record.filename || source.filename} · 준비한 결과 보기
+            {record.filename || source.filename}  준비한 결과 보기
           </button>
         </li>)}</ul>
       </section>}

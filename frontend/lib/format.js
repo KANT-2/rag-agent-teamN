@@ -1,11 +1,11 @@
-/** 숫자·시간·크기를 화면 문자열로. 값이 없으면 "-". */
+/** 숫자, 시간, 크기를 화면 문자열로. 값이 없으면 "-". */
 const missing = (v) => v === null || v === undefined || Number.isNaN(Number(v));
 
 export function fmtMs(ms) {
   return missing(ms) ? "-" : `${Math.round(Number(ms)).toLocaleString("ko")} ms`;
 }
 
-/** 짧게: 830ms · 1.2s · 14s */
+/** 짧게: 830ms  1.2s  14s */
 export function fmtShort(ms) {
   if (missing(ms)) return "-";
   const n = Number(ms);
@@ -75,9 +75,10 @@ export function cacheSummaryText(cacheMap) {
   if (!used.length) return "캐시 안 씀";
   const hits = used.filter((c) => c.hit);
   const saved = hits.reduce((sum, c) => sum + (c.saved_ms || 0), 0);
-  return hits.length ? `캐시 적중 ${hits.length}/${used.length}단계 · 약 ${fmtShort(saved)} 절약`
+  return hits.length ? `캐시 적중 ${hits.length}/${used.length}단계  약 ${fmtShort(saved)} 절약`
     : `캐시 미적중 (${used.length}단계 저장)`;
 }
 
 /** Remove old automatic copy IDs from display titles; originals stay in stored data. */
-export const workLabel=name=>(name || '새 작업').replace(/\s*\((?:작업[^a-f0-9]*)?[a-f0-9]{8,} 복사본\)/gi,'').replace(/^A 기준\s*·\s*/,'');
+export const displayName=value=>(value || '').replace(/\u00b7/g,' ').replace(/\s{2,}/g,' ').trim();
+export const workLabel=name=>displayName((name || '새 작업').replace(/\s*\((?:작업[^a-f0-9]*)?[a-f0-9]{8,} 복사본\)/gi,'').replace(/^A 기준\s*\u00b7\s*/,''));

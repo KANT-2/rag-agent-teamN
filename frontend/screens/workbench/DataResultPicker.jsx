@@ -31,7 +31,7 @@ export function DataResultPicker({ work, stage, selected, onChange, blocked }) {
         record.parser_label, record.method, record.model, record.chunk_count != null ? `${record.chunk_count}개 청크` : null) })} />
     {selected.length > 0 && <div className="form-stack" aria-label="선택한 데이터 결과">
       {selected.map((record) => <div className="actions" key={keyOf(record)}>
-        <span className="small">{record.alias || record.version} · {record.filename}</span>
+        <span className="small">{record.alias || record.version}  {record.filename}</span>
         <button className="btn btn-sm" type="button" aria-label={`${record.alias || record.version} 선택 해제`}
           onClick={() => onChange(selected.filter((item) => keyOf(item) !== keyOf(record)))}>선택 해제</button>
       </div>)}

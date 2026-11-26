@@ -28,9 +28,9 @@ def test_overview_scopes_failures_and_folds_older_than_24_hours(lab_env):
         db.add(Job(job_id=name, kind=kind, owner=owner, stage=stage, status="failed", payload={}, progress={},
                    error="키가 없어요", created_at=date, updated_at=date))
     data = overview("alice")
-    assert {j["job_id"] for j in data["failures"]} == {"recent", "shared"}
+    assert {j["job_id"] for j in data["failures"]} == {"recent", "private", "shared"}
     assert data["old_failure_count"] == 1
-    assert data["station_failures"] == {"pdf": 1, "embedding": 1}
+    assert data["station_failures"] == {"pdf": 1, "embedding": 2}
     assert data["active_jobs"] == []
     assert data["route"] is None and data["best_experiment"] is None
     assert data["arrival_counts"] == {"manual": 0, "submission": 0}

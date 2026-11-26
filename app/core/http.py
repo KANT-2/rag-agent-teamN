@@ -11,6 +11,7 @@ from threading import Lock
 from typing import Any
 
 import httpx
+from app.workers.execution import mark
 
 from app.cancellation import (
     DeadlineExceeded,
@@ -102,6 +103,8 @@ def post_with_retry(url: str, *, json: dict[str, Any], headers: dict[str, str], 
         checkpoint()
         request_timeout = bounded_timeout(timeout)
         started = time.perf_counter()
+        # Sticky until the step result is committed. A crash here must not silently incur a second charge.
+        mark(external_pending=True)
         try:
             response = _post(url, json=json, headers=headers, timeout=request_timeout)
         except Exception as exc:

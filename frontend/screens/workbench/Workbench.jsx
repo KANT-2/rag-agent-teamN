@@ -7,7 +7,7 @@ import { WorkDetail } from "./WorkDetail.jsx";
 import { WorkList } from "./WorkList.jsx";
 
 export function Workbench({ active }) {
-  // 다른 화면에 가 있는 동안에도 이 화면의 마지막 주소 값을 써서 작업·입력·결과를 그대로 남겨 둔다
+  // 다른 화면에 가 있는 동안에도 이 화면의 마지막 주소 값을 써서 작업, 입력, 결과를 그대로 남겨 둔다
   const route = useScreenParams(active);
   const catalog = useAsync((signal) => api("/rag-work/catalog", { signal }), []);
   const workId = route.get("work");

@@ -25,7 +25,7 @@ export const GLOSSARY = [
   entry('build_index', '검색 색인 만들기', '인덱스 빌드', '문서 조각을 검색할 수 있도록 모아 둬요.', '질문을 받을 책장을 준비해요.', '준비한 문서와 모델로 질문에 맞는 조각을 찾을 수 있어요.'),
   entry('parse', '문서 읽기', '파싱', 'PDF에서 글과 표를 꺼내요.', '책을 펼쳐 필요한 글을 옮겨 적는 단계예요.', '읽는 방법을 바꾸면 표와 문장의 모양이 달라져요.'),
   entry('chunking', '조각 나누기', '청킹', '긴 글을 찾기 좋은 크기로 잘라요.', '책에 작은 메모지를 붙이는 것과 같아요.', '작게 나누면 정확히 찾기 쉽고, 크게 나누면 앞뒤 내용을 함께 볼 수 있어요.'),
-  entry('embed', '검색용 변환·색인', '문서 임베딩·색인', '조각을 뜻이 비슷하면 가까워지는 숫자로 바꿔 모아 둬요.', '뜻에 따라 책을 꽂는 책장이에요.', '변환 모델을 바꾸면 뜻이 비슷하다고 판단하는 기준과 시간이 달라져요.'),
+  entry('embed', '검색용 변환, 색인', '문서 임베딩, 색인', '조각을 뜻이 비슷하면 가까워지는 숫자로 바꿔 모아 둬요.', '뜻에 따라 책을 꽂는 책장이에요.', '변환 모델을 바꾸면 뜻이 비슷하다고 판단하는 기준과 시간이 달라져요.'),
   entry('query', '질문 다듬기', '질문 처리', '질문을 찾기 쉽게 정리해요.', '도서관에 물어볼 말을 정리해요.', '질문 속 단어를 정리하면 찾는 조각이 달라져요.'),
   entry('query_embedding', '질문 변환', '질문 임베딩', '질문도 같은 방식의 숫자로 바꿔요.', '문서와 질문을 같은 지도에 올려요.', '문서와 같은 변환 모델을 써야 뜻을 비교할 수 있어요.'),
   entry('dense', '뜻으로 찾기', '벡터 검색', '뜻이 가까운 조각을 골라요.', '표현이 달라도 같은 뜻의 책을 찾아요.', '후보를 늘리면 빠뜨리는 게 줄지만 느려져요.'),
@@ -54,7 +54,7 @@ export const GLOSSARY = [
 const aliases = { pdf:'parse', pdf_parsing:'parse', embedding:'embed', indexes:'embed', vector_indexing:'embed', query_processing:'query', dense_retrieval:'dense', bm25_retrieval:'bm25', rrf_fusion:'fusion', weighted_fusion:'fusion', reranking:'rerank', post:'rerank', context_assembly:'context', prompt_construction:'prompt', llm_generation:'generation', answer:'generation', citation_validation:'validation', online:'question', offline:'index' };
 export const glossary = (key) => {const normalized=String(key || '').split('/').at(-1).split(/[:#]/)[0].split('.').at(-1); return GLOSSARY.find(item=>item.key===(aliases[normalized] || normalized));};
 export const plain = (key) => glossary(key)?.plain || key;
-export const explanation = (key) => { const item = glossary(key); return item ? `${item.term} · ${item.what} ${item.effect}` : ''; };
+export const explanation = (key) => { const item = glossary(key); return item ? `${item.term}  ${item.what} ${item.effect}` : ''; };
 export const WORKFLOW_KEYS = ['parse','chunking','embed','query','query_embedding','dense','bm25','fusion','rerank','context','prompt','generation','validation'];
 export const LINES = { prep: '준비 노선', question: '질문 노선', compare: '비교 노선' };
 

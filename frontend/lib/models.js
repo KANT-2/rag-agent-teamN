@@ -1,4 +1,4 @@
-/** OpenAI 모델 목록 (답변 생성·임베딩 모델 고르기). 실행 키가 바뀌면 다시 받는다. */
+/** OpenAI 모델 목록 (답변 생성, 임베딩 모델 고르기). 실행 키가 바뀌면 다시 받는다. */
 import { useEffect } from "react";
 
 import { api, openaiKey, session } from "./api.js";
@@ -62,5 +62,5 @@ export function catalogMessage(data, kind = "generation") {
 export function catalogFreshness(data) {
   if (data?.status !== "ok") return catalogMessage(data);
   return data.stale ? `갱신에 실패했어요. ${fmtTime(data.fetched_at)}에 조회한 목록을 보여 줘요.`
-    : `최근 갱신 ${fmtTime(data.fetched_at)} · 만료 ${fmtTime(data.expires_at)}`;
+    : `최근 갱신 ${fmtTime(data.fetched_at)}  만료 ${fmtTime(data.expires_at)}`;
 }

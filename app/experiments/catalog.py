@@ -83,7 +83,7 @@ def version_jobs(stage: str, owner: str, record_id: str | None = None) -> list[d
     if record_id is not None:
         statement = statement.where(Job.job_id == record_id)
     rows = db.rows(statement)
-    imported = select(LabRun).join(ImportItem, ImportItem.target_id == LabRun.record_id).join(
+    imported = select(LabRun.record_id, LabRun.owner, LabRun.label, LabRun.inputs, LabRun.created_at).join(ImportItem, ImportItem.target_id == LabRun.record_id).join(
         RemoteImport, RemoteImport.import_id == ImportItem.import_id).where(LabRun.stage == stage, RemoteImport.status == "done", ~select(Job.job_id).where(
             Job.job_id == LabRun.record_id).exists())
     if record_id is not None:

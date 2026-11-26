@@ -46,6 +46,8 @@ def _pdf_result(stage: str, record: dict, payload: dict, outputs: dict, page: in
                 saved = None
             if saved is not None and saved.get("pdf_page") == page:
                 source = {**source, **saved}
+                pdf.update(text=source.get("text"), printed_page=source.get("printed_page"),
+                           section_title=source.get("section_title"))
         return pdf, [source] if source else []
 
     chunked = next(doc for doc in payload["documents"] if doc["source_file"] == filename)
@@ -100,7 +102,7 @@ def latest_generation(work_id: str) -> dict | None:
         .order_by(WorkOutput.completed_at.desc(), WorkOutput.attempt_id.desc()).limit(1))
 
 
-def last_answer_stage(work_id: str, owner: str, stage: str) -> dict:
+def last_answer_stage(work_id: str, owner: str, stage: str, *, offset: int = 0, limit: int = 20) -> dict:
     get_record(work_id, owner, shared=True)
     if stage not in stages.ONLINE:
         raise NoResultFound("답변 실행에서 이 단계를 찾을 수 없습니다.")
@@ -116,7 +118,7 @@ def last_answer_stage(work_id: str, owner: str, stage: str) -> dict:
     else:
         attempt = answer["inputs"].get(stage)
         record = read_output(attempt, payload=True) if attempt else None
-    return {"result": result_page(record, stage, answer["inputs"], 0, 20, preview=True, pdf_page=None)}
+    return {"result": result_page(record, stage, answer["inputs"], offset, limit, preview=True, pdf_page=None)}
 
 
 def detail(work_id: str, owner: str, stage: str, offset: int, limit: int,

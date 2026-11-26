@@ -1,4 +1,4 @@
-/** 모델·검증이 남긴 메모를 사람이 읽는 말로. 예전 기록(영어·ms)도 같은 말로 보여 준다. */
+/** 모델, 검증이 남긴 메모를 사람이 읽는 말로. 예전 기록(영어, ms)도 같은 말로 보여 준다. */
 const seconds = ms => `${(Number(ms) / 1000).toFixed(1)}초`;
 const RULES = [
   [/^model rejected temperature; retried without it$/i, () => '이 모델은 temperature 설정을 받지 않아서, 빼고 다시 요청했어요.'],

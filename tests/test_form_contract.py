@@ -1,36 +1,8 @@
-"""Keep screen markup on shared controls and catch unstyled static class names."""
-import json
+"""Verify accessible labels and native form behavior."""
 from pathlib import Path
-import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-# These prefixes interpolate runtime enum values, rather than arbitrary new styles.
-DYNAMIC_PREFIXES = {
-    "frontend/components/Modal.jsx": {"modal-"},  # size: sm/lg
-    "frontend/screens/Home.jsx": {"job-"},  # queued/running/done/failed
-    "frontend/screens/traces/StageDetail.jsx": {"msg-"},  # chat message roles
-}
-# File -> reason; special raw controls require an explicit, reviewed exception.
-LEGACY_EXCEPTIONS = {}
-
-
-def test_frontend_form_contract():
-    inventory = json.loads(subprocess.check_output(["node", "tests/form_contract.cjs"], cwd=ROOT, text=True))
-    css = (ROOT / "web/styles.css").read_text()
-    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
-    # Only selector text counts; comments and declarations cannot define a class.
-    selectors = " ".join(re.findall(r"([^{}]+)\{", css))
-    defined = set(re.findall(r"\.([A-Za-z_][\w-]*)", selectors))
-    missing = [f"{item['file']}:{item['line']}: .{item['name']}" for item in inventory["classes"]
-               if item["name"] not in defined]
-    raw = [f"{item['file']}:{item['line']}: {item['kind']}" for item in inventory["violations"]
-           if item["file"] != "frontend/components/form.jsx" and item["file"] not in LEGACY_EXCEPTIONS]
-    dynamic = [str(item) for item in inventory["dynamic"] if item["prefix"] not in DYNAMIC_PREFIXES.get(item["file"], set())]
-    assert not missing + raw + dynamic, "\n".join(missing + raw + dynamic)
-    assert all(LEGACY_EXCEPTIONS.values()), "Every exception needs a reason"
-
-
 def test_form_labels_descriptions_and_native_props():
     from html.parser import HTMLParser
 

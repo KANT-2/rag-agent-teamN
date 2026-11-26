@@ -78,6 +78,12 @@ def experiment_config(exp_id: str) -> dict:
         return PipelineConfig.from_yaml_str(runner.get_experiment(exp_id)["config_yaml"]).model_dump()
 
 
+@router.put("/experiments/{exp_id}/name")
+def rename_experiment(exp_id: str, req: runner.ExperimentRename) -> dict:
+    with http_errors():
+        return runner.rename_experiment(exp_id, req)
+
+
 class Judgement(BaseModel):
     run_id: str
     correct: bool | None

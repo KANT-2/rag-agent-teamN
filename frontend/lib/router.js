@@ -1,4 +1,4 @@
-/** 일반 경로와 쿼리로 화면과 화면 안의 선택(문서·쪽·Trace 등)을 나타낸다. */
+/** 일반 경로와 쿼리로 화면과 화면 안의 선택(문서, 쪽, Trace 등)을 나타낸다. */
 import { useMemo, useState, useSyncExternalStore } from "react";
 
 import { qs } from "./api.js";
@@ -46,7 +46,7 @@ export function useRoute() {
 
 /**
  * 화면 하나의 주소 값. 화면이 숨겨져 있는 동안(다른 화면을 보는 동안)에는 마지막으로 보던 값을 그대로 돌려줘,
- * 다른 화면의 주소 값 때문에 이 화면의 선택·입력이 바뀌지 않게 한다.
+ * 다른 화면의 주소 값 때문에 이 화면의 선택, 입력이 바뀌지 않게 한다.
  */
 export function useScreenParams(active) {
   const { params } = useRoute();
@@ -74,7 +74,7 @@ export function navigate(path, { replace = false, notify = true } = {}) {
   if (notify) window.dispatchEvent(new Event(ROUTE_CHANGED));
 }
 
-/** 지금 화면의 선택을 주소에 남긴다 (새로고침·링크 공유용). 기록(뒤로 가기)은 늘리지 않는다. */
+/** 지금 화면의 선택을 주소에 남긴다 (새로고침, 링크 공유용). 기록(뒤로 가기)은 늘리지 않는다. */
 export function setRouteParams(updates, { notify = true } = {}) {
   const url = new URL(location.href);
   const params = url.searchParams;

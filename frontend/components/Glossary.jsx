@@ -1,31 +1,11 @@
-import { useSearchQuery } from '../lib/search.js';
-import { SearchInput } from './SearchInput.jsx';
-import { Field, TextInput } from "./form.jsx";
-import { href, navigate } from "../lib/router.js";
-import { useEffect, useRef, useState } from 'react';
-import { findTerms, GLOSSARY, explanation, glossary } from '../lib/glossary.js';
+import { glossary } from '../lib/glossary.js';
+
+/** 화면의 이름만 표시한다. 용어 설명이나 별도 포커스는 붙이지 않는다. */
 export function Term({ name, children }) {
-  const item = glossary(name);
-  return <span className="glossary-term" tabIndex={0} aria-describedby="shared-tooltip" data-tip={explanation(name)}>{children || item?.plain || name}{!children && item?.term !== item?.plain && <small> {item?.term}</small>}</span>;
+  return children || glossary(name)?.plain || name;
 }
+
 export function StageIntro({ name }) {
   const item = glossary(name);
-  if (!item) return null;
-  return <div className="stage-intro" style={{"--journey-line":["parse","chunking","embed"].includes(item.key)?"var(--line-prep)":"var(--line-question)"}}><span className="station-symbol" aria-hidden="true"/><div><p><Term name={name} /></p><p>{item.what} {item.analogy}</p><p><strong>이 단계에서 바꾸면 생기는 일</strong> · {item.effect}</p></div></div>;
-}
-export function GlossaryPanel() {
-  const [open, setOpen] = useState(false);
-  const search=useSearchQuery({active:open,syncURL:false});
-  const dialog = useRef(null), trigger = useRef(null);
-  useEffect(() => { if (open) dialog.current?.showModal(); else dialog.current?.close(); }, [open]);
-  return <><button ref={trigger} className="btn btn-sm" type="button" onClick={() => setOpen(true)}>용어</button>
-    <dialog ref={dialog} className="glossary-panel" aria-labelledby="glossary-title" onCancel={event => { event.preventDefault(); setOpen(false); }}
-      onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setOpen(false); } }}
-      onClose={() => { setOpen(false); trigger.current?.focus(); }}>
-      <div className="block-head"><h2 id="glossary-title">용어 사전</h2><button className="btn" onClick={() => setOpen(false)}>닫기</button></div>
-      <Field label="용어 찾기"><SearchInput search={search} autoFocus placeholder="쉬운 이름이나 기술 용어로 찾아요" /></Field>
-      <button className="btn" onClick={() => { try { localStorage.removeItem('rag-tour-done'); } catch {} window.dispatchEvent(new Event('rag-tour')); setOpen(false); navigate(href('home')); }}>처음 둘러보기 다시 보기</button>
-      <dl>{findTerms(search.query).map(item => <div key={item.key}><dt><strong>{item.plain}</strong> <small>{item.term}</small></dt><dd>{item.what}<p>{item.analogy}</p><p>{item.effect}</p></dd></div>)}</dl>
-      {!findTerms(search.query).length && <p>찾는 용어가 없어요. 다른 말로 찾아보세요.</p>}
-    </dialog></>;
+  return item ? <p className="note">{item.what}</p> : null;
 }

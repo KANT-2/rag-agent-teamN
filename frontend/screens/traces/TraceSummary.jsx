@@ -44,17 +44,17 @@ export function TraceSummary({ data, traceId, runId }) {
       <span className="fact-chip">전체 {data.seconds.toFixed(2)}초</span>
       <span className="trace-citation-chips" aria-label="답의 근거 쪽수">{data.citations.map((row,i)=><PdfSourceLinks key={i} source={row} citation/>)}</span>
     </div>
-    {data.gold.length > 0 ? <p className="small faint trace-gold">정답 쪽 · {data.gold.map(row=>`${row.source_file} p.${row.pdf_page}`).join(', ')} · {data.verdict}</p>
+    {data.gold.length > 0 ? <p className="small faint trace-gold">정답 쪽  {data.gold.map(row=>`${row.source_file} p.${row.pdf_page}`).join(', ')}  {data.verdict}</p>
       : data.question && <p className="small faint trace-gold">이 질문은 정답 데이터에 없어 맞았는지 판정하지 않아요.</p>}
     {data.gold_used===false && <section className="trace-diagnosis" aria-label="어디서 놓쳤나"><h4>어디서 놓쳤나</h4><p>{data.diagnosis.message}</p>
-      <ol className="diagnosis-route">{data.diagnosis.stations.map((station,i)=><li key={i} data-survived={station.survived?'':undefined}>{plain(station.kind)} · {station.rank ? `${station.rank}위` : station.recorded ? '정답 쪽 없음' : '기록 없음'}</li>)}</ol>
+      <ol className="diagnosis-route">{data.diagnosis.stations.map((station,i)=><li key={i} data-survived={station.survived?'':undefined}>{plain(station.kind)}  {station.rank ? `${station.rank}위` : station.recorded ? '정답 쪽 없음' : '기록 없음'}</li>)}</ol>
       {data.diagnosis.option && <Button onClick={()=>open(false)} busy={opening.busy}>놓친 역의 설정 바꿔 보기</Button>}
     </section>}
     {data.error && <FriendlyError error={data.error}/>}
     <div className="trace-made-with" aria-label="이 답을 만든 설정">
       <span className="trace-made-label">설정</span>
       <ul className="trace-setting-chips">{data.settings.map((item,i)=><li key={i}>{item}</li>)}</ul>
-      <button type="button" className="link-btn trace-copy-config" title={`설정 해시 ${data.config_hash || '기록 없음'} · 색인 ${data.index_version || '기록 없음'}`} onClick={async()=>{await navigator.clipboard.writeText(JSON.stringify(configInfo,null,2));setCopied('복사했어요.');}}>설정 정보 복사</button><span role="status" className="small faint">{copied}</span>
+      <button type="button" className="link-btn trace-copy-config" title={`설정 해시 ${data.config_hash || '기록 없음'}  색인 ${data.index_version || '기록 없음'}`} onClick={async()=>{await navigator.clipboard.writeText(JSON.stringify(configInfo,null,2));setCopied('복사했어요.');}}>설정 정보 복사</button><span role="status" className="small faint">{copied}</span>
     </div>
     <div className="actions trace-summary-actions"><Button className="btn btn-primary" busy={repeating.busy} onClick={repeat}>하나만 바꿔 다시 실험</Button><Button busy={opening.busy} onClick={()=>open(false)}>이 설정으로 단계별 작업 열기</Button><Button busy={opening.busy} disabled={!data.question || !data.config?.parse} onClick={()=>open(true)}>이 질문 다시 실행</Button>{runId && <RemoteResultTools kind="run" recordId={runId} showBadge={false}/>}</div>
     <Status error={opening.error || repeating.error}/>
@@ -63,8 +63,8 @@ export function TraceSummary({ data, traceId, runId }) {
 
 export function TraceChunkCards({ station, question }) {
   if (['rag_pipeline','workbench_step','build_index'].includes(station.kind)) return null;
-  return <section className="trace-readable-output" aria-label="역의 조각 카드"><h3>{stageLabel(station.stage_name || station.kind)} · 입력 → 출력</h3><p className="note">입력: {station.input?.question || station.input?.normalized || "앞 역에서 준비한 결과를 받아요."}</p>
-    {station.rows?.length ? <ol className="rows">{station.rows.map((row,i)=><li key={i}><strong>{row.rank || i+1}위 · 문서 조각</strong><PdfSourceLinks source={row.chunk || row}/>
+  return <section className="trace-readable-output" aria-label="역의 조각 카드"><h3>{stageLabel(station.stage_name || station.kind)}  입력 → 출력</h3><p className="note">입력: {station.input?.question || station.input?.normalized || "앞 역에서 준비한 결과를 받아요."}</p>
+    {station.rows?.length ? <ol className="rows">{station.rows.map((row,i)=><li key={i}><strong>{row.rank || i+1}위  문서 조각</strong><PdfSourceLinks source={row.chunk || row}/>
       {row.score != null && <><Track pct={Math.max(0,Math.min(1,Number(row.score)))*100}/><small>점수 {Number(row.score).toFixed(4)}</small></>}
       <p><Highlight text={row.text || row.chunk?.text || ''} question={question}/></p></li>)}</ol>
       : <p>{station.output?.answer || station.output?.normalized || station.summary_text}</p>}

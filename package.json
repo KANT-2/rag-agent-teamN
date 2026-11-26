@@ -4,7 +4,11 @@
   "scripts": {
     "build": "node frontend/build.mjs",
     "dev": "node frontend/build.mjs --watch",
-    "test:e2e": ".venv/bin/python tests/e2e/run.py",
+    "test": ".venv/bin/pytest -q tests/test_queue.py tests/test_record_names.py tests/test_experiment_plans.py",
+    "test:full": ".venv/bin/pytest",
+    "test:e2e": ".venv/bin/python tests/e2e/run.py --only 'work experiments:'",
+    "test:e2e:full": ".venv/bin/python tests/e2e/run.py",
+    "test:recovery": ".venv/bin/pytest -q tests/test_worker_recovery.py",
     "test:e2e:google": ".venv/bin/python tests/e2e/run.py --google"
   },
   "dependencies": {

@@ -32,7 +32,7 @@ def _private_versions(owner: str) -> list[dict]:
             "source": parents[0] if parents else job["payload"]["source"], "chunk_count": inputs.get("chunk_count"),
             "documents": None})
     outputs = db.rows(select(WorkOutput.attempt_id, RagWork.source_file, RagWork.owner.label("created_by"), WorkOutput.started_at, WorkOutput.config,
-        WorkOutput.inputs, WorkOutput.summary, func.json_array_length(WorkOutput.payload, "$.rows").label("row_count"))
+        WorkOutput.inputs, WorkOutput.summary, func.coalesce(WorkOutput.summary['chunks'].as_integer(), func.json_array_length(WorkOutput.payload, "$.rows")).label("row_count"))
         .join(RagWork, RagWork.work_id == WorkOutput.work_id).where(WorkOutput.stage == "chunking"))
     for output in outputs:
         parse = output["inputs"].get("parse")

@@ -78,12 +78,12 @@ function ChunkDocument({ selection, filename, onDocument }) {
         {response.documents?.length > 1 ? <Field label="문서"><Select value={response.filename} onChange={(event) => onDocument(event.target.value)}>
           {response.documents.map((name) => <option key={name} value={name}>{name}</option>)}
         </Select></Field> : <strong>{response.filename || selection.filename}</strong>}
-        {settings?.parse?.op && <span>파서 · {label("parse", settings.parse.op)}</span>}
+        {settings?.parse?.op && <span>파서  {label("parse", settings.parse.op)}</span>}
       </div>
       {response.parents?.length > 0 && <div className="actions">
         {response.parents.map((parent) => <VersionLink key={`${parent.kind}-${parent.record_id}`} record={parent} label="입력 파싱 버전" />)}
       </div>}
-      {settings?.chunking && <p className="small faint result-settings">청킹 설정 · {stageSettingSummary("chunking", settings.chunking, catalog)} <CopyText text={() => ({ version: response.version || selection.version || id, chunking: settings.chunking })} label="설정 복사" /></p>}
+      {settings?.chunking && <p className="small faint result-settings">청킹 설정  {stageSettingSummary("chunking", settings.chunking, catalog)} <CopyText text={() => ({ version: response.version || selection.version || id, chunking: settings.chunking })} label="설정 복사" /></p>}
       <div className="work-preview-columns chunk-comparison">
         <ChunkSourceText text={response.source_text} bounds={active} />
         <section className="form-stack" aria-label="조각 목록">
@@ -102,7 +102,7 @@ function ChunkDocument({ selection, filename, onDocument }) {
               return <li key={chunk.chunk_id}>
                 <Row className="chunk-row-select" {...controls}>
                   <strong>{title}</strong>
-                  <span className="small faint">{chunk.level}{chunk.pdf_pages?.length ? ` · PDF ${chunk.pdf_pages.join(", ")}쪽` : ""}</span>
+                  <span className="small faint">{chunk.level}{chunk.pdf_pages?.length ? `  PDF ${chunk.pdf_pages.join(", ")}쪽` : ""}</span>
                   <span className="chunk-row-text">{chunk.text}</span>
                 </Row>
               </li>;

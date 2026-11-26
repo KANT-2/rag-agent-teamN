@@ -14,11 +14,12 @@ from sqlalchemy import func, select, update
 from app.storage.models import EvalResult, Experiment, IndexVersionRecord, Run, StageTrace, RagWork
 
 import time
-from typing import Any, Callable
+from typing import Annotated, Any, Callable
 
-from pydantic import BaseModel
+from pydantic import BaseModel, StringConstraints
 
 from app.config import PipelineConfig, git_commit_sha, stable_hash
+from app.errors import Conflict
 from sqlalchemy.exc import NoResultFound
 from app.evaluation import metrics
 from app.evaluation.dataset import load_dataset, verify_source_fingerprints
@@ -156,6 +157,21 @@ def create_from_request(req: ExperimentRequest, owner: str) -> dict:
     return {"experiment_id": exp_id, "job_id": job_id}
 
 
+class ExperimentRename(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    previous_name: str | None = None
+
+
+def rename_experiment(exp_id: str, req: ExperimentRename) -> dict:
+    with db.transaction():
+        current = get_experiment(exp_id)["name"]
+        if current != req.name:
+            if req.previous_name is not None and current != req.previous_name:
+                raise Conflict("다른 곳에서 실험 이름을 바꿨어요. 새로고침 후 다시 시도해 주세요.")
+            db.execute(update(Experiment).where(Experiment.experiment_id == exp_id).values(name=req.name))
+    return {"experiment_id": exp_id, "name": req.name}
+
+
 def get_experiment(exp_id: str) -> dict[str, Any]:
     record = db.row(select(Experiment).where(Experiment.experiment_id == exp_id))
     if record is None:
@@ -164,11 +180,8 @@ def get_experiment(exp_id: str) -> dict[str, Any]:
 
 
 def list_experiments(*, compact: bool = False) -> list[dict[str, Any]]:
-    records = db.rows(select(Experiment).order_by(Experiment.created_at.desc()))
-    if compact:
-        for record in records:
-            record.pop("config_yaml", None)
-    return records
+    columns = [column for column in Experiment.__table__.columns if column.name != 'config_yaml'] if compact else [Experiment]
+    return db.rows(select(*columns).order_by(Experiment.created_at.desc()))
 
 
 _STATUS_COLUMNS = frozenset({"active_attempt", "index_version", "summary", "error"})  # 상태와 함께 바꾸는 열

@@ -74,7 +74,7 @@ export function VersionProgress({ record, label, retryLabel, onRetry, pageCount,
   const measured = total > 0 && completed != null;
   return <div className="version-catalog-progress">
     <span>{status === "done" ? "저장 완료" : progress?.message || VERSION_STATUS[status]}
-      {measured && (status === "running" || status === "done") && ` · ${completed}/${total}${pageCount ? "쪽" : ""}`}</span>
+      {measured && (status === "running" || status === "done") && `  ${completed}/${total}${pageCount ? "쪽" : ""}`}</span>
     {status === "running" && <progress max={total || 1} value={measured ? completed : undefined} aria-label={label} />}
     {status === "failed" && <>
       {error && <span className="status-text error">{error}</span>}

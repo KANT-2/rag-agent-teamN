@@ -43,6 +43,12 @@ def get_work(work_id: str, owner: Owner) -> dict:
         return records.get_work(work_id, owner)
 
 
+@router.put("/{work_id}/name")
+def rename_work(work_id: str, req: records.WorkRename, owner: Owner) -> dict:
+    with http_errors():
+        return records.rename(work_id, owner, req)
+
+
 @router.get("/{work_id}/pages/{page}/image", response_class=Response)
 def source_page(work_id: str, page: int, owner: Owner, request: Request, filename: str | None = None) -> Response:
     with http_errors():
@@ -100,9 +106,11 @@ def preview_stage(work_id: str, stage: str, req: steps.StagePreviewRequest, owne
 
 
 @router.get("/{work_id}/steps/{stage}/last-answer")
-def last_answer_stage(work_id: str, stage: str, owner: Owner) -> dict:
+def last_answer_stage(work_id: str, stage: str, owner: Owner,
+                      offset: Annotated[int, Query(ge=0)] = 0,
+                      limit: Annotated[int, Query(ge=1, le=50)] = 20) -> dict:
     with http_errors():
-        return results.last_answer_stage(work_id, owner, stage)
+        return results.last_answer_stage(work_id, owner, stage, offset=offset, limit=limit)
 
 
 @router.post("/{work_id}/steps/{stage}/start", status_code=202)

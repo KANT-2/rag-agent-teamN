@@ -1,4 +1,3 @@
-import { Term } from "../components/Glossary.jsx";
 import { EmbeddingLearning } from "../components/EmbeddingLearning.jsx";
 import { useAsync } from "../lib/hooks.js";
 import { api } from "../lib/api.js";
@@ -51,7 +50,7 @@ export function Embedding({ active }) {
 
   return <section id="view-embedding" className="view-section">
     <header className="page-head">
-      <div><ScreenTitle>{glossary("embed").plain}<small><Term name="embed">{glossary("embed").term}</Term></small></ScreenTitle><p>{glossary("embed").what} 숫자로 바꾼 결과와 뜻 지도를 봐요.</p></div>
+      <div><ScreenTitle>{glossary("embed").plain}</ScreenTitle><p>{glossary("embed").what} 숫자로 바꾼 결과와 뜻 지도를 봐요.</p></div>
       <div className="actions">
         <Button className="btn btn-quiet" aria-haspopup="dialog" onClick={() => { setCreating(null); setSharing(true); }}>공유 인덱스 만들기</Button>
         <Button className="btn btn-quiet" aria-haspopup="dialog" onClick={() => setCreating({})}>고급: 이 단계만 따로 만들기</Button><a className="btn btn-primary" href="/rag-work">새 작업 시작하기</a>
@@ -59,8 +58,8 @@ export function Embedding({ active }) {
     </header>
     <DataNav current="embedding" />
     <div className="latest-embedding" aria-label="최신 결과 눈으로 보기">
-      <h2>눈으로 보기 · 같은 뜻은 가까워요</h2>
-      <Field label="눈으로 볼 결과"><Select value={latestRecord?`${latestRecord.kind}:${latestRecord.record_id}`:''} disabled={!candidates.length} onChange={event=>setLearningChoice(event.target.value)}><option value="" disabled>완료된 결과를 준비하고 있어요</option>{candidates.map(record=><option key={`${record.kind}:${record.record_id}`} value={`${record.kind}:${record.record_id}`}>{record.model || '연습용 모델'} · {fmtTime(record.created_at)} · 문서 {record.documents?.length || 1}개</option>)}</Select></Field>
+      <h2>눈으로 보기  같은 뜻은 가까워요</h2>
+      <Field label="눈으로 볼 결과"><Select value={latestRecord?`${latestRecord.kind}:${latestRecord.record_id}`:''} disabled={!candidates.length} onChange={event=>setLearningChoice(event.target.value)}><option value="" disabled>완료된 결과를 준비하고 있어요</option>{candidates.map(record=><option key={`${record.kind}:${record.record_id}`} value={`${record.kind}:${record.record_id}`}>{record.model || '연습용 모델'}  {fmtTime(record.created_at)}  문서 {record.documents?.length || 1}개</option>)}</Select></Field>
       <p className="learning-model-note">{!latestRecord?'완료된 검색용 변환 결과가 있으면 여기서 살펴볼 수 있어요.':isLocal?'이 결과는 로컬 모델이라 비용 없이 단어와 뜻을 살펴봐요.':'OpenAI 결과예요. 새 단어 계산은 예상 비용을 확인한 뒤에만 실행해요.'}</p>
       <EmbeddingLearning key={latestRecord?`${latestRecord.kind}:${latestRecord.record_id}`:'pending'} record={latestRecord} sourceKind={latestRecord?.kind} recordId={latestRecord?.record_id}/>
     </div>
@@ -70,7 +69,7 @@ export function Embedding({ active }) {
       filters={<CatalogFilter label="모델" value={catalog.filters.model}
         options={(catalog.list.data?.models || []).map((model) => ({ name: model, label: model }))}
         onChange={(value) => catalog.filter("model", value)} />}>
-      <CatalogTable onRetry={setCreating} className="embedding-version-table" label="임베딩 버전 목록" columns={COLUMNS} records={records}
+      <CatalogTable onRenamed={catalog.list.reload} onRetry={setCreating} className="embedding-version-table" label="임베딩 버전 목록" columns={COLUMNS} records={records}
         rowKey={(record) => `${record.kind}-${record.record_id}`} onOpen={openVersion} name={name}
         row={(record, nameCell) => <>
           <td>{nameCell}</td>
@@ -81,7 +80,7 @@ export function Embedding({ active }) {
           <td>{record.created_at ? fmtTime(record.created_at) : "—"}</td>
           <td><StatusTag status={record.status} label={VERSION_STATUS[record.status]} /></td>
           <td><code>{record.version}</code></td>
-          <td><VersionProgress syncKind="embedding" record={record} label={`${name(record)} 임베딩 진행`} onRetry={setCreating} retryLabel="검색용 변환·색인 다시 실행" /></td>
+          <td><VersionProgress syncKind="embedding" record={record} label={`${name(record)} 임베딩 진행`} onRetry={setCreating} retryLabel="검색용 변환, 색인 다시 실행" /></td>
         </>} />
     </LabCatalogSection>
     {active && creating && <EmbeddingConfigDialog initial={creating} onClose={() => setCreating(null)}

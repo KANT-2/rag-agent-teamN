@@ -11,7 +11,7 @@ export function ScreenTitle({ children, ...props }) {
   return <h1 ref={useContext(ScreenTitleContext)} tabIndex={-1} {...props}>{children}</h1>;
 }
 
-/** 상태 문장 (오류·불러오는 중). 비어 있으면 자리만 둔다. */
+/** 상태 문장 (오류, 불러오는 중). 비어 있으면 자리만 둔다. */
 export function Status({ error = null, loading = false, success = false, children = null, id }) {
   const text = error ? (error.message || String(error)) : children;
   const cls = ["status-text", error ? "error" : success ? "success" : "", loading && !error ? "loading" : ""].filter(Boolean).join(" ");
@@ -91,7 +91,7 @@ function ExpandableText({ text, className = "row-body" }) {
 }
 
 /**
- * 목록 한 줄: 순위 · 제목(링크) · 오른쪽 값(상태 태그 등) · 설명 · 막대 · 본문.
+ * 목록 한 줄: 순위  제목(링크)  오른쪽 값(상태 태그 등)  설명  막대  본문.
  * aside 대신 status 를 주면 상태 태그를 붙인다.
  */
 export function Row({ rank = null, title, href = null, tip = null, status = null, aside = null, meta = null,
@@ -129,7 +129,7 @@ export function RankStrip({ rank }) {
 }
 
 /** 고르는 목록 (왼쪽 목록 → 오른쪽 상세). items: [{key, label, meta, tags, bar, error}] — tags 는 상태 표시 노드 목록 */
-export function SelectableList({ items, current, onSelect, label, className = "file-list" }) {
+export function SelectableList({ items, current, onSelect, label, className = "file-list", footer }) {
   return (
     <ul className={className} aria-label={label}>
       {items.map(({ key, label: text, meta, tags, bar, error, tip }) => (
@@ -148,6 +148,7 @@ export function SelectableList({ items, current, onSelect, label, className = "f
           </button>
         </li>
       ))}
+      {footer}
     </ul>
   );
 }

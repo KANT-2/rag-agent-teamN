@@ -261,6 +261,8 @@ class Job(Base):
     credential: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(Text, nullable=False)
     cancel_requested: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default='0')
+    retry_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default='0')
+    execution: Mapped[Any] = mapped_column(JSON, nullable=False, default=dict, server_default='{}')
     progress: Mapped[Any] = mapped_column(JSON(none_as_null=True), nullable=False)
     result: Mapped[Any] = mapped_column(JSON(none_as_null=True), nullable=True)
     invalidated: Mapped[Any] = mapped_column(JSON(none_as_null=True), nullable=True)
@@ -276,6 +278,14 @@ class JobAcknowledgement(Base):
     owner: Mapped[str] = mapped_column(Text, primary_key=True)
     job_id: Mapped[str] = mapped_column(Text, primary_key=True)
     acknowledged_at: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class JobCheckpoint(Base):
+    """Private in-progress results; published to WorkOutput only on successful completion."""
+    __tablename__ = 'job_checkpoints'
+    job_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    stage: Mapped[str] = mapped_column(Text, primary_key=True)
+    output: Mapped[Any] = mapped_column(JSON, nullable=False)
 
 
 class Run(Base):
