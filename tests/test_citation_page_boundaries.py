@@ -81,3 +81,27 @@ def test_partial_reference_preserves_only_a_cited_answer(paper_context):
         assert validate(body + "\n[미제공 항목] 속도", labels, [c], allow_partial_items=True).declared_insufficient
     bad = answer.replace("[C1]", "[C8]")
     assert validate(bad, labels, [c], allow_partial_items=True).status == "invalid_citation"
+
+
+@pytest.mark.parametrize("body", [
+    "복사 한도는 4매입니다. [C1]\n인쇄 한도는 제공된 발췌문에 명시되어 있지 않습니다.",
+    "복사 한도는 4매입니다. [C1]\n인쇄 한도는 설명서에서 확인할 수 없습니다. [C1]",
+])
+def test_a_separate_source_limitation_does_not_discard_a_cited_partial_answer(paper_context, body):
+    report = validate(body + "\n[미제공 항목] 인쇄 한도", {"C1": "paper-page"}, paper_context, allow_partial_items=True)
+    assert report.status == "valid" and not report.declared_insufficient
+
+
+@pytest.mark.parametrize("line", [
+    "설명서에는 한도가 80매이며 정확한 속도가 나와 있지 않습니다.",
+    "용지를 당기십시오. 속도는 설명서에 나와 있지 않습니다.",
+])
+def test_uncited_additional_claim_is_not_a_missing_field(paper_context, line):
+    answer = "한도는 4매입니다. [C1]\n" + line + "\n[미제공 항목] 속도"
+    assert validate(answer, {"C1":"paper-page"}, paper_context, allow_partial_items=True).declared_insufficient
+
+
+def test_yield_and_file_page_counts_alongside_real_page_numbers(paper_context):
+    report = checked("약 15,000페이지는 이 드럼의 평균 수명입니다. 작업당 1페이지이고 3페이지가 하나의 파일입니다. 57쪽을 참조하세요. [C1]", paper_context)
+    assert report.pages_match is True
+    assert "15000" in checked("15,000쪽의 표를 참조하세요. [C1]", paper_context).notes[0]

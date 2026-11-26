@@ -22,14 +22,22 @@ from app.schemas.models import Citation, ContextRecord, ValidationReport
 LABEL_RE = re.compile(r"\[(C\d+)\]")
 # 페이지 접두어는 독립 표기여야 한다. BP60MA/MFC-P123 같은 제품 식별자의 일부는 제외한다.
 # 숫자/접미어 뒤의 한글 조사는 허용한다: "p.57에서", "57페이지의", "57쪽을".
+_PAGE_NUMBER = r"(\d{1,3}(?:,\d{3})+|\d{1,4})"
 PAGE_RE = re.compile(
-    r"(?<![\w-])(?:p\.?\s*|페이지\s*)(\d{1,4})(?![A-Za-z0-9_-])"
-    r"|(?<![A-Za-z0-9_-])(\d{1,4})\s*(?:페이지|쪽)(?![A-Za-z0-9_-])",
+    rf"(?<![\w-])(?:p\.?\s*|페이지\s*){_PAGE_NUMBER}(?![A-Za-z0-9_-])"
+    rf"|(?<![A-Za-z0-9_-]){_PAGE_NUMBER}\s*(?:페이지|쪽)(?![A-Za-z0-9_-])",
     re.IGNORECASE,
 )
-PAGE_COUNT_BEFORE = re.compile(r"(?:최대|최소|분당|한\s*(?:장|면)에(?:는)?)\s*$")
-PAGE_COUNT_AFTER = re.compile(r"^\s*(?:씩|/\s*분|분량)")
+PAGE_COUNT_BEFORE = re.compile(r"(?:최대|최소|분당|작업당|한\s*(?:장|면)에(?:는)?)\s*$")
+PAGE_COUNT_AFTER = re.compile(r"^\s*(?:씩|/\s*분|분량|[이가]\s*(?:하나의|개별|별도)\s*파일)")
+APPROXIMATE_QUANTITY = re.compile(r"(?:약|대략|평균)\s*$")
+YIELD_DESCRIPTION = re.compile(r"^\s*[은는이가][^.?!\n]{0,100}(?:수명|보장량|인쇄량|출력량)")
 PAGE_REFERENCE_AFTER = re.compile(r"^\s*(?:에서|에\s*따르면|에\s*있는|의\s*(?:표|그림|설명)|[을를]?\s*(?:참조|참고))")
+SOURCE_WORD = re.compile(r"발췌문|설명서|제공된 (?:자료|근거)|제시된 (?:자료|근거)")
+MISSING_END = re.compile(r"(?:확인할 수 없|찾을 수 없|나와 있지 않|안내되어 있지 않|"
+                         r"(?:명시|기재|제시|제공)(?:되어 있지 않|되지 않))(?:습니다|았습니다)\.?$")
+EXTRA_CLAIM = re.compile(r"[.!?;。！？；].+|(?:지만|이며|이고)[, ]|"
+                         r"\d\s*(?:%|매|장|쪽|페이지|개|대|초|분|[kmg]?[bh]z|[kmg]?b\b)", re.IGNORECASE)
 
 
 def mentioned_page_numbers(answer: str) -> set[int]:
@@ -37,22 +45,30 @@ def mentioned_page_numbers(answer: str) -> set[int]:
     numbers: set[int] = set()
     for match in PAGE_RE.finditer(text):
         tail = text[match.end():]
+        lead = text[:match.start()]
         if (match[2] and not PAGE_REFERENCE_AFTER.match(tail)
-                and (PAGE_COUNT_BEFORE.search(text[:match.start()]) or PAGE_COUNT_AFTER.match(tail))):
+                and (PAGE_COUNT_BEFORE.search(lead) or PAGE_COUNT_AFTER.match(tail)
+                     or (APPROXIMATE_QUANTITY.search(lead) and YIELD_DESCRIPTION.match(tail)))):
             continue
-        numbers.add(int(match[1] or match[2]))
+        numbers.add(int((match[1] or match[2]).replace(",", "")))
     return numbers
+
+
+def _only_reports_missing_source(line: str) -> bool:
+    text = LABEL_RE.sub("", line).replace("**", "").strip(" -*")
+    # A separate unsupported value, instruction, or sentence still needs its own citation.
+    return bool(SOURCE_WORD.search(text) and MISSING_END.search(text) and not EXTRA_CLAIM.search(text))
 
 
 def _declared_insufficient(answer: str, allow_partial_items: bool) -> bool:
     if allow_partial_items and PARTIAL_ITEM_MARKER in answer:
         body, separator, tail = answer.strip().rpartition("\n" + PARTIAL_ITEM_MARKER)
-        statements = [line for line in body.splitlines() if line.strip()]
+        statements = [line for line in body.splitlines() if line.strip() and not _only_reports_missing_source(line)]
         if (not separator or not tail.strip() or "\n" in tail.strip() or LABEL_RE.search(tail)
                 or PARTIAL_ITEM_MARKER in body or INSUFFICIENT_MARKER in answer
                 or not statements or not all(LABEL_RE.search(line) and LABEL_RE.sub("", line).strip(" .-*•") for line in statements)):
             return True
-        answer = body
+        answer = "\n".join(statements)
     return any(phrase in answer for phrase in ABSTAIN_PHRASES)
 
 
