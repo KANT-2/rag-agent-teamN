@@ -36,7 +36,7 @@ export function Pdf({ active }) {
   return <section id="view-pdf" className="view-section">
     <header className="page-head">
       <div><ScreenTitle>{glossary("parse").plain}<small>{glossary("parse").term}</small></ScreenTitle><p>{glossary("parse").what}</p></div>
-      <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>문서 읽기</Button>
+      <a className="btn btn-primary" href="/rag-work">새 작업 시작하기</a><Button className="btn btn-quiet" aria-haspopup="dialog" onClick={() => setCreating({})}>고급: 이 단계만 따로 만들기<span className="sr-only"> · 문서 읽기</span></Button>
     </header>
     <DataNav current="pdf" />
     <FlowStrip stage="pdf" record={records.find(record=>record.record_id===params.get("version")) || records[0]}/>

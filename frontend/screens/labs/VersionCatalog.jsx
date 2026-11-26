@@ -36,7 +36,7 @@ export function useCatalogList(path, paging, filters, active) {
   const { query, offset, size } = paging;
   const { from, to, ...other } = filters;
   const list = useAsync((signal) => api(path, { signal, query: {
-    search: query, ...other, created_after: dateBoundary(from), created_before: dateBoundary(to, true),
+    search: query, grouped:true, ...other, created_after: dateBoundary(from), created_before: dateBoundary(to, true),
     offset, limit: size,
   } }), [path, query, offset, size, filters], { enabled: active });
 

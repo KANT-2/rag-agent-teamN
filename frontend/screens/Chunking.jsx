@@ -27,7 +27,7 @@ export function Chunking({ active }) {
   return <section id="view-chunking" className="view-section">
     <header className="page-head">
       <div><ScreenTitle>{glossary("chunking").plain}<small>{glossary("chunking").term}</small></ScreenTitle><p>{glossary("chunking").what}</p></div>
-      <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>조각 나누기</Button>
+      <a className="btn btn-primary" href="/rag-work">새 작업 시작하기</a><Button className="btn btn-quiet" aria-haspopup="dialog" onClick={() => setCreating({})}>고급: 이 단계만 따로 만들기<span className="sr-only"> · 조각 나누기</span></Button>
     </header>
     <DataNav current="chunking" />
     <FlowStrip stage="chunking" record={records.find(record=>record.record_id===params.get("version")) || records[0]}/>

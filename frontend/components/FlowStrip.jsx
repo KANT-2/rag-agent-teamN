@@ -1,10 +1,14 @@
+import { useRef } from 'react';
 import { Term } from './Glossary.jsx';
 import { api } from '../lib/api.js';
 import { useAsync } from '../lib/hooks.js';
 import { numberStory } from '../lib/number-story.js';
 export function FlowStrip({stage,record,traceId}) {
-  const id=record?.record_id,kind=record?.kind;
-  const story=useAsync(signal=>api('/learning/journey',{signal,query:{stage,kind,record_id:id,trace_id:traceId}}),[stage,kind,id,traceId],{enabled:Boolean(traceId || (id && (!record.status || record.status==='done'))),keep:false});
+  const remembered=useRef(null);
+  if(record)remembered.current=record;
+  const chosen=record || remembered.current;
+  const id=chosen?.record_id,kind=chosen?.kind;
+  const story=useAsync(signal=>api('/learning/journey',{signal,query:{stage,kind,record_id:id,trace_id:traceId}}),[stage,kind,id,traceId],{enabled:Boolean(traceId || (id && (!chosen.status || chosen.status==='done'))),keep:false});
   const c=story.data?.counts || {};
   const unavailable=story.data?.available===false || (!traceId && !id);
   const show=value=>value==null?'확인 중':Number(value).toLocaleString('ko');

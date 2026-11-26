@@ -56,7 +56,7 @@ export function Embedding({ active }) {
       <div><ScreenTitle>{glossary("embed").plain}<small>{glossary("embed").term}</small></ScreenTitle><p>{glossary("embed").what}</p></div>
       <div className="actions">
         <details className="page-tools"><summary>색인 공유 도구</summary><div><Button aria-haspopup="dialog" onClick={() => { setCreating(null); setSharing(true); }}>공유 인덱스 만들기</Button></div></details>
-        <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>검색용 변환·색인</Button>
+        <a className="btn btn-primary" href="/rag-work">새 작업 시작하기</a><Button className="btn btn-quiet" aria-haspopup="dialog" onClick={() => setCreating({})}>고급: 이 단계만 따로 만들기<span className="sr-only"> · 검색용 변환·색인</span></Button>
       </div>
     </header>
     <DataNav current="embedding" />

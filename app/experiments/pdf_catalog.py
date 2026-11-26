@@ -86,11 +86,11 @@ def _present(row: dict) -> dict:
     }
 
 
-def list_versions(owner: str, *, offset: int, limit: int, search: str = "", parser: str | None = None,
+def list_versions(owner: str, *, offset: int, limit: int, search: str = "", grouped: bool = False, parser: str | None = None,
                   status: JobStatus | None = None, reusable: bool = False, created_after: datetime | None = None,
                   created_before: datetime | None = None) -> dict:
     rows = catalog_records(owner)
-    result = page(rows, offset=offset, limit=limit, search=search, status=status, created_after=created_after,
+    result = page(rows, group_stage="pdf" if grouped else None, offset=offset, limit=limit, search=search, status=status, created_after=created_after,
                   created_before=created_before,
                   searchable=lambda row: (row[key] for key in ("filename", "parser", "parser_label", "version")),
                   keep=lambda row: (not reusable or row["reusable"]) and (not parser or row["parser"] == parser))

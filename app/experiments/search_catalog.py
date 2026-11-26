@@ -33,13 +33,13 @@ def _rows(owner: str) -> list[dict]:
             "inputs": saved["inputs"], "hit_count": saved["inputs"].get("hit_count"), "step": None})
     for output in db.rows(select(WorkOutput.attempt_id, lab_history.WORK_QUESTION.label("question"), WorkOutput.started_at,
         RagWork.owner.label("created_by"),
-        WorkOutput.inputs, WorkOutput.stage, func.json_array_length(WorkOutput.payload, "$.rows").label("hit_count"))
+        WorkOutput.inputs, WorkOutput.stage, WorkOutput.trace_id, func.json_array_length(WorkOutput.payload, "$.rows").label("hit_count"))
         .join(RagWork, RagWork.work_id == WorkOutput.work_id).where(
             WorkOutput.stage.in_(("dense", "bm25", "fusion", "rerank")))):
         records.append({"kind": "work", "record_id": output["attempt_id"], "question": output["question"],
             "created_at": output["started_at"], "created_by": output["created_by"],
             "status": JobStatus.DONE, "progress": None, "error": None,
-            "inputs": output["inputs"], "hit_count": output["hit_count"], "step": output["stage"]})
+            "run_group": output["trace_id"] or output["attempt_id"], "inputs": output["inputs"], "hit_count": output["hit_count"], "step": output["stage"]})
     for run in db.rows(select(Run.run_id, Run.question, Run.created_at, Run.created_by, Run.index_version,
         Run.summary["n_results"].as_integer().label("hit_count")).where(lab_history.ARCHIVED_SEARCH)):
         records.append({"kind": "archive", "record_id": run["run_id"], "question": run["question"],
@@ -73,7 +73,7 @@ def _present(row: dict) -> dict:
     request = {key: inputs.get(key) for key in ("top_k", "level", "index")} if inputs.get("source") else None
     return {
         "kind": row["kind"], "record_id": row["record_id"], "version": row["record_id"],
-        "question": row["question"], "source": source, "method": method,
+        "run_group":row.get("run_group"), "question": row["question"], "source": source, "method": method,
         "method_label": SEARCH_METHODS.get(method, method),
         "created_at": row["created_at"], "created_by": row["created_by"], "status": row["status"], "hit_count": row["hit_count"],
         "progress": row["progress"], "error": row["error"], "request": request,
@@ -84,11 +84,11 @@ def catalog_records(owner: str) -> list[dict]:
     return version_aliases.attach([_present(row) for row in _rows(owner)], owner, "search")
 
 
-def list_searches(owner: str, *, offset: int, limit: int, search: str = "", method: str | None = None,
+def list_searches(owner: str, *, offset: int, limit: int, search: str = "", grouped: bool = False, method: str | None = None,
                   status: JobStatus | None = None, source_stage: str | None = None,
                   created_after: datetime | None = None, created_before: datetime | None = None) -> dict:
     rows = catalog_records(owner)
-    result = page(rows, offset=offset, limit=limit, search=search, status=status, created_after=created_after,
+    result = page(rows, group_stage="search" if grouped else None, offset=offset, limit=limit, search=search, status=status, created_after=created_after,
                   created_before=created_before,
                   searchable=lambda row: (row["question"], (row["source"] or {}).get("record_id"), row["version"],
                                           row["method_label"]),

@@ -128,6 +128,7 @@ def catalog_records(owner: str, record_id: str | None = None) -> list[dict]:
             "embed": embeds[0]["embedder"] if len(embeds) == 1 else None,
             "indexes": [item["name"] for item in embeds if not indexes or indexes.get(item["name"], {}).get("n")],
             "level": embeds[0]["level"] if len(embeds) == 1 else None,
+            "chunk_size":next((step.get('params',{}).get('size') for level in reversed(row['pipeline'].get('chunking',{}).get('levels',[])) for step in reversed(level.get('steps',[])) if step.get('params',{}).get('size')),None),
             "dimension": row["embedding_dim"], "vector_count": sum(counts) if counts else None,
             "created_at": row["created_at"], "created_by": row["created_by"],
             "status": JobStatus.DONE, "progress": None, "error": None,
@@ -140,11 +141,11 @@ def local_only(record: dict) -> bool:
     return bool(providers) and all(provider in {"sentence_transformers", "hash"} for provider in providers)
 
 
-def list_versions(owner: str, *, offset: int, limit: int, search: str = "", model: str | None = None,
+def list_versions(owner: str, *, offset: int, limit: int, search: str = "", grouped: bool = False, model: str | None = None,
                   status: JobStatus | None = None, free_only: bool = False, created_after: datetime | None = None,
                   created_before: datetime | None = None) -> dict:
     rows = catalog_records(owner)
-    result = page(rows, offset=offset, limit=limit, search=search, status=status, created_after=created_after,
+    result = page(rows, group_stage="embedding" if grouped else None, offset=offset, limit=limit, search=search, status=status, created_after=created_after,
                   created_before=created_before,
                   searchable=lambda row: (row["filename"], row["model"], row["version"], row.get("label"),
                                           *(source["record_id"] for source in row["sources"])),

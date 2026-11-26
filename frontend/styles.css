@@ -1,0 +1,23 @@
+
+/* Review: compact team rows and bounded station tracks. */
+.shared-search {display:flex;align-items:center;gap:8px;min-width:0;width:100%}
+.shared-search .ui-control {flex:1;min-width:0}
+.saved-work-card .work-list-link {display:grid;gap:5px;padding:12px 0}
+.saved-work-card .work-list-link .btn {justify-self:start}
+.work-map,.work-map section,.work-steps,.work-steps li,.work-steps a {min-width:0;max-width:100%}
+.work-map .work-steps {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.work-map .question .work-steps {grid-template-columns:repeat(5,minmax(0,1fr))}
+.work-map .work-steps a {overflow-wrap:anywhere}
+@media(max-width:900px){.work-map .question .work-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* A2: result repositories use page-sized compact rows. Only wide raw tables scroll. */
+.compact-versions {display:grid;gap:0;margin:0;padding:0}
+.compact-versions ul {list-style:none;margin:0;padding:0}
+.compact-versions .version-group {border-bottom:1px solid var(--border);list-style:none;min-width:0}
+.compact-versions .compact-version {border:0;border-radius:0;box-shadow:none;padding:12px 0;margin:0;min-width:0;background:transparent}
+.version-row-main {display:flex;align-items:center;gap:12px;min-width:0}
+.version-row-title {display:grid;gap:4px;flex:1;min-width:0}
+.version-row-title strong {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.version-row-main .actions {flex-wrap:wrap;flex-shrink:0;gap:4px}
+.version-row-detail {font-size:12px;margin-top:5px}
+.version-members {font-size:12px;padding:0 0 10px 14px}
+@media(max-width:900px){.version-row-main{flex-wrap:wrap}.version-row-title{flex-basis:70%}.version-row-main .actions{flex-basis:100%}.version-row-title strong{white-space:normal;overflow-wrap:anywhere}}

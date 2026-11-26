@@ -12,12 +12,12 @@ router = APIRouter(prefix="/data/versions/search")
 
 @router.get("")
 def list_searches(owner: Owner, offset: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=100),
-                  search: str = Query("", max_length=240), method: str | None = None,
+                  search: str = Query("", max_length=240), grouped: bool = False, method: str | None = None,
                   status: JobStatus | None = None, source_stage: str | None = None,
                   created_after: datetime | None = None, created_before: datetime | None = None) -> dict:
     with http_errors():
         return search_catalog.list_searches(
-            owner, offset=offset, limit=limit, search=search, method=method, status=status,
+            owner, offset=offset, limit=limit, search=search, grouped=grouped, method=method, status=status,
             source_stage=source_stage, created_after=created_after, created_before=created_before,
         )
 

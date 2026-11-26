@@ -74,12 +74,12 @@ def parse_version(req: data_versions.ParseVersion, owner: Owner) -> dict:
 
 @router.get("/data/versions/pdf")
 def pdf_versions(owner: Owner, offset: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=100),
-                 search: str = Query("", max_length=240), parser: str | None = None,
+                 search: str = Query("", max_length=240), grouped: bool = False, parser: str | None = None,
                  status: JobStatus | None = None, reusable: bool = False,
                  created_after: datetime | None = None,
                  created_before: datetime | None = None) -> dict:
     with http_errors():
-        return pdf_catalog.list_versions(owner, offset=offset, limit=limit, search=search, parser=parser, status=status,
+        return pdf_catalog.list_versions(owner, offset=offset, limit=limit, search=search, grouped=grouped, parser=parser, status=status,
                                          reusable=reusable,
                                          created_after=created_after, created_before=created_before)
 
@@ -98,12 +98,12 @@ def chunk_version(req: data_versions.ChunkVersion, owner: Owner) -> dict:
 
 @router.get("/data/versions/chunking")
 def chunk_versions(owner: Owner, offset: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=100),
-                   search: str = Query("", max_length=240), parser: str | None = None, method: str | None = None,
+                   search: str = Query("", max_length=240), grouped: bool = False, parser: str | None = None, method: str | None = None,
                    status: JobStatus | None = None, created_after: datetime | None = None,
                    created_before: datetime | None = None) -> dict:
     with http_errors():
         return chunk_catalog.list_versions(
-            owner, offset=offset, limit=limit, search=search, parser=parser, method=method, status=status,
+            owner, offset=offset, limit=limit, search=search, grouped=grouped, parser=parser, method=method, status=status,
             created_after=created_after, created_before=created_before,
         )
 
