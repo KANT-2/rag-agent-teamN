@@ -24,15 +24,30 @@ LABEL_RE = re.compile(r"\[(C\d+)\]")
 PAGE_RE = re.compile(
     r"(?<![\w-])(?:p\.?\s*|페이지\s*)(\d{1,4})(?![A-Za-z0-9_-])"
     r"|(?<![A-Za-z0-9_-])(\d{1,4})\s*(?:페이지|쪽)(?![A-Za-z0-9_-])",
-    re.I,
+    re.IGNORECASE,
 )
+PAGE_COUNT_BEFORE = re.compile(r"(?:최대|최소|분당|한\s*(?:장|면)에(?:는)?)\s*$")
+PAGE_COUNT_AFTER = re.compile(r"^\s*(?:씩|/\s*분|분량)")
+PAGE_REFERENCE_AFTER = re.compile(r"^\s*(?:에서|에\s*따르면|에\s*있는|의\s*(?:표|그림|설명)|[을를]?\s*(?:참조|참고))")
+
+
+def mentioned_page_numbers(answer: str) -> set[int]:
+    text = answer.replace("**", "").replace("__", "").replace("`", "")
+    numbers: set[int] = set()
+    for match in PAGE_RE.finditer(text):
+        tail = text[match.end():]
+        if (match[2] and not PAGE_REFERENCE_AFTER.match(tail)
+                and (PAGE_COUNT_BEFORE.search(text[:match.start()]) or PAGE_COUNT_AFTER.match(tail))):
+            continue
+        numbers.add(int(match[1] or match[2]))
+    return numbers
 
 
 def validate(answer: str, labels: dict[str, str], context: list[ContextRecord],
              target_models: list[str] | None = None, *, check_pages: bool = True) -> ValidationReport:
     by_id = {c.chunk_id: c for c in context}
     cited_labels = list(dict.fromkeys(LABEL_RE.findall(answer)))
-    mentioned_pages = {int(a or b) for a, b in PAGE_RE.findall(answer)}
+    mentioned_pages = mentioned_page_numbers(answer)
     citations: list[Citation] = []
     notes: list[str] = []
 

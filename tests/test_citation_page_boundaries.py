@@ -49,3 +49,23 @@ def test_product_code_does_not_hide_a_real_page_mismatch(paper_context):
     assert report.status == "page_mismatch"
     assert "[99]" in report.notes[0]
     assert "60" not in report.notes[0]
+
+
+@pytest.mark.parametrize("answer", [
+    "한 장에 최대 **16페이지(16 in 1)**를 인쇄하고 최대 **4페이지**를 복사합니다. [C1]",
+    "일반 인쇄 속도는 분당 최대 28페이지입니다. [C1]",
+    "두 면에 4쪽씩 인쇄합니다. [C1]",
+])
+def test_capacity_and_speed_do_not_claim_a_document_page(answer, paper_context):
+    report = checked(answer, paper_context)
+    assert report.status == "valid" and report.pages_match is None
+
+
+def test_counts_and_document_references_in_the_same_answer(paper_context):
+    report = checked("한 장에 최대 16페이지입니다. 57쪽과 99쪽을 참고하세요. [C1]", paper_context)
+    assert report.status == "page_mismatch" and "[99]" in report.notes[0]
+
+
+def test_an_explicit_reference_after_a_quantity_word_keeps_its_page(paper_context):
+    report = checked("상세 규격은 최대 123쪽의 표를 참고하세요. [C1]", paper_context)
+    assert report.status == "page_mismatch" and "[123]" in report.notes[0]
