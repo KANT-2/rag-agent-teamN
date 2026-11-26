@@ -1,3 +1,6 @@
+import { VersionStory } from '../../components/VersionStory.jsx';
+import { defaultConfig } from '../../lib/resources.js';
+import { settingChangeStory } from '../../lib/setting-story.js';
 import { numberStory } from '../../lib/number-story.js';
 /** PDF·청킹·임베딩·검색 화면이 함께 쓰는 버전 목록: 필터·쪽 이동·새로 만들기 대화상자·주소의 선택 버전. */
 import { useState } from "react";
@@ -69,6 +72,7 @@ export function LabCatalogSection({ catalog, label, heading, filterLabel, placeh
 
 /** 별칭 다음 칸들은 row(record, 열기 버튼)으로 그린다. 완료된 줄은 버튼·링크 외의 영역에서도 열린다. */
 export function CatalogTable({ className, label, columns, records, rowKey, onOpen, onRetry, name, row }) {
+  const base=defaultConfig.use().data;
   return <ul className="version-cards" aria-label={label}>{records.map(record => {
     const ready=record.status==='done';
     const files=record.documents?.length ? record.documents : (record.filename || '').split(',').map(s=>s.trim()).filter(Boolean);
@@ -77,12 +81,15 @@ export function CatalogTable({ className, label, columns, records, rowKey, onOpe
     return <li key={rowKey(record)} className="journey-card version-card" data-record={record.record_id}>
       <div className="block-head"><h3><span className="station-symbol" aria-hidden="true"/><span className="version-card-title">{title}</span></h3><StatusTag status={record.status}/></div>
       <p className="small faint">{creatorLabel(record)} · {fmtTime(record.created_at)}{count && ` · ${count}`}</p>
+      <p className="version-setting-story">{base ? settingChangeStory(record.parse?base.parse:record.chunking?base.chunking:base.indexes?.at(-1)?.embedder,record.parse || record.chunking || record.embed || {}) : '만든 과정에서 바꾼 설정을 확인할 수 있어요.'}</p>
       {files.length>1 && <details className="version-documents"><summary>{files[0]} 외 {files.length-1}개</summary><ul>{files.map(file=><li key={file}>{file}</li>)}</ul></details>}
       <div className="actions">
         <Button className="btn btn-primary btn-sm card-open-result" disabled={!ready} onClick={()=>onOpen(record)}>결과 보기</Button>
         {!ready && <span className="small">{record.status==='failed'?'이 작업이 멈췄어요. 설정을 확인하고 다시 시작하세요.':'준비가 끝나면 결과를 볼 수 있어요.'}</span>}
         {record.status==='failed' && onRetry && <Button onClick={()=>onRetry(record)}>설정 확인하고 다시 실행</Button>}
       </div>
+      {record.purpose && <p className="version-purpose">확인하고 싶은 것: {record.purpose}</p>}
+      <VersionStory stage={className.includes("pdf-")?"pdf":className.includes("chunk")?"chunking":className.includes("embedding")?"embedding":"retrieval"} record={record}/>
       <details className="version-technical"><summary>기술 정보</summary><div className="table-wrap"><table className={`data-table version-catalog-table ${className}`}>
         <thead><tr><th>별칭</th><th>작업자</th>{columns.map(column=><th key={column}>{column}</th>)}</tr></thead>
         <tbody><tr><td className="version-alias">{record.alias}</td><td>{creatorLabel(record)}</td>{row(record,name(record))}</tr></tbody>

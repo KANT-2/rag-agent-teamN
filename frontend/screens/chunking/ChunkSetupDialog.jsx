@@ -19,6 +19,7 @@ export function ChunkSetupDialog({ initial, onClose, onQueued, onOpenVersion }) 
   const base = defaultConfig.use();
   const catalog = operators.use();
   const [alias, setAlias] = useState("");
+  const [purpose,setPurpose]=useState(initial.purpose || "");
   const [invalidField, reportInvalid] = useInvalidFields();
   const [source, setSource] = useState(() => initial.source && !(initial.documents?.length > 1) && {
     ...initial.source, filename: initial.source.filename || initial.filename, version: initial.parse_version,
@@ -42,7 +43,7 @@ export function ChunkSetupDialog({ initial, onClose, onQueued, onOpenVersion }) 
   const matches = useMatches("/data/versions/chunking", { source: sourceRef, chunking }, source && chunking);
   const existing = matches.data?.selected;
   const [enqueue, job] = useAction(async () => {
-    await api("/data/versions/chunking", { method: "POST", body: { source: sourceRef, chunking, alias } });
+    await api("/data/versions/chunking", { method: "POST", body: { source: sourceRef, chunking, alias, purpose } });
     onQueued();
   });
 
@@ -57,6 +58,7 @@ export function ChunkSetupDialog({ initial, onClose, onQueued, onOpenVersion }) 
     </CreateDialogFooter>}>
     <div className="settings-example-layout"><div className="settings-controls">
     <StageIntro name="chunking" />
+    <Field label="이번에 확인하고 싶은 것 (선택)"><TextInput value={purpose} onChange={event=>setPurpose(event.target.value)} maxLength={2000} placeholder="예: 조각을 키우면 앞뒤 설명을 함께 찾을까요?"/></Field>
     <Field label="별칭"><TextInput value={alias} onChange={(event) => setAlias(event.target.value)} maxLength={120} placeholder="비우면 문서·설정·생성 시각으로 자동 지정" /></Field>
     <VersionPicker stage="pdf" label="파싱" legend="입력 파싱 버전" placeholder="문서명, 파서 또는 버전"
       query={{ reusable: true }} filter={PARSER_FILTER} sameFile name="chunk-source" selected={source} onSelect={setSource}

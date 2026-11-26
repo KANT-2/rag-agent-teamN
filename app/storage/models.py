@@ -245,6 +245,7 @@ class LabRun(Base):
     label: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[str] = mapped_column(Text, nullable=False)
     inputs: Mapped[Any] = mapped_column(JSON(none_as_null=True), nullable=False)
+    purpose: Mapped[str | None] = mapped_column(Text, nullable=True)
     payload: Mapped[Any] = mapped_column(JSON(none_as_null=True), nullable=False)
 
 

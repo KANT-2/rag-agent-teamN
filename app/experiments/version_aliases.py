@@ -3,7 +3,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.dialects.sqlite import insert
 
 from app.storage import db
-from app.storage.models import VersionAlias
+from app.storage.models import VersionAlias, LabRun
 
 
 def default_alias(row: dict) -> str:
@@ -14,9 +14,10 @@ def default_alias(row: dict) -> str:
 
 
 def attach(rows: list[dict], owner: str, stage: str) -> list[dict]:
+    purposes={row["record_id"]:row["purpose"] for row in db.rows(select(LabRun.record_id,LabRun.purpose).where(LabRun.owner==owner,LabRun.stage==("retrieval" if stage=="search" else stage)))}
     aliases = {(row["kind"], row["record_id"], row["document"]): row["alias"]
                for row in db.rows(select(VersionAlias).where(VersionAlias.owner == owner, VersionAlias.stage == stage))}
-    return [{**row, "alias": aliases.get((row["kind"], row["record_id"], row["filename"] if stage == "pdf" else "")) or default_alias(row)}
+    return [{**row, "purpose":purposes.get(row["record_id"]), "alias": aliases.get((row["kind"], row["record_id"], row["filename"] if stage == "pdf" else "")) or default_alias(row)}
             for row in rows]
 
 

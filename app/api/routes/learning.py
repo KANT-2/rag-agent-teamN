@@ -40,3 +40,13 @@ def result_journey(owner: Owner, stage: str='embedding', kind: str='version', re
     with http_errors():
         if len(record_id)>300 or (trace_id and len(trace_id)>100):raise ValueError('결과 주소가 너무 길어요.')
         return journey(stage,kind,record_id,owner,trace_id=trace_id)
+
+
+@router.get('/journey/compare')
+def compare_result_versions(owner: Owner, stage: str, kind: str, record_id: str, previous_kind: str, previous_id: str):
+    from app.learning.journey import journey,setting_diff
+    with http_errors():
+        current=journey(stage,kind,record_id,owner)
+        previous=journey(stage,previous_kind,previous_id,owner)
+        return {'current':current,'previous':previous,'changes':setting_diff(previous['current']['config'],current['current']['config']),
+                'deltas':{key:current['counts'][key]-value for key,value in previous['counts'].items() if isinstance(value,(int,float)) and isinstance(current['counts'].get(key),(int,float))}}

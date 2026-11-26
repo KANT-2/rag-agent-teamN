@@ -25,6 +25,7 @@ export function PdfParseDialog({ initial, onClose, onQueued, onOpenVersion }) {
   const ops = useMemo(() => operatorIndex(catalog), [catalog]);
   const parsers = ops.forSlot("parse");
   const [alias, setAlias] = useState("");
+  const [purpose,setPurpose]=useState(initial.purpose || "");
   const [chosenFile, setChosenFile] = useState(initial.filename || "");
   const [draft, setDraft] = useState(initial.parse || null);
   const [inputError, setInputError] = useState(null);
@@ -37,7 +38,7 @@ export function PdfParseDialog({ initial, onClose, onQueued, onOpenVersion }) {
   }, [draft, ops]);
   const matches = useMatches("/data/versions/pdf", { filename, parse }, filename && parse && !inputError && !invalidField);
   const [start, job] = useAction(async () => {
-    await api("/data/versions/pdf", { method: "POST", body: { filename, parse, alias } });
+    await api("/data/versions/pdf", { method: "POST", body: { filename, parse, alias, purpose } });
     onQueued();
   });
 
@@ -54,6 +55,7 @@ export function PdfParseDialog({ initial, onClose, onQueued, onOpenVersion }) {
     </CreateDialogFooter>}>
     <div className="settings-example-layout"><div className="settings-controls">
     <StageIntro name="parse" />
+    <Field label="이번에 확인하고 싶은 것 (선택)"><TextInput value={purpose} onChange={event=>setPurpose(event.target.value)} maxLength={2000} placeholder="예: 조각을 키우면 앞뒤 설명을 함께 찾을까요?"/></Field>
     <Field label="별칭"><TextInput value={alias} onChange={(event) => setAlias(event.target.value)} maxLength={120} placeholder="비우면 문서·설정·생성 시각으로 자동 지정" /></Field>
     <FieldGrid>
       <DocumentSelect id="pdf-parse-document" files={files} value={filename} onChange={setChosenFile}

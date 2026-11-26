@@ -1,3 +1,4 @@
+import { VersionStory } from '../../components/VersionStory.jsx';
 import { Modal } from "../../components/Modal.jsx";
 import { HitList } from "../../components/previews.jsx";
 import { Empty, LoadState } from "../../components/ui.jsx";
@@ -50,6 +51,7 @@ export function SearchResultDialog({ record, onClose }) {
     [kind, record_id], { keep: false });
   return <Modal open title="저장된 검색 결과" subtitle={record.alias} onClose={onClose}>
     <LoadState loading={result.loading} error={result.error} retry={result.reload}>검색 결과를 불러오는 중이에요.</LoadState>
+    <VersionStory stage="retrieval" record={record}/>
     {result.data && <SearchResultBody record={record} result={result.data} />}
   </Modal>;
 }

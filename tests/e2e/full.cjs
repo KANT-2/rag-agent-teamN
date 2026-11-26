@@ -898,7 +898,7 @@ async function catalogFilters(view) {
     await uxScenarios({page,go,step,api});
     await uxRound2Scenarios({page,go,step,api});
     await uxRound3Scenarios({page,step,api});
-    await yLabScenarios({page,go,step,api});
+    await yLabScenarios({page,go,step,api,poll});
     await homeScenarios({ step, page, go, api, poll });
     await step(
       "responsive: mobile navigation, work layout and all screens",

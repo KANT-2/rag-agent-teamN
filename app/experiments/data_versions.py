@@ -44,6 +44,7 @@ class VersionRef(BaseModel):
 
 
 class NamedVersion(BaseModel):
+    purpose: str | None = Field(default=None,max_length=2000)
     alias: str = Field(default="", max_length=120, pattern=r"^[^\x00-\x1f]*$")
 
 
@@ -77,8 +78,8 @@ def _ref(stage: DataStage, kind: lab_history.HistoryKind, record_id: str) -> dic
 
 
 def _save(stage: DataStage, owner: str, label: str, settings: dict, payload: dict, parents: list[dict],
-          record_id: str | None) -> dict:
-    inputs = {"scope": "version", "settings": settings, "parents": parents}
+          record_id: str | None, *, purpose: str | None = None) -> dict:
+    inputs = {"scope": "version", "settings": settings, "parents": parents,"purpose":purpose}
     if stage == "pdf":
         inputs["page_count"] = sum(document.page_count for document in payload["documents"])
     elif stage == "chunking":
@@ -118,7 +119,7 @@ def create_parse(req: ParseVersion, owner: str, *, record_id: str | None = None,
     if progress:
         progress("버전 저장 중", len(rows), len(pages))
     return _save("pdf", owner, path.name, {"parse": {"op": req.parse.op, "params": options.model_dump()}},
-                 {"documents": [document], "rows": rows}, [], record_id)
+                 {"documents": [document], "rows": rows}, [], record_id, purpose=req.purpose)
 
 
 def _public_index(version: str) -> dict:
@@ -217,7 +218,7 @@ def create_chunk(req: ChunkVersion, owner: str, *, record_id: str | None = None,
         progress("버전 저장 중", 2, CHUNK_PHASES)
     result = _save("chunking", owner, document.source_file, {"parse": parse, "chunking": config.chunking.model_dump()},
                    {"source_file": document.source_file, "source_text": stream.text, "rows": chunks},
-                   [{"stage": "pdf", **req.source.model_dump()}], record_id)
+                   [{"stage": "pdf", **req.source.model_dump()}], record_id, purpose=req.purpose)
     if progress:
         progress("완료", CHUNK_PHASES, CHUNK_PHASES)
     return result
@@ -271,7 +272,7 @@ def create_embedding(req: EmbedVersion, owner: str, key: str | None, *, record_i
     result = _save("embedding", owner, f"{embedder.name} · {len(chunks)}개", {"embed": step, "level": chunks[0].level},
                    {"model": embedder.name, "dim": matrix.shape[1], "chunk_ids": [chunk.chunk_id for chunk in chunks],
                     "vectors_f32": base64.b64encode(matrix.tobytes()).decode("ascii")},
-                   [_ref("chunking", req.source.kind, req.source.record_id)], record_id)
+                   [_ref("chunking", req.source.kind, req.source.record_id)], record_id,purpose=req.purpose)
     if progress:
         progress("완료", EMBED_PHASES, EMBED_PHASES)
     return result
@@ -410,6 +411,7 @@ def search(req: VersionSearch, owner: str, key: str | None, *, record_id: str | 
     if progress:
         progress("검색 결과 저장 중", 1, SEARCH_PHASES)
     inputs = {**req.model_dump(), "question": question, "parents": [ref], "settings": settings, "hit_count": len(hits)}
+    inputs["purpose"]=req.purpose
     result["history_id"] = lab_history.save("retrieval", owner, question, inputs, result, record_id=record_id)
     if progress:
         progress("완료", SEARCH_PHASES, SEARCH_PHASES)

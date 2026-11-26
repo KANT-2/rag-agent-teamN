@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const {expect}=require('playwright/test');
-async function yLabScenarios({page,go,step,api}) {
+async function yLabScenarios({page,go,step,api,poll}) {
   await step('Y0: vectors and meaning map are actually visible inside their cards',async()=>{
     await go('embedding');
     const view=page.locator('.latest-embedding .embedding-learning');
@@ -59,6 +59,23 @@ async function yLabScenarios({page,go,step,api}) {
       await dialog.getByRole('button',{name:'취소',exact:true}).click();
     }
     await page.setViewportSize({width:1440,height:1000});
+  });
+
+  await step('Y3: purpose, lineage and previous result comparison survive saving',async()=>{
+    const purpose='Y3 표와 본문이 함께 읽히는지 확인해요';
+    const job=await api('post','/data/versions/pdf',{filename:'sample_manual.pdf',parse:{op:'pymupdf',params:{}},purpose});
+    await poll(()=>api('get',`/data/versions/jobs/${job.job_id}`),job=>job.status==='done');
+    await go('pdf');await page.reload();
+    const card=page.locator('#view-pdf .version-card').filter({hasText:purpose});
+    await expect(card).toBeVisible();
+    await card.locator('.version-story > summary').click();
+    await expect(card.locator('.version-story-body')).toContainText(purpose);
+    await expect(card.locator('.version-lineage a').first()).toBeVisible();
+    await card.getByRole('button',{name:'이전 결과와 비교',exact:true}).click();
+    const comparison=page.getByRole('dialog',{name:'이전 결과와 비교',exact:true});
+    await expect(comparison.getByRole('combobox',{name:'비교할 이전 결과'})).toBeVisible();
+    await expect(comparison).toContainText('이전 결과 → 지금 결과');
+    await comparison.getByRole('button',{name:'닫기',exact:true}).click();
   });
 
 }

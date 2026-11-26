@@ -1,3 +1,4 @@
+import { VersionStory } from '../../components/VersionStory.jsx';
 import { Field, TextInput } from "../../components/form.jsx";
 import { Modal } from "../../components/Modal.jsx";
 import { Button, LoadState } from "../../components/ui.jsx";
@@ -74,6 +75,7 @@ export function PdfVersionDialog({ selection, onPage, onClose }) {
 
   return (
     <Modal id="pdf-version-result" open onClose={onClose} title="파싱 결과" subtitle={selection.alias}>
+    <VersionStory stage="pdf" record={{kind:selection.kind,record_id:selection.record_id}}/>
       <div className="pdf-page-feedback">
         <LoadState loading={result.loading} error={result.error} retry={result.reload}>
           {result.data ? `${page}쪽을 불러오는 중이에요.` : "파싱 결과를 불러오는 중이에요."}

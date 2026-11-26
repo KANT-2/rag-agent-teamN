@@ -34,6 +34,7 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
   const apiKey = useWorkingOpenAIKey();
   const session = useSession();
   const [alias, setAlias] = useState("");
+  const [purpose,setPurpose]=useState(initial.purpose || "");
   const [source, setSource] = useState(() => initial.source ? { ...initial.source, filename: initial.filename } : null);
   const [level, setLevel] = useState(initial.level || "");
   const [draft, setDraft] = useState(initial.embed || null);
@@ -58,7 +59,7 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
   const matches = useMatches("/data/versions/embedding", body, source && embed && modelAvailable && !inputError);
 
   const [start, job] = useAction(async () => {
-    await api("/data/versions/embedding", { method: "POST", sendKey: true, body: { ...body, alias } });
+    await api("/data/versions/embedding", { method: "POST", sendKey: true, body: { ...body, alias, purpose } });
     onQueued();
   });
   const canStart = Boolean(source && embed && modelAvailable && hasCredential && matches.data && !inputError);
@@ -79,6 +80,7 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
     </CreateDialogFooter>}>
     <div className="settings-example-layout"><div className="settings-controls">
     <StageIntro name="embed" />
+    <Field label="이번에 확인하고 싶은 것 (선택)"><TextInput value={purpose} onChange={event=>setPurpose(event.target.value)} maxLength={2000} placeholder="예: 조각을 키우면 앞뒤 설명을 함께 찾을까요?"/></Field>
     <Field label="별칭"><TextInput value={alias} onChange={(event) => setAlias(event.target.value)} maxLength={120} placeholder="비우면 문서·설정·생성 시각으로 자동 지정" /></Field>
     <div className="form-stack">
       <VersionPicker stage="chunking" label="청킹" legend="입력 청킹 버전" placeholder="문서명, 청킹 방식 또는 버전"

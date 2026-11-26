@@ -1,3 +1,4 @@
+import { VersionStory } from '../../components/VersionStory.jsx';
 import { Field, Select } from "../../components/form.jsx";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Modal } from "../../components/Modal.jsx";
@@ -121,6 +122,7 @@ function ChunkDocument({ selection, filename, onDocument }) {
 
 export function ChunkResultDialog({ selection, filename, onDocument, onClose }) {
   return <Modal open title="청킹 결과" subtitle={selection.alias} onClose={onClose}>
+    <VersionStory stage="chunking" record={{kind:selection.kind,record_id:selection.record_id}}/>
     <ChunkDocument key={filename || ""} selection={selection} filename={filename} onDocument={onDocument} />
   </Modal>;
 }

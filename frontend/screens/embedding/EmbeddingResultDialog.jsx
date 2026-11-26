@@ -1,3 +1,4 @@
+import { VersionStory } from '../../components/VersionStory.jsx';
 import { EmbeddingLearning } from "../../components/EmbeddingLearning.jsx";
 import { useState } from "react";
 import { Modal } from "../../components/Modal.jsx";
@@ -69,6 +70,7 @@ export function EmbeddingResultDialog({ kind, recordId, onClose }) {
           {record.sources.map((source) => <VersionLink key={`${source.kind}-${source.record_id}`}
             record={{ ...source, stage: "chunking" }} label="입력 청킹 버전" />)}
         </div>}
+    <VersionStory stage="embedding" record={{kind,record_id:recordId}}/>
         <EmbeddingLearning record={record} sourceKind={kind} recordId={recordId} />
         {record.embed && <RawData summary="임베딩 설정" data={{ ...record.embed, level: record.level }} />}
         {!rows.length && <Empty>저장된 벡터가 없어요.</Empty>}
