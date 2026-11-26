@@ -79,4 +79,4 @@ function connectionFor(state){
   if(!remoteConnections.has(account))remoteConnections.set(account,sharedResource(()=>api('/remote-sync/settings')));
   return remoteConnections.get(account);
 }
-export const remoteConnection={use(){return connectionFor(useSession()).use();},reload(){return connectionFor(session.get()).reload();}};
+export const remoteConnection={prepare(state){return connectionFor(state).ensure();},use(){return connectionFor(useSession()).use();},reload(){return connectionFor(session.get()).reload();}};
