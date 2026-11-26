@@ -170,6 +170,8 @@ export function NewExperimentDialog({ list, base = null, initial = "chunks", clo
   const session = useSession();
   const [step,setStep] = useState(1);
   useEffect(() => { document.getElementById("exp-wizard-heading")?.focus(); }, [step]);
+  const [suggestion,setSuggestion]=useState(typeof initial==='object'?initial:null);
+  const [hypothesis,setHypothesis]=useState(base?.hypothesis || "");
   const starter = STARTERS[initial] || STARTERS.chunks;
   const {data:counts = []} = datasetCatalog.use();
   const baseQuestions = base?.notes?.questions;
@@ -182,16 +184,16 @@ export function NewExperimentDialog({ list, base = null, initial = "chunks", clo
   const [data, setData] = useState(null);
   const [aStages, setAStages] = useState(base ? {} : { [starter.stage]: starter.a });
   const [compare, setCompare] = useState(true);
-  const [stage, setStage] = useState(starter.stage);
+  const [stage, setStage] = useState(suggestion?.stage || starter.stage);
   const [value, setValue] = useState(starter.b);
   const [bData, setBData] = useState(null);
   const [repeats, setRepeats] = useState(base?.notes?.repeats || 1);
   const [generate, setGenerate] = useState(Boolean(base?.notes?.generate));
   const settings = stageSettings.use();
   const stageList = Object.keys(STAGE_SETTING_LABELS).filter((key) => key !== "answer" && (BASELINE_STAGES.has(key) || key in VERSION_PATHS
-    || settings.data?.some((item) => item.stage === key)));
+    || key===suggestion?.stage || settings.data?.some((item) => item.stage === key)));
   const bChoices = useStageChoices(stage, { withVersions: true });
-  const chosenValue = bChoices.choices.find((item) => item.value === value);
+  const chosenValue = suggestion ? {body:null,name:suggestion.label} : bChoices.choices.find((item) => item.value === value);
 
   // 기존 실험에서 시작하면 그 실험의 실행 전 기록(예상 결과·반증 기준)을 채워 둔다
   const baseNote = useAsync((signal) => api(`/experiments/${encodeURIComponent(base.experiment_id)}/note`, { signal }),
@@ -220,7 +222,7 @@ export function NewExperimentDialog({ list, base = null, initial = "chunks", clo
     data: start === "default" && dataKind === "existing" ? dataBody(data) : null,
     a: start === "default" ? Object.fromEntries(Object.entries(aStages)
       .filter(([key, choice]) => choice && choice !== DEFAULT && !(dataKind === "existing" && OFFLINE.has(key)))) : {},
-    change: compare && stage ? (stage === DATA ? { stage, data: dataBody(bData) } : { stage, value: chosenValue?.body ?? null }) : null,
+    change: compare && stage ? (stage === DATA ? { stage, data: dataBody(bData) } : suggestion ? {stage,patch:suggestion.patch} : { stage, value: chosenValue?.body ?? null }) : null,
     repeats: Number(repeats) || 1, generate,
   };
   const missing = [
@@ -241,7 +243,7 @@ export function NewExperimentDialog({ list, base = null, initial = "chunks", clo
   const [submit, state] = useAction(async (fields) => {
     const result = await api("/experiments/plan", { method: "POST", sendKey: true, body: {
       ...plan, name: fields.get("name").trim(), owner: session.profile?.display_name || "함께 타는 사람",
-      purpose: fields.get("purpose").trim(), hypothesis: fields.get("hypothesis").trim(),
+      purpose: fields.get("purpose").trim(), hypothesis: hypothesis.trim(),
       expected_result: fields.get("expected_result").trim(), falsification_criteria: fields.get("falsification_criteria").trim(),
     } });
     result.job_ids.forEach(watchJob);
@@ -254,7 +256,7 @@ export function NewExperimentDialog({ list, base = null, initial = "chunks", clo
   const stepTwoReady = mode === 'questions' ? lines.length > 0 : Boolean(selectedDataset);
   function chooseStarter(key) {
     const selected = STARTERS[key]; setStage(selected.stage); setValue(selected.b);
-    setAStages({[selected.stage]:selected.a}); setCompare(true); setStart('default');
+    setSuggestion(null);setAStages(base?{}:{[selected.stage]:selected.a}); setCompare(true); setStart(base?'experiment':'default');
   }
   return <Modal id="exp-new-panel" open onClose={close} title={base ? `새 실험 · ${base.name} 기준` : "새 실험"} as="form"
     initialFocus="#exp-wizard-heading" bodyProps={{ id:"exp-new-form", onSubmit:event => {
@@ -266,9 +268,11 @@ export function NewExperimentDialog({ list, base = null, initial = "chunks", clo
       <h3 id="exp-wizard-heading" tabIndex={-1}>{step}/3 · {['무엇을 바꿔 볼까요','어떤 질문으로 채점할까요','확인하고 실행'][step-1]}</h3>
       <ol className="wizard-steps" aria-label="새 실험 단계">{['바꿀 한 가지','채점할 질문','확인하고 실행'].map((label,i) => <li key={label} aria-current={step === i+1 ? 'step' : undefined}>{i+1}. {label}</li>)}</ol>
       <section hidden={step !== 1} className="form-stack" aria-label="무엇을 바꿔 볼까요">
+        <Field label="왜 이 설정을 고르나요? 무엇이 좋아질 것 같나요? (선택)" note="한 문장을 권해요. 비워 두고 시작해도 돼요."><TextInput id="exp-new-hypothesis" name="hypothesis" value={hypothesis} onChange={event=>setHypothesis(event.target.value)} maxLength={2000} placeholder="예: 후보를 늘리면 빠뜨린 정답 근거를 더 찾을 거예요."/></Field>
+        {suggestion && <div className="notice"><strong>{suggestion.label}</strong><p>{suggestion.reason || '문서와 질문은 유지하고 이 옵션 하나만 바꿔요.'}</p><Button onClick={()=>setSuggestion(null)}>다른 옵션 고르기</Button></div>}
         <p>같은 질문에 설정 하나만 바꿔서 어느 쪽이 근거를 잘 찾는지 봐요. A는 먼저 써 볼 설정, B는 한 가지 바꾼 설정이에요.</p>
         <div className="form-stack">{Object.entries(STARTERS).map(([key,item]) => <button type="button" className="btn starter-option" key={key} onClick={() => chooseStarter(key)}><strong>{item.label}</strong><span>{item.effect}</span></button>)}</div>
-        <Field label="B에서 바꿀 한 가지"><Select id="exp-new-stage" value={stage} onChange={event => { const next=event.target.value; setStage(next); setValue(BUILTIN_CHOICES[next]?.[1]?.value); setBData(null); setAStages(BUILTIN_CHOICES[next] ? {[next]:BUILTIN_CHOICES[next][0].body} : {}); }}>
+        <Field label="B에서 바꿀 한 가지"><Select id="exp-new-stage" value={stage} onChange={event => { const next=event.target.value; setSuggestion(null); setStage(next); setValue(BUILTIN_CHOICES[next]?.[1]?.value); setBData(null); setAStages(BUILTIN_CHOICES[next] ? {[next]:BUILTIN_CHOICES[next][0].body} : {}); }}>
           <option value="">고르세요</option><option value={DATA}>준비한 문서 조각 바꾸기</option>
           {stageList.map(key => <option key={key} value={key}>{STAGE_SETTING_LABELS[key]} · {glossary(key)?.effect}</option>)}
         </Select></Field>
@@ -276,7 +280,7 @@ export function NewExperimentDialog({ list, base = null, initial = "chunks", clo
         {stage === DATA ? <DataPicker name="exp-new-b-data" label="B에서 쓸 준비한 문서 조각" value={bData} onChange={setBData} /> : stage && <SettingPicker id="exp-new-value" label={`B ${STAGE_SETTING_LABELS[stage]} 값`} choices={[{value:'',name:'고르세요'},...bChoices.choices]} value={value ?? ''} onChange={setValue} />}
         <Status error={bChoices.error} />
         {preview.data?.b?.changes?.length>1 && <p className="note" role="status">두 개 이상 바꾸면 무엇 때문에 달라졌는지 알기 어려워요. 가능하면 옵션 하나만 바꿔 보세요.</p>}
-        {stage && stage !== DATA && <OptionExamples key={stage} stage={stage} aSelection={aStages[stage] && aStages[stage] !== DEFAULT ? aStages[stage] : null} bSelection={chosenValue?.body} experimentId={start === "experiment" ? baseId : null} />}
+        {stage && stage !== DATA && <OptionExamples key={stage} stage={stage} aSelection={aStages[stage] && aStages[stage] !== DEFAULT ? aStages[stage] : null} bSelection={suggestion?null:chosenValue?.body} changed={suggestion?preview.data?.b?.stage_config:undefined} experimentId={start === "experiment" ? baseId : null} />}
       </section>
       <section hidden={step !== 2} className="form-stack" aria-label="어떤 질문으로 채점할까요">
         <p><Term name="dataset" />은 정답 쪽수가 정해진 질문 모음이에요. 두 설정에 같은 질문을 써요.</p>
@@ -303,7 +307,7 @@ export function NewExperimentDialog({ list, base = null, initial = "chunks", clo
         </details>
         <details className="details-block"><summary>목적과 예상 결과 기록하기 (선택 사항)</summary>
           <Field label="목적"><TextInput id="exp-new-purpose" name="purpose" defaultValue={base?.purpose || ''} placeholder="예: 오류 코드의 근거를 더 잘 찾고 싶어요" /></Field>
-          <Field label="가설"><TextInput id="exp-new-hypothesis" name="hypothesis" defaultValue={base?.hypothesis || ''} placeholder="예: 작은 조각이 정답을 더 잘 찾을 거예요" /></Field>
+
           <Field label="예상 결과"><TextArea id="exp-new-expected" key={`expected-${preLoading}`} name="expected_result" rows={2} maxLength={20000} defaultValue={pre.expected_result || ''} readOnly={preLoading} placeholder="예: B가 정답 질문을 5개 더 찾을 거예요" /></Field>
           <Field label="이 결과면 생각을 바꿀게요 (반증 기준)"><TextArea id="exp-new-falsification" key={`falsification-${preLoading}`} name="falsification_criteria" rows={2} maxLength={20000} defaultValue={pre.falsification_criteria || ''} readOnly={preLoading} placeholder="예: B의 정답 수가 같거나 줄면 생각을 바꿀게요" /></Field>
           <FieldNote>실행 전 기록은 실행을 시작하면 바꿀 수 없어요.</FieldNote>

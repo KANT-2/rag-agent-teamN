@@ -1846,3 +1846,15 @@ body { overflow-x: clip; }
 .experiment-losses { overflow:auto; min-height:0; }
 .experiment-progress { position:relative; height:400px; }
 @media(max-width:900px) { .experiment-progress { height:460px; } .experiment-insight { height:620px; grid-template-rows:30px 260px minmax(0,1fr); } }
+.experiment-reflection { position:relative; height:490px; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:30px 76px 48px auto auto 44px 24px; gap:8px; overflow:auto; }
+.reflection-hypothesis { padding:10px; background:var(--sunken); border-radius:12px; overflow:auto; }
+.reflection-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.reflection-fields select { width:100%; max-width:100%; }
+.experiment-tree { list-style:none; padding:0; margin:0; }
+.experiment-tree li { display:grid; gap:6px; padding:12px 0; border-left:3px solid var(--line-compare); overflow-wrap:anywhere; }
+.experiment-tree small { color:var(--ink-2); }
+.experiment-insight { height:680px; grid-template-rows:30px 190px minmax(0,1fr) 150px; }
+.experiment-next { min-width:0; overflow:auto; display:flex; flex-wrap:wrap; gap:8px; align-content:start; }
+.experiment-next h3 { width:100%; }
+.experiment-next .btn { white-space:normal; text-align:left; }
+@media(max-width:900px) { .experiment-insight { height:780px; grid-template-rows:30px 230px minmax(0,1fr) 190px; } .experiment-reflection { height:570px; } .reflection-fields { grid-template-columns:minmax(0,1fr); } }

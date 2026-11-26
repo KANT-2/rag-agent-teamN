@@ -64,9 +64,11 @@ class Change(BaseModel):
     stage: setup.Stage | Literal["data"]
     value: setup.Selection | None = None
     data: DataChoice | None = None
+    patch: dict[str, int | float] | None = Field(default=None,min_length=1,max_length=1)
 
     @model_validator(mode="after")
     def matches_stage(self):
+        if self.patch and (self.value is not None or self.data is not None):raise ValueError('추천 옵션은 한 값만 바꿀 수 있어요.')
         if (self.stage == "data") != (self.data is not None):
             raise ValueError("데이터를 바꿀 때만 데이터를 고르세요.")
         return self
@@ -292,7 +294,22 @@ def _variant(a: Arm, change: Change, owner: str) -> Arm:
         if data == a.data:
             raise ValueError("B에서 A와 다른 데이터를 고르세요.")
         return Arm(cfg, data, {"data": change.data.index_version or "저장한 임베딩 결과"}, extra)
-    config, label = _stage_value(change.stage, change.value, owner)
+    if change.patch:
+        from copy import deepcopy
+        from app.learning.traces import snapshot_configs
+        allowed={'dense':{'top_k'},'bm25':{'top_k'},'context':{'max_tokens'},'generation':{'temperature','max_output_tokens'},'rerank':{'top_k'}}
+        if change.stage not in allowed or not set(change.patch)<=allowed[change.stage]:raise ValueError('이 단계에서 바꿀 수 없는 추천 옵션이에요.')
+        config=deepcopy(snapshot_configs(a.cfg.model_dump())[change.stage])
+        target=config.get('step',config)
+        if not target:raise ValueError('사용 중인 단계의 옵션을 골라 주세요.')
+        key,value=next(iter(change.patch.items()))
+        maximum={'top_k':500,'max_tokens':100000,'max_output_tokens':100000,'temperature':2}[key]
+        if not (0 if key=='temperature' else 1)<=value<=maximum:raise ValueError('추천 옵션 값이 범위를 벗어났어요.')
+        if key!='temperature' and int(value)!=value:raise ValueError('개수와 길이는 정수로 적어 주세요.')
+        target.setdefault('params',{})[key]=value if key=='temperature' else int(value)
+        label='한 옵션만 바꾸기'
+    else:
+        config, label = _stage_value(change.stage, change.value, owner)
     cfg, extra = apply_stage(a.cfg, change.stage, config)
     if cfg.config_hash() == a.cfg.config_hash():
         raise ValueError(f"B의 {STAGE_LABELS.get(change.stage, change.stage)} 설정이 A와 같습니다. 다른 값을 고르세요.")
@@ -336,6 +353,9 @@ def preview(plan: Plan, owner: str) -> dict:
                                       for path in diff}),
                     "changes": [{"path": path, "a": _short(left), "b": _short(right)}
                                 for path, (left, right) in list(diff.items())[:40]]}
+    if b and plan.change.patch:
+        from app.learning.traces import snapshot_configs
+        out['b']['stage_config']=snapshot_configs(b.cfg.model_dump())[plan.change.stage]
     return out
 
 

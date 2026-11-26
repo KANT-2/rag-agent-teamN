@@ -1,3 +1,4 @@
+import { ExperimentReflection,ExperimentTree } from '../components/ExperimentReflection.jsx';
 import { ExperimentInsight } from '../components/ExperimentInsight.jsx';
 import { ExperimentProgress } from '../components/ExperimentProgress.jsx';
 import { ExperimentWelcome } from "./experiments/ExperimentWelcome.jsx";
@@ -65,6 +66,7 @@ export function Experiments({ active }) {
   const [other, setOther] = useState(comparisonParam(params));
   const [search, setSearch] = useState("");
   const [dataset, setDataset] = useState("");
+  const [tree,setTree]=useState(false);
   const [sort, setSort] = useState("recent");
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [dialog, setDialog] = useState(params.get("new") && params.get('new')!=='repeat' ? { kind:"new", initial:params.get("new") } : null);
@@ -200,13 +202,15 @@ export function Experiments({ active }) {
         </p>
         {hiddenSelection && <p className="small notice list-hidden">보고 있는 실험이 지금 찾기·필터 결과에 없어요.
           {" "}<button type="button" className="link-btn" onClick={clearFilters}>필터 지우기</button></p>}
+        <Button className="btn btn-quiet" aria-pressed={tree} onClick={()=>setTree(value=>!value)}>{tree?'실험 목록으로 보기':'실험 계보로 보기'}</Button>
+        {tree && <ExperimentTree records={visible} all={all}/>}<div hidden={tree}>
         <SelectableList className={listReady ? 'file-list' : 'file-list experiment-list-pending'} label="실험 목록" current={id} onSelect={(key) => choose(key, null, true)}
           items={visible.map((exp) => ({
             key: exp.experiment_id, label: exp.name, error: exp.status === "failed",
             meta: <><span>{creatorLabel(exp)} · {fmtTime(exp.created_at)}</span><span className="experiment-list-story">{metricStory(exp,all.find(item=>item.experiment_id===exp.notes?.comparison?.peer)).at(-1)}</span></>,
             tags: [<StatusTag key="status" status={exp.status} />, noteTag(noteOf.get(exp.experiment_id))].filter(Boolean),
             bar: exp.summary?.["hit@5"] != null ? { pct: exp.summary["hit@5"] * 100, text: fmtRatio(exp.summary["hit@5"]), tip: "Hit@5" } : null,
-          }))} />
+          }))} /></div>
         {visible.length < filtered.length && <Button style={{visibility:listReady ? 'visible' : 'hidden'}} className="btn btn-quiet btn-sm more-btn" onClick={() => setLimit(limit + PAGE_SIZE)}>
           더 보기 ({filtered.length - visible.length}개 남음)</Button>}
       </section>
@@ -228,12 +232,13 @@ export function Experiments({ active }) {
         {data && <>
           <SectionNav sections={[["exp-summary-grid", "요약"], b && ["exp-note-compare", "기록 비교"], ["exp-note", "결과 기록"],
             pair && ["exp-paired-answers", "답변 비교"], data.results?.length > 0 && ["exp-results-wrap", "문항별 결과"]]} />
-          <ExperimentInsight experiment={data.experiment} comparison={b?.experiment}/>
+          <ExperimentInsight experiment={data.experiment} comparison={b?.experiment} onSuggest={item=>setDialog({kind:'new',base:data.experiment,initial:item})}/>
+          <ExperimentReflection experiment={data.experiment} version={noteVersion} onSaved={()=>setNoteVersion(n=>n+1)}/>
           <ExperimentProgress experiment={data.experiment} repeat={()=>setDialog({kind:'new',base:data.experiment,initial:'chunks'})}/>
           <ExperimentSummary experiment={data.experiment} comparison={b?.experiment} list={all} indexes={availableIndexes} />
           {b && <NoteComparison aId={id} bId={b.experiment.experiment_id} version={noteVersion} onSettled={comparisonSettled} />}
           <ExperimentNote key={`note-${id}`} experiment={data.experiment} results={data.results || []} list={all} indexes={availableIndexes}
-            onSettled={noteSettled} onSaved={() => setNoteVersion((n) => n + 1)} dockable={!compact} dock={docked ? dock : null} visible={active} onStatus={setNoteStatus} handle={noteHandle} />
+            onSettled={noteSettled} revision={noteVersion} onSaved={() => setNoteVersion((n) => n + 1)} dockable={!compact} dock={docked ? dock : null} visible={active} onStatus={setNoteStatus} handle={noteHandle} />
           {pair && pair[0].experiment.notes?.questions && <PairedAnswers key={pair[0].experiment.experiment_id} pair={pair} changed={reload} />}
           <ResultsTable key={id} id={id} rows={data.results || []} evidence={evidence} title={pair ? `문항별 결과 · ${data.experiment.name}` : undefined}
             changed={() => { detail.reload(); compare.reload(); experiments.reload(); }} />

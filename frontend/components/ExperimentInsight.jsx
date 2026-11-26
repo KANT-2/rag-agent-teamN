@@ -1,9 +1,11 @@
+import { Button } from './ui.jsx';
+import { FriendlyError } from './FriendlyError.jsx';
 import { api } from '../lib/api.js';
 import { useAsync } from '../lib/hooks.js';
 import { plain } from '../lib/glossary.js';
 import { Term } from './Glossary.jsx';
 import { LoadState } from './ui.jsx';
-export function ExperimentInsight({experiment,comparison}) {
+export function ExperimentInsight({experiment,comparison,onSuggest}) {
   const request=useAsync(signal=>api(`/learning/experiments/${experiment.experiment_id}/insights`,{signal,query:{comparison:comparison?.experiment_id}}),[experiment.experiment_id,experiment.status,comparison?.experiment_id],{keep:false});
   const data=request.data,judgement=data?.interpretation;
   return <section className="experiment-insight journey-card line-compare" aria-label="결과 판단" data-verdict={judgement?.state || 'unknown'}>
@@ -13,6 +15,7 @@ export function ExperimentInsight({experiment,comparison}) {
       {data?.losses.map(loss=><details key={loss.stage}><summary>{loss.count}개 질문에서 ‘{plain(loss.stage)}’ 단계에서 정답 근거가 빠졌어요. <Term name={loss.stage}/></summary><p>이 단계 설정을 확인해 보세요.</p><ul>{loss.questions.map((row,i)=><li key={i}><a href={`/traces?trace=${row.trace_id}`}>{row.question}</a></li>)}</ul></details>)}
       {data && !data.losses.length && <p>확인한 기록에서는 빠진 역을 찾지 못했어요. 미판정 {data.unjudged}개는 정답과 단계 기록을 먼저 확인해 주세요.</p>}
     </div>
+    <div className="experiment-next">{experiment.error && <FriendlyError error={experiment.error}/>}<h3>다음에 확인해 볼 것</h3>{data?.suggestions?.map(item=><Button key={item.label} onClick={()=>onSuggest?.(item)}>{item.label}</Button>)}</div>
     <LoadState loading={request.loading} error={request.error} retry={request.reload}>품질과 비용·근거 경로를 살펴보고 있어요.</LoadState>
   </section>;
 }

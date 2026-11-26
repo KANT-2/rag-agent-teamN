@@ -89,11 +89,33 @@ async function yLabScenarios({page,go,step,api,poll}) {
       assert.ok(point.x>=box.x && point.x+point.width<=box.x+box.width,'score points must fit their card');
     }
     await progress.getByRole('button',{name:'하나만 바꿔 다시 실험',exact:true}).click();
-    const wizard=page.getByRole('dialog',{name:'새 실험',exact:true});
+    const wizard=page.getByRole('dialog',{name:/^새 실험/});
     await expect(wizard).toBeVisible();
     await wizard.locator('#exp-wizard-next').click();
     await expect(wizard.locator('#exp-wizard-heading')).toContainText('2/3');
     await expect(wizard).toContainText('같은 질문');
+    await wizard.getByRole('button',{name:'취소',exact:true}).click();
+  });
+
+  await step('Y6: hypothesis, human decision and experiment lineage persist',async()=>{
+    await go('experiments');
+    const reflection=page.getByRole('region',{name:'가설과 내 판단',exact:true});
+    await expect(reflection).toBeVisible();
+    await reflection.getByRole('combobox',{name:'가설에 대한 내 판단',exact:true}).selectOption('inconclusive');
+    await reflection.getByRole('combobox',{name:'이 설정은 어떻게 할까요?',exact:true}).selectOption('hold');
+    await reflection.getByRole('textbox',{name:'판단 메모',exact:true}).fill('품질과 비용을 더 확인한 뒤 결정해요.');
+    const saved=page.waitForResponse(response=>/\/api\/experiments\/[^/]+\/note$/.test(new URL(response.url()).pathname) && response.request().method()==='PUT');
+    await reflection.getByRole('button',{name:'내 판단 저장',exact:true}).click();
+    assert.ok((await saved).ok());
+    await page.reload();
+    await expect(page.getByRole('region',{name:'가설과 내 판단'}).getByRole('textbox',{name:'판단 메모',exact:true})).toHaveValue('품질과 비용을 더 확인한 뒤 결정해요.');
+    await page.getByRole('button',{name:'실험 계보로 보기',exact:true}).click();
+    await expect(page.getByRole('list',{name:'실험 계보',exact:true})).toBeVisible();
+    await page.getByRole('button',{name:'실험 목록으로 보기',exact:true}).click();
+    await page.locator('#exp-new').click();
+    const wizard=page.getByRole('dialog',{name:/^새 실험/});
+    await expect(wizard.locator('#exp-new-hypothesis')).toBeVisible();
+    await wizard.locator('#exp-new-hypothesis').fill('후보를 늘리면 정답 근거를 더 찾을 거예요.');
     await wizard.getByRole('button',{name:'취소',exact:true}).click();
   });
 

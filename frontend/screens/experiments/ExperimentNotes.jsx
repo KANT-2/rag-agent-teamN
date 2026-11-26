@@ -349,13 +349,13 @@ const SAVE_KEY_HINT = isMac ? "⌘S" : "Ctrl+S";
  * dock 이 붙기 전에는 폼을 그리지 않는다 (상세 화면에 잠깐 그렸다가 옮기면 포커스를 잃는다).
  * onStatus 로 편집 여부와 근거로 붙인 실행 목록을 알리고, handle 로 결과 표에서 근거를 붙일 수 있게 한다.
  */
-export function ExperimentNote({ experiment, results, list, indexes, onSaved, dockable = false, dock = null, onStatus, handle,
+export function ExperimentNote({ revision=0, experiment, results, list, indexes, onSaved, dockable = false, dock = null, onStatus, handle,
   visible = true, onSettled }) {
   const id = experiment.experiment_id;
   const session = useSession();
   // 실험 상태가 바뀌거나 저장 뒤 다시 불러오는 동안에도 이전 기록을 그대로 둔다 (폼이 사라졌다 나타나며 화면이 튀지 않게)
   const loaded = useAsync((signal) => api(`/experiments/${encodeURIComponent(id)}/note`, { signal }),
-    [id, experiment.status, experiment.active_attempt]);
+    [id, experiment.status, experiment.active_attempt,revision]);
   const server = loaded.data?.experiment?.experiment_id === id ? loaded.data : null;
   const settled=Boolean(server || loaded.error);
   useEffect(() => { onSettled?.(settled); }, [onSettled,settled]);

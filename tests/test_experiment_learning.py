@@ -38,3 +38,18 @@ def test_loss_aggregation_links_questions_to_the_first_missing_stage(lab_env,tes
     result=insights(experiment,'alice')
     assert result['losses'][0]['stage']=='mmr' and result['losses'][0]['count']==2
     assert result['losses'][0]['questions'][0]['trace_id']=='t1'
+
+
+def test_suggested_patch_changes_one_option_and_rejects_extra_fields(test_cfg):
+    import pytest
+    from pydantic import ValidationError
+    from app.experiments.plans import Arm,Change,_variant
+    search=test_cfg.retrieval[-1]
+    candidate=next(item for item in search.retrievers if item.op in {'dense','bm25'})
+    variant=_variant(Arm(test_cfg),Change(stage=candidate.op,patch={'top_k':50}),'alice')
+    selected=next(item for item in variant.cfg.retrieval[-1].retrievers if item.op==candidate.op)
+    assert selected.params['top_k']==50
+    assert variant.cfg.parse==test_cfg.parse and variant.cfg.chunking==test_cfg.chunking
+    with pytest.raises(ValidationError):Change(stage='dense',patch={'top_k':50,'temperature':1})
+    with pytest.raises(ValueError):_variant(Arm(test_cfg),Change(stage='dense',patch={'top_k':501}),'alice')
+    with pytest.raises(ValueError):_variant(Arm(test_cfg),Change(stage='parse',patch={'top_k':30}),'alice')

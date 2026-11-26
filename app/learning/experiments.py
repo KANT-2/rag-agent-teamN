@@ -87,4 +87,21 @@ def insights(exp_id,owner,comparison=None):
             losses.setdefault(failed,[]).append({'question':detail['question'],'trace_id':result['trace_id'],'option':detail['diagnosis']['option']})
     return {'experiment_id':exp_id,'hypothesis':current.get('hypothesis'),'interpretation':interpretation(current,previous),
             'losses':[{'stage':stage,'count':len(questions),'questions':questions} for stage,questions in sorted(losses.items(),key=lambda item:-len(item[1]))],
-            'inspected':inspected,'unjudged':unknown,'total':len(results),'sample_limit':500}
+            'inspected':inspected,'unjudged':unknown,'total':len(results),'sample_limit':500,
+            'suggestions':suggestions(current,losses) if current['status']=='failed' or losses or interpretation(current,previous)['state'] in {'revert','decide'} else []}
+
+
+def suggestions(current,losses):
+    from app.config import PipelineConfig
+    cfg=PipelineConfig.from_yaml_str(current['config_yaml']).model_dump()
+    out=[]
+    retrievers=cfg['retrieval'][-1]['retrievers']
+    search=next((item for item in retrievers if item['op'] in {'dense','bm25'}),None)
+    if search:
+        before=search.get('params',{}).get('top_k') or cfg['retrieval'][-1]['top_k'];after=min(500,before+20)
+        if after!=before:out.append({'stage':search['op'],'patch':{'top_k':after},'label':f'먼저 고를 조각 수 {before} → {after}개로 다시',
+                                    'reason':'후보를 더 살려 보면서 정답 근거가 들어오는지 확인해요. 속도는 느려질 수 있어요.'})
+    before=cfg['context'].get('params',{}).get('max_tokens',3000);after=min(100000,before*2)
+    if before!=after:out.append({'stage':'context','patch':{'max_tokens':after},'label':f'근거 길이 한도 {before} → {after}로 다시',
+                                'reason':'정답 근거가 길이 한도 때문에 빠졌는지 확인해요. 토큰은 더 쓸 수 있어요.'})
+    return out[:3]
