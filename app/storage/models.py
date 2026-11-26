@@ -373,6 +373,48 @@ class InputBlob(Base):
     created_at: Mapped[str] = mapped_column(Text, nullable=False)
 
 
+class RemoteImport(Base):
+    __tablename__ = "imports"
+    import_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    owner: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    manifest: Mapped[Any] = mapped_column(JSON, nullable=False)
+    job_id: Mapped[str | None] = mapped_column(Text)
+    error: Mapped[str | None] = mapped_column(Text)
+
+
+class ImportItem(Base):
+    __tablename__ = "import_items"
+    import_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    item_key: Mapped[str] = mapped_column(Text, primary_key=True)
+    kind: Mapped[str] = mapped_column(Text, nullable=False, index=True)
+    original_id: Mapped[str] = mapped_column(Text, nullable=False)
+    target_id: Mapped[str] = mapped_column(Text, nullable=False, index=True)
+    content_hash: Mapped[str] = mapped_column(Text, nullable=False, index=True)
+    created: Mapped[int] = mapped_column(Integer, nullable=False)
+    dependencies: Mapped[Any] = mapped_column(JSON, nullable=False)
+
+
+class RemoteLab(Base):
+    __tablename__ = "remote_labs"
+    owner: Mapped[str] = mapped_column(Text, primary_key=True)
+    url: Mapped[str] = mapped_column(Text, nullable=False)
+    device: Mapped[str] = mapped_column(Text, nullable=False)
+    credential: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class RemotePush(Base):
+    __tablename__ = "remote_pushes"
+    push_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    owner: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[str] = mapped_column(Text, nullable=False)
+    url: Mapped[str] = mapped_column(Text, nullable=False)
+    manifest: Mapped[Any] = mapped_column(JSON, nullable=False)
+    import_id: Mapped[str | None] = mapped_column(Text)
+    job_id: Mapped[str | None] = mapped_column(Text)
+
+
 def _check(model: type[Base], condition, name: str) -> None:
     model.__table__.append_constraint(CheckConstraint(condition, name=name))
 

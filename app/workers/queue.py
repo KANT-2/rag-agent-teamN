@@ -21,8 +21,9 @@ BUILD_SUBMISSION_INDEX = "build_submission_index"
 RUN_EXPERIMENT = "run_experiment"
 DATA_VERSION = "data_version"
 WORK_STEP = "work_step"
-TEAM_KINDS = (BUILD_INDEX, BUILD_SUBMISSION_INDEX, RUN_EXPERIMENT)
-RESUMABLE = frozenset({DATA_VERSION, WORK_STEP})
+REMOTE_IMPORT = "remote_import"
+TEAM_KINDS = (BUILD_INDEX, BUILD_SUBMISSION_INDEX, RUN_EXPERIMENT, REMOTE_IMPORT)
+RESUMABLE = frozenset({DATA_VERSION, WORK_STEP, REMOTE_IMPORT})
 STATUS_FIELDS = ("job_id", "kind", "owner", "work_id", "stage", "status", "cancel_requested", "progress", "result",
                  "invalidated", "error", "created_at", "updated_at", "started_at", "finished_at")
 Progress = Callable[..., None]

@@ -198,7 +198,12 @@ def _run_experiment(exp_id: str, progress: Callable[[str], None], openai_api_key
     repeats, generate = int(opts.get("repeats", 1)), bool(opts.get("generate", True))
     try:
         questions = opts.get("questions")
-        cases, dv = _load_questions(exp["dataset_name"], questions)
+        if opts.get("remote_evaluation_cases"):
+            from app.evaluation.annotations import AnnotatedEvaluationCase
+            cases = [AnnotatedEvaluationCase.model_validate(case) for case in opts["remote_evaluation_cases"]]
+            dv = "remote_" + stable_hash(opts["remote_evaluation_cases"], 32)
+        else:
+            cases, dv = _load_questions(exp["dataset_name"], questions)
         if dv != exp["dataset_version"]:
             raise RuntimeError(f"데이터셋 {exp['dataset_name']} 이 실험 생성 이후 변경되었습니다 ({exp['dataset_version']} → {dv})")
         verify_source_fingerprints(cases)

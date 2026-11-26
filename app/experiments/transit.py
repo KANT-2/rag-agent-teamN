@@ -14,6 +14,8 @@ STATIONS = {
 
 
 def station_for_job(job: dict) -> dict:
+    if job.get("kind") == "remote_import":
+        return {"key": "imports", "name": "원격 가져오기"}
     stage = job.get("failed_stage") or job.get("stage") or job.get("payload", {}).get("stage")
     if stage and "/" in stage:
         stage = stage.split("/")[-1]
