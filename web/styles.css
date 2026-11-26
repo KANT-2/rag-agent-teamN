@@ -2271,3 +2271,5 @@ body { overflow-x: clip; }
 /* 안내 문단과 해시 경고 문단은 같은 상자 크기 (바뀌어도 글자가 움직이지 않게) */
 .embedding-learning .learning-notice > p, .embedding-learning .learning-notice > p.notice { margin:0; padding:8px 12px; border:0; border-left:3px solid transparent; border-radius:8px; line-height:1.5; min-height:0; }
 .embedding-learning .learning-notice > p.notice { border-left-color:var(--warn); background:var(--sunken); }
+/* Q/A 배지: 한글 글꼴의 비대칭 여백 대신 숫자용 글꼴로 글자 모양 기준 가운데 */
+.qa-line .route-badge { display:inline-flex; align-items:center; justify-content:center; padding:0; line-height:1; font-family:var(--numeric); font-size:15px; font-weight:700; }
