@@ -19,7 +19,7 @@ def test_home_question_uses_selected_index_and_persists_manual_run(lab_env, test
         ask("질문", "missing", "alice", None)
 
 
-def test_home_uses_active_submission_and_keeps_private_indexes_scoped(lab_env, test_cfg, set_env):
+def test_home_uses_active_submission_and_allows_team_work_indexes(lab_env, test_cfg, set_env):
     from sqlalchemy import update
     from app.experiments.home_overview import overview
     from app.experiments.workbench import records
@@ -31,8 +31,7 @@ def test_home_uses_active_submission_and_keeps_private_indexes_scoped(lab_env, t
     set_env(OPENAI_API_KEY="")
     work = records.create(records.WorkRequest(source_file="sample_manual.pdf"), "bob")
     private = build_index(test_cfg, created_by="bob", work_id=work["work_id"]).index_version
-    with pytest.raises(NoResultFound):
-        ask("용지 걸림", private, "alice", None)
+    assert not ask("용지 걸림", private, "alice", None).get("error")
     now = utcnow().isoformat()
     db.add(IndexVersionRecord(index_version="shared_latest", created_at=now, dataset_version="d", status="ready",
                              pipeline=test_cfg.index_part()))
@@ -43,12 +42,11 @@ def test_home_uses_active_submission_and_keeps_private_indexes_scoped(lab_env, t
     result = ask("용지 걸림", private, "alice", None)
     assert not result.get("error") and run_records.trace_is_visible(result["trace_id"], "alice")
     run_query("공식 질문", test_cfg, private, created_by="submission:active", shared_submission=True, generate=False)
-    assert overview("alice")["arrival_counts"] == {"manual": 1, "submission": 1}
+    assert overview("alice")["arrival_counts"] == {"manual": 2, "submission": 1}
     db.execute(update(AgentSubmission).where(AgentSubmission.submission_id == "active").values(finished_at=now))
     data = overview("alice")
     assert data["route"]["index_version"] == "shared_latest" and data["submission"]["finished_at"] == now
-    with pytest.raises(NoResultFound):
-        ask("용지 걸림", private, "alice", None)
+    assert not ask("용지 걸림", private, "alice", None).get("error")
 
 
 def test_today_arrivals_do_not_label_historical_answers_as_today(lab_env, test_cfg, set_env):

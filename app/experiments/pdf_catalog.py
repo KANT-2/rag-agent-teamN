@@ -29,7 +29,7 @@ def _private_versions(owner: str) -> list[dict]:
             or (job["inputs"] or {}).get("page_count")})
     outputs = db.rows(select(WorkOutput.attempt_id, WorkOutput.started_at, WorkOutput.config, WorkOutput.summary,
         RagWork.source_file, RagWork.owner.label("created_by"))
-        .join(RagWork, RagWork.work_id == WorkOutput.work_id).where(RagWork.owner == owner, WorkOutput.stage == "parse"))
+        .join(RagWork, RagWork.work_id == WorkOutput.work_id).where(WorkOutput.stage == "parse"))
     for output in outputs:
         documents = output["summary"].get("documents")
         if documents is None:

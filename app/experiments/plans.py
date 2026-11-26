@@ -392,6 +392,13 @@ def create(plan: Plan, owner: str, key: str | None, author: str | None = None) -
         inherited_documents=data_documents(plan.data,owner)
 
     def new(arm: Arm, name: str, parent: str | None, extra: dict) -> str:
+        sources = {stage: value.model_dump(mode="json") if isinstance(value, BaseModel) else value
+                   for stage, value in plan.a.items()}
+        if b and (extra.get("comparison") or {}).get("position") == 1 and plan.change.value is not None:
+            value = plan.change.value
+            sources[plan.change.stage] = value.model_dump(mode="json") if isinstance(value, BaseModel) else value
+        if sources:
+            extra = {"stage_sources": sources, **extra}
         if inherited_documents:extra={'documents':inherited_documents,**extra}
         if arm.data:  # 실행할 때도 이 계정으로 저장 결과를 읽는다
             extra = {"data": arm.data, "data_owner": owner, **extra}

@@ -89,16 +89,7 @@ class Collector:
         key = f"{kind}:{record_id}"
         if key in self.entries:
             return key
-        if "owner" in row and row["owner"] != self.owner and kind != "experiment":
-            raise NoResultFound("내보낼 결과를 찾을 수 없습니다.")
-        if row.get("work_id"):
-            work = get_record("work", row["work_id"])
-            if not work or work["owner"] != self.owner:
-                raise NoResultFound("내보낼 결과를 찾을 수 없습니다.")
-        if kind in {"run", "trace"}:
-            wt = get_record("work_trace", row["trace_id"])
-            if wt and get_record("work", wt["work_id"])["owner"] != self.owner:
-                raise NoResultFound("내보낼 결과를 찾을 수 없습니다.")
+        # 로그인한 팀원의 결과와 그 원본 참조를 함께 내보낸다. 자격 증명은 KINDS에 없다.
         if row.get("status") in {"queued", "running", "building", "created"}:
             raise ValueError("진행 중인 결과는 끝난 뒤 올릴 수 있습니다.")
         envelope = {"record": row}

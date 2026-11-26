@@ -217,7 +217,7 @@ def view(trace_id,owner):
         work_link=db.row(select(WorkTrace.work_id).where(WorkTrace.trace_id==trace_id))
         if work_link:
             from app.experiments.workbench.records import get_record
-            work=get_record(work_link['work_id'],owner)
+            work=get_record(work_link['work_id'],owner,shared=True)
             config=work['state']['base']
             from app.storage.models import WorkOutput
             from app.experiments.workbench.records import read_output

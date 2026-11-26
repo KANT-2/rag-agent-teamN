@@ -85,13 +85,13 @@ def test_search_catalog_records_progress_lineage_settings_and_access(lab_env, te
     assert client.post(f"{SEARCH}/jobs", json={**request, "question": " "}).status_code == 422
 
     with as_owner("another-member"):
-        assert catalog()["records"] == []
-        assert client.get(f"{SEARCH}/result", params=ref).status_code == 404
-        failed_id = queue(f"{SEARCH}/jobs", request)
+        assert catalog()["total"] == 2
+        assert client.get(f"{SEARCH}/result", params=ref).status_code == 200
+        copied_id = queue(f"{SEARCH}/jobs", request)
         assert run_next()
-        failed, = catalog(status="failed")["records"]
-        assert failed["created_by"] == "another-member"
-        assert failed["version"] == failed_id and failed["error"]
+        copied, = catalog(search="another-member")["records"]
+        assert copied["created_by"] == "another-member"
+        assert copied["version"] == copied_id and copied["status"] == "done" and not copied["error"]
 
 
 def test_search_pdf_links_use_exact_work_and_shared_archive_records(lab_env, test_cfg, as_owner):

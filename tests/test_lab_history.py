@@ -54,8 +54,8 @@ def test_history_retains_work_attempts_after_downstream_invalidation(lab_env, as
     assert vectors["rows"] and vectors["rows"][0]["chunk"]["pdf_pages"]
 
     with as_owner("another-member"):
-        assert versions("chunking") == []
-        assert client.get(f"{history}/chunking/result", params=query).status_code == 404
+        assert versions("chunking")[0]["record_id"] == chunk_id
+        assert client.get(f"{history}/chunking/result", params=query).status_code == 200
 
 
 def test_data_versions_use_immutable_inputs_and_can_be_searched(lab_env, test_cfg, as_owner):
@@ -72,7 +72,7 @@ def test_data_versions_use_immutable_inputs_and_can_be_searched(lab_env, test_cf
         job_path = f"{prefix}/jobs/{reply.json()['job_id']}"
         assert client.get(job_path).json()["status"] == "queued"
         with as_owner("another-member"):
-            assert client.get(job_path).status_code == 404
+            assert client.get(job_path).status_code == 200
         assert run_next()
         job = client.get(job_path).json()
         assert job["status"] == "done", job
@@ -114,10 +114,10 @@ def test_data_versions_use_immutable_inputs_and_can_be_searched(lab_env, test_cf
         assert read(search)["parents"] == [ref]
 
     with as_owner("another-member"):
-        assert client.get("/api/labs/history/pdf/result", params=parse).status_code == 404
-        denied = client.post(f"{prefix}/chunking", json={"source": parse, "chunking": test_cfg.chunking.model_dump()})
-        assert denied.status_code == 202 and run_next()
-        denied_job = client.get(f"{prefix}/jobs/{denied.json()['job_id']}").json()
-        assert denied_job["status"] == "failed" and "result" not in denied_job
-        assert client.post(f"{prefix}/search", json={"stage": "embedding", "source": embedding, "question": "용지"}).status_code == 404
+        assert client.get("/api/labs/history/pdf/result", params=parse).status_code == 200
+        copied = client.post(f"{prefix}/chunking", json={"source": parse, "chunking": test_cfg.chunking.model_dump()})
+        assert copied.status_code == 202 and run_next()
+        copied_job = client.get(f"{prefix}/jobs/{copied.json()['job_id']}").json()
+        assert copied_job["status"] == "done" and "result" in copied_job
+        assert client.post(f"{prefix}/search", json={"stage": "embedding", "source": embedding, "question": "용지"}).status_code == 200
         assert read(public_embed)["result"]["rows"]

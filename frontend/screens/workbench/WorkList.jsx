@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { MiniJourney, journeyPosition, JOURNEY_STOPS } from "../../components/MiniJourney.jsx";
 import { SettledContent } from "../../components/SettledContent.jsx";
 import { plain } from "../../lib/glossary.js";
@@ -11,9 +12,10 @@ import { Button, LoadState, ScreenTitle, Status } from "../../components/ui.jsx"
 import { useWorkList } from "./work-hooks.js";
 import { workHref, workJobText } from "./work-api.js";
 
-/** 새 작업 만들기와 내 작업 목록 */
+/** 새 작업 만들기와 팀 작업 목록 */
 export function WorkList({ catalog, active }) {
-  const { data, error, loading, reload } = useWorkList(active);
+  const [search, setSearch] = useState("");
+  const { data, error, loading, reload } = useWorkList(active, search);
   const documents = [...(catalog?.document_info || [])].sort((a,b) => (a.page_count ?? Infinity) - (b.page_count ?? Infinity) || a.bytes - b.bytes);
   const estimate = pages => pages == null ? '쪽수를 확인할 수 없어요' : `${pages}쪽 · 예상 ${Math.max(1, Math.ceil(pages / 60))}~${Math.max(2, Math.ceil(pages / 15))}분`;
 
@@ -32,7 +34,7 @@ export function WorkList({ catalog, active }) {
       </header>
       <MiniJourney/>
       <Status id="work-status" error={creating.error} />
-      <SettledContent identity="work-start" ready={Boolean(catalog && (data || error))} loadingLabel={!catalog?'문서 목록이 준비되면 바로 시작할 수 있어요.':'내 작업을 불러오고 있어요.'}><div id="work-start" className="two-col">
+      <SettledContent identity="work-start" ready={Boolean(catalog && (data || error))} loadingLabel={!catalog?'문서 목록이 준비되면 바로 시작할 수 있어요.':'팀 작업을 불러오고 있어요.'}><div id="work-start" className="two-col">
         <section className="journey-card work-create-card">
           <h2>새 작업</h2>
           <form id="work-create" className="form-stack" onSubmit={(event) => {
@@ -51,8 +53,9 @@ export function WorkList({ catalog, active }) {
             </div>
           </form>
         </section>
-        <section className="journey-card" aria-label="내 작업">
-          <h2>내 작업</h2>
+        <section className="journey-card" aria-label="팀 작업">
+          <h2>팀 작업</h2>
+          <Field label="작업 검색"><TextInput id="work-search" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="작업 이름, 문서, 작성자 닉네임" /></Field>
           <LoadState loading={loading && !data?.length} error={error} retry={reload}>
             작업을 불러오는 중이에요.
           </LoadState>
@@ -64,7 +67,7 @@ export function WorkList({ catalog, active }) {
                   <span className="small faint">작업자 {creatorLabel(work)}</span>
                   <MiniJourney current={journeyPosition(work)}/>
                   <span>{journeyPosition(work)+1}번째 역: {plain(JOURNEY_STOPS[journeyPosition(work)][0])}{work.job?.status==='failed'?'에서 멈췄어요':work.completed.includes('generation')?'까지 끝났어요':'부터 이어 갈 수 있어요'}</span>
-                  <span className="btn btn-sm">이어 하기 →</span>
+                  <span className="btn btn-sm">{work.can_edit === false ? "결과 보기 · 내 작업으로 가져오기 →" : "이어 하기 →"}</span>
                   {work.job && <span className="small">{workJobText(work.job)}{isJobActive(work.job) &&
                     <span className="work-job-dots" aria-hidden="true" />}</span>}
                   {work.comparison && <span className="small faint">A 기준 · {work.comparison.name}</span>}

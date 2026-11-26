@@ -94,6 +94,16 @@ else:
             request.session[SESSION_USER] = {"sub": email, "email": email, "email_verified": True}
             return {"ok": True}
 
+    @app.post("/test-only/team-history-fixture")
+    def team_history_fixture():
+        from app.experiments.workbench import records, steps
+        from app.storage import team_members
+        owner = "alice@example.test"
+        team_members.rename(owner, "공용 이력 작성자")
+        work = records.create(records.WorkRequest(source_file="sample_manual.pdf", name="팀원 결과 열기 연습"), owner)
+        saved = records.get_record(work["work_id"], owner)
+        return steps.run(work["work_id"], owner, "parse", steps.StepRequest(revision=0, config=saved["state"]["configs"]["parse"]), None)["work"]
+
     @app.post("/test-only/transit-fixture")
     def transit_fixture():
         """합성 테스트 DB에만 노선도 운행 예시를 만든다."""

@@ -26,7 +26,7 @@ def _rows(owner: str) -> list[dict]:
             "status": job["status"], "progress": job["progress"], "error": job["error"],
             "inputs": inputs, "hit_count": (job["inputs"] or {}).get("hit_count"), "step": None})
     for saved in db.rows(select(LabRun.record_id, LabRun.label, LabRun.created_at, LabRun.owner.label("created_by"), LabRun.inputs).where(
-        LabRun.owner == owner, LabRun.stage == "retrieval", ~exists(select(Job.job_id).where(Job.job_id == LabRun.record_id)))):
+        LabRun.stage == "retrieval", ~exists(select(Job.job_id).where(Job.job_id == LabRun.record_id)))):
         records.append({"kind": "preview", "record_id": saved["record_id"], "question": saved["label"],
             "created_at": saved["created_at"], "created_by": saved["created_by"],
             "status": JobStatus.DONE, "progress": None, "error": None,
@@ -34,7 +34,7 @@ def _rows(owner: str) -> list[dict]:
     for output in db.rows(select(WorkOutput.attempt_id, lab_history.WORK_QUESTION.label("question"), WorkOutput.started_at,
         RagWork.owner.label("created_by"),
         WorkOutput.inputs, WorkOutput.stage, func.json_array_length(WorkOutput.payload, "$.rows").label("hit_count"))
-        .join(RagWork, RagWork.work_id == WorkOutput.work_id).where(RagWork.owner == owner,
+        .join(RagWork, RagWork.work_id == WorkOutput.work_id).where(
             WorkOutput.stage.in_(("dense", "bm25", "fusion", "rerank")))):
         records.append({"kind": "work", "record_id": output["attempt_id"], "question": output["question"],
             "created_at": output["started_at"], "created_by": output["created_by"],
@@ -114,7 +114,7 @@ def same_search(req: data_versions.VersionSearch, owner: str) -> dict:
 
 
 def _version_metadata(owner: str, stage: str, record_id: str) -> dict:
-    return db.row(select(LabRun.label, LabRun.inputs["parents"].label("parents")).where(LabRun.owner == owner,
+    return db.row(select(LabRun.label, LabRun.inputs["parents"].label("parents")).where(
         LabRun.stage == stage, LabRun.record_id == record_id, lab_history.DOCUMENT_VERSION)) or {}
 
 
@@ -124,8 +124,8 @@ def _work_pdf(owner: str, record_id: str) -> dict | None:
     return db.row(select(parsed_work.source_file, parsed.attempt_id, parsed.summary["documents"].label("documents"))
         .select_from(WorkOutput).join(RagWork, RagWork.work_id == WorkOutput.work_id)
         .join(parsed, (parsed.stage == "parse") & (parsed.attempt_id == parse_id))
-        .join(parsed_work, (parsed_work.work_id == parsed.work_id) & (parsed_work.owner == RagWork.owner))
-        .where(RagWork.owner == owner, WorkOutput.attempt_id == record_id))
+        .join(parsed_work, parsed_work.work_id == parsed.work_id)
+        .where(WorkOutput.attempt_id == record_id))
 
 
 def _archive_sources(paths: list[str], hits: list[dict]) -> dict:

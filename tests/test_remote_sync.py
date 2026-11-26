@@ -314,14 +314,14 @@ def test_saved_version_lineage_roundtrip_and_catalog(lab_env, test_cfg, set_env,
     assert len(result["items"]) == 3
     assert len(pdf_catalog.catalog_records("alice")) == 1
     assert len(embedding_catalog.catalog_records("alice")) == 1
-    assert not embedding_catalog.catalog_records("bob")
+    assert len(embedding_catalog.catalog_records("bob")) == 1
     record = db.row(select(LabRun).where(LabRun.record_id == embedding["record_id"]))
     matrix, chunks = data_versions._version_vectors(record, "alice")
     assert matrix.shape == (len(chunks), 64)
-    # Private versions cannot be reused across different API-key owners.
+    # 각 키 주인의 가져오기 이력과 삭제 권한을 위해 등록 행은 별도로 만든다.
     bob = import_path(path, "bob")
     assert all(i["created"] for i in bob["items"])
-    assert len(embedding_catalog.catalog_records("bob")) == 1
+    assert len(embedding_catalog.catalog_records("bob")) == 2
 
 
 def test_work_metadata_outputs_and_vectors_roundtrip(lab_env, test_cfg, set_env, tmp_path):
@@ -344,8 +344,7 @@ def test_work_metadata_outputs_and_vectors_roundtrip(lab_env, test_cfg, set_env,
     moved = records.get_work(work_id, "alice")
     assert {"parse", "chunking", "embed"} <= set(moved["completed"])
     assert imported["status"] == "done"
-    with pytest.raises(Exception):
-        records.get_work(work_id, "bob")
+    assert records.get_work(work_id, "bob")["can_edit"] is False
 
 
 def test_vector_change_changes_parent_hash_and_keeps_old_index(exported, lab_env, set_env, tmp_path):

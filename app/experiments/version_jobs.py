@@ -43,7 +43,7 @@ def enqueue_search(req: data_versions.VersionSearch, owner: str, key: str | None
 
 
 def status(job_id: str, owner: str) -> dict:
-    job = queue.get(job_id, kinds=(DATA_VERSION,), owner=owner)
+    job = queue.get(job_id, kinds=(DATA_VERSION,))
     result = {key: job[key] for key in ("job_id", "stage", "status", "error", "progress")}
     if job["status"] == JobStatus.DONE:
         kind = "preview" if job["stage"] == "retrieval" else "version"

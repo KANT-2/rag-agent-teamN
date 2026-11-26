@@ -1,0 +1,292 @@
+{
+  "schema": "team-retrieval-gap-review-v1",
+  "source": "docs/data/ranking-diagnostic-2026-11-25.json",
+  "source_sha256": "99f64b4a48d6d6862270cea880eb66a46c720811af2e3286cd2d1d4e96b76df9",
+  "source_code_sha": "44bfe9220bc451bcddf60d449ca284af38b07a4d",
+  "source_index_version": "idx_51377901b0",
+  "stage": "mmr",
+  "top_k": 10,
+  "eligible_questions": 33,
+  "missing_questions": 12,
+  "recovered_by_parent_expansion": 3,
+  "observed_gap_counts": {
+    "retrieval_rank_below_cutoff": 7,
+    "fusion_rank_demoted": 2,
+    "mmr_rank_demoted": 1,
+    "retrieval_candidate_recall": 2
+  },
+  "cases": [
+    {
+      "question_id": "audit-01",
+      "required_units": 1,
+      "stage_all_unit_ranks": {
+        "dense_retrieval": 12,
+        "bm25_retrieval": null,
+        "rrf_fusion": 23,
+        "mmr": 21,
+        "expand_parent": 20,
+        "context_assembly": 20
+      },
+      "candidate_union_units": 1,
+      "full_index_anchor_units": 1,
+      "full_index_ranks": {
+        "dense_all": 12,
+        "bm25_all": 75
+      },
+      "first_observed_gap": "retrieval_rank_below_cutoff",
+      "recovered_by_parent_expansion": false,
+      "source_parsing_loss": "not_established",
+      "embedding_quality_cause": "not_established"
+    },
+    {
+      "question_id": "audit-07",
+      "required_units": 2,
+      "stage_all_unit_ranks": {
+        "dense_retrieval": 13,
+        "bm25_retrieval": 20,
+        "rrf_fusion": 17,
+        "mmr": 11,
+        "expand_parent": 9,
+        "context_assembly": 9
+      },
+      "candidate_union_units": 2,
+      "full_index_anchor_units": 2,
+      "full_index_ranks": {
+        "dense_all": 13,
+        "bm25_all": 20
+      },
+      "first_observed_gap": "retrieval_rank_below_cutoff",
+      "recovered_by_parent_expansion": true,
+      "source_parsing_loss": "not_established",
+      "embedding_quality_cause": "not_established"
+    },
+    {
+      "question_id": "audit-08",
+      "required_units": 2,
+      "stage_all_unit_ranks": {
+        "dense_retrieval": null,
+        "bm25_retrieval": 19,
+        "rrf_fusion": 27,
+        "mmr": 24,
+        "expand_parent": 21,
+        "context_assembly": 21
+      },
+      "candidate_union_units": 2,
+      "full_index_anchor_units": 2,
+      "full_index_ranks": {
+        "dense_all": 55,
+        "bm25_all": 19
+      },
+      "first_observed_gap": "retrieval_rank_below_cutoff",
+      "recovered_by_parent_expansion": false,
+      "source_parsing_loss": "not_established",
+      "embedding_quality_cause": "not_established"
+    },
+    {
+      "question_id": "audit-09",
+      "required_units": 1,
+      "stage_all_unit_ranks": {
+        "dense_retrieval": null,
+        "bm25_retrieval": 1,
+        "rrf_fusion": 12,
+        "mmr": 12,
+        "expand_parent": 12,
+        "context_assembly": 12
+      },
+      "candidate_union_units": 1,
+      "full_index_anchor_units": 1,
+      "full_index_ranks": {
+        "dense_all": 66,
+        "bm25_all": 1
+      },
+      "first_observed_gap": "fusion_rank_demoted",
+      "recovered_by_parent_expansion": false,
+      "source_parsing_loss": "not_established",
+      "embedding_quality_cause": "not_established"
+    },
+    {
+      "question_id": "audit-18",
+      "required_units": 3,
+      "stage_all_unit_ranks": {
+        "dense_retrieval": 13,
+        "bm25_retrieval": null,
+        "rrf_fusion": 26,
+        "mmr": 25,
+        "expand_parent": 23,
+        "context_assembly": 23
+      },
+      "candidate_union_units": 3,
+      "full_index_anchor_units": 3,
+      "full_index_ranks": {
+        "dense_all": 13,
+        "bm25_all": 71
+      },
+      "first_observed_gap": "retrieval_rank_below_cutoff",
+      "recovered_by_parent_expansion": false,
+      "source_parsing_loss": "not_established",
+      "embedding_quality_cause": "not_established"
+    },
+    {
+      "question_id": "audit-20",
+      "required_units": 2,
+      "stage_all_unit_ranks": {
+        "dense_retrieval": 5,
+        "bm25_retrieval": null,
+        "rrf_fusion": 10,
+        "mmr": 12,
+        "expand_parent": 5,
+        "context_assembly": 5
+      },
+      "candidate_union_units": 2,
+      "full_index_anchor_units": 2,
+      "full_index_ranks": {
+        "dense_all": 5,
+        "bm25_all": 75
+      },
+      "first_observed_gap": "mmr_rank_demoted",
+      "recovered_by_parent_expansion": true,
+      "source_parsing_loss": "not_established",
+      "embedding_quality_cause": "not_established"
+    },
+    {
+      "question_id": "audit-33",
+      "required_units": 1,
+      "stage_all_unit_ranks": {
+        "dense_retrieval": 12,
+        "bm25_retrieval": null,
+        "rrf_fusion": 27,
+        "mmr": 26,
+        "expand_parent": 22,
+        "context_assembly": 22
+      },
+      "candidate_union_units": 1,
+      "full_index_anchor_units": 1,
+      "full_index_ranks": {
+        "dense_all": 12,
+        "bm25_all": 47
+      },
+      "first_observed_gap": "retrieval_rank_below_cutoff",
+      "recovered_by_parent_expansion": false,
+      "source_parsing_loss": "not_established",
+      "embedding_quality_cause": "not_established"
+    },
+    {
+      "question_id": "audit-34",
+      "required_units": 2,
+      "stage_all_unit_ranks": {
+        "dense_retrieval": null,
+        "bm25_retrieval": null,
+        "rrf_fusion": null,
+        "mmr": null,
+        "expand_parent": null,
+        "context_assembly": null
+      },
+      "candidate_union_units": 0,
+      "full_index_anchor_units": 2,
+      "full_index_ranks": {
+        "dense_all": 133,
+        "bm25_all": 72
+      },
+      "first_observed_gap": "retrieval_candidate_recall",
+      "recovered_by_parent_expansion": false,
+      "source_parsing_loss": "not_established",
+      "embedding_quality_cause": "not_established"
+    },
+    {
+      "question_id": "audit-35",
+      "required_units": 2,
+      "stage_all_unit_ranks": {
+        "dense_retrieval": null,
+        "bm25_retrieval": 6,
+        "rrf_fusion": 12,
+        "mmr": 11,
+        "expand_parent": 11,
+        "context_assembly": 11
+      },
+      "candidate_union_units": 2,
+      "full_index_anchor_units": 2,
+      "full_index_ranks": {
+        "dense_all": 272,
+        "bm25_all": 6
+      },
+      "first_observed_gap": "fusion_rank_demoted",
+      "recovered_by_parent_expansion": false,
+      "source_parsing_loss": "not_established",
+      "embedding_quality_cause": "not_established"
+    },
+    {
+      "question_id": "audit-36",
+      "required_units": 2,
+      "stage_all_unit_ranks": {
+        "dense_retrieval": null,
+        "bm25_retrieval": 27,
+        "rrf_fusion": 15,
+        "mmr": 13,
+        "expand_parent": 12,
+        "context_assembly": 12
+      },
+      "candidate_union_units": 2,
+      "full_index_anchor_units": 2,
+      "full_index_ranks": {
+        "dense_all": 102,
+        "bm25_all": 27
+      },
+      "first_observed_gap": "retrieval_rank_below_cutoff",
+      "recovered_by_parent_expansion": false,
+      "source_parsing_loss": "not_established",
+      "embedding_quality_cause": "not_established"
+    },
+    {
+      "question_id": "audit-40",
+      "required_units": 1,
+      "stage_all_unit_ranks": {
+        "dense_retrieval": null,
+        "bm25_retrieval": null,
+        "rrf_fusion": null,
+        "mmr": null,
+        "expand_parent": null,
+        "context_assembly": null
+      },
+      "candidate_union_units": 0,
+      "full_index_anchor_units": 1,
+      "full_index_ranks": {
+        "dense_all": 87,
+        "bm25_all": 144
+      },
+      "first_observed_gap": "retrieval_candidate_recall",
+      "recovered_by_parent_expansion": false,
+      "source_parsing_loss": "not_established",
+      "embedding_quality_cause": "not_established"
+    },
+    {
+      "question_id": "control-01",
+      "required_units": 1,
+      "stage_all_unit_ranks": {
+        "dense_retrieval": 17,
+        "bm25_retrieval": null,
+        "rrf_fusion": 30,
+        "mmr": 39,
+        "expand_parent": 9,
+        "context_assembly": 9
+      },
+      "candidate_union_units": 1,
+      "full_index_anchor_units": 1,
+      "full_index_ranks": {
+        "dense_all": 17,
+        "bm25_all": 40
+      },
+      "first_observed_gap": "retrieval_rank_below_cutoff",
+      "recovered_by_parent_expansion": true,
+      "source_parsing_loss": "not_established",
+      "embedding_quality_cause": "not_established"
+    }
+  ],
+  "limitations": [
+    "저장된 진단을 재집계했으며 최신 운영 요청을 다시 평가한 결과가 아닙니다.",
+    "필수 문구·쪽 앵커의 존재와 순위를 측정합니다. 의미적 정답률이나 인과 효과를 증명하지 않습니다.",
+    "색인 내 앵커 존재만으로 파싱 구조·모델 범위·청킹·임베딩 품질이 올바르다고 판단하지 않습니다.",
+    "개선 설정의 공식 채택에는 동일 평가셋 재현, 근거 완결성·회귀 검토, 팀 검증과 코드 PR이 필요합니다."
+  ],
+  "new_provider_calls": 0,
+  "production_database_writes": 0
+}

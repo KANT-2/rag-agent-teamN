@@ -155,3 +155,23 @@ def test_rerunning_an_experiment_reuses_its_data_but_runs_again(client):
     assert rerun["status"] == "done" and rerun["index_version"] == done["index_version"]
     assert rerun["notes"]["data"] == {"index_version": done["index_version"]}
     assert rerun["parent_experiment_id"] == first and rerun["pipeline_config_hash"] == done["pipeline_config_hash"]
+
+
+def test_a_and_b_retain_selected_stage_version_references(client, test_cfg):
+    embedded = _saved_embedding(client, test_cfg)
+    versions = {stage: client.get(f"/api/data/versions/{path}").json()["records"][0]
+                for stage, path in (("parse", "pdf"), ("chunking", "chunking"), ("embed", "embedding"))}
+    source = _ref(versions["parse"])
+    chunking = test_cfg.chunking.model_dump()
+    chunking["levels"][0]["steps"][-1]["params"]["size"] = 110
+    changed = save_version(client, "chunking", source=source, chunking=chunking)
+    plan = {"dataset": "smoke", "a": {stage: _ref(row) for stage, row in versions.items()},
+            "change": {"stage": "chunking", "value": _ref(changed)}, "hypothesis": "크기 하나를 줄여 비교한다"}
+    preview = _post(client, f"{PLAN}/preview", plan)
+    assert len(preview["b"]["changes"]) == 1
+    created = _post(client, PLAN, plan)
+    a, b = [client.get(f"/api/experiments/{exp_id}").json()["experiment"] for exp_id in created["experiments"]]
+    assert a["notes"]["stage_sources"]["embed"]["record_id"] == embedded["record_id"]
+    assert a["notes"]["stage_sources"]["chunking"]["record_id"] == versions["chunking"]["record_id"]
+    assert b["notes"]["stage_sources"]["chunking"]["record_id"] == changed["record_id"]
+    assert b["parent_experiment_id"] == a["experiment_id"] and len(b["changed_fields"]) == 1

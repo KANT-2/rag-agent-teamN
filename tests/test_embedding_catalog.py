@@ -80,9 +80,9 @@ def test_saved_embedding_jobs_keep_exact_chunk_source_and_vectors(lab_env, as_ow
     assert detail["head"] == vector[:8] and len(vector) == detail["dimension"] == 16
     assert client.get(f"{CATALOG}/result", params={**result_ref, "vector_row": result["total"]}).status_code == 404
     with as_owner("other-member"):
-        assert _get(client)["records"] == []
-        assert _post(client, f"{CATALOG}/matches", body)["records"] == []
-        assert client.get(f"{CATALOG}/result", params=result_ref).status_code == 404
+        assert {row["record_id"] for row in _get(client)["records"]} == {retry, job}
+        assert [row["record_id"] for row in _post(client, f"{CATALOG}/matches", body)["records"]] == [retry, job]
+        assert client.get(f"{CATALOG}/result", params=result_ref).status_code == 200
 
 
 def test_embedding_catalog_retains_owned_work_and_shared_indexes(lab_env, test_cfg, as_owner):
@@ -117,6 +117,6 @@ def test_embedding_catalog_retains_owned_work_and_shared_indexes(lab_env, test_c
         assert row["vector_count"] == result["total"]
         assert result["rows"][0]["dimension"] == row["dimension"]
     with as_owner("other-member"):
-        assert [row["kind"] for row in _get(client)["records"]] == ["index"]
+        assert {row["kind"] for row in _get(client)["records"]} == {"work", "index"}
         params = {"kind": "work", "record_id": rows["work"]["record_id"]}
-        assert client.get(f"{CATALOG}/result", params=params).status_code == 404
+        assert client.get(f"{CATALOG}/result", params=params).status_code == 200

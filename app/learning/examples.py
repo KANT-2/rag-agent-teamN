@@ -94,7 +94,7 @@ def representative_page(path: Path, excluded=()) -> int:
 
 
 def source(req, owner):
-    work=records.get_record(req.work_id,owner) if req.work_id else None
+    work=records.get_record(req.work_id,owner,shared=True) if req.work_id else None
     if work:
         paths=[require_pdf(name) for name in work['state']['source_files']]
     elif req.filename:

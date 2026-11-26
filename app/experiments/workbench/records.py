@@ -1,7 +1,8 @@
 """작업 기록(rag_work)과 단계 설정, 바꾸지 않는 단계 결과(rag_work_outputs) 읽기."""
 from __future__ import annotations
 
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
+from app.storage import team_members
 from app.storage.models import Job, RagWork, WorkOutput
 
 from pathlib import Path
@@ -56,8 +57,11 @@ def catalog() -> dict:
             "document_info": [document_info(path) for path in list_pdfs()]}
 
 
-def get_record(work_id: str, owner: str) -> dict:
-    record = db.row(select(RagWork).where(RagWork.work_id == work_id, RagWork.owner == owner))
+def get_record(work_id: str, owner: str, *, shared: bool = False) -> dict:
+    statement = select(RagWork).where(RagWork.work_id == work_id)
+    if not shared:
+        statement = statement.where(RagWork.owner == owner)
+    record = db.row(statement)
     if record is None:
         raise NoResultFound("작업을 찾을 수 없습니다.")
     return record
@@ -86,6 +90,7 @@ def overview(work: dict) -> dict:
     result = {key: work[key] for key in ("work_id", "name", "source_file", "question", "updated_at", "revision")}
     result.update(
         created_by=work["owner"],
+        can_edit=True,
         source_files=work["state"]["source_files"],
         completed=list(outputs),
         configured=work["state"].get("configured", []),
@@ -97,21 +102,30 @@ def overview(work: dict) -> dict:
     return result
 
 
-def list_work(owner: str) -> list[dict]:
+def list_work(owner: str, search: str = "") -> list[dict]:
     # 작업 행과 최근 작업(job)을 한 읽기 트랜잭션(같은 스냅샷)에서 읽는다. 따로 읽으면 그 사이 워커가 끝났을 때
     # job 은 done 인데 completed 에는 그 단계가 없는 응답이 나간다.
     with db.session():
-        return [overview(work) for work in db.rows(select(RagWork).where(RagWork.owner == owner)
+        statement = select(RagWork)
+        if search.strip():
+            pattern = f"%{search.strip()}%"
+            query = search.strip().casefold()
+            matching = [row["account"] for row in team_members.members(owner)
+                        if query in row["display_name"].casefold()]
+            statement = statement.where(or_(RagWork.name.like(pattern), RagWork.owner.like(pattern),
+                RagWork.source_file.like(pattern), RagWork.owner.in_(matching)))
+        return [{**overview(work), "can_edit": work["owner"] == owner} for work in db.rows(statement
                                                   .order_by(RagWork.updated_at.desc()).limit(100))]
 
 
 def get_work(work_id: str, owner: str) -> dict:
     with db.session():  # list_work 와 같은 이유로 한 스냅샷에서 읽는다
-        return overview(get_record(work_id, owner))
+        work = get_record(work_id, owner, shared=True)
+        return {**overview(work), "can_edit": work["owner"] == owner}
 
 
 def get_work_pdf(work_id: str, owner: str, filename: str | None = None) -> Path:
-    return source_pdf(get_record(work_id, owner), filename)
+    return source_pdf(get_record(work_id, owner, shared=True), filename)
 
 
 def _insert(owner: str, name: str, source_file: str, source_version: str, question: str,
@@ -146,19 +160,17 @@ def check_revision(work: dict, revision: int) -> None:
 
 
 def compare(work_id: str, owner: str, req: ComparisonRequest) -> dict:
-    work = get_record(work_id, owner)
+    work = get_record(work_id, owner, shared=True)
     check_revision(work, req.revision)
-    if not work["state"]["outputs"]:
-        raise ValueError("한 단계 이상 실행한 뒤 비교 작업을 만드세요.")
     baseline = {"work_id": work_id, "name": work["name"], "question": work["question"], "outputs": work["state"]["outputs"],
                 "revision": work["revision"]}
     return _insert(owner, req.name or f"{work['name'][:110]} · 비교 B", work["source_file"],
-                   work["source_version"], work["question"], work["state"], baseline)
+                   work["source_version"], work["question"], work["state"], baseline if work["state"]["outputs"] else None)
 
 
 def stage_config(work_id: str, owner: str, stage: str) -> dict:
     require_stage(stage)
-    work = get_record(work_id, owner)
+    work = get_record(work_id, owner, shared=True)
     return {"revision": work["revision"], "config": work["state"]["configs"][stage]}
 
 

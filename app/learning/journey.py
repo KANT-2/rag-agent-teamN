@@ -43,11 +43,11 @@ def _metadata(stage,kind,record_id,owner,trace_access=False):
                 'settings':index['pipeline'],'config':config,'documents':manifest.get('documents',[]),'parents':parents,'counts':counts}
     if kind=='version':
         row=db.row(select(LabRun.record_id,LabRun.inputs,LabRun.owner,LabRun.created_at,LabRun.purpose,func.json_extract(LabRun.payload,'$.documents').label('documents'))
-                   .where(LabRun.record_id==record_id,LabRun.stage==stage,LabRun.owner==owner))
+                   .where(LabRun.record_id==record_id,LabRun.stage==stage))
         if not row:
-            job=db.row(select(Job).where(Job.job_id==record_id,Job.owner==owner))
+            job=db.row(select(Job).where(Job.job_id==record_id,Job.kind=="data_version",Job.stage==stage))
             if not job:raise NoResultFound('이 결과를 볼 수 없어요.')
-            return {'stage':stage,'kind':kind,'record_id':record_id,'created_by':owner,'created_at':job['created_at'],'settings':{},'config':{},'documents':[],'parents':[],'counts':{}}
+            return {'stage':stage,'kind':kind,'record_id':record_id,'created_by':job['owner'],'created_at':job['created_at'],'settings':{},'config':{},'documents':[],'parents':[],'counts':{}}
         inputs=row['inputs'] or {};settings=inputs.get('settings',{})
         documents=json.loads(row['documents']) if isinstance(row['documents'],str) else row['documents'] or []
         names=[item['source_file'] for item in documents if isinstance(item,dict) and item.get('source_file')]
@@ -57,7 +57,7 @@ def _metadata(stage,kind,record_id,owner,trace_access=False):
                 'counts':{key:inputs.get(source,settings.get(source)) for key,source in [('pages','page_count'),('chunks','chunk_count'),('vectors','vector_count'),('dimension','dimension'),('top_k','top_k')] if inputs.get(source,settings.get(source)) is not None}}
     if kind=='work':
         row=db.row(select(WorkOutput.stage.label("step"),WorkOutput.config,WorkOutput.inputs,WorkOutput.summary,WorkOutput.started_at,RagWork.owner,RagWork.source_file)
-                   .join(RagWork,RagWork.work_id==WorkOutput.work_id).where(WorkOutput.attempt_id==record_id,RagWork.owner==owner,WorkOutput.stage.in_(['dense','bm25','fusion','rerank'] if stage=='retrieval' else [STEPS[stage]])))
+                   .join(RagWork,RagWork.work_id==WorkOutput.work_id).where(WorkOutput.attempt_id==record_id,WorkOutput.stage.in_(['dense','bm25','fusion','rerank'] if stage=='retrieval' else [STEPS[stage]])))
         if row:
             summary=row['summary'] or {};inputs=row['inputs'] or {};docs=summary.get('documents') or {}
             parent_stage=('chunking' if row['step']=='bm25' else 'embedding') if stage=='retrieval' else PARENT.get(stage);key=STEPS.get(parent_stage);parent=inputs.get(key) if key else None

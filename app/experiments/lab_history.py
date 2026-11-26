@@ -43,7 +43,7 @@ def save(stage: LabStage, owner: str, label: str, inputs: dict, result: dict, *,
 def work_output(stage: LabStage, owner: str, record_id: str) -> dict:
     record = db.row(select(*WorkOutput.__table__.c, RagWork.source_file, WORK_QUESTION.label("question"),
         WorkOutput.stage.label("step")).join(RagWork, RagWork.work_id == WorkOutput.work_id).where(
-            WorkOutput.attempt_id == record_id, RagWork.owner == owner, WorkOutput.stage.in_(WORK_STAGES[stage])))
+            WorkOutput.attempt_id == record_id, WorkOutput.stage.in_(WORK_STAGES[stage])))
     if record is None:
         raise NoResultFound("실행 기록을 찾을 수 없습니다.")
     return record
@@ -70,7 +70,7 @@ def _work_result(stage: LabStage, owner: str, record_id: str, pdf_page: int | No
 
 def saved_output(stage: LabStage, owner: str, record_id: str, *, version: bool = False) -> dict:
     record = db.row(select(LabRun).where(LabRun.record_id == record_id, LabRun.stage == stage,
-                                        LabRun.owner == owner, DOCUMENT_VERSION == version))
+                                        DOCUMENT_VERSION == version))
     if record is None:
         raise NoResultFound("실행 기록을 찾을 수 없습니다.")
     return record
@@ -85,7 +85,7 @@ def saved_pdf_page(owner: str, record_id: str, pdf_page: int) -> dict:
     record = db.row(select(func.json_extract(LabRun.payload, "$.documents[0]").label("document"), page.label("page"),
                            func.json_extract(LabRun.inputs, "$.settings").label("settings"),
                            func.json_extract(LabRun.inputs, "$.parents").label("parents"))
-                    .where(LabRun.record_id == record_id, LabRun.stage == "pdf", LabRun.owner == owner, DOCUMENT_VERSION))
+                    .where(LabRun.record_id == record_id, LabRun.stage == "pdf", DOCUMENT_VERSION))
     if record is None:
         raise NoResultFound("실행 기록을 찾을 수 없습니다.")
     return {key: json.loads(value) if value is not None else None for key, value in record.items()}

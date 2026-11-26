@@ -101,7 +101,7 @@ def latest_generation(work_id: str) -> dict | None:
 
 
 def last_answer_stage(work_id: str, owner: str, stage: str) -> dict:
-    get_record(work_id, owner)
+    get_record(work_id, owner, shared=True)
     if stage not in stages.ONLINE:
         raise NoResultFound("답변 실행에서 이 단계를 찾을 수 없습니다.")
     answer = latest_generation(work_id)
@@ -122,7 +122,7 @@ def last_answer_stage(work_id: str, owner: str, stage: str) -> dict:
 def detail(work_id: str, owner: str, stage: str, offset: int, limit: int,
            preview: bool = False, pdf_page: int | None = None, filename: str | None = None) -> dict:
     require_stage(stage)
-    work = get_record(work_id, owner)
+    work = get_record(work_id, owner, shared=True)
     state = work["state"]
     outputs = state["outputs"]
     baseline = work["comparison"]["outputs"] if work["comparison"] else {}

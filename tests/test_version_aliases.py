@@ -44,7 +44,9 @@ def test_aliases_search_matches_clear_and_owner_isolation(lab_env, test_cfg, as_
         assert client.post(path + "/matches", json=request).json()["selected"]["alias"] == alias
         with as_owner("another-member"):
             assert client.get(path, params={"search": alias}).json()["records"] == []
-            assert client.put(path + "/alias", json=body).status_code == 404
+            assert client.put(path + "/alias", json={**body, "alias": "다른 팀원의 별칭"}).status_code == 200
+            assert client.get(path).json()["records"][0]["alias"] == "다른 팀원의 별칭"
+        assert client.get(path).json()["records"][0]["alias"] == alias
         assert client.put(path + "/alias", json={**body, "alias": "a\nb"}).status_code == 422
         assert client.put(path + "/alias", json={**body, "alias": "a" * 121}).status_code == 422
         cleared = client.put(path + "/alias", json={**body, "alias": " "})
@@ -55,8 +57,6 @@ def test_aliases_search_matches_clear_and_owner_isolation(lab_env, test_cfg, as_
 
     from app.config import PipelineConfig
     from app.experiments import setup
-    from sqlalchemy.exc import NoResultFound
-    import pytest
 
     choices = {stage: {**ref(row), "filename": row.get("filename")} for stage, row in
                [("parse", parsed), ("chunking", chunked), ("embed", embedded), ("retrieval", searched)]}
@@ -66,8 +66,8 @@ def test_aliases_search_matches_clear_and_owner_isolation(lab_env, test_cfg, as_
     assert config["parse"]["op"] == "pymupdf"
     assert any(index["embedder"]["op"] == "hash" for index in config["indexes"])
     assert PipelineConfig.model_validate(config).chunking == test_cfg.chunking
-    with pytest.raises(NoResultFound):
-        setup.create_comparison(request, "another-member", None)
+    other = setup.create_comparison(request, "another-member", None)
+    assert other["experiments"] != pair["experiments"]
 
 
 def test_shared_aliases_are_personal_and_pdf_documents_have_separate_names(lab_env, test_cfg, as_owner):

@@ -22,7 +22,7 @@ def test_examples_use_current_actual_work_and_generate_only_on_click(lab_env,tes
         assert result['source']['filename']=='sample_manual.pdf'
         assert result['source']['page']>1
         assert not result['requires_execution']
-    with pytest.raises(NoResultFound): examples.compare(examples.ExampleRequest(stage='parse',work_id=work['work_id']),'bob')
+    assert examples.compare(examples.ExampleRequest(stage='parse',work_id=work['work_id']),'bob')['current']
     req=examples.ExampleRequest(stage='generation',work_id=work['work_id'],current={'op':'mock','params':{'model':'mock'}},changed={'op':'mock','params':{'model':'mock'}},execute=True)
     with pytest.raises(ValueError,match='비용'):examples.compare(req,'alice')
     req.confirm_cost=True
@@ -66,7 +66,7 @@ def test_request_size_guard_without_testclient():
     assert caught.value.status_code==413
 
 
-def test_private_work_vectors_and_trace_snapshot_stay_owner_scoped(lab_env,test_cfg,monkeypatch):
+def test_team_work_vectors_and_immutable_trace_snapshots(lab_env,test_cfg,monkeypatch):
     from app.experiments.workbench import records,steps
     monkeypatch.setattr(records,'baseline_config',lambda:test_cfg)
     created=records.create(records.WorkRequest(source_files=['sample_manual.pdf']),'alice')
@@ -87,8 +87,8 @@ def test_private_work_vectors_and_trace_snapshot_stay_owner_scoped(lab_env,test_
     embedded=records.read_output(record['state']['outputs']['embed'],payload=True)
     page=result_page(embedded,'embed',{},0,8,preview=True,pdf_page=None)
     assert page['index_version']==index and page['rows']
-    with pytest.raises(NoResultFound):embedding.map_view(index,'bob')
-    with pytest.raises(NoResultFound):traces.view(generation['trace_id'],'bob')
+    assert embedding.map_view(index,'bob')
+    assert traces.view(generation['trace_id'],'bob')
     snapshot=traces.view(generation['trace_id'],'alice')
     assert snapshot['index_version']==index and snapshot['answer'] and snapshot['citations']
     config=record['state']['configs']['generation']
@@ -112,8 +112,7 @@ def test_data_version_forms_and_standalone_embedding_results(lab_env,test_cfg,mo
     for reference,source_stage,stage in [(chunked,'chunking','embed'),(embedded,'embedding','retrieval')]:
         preview=examples.compare(examples.ExampleRequest(stage=stage,source=reference,source_stage=source_stage),'alice')
         assert preview['source']['filename']=='sample_manual.pdf'
-        with pytest.raises(NoResultFound):
-            examples.compare(examples.ExampleRequest(stage=stage,source=reference,source_stage=source_stage),'bob')
+        assert examples.compare(examples.ExampleRequest(stage=stage,source=reference,source_stage=source_stage),'bob')['source']['filename']=='sample_manual.pdf'
     result=examples.compare(examples.ExampleRequest(stage='chunking',source=parsed,source_stage='pdf',current=test_cfg.chunking.model_dump(),changed=test_cfg.chunking.model_dump()),'alice')
     assert result['source']['filename']=='sample_manual.pdf'
     mapped=embedding.map_view(None,'alice',source_kind='version',record_id=embedded.record_id)
@@ -131,7 +130,7 @@ def test_data_version_forms_and_standalone_embedding_results(lab_env,test_cfg,mo
     assert calculated['current']['count']==1 and calculated['changed']['count']==3
     assert {row['chunk_id'] for row in calculated['changed']['rows']}<=stored_ids
     assert not examples.compare(dense.model_copy(update={'execute':False,'confirm_cost':False}),'alice')['requires_execution']
-    with pytest.raises(NoResultFound):embedding.map_view(None,'bob',source_kind='version',record_id=embedded.record_id)
+    assert embedding.map_view(None,'bob',source_kind='version',record_id=embedded.record_id)['dimension']==32
 
 
 def test_top_k_example_reuses_actual_completed_work_chunks(lab_env,test_cfg,monkeypatch):

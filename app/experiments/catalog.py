@@ -70,13 +70,12 @@ def version_jobs(stage: str, owner: str, record_id: str | None = None) -> list[d
     statement = select(Job.job_id, Job.payload, Job.created_at, Job.owner.label("created_by"), Job.status, Job.progress, Job.error,
                        LabRun.label, LabRun.inputs).outerjoin(LabRun,
         (LabRun.record_id == Job.job_id) & (LabRun.owner == Job.owner) & (LabRun.stage == Job.stage)).where(
-            Job.kind == DATA_VERSION, Job.owner == owner, Job.stage == stage)
+            Job.kind == DATA_VERSION, Job.stage == stage)
     if record_id is not None:
         statement = statement.where(Job.job_id == record_id)
     rows = db.rows(statement)
     imported = select(LabRun).join(ImportItem, ImportItem.target_id == LabRun.record_id).join(
-        RemoteImport, RemoteImport.import_id == ImportItem.import_id).where(LabRun.owner == owner,
-        LabRun.stage == stage, RemoteImport.status == "done", ~select(Job.job_id).where(
+        RemoteImport, RemoteImport.import_id == ImportItem.import_id).where(LabRun.stage == stage, RemoteImport.status == "done", ~select(Job.job_id).where(
             Job.job_id == LabRun.record_id).exists())
     if record_id is not None:
         imported = imported.where(LabRun.record_id == record_id)
