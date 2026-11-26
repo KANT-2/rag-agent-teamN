@@ -1,7 +1,7 @@
 import { OptionExamples } from "../../components/OptionExamples.jsx";
 import { StageIntro } from "../../components/Glossary.jsx";
 import { Field, FieldGrid, FieldNote, Select, TextInput } from "../../components/form.jsx";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { Modal } from "../../components/Modal.jsx";
 import { ParamForm } from "../../components/pipeline/ParamForm.jsx";
 import { LoadState, Status } from "../../components/ui.jsx";
@@ -47,6 +47,8 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
 
   const provider = ops.info("embed", draft?.op)?.name || ops.info("embed", "sentence_transformers")?.name || providers[0]?.name;
   const embed = useMemo(() => (draft?.op === provider ? draft : newStep(ops, "embed", provider)), [draft, ops, provider]);
+  const [originalEmbed,setOriginalEmbed]=useState(initial.embed || null);
+  useEffect(()=>{if(!originalEmbed && embed?.op)setOriginalEmbed(embed);},[originalEmbed,embed]);
   const schema = ops.info("embed", provider)?.schema;
   const localModels = Object.keys(schema?.["x-embedding-dimensions"] || {});
   const { model: localModelProperty, ...otherProperties } = schema?.properties || {};
@@ -127,7 +129,7 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
       </section>}
     </div>
     </div>
-    <OptionExamples stage="embed" current={initial.embed || embed} changed={embed} source={source && {kind:source.kind,record_id:source.record_id}} sourceStage="chunking" />
+    <OptionExamples stage="embed" current={originalEmbed || embed} changed={embed} source={source && {kind:source.kind,record_id:source.record_id}} sourceStage="chunking" />
     </div>
   </Modal>;
 }

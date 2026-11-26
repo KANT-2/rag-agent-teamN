@@ -41,7 +41,7 @@ export function Pdf({ active }) {
     <DataNav current="pdf" />
     <FlowStrip stage="pdf" record={records.find(record=>record.record_id===params.get("version")) || records[0]}/>
     <StageIntro name="parse" />
-    <LabCatalogSection catalog={catalog} label="PDF 파싱 버전" heading="파싱 버전" filterLabel="파싱 버전 필터"
+    <LabCatalogSection catalog={catalog} label="PDF 파싱 버전" heading={`${glossary('parse').plain} 결과`} filterLabel="파싱 버전 필터"
       placeholder="별칭, 문서명, 파서 또는 버전" loadingText="파싱 버전을 불러오는 중이에요." emptyText="표시할 파싱 버전이 없어요."
       pagerLabel="파싱 버전 목록 페이지"
       filters={<CatalogFilter label="파서" value={catalog.filters.parser} options={catalog.list.data?.parsers || []}

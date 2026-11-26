@@ -77,11 +77,13 @@ export function CatalogTable({ className, label, columns, records, rowKey, onOpe
     const ready=record.status==='done';
     const files=record.documents?.length ? record.documents : (record.filename || '').split(',').map(s=>s.trim()).filter(Boolean);
     const title=record.question || (files.length>1 ? `문서 ${files.length}개${record.model ? ' · '+shortModel(record.model) : ''}` : files[0] || '준비한 문서');
+    const config=record.parse || record.chunking || record.embed || (record.top_k!=null?{top_k:record.top_k}:{});
+    const baseline=record.parse?base?.parse:record.chunking?base?.chunking:record.top_k!=null?{top_k:base?.retrieval?.at(-1)?.top_k}:base?.indexes?.at(-1)?.embedder;
     const count=record.vector_count != null ? numberStory('vectors',record.vector_count) : record.chunk_count != null ? `조각 ${record.chunk_count.toLocaleString('ko')}개` : record.page_count != null ? `${record.page_count}쪽` : record.result_count != null ? `찾은 조각 ${record.result_count}개` : '';
     return <li key={rowKey(record)} className="journey-card version-card" data-record={record.record_id}>
       <div className="block-head"><h3><span className="station-symbol" aria-hidden="true"/><span className="version-card-title">{title}</span></h3><StatusTag status={record.status}/></div>
       <p className="small faint">{creatorLabel(record)} · {fmtTime(record.created_at)}{count && ` · ${count}`}</p>
-      <p className="version-setting-story">{base ? settingChangeStory(record.parse?base.parse:record.chunking?base.chunking:base.indexes?.at(-1)?.embedder,record.parse || record.chunking || record.embed || {}) : '만든 과정에서 바꾼 설정을 확인할 수 있어요.'}</p>
+      <p className="version-setting-story">{base ? settingChangeStory(baseline,config) : '만든 과정에서 바꾼 설정을 확인할 수 있어요.'}</p>
       {files.length>1 && <details className="version-documents"><summary>{files[0]} 외 {files.length-1}개</summary><ul>{files.map(file=><li key={file}>{file}</li>)}</ul></details>}
       <div className="actions">
         <Button className="btn btn-primary btn-sm card-open-result" disabled={!ready} onClick={()=>onOpen(record)}>결과 보기</Button>

@@ -48,7 +48,7 @@ export function EmbeddingLearning(props) {
   const mapConfirm=mapKey===mapIdentity,wordConfirm=wordKey===wordIdentity;
   const map=useAsync(async signal=>({...await api('/learning/map',{method:'POST',body:{...location,query,selected,confirm_cost:mapConfirm},signal,sendKey:mapConfirm}),locationKey}),[location,query,selected,mapConfirm],{enabled,keep:true});
   const terms=useAsync(async signal=>({...await api('/learning/words',{method:'POST',body:{...location,query:wordQuery,confirm_cost:wordConfirm},signal,sendKey:wordConfirm}),locationKey}),[location,wordQuery,wordConfirm],{enabled,keep:true});
-  const data=map.data?.locationKey===locationKey ? map.data : null, point=data?.points?.[selected] || data?.points?.[0];
+  const data=map.data?.locationKey===locationKey ? map.data : null, point=data?.points?.[data.selected ?? selected] || data?.points?.[0];
   const words=terms.data?.locationKey===locationKey ? terms.data : null;
   useEffect(()=>{setSelected(0);setQuery('');setWordQuery('');setMapConfirm(false);setWordConfirm(false);},[location]);
   return <section className="embedding-learning" aria-label="검색용 변환을 눈으로 이해하기">
@@ -62,7 +62,7 @@ export function EmbeddingLearning(props) {
         <Button disabled={!question.trim() || !enabled} onClick={()=>{setMapConfirm(false);setQuery(question.trim());}}>질문 위치 보기</Button></div>
       <div className="learning-map-feedback">
         <LoadState loading={enabled && map.loading} error={map.error} retry={map.reload}>실제 조각으로 뜻 지도를 만들고 있어요.</LoadState>
-        {data?.requires_confirmation && <div className="example-consent"><CostNote quote={data.estimate}/><p>이 질문을 색인과 같은 모델로 한 번 변환해요.</p><Button onClick={()=>setMapConfirm(mapIdentity)}>비용 확인하고 질문 변환</Button></div>}
+        {data?.requires_confirmation && <div className="example-consent"><CostNote quote={data.estimate}/><span className="sr-only">이 질문을 색인과 같은 모델로 한 번 변환해요.</span><Button className="btn btn-sm" onClick={()=>setMapConfirm(mapIdentity)}>비용 확인하고 질문 변환</Button></div>}
         {!map.loading && <p className="small faint">{data?.points ? `조각 ${data.total}개 중 ${data.sampled}개를 지도에 놓았어요.` : enabled ? '저장된 벡터를 불러오고 있어요.' : '변환 결과를 고르면 뜻 지도를 만들어요.'}</p>}
       </div>
       <MeaningMap data={data} selected={selected} select={value=>{setSelected(value);setQuery('');}}/>

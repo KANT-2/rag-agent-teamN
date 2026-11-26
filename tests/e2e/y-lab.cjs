@@ -22,7 +22,13 @@ async function yLabScenarios({page,go,step,api,poll}) {
       await map.scrollIntoViewIfNeeded();
       const geometry=await map.evaluate(node=>{
         const map=node.getBoundingClientRect(),points=[...node.querySelectorAll('.meaning-point')].map(point=>point.getBoundingClientRect());
-        const inside=points.filter(point=>point.left>=map.left && point.right<=map.right && point.top>=map.top && point.bottom<=map.bottom).length;
+        const visible={left:Math.max(0,map.left),right:Math.min(innerWidth,map.right),top:Math.max(0,map.top),bottom:Math.min(innerHeight,map.bottom)};
+        for(let ancestor=node.parentElement;ancestor;ancestor=ancestor.parentElement) {
+          const style=getComputedStyle(ancestor),box=ancestor.getBoundingClientRect();
+          if(/auto|scroll|hidden|clip/.test(style.overflowY)){visible.top=Math.max(visible.top,box.top);visible.bottom=Math.min(visible.bottom,box.bottom);}
+          if(/auto|scroll|hidden|clip/.test(style.overflowX)){visible.left=Math.max(visible.left,box.left);visible.right=Math.min(visible.right,box.right);}
+        }
+        const inside=points.filter(point=>point.left>=visible.left && point.right<=visible.right && point.top>=visible.top && point.bottom<=visible.bottom).length;
         return {ratio:inside/points.length,blank:Math.min(...points.map(point=>point.top))-map.top};
       });
       assert.ok(geometry.ratio>=.9,`at least 90% of points must fit at ${width}px`);
@@ -48,8 +54,18 @@ async function yLabScenarios({page,go,step,api,poll}) {
         await expect(dialog.locator('.version-picker-popover')).toBeHidden();
         await selection.getByRole('button').click();
         await expect(dialog.locator('.version-picker-popover')).toBeVisible();
-        await dialog.locator('.version-picker-options input').first().check();
+        await dialog.locator('.version-picker-options input').first().click();
         await expect(dialog.locator('.version-picker-popover')).toBeHidden();
+      }
+      if(screen==='embedding') {
+        const provider=dialog.getByRole('combobox',{name:'임베딩 공급자',exact:true});
+        const original=await provider.inputValue();
+        const next=await provider.locator('option').evaluateAll((options,current)=>options.find(option=>option.value && option.value!==current)?.value,original);
+        assert.ok(next,'the example must compare two actual providers');
+        const changed=page.waitForRequest(request=>request.url().endsWith('/api/learning/examples') && request.method()==='POST' && request.postDataJSON().changed?.op===next);
+        await provider.selectOption(next);
+        assert.equal((await changed).postDataJSON().current.op,original,'changing the provider must keep the original configuration on the left');
+        await expect(example.locator('.example-summary')).toContainText('→');
       }
       for(const width of [900,390]) {
         await page.setViewportSize({width,height:1000});await example.scrollIntoViewIfNeeded();
@@ -117,6 +133,28 @@ async function yLabScenarios({page,go,step,api,poll}) {
     await expect(wizard.locator('#exp-new-hypothesis')).toBeVisible();
     await wizard.locator('#exp-new-hypothesis').fill('후보를 늘리면 정답 근거를 더 찾을 거예요.');
     await wizard.getByRole('button',{name:'취소',exact:true}).click();
+  });
+
+  await step('Y7: all remaining screens fit three widths and export review screenshots',async()=>{
+    const fs=require('node:fs'),path=require('node:path');
+    const output=path.resolve('.uitest/y-lab');fs.mkdirSync(output,{recursive:true});
+    for(const width of [1440,900,390]) {
+      await page.setViewportSize({width,height:1000});
+      for(const view of ['pdf','chunking','embedding','retrieval','artifacts','settings','experiments','rag-work','traces']) {
+        await go(view);await page.evaluate(()=>document.fonts.ready);
+        const root=page.locator('#main-content > div:not([hidden])');
+        await expect(root.getByRole('heading',{level:1})).toHaveCount(1);
+        const geometry=await root.evaluate(node=>{
+          const limit=document.documentElement.clientWidth;
+          const boxes=[...node.querySelectorAll('.page-head,.journey-card,.learning-card,.flow-strip,.stage-intro')].filter(item=>item.getClientRects().length && getComputedStyle(item).visibility!=='hidden').map(item=>({name:item.className,left:item.getBoundingClientRect().left,right:item.getBoundingClientRect().right}));
+          return {limit,overflow:document.documentElement.scrollWidth>limit,boxes};
+        });
+        assert.equal(geometry.overflow,false,`${view} must not overflow at ${width}px`);
+        assert.ok(geometry.boxes.every(box=>box.left>=0 && box.right<=geometry.limit+1),`${view} cards must fit: ${JSON.stringify(geometry.boxes)}`);
+        await page.screenshot({path:path.join(output,`${width}-${view}.png`),fullPage:true});
+      }
+    }
+    await page.setViewportSize({width:1440,height:1000});
   });
 
 }

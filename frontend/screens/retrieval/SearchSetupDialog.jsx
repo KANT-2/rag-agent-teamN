@@ -104,7 +104,7 @@ export function SearchSetupDialog({ initial, onClose, onQueued, onOpenResult }) 
       {" "}기존 결과 열기로 바로 확인해요.</p>}
     <Status error={job.error} />
     </div>
-    <OptionExamples stage="bm25" current={{step:{op:"bm25",params:{top_k:10}}}} changed={{step:{op:"bm25",params:{top_k:Number(topK)||10}}}} source={source && {kind:source.kind,record_id:source.record_id}} sourceStage={stage} question={question} />
+    <OptionExamples stage={stage==='embedding'?'dense':'bm25'} current={{step:{op:stage==='embedding'?'dense':'bm25',params:{top_k:initial.request?.top_k ?? 10}}}} changed={{step:{op:stage==='embedding'?'dense':'bm25',params:{top_k:Number(topK)||10}}}} source={source && {kind:source.kind,record_id:source.record_id}} sourceStage={stage} question={question} />
     </div>
   </Modal>;
 }

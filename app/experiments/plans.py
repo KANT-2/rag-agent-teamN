@@ -383,8 +383,13 @@ def create(plan: Plan, owner: str, key: str | None, author: str | None = None) -
     if plan.base_experiment:
         parent_exp=runner.get_experiment(plan.base_experiment)
         inherited_documents=(parent_exp.get('notes') or {}).get('documents') or []
+        if not inherited_documents and (parent_exp.get('notes') or {}).get('data'):
+            inherited_documents=data_documents(parent_exp['notes']['data'],owner)
         if not inherited_documents and parent_exp.get('index_version'):
             inherited_documents=(read_json(f"indexes/{parent_exp['index_version']}/manifest.json") or {}).get('documents') or []
+
+    elif plan.data:
+        inherited_documents=data_documents(plan.data,owner)
 
     def new(arm: Arm, name: str, parent: str | None, extra: dict) -> str:
         if inherited_documents:extra={'documents':inherited_documents,**extra}

@@ -273,11 +273,15 @@ def compare(req: ExampleRequest,owner,key=None):
         if work and work['state']['outputs'].get('chunking'):
             chunked=records.read_output(work['state']['outputs']['chunking'],payload=True)
             candidates=chunked['payload'].get('rows',[])[:2000]
+        elif req.source and req.source_stage=='chunking':
+            from app.experiments.data_versions import _chunks
+            candidates=[row.model_dump() for row in _chunks(req.source,owner)[:2000]]
         version=req.index_version
         if work and work['state']['outputs'].get('embed'):
             version=records.read_output(work['state']['outputs']['embed'])['summary']['index_version']
-        if version:
-            idx,info,pairs,vectors=index_data(version,owner)
+        if version or (req.source and req.source_stage=='embedding'):
+            idx,info,pairs,vectors=index_data(version,owner,source_kind=req.source.kind if req.source else None,record_id=req.source.record_id if req.source else None)
+            version=idx.index_version
             if req.stage in {'dense','fusion'}:
                 vector=same_model_vector(info.embedder,question,owner,version,req.execute and req.confirm_cost,key,cached_only=not req.execute)
                 if vector is None and work and work['state']['outputs'].get('query_embedding') and question==work['question']:

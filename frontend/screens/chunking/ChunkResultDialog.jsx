@@ -71,7 +71,7 @@ function ChunkDocument({ selection, filename, onDocument }) {
   const sourceAvailable = typeof response?.source_text === "string";
 
   return <>
-    <LoadState loading={first.loading} error={first.error} retry={first.reload}>저장된 청킹 결과를 불러오는 중이에요.</LoadState>
+    <LoadState loading={first.loading} error={first.error} retry={first.reload}>저장된 조각 나누기 결과를 불러오는 중이에요.</LoadState>
     {response && <>
       <div className="actions small version-metadata">
         {response.documents?.length > 1 ? <Field label="문서"><Select value={response.filename} onChange={(event) => onDocument(event.target.value)}>
@@ -90,8 +90,8 @@ function ChunkDocument({ selection, filename, onDocument }) {
       </details>}
       <div className="work-preview-columns chunk-comparison">
         <ChunkSourceText text={response.source_text} bounds={active} />
-        <section className="form-stack" aria-label="청크 목록">
-          <div className="block-head"><h3>청크 목록</h3><span className="small faint">{response.total}개</span></div>
+        <section className="form-stack" aria-label="조각 목록">
+          <div className="block-head"><h3>조각 목록</h3><span className="small faint">{response.total}개</span></div>
           {offset > 0 && <LoadState loading={next.loading} error={next.error} retry={next.reload}>청크를 불러오는 중이에요.</LoadState>}
           {!current.loading && !current.error && !rows.length && <Empty>저장된 청크가 없어요.</Empty>}
           {rows.length > 0 && <ol className="rows chunk-comparison-rows" start={offset + 1}>
@@ -112,7 +112,7 @@ function ChunkDocument({ selection, filename, onDocument }) {
               </li>;
             })}
           </ol>}
-          <CatalogPager offset={offset} size={PAGE_SIZE} total={response.total} busy={current.loading} label="청크 목록 페이지"
+          <CatalogPager offset={offset} size={PAGE_SIZE} total={response.total} busy={current.loading} label="조각 목록 페이지"
             onPage={(page) => { setOffset(page); setActive(null); }} />
         </section>
       </div>
@@ -121,8 +121,8 @@ function ChunkDocument({ selection, filename, onDocument }) {
 }
 
 export function ChunkResultDialog({ selection, filename, onDocument, onClose }) {
-  return <Modal open title="청킹 결과" subtitle={selection.alias} onClose={onClose}>
-    <VersionStory stage="chunking" record={{kind:selection.kind,record_id:selection.record_id}}/>
+  return <Modal open title="조각 나누기 결과" subtitle={selection.filename || "같은 문서가 어디에서 나뉘었는지 확인해요"} onClose={onClose}>
+    <VersionStory stage="chunking" record={{...selection,kind:selection.kind,record_id:selection.record_id}}/>
     <ChunkDocument key={filename || ""} selection={selection} filename={filename} onDocument={onDocument} />
   </Modal>;
 }

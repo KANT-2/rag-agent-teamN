@@ -4,8 +4,9 @@ import { useAction,useAsync } from '../lib/hooks.js';
 import { experimentNotes } from '../lib/resources.js';
 import { Field,Select,TextArea } from './form.jsx';
 import { Button,LoadState,Status } from './ui.jsx';
-export function ExperimentReflection({experiment,version,onSaved}) {
+export function ExperimentReflection({experiment,version,onSaved,onSettled}) {
   const note=useAsync(signal=>api(`/experiments/${experiment.experiment_id}/note`,{signal}),[experiment.experiment_id,version],{keep:false});
+  useEffect(()=>{onSettled?.(Boolean(note.data?.experiment?.experiment_id===experiment.experiment_id || note.error));},[note.data,note.error,experiment.experiment_id,onSettled]);
   const [decision,setDecision]=useState(''),[verdict,setVerdict]=useState(''),[memo,setMemo]=useState(''),[dirty,setDirty]=useState(false);
   useEffect(()=>{if(note.data && !dirty){const content=note.data.note?.content || {};setDecision(content.decision || '');setVerdict(content.verdict || '');setMemo(content.decision_rationale || '');}},[note.data,dirty]);
   const [save,saving]=useAction(async()=>{

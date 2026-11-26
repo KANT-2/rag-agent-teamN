@@ -19,7 +19,7 @@ def test_history_keeps_question_sets_separate_and_never_scores_errors(lab_env,te
 
 def test_quality_improvement_reports_tokens_cost_and_requires_judgement():
     from app.learning.experiments import interpretation
-    base={'dataset_name':'q','dataset_version':'v','notes':{},'summary':{'n_retrieval_scored':100,'hit@5':.8,'input_tokens_avg':100,'output_tokens_avg':0,'cost_avg_usd':.001,'latency_avg_ms':100}}
+    base={'status':'done','dataset_name':'q','dataset_version':'v','notes':{},'summary':{'n_retrieval_scored':100,'hit@5':.8,'input_tokens_avg':100,'output_tokens_avg':0,'cost_avg_usd':.001,'latency_avg_ms':100}}
     current={**base,'summary':{**base['summary'],'hit@5':.85,'input_tokens_avg':210,'cost_avg_usd':.0022}}
     result=interpretation(current,base)
     assert result['delta']==5 and result['token_ratio']==2.1 and result['state']=='decide'
@@ -53,3 +53,14 @@ def test_suggested_patch_changes_one_option_and_rejects_extra_fields(test_cfg):
     with pytest.raises(ValidationError):Change(stage='dense',patch={'top_k':50,'temperature':1})
     with pytest.raises(ValueError):_variant(Arm(test_cfg),Change(stage='dense',patch={'top_k':501}),'alice')
     with pytest.raises(ValueError):_variant(Arm(test_cfg),Change(stage='parse',patch={'top_k':30}),'alice')
+
+
+def test_missing_token_records_are_unknown_not_zero():
+    from app.learning.experiments import interpretation
+    base={'status':'done','dataset_name':'q','dataset_version':'v','notes':{},'summary':{'n_questions':10,'hit@5':.5,'input_tokens_avg':10,'output_tokens_avg':5}}
+    current={**base,'summary':{'n_questions':10,'hit@5':.6,'input_tokens_avg':None,'output_tokens_avg':None}}
+    result=interpretation(current,base)
+    assert result['token_ratio'] is None and result['state']=='decide'
+    assert '기록이 없어' in result['tradeoffs'][0]
+    no_price=interpretation({**current,'summary':{**base['summary'],'hit@5':.6}},base)
+    assert no_price['token_ratio']==1 and no_price['state']=='decide'

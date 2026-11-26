@@ -107,11 +107,15 @@ export function Experiments({ active }) {
   const [noteSettledFor,setNoteSettled]=useState(null),[comparisonSettledFor,setComparisonSettled]=useState(null);
   const noteSettled=useCallback(settled=>{if(settled)setNoteSettled(identity);},[identity]);
   const comparisonSettled=useCallback(settled=>{if(settled)setComparisonSettled(identity);},[identity]);
+  const [learningSettled,setLearningSettled]=useState({});
+  const insightSettled=useCallback(ok=>{if(ok)setLearningSettled(prior=>({...prior,insight:identity}));},[identity]);
+  const progressSettled=useCallback(ok=>{if(ok)setLearningSettled(prior=>({...prior,progress:identity}));},[identity]);
+  const reflectionSettled=useCallback(ok=>{if(ok)setLearningSettled(prior=>({...prior,reflection:identity}));},[identity]);
   const listReady=Boolean((experimentList.data || experimentList.error) && (notesRequest.data || notesRequest.error));
   const empty=Boolean(experimentList.data && !all.length);
   const metadataReady=Boolean(indexesRequest.data || indexesRequest.error);
   const ready=listReady && metadataReady && (!id || detail.error || Boolean(data &&
-    (!comparisonId || comparisonId===id || b || compare.error) && noteSettledFor===identity &&
+    (!comparisonId || comparisonId===id || b || compare.error) && noteSettledFor===identity && ['insight','progress','reflection'].every(key=>learningSettled[key]===identity) &&
     (!b || comparisonSettledFor===identity)));
 
   const expParam = params.get("exp");
@@ -232,9 +236,9 @@ export function Experiments({ active }) {
         {data && <>
           <SectionNav sections={[["exp-summary-grid", "요약"], b && ["exp-note-compare", "기록 비교"], ["exp-note", "결과 기록"],
             pair && ["exp-paired-answers", "답변 비교"], data.results?.length > 0 && ["exp-results-wrap", "문항별 결과"]]} />
-          <ExperimentInsight experiment={data.experiment} comparison={b?.experiment} onSuggest={item=>setDialog({kind:'new',base:data.experiment,initial:item})}/>
-          <ExperimentReflection experiment={data.experiment} version={noteVersion} onSaved={()=>setNoteVersion(n=>n+1)}/>
-          <ExperimentProgress experiment={data.experiment} repeat={()=>setDialog({kind:'new',base:data.experiment,initial:'chunks'})}/>
+          <ExperimentInsight experiment={data.experiment} comparison={b?.experiment} onSettled={insightSettled} onSuggest={item=>setDialog({kind:'new',base:data.experiment,initial:item})}/>
+          <ExperimentReflection key={id} onSettled={reflectionSettled} experiment={data.experiment} version={noteVersion} onSaved={()=>setNoteVersion(n=>n+1)}/>
+          <ExperimentProgress onSettled={progressSettled} experiment={data.experiment} repeat={()=>setDialog({kind:'new',base:data.experiment,initial:'chunks'})}/>
           <ExperimentSummary experiment={data.experiment} comparison={b?.experiment} list={all} indexes={availableIndexes} />
           {b && <NoteComparison aId={id} bId={b.experiment.experiment_id} version={noteVersion} onSettled={comparisonSettled} />}
           <ExperimentNote key={`note-${id}`} experiment={data.experiment} results={data.results || []} list={all} indexes={availableIndexes}

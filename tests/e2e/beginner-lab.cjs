@@ -136,6 +136,10 @@ async function beginnerScenarios({ page, step, go, api, config, poll }) {
       await page.keyboard.press('Tab');
       await expect(station).toBeFocused();
     }
+    for(const word of await page.locator('#view-pdf .flow-strip .glossary-term').all()) {
+      await page.keyboard.press('Tab');
+      await expect(word).toBeFocused();
+    }
     await page.keyboard.press('Tab');
     await expect(term).toBeFocused(); await expect(page.getByRole('tooltip')).toContainText('PDF에서 글과 표를 꺼내요');
     await term.hover(); await expect(page.getByRole('tooltip')).toBeVisible();

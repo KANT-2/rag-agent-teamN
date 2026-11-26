@@ -1797,7 +1797,7 @@ body { overflow-x: clip; }
 /* Y1: compare settings and a live example without crossing a long source list. */
 .settings-example-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(340px,1fr); gap:20px; align-items:start; min-width:0; }
 .settings-controls { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; min-width:0; }
-.settings-example-layout > .option-examples, .options-with-example > .option-examples { position:sticky; top:0; height:min(680px,calc(100dvh - 190px)); min-height:420px; }
+.settings-example-layout > .option-examples, .options-with-example > .option-examples { position:sticky; top:16px; height:min(680px,calc(100dvh - 190px)); min-height:420px; }
 .modal-body:has(> .settings-example-layout) { display:block; }
 .version-picker { position:relative; min-width:0; }
 .version-picker-selection { display:flex; gap:12px; align-items:center; justify-content:space-between; height:112px; padding:12px; border:1px solid var(--rule); border-radius:16px; background:var(--sunken); }
@@ -1858,3 +1858,31 @@ body { overflow-x: clip; }
 .experiment-next h3 { width:100%; }
 .experiment-next .btn { white-space:normal; text-align:left; }
 @media(max-width:900px) { .experiment-insight { height:780px; grid-template-rows:30px 230px minmax(0,1fr) 190px; } .experiment-reflection { height:570px; } .reflection-fields { grid-template-columns:minmax(0,1fr); } }
+
+/* Y7: settle the real experiment cards together, then let content set their height. */
+.experiment-insight { height:auto; min-height:0; grid-template-rows:auto; align-content:start; }
+.experiment-verdict { overflow:visible; }
+.experiment-losses { max-height:340px; }
+.experiment-next { max-height:260px; }
+.experiment-progress { height:auto; grid-template-rows:auto auto 180px auto; }
+.score-chart-caption { height:auto; min-height:24px; }
+.experiment-reflection { height:auto; grid-template-rows:auto; overflow:visible; }
+.reflection-hypothesis { max-height:120px; }
+.embedding-learning .nearby-words { height:auto; overflow:visible; }
+.version-card .version-story-body { height:auto; max-height:360px; }
+#view-artifacts .detail-pane,#view-artifacts .list-pane { padding:20px; border:1px solid var(--rule); border-radius:22px; background:var(--surface); }
+.artifact-empty { min-height:180px; display:grid; align-content:center; justify-items:start; gap:12px; }
+#view-settings > .block { min-height:0; }
+#view-settings .status-text { min-height:24px; }
+#view-settings .block:has(#settings-nickname) { padding-bottom:16px; }
+#work-detail > .work-columns > .block { border-radius:22px; padding:20px; background:var(--surface); }
+@media(max-width:900px) { #work-detail > .work-columns > .block { padding:16px; } }
+.version-alias-details { overflow-wrap:anywhere; }
+.catalog-results:has(.empty-journey) { min-height:150px; }
+#view-settings [aria-labelledby="settings-nickname"] { min-height:150px; }
+#view-settings [aria-labelledby="settings-openai-key"] { min-height:176px; }
+#view-settings .block > h2::before { content:''; display:inline-block; width:18px; height:18px; border:4px solid var(--line-prep); border-radius:50%; margin-right:8px; vertical-align:-2px; }
+#view-settings [aria-labelledby="settings-openai-key"] > h2::before { border-color:var(--line-question); }
+.learning-map-feedback { height:44px; }
+.learning-map-feedback .example-consent { display:flex; align-items:center; flex-wrap:wrap; gap:8px; border-left:0; padding:0; }
+@media(max-width:900px) { .learning-map-feedback { height:88px; } }

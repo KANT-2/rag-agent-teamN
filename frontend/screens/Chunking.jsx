@@ -32,7 +32,7 @@ export function Chunking({ active }) {
     <DataNav current="chunking" />
     <FlowStrip stage="chunking" record={records.find(record=>record.record_id===params.get("version")) || records[0]}/>
     <StageIntro name="chunking" />
-    <LabCatalogSection catalog={catalog} label="청킹 버전" heading="청킹 버전" filterLabel="청킹 버전 필터"
+    <LabCatalogSection catalog={catalog} label="청킹 버전" heading={`${glossary('chunking').plain} 결과`} filterLabel="청킹 버전 필터"
       placeholder="별칭, 문서명, 파싱 버전 또는 청킹 버전" loadingText="청킹 버전을 불러오는 중이에요."
       emptyText="표시할 청킹 버전이 없어요." pagerLabel="청킹 버전 목록 페이지"
       filters={<>

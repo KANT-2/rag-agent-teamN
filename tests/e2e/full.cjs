@@ -664,7 +664,7 @@ async function catalogFilters(view) {
         await startData("pdf", "문서 읽기 실행", root);
         pdfVersion = (await dataRecord("pdf")).record_id;
         await go(`pdf?version=${pdfVersion}&kind=version`);
-        root = dialog("파싱 결과");
+        root = dialog("문서 읽기 결과");
         await click("다음 쪽", root);
         await expect(root.locator('[name="page"]')).toHaveValue("2");
         await click("이전 쪽", root);
@@ -678,8 +678,8 @@ async function catalogFilters(view) {
         root = dialog("문서 읽기");
         await expect(button("기존 버전 열기", root)).toBeVisible();
         await click("기존 버전 열기", root);
-        await expect(dialog("파싱 결과")).toBeVisible();
-        await click("닫기", dialog("파싱 결과"));
+        await expect(dialog("문서 읽기 결과")).toBeVisible();
+        await click("닫기", dialog("문서 읽기 결과"));
       },
     );
     await step(
@@ -707,9 +707,9 @@ async function catalogFilters(view) {
         await startData("chunking", "조각 나누기 실행", root);
         chunkVersion = (await dataRecord("chunking")).record_id;
         await go(`chunking?kind=version&version=${chunkVersion}`);
-        await dialog("청킹 결과").locator(".chunk-row-select").first().click();
-        await expect(dialog("청킹 결과").locator("mark")).toBeVisible();
-        await click("닫기", dialog("청킹 결과"));
+        await dialog("조각 나누기 결과").locator(".chunk-row-select").first().click();
+        await expect(dialog("조각 나누기 결과").locator("mark")).toBeVisible();
+        await click("닫기", dialog("조각 나누기 결과"));
       },
     );
     await step(
@@ -728,7 +728,7 @@ async function catalogFilters(view) {
         await startData("embedding", "검색용 변환·색인 실행", root);
         embedVersion = (await dataRecord("embedding")).record_id;
         await go(`embedding?kind=version&version=${embedVersion}`);
-        const result = dialog("임베딩 결과");
+        const result = dialog("검색용 변환 결과");
         await click("전체 벡터 값 보기", result);
         await expect(result.locator(".embedding-vector-values")).toContainText(
           ",",
@@ -1029,7 +1029,7 @@ async function catalogFilters(view) {
       const parsed = await startData("pdf", "문서 읽기 실행", root);
       const saved = await api("get", `/labs/history/pdf/result?kind=version&record_id=${parsed.job_id}&pdf_page=2`);
       assert.ok(saved.result.rows.some((row) => row.text.includes("새 토너")));
-      if (await dialog("파싱 결과").isVisible().catch(() => false)) await click("닫기", dialog("파싱 결과"));
+      if (await dialog("문서 읽기 결과").isVisible().catch(() => false)) await click("닫기", dialog("문서 읽기 결과"));
       await go("chunking");
       await click("조각 나누기");
       root = dialog("조각 나누기");
@@ -1041,7 +1041,7 @@ async function catalogFilters(view) {
       await expect(op.locator('option[value="merge_scoped"]')).toHaveCount(1);
       await op.selectOption("manual");
       await expandAdvanced(root);
-      await root.getByRole("textbox", { name: "청크 목록 (JSON)", exact: true }).fill(JSON.stringify({
+      await root.getByRole("textbox", { name: "조각 목록 (JSON)", exact: true }).fill(JSON.stringify({
         chunks: [{ source_file: "sample_manual.pdf", pdf_page: 2, text }],
       }));
       await root.getByLabel("선택하지 않은 본문 유지", { exact: true }).uncheck();
@@ -1452,7 +1452,7 @@ async function aliasScenarios() {
       await expect(option).toBeVisible();
       await option.click();
     }
-    // 기존 데이터: 저장한 임베딩 결과를 별칭으로 찾아 고른다
+    // 기존 데이터: 저장한 검색용 변환 결과를 별칭으로 찾아 고른다
     await root.locator("#exp-wizard-next").click();
     await root.locator("#exp-wizard-next").click();
     await expandAdvanced(root);
@@ -1653,13 +1653,13 @@ async function extendedScenarios() {
         .locator(".version-card .card-open-result")
         .first()
         .click();
-      await click("닫기", dialog("파싱 결과"));
+      await click("닫기", dialog("문서 읽기 결과"));
       await click("문서 읽기");
       await dialog("문서 읽기")
         .locator(".version-metadata button")
         .first()
         .click();
-      await click("닫기", dialog("파싱 결과"));
+      await click("닫기", dialog("문서 읽기 결과"));
       await go("chunking");
       await click("조각 나누기");
       let root = dialog("조각 나누기");
@@ -1680,7 +1680,7 @@ async function extendedScenarios() {
       }
       assert.ok(paged, "a work embedding with a second page");
       await go(`embedding?kind=work&version=${paged.record_id}`);
-      root = dialog("임베딩 결과");
+      root = dialog("검색용 변환 결과");
       await click("다음", root);
       await expect(root).toContainText("13–");
       await click("이전", root);
@@ -1719,8 +1719,8 @@ async function extendedScenarios() {
       await expandAdvanced(create);
       await create.getByRole("spinbutton", { name: /^차원/ }).fill("64");
       await create.locator(".version-metadata button").first().click();
-      await expect(dialog("임베딩 결과")).toBeVisible();
-      await click("닫기", dialog("임베딩 결과"));
+      await expect(dialog("검색용 변환 결과")).toBeVisible();
+      await click("닫기", dialog("검색용 변환 결과"));
     },
   );
   await step(
@@ -1774,11 +1774,11 @@ async function recoveryScenarios() {
         { times: 1 },
       );
       await go(`pdf?kind=version&version=${pdfVersion}&page=2`);
-      await click("첫 쪽 보기", dialog("파싱 결과"));
-      await expect(dialog("파싱 결과").locator('[name="page"]')).toHaveValue(
+      await click("첫 쪽 보기", dialog("문서 읽기 결과"));
+      await expect(dialog("문서 읽기 결과").locator('[name="page"]')).toHaveValue(
         "1",
       );
-      await click("닫기", dialog("파싱 결과"));
+      await click("닫기", dialog("문서 읽기 결과"));
     },
   );
   await step(

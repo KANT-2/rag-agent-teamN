@@ -8,7 +8,7 @@ import { creatorLabel } from "../../lib/format.js";
 import { Checkbox, Field, FieldGrid, FieldNote, FieldSet, Radio, RadioGroup, Select, TextArea, TextInput } from "../../components/form.jsx";
 /**
  * 새 실험: 평가셋 → 기준 A(팀 기본·기존 실험, 기존 데이터) → (선택) 한 가지만 바꾼 B → 실행 전 기록.
- * 기존 데이터(공유 인덱스·저장한 임베딩 결과)를 고르면 파싱·청킹·임베딩을 다시 하지 않는다.
+ * 기존 데이터(공유 인덱스·저장한 검색용 변환 결과)를 고르면 파싱·청킹·임베딩을 다시 하지 않는다.
  * B 는 단계 하나 또는 데이터 하나만 바꾼다 (한 번에 한 변수). 만들기 전에 서버가 실행 계획을 보여 준다.
  */
 import { useEffect, useMemo, useState } from "react";
@@ -79,7 +79,7 @@ function useStageChoices(stage, { withVersions }) {
   return { choices, loading: settings.loading || versions.loading, error: settings.error || versions.error };
 }
 
-/** 기존 데이터: 공유 인덱스 하나, 또는 저장한 임베딩 결과(문서마다 하나). value = { index } | { sources } | null */
+/** 기존 데이터: 공유 인덱스 하나, 또는 저장한 검색용 변환 결과(문서마다 하나). value = { index } | { sources } | null */
 function DataPicker({ name, label, value, onChange }) {
   const selected = value?.index ? [value.index] : value?.sources || [];
   const same = (a, b) => a.kind === b.kind && a.record_id === b.record_id;
@@ -95,9 +95,9 @@ function DataPicker({ name, label, value, onChange }) {
   return <div className="form-stack">
     <VersionPicker stage="embedding" label={label} name={name} placeholder="문서명, 모델 또는 버전" multiple
       selected={selected} onSelect={toggle} describe={(record) => ({
-        title: record.kind === "index" ? `공유 인덱스 · ${record.filename || "문서 정보 없음"}` : record.filename || "저장한 임베딩 결과",
+        title: record.kind === "index" ? `공유 인덱스 · ${record.filename || "문서 정보 없음"}` : record.filename || "저장한 검색용 변환 결과",
         summary: versionSummary(record, record.model, record.vector_count != null && `${record.vector_count}개 벡터`) })} />
-    <FieldNote>공유 인덱스는 하나만, 저장한 임베딩 결과는 평가셋의 문서마다 하나씩 고르세요.
+    <FieldNote>공유 인덱스는 하나만, 저장한 검색용 변환 결과는 평가셋의 문서마다 하나씩 고르세요.
       고른 데이터는 파싱·청킹·임베딩을 다시 하지 않고 그대로 써요.</FieldNote>
   </div>;
 }
@@ -116,7 +116,7 @@ function useDebounced(value, delay) {
 
 function describeData(data) {
   if (data.kind === "build") return "문서부터 새로 준비해요. 같은 결과가 있으면 다시 써요.";
-  const source = data.kind === "index" ? "이미 준비한 검색 색인" : `저장한 임베딩 결과 ${data.sources.length}개`;
+  const source = data.kind === "index" ? "이미 준비한 검색 색인" : `저장한 검색용 변환 결과 ${data.sources.length}개`;
   return `${source} · ${data.documents.join(", ")} (파싱·청킹·임베딩 생략)`;
 }
 

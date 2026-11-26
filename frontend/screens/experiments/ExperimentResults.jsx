@@ -27,9 +27,9 @@ function MetricBars({ metrics, a, b, time = false }) {
   const fmt = time ? fmtShort : fmtRatio;
   if (!available.length) return <Empty className="chart-empty">{time ? "기록 없음" : "아직 지표가 없어요."}</Empty>;
   return <div className="hbars">{available.map(([key, label, lower]) => {
-    if (!b) return <HBar key={key} label={key === "hit@5" ? <Term name="hit5">Hit@5</Term> : key === "mrr@10" ? <Term name="mrr10">MRR@10</Term> : label} value={a[key]} max={max} text={fmt(a[key])} />;
+    if (!b) return <HBar key={key} label={key === "hit@5" ? <Term name="hit5">Hit@5</Term> : key === "mrr@10" ? <Term name="mrr10">MRR@10</Term> : key === "ndcg@5" ? <Term name="ndcg5">nDCG@5</Term> : label} value={a[key]} max={max} text={fmt(a[key])} />;
     const delta = a[key] == null || b[key] == null ? 0 : b[key] - a[key];
-    return <PairBar key={key} label={key === "hit@5" ? <Term name="hit5">Hit@5</Term> : key === "mrr@10" ? <Term name="mrr10">MRR@10</Term> : label} a={a[key]} b={b[key]} max={max} fmt={fmt} extra={
+    return <PairBar key={key} label={key === "hit@5" ? <Term name="hit5">Hit@5</Term> : key === "mrr@10" ? <Term name="mrr10">MRR@10</Term> : key === "ndcg@5" ? <Term name="ndcg5">nDCG@5</Term> : label} a={a[key]} b={b[key]} max={max} fmt={fmt} extra={
       <span className={delta === 0 ? "faint" : ((time || lower) ? delta < 0 : delta > 0) ? "delta-up" : "delta-down"}>
         {fmt(b[key])} {delta > 0 ? "▲" : delta < 0 ? "▼" : ""}
       </span>} />;

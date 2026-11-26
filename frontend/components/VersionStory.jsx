@@ -22,6 +22,7 @@ export function VersionStory({stage,record,expanded=false}) {
   const pair=useAsync(signal=>api('/learning/journey/compare',{signal,query:{stage,kind,record_id:id,previous_kind:selected.kind,previous_id:selected.record_id}}),[stage,kind,id,selected?.kind,selected?.record_id],{enabled:compare && Boolean(selected),keep:false});
   const current=data.data?.current;
   return <><details className="version-story" open={open} onToggle={event=>setOpen(event.currentTarget.open)}><summary>만든 과정과 설정 차이</summary><div className="version-story-body">
+    {record.alias && <details className="version-alias-details"><summary>결과 이름 자세히</summary><code>{record.alias}</code></details>}
     <LoadState loading={data.loading} error={data.error} retry={data.reload}>만든 과정을 확인하고 있어요.</LoadState>
     {current && <><p>{creatorLabel(current)} · {fmtTime(current.created_at)}</p><p>사용 문서: {data.data.documents.join(', ') || '원본 문서 정보를 확인해 주세요.'}</p><p>확인하고 싶은 것: {current.purpose || '목적을 적지 않았어요.'}</p><h4>팀 기본값과 바꾼 설정</h4><ChangeLines changes={data.data.changes}/>
       <ol className="version-lineage">{data.data.lineage.map(node=><li key={`${node.stage}:${node.kind}:${node.record_id}`}><a href={`/${node.stage}?kind=${encodeURIComponent(node.kind)}&version=${encodeURIComponent(node.record_id)}`}>{plain(node.stage)} · {node.documents[0] || '입력 문서'}</a><small> · {creatorLabel(node)}</small></li>)}</ol>

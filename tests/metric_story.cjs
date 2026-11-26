@@ -15,4 +15,7 @@ assert.match(metricStory(errored)[0],/질문 80개 중 40개/);
 assert.match(metricStory(errored)[1],/오류가 난 질문 20개/);
 assert.match(metricStory(errored,{...errored,summary:{...errored.summary,'hit@5':.9}}).at(-1),/승자를 정하지/);
 assert.ok(!metricStory({...a,summary:{n_questions:0}}).join('').includes('이겼어요'));
+assert.match(metricStory({...a,summary:{...a.summary,'page_ndcg@5':.85,'ndcg@5':1.7}}).join(''),/100점 만점에 85.0점/);
+const legacy=metricStory({...a,summary:{...a.summary,'ndcg@5':1.7}}).join('');
+assert.match(legacy,/참고 점수는 1.70/);assert.ok(!legacy.includes('170.0점'));
 console.log('metric-story: denominators, winner, tie, mismatch and no-score passed');

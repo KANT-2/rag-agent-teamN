@@ -8,7 +8,7 @@ import { useAction, useAsync, useCompactLayout } from "../lib/hooks.js";
 import { setRouteParams, useRoute } from "../lib/router.js";
 
 const CATEGORIES = {
-  runs: "질문 실행", experiments: "실험 결과", traces: "Trace 입출력", indexes: "인덱스 · 청크 · 벡터", parsed: "PDF 파싱",
+  runs: "질문 실행", experiments: "실험 결과", traces: "실행 단계의 입력과 출력", indexes: "검색 색인과 문서 조각", parsed: "읽은 문서",
 };
 const PAGE_SIZE = 30;
 const VECTOR_FILE = /^indexes\/([^/]+)\/(vectors\.npy|chunks\.jsonl|vector_manifest\.jsonl)$/;
@@ -46,7 +46,7 @@ function ArtifactDetail({ path, row, jump, reveal }) {
         {provenance && <VectorSource indexVersion={vector[1]} isVector={vector[2] === "vectors.npy"} source={provenance} />}
       </section>}
       <Synopsis data={data.data} />
-      <RawData data={data.data} open={!synopsisLines(data.data).length && !vector} />
+      <RawData data={data.data} />
     </div>}
   </Loading>;
 }
@@ -63,7 +63,7 @@ function VectorSource({ indexVersion, isVector, source }) {
       </span>
     </div>
     <VectorFacts provenance={source} />
-    <div className="prov-vec"><span className="small faint">벡터 앞 8개 값</span> <span className="mono small">{source.head.map((x) => x.toFixed(4)).join("  ")}</span></div>
+    <div className="prov-vec"><span className="small faint">검색용 숫자 중 앞 8개</span> <span className="mono small">{source.head.map((x) => x.toFixed(4)).join("  ")}</span></div>
     <details className="details-block"><summary>임베딩에 넣은 텍스트</summary><pre className="code-box">{source.search_text}</pre></details>
   </>;
 }
@@ -113,8 +113,8 @@ export function Artifacts({ active }) {
           <Select id="category" value={category} onChange={(e) => { setCategory(e.target.value); reset(); }}>
             {Object.entries(CATEGORIES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </Select>
-          <div className="query-bar small-bar"><label htmlFor="artifact-search" className="sr-only">이름 또는 ID</label>
-            <TextInput compact id="artifact-search" name="search" type="search" placeholder="이름 또는 ID" /><button className="btn">찾기</button></div>
+          <div className="query-bar small-bar"><label htmlFor="artifact-search" className="sr-only">문서나 결과 이름</label>
+            <TextInput compact id="artifact-search" name="search" type="search" placeholder="문서나 결과 이름" /><button className="btn">찾기</button></div>
         </form>
         <Status id="artifact-status" error={list.error} loading={list.loading}>
           {list.loading ? "목록을 불러오는 중이에요." : !visible.length && "조건에 맞는 산출물이 없어요."}
@@ -128,7 +128,7 @@ export function Artifacts({ active }) {
         </div>}
       </section>
       {current ? <ArtifactDetail key={current} path={current} row={row} reveal={reveal} jump={(line) => select(current, line)} />
-        : <section className="detail-pane" aria-label="산출물 내용"><Status>산출물을 고르세요.</Status></section>}
+        : <section className="detail-pane" aria-label="산출물 내용"><div className="artifact-empty"><h2>만든 결과를 여기서 다시 열어요</h2><p>문서를 읽거나 질문을 실행하면 원문·조각·실행 기록이 쌓여요.</p><a className="btn btn-primary" href="/rag-work">첫 결과 만들기</a></div></section>}
     </div>
   </section>;
 }

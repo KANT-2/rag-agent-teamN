@@ -74,11 +74,11 @@ export function PdfVersionDialog({ selection, onPage, onClose }) {
   }), [selection.kind, selection.record_id, page, filename]);
 
   return (
-    <Modal id="pdf-version-result" open onClose={onClose} title="파싱 결과" subtitle={selection.alias}>
-    <VersionStory stage="pdf" record={{kind:selection.kind,record_id:selection.record_id}}/>
+    <Modal id="pdf-version-result" open onClose={onClose} title="문서 읽기 결과" subtitle={selection.filename || "문서에서 꺼낸 글과 표를 확인해요"}>
+    <VersionStory stage="pdf" record={{...selection,kind:selection.kind,record_id:selection.record_id}}/>
       <div className="pdf-page-feedback">
         <LoadState loading={result.loading} error={result.error} retry={result.reload}>
-          {result.data ? `${page}쪽을 불러오는 중이에요.` : "파싱 결과를 불러오는 중이에요."}
+          {result.data ? `${page}쪽을 불러오는 중이에요.` : "문서 읽기 결과를 불러오는 중이에요."}
         </LoadState>
         {result.error && page > 1 && <Button className="btn btn-sm" onClick={() => onPage(1)}>첫 쪽 보기</Button>}
       </div>

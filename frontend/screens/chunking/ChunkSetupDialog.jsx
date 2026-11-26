@@ -89,7 +89,7 @@ export function ChunkSetupDialog({ initial, onClose, onQueued, onOpenVersion }) 
       </>}
     </FieldSet>
     <LoadState loading={matches.loading} error={matches.error} retry={matches.reload}>같은 입력과 설정의 청킹 버전을 확인하는 중이에요.</LoadState>
-    {existing && <p className="note version-metadata">같은 파싱 버전과 설정으로 저장한 청킹 결과가 있어요. 기존 결과 열기로 바로 확인해요.</p>}
+    {existing && <p className="note version-metadata">같은 파싱 버전과 설정으로 저장한 조각 나누기 결과가 있어요. 기존 결과 열기로 바로 확인해요.</p>}
     <Status error={job.error} />
     </div>
     <OptionExamples stage="chunking" current={base.data?.chunking} changed={chunking} source={sourceRef} sourceStage="pdf" />

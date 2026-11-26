@@ -79,7 +79,7 @@ export function VersionPicker({ stage, label, legend = null, placeholder, query 
       {records.map((record) => {
         const { title, summary } = describe(record);
         return <OptionCard key={keyOf(record)} type={multiple ? "checkbox" : "radio"} name={name}
-          checked={isSelected(record)} data-record={record.record_id} data-alias={record.alias} onChange={() => {onSelect(record);if(!multiple)setChoosing(false);}} title={file(record)}
+          checked={isSelected(record)} data-record={record.record_id} data-alias={record.alias} onClick={()=>{if(!multiple)setChoosing(false);}} onChange={() => {onSelect(record);if(!multiple)setChoosing(false);}} title={file(record)}
           summary={meta(record)} />;
       })}
     </OptionList>}

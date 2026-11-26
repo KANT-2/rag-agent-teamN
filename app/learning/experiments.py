@@ -21,7 +21,7 @@ def history(exp_id):
     visible=records[-200:]
     scored=[row for row in visible if row['hit5'] is not None]
     best=max(scored,key=lambda row:row['hit5']) if scored else None
-    return {'records':visible,'total':len(records),'best':best['experiment_id'] if best else None}
+    return {'experiment_id':exp_id,'records':visible,'total':len(records),'best':best['experiment_id'] if best else None}
 
 
 def from_trace(trace_id,owner):
@@ -44,17 +44,19 @@ def interpretation(current,previous=None):
     other_n=b.get('n_retrieval_scored',b.get('n_questions'))
     same=bool(previous and current.get('dataset_version')==previous.get('dataset_version') and current.get('dataset_name')==previous.get('dataset_name')
               and (current.get('notes') or {}).get('questions')==(previous.get('notes') or {}).get('questions'))
-    if not same or not n or n!=other_n or a.get('n_errors') or b.get('n_errors') or a.get('hit@5') is None or b.get('hit@5') is None:
+    if current.get('status')!='done' or not previous or previous.get('status')!='done' or not same or not n or n!=other_n or a.get('n_errors') or b.get('n_errors') or a.get('hit@5') is None or b.get('hit@5') is None:
         return {'state':'unknown','quality':'같은 질문 세트의 채점 완료 결과가 있어야 개선을 판단할 수 있어요.','tradeoffs':[],'delta':None}
     delta=round(n*a['hit@5'])-round(n*b['hit@5'])
-    tokens=lambda summary:summary.get('input_tokens_avg',0)+summary.get('output_tokens_avg',0)
+    def tokens(summary):
+        values=[summary.get('input_tokens_avg'),summary.get('output_tokens_avg')]
+        return sum(values) if all(isinstance(value,(int,float)) for value in values) else None
     old_tokens,new_tokens=tokens(b),tokens(a)
-    token_ratio=new_tokens/old_tokens if old_tokens else None
+    token_ratio=new_tokens/old_tokens if old_tokens and new_tokens is not None else None
     cost_delta=(a['cost_avg_usd']-b['cost_avg_usd'])*100 if a.get('cost_avg_usd') is not None and b.get('cost_avg_usd') is not None else None
     old_time=b.get('latency_avg_ms');new_time=a.get('latency_avg_ms')
     time_ratio=new_time/old_time if old_time and new_time is not None else None
     increased=bool((token_ratio and token_ratio>1.05) or (cost_delta is not None and cost_delta>0) or (time_ratio and time_ratio>1.05))
-    known=cost_delta is not None or token_ratio is not None or time_ratio is not None
+    known=cost_delta is not None
     state='revert' if delta<0 else 'decide' if delta>0 and (increased or not known) else 'good' if delta>0 else 'same'
     quality=f'정답 근거를 {delta}개 더 찾았어요.' if delta>0 else f'정답 근거를 {abs(delta)}개 덜 찾았어요. 이전 설정으로 되돌리는 것을 추천해요.' if delta<0 else '정답 근거를 찾은 질문 수가 같아요.'
     tradeoffs=[]

@@ -68,7 +68,7 @@ export function Embedding({ active }) {
       <p className="learning-model-note">{!latestRecord?'완료된 검색용 변환 결과가 있으면 여기서 살펴볼 수 있어요.':isLocal?'이 결과는 로컬 모델이라 비용 없이 단어와 뜻을 살펴봐요.':'OpenAI 결과예요. 새 단어 계산은 예상 비용을 확인한 뒤에만 실행해요.'}</p>
       <EmbeddingLearning key={latestRecord?`${latestRecord.kind}:${latestRecord.record_id}`:'pending'} record={latestRecord} sourceKind={latestRecord?.kind} recordId={latestRecord?.record_id}/>
     </div>
-    <LabCatalogSection catalog={catalog} label="저장된 임베딩 버전" heading="임베딩 버전" filterLabel="임베딩 버전 필터"
+    <LabCatalogSection catalog={catalog} label="저장된 임베딩 버전" heading={`${glossary('embed').plain} 결과`} filterLabel="임베딩 버전 필터"
       placeholder="별칭, 문서명, 청킹 버전, 모델 또는 버전" loadingText="임베딩 버전을 불러오는 중이에요."
       emptyText="표시할 임베딩 버전이 없어요." pagerLabel="임베딩 버전 목록 페이지"
       filters={<CatalogFilter label="모델" value={catalog.filters.model}

@@ -35,6 +35,11 @@ def test_real_index_map_words_fusion_trace_and_private_access(lab_env,test_cfg):
     from app.pipeline.online import run_query
     write_dataset(lab_env,[{'question_id':'q','question':'용지 걸림','gold_pdf_pages':[2]}])
     built=build_index(test_cfg,'alice')
+    from app.learning.journey import journey
+    route=journey('embedding','index',built.index_version,'alice')
+    assert route['counts']['vectors']>0 and route['counts']['pages']==5
+    assert [row['stage'] for row in route['lineage']]==['pdf','chunking','embedding']
+    assert route['lineage'][1]['config']==test_cfg.chunking.model_dump()
     mapped=embedding.map_view(built.index_version,'alice',query='용지 걸림')
     assert mapped['points'] and mapped['query_point'] and len(mapped['head'])==12
     assert mapped['neighbours'] and all(row['text'] and row['label'] and row['pdf_pages'] for row in mapped['neighbours'])
@@ -73,6 +78,11 @@ def test_private_work_vectors_and_trace_snapshot_stay_owner_scoped(lab_env,test_
     record=records.get_record(work_id,'alice')
     generation=records.read_output(record['state']['outputs']['generation'])
     index=records.read_output(record['state']['outputs']['embed'])['summary']['index_version']
+    from app.learning.journey import journey
+    route=journey('embedding','work',record['state']['outputs']['embed'],'alice')
+    actual=records.read_output(record['state']['outputs']['embed'])['summary']
+    assert route['counts']['vectors']>0 and route['counts']['dimension']==actual['vector_dimension']>0
+    assert [row['stage'] for row in route['lineage']]==['pdf','chunking','embedding']
     from app.experiments.workbench.results import result_page
     embedded=records.read_output(record['state']['outputs']['embed'],payload=True)
     page=result_page(embedded,'embed',{},0,8,preview=True,pdf_page=None)
@@ -110,6 +120,17 @@ def test_data_version_forms_and_standalone_embedding_results(lab_env,test_cfg,mo
     assert mapped['dimension']==32 and mapped['points']
     terms=embedding.word_view(None,'alice',source_kind='version',record_id=embedded.record_id)
     assert terms['terms'] and terms['neighbours']
+    stored_ids={row.chunk_id for row in data_versions._chunks(chunked,'alice')}
+    local=examples.compare(examples.ExampleRequest(stage='bm25',source=chunked,source_stage='chunking',question='용지',current={'top_k':1},changed={'top_k':3}),'alice')
+    assert local['changed']['rows'] and {row['chunk_id'] for row in local['changed']['rows']}<=stored_ids
+    dense=examples.ExampleRequest(stage='dense',source=embedded,source_stage='embedding',question='용지',current={'top_k':1},changed={'top_k':3})
+    assert examples.compare(dense,'alice')['requires_execution']
+    dense.execute=dense.confirm_cost=True
+    calculated=examples.compare(dense,'alice')
+    assert not calculated['requires_execution']
+    assert calculated['current']['count']==1 and calculated['changed']['count']==3
+    assert {row['chunk_id'] for row in calculated['changed']['rows']}<=stored_ids
+    assert not examples.compare(dense.model_copy(update={'execute':False,'confirm_cost':False}),'alice')['requires_execution']
     with pytest.raises(NoResultFound):embedding.map_view(None,'bob',source_kind='version',record_id=embedded.record_id)
 
 
