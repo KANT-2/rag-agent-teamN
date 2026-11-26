@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from functools import lru_cache
 
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.exc import NoResultFound
 
 from app.cancellation import checkpoint
@@ -249,7 +249,7 @@ def list_view(owner,limit=50,offset=0,category='questions',search='',wrong=False
         cases_by_question.setdefault(' '.join(case.get('question','').split()),[]).append(case)
 
     def enrich_page(rows):
-        from app.storage.models import StageTrace, WorkOutput
+        from app.storage.models import StageTrace, WorkOutput, Artifact
         ids=[row['trace_id'] for row in rows]
         if not ids: return []
         results={trace_id:{} for trace_id in ids}
@@ -257,9 +257,21 @@ def list_view(owner,limit=50,offset=0,category='questions',search='',wrong=False
         # (which include every retrieved passage, prompt and vector).
         outputs=db.rows(select(StageTrace.trace_id,StageTrace.stage_name,StageTrace.output_reference).where(
             StageTrace.trace_id.in_(ids),StageTrace.stage_name.in_(['llm_generation','citation_validation'])).order_by(StageTrace.seq))
+        paths=[item['output_reference']['artifact'] for item in outputs if isinstance(item.get('output_reference'),dict) and item['output_reference'].get('artifact')]
+        artifacts={row['path']:row for row in db.rows(select(Artifact.path,
+            func.substr(func.json_extract(Artifact.payload,'$.answer'),1,160).label('answer'),
+            func.json_extract(Artifact.payload,'$.status').label('status'),
+            func.json_extract(Artifact.payload,'$.citations').label('citations')).where(Artifact.path.in_(paths)))} if paths else {}
         for output in outputs:
+            import json
+            reference=output['output_reference'] or {}
+            value=reference.get('inline') or reference.get('summary') or {}
+            if reference.get('artifact') in artifacts:
+                value=artifacts[reference['artifact']]
+                citations=value.get('citations')
+                value={**value,'citations':json.loads(citations) if isinstance(citations,str) else citations or []}
             key=kind(output['stage_name'])
-            results[output['trace_id']][key]=hydrate(output['output_reference'])
+            results[output['trace_id']][key]=value
         work_outputs=db.rows(select(WorkOutput.trace_id,WorkOutput.stage,WorkOutput.summary,
             WorkOutput.payload['rows'].label('rows')).where(WorkOutput.trace_id.in_(ids),WorkOutput.stage.in_(['generation','validation'])))
         for output in work_outputs:
