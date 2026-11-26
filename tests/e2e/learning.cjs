@@ -65,9 +65,12 @@ async function learningScenarios({page,step,go,api,poll,config}) {
     const chosen=await (await selected).json();
     const original=root.locator('.learning-source-text');
     await expect(original).toContainText(chosen.points[chosen.selected].text);
+    await original.scrollIntoViewIfNeeded();await expect(original).toBeVisible();
     await expect(root.locator('.meaning-selection')).toContainText(`PDF ${chosen.points[chosen.selected].pages[0]}쪽`);
     const card=await root.locator('.meaning-selection').boundingBox(),excerpt=await original.boundingBox();
     assert.ok(excerpt.height>0 && excerpt.x>=card.x && excerpt.x+excerpt.width<=card.x+card.width && excerpt.y>=card.y && excerpt.y+excerpt.height<=card.y+card.height,'selected source text fits its visible card');
+    const viewport=await page.locator('#embedding-result .modal-body').boundingBox();
+    assert.ok(excerpt.y>=viewport.y && excerpt.y+excerpt.height<=viewport.y+viewport.height,'selected source text must be inside the dialog viewport');
     await page.keyboard.press('ArrowRight');
     await expect(root.locator('.meaning-point[aria-pressed="true"]')).toHaveCount(1);
     await page.getByRole('dialog').getByRole('button',{name:'닫기',exact:true}).click();

@@ -55,6 +55,8 @@ async function uxScenarios({page,step,go,api}) {
       await expect(probe.locator('.experiment-welcome')).toBeVisible();
       await expect(probe.locator('#exp-search')).toBeHidden();
       await expect(probe.locator('.starter-cards article')).toHaveCount(2);
+      await expect(probe.locator('.starter-cards article').first()).toContainText('작은 조각이 잘 찾는지');
+      await expect(probe.locator('.starter-cards article').nth(1)).toContainText('정확한 단어도 함께 찾으면');
       await probe.getByRole('button',{name:'조각 크기 400자와 900자 이 비교 만들기',exact:true}).click();
       const dialog=probe.getByRole('dialog',{name:'새 실험',exact:true});
       await expect(dialog.locator('#exp-new-stage')).toHaveValue('chunking');

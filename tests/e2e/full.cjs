@@ -10,6 +10,7 @@ const { beginnerScenarios } = require("./beginner-lab.cjs");
 const { uxRound2Scenarios } = require("./ux-round2.cjs");
 const { uxRound3Scenarios } = require("./ux-round3.cjs");
 const { yLabScenarios } = require("./y-lab.cjs");
+const { zScenarios } = require('./z-round.cjs');
 async function openSourcePicker(root) {
   for(const toggle of await root.locator('.version-picker-selection > button').all()) {
     if(await toggle.isVisible() && await toggle.getAttribute('aria-expanded')==='false') await toggle.click();
@@ -899,6 +900,7 @@ async function catalogFilters(view) {
     await uxRound2Scenarios({page,go,step,api});
     await uxRound3Scenarios({page,step,api});
     await yLabScenarios({page,go,step,api,poll});
+    await zScenarios({page,go,step,api,poll});
     await homeScenarios({ step, page, go, api, poll });
     await step(
       "responsive: mobile navigation, work layout and all screens",
