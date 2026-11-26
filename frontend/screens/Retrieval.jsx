@@ -1,3 +1,4 @@
+import { FlowStrip } from '../components/FlowStrip.jsx';
 import { DataNav } from '../components/DataNav.jsx';
 import { StageIntro } from "../components/Glossary.jsx";
 import { glossary } from "../lib/glossary.js";
@@ -49,6 +50,7 @@ export function Retrieval({ active }) {
       </div>
     </header>
     <DataNav current="retrieval" />
+    <FlowStrip stage="retrieval" record={records.find(record=>record.record_id===params.get("version")) || records[0]}/>
     <StageIntro name="retrieval" />
     <LabCatalogSection catalog={catalog} label="저장된 검색 기록" heading="검색 기록" filterLabel="검색 기록 필터"
       placeholder="별칭, 질문, 입력 버전 또는 검색 버전" loadingText="검색 기록을 불러오는 중이에요."

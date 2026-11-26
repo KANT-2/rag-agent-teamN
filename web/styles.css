@@ -1816,3 +1816,12 @@ body { overflow-x: clip; }
  .settings-example-layout > .option-examples, .options-with-example > .option-examples { position:static; height:600px; min-height:0; }
  .version-picker-popover { max-height:300px; }
 }
+
+/* Y2: counts belong to the selected result's route, with a stable shell. */
+.flow-strip { height:160px; min-width:0; padding:14px 16px; border:1px solid var(--rule); border-radius:18px; background:var(--surface); overflow:auto; }
+.flow-strip h2 { font-size:14px; margin-bottom:10px; }
+.flow-strip ol { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); list-style:none; padding:0; margin:0; gap:10px; }
+.flow-strip li { display:grid; align-content:start; gap:8px; border-top:4px solid var(--line-prep); padding-top:8px; min-width:0; font-size:12px; }
+.flow-strip li:nth-child(n+4) { border-color:var(--line-question); }
+.flow-strip li > span { overflow-wrap:anywhere; }
+@media(max-width:900px) { .flow-strip { height:340px; } .flow-strip ol { grid-template-columns:minmax(0,1fr); gap:8px; } .flow-strip li { grid-template-columns:minmax(0,1fr) minmax(0,1fr); border-top:0; border-left:4px solid var(--line-prep); padding:5px 0 5px 10px; } }

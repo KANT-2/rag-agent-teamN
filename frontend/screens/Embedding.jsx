@@ -1,3 +1,4 @@
+import { FlowStrip } from '../components/FlowStrip.jsx';
 import { EmbeddingLearning } from "../components/EmbeddingLearning.jsx";
 import { useAsync } from "../lib/hooks.js";
 import { api } from "../lib/api.js";
@@ -59,6 +60,7 @@ export function Embedding({ active }) {
       </div>
     </header>
     <DataNav current="embedding" />
+    <FlowStrip stage="embedding" record={latestRecord}/>
     <StageIntro name="embed" />
     <div className="latest-embedding" aria-label="최신 결과 눈으로 보기">
       <h2>눈으로 보기 · 같은 뜻은 가까워요</h2>

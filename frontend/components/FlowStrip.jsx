@@ -1,0 +1,19 @@
+import { Term } from './Glossary.jsx';
+import { api } from '../lib/api.js';
+import { useAsync } from '../lib/hooks.js';
+import { numberStory } from '../lib/number-story.js';
+export function FlowStrip({stage,record,traceId}) {
+  const id=record?.record_id,kind=record?.kind;
+  const story=useAsync(signal=>api('/learning/journey',{signal,query:{stage,kind,record_id:id,trace_id:traceId}}),[stage,kind,id,traceId],{enabled:Boolean(traceId || (id && (!record.status || record.status==='done'))),keep:false});
+  const c=story.data?.counts || {};
+  const show=value=>value==null?'확인 중':Number(value).toLocaleString('ko');
+  return <section className="flow-strip" aria-label="이 결과가 지나온 전체 흐름" aria-busy={story.loading}>
+    <h2>이 결과가 지나온 길</h2><ol>
+      <li><Term name="parse"/><span>PDF {show(c.docs)}개 · {show(c.pages)}쪽</span></li>
+      <li><Term name="chunking"/><span>{numberStory('chunks',c.chunks)}</span></li>
+      <li><Term name="embed"/><span>{numberStory('vectors',c.vectors)}</span></li>
+      <li><Term name="top_k"/><span>{c.top_k==null?'질문할 때 후보를 골라요':numberStory('top_k',c.top_k)}</span></li>
+      <li><Term name="generation"/><span>근거를 모아 답을 써요</span></li>
+    </ol>{story.error && <p className="small">계보 일부를 확인하지 못했어요. 결과의 기술 정보에서 확인해 주세요.</p>}
+  </section>;
+}

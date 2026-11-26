@@ -1,3 +1,4 @@
+import { FlowStrip } from '../components/FlowStrip.jsx';
 import { DataNav } from '../components/DataNav.jsx';
 import { StageIntro } from "../components/Glossary.jsx";
 import { glossary } from "../lib/glossary.js";
@@ -29,6 +30,7 @@ export function Chunking({ active }) {
       <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>조각 나누기</Button>
     </header>
     <DataNav current="chunking" />
+    <FlowStrip stage="chunking" record={records.find(record=>record.record_id===params.get("version")) || records[0]}/>
     <StageIntro name="chunking" />
     <LabCatalogSection catalog={catalog} label="청킹 버전" heading="청킹 버전" filterLabel="청킹 버전 필터"
       placeholder="별칭, 문서명, 파싱 버전 또는 청킹 버전" loadingText="청킹 버전을 불러오는 중이에요."

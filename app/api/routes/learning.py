@@ -32,3 +32,11 @@ async def compare_examples(request: Request, owner: Owner, key: OpenAIKey=None):
             except DeadlineExceeded:
                 raise HTTPException(504,'예시 계산이 오래 걸려 멈췄어요. 더 작은 문서나 설정으로 다시 해 보세요.') from None
         return await run_in_threadpool(compute)
+
+
+@router.get('/journey')
+def result_journey(owner: Owner, stage: str='embedding', kind: str='version', record_id: str='', trace_id: str | None=None):
+    from app.learning.journey import journey
+    with http_errors():
+        if len(record_id)>300 or (trace_id and len(trace_id)>100):raise ValueError('결과 주소가 너무 길어요.')
+        return journey(stage,kind,record_id,owner,trace_id=trace_id)

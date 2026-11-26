@@ -1,3 +1,4 @@
+import { numberStory } from '../../lib/number-story.js';
 /** PDF·청킹·임베딩·검색 화면이 함께 쓰는 버전 목록: 필터·쪽 이동·새로 만들기 대화상자·주소의 선택 버전. */
 import { useState } from "react";
 import { Button, Empty, LoadState, StatusTag } from "../../components/ui.jsx";
@@ -72,7 +73,7 @@ export function CatalogTable({ className, label, columns, records, rowKey, onOpe
     const ready=record.status==='done';
     const files=record.documents?.length ? record.documents : (record.filename || '').split(',').map(s=>s.trim()).filter(Boolean);
     const title=record.question || (files.length>1 ? `문서 ${files.length}개${record.model ? ' · '+shortModel(record.model) : ''}` : files[0] || '준비한 문서');
-    const count=record.vector_count != null ? `벡터 ${record.vector_count.toLocaleString('ko')}개` : record.chunk_count != null ? `조각 ${record.chunk_count.toLocaleString('ko')}개` : record.page_count != null ? `${record.page_count}쪽` : record.result_count != null ? `찾은 조각 ${record.result_count}개` : '';
+    const count=record.vector_count != null ? numberStory('vectors',record.vector_count) : record.chunk_count != null ? `조각 ${record.chunk_count.toLocaleString('ko')}개` : record.page_count != null ? `${record.page_count}쪽` : record.result_count != null ? `찾은 조각 ${record.result_count}개` : '';
     return <li key={rowKey(record)} className="journey-card version-card" data-record={record.record_id}>
       <div className="block-head"><h3><span className="station-symbol" aria-hidden="true"/><span className="version-card-title">{title}</span></h3><StatusTag status={record.status}/></div>
       <p className="small faint">{creatorLabel(record)} · {fmtTime(record.created_at)}{count && ` · ${count}`}</p>

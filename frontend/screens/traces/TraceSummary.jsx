@@ -1,3 +1,4 @@
+import { FlowStrip } from '../../components/FlowStrip.jsx';
 import { useState } from 'react';
 import { Field, Checkbox } from '../../components/form.jsx';
 import { Button, Status, Track } from '../../components/ui.jsx';
@@ -27,7 +28,7 @@ export function TraceSummary({ data, traceId }) {
     const created=await api(`/learning/traces/${encodeURIComponent(traceId)}/work`,{method:'POST'});
     navigate(href('rag-work',{work:created.work_id,stage:created.stage || 'parse',example:'1',from_trace:traceId}));
   });
-  return <section className="trace-answer-card" aria-label="질문 답 근거 판정">
+  return <section className="trace-answer-card" aria-label="질문 답 근거 판정"><FlowStrip stage="retrieval" traceId={traceId}/>
     <h3>질문에 도착한 답</h3>
     <p className="trace-question"><strong>질문</strong> {data.question || '문서를 준비한 실행이에요.'}</p>
     <div className="trace-answer" aria-label="모델 답"><strong>모델 답</strong><p>{data.answer}</p></div>
