@@ -8,13 +8,16 @@ from pydantic import BaseModel, Field, field_validator
 from app.config import estimate_llm_cost, get_settings
 from app.core.generation.context import assemble_context
 from app.core.generation.prompts import build_messages, format_context
-from app.policies.prompt_templates import (
-    DOCUMENT_LLM_ONLY_SYSTEM, DOCUMENT_SYSTEM_PROMPTS, DOCUMENT_USER_TEMPLATE,
-    RAG_USER_TEMPLATE, SYSTEM_PROMPTS,
-)
 from app.core.generation.providers import get_provider
 from app.core.validation.citations import validate
 from app.operators import operator
+from app.policies.prompt_templates import (
+    DOCUMENT_LLM_ONLY_SYSTEM,
+    DOCUMENT_SYSTEM_PROMPTS,
+    DOCUMENT_USER_TEMPLATE,
+    RAG_USER_TEMPLATE,
+    SYSTEM_PROMPTS,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -152,6 +155,8 @@ operator("generate", "mock", "Mock (테스트용)", GenParams, "첫 근거를 �
 # 검증
 # ---------------------------------------------------------------------------
 class CitationParams(BaseModel):
+    allow_partial_items: bool = Field(False, title="항목별 보류 허용", exclude_if=lambda value: not value,
+        description="항목별 출처가 있고 마지막 줄에 미제공 항목을 표시한 답변을 검사합니다.")
     check_pages: bool = Field(True, title="페이지 일치 검사", exclude_if=lambda value: value)
     check_models: bool = Field(True, title="모델 적용성 검사", exclude_if=lambda value: value)
 
@@ -160,4 +165,4 @@ class CitationParams(BaseModel):
           "답변의 [C1] 같은 인용이 실제 문맥에 있는지, 질문 모델에 맞는지 확인합니다.", trace_name="citation_validation")
 def citations(answer: str, labels: dict, records: list, p: CitationParams, ctx):
     return validate(answer, labels, records, ctx.query.detected_models if p.check_models else None,
-                    check_pages=p.check_pages)
+                    check_pages=p.check_pages, allow_partial_items=p.allow_partial_items)

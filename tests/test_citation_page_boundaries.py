@@ -69,3 +69,15 @@ def test_counts_and_document_references_in_the_same_answer(paper_context):
 def test_an_explicit_reference_after_a_quantity_word_keeps_its_page(paper_context):
     report = checked("상세 규격은 최대 123쪽의 표를 참고하세요. [C1]", paper_context)
     assert report.status == "page_mismatch" and "[123]" in report.notes[0]
+
+
+def test_partial_reference_preserves_only_a_cited_answer(paper_context):
+    answer = "인쇄에는 일반 용지를 사용합니다. [C1]\n[미제공 항목] 확인할 수 없는 속도"
+    c, = paper_context
+    labels = {"C1": c.chunk_id}
+    assert validate(answer, labels, [c], allow_partial_items=True).status == "valid"
+    assert validate(answer, labels, [c]).declared_insufficient
+    for body in ("[근거 부족]", "[C1]", "추가 정보가 필요합니다.", ""):
+        assert validate(body + "\n[미제공 항목] 속도", labels, [c], allow_partial_items=True).declared_insufficient
+    bad = answer.replace("[C1]", "[C8]")
+    assert validate(bad, labels, [c], allow_partial_items=True).status == "invalid_citation"

@@ -16,6 +16,7 @@ from __future__ import annotations
 import re
 
 from app.core.generation.prompts import ABSTAIN_PHRASES
+from app.policies.prompt_templates import INSUFFICIENT_MARKER, PARTIAL_ITEM_MARKER
 from app.schemas.models import Citation, ContextRecord, ValidationReport
 
 LABEL_RE = re.compile(r"\[(C\d+)\]")
@@ -43,8 +44,21 @@ def mentioned_page_numbers(answer: str) -> set[int]:
     return numbers
 
 
+def _declared_insufficient(answer: str, allow_partial_items: bool) -> bool:
+    if allow_partial_items and PARTIAL_ITEM_MARKER in answer:
+        body, separator, tail = answer.strip().rpartition("\n" + PARTIAL_ITEM_MARKER)
+        statements = [line for line in body.splitlines() if line.strip()]
+        if (not separator or not tail.strip() or "\n" in tail.strip() or LABEL_RE.search(tail)
+                or PARTIAL_ITEM_MARKER in body or INSUFFICIENT_MARKER in answer
+                or not statements or not all(LABEL_RE.search(line) and LABEL_RE.sub("", line).strip(" .-*•") for line in statements)):
+            return True
+        answer = body
+    return any(phrase in answer for phrase in ABSTAIN_PHRASES)
+
+
 def validate(answer: str, labels: dict[str, str], context: list[ContextRecord],
-             target_models: list[str] | None = None, *, check_pages: bool = True) -> ValidationReport:
+             target_models: list[str] | None = None, *, check_pages: bool = True,
+             allow_partial_items: bool = False) -> ValidationReport:
     by_id = {c.chunk_id: c for c in context}
     cited_labels = list(dict.fromkeys(LABEL_RE.findall(answer)))
     mentioned_pages = mentioned_page_numbers(answer)
@@ -89,7 +103,7 @@ def validate(answer: str, labels: dict[str, str], context: list[ContextRecord],
         if bad:
             notes.append(f"답변에 언급된 페이지 {bad} 가 인용 근거의 페이지와 일치하지 않음")
 
-    declared = any(phrase in answer for phrase in ABSTAIN_PHRASES)
+    declared = _declared_insufficient(answer, allow_partial_items)
     rep = ValidationReport(citations=citations, has_citations=bool(citations),
                            all_citations_exist=bool(citations) and all(c.exists_in_context for c in citations),
                            declared_insufficient=declared, pages_match=pages_match, notes=notes)

@@ -12,18 +12,19 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from functools import cached_property, lru_cache
+from itertools import pairwise
 from typing import Any
 
 import numpy as np
+from sqlalchemy.exc import NoResultFound
 
 from app.config import Step, ancestor_levels
 from app.core.embedding.embedders import cosine_similarity_matrix
 from app.core.retrieval.bm25 import BM25Index
 from app.core.retrieval.tokenizer import tokenize_many
-from sqlalchemy.exc import NoResultFound
 from app.observability.tracer import VECTOR_HEAD
-from app.schemas.models import Chunk
 from app.pipeline.page_boundaries import PageBoundary, load_page_boundaries
+from app.schemas.models import Chunk
 from app.storage import db, vector_store
 from app.storage.artifacts import read_array, read_jsonl
 from app.storage.index_records import get_index_row, index_is_visible
@@ -78,6 +79,25 @@ class LoadedIndex:
     def leaf_units(self) -> list[Chunk]:
         """가장 아래(마지막) 계층의 청크."""
         return self.level_units(list(self.levels)[-1])
+
+    @cached_property
+    def _sections_by_title(self) -> dict[tuple[str, str], list[Chunk]]:
+        sections: dict[tuple[str, str], list[Chunk]] = {}
+        for unit in self.leaf_units():
+            title = "".join(unit.section_title.casefold().split())
+            if title:
+                sections.setdefault((unit.source_file, title), []).append(unit)
+        return sections
+
+    def referenced_section(self, source_file: str, title: str) -> list[Chunk]:
+        """Resolve a same-document title only when it identifies one contiguous section."""
+        key = source_file, "".join(title.casefold().split())
+        units = self._sections_by_title.get(key, [])
+        paths = {tuple(u.section_path) for u in units}
+        pages = sorted({page for u in units for page in u.pdf_pages})
+        if len(paths) != 1 or any(b > a + 1 for a, b in pairwise(pages)):
+            return []
+        return units
 
     def ancestor(self, unit: Chunk, level: str) -> Chunk | None:
         cur = unit
