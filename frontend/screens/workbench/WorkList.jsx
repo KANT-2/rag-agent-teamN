@@ -4,11 +4,11 @@ import { useState } from "react";
 import { MiniJourney, journeyPosition, JOURNEY_STOPS } from "../../components/MiniJourney.jsx";
 import { SettledContent } from "../../components/SettledContent.jsx";
 import { plain } from "../../lib/glossary.js";
-import { Field, FieldSet, OptionList, OptionCard, TextInput } from "../../components/form.jsx";
+import { Checkbox, Field, FieldSet, OptionList, OptionCard, TextInput } from "../../components/form.jsx";
 import { api } from "../../lib/api.js";
 import { useAction } from "../../lib/hooks.js";
 import { isJobActive } from "../../lib/jobs.js";
-import { creatorLabel } from "../../lib/format.js";
+import { creatorLabel, workLabel } from "../../lib/format.js";
 import { navigate, readRoute } from "../../lib/router.js";
 import { Button, LoadState, ScreenTitle, Status } from "../../components/ui.jsx";
 import { useWorkList } from "./work-hooks.js";
@@ -49,9 +49,9 @@ export function WorkList({ catalog, active }) {
           }}>
             <p>매뉴얼 {documents.length}개 · 팀 기본 설정으로 다섯 역을 지나가요.</p>
             <p className="note">저장된 문서 읽기 결과가 있으면 자동으로 다시 써요. 같은 문서 전체로 비교해야 공식 채점과도 맞춰 볼 수 있어요.</p>
-            <label><input type="checkbox" checked={practice} onChange={event=>setPractice(event.target.checked)}/> 연습 모드 (작은 매뉴얼 1개, 약 2분)</label>
+            <Checkbox checked={practice} onChange={event=>setPractice(event.target.checked)}>연습 모드 (작은 매뉴얼 1개, 약 2분)</Checkbox>
             <details><summary>고급: 일부 문서만 고르기</summary>
-              <label><input type="checkbox" checked={custom} onChange={event=>setCustom(event.target.checked)}/> 사용할 문서를 직접 골라요</label>
+              <Checkbox checked={custom} onChange={event=>setCustom(event.target.checked)}>사용할 문서를 직접 골라요</Checkbox>
               {custom && <FieldSet id="work-source" legend="사용할 PDF"><OptionList className="pdf-start-cards">{documents.map(doc=><OptionCard key={doc.filename} type="checkbox" name="source_files" value={doc.filename} defaultChecked title={doc.filename} summary={estimate(doc.page_count)}/>)}</OptionList></FieldSet>}
             </details>
             <Field label="작업 이름 (선택)"><TextInput id="work-name" name="name" maxLength={120} placeholder="비우면 매뉴얼 전체와 날짜로 붙여요" />
@@ -63,7 +63,7 @@ export function WorkList({ catalog, active }) {
         </section>
         <section className="journey-card" aria-label="팀 작업">
           <h2>팀 작업</h2>
-          <div className="chip-filters"><Button aria-pressed={!mine} onClick={()=>setMine(false)}>팀 작업</Button><Button aria-pressed={mine} onClick={()=>setMine(true)}>내 작업</Button></div><Field label="작업 검색"><SearchInput id="work-search" search={search} placeholder="작업 이름, 문서, 작성자 닉네임" /></Field>
+          <div className="chip-filters"><Button aria-pressed={!mine} onClick={()=>setMine(false)}>팀 작업</Button><Button aria-pressed={mine} onClick={()=>setMine(true)}>내 작업</Button></div><Field label="작업 검색" htmlFor="work-search"><SearchInput id="work-search" search={search} placeholder="작업 이름, 문서, 작성자 닉네임" /></Field>
           <LoadState loading={loading && !data?.length} error={error} retry={reload}>
             작업을 불러오는 중이에요.
           </LoadState>
@@ -71,7 +71,7 @@ export function WorkList({ catalog, active }) {
             {data?.filter(work=>!mine || work.can_edit!==false).map((work) => (
               <li key={work.work_id} className="saved-work-card">
                 <a href={workHref(work.work_id)} className="work-list-link">
-                  <strong>{work.name}</strong>
+                  <strong>{workLabel(work.name)}</strong>
                   <span className="small faint">작업자 {creatorLabel(work)}</span>
                   
                   <span>{journeyPosition(work)+1}번째 역: {plain(JOURNEY_STOPS[journeyPosition(work)][0])}{work.can_edit===false?' 결과를 볼 수 있어요':work.job?.status==='failed'?'에서 멈췄어요':work.completed.includes('generation')?'까지 끝났어요':'부터 이어 갈 수 있어요'}</span>

@@ -6,7 +6,7 @@ import { WorkMap } from "./WorkMap.jsx";
 import { plain } from "../../lib/glossary.js";
 import { Field, Select, TextInput } from "../../components/form.jsx";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { creatorLabel } from "../../lib/format.js";
+import { creatorLabel, workLabel } from "../../lib/format.js";
 import { stageSettingSummary } from "../../lib/stage-settings.js";
 import { api } from "../../lib/api.js";
 import { useAction, useCompactLayout } from "../../lib/hooks.js";
@@ -215,7 +215,7 @@ export function WorkDetail({ workId, catalog, params, active }) {
   });
 
   const [createComparison, comparing] = useAction(async () => {
-    const created = await api(`${workPath(workId)}/comparison`, { method: "POST", body: { revision: work.revision } });
+    const created = await api(`${workPath(workId)}/reuse`, { method: "POST", body: { revision: work.revision } });
     const route = readRoute();
     if (route.view === "rag-work" && route.params.get("work") === workId) {
       navigate(workHref(created.work_id, stage.key));
@@ -277,7 +277,7 @@ export function WorkDetail({ workId, catalog, params, active }) {
     <>
 
       <header className="page-head">
-        <div><ScreenTitle id="work-title">{work?.name || "단계별로 만들기"}</ScreenTitle><p>지금 역의 결과를 보고 다음 역으로 가요. 처음이면 기본 설정으로 끝까지 실행해 보세요.</p></div>
+        <div><ScreenTitle id="work-title">{work ? workLabel(work.name) : "단계별로 만들기"}</ScreenTitle><p>지금 역의 결과를 보고 다음 역으로 가요. 처음이면 기본 설정으로 끝까지 실행해 보세요.</p></div>
         <div className="actions">
           <Button className="btn btn-primary" disabled={!stage} onClick={()=>heading.current?.scrollIntoView({block:"start"})}>지금 역 살펴보기</Button>
           {work && canEdit && <details className="details-block"><summary>다른 도구와 연결</summary><p className="note">다른 도구에서 이 작업의 설정과 결과를 읽을 수 있게 연결해요.</p><McpConnections work={work} /></details>}

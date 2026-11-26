@@ -26,3 +26,10 @@ def test_artifact_search_uses_visible_question_title(lab_env):
     db.add(Run(run_id='r',trace_id='t',question='토너를 바꾸려면?',created_at='2026-11-26T00:00:00+00:00',created_by='alice',status='ok',result_path='runs/r.json'))
     rows=list_artifacts('runs','bob',' 토너 ')
     assert rows[0]['title']=='토너를 바꾸려면?' and rows[0]['path']=='runs/r.json'
+
+def test_same_pdf_and_read_settings_reuse_saved_parse(lab_env,test_cfg):
+    from app.pipeline.offline import parse_document,list_pdfs
+    from app.observability.tracer import Tracer
+    first=parse_document(list_pdfs()[0],test_cfg,Tracer(record=False),'first',None)
+    second=parse_document(list_pdfs()[0],test_cfg,Tracer(record=False),'second',None)
+    assert first.summary['cache_hit'] is False and second.summary['cache_hit'] is True

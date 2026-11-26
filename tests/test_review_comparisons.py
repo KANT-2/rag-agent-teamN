@@ -23,3 +23,11 @@ def test_existing_work_comparisons_remain_team_readable(lab_env):
     db.execute(update(RagWork).where(RagWork.work_id==work['work_id']).values(comparison={'work_id':'baseline','name':'비교 전'}))
     pair,=records.legacy_comparisons('bob')
     assert pair['baseline_id']=='baseline' and pair['work_id']==work['work_id']
+
+
+def test_team_reuse_creates_own_work_without_creating_an_ab_record(lab_env):
+    from app.experiments.workbench import records
+    original=records.create(records.WorkRequest(source_file='sample_manual.pdf'),'alice')
+    copied=records.reuse(original['work_id'],'bob',records.ComparisonRequest(revision=0))
+    assert copied['can_edit'] and copied['comparison'] is None
+    assert not records.legacy_comparisons('bob')

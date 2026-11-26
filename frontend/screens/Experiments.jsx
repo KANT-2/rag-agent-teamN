@@ -117,14 +117,14 @@ export function Experiments({ active }) {
   const listReady=Boolean((experimentList.data || experimentList.error) && (notesRequest.data || notesRequest.error));
   const empty=Boolean(experimentList.data && !all.length);
   const metadataReady=Boolean(indexesRequest.data || indexesRequest.error);
-  const ready=listReady && metadataReady && (!id || detail.error || Boolean(data &&
+  const ready=listReady && metadataReady && Boolean(legacy.data || legacy.error) && (!id || detail.error || Boolean(data &&
     (!comparisonId || comparisonId===id || b || compare.error) && noteSettledFor===identity && ['insight','progress','reflection'].every(key=>learningSettled[key]===identity) &&
     (!b || comparisonSettledFor===identity)));
 
   const expParam = params.get("exp");
   const cmpParam = comparisonParam(params);
   useEffect(() => {
-    if (active && params.get('new') && params.get('new')!=='repeat') { setDialog({kind:'new',initial:params.get('new')}); setRouteParams({new:null}); }
+    if (active && params.get('new') && params.get('new')!=='repeat') { setDialog({kind:'new',initial:params.get('new'),workBase:params.get('work')}); setRouteParams({new:null,work:null}); }
   }, [active,params.get('new')]);
 
   useEffect(() => {
@@ -184,6 +184,7 @@ export function Experiments({ active }) {
       <Button id="exp-refresh" className="btn btn-quiet" onClick={reload}>새로고침</Button>
       <Button id="exp-new" className="btn btn-primary" onClick={() => setDialog({ kind: "new" })}>새 실험</Button>
     </div></header>
+    <details className="legacy-comparison-disclosure"><summary>이전 작업에서 했던 비교 보기</summary><section aria-label="작업에서 했던 비교" className="legacy-comparisons">{legacy.data?.length===0 && <p>이전 작업 비교가 아직 없어요. 새 실험을 만들면 같은 질문으로 설정을 비교할 수 있어요.</p>}{legacy.data?.length>0 && <><h2>작업에서 했던 비교</h2><p>이전 A/B 결과는 작업 원문으로 연결해요. 새 비교는 비교 실험에서 이어가요.</p><ul>{legacy.data.map(pair=><li key={pair.work_id}><strong>{pair.name.replace(/ · 비교 B$/,"")}</strong><span className="small"> · {creatorLabel(pair)} · {fmtTime(pair.updated_at)}</span><div className="actions"><a href={`/rag-work?work=${encodeURIComponent(pair.baseline_id)}`}>비교 전 결과</a><a href={`/rag-work?work=${encodeURIComponent(pair.work_id)}`}>바꾼 결과</a><Button onClick={()=>setDialog({kind:"new",workBase:pair.work_id})}>비교 실험으로 이어가기</Button></div></li>)}</ul></>}</section></details>
     <div className={`split${docked ? " note-docked" : ""}${empty ? " experiment-no-items" : ""}`} style={{visibility:listReady?"visible":"hidden"}}>
       <section className="list-pane" aria-label="실험 목록" hidden={empty}>
         <a className="small" href="/jobs">진행 상황은 작업 큐에서 봐요 →</a>
@@ -235,7 +236,7 @@ export function Experiments({ active }) {
           {detail.loading && !data && "불러오는 중"}
         </Status>
         <SettledContent identity={identity} ready={ready}>
-        {!data && <><section aria-label="작업에서 했던 비교" className="legacy-comparisons">{legacy.data?.length>0 && <><h2>작업에서 했던 비교</h2><p>이전 A/B 결과는 작업 원문으로 연결해요. 새 비교는 비교 실험에서 이어가요.</p><ul>{legacy.data.map(pair=><li key={pair.work_id}><strong>{pair.name.replace(/ · 비교 B$/,"")}</strong><span className="small"> · {creatorLabel(pair)} · {fmtTime(pair.updated_at)}</span><div className="actions"><a href={`/rag-work?work=${encodeURIComponent(pair.baseline_id)}`}>비교 전 결과</a><a href={`/rag-work?work=${encodeURIComponent(pair.work_id)}`}>바꾼 결과</a><Button onClick={()=>setDialog({kind:"new",workBase:pair.work_id})}>비교 실험으로 이어가기</Button></div></li>)}</ul></>}</section><ExperimentWelcome create={key=>setDialog({kind:"new",initial:key})}/></>}
+        {!data && <>{legacy.data?.length>0 && <section className="legacy-comparisons" aria-label="이전 비교 결과"><h2>작업에서 했던 비교 {legacy.data.length}개</h2><p>기존 결과는 그대로 열어 보고, 새 비교는 비교 실험에서 이어가요.</p><ul>{legacy.data.map(pair=><li key={pair.work_id}><strong>{pair.name.replace(/ · 비교 B$/,"")}</strong><span className="small faint"> · {creatorLabel(pair)} · {fmtTime(pair.updated_at)}</span><div className="actions"><a href={`/rag-work?work=${encodeURIComponent(pair.baseline_id)}`}>비교 전 결과</a><a href={`/rag-work?work=${encodeURIComponent(pair.work_id)}`}>바꾼 결과</a><Button onClick={()=>setDialog({kind:'new',workBase:pair.work_id})}>비교 실험으로 이어가기</Button></div></li>)}</ul></section>}<ExperimentWelcome create={key=>setDialog({kind:"new",initial:key})}/></>}
         {data && <>
           <SectionNav sections={[["exp-summary-grid", "요약"], b && ["exp-note-compare", "기록 비교"], ["exp-note", "결과 기록"],
             pair && ["exp-paired-answers", "답변 비교"], data.results?.length > 0 && ["exp-results-wrap", "문항별 결과"]]} />

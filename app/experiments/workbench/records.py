@@ -221,3 +221,10 @@ def legacy_comparisons(owner: str) -> list[dict]:
         out.append({'work_id':row['work_id'],'name':row['name'],'created_by':row['owner'],'updated_at':row['updated_at'],
                     'baseline_id':peer['work_id'],'baseline_name':peer.get('name') or '비교 전 작업'})
     return out
+
+
+def reuse(work_id: str, owner: str, req: ComparisonRequest) -> dict:
+    work=get_record(work_id,owner,shared=True)
+    check_revision(work,req.revision)
+    state={**work['state'],'reused_from':work_id}
+    return _insert(owner,req.name or f"{work['name'][:100]} · 내 작업",work['source_file'],work['source_version'],work['question'],state)

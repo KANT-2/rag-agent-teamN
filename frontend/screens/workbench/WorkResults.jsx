@@ -235,7 +235,7 @@ export function WorkResultPanel({ stage, result, label, offset, source }) {
       {label && <h3>{label}</h3>}
       {summary ? <div className="form-stack">
         <div className="beginner-result" aria-label="결과 한눈에 보기">
-          {stage === 'parse' && <p>문서 {summary.pages ?? result.pdf?.page_count ?? 0}쪽에서 글과 표를 꺼냈어요.</p>}
+          {stage === 'parse' && <><p>문서 {summary.pages ?? result.pdf?.page_count ?? 0}쪽에서 글과 표를 꺼냈어요.</p>{(summary.cache_hit || summary.reused_documents>0) && <p>저장된 문서 읽기 결과를 다시 써요{summary.reused_documents?` · 문서 ${summary.reused_documents}개`:''}.</p>}</>}
           {stage === 'chunking' && <><p>조각 {summary.chunks?.toLocaleString('ko')}개를 만들었어요.{summary.avg_chars != null && ` 평균 ${summary.avg_chars}자예요.`}</p>
             <ol className="rows">{result.rows.slice(0,3).map((row,i) => <li key={i}><strong>조각 예시 {i+1}</strong><p>{row.text?.slice(0,250)}</p><PdfSourceLinks source={row} /></li>)}</ol></>}
           {stage === 'embed' && <p>조각 {summary.chunks ?? result.total}개를 찾아볼 수 있게 준비했어요.</p>}

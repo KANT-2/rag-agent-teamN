@@ -78,3 +78,6 @@ export function cacheSummaryText(cacheMap) {
   return hits.length ? `캐시 적중 ${hits.length}/${used.length}단계 · 약 ${fmtShort(saved)} 절약`
     : `캐시 미적중 (${used.length}단계 저장)`;
 }
+
+/** Remove old automatic copy IDs from display titles; originals stay in stored data. */
+export const workLabel=name=>(name || '새 작업').replace(/\s*\((?:작업[^a-f0-9]*)?[a-f0-9]{8,} 복사본\)/gi,'').replace(/^A 기준\s*·\s*/,'');

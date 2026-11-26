@@ -117,6 +117,12 @@ def cancel(work_id: str, job_id: str, owner: Owner) -> dict:
         return jobs.cancel_job(work_id, owner, job_id)
 
 
+@router.post("/{work_id}/reuse")
+def reuse_work(work_id: str, req: records.ComparisonRequest, owner: Owner) -> dict:
+    with http_errors():
+        return records.reuse(work_id,owner,req)
+
+
 @router.post("/{work_id}/comparison")
 def compare(work_id: str, req: records.ComparisonRequest, owner: Owner) -> dict:
     """지금 결과를 기준(A)으로 고정한 비교 작업(B)을 만든다."""
