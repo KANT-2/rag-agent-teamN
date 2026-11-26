@@ -113,7 +113,7 @@ def list_work(owner: str, search: str = "") -> list[dict]:
             matching = [row["account"] for row in team_members.members(owner)
                         if query in row["display_name"].casefold()]
             statement = statement.where(or_(RagWork.name.like(pattern), RagWork.owner.like(pattern),
-                RagWork.source_file.like(pattern), RagWork.owner.in_(matching)))
+                RagWork.source_file.like(pattern), RagWork.state["source_files"].as_string().like(pattern), RagWork.owner.in_(matching)))
         return [{**overview(work), "can_edit": work["owner"] == owner} for work in db.rows(statement
                                                   .order_by(RagWork.updated_at.desc()).limit(100))]
 
@@ -137,7 +137,7 @@ def _insert(owner: str, name: str, source_file: str, source_version: str, questi
 
 
 def create(req: WorkRequest, owner: str) -> dict:
-    names = req.source_files if req.source_files is not None else [req.source_file] if req.source_file else []
+    names = req.source_files if req.source_files is not None else [req.source_file] if req.source_file else [path.name for path in list_pdfs()]
     filenames = list(dict.fromkeys(names))
     if not filenames:
         raise ValueError("PDF를 한 개 이상 선택하세요.")

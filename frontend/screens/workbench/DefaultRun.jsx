@@ -35,7 +35,7 @@ export function DefaultRun({ work, catalog, onWork, blocked, onRunning }) {
   }
   return <section className="block default-run" aria-label="기본 설정으로 실행">
     <Field label="끝까지 실행한 뒤 물어볼 질문"><TextInput value={question} maxLength={2000} onChange={e => setQuestion(e.target.value)} disabled={state.busy} /></Field>
-    <p className="note">남은 역을 기본값으로 이어서 실행해요. 기본 변환과 답변은 비용 없이 흐름을 익히는 연습용이에요.</p>
+    <p className="note">남은 역을 기본값으로 이어서 실행해요. 팀 기본 설정을 써요. 변환·답 모델에 따라 내 API 키와 비용이 필요할 수 있어요.</p>
     {!question.trim() && <p className="note">끝까지 실행한 뒤 물어볼 질문을 먼저 적어 주세요.</p>}
     <div className="actions"><Button id="work-run-defaults" className="btn btn-primary" disabled={blocked || !question.trim()} busy={state.busy} onClick={start}>기본 설정으로 끝까지 실행</Button>
       {state.busy && <Button onClick={stop}>실행 멈추기</Button>}</div>
