@@ -119,7 +119,6 @@ export function Settings({ active, authError }) {
           </Status>
         </section>
       )}
-      {canUseApi && <ToolConnections active={active} />}
       {canUseApi && <RemoteLabSettings active={active} />}
       {canUseApi && <PersonalApiKeySettings active={active}/>}
       {canUseApi && <CacheBlock active={active} />}
@@ -132,6 +131,7 @@ export function Settings({ active, authError }) {
           </Select>
         </Field>
       </section>
+      {canUseApi && <ToolConnections active={active} />}
     </section>
   );
 }

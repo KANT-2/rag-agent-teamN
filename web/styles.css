@@ -2268,3 +2268,6 @@ body { overflow-x: clip; }
 #view-traces .flow-count-note:empty { display:block; }
 /* 임베딩 학습: 상태 문구 줄은 두 줄 자리를 늘 확보 */
 .embedding-learning .learning-word-count, .embedding-learning .learning-notice { min-height:2.8em; }
+/* 안내 문단과 해시 경고 문단은 같은 상자 크기 (바뀌어도 글자가 움직이지 않게) */
+.embedding-learning .learning-notice > p, .embedding-learning .learning-notice > p.notice { margin:0; padding:8px 12px; border:0; border-left:3px solid transparent; border-radius:8px; line-height:1.5; min-height:0; }
+.embedding-learning .learning-notice > p.notice { border-left-color:var(--warn); background:var(--sunken); }
