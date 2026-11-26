@@ -83,14 +83,16 @@ function UploadDialog({ item, close }) {
   const alreadyPresent=check.data?.ok && check.data.create?.length===0;
   return <Modal open id="remote-upload" onClose={close} title="원격에 올리기">
     <p>필요한 파싱·청킹·벡터와 실험 기록을 함께 올려요.</p>
-    <Status loading={check.loading} error={check.error}>{check.loading ? "원격에서 받을 수 있는지 점검하고 있어요." : check.data?.message}</Status>
+    {check.loading ? <p className="remote-busy" role="status">묶음을 만들고 원격과 비교하고 있어요. 벡터가 많으면 10~30초 걸려요.</p>
+      : <Status error={check.error}>{check.data?.message}</Status>}
     {check.data?.problems?.map(p => <p className="notice" key={p}>{p}</p>)}
     {check.data?.warnings?.map(p => <p className="note" key={p}>{p}</p>)}
     {check.error && <p><a href={href("settings")}>설정에서 원격 주소와 키 확인하기</a></p>}
     {alreadyPresent && <p className="notice">이미 원격에 모두 있어요 · <a href={check.data.result_link} target="_blank" rel="noopener noreferrer">원격에서 보기</a></p>}
     {!pushId && <div className="actions"><Button className="btn btn-primary" disabled={!check.data?.ok || alreadyPresent} busy={uploading.busy} onClick={upload}>확인하고 올리기</Button>
       <Button onClick={check.reload} disabled={uploading.busy}>다시 점검</Button></div>}
-    <Status error={uploading.error || progress.error} loading={uploading.busy}>{uploading.busy ? "벡터를 포함한 묶음을 보내고 있어요." : job?.error || progress.data?.error || measure?.message}</Status>
+    {uploading.busy ? <p className="remote-busy" role="status">벡터를 포함한 묶음을 보내고 있어요.</p>
+      : <Status error={uploading.error || progress.error}>{job?.error || progress.data?.error || measure?.message}</Status>}
     {measure?.total > 0 && <progress aria-label="원격 가져오기 진행" max={measure.total} value={measure.completed || 0} />}
     {job && <p role="status">{job.status === "done" ? "원격에 올렸어요. 점수는 ‘로컬 점수’로 표시돼요." : job.status === "failed" ? "가져오기가 멈췄어요. 위 원인을 확인해 주세요." : "원격 작업 큐에서 가져오고 있어요."}</p>}
     {progress.error && <Button onClick={progress.reload}>진행 상태 다시 확인</Button>}

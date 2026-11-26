@@ -1914,3 +1914,9 @@ body { overflow-x: clip; }
 .personal-key-status { height:44px; overflow:auto; padding-block:8px; }
 .personal-api-key > .btn { min-width:160px; }
 @media(max-width:600px) { .remote-key-guide { height:80px; overflow:auto; } }
+
+/* 오래 걸리는 원격 점검·업로드는 진행 중 문구를 눈에 보이게 (전역 .status-text.loading 은 화면에서 숨김) */
+.remote-busy { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--ink-2); margin:0; }
+.remote-busy::before { content:""; width:14px; height:14px; border-radius:50%; border:2px solid var(--rule-strong); border-top-color:var(--ink-2); animation:remote-spin .8s linear infinite; flex:none; }
+@keyframes remote-spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .remote-busy::before { animation:none; } }
