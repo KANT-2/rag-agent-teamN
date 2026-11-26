@@ -77,6 +77,7 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
       onOpen={onOpenVersion} startLabel="검색용 변환·색인 실행" rerunLabel="검색용 변환·색인 다시 실행" busy={job.busy} disabled={!canStart}>
       <SaveSettingButton stage="embed" config={embed} disabled={Boolean(inputError) || !modelAvailable}>임베딩 설정 저장</SaveSettingButton>
     </CreateDialogFooter>}>
+    <div className="settings-example-layout"><div className="settings-controls">
     <StageIntro name="embed" />
     <Field label="별칭"><TextInput value={alias} onChange={(event) => setAlias(event.target.value)} maxLength={120} placeholder="비우면 문서·설정·생성 시각으로 자동 지정" /></Field>
     <div className="form-stack">
@@ -123,6 +124,8 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
         </li>)}</ul>
       </section>}
     </div>
+    </div>
     <OptionExamples stage="embed" current={initial.embed || embed} changed={embed} source={source && {kind:source.kind,record_id:source.record_id}} sourceStage="chunking" />
+    </div>
   </Modal>;
 }

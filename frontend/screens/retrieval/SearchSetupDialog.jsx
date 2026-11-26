@@ -51,6 +51,7 @@ export function SearchSetupDialog({ initial, onClose, onQueued, onOpenResult }) 
     },
   }} footer={<CreateDialogFooter formId="search-setup" onClose={onClose} existing={existing} onOpen={onOpenResult}
     openLabel="기존 결과 열기" startLabel="찾아보기 실행" rerunLabel="다시 찾아보기" busy={job.busy} disabled={!matches.data} />}>
+    <div className="settings-example-layout"><div className="settings-controls">
     <StageIntro name="retrieval" />
     <Field label="별칭"><TextInput value={alias} onChange={(event) => setAlias(event.target.value)} maxLength={120} placeholder="비우면 문서·설정·생성 시각으로 자동 지정" /></Field>
     <FieldSet legend="입력 버전">
@@ -100,6 +101,8 @@ export function SearchSetupDialog({ initial, onClose, onQueued, onOpenResult }) 
     {existing && <p className="note version-metadata">같은 질문, 입력 버전과 설정으로 저장한 검색 결과가 있어요.
       {" "}기존 결과 열기로 바로 확인해요.</p>}
     <Status error={job.error} />
+    </div>
     <OptionExamples stage="bm25" current={{step:{op:"bm25",params:{top_k:10}}}} changed={{step:{op:"bm25",params:{top_k:Number(topK)||10}}}} source={source && {kind:source.kind,record_id:source.record_id}} sourceStage={stage} question={question} />
+    </div>
   </Modal>;
 }

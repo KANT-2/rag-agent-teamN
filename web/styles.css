@@ -1793,3 +1793,26 @@ body { overflow-x: clip; }
  .learning-card .actions { flex-wrap:wrap; }
  .learning-notice { height:88px; }
 }
+
+/* Y1: compare settings and a live example without crossing a long source list. */
+.settings-example-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(340px,1fr); gap:20px; align-items:start; min-width:0; }
+.settings-controls { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; min-width:0; }
+.settings-example-layout > .option-examples, .options-with-example > .option-examples { position:sticky; top:0; height:min(680px,calc(100dvh - 190px)); min-height:420px; }
+.modal-body:has(> .settings-example-layout) { display:block; }
+.version-picker { position:relative; min-width:0; }
+.version-picker-selection { display:flex; gap:12px; align-items:center; justify-content:space-between; height:112px; padding:12px; border:1px solid var(--rule); border-radius:16px; background:var(--sunken); }
+.version-picker-selection > div { min-width:0; overflow:auto; max-height:88px; overflow-wrap:anywhere; }
+.version-picker-selection > .btn { flex:none; }
+.version-picker-popover { position:absolute; top:100%; left:0; right:0; max-height:420px; overflow:auto; z-index:30; padding:14px; border:1px solid var(--rule); border-radius:16px; background:var(--surface); box-shadow:0 10px 24px #1b2a4a22; }
+.version-picker:has(input[type="checkbox"]) > .version-picker-popover { position:relative; max-height:420px; }
+#work-detail > .work-columns { grid-template-columns:minmax(0,1fr); }
+#work-stage-form .options-with-example { grid-template-columns:minmax(0,1fr) minmax(340px,1fr); align-items:start; }
+.option-examples { display:flex; flex-direction:column; min-width:0; gap:10px; padding:16px; }
+.option-examples .example-summary { order:-1; min-height:72px; max-height:110px; overflow:auto; }
+.option-examples h3 { order:-2; }
+.option-examples .example-scroll { flex:1; min-height:0; overflow:auto; }
+@media(max-width:900px) {
+ .settings-example-layout, #work-stage-form .options-with-example { grid-template-columns:minmax(0,1fr); }
+ .settings-example-layout > .option-examples, .options-with-example > .option-examples { position:static; height:600px; min-height:0; }
+ .version-picker-popover { max-height:300px; }
+}

@@ -31,5 +31,35 @@ async function yLabScenarios({page,go,step,api}) {
     }
     await page.setViewportSize({width:1440,height:1000});
   });
+  await step('Y1: compact input selection and sticky live examples fit every dialog',async()=>{
+    for(const [screen,title] of [['pdf','문서 읽기'],['chunking','조각 나누기'],['embedding','검색용 변환·색인'],['retrieval','찾아보기']]) {
+      await page.setViewportSize({width:1440,height:1000});await go(screen);
+      await page.locator(`#view-${screen} .page-head .btn-primary`).click();
+      const dialog=page.getByRole('dialog',{name:title,exact:true}),example=dialog.locator('.option-examples'),controls=dialog.locator('.settings-controls');
+      await expect(example).toBeVisible();
+      const left=await controls.boundingBox(),right=await example.boundingBox(),body=await dialog.locator('.modal-body').boundingBox();
+      assert.ok(right.x>=left.x+left.width && right.y>=body.y && right.y+right.height<=body.y+body.height,'desktop example stays next to controls in the visible modal body');
+      await dialog.locator('.modal-body').evaluate(node=>{node.scrollTop=180;});
+      assert.ok(Math.abs((await example.boundingBox()).y-right.y)<2,'example stays in place while changing settings');
+      const selection=dialog.locator('.version-picker-selection');
+      if(await selection.count()) {
+        await selection.scrollIntoViewIfNeeded();
+        await expect(selection).not.toContainText('.jsonl');
+        await expect(dialog.locator('.version-picker-popover')).toBeHidden();
+        await selection.getByRole('button').click();
+        await expect(dialog.locator('.version-picker-popover')).toBeVisible();
+        await dialog.locator('.version-picker-options input').first().check();
+        await expect(dialog.locator('.version-picker-popover')).toBeHidden();
+      }
+      for(const width of [900,390]) {
+        await page.setViewportSize({width,height:1000});await example.scrollIntoViewIfNeeded();
+        const box=await example.boundingBox(),left=await controls.boundingBox();
+        assert.ok(box.y>=left.y+left.height && box.x>=0 && box.x+box.width<=width,'narrow example follows settings and fits the screen');
+      }
+      await dialog.getByRole('button',{name:'취소',exact:true}).click();
+    }
+    await page.setViewportSize({width:1440,height:1000});
+  });
+
 }
 module.exports={yLabScenarios};

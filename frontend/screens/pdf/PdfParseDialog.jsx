@@ -52,6 +52,7 @@ export function PdfParseDialog({ initial, onClose, onQueued, onOpenVersion }) {
       disabled={!filename || !parse || !matches.data || Boolean(inputError || invalidField)}>
       <SaveSettingButton stage="parse" config={parse} disabled={Boolean(inputError || invalidField)}>파싱 설정 저장</SaveSettingButton>
     </CreateDialogFooter>}>
+    <div className="settings-example-layout"><div className="settings-controls">
     <StageIntro name="parse" />
     <Field label="별칭"><TextInput value={alias} onChange={(event) => setAlias(event.target.value)} maxLength={120} placeholder="비우면 문서·설정·생성 시각으로 자동 지정" /></Field>
     <FieldGrid>
@@ -86,6 +87,8 @@ export function PdfParseDialog({ initial, onClose, onQueued, onOpenVersion }) {
         </li>)}
       </ul>
     </section>}
+    </div>
     <OptionExamples stage="parse" current={initial.parse || {op:"pymupdf",params:{}}} changed={parse} filename={filename} />
+    </div>
   </Modal>;
 }

@@ -55,6 +55,7 @@ export function ChunkSetupDialog({ initial, onClose, onQueued, onOpenVersion }) 
       startLabel="조각 나누기 실행" rerunLabel="조각 다시 나누기" busy={job.busy} disabled={!matches.data || Boolean(invalidField)}>
       {editing && <SaveSettingButton stage="chunking" config={chunking} disabled={Boolean(invalidField)}>청킹 설정 저장</SaveSettingButton>}
     </CreateDialogFooter>}>
+    <div className="settings-example-layout"><div className="settings-controls">
     <StageIntro name="chunking" />
     <Field label="별칭"><TextInput value={alias} onChange={(event) => setAlias(event.target.value)} maxLength={120} placeholder="비우면 문서·설정·생성 시각으로 자동 지정" /></Field>
     <VersionPicker stage="pdf" label="파싱" legend="입력 파싱 버전" placeholder="문서명, 파서 또는 버전"
@@ -88,6 +89,8 @@ export function ChunkSetupDialog({ initial, onClose, onQueued, onOpenVersion }) 
     <LoadState loading={matches.loading} error={matches.error} retry={matches.reload}>같은 입력과 설정의 청킹 버전을 확인하는 중이에요.</LoadState>
     {existing && <p className="note version-metadata">같은 파싱 버전과 설정으로 저장한 청킹 결과가 있어요. 기존 결과 열기로 바로 확인해요.</p>}
     <Status error={job.error} />
+    </div>
     <OptionExamples stage="chunking" current={base.data?.chunking} changed={chunking} source={sourceRef} sourceStage="pdf" />
+    </div>
   </Modal>;
 }

@@ -10,6 +10,11 @@ const { beginnerScenarios } = require("./beginner-lab.cjs");
 const { uxRound2Scenarios } = require("./ux-round2.cjs");
 const { uxRound3Scenarios } = require("./ux-round3.cjs");
 const { yLabScenarios } = require("./y-lab.cjs");
+async function openSourcePicker(root) {
+  for(const toggle of await root.locator('.version-picker-selection > button').all()) {
+    if(await toggle.isVisible() && await toggle.getAttribute('aria-expanded')==='false') await toggle.click();
+  }
+}
 const { uxScenarios } = require("./ux-round.cjs");
 const { jobsScenarios } = require("./jobs.cjs");
 const { homeScenarios } = require("./home-transit.cjs");
@@ -683,6 +688,7 @@ async function catalogFilters(view) {
         await go("chunking");
         await click("조각 나누기");
         const root = dialog("조각 나누기");
+        await openSourcePicker(root);
         await root.locator('[name="chunk-source"]').first().check();
         await root.getByLabel("직접 설정", { exact: true }).check();
         await click("＋ 하위 계층 추가", root);
@@ -712,6 +718,7 @@ async function catalogFilters(view) {
         await go("embedding");
         await click("검색용 변환·색인");
         const root = dialog("검색용 변환·색인");
+        await openSourcePicker(root);
         await root.locator('[name="embedding-chunk-source"]').first().check();
         await root
           .getByRole("combobox", { name: "임베딩 공급자", exact: true })
@@ -741,6 +748,7 @@ async function catalogFilters(view) {
           await root
             .getByRole("combobox", { name: "검색 방식", exact: true })
             .selectOption(mode);
+          await openSourcePicker(root);
           await root.locator('[name="retrieval-source"]').first().check();
           await root
             .getByLabel("질문", { exact: true })
@@ -1025,6 +1033,7 @@ async function catalogFilters(view) {
       await go("chunking");
       await click("조각 나누기");
       root = dialog("조각 나누기");
+      await openSourcePicker(root);
       await root.locator('[name="chunk-source"]').first().check();
       await root.getByLabel("직접 설정", { exact: true }).check();
       const op = root.locator(".pe-steps select.pe-op").first();
@@ -1423,11 +1432,14 @@ async function aliasScenarios() {
       await click(title);
       const root = dialog(title);
       if (method) await root.getByRole("combobox", { name: "검색 방식", exact: true }).selectOption(method);
+      await openSourcePicker(root);
       await root.getByRole("searchbox").fill(`E2E ${alias} alias`);
       const radio = root.locator(".version-picker-options").getByRole("radio");
       await expect(radio).toHaveCount(1);
+      const chosenId=await radio.getAttribute('data-record');
       await radio.check();
-      await expect(root.locator(".version-picker-selection")).toContainText(`E2E ${alias} alias`);
+      await expect(root.locator('.version-picker-selection')).toHaveAttribute('data-selected',chosenId);
+      await expect(root.locator('.version-picker-selection')).not.toContainText('.jsonl');
       await click("취소", root);
     }
     await go("experiments");
@@ -1651,6 +1663,7 @@ async function extendedScenarios() {
       await go("chunking");
       await click("조각 나누기");
       let root = dialog("조각 나누기");
+      await openSourcePicker(root);
       const sourcePager = root.getByRole("navigation", {
         name: "파싱 버전 선택 페이지",
       });
@@ -1693,10 +1706,12 @@ async function extendedScenarios() {
       const row = page.locator(`.version-card[data-record="${job.job_id}"]`);
       await click("설정 확인하고 다시 실행", row);
       const root = dialog("검색용 변환·색인");
+      await openSourcePicker(root);
       await root.locator('[name="embedding-chunk-source"]').first().check();
       await startData("embedding", "검색용 변환·색인 다시 실행", root);
       await click("검색용 변환·색인");
       const create = dialog("검색용 변환·색인");
+      await openSourcePicker(create);
       await create.locator('[name="embedding-chunk-source"]').first().check();
       await create
         .getByRole("combobox", { name: "임베딩 공급자", exact: true })
