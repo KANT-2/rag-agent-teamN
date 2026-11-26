@@ -275,7 +275,7 @@ export function WorkResultPanel({ stage, result, label, offset, source }) {
           summary.status ? statusLabel(summary.status) : null,
           summary.validation_enabled === false || summary.skipped ? "사용 안 함" : null,
         ].filter(Boolean).join(" · ")}</p>
-        {summary.notes?.length > 0 && <p className="note">{summary.notes.join(" · ")}</p>}
+        {summary.notes?.length > 0 && <details><summary>기술 정보 · 모델 응답 안내</summary><p className="note">{summary.notes.join(" · ")}</p></details>}
         {summary.input_text && <div className="form-stack">
           <strong>임베딩 입력 텍스트</strong>
           <pre className="code-box">{summary.input_text}</pre>

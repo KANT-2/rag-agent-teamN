@@ -34,11 +34,10 @@ export function Embedding({ active }) {
   const { creating, setCreating, records } = catalog;
   const { finished } = useJobs();
   const latest=useAsync(async signal=>{
-    const [free,all]=await Promise.all([
-      api('/data/versions/embedding',{signal,query:{status:'done',free_only:true,limit:1}}),
-      api('/data/versions/embedding',{signal,query:{status:'done',limit:100}}),
-    ]);
-    return {preferred:free.records[0] || all.records[0],records:all.records,free:Boolean(free.records.length)};
+    const all=await api('/data/versions/embedding',{signal,query:{status:'done',limit:100}});
+    const real=all.records.filter(record=>!record.providers?.includes('hash') && !/^hash(?:-|$)/i.test(record.model || ''));
+    const local=real.find(record=>record.providers?.length && record.providers.every(provider=>provider==='sentence_transformers'));
+    return {preferred:local || real[0],records:all.records,free:Boolean(local)};
   },[active,finished],{enabled:active});
   const [learningChoice,setLearningChoice]=useState('');
   const candidates=[latest.data?.preferred,...(latest.data?.records || [])].filter(Boolean).filter((record,i,rows)=>rows.findIndex(other=>other.kind===record.kind && other.record_id===record.record_id)===i);

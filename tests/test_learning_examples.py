@@ -130,3 +130,8 @@ def test_stored_before_after_examples_are_preferred(stage,lab_env,monkeypatch,te
     assert not result['requires_execution'] and result['current']['stored'] and result['changed']['stored']
     assert result['current']['rows'][0]['chunk_id']!=result['changed']['rows'][0]['chunk_id']
     # source() is stubbed to the authorized work and saved() is exercised for real.
+
+
+@pytest.mark.parametrize('text',['상표 및 저작권 안내 Brother는 등록상표예요.','Copyright 2026 Brother. All rights reserved.','법적 고지 및 면책 조항'])
+def test_legal_notices_are_not_representative_bodies(text):
+    assert examples.is_legal_page(text)

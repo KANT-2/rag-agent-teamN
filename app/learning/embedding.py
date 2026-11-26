@@ -62,6 +62,8 @@ def relative_grades(scores) -> list[dict]:
         z = (float(value)-mean)/deviation if deviation > 1e-10 else 0.0
         grade = ('아주 가까운 편이에요' if percentile >= 99 and z >= 2 else
                  '가까운 편이에요' if percentile >= 90 and z >= 1 else '차이가 크지 않아요')
+        if value < .4: grade='실제 뜻은 멀 수 있어요'
+        elif value < .6 and grade=='아주 가까운 편이에요': grade='상대적으로 가까워요'
         result.append({'grade': grade, 'percentile': round(float(percentile), 2), 'z_score': round(z, 3)})
     return result
 
@@ -262,7 +264,7 @@ def map_view(version, owner, name=None, query='', selected=0, confirmed=False, k
     for i, ((cid,row), xy) in enumerate(zip(pairs, projection['points'])):
         unit = idx.by_id[cid]
         points.append({'id':cid,'row':row,'position':i,'x':xy[0],'y':xy[1], 'document':unit.source_file,
-                       'section':unit.section_title, 'pages':unit.pdf_pages,'text':(unit.text or idx.index_text(info.name,cid) or '')[:1200]})
+                       'section':unit.section_title, 'pages':unit.pdf_pages,'text':display_text(unit.text or idx.index_text(info.name,cid) or '')[:1200]})
     selected = min(max(0,selected), max(0,len(pairs)-1))
     query_vector = same_model_vector(info.embedder,query,owner,version,confirmed,key) if query else None
     target = query_vector if query_vector is not None else vectors[selected] if len(vectors) else None
@@ -334,3 +336,8 @@ def word_view(version, owner, name=None, query='', confirmed=False, key=None,sou
     nearest=neighbours(cached['vectors'],target,8,position) if target is not None and terms else []
     return {'terms':terms,'audit':audit,'count':len(terms),'query':query,'cached':True,'requires_confirmation':False,
             'neighbours':[{**row,'word':terms[row['position']]} for row in nearest]}
+
+
+def display_text(text):
+    """Hide known missing-font glyphs in previews, leaving stored originals intact."""
+    return re.sub(r'[\ufffd\u2612\u25a1\x00]', '', text)

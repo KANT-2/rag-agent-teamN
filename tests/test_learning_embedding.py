@@ -89,7 +89,8 @@ def test_relative_grades_are_model_baseline_invariant_and_ties_are_neutral():
     scores = np.r_[np.linspace(.1,.3,299), .9]
     grades = embedding.relative_grades(scores)
     shifted = embedding.relative_grades(scores * .02 + .91)
-    assert [row['grade'] for row in grades] == [row['grade'] for row in shifted]
+    assert [row['percentile'] for row in grades] == [row['percentile'] for row in shifted]
+    assert grades[0]['grade']=='실제 뜻은 멀 수 있어요'
     assert grades[-1]['grade'] == '아주 가까운 편이에요'
     assert grades[-1]['percentile'] > 99
     assert all(row['grade'] == '차이가 크지 않아요' and row['percentile'] == 50 for row in embedding.relative_grades([.919]*300))
@@ -139,3 +140,9 @@ def test_domain_compounds_cross_pdf_line_breaks_without_inventing_words():
     result=embedding.vocabulary_details(['토너\n카트리지', '드럼\n장치'])
     assert {'토너 카트리지','드럼 장치'} <= set(result['terms'])
     assert '드럼 유닛' not in result['terms']
+
+def test_low_cosine_is_not_called_very_close_even_at_top_percentile():
+    grades=embedding.relative_grades(np.r_[np.linspace(.01,.1,299),.33])
+    assert grades[-1]['percentile']>99
+    assert grades[-1]['grade']=='실제 뜻은 멀 수 있어요'
+    assert embedding.display_text('토너 ☒ 교체�')=='토너  교체'

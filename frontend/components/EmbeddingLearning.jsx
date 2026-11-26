@@ -58,8 +58,8 @@ export function EmbeddingLearning(props) {
     </div>
     <div className="learning-scroll" aria-busy={map.loading || terms.loading}>
       <div className="learning-overview"><section className="learning-map-panel learning-card">
-      <h4>문서 조각의 뜻 지도</h4><div className="actions"><Field label="지도에 놓을 예시 질문"><TextInput value={question} onChange={event=>setQuestion(event.target.value)} maxLength={2000}/></Field>
-        <Button disabled={!question.trim() || !enabled} onClick={()=>{setMapConfirm(false);setQuery(question.trim());}}>질문 위치 보기</Button></div>
+      <h4>문서 조각의 뜻 지도</h4><form className="actions" onSubmit={event=>{event.preventDefault();if(question.trim() && enabled){setMapConfirm(false);setQuery(question.trim());}}}><Field label="지도에 놓을 예시 질문"><TextInput value={question} onChange={event=>setQuestion(event.target.value)} maxLength={2000}/></Field>
+        <Button type="submit" disabled={!question.trim() || !enabled}>질문 위치 보기</Button></form>{!question.trim() && <p className="note learning-empty-reason">지도에 놓을 질문을 적어 주세요.</p>}
       <div className="learning-map-feedback">
         <LoadState loading={enabled && map.loading} error={map.error} retry={map.reload}>실제 조각으로 뜻 지도를 만들고 있어요.</LoadState>
         {data?.requires_confirmation && <div className="example-consent"><CostNote quote={data.estimate}/><span className="sr-only">이 질문을 색인과 같은 모델로 한 번 변환해요.</span><Button className="btn btn-sm" onClick={()=>setMapConfirm(mapIdentity)}>비용 확인하고 질문 변환</Button></div>}
@@ -75,8 +75,8 @@ export function EmbeddingLearning(props) {
         <div className="learning-source-text">{point ? <><h4>선택한 조각 원문</h4><p>{point.text}</p></> : <div className="learning-skeleton" aria-label="원문 준비 중"><span/><span/><span/></div>}</div>
       </section>
       </div>
-      <div className="learning-explore">      <section className="nearby-words learning-card" aria-label="가까운 단어"><h4>가까운 단어 찾기</h4><p>매뉴얼의 내용어와 복합 용어를 같은 변환 모델로 비교해요. 등급은 전체 단어 중 다른 단어들보다 얼마나 가까운지 보여 줘요. 단어 칩을 눌러 이어서 탐색해 보세요.</p>
-        <div className="actions"><Field label="뜻이 가까운 단어 찾기"><TextInput placeholder="토너를 넣어 보세요" value={word} onChange={event=>setWord(event.target.value)} maxLength={100}/></Field><Button disabled={!enabled || !word.trim()} onClick={()=>{setWordConfirm(false);setWordQuery(word.trim());}}>가까운 단어 보기</Button></div>
+      <div className="learning-explore">      <section className="nearby-words learning-card" aria-label="가까운 단어"><h4>가까운 단어 찾기</h4><p>매뉴얼의 내용어와 복합 용어를 같은 변환 모델로 비교해요. 등급은 다른 단어들보다 얼마나 가까운지와 실제 유사도를 함께 봐요. 숫자가 낮으면 뜻이 멀 수 있어요. 단어 칩을 눌러 이어서 탐색해 보세요.</p>
+        <form className="actions" onSubmit={event=>{event.preventDefault();if(word.trim() && enabled){setWordConfirm(false);setWordQuery(word.trim());}}}><Field label="뜻이 가까운 단어 찾기"><TextInput placeholder="토너를 넣어 보세요" value={word} onChange={event=>setWord(event.target.value)} maxLength={100}/></Field><Button type="submit" disabled={!enabled || !word.trim()}>가까운 단어 보기</Button></form>{!word.trim() && <p className="note learning-empty-reason">먼저 찾을 단어를 적거나 예시 단어를 골라 주세요.</p>}
         <div className="word-chips" aria-label="예시 단어">{['토너','용지 걸림','무선 LAN','팩스'].map(example=><Button key={example} className="btn btn-sm" disabled={!enabled} onClick={()=>{setWord(example);setWordQuery(example);setWordConfirm(false);}}>{example}</Button>)}</div>
         <div className="learning-word-count" role="status">{!enabled ? '변환 결과를 고르면 매뉴얼의 단어를 보여 드려요.' : terms.error ? '단어를 고르지 못했어요. 아래에서 다시 시도해 주세요.' : !words ? <><span className="loading-skeleton" aria-hidden="true"/> 단어를 고르는 중이에요.</> : `실제 문서에서 ${words.count}개를 골랐어요. 저장된 계산이 있으면 다시 써요.`}</div>
         <div className="learning-word-results">
