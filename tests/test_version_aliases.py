@@ -43,8 +43,10 @@ def test_aliases_search_matches_clear_and_owner_isolation(lab_env, test_cfg, as_
         assert listed["record_id"] == row["record_id"] and listed["alias"] == alias
         assert client.post(path + "/matches", json=request).json()["selected"]["alias"] == alias
         with as_owner("another-member"):
-            assert client.get(path, params={"search": alias}).json()["records"][0]["record_id"] == row["record_id"]
-            assert client.put(path + "/alias", json=body).status_code == 200
+            assert client.get(path, params={"search": alias}).json()["records"] == []
+            assert client.put(path + "/alias", json={**body, "alias": "다른 팀원의 별칭"}).status_code == 200
+            assert client.get(path).json()["records"][0]["alias"] == "다른 팀원의 별칭"
+        assert client.get(path).json()["records"][0]["alias"] == alias
         assert client.put(path + "/alias", json={**body, "alias": "a\nb"}).status_code == 422
         assert client.put(path + "/alias", json={**body, "alias": "a" * 121}).status_code == 422
         cleared = client.put(path + "/alias", json={**body, "alias": " "})

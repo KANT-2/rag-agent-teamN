@@ -25,7 +25,8 @@ def test_retrieval_preview_journey_and_optional_missing_metadata(lab_env, test_c
     route=journey('retrieval','preview',found['history_id'],'alice')
     assert route['counts']['pages']==5 and route['counts']['top_k']==3 and route['counts']['chunks']>0
     assert [node['stage'] for node in route['lineage']]==['pdf','chunking','retrieval']
-    for owner,record_id in [('alice','missing'),('bob',found['history_id'])]:
+    assert result_journey(owner='bob',stage='retrieval',kind='preview',record_id=found['history_id'])['available']
+    for owner,record_id in [('alice','missing'),('bob','missing')]:
         missing=result_journey(owner=owner,stage='retrieval',kind='preview',record_id=record_id)
         assert missing=={'available':False,'counts':{},'documents':[],'lineage':[],'current':None,'changes':[]}
 
@@ -125,7 +126,7 @@ def test_imported_catalog_carries_visible_origin_without_extra_requests(lab_env,
     rows=embedding_catalog.catalog_records('alice')
     assert len(rows)==1 and rows[0]['provenance']['device']=='테스트 장비'
     assert rows[0]['provenance']['uploader']=='alice'
-    assert not embedding_catalog.catalog_records('bob')
+    assert embedding_catalog.catalog_records('bob')[0]['record_id'] == rows[0]['record_id']
 
 
 def test_zero_new_items_have_a_remote_link_and_cannot_upload(lab_env,test_cfg,monkeypatch):

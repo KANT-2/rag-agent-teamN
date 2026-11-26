@@ -33,7 +33,6 @@ from app.storage import db
 from app.storage.artifacts import write_json
 from app.storage.status import ExperimentStatus
 from app.workers import queue
-from app.identity import with_names
 
 
 class ExperimentRequest(BaseModel):
@@ -159,7 +158,7 @@ def get_experiment(exp_id: str) -> dict[str, Any]:
     record = db.row(select(Experiment).where(Experiment.experiment_id == exp_id))
     if record is None:
         raise NoResultFound("실험을 찾을 수 없습니다.")
-    return with_names(record)
+    return record
 
 
 def list_experiments(*, compact: bool = False) -> list[dict[str, Any]]:
@@ -167,7 +166,7 @@ def list_experiments(*, compact: bool = False) -> list[dict[str, Any]]:
     if compact:
         for record in records:
             record.pop("config_yaml", None)
-    return [with_names(record) for record in records]
+    return records
 
 
 _STATUS_COLUMNS = frozenset({"active_attempt", "index_version", "summary", "error"})  # 상태와 함께 바꾸는 열

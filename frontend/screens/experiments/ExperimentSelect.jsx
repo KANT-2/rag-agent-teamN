@@ -31,12 +31,12 @@ export function ExperimentSelect({ id, label, value, onChange, list, base = null
   const [query, setQuery] = useState("");
   const searchId = useId();
   const q = query.trim().toLocaleLowerCase();
-  const hit = (item) => !q || [item.name, item.dataset_name, item.owner, item.owner_name, item.experiment_id].some((text) => text?.toLocaleLowerCase().includes(q));
+  const hit = (item) => !q || [item.name, item.dataset_name, item.owner, item.experiment_id].some((text) => text?.toLocaleLowerCase().includes(q));
   // 이미 고른 실험은 찾기와 맞지 않아도 남겨 둔다 (select 값이 사라지지 않게). 개수에는 세지 않는다.
   const grouped = groups(list.filter((item) => hit(item) || item.experiment_id === value), base, dataset);
   const count = list.filter((item) => item.experiment_id !== base?.experiment_id && hit(item)).length;
   const option = (item) => <option key={item.experiment_id} value={item.experiment_id}>
-    {item.name} · {item.owner_name || item.owner}{showDataset ? ` · ${item.dataset_name}` : ""} · {fmtTime(item.created_at)}</option>;
+    {item.name}{showDataset ? ` · ${item.dataset_name}` : ""} · {fmtTime(item.created_at)}</option>;
   return <Field className={`exp-select ${className}`} inline={inline} width={grow ? "grow" : undefined} htmlFor={id} label={label}>
     <div className="exp-select-controls">
       {(alwaysSearch || list.length >= SEARCH_FROM) && <>

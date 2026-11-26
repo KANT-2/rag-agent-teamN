@@ -12,7 +12,7 @@ import { Button, LoadState, ScreenTitle, Status } from "../../components/ui.jsx"
 import { useWorkList } from "./work-hooks.js";
 import { workHref, workJobText } from "./work-api.js";
 
-/** 새 작업 만들기와 내 작업 목록 */
+/** 새 작업 만들기와 팀 작업 목록 */
 export function WorkList({ catalog, active }) {
   const [search, setSearch] = useState("");
   const { data, error, loading, reload } = useWorkList(active, search);
@@ -34,7 +34,7 @@ export function WorkList({ catalog, active }) {
       </header>
       <MiniJourney/>
       <Status id="work-status" error={creating.error} />
-      <SettledContent identity="work-start" ready={Boolean(catalog && (data || error))} loadingLabel={!catalog?'문서 목록이 준비되면 바로 시작할 수 있어요.':'내 작업을 불러오고 있어요.'}><div id="work-start" className="two-col">
+      <SettledContent identity="work-start" ready={Boolean(catalog && (data || error))} loadingLabel={!catalog?'문서 목록이 준비되면 바로 시작할 수 있어요.':'팀 작업을 불러오고 있어요.'}><div id="work-start" className="two-col">
         <section className="journey-card work-create-card">
           <h2>새 작업</h2>
           <form id="work-create" className="form-stack" onSubmit={(event) => {

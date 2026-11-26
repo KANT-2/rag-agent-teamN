@@ -410,14 +410,6 @@ def provenance(kind, target, owner):
         entity = get_record(item["kind"], target)
         if not entity:
             continue
-        if entity.get("owner") and item["kind"] != "experiment" and entity["owner"] != owner:
-            continue
-        if entity.get("work_id") and get_record("work", entity["work_id"])["owner"] != owner:
-            continue
-        if entity.get("trace_id"):
-            wt = get_record("work_trace", entity["trace_id"])
-            if wt and get_record("work", wt["work_id"])["owner"] != owner:
-                continue
         return {"import_id": record["import_id"], "uploader": record["owner"],
                 "device": record["manifest"]["source"]["device"], "git_sha": record["manifest"]["source"]["git_sha"],
                 "score_origin": "local" if item["kind"] in {"experiment", "run"} else None}

@@ -50,7 +50,7 @@ def page(rows: list[Row], *, offset: int, limit: int, search: str = "", status: 
     def matches(row: Row) -> bool:
         if not keep(row) or (status and row["status"] != status):
             return False
-        if query and not any(query in value.casefold() for value in (row.get("alias"), row.get("created_by"), row.get("created_by_name"), *searchable(row)) if value):
+        if query and not any(query in value.casefold() for value in (row.get("alias"), row.get("created_by"), *searchable(row)) if value):
             return False
         if after or before:
             if not row["created_at"]:

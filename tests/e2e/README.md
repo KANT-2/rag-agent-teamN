@@ -113,3 +113,6 @@ PYTHONPATH=. .venv/bin/python scripts/inspect_embedding_words.py --pdf data/pdfs
 - `layout: no shift on navigation`: 작업 큐를 포함한 모든 메뉴를 이동해요. 실험 있음/없음, 모든 layout-shift(입력 포함), 0.001 미만 기준과 공용 셸·상단 링크 위치 검사는 유지해요.
 
 데이터 목록과 페이지는 1440/900/390px에서 확인해요. 기술 정보 표는 상자 안에서만 가로로 스크롤하며 페이지 자체는 넘치면 안 돼요. 작업 큐의 취소는 기존 취소 API가 있는 내 단계 작업만 지원해요. 남은 시간은 실제 진행률이 있을 때만 추정해요.
+
+
+팀 공용 조회는 `--only 'team history:'`, Google 두 사용자 권한은 `--google --only 'two-owner'`로 확인합니다. 다른 작성자 닉네임으로 작업을 찾고, 결과·Trace를 열며, 편집·실행·취소 버튼 대신 **이 설정으로 내 작업 만들기**가 보이는지 확인합니다. 복사 후에는 본인 작업을 편집할 수 있어야 하고 원 작업의 revision은 유지되어야 합니다.

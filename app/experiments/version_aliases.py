@@ -27,7 +27,7 @@ def attach(rows: list[dict], owner: str, stage: str) -> list[dict]:
     def origin(row):
         kind='index' if row['kind']=='index' else 'output' if row['kind']=='work' else 'artifact' if row['kind']=='archive' and stage=='pdf' else 'run' if row['kind']=='archive' else {'pdf':'parsing','search':'search'}.get(stage,stage)
         return imported.get((kind,row['record_id']))
-    purposes={row["record_id"]:row["purpose"] for row in db.rows(select(LabRun.record_id,LabRun.purpose).where(LabRun.owner==owner,LabRun.stage==("retrieval" if stage=="search" else stage)))}
+    purposes={row["record_id"]:row["purpose"] for row in db.rows(select(LabRun.record_id,LabRun.purpose).where(LabRun.stage==("retrieval" if stage=="search" else stage)))}
     aliases = {(row["kind"], row["record_id"], row["document"]): row["alias"]
                for row in db.rows(select(VersionAlias).where(VersionAlias.owner == owner, VersionAlias.stage == stage))}
     return [{**row, 'provenance':origin(row), "purpose":purposes.get(row["record_id"]), "alias": aliases.get((row["kind"], row["record_id"], row["filename"] if stage == "pdf" else "")) or default_alias(row)}

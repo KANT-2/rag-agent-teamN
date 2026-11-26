@@ -1059,6 +1059,10 @@ async function catalogFilters(view) {
       assert.deepEqual(result.rows[0].pdf_pages, [2]);
       await page.screenshot({ path: path.join(out, "external-analysis.png"), fullPage: true });
     });
+    await step("team history: teammate result opens and offers reuse instead of editing", async () => {
+      const work = await json(await page.request.post("/test-only/team-history-fixture"));
+      await sharedWorkScenario(work, "공용 이력 작성자");
+    });
   } finally {
     if (worker) worker.kill("SIGTERM");
     fs.writeFileSync(
@@ -2145,15 +2149,21 @@ async function googleScenarios() {
     },
   );
   await step(
-    "Google session: two-owner work isolation and unauthenticated guard",
+    "Google session: two-owner shared work, private writes and unauthenticated guard",
     async () => {
       await page.goto("/test-only/login/alice@example.test");
-      const work = await api("post", "/rag-work", {
-        source_files: ["sample_manual.pdf"],
-        name: "Alice private",
+      await api("put", "/team-members/me", {display_name: "Google 작성자 가"});
+      const created = await api("post", "/rag-work", {
+        source_files: ["sample_manual.pdf"], name: "Alice shared result",
       });
+      const catalog = await api("get", "/rag-work/catalog");
+      const parse = catalog.workflow.find(item => item.key === "parse").config;
+      const work = (await api("post", `/rag-work/${created.work_id}/steps/parse`, {revision: 0, config: parse})).work;
       await page.goto("/test-only/login/bob@example.test");
-      const denied = await page.request.get("/api/rag-work/" + work.work_id);
+      await sharedWorkScenario(work, "Google 작성자 가");
+      const denied = await page.request.put(`/api/rag-work/${work.work_id}/steps/parse/config`, {
+        data: {revision: work.revision, config: parse}, headers: {Origin: baseURL},
+      });
       assert.equal(denied.status(), 404);
       await go("settings");
       await Promise.all([page.waitForNavigation({ waitUntil: "networkidle" }), page.locator("#google-logout").click()]);
@@ -2161,4 +2171,33 @@ async function googleScenarios() {
       assert.equal(unauth.status(), 401);
     },
   );
+}
+
+
+async function sharedWorkScenario(work, author) {
+  await page.goto("/rag-work");
+  await page.locator("#work-search").fill(author);
+  const link = page.locator(`#work-list a[href*="${work.work_id}"]`);
+  await expect(link).toBeVisible();
+  await expect(link).toContainText(author);
+  await link.click();
+  await go(`rag-work?work=${work.work_id}&stage=parse`);
+  await expect(page.locator("#work-shared")).toContainText(`${author}님의 작업이에요`);
+  await expect(page.locator("#work-reuse")).toBeVisible();
+  await expect(page.locator("#work-stage-form")).toHaveCount(0);
+  await expect(page.locator("#work-run-defaults")).toHaveCount(0);
+  await expect(page.locator("#work-job-cancel")).toHaveCount(0);
+  await expect(page.getByRole("button", {name: "MCP 연결", exact: true})).toHaveCount(0);
+  const result = await api("get", `/rag-work/${work.work_id}/steps/parse?preview=true`);
+  assert.ok(result.result.rows.length);
+  await expect(page.locator("#work-result")).not.toBeEmpty();
+  assert.ok((await api("get", `/traces/${result.result.trace_id}`)).length);
+  await page.locator("#work-reuse").click();
+  await page.waitForURL(url => url.searchParams.has("work") && url.searchParams.get("work") !== work.work_id);
+  await expect(page.locator("#work-stage-form")).toBeVisible();
+  await expect(page.locator("#work-run-defaults")).toBeVisible();
+  const copied = await api("get", `/rag-work/${new URL(page.url()).searchParams.get("work")}`);
+  assert.equal(copied.can_edit, true);
+  assert.equal(copied.comparison.work_id, work.work_id);
+  assert.equal((await api("get", `/rag-work/${work.work_id}`)).revision, work.revision);
 }

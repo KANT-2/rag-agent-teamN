@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from sqlalchemy import or_, select, update
-from app.identity import display_name, matching_accounts
+from app.storage import team_members
 from app.storage.models import Job, RagWork, WorkOutput
 
 from pathlib import Path
@@ -90,9 +90,7 @@ def overview(work: dict) -> dict:
     result = {key: work[key] for key in ("work_id", "name", "source_file", "question", "updated_at", "revision")}
     result.update(
         created_by=work["owner"],
-        created_by_name=display_name(work["owner"]),
         can_edit=True,
-        local_origin=work["state"].get("local_origin"),
         source_files=work["state"]["source_files"],
         completed=list(outputs),
         configured=work["state"].get("configured", []),
@@ -111,8 +109,11 @@ def list_work(owner: str, search: str = "") -> list[dict]:
         statement = select(RagWork)
         if search.strip():
             pattern = f"%{search.strip()}%"
+            query = search.strip().casefold()
+            matching = [row["account"] for row in team_members.members(owner)
+                        if query in row["display_name"].casefold()]
             statement = statement.where(or_(RagWork.name.like(pattern), RagWork.owner.like(pattern),
-                RagWork.source_file.like(pattern), RagWork.owner.in_(matching_accounts(search))))
+                RagWork.source_file.like(pattern), RagWork.owner.in_(matching)))
         return [{**overview(work), "can_edit": work["owner"] == owner} for work in db.rows(statement
                                                   .order_by(RagWork.updated_at.desc()).limit(100))]
 

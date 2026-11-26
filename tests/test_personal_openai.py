@@ -77,7 +77,11 @@ def test_personal_openai_key_is_encrypted_and_available_in_a_new_session(lab_env
         assert reopened.get("/api/llm/models").is_success
         assert used_keys[-1] is None
 
+        work = reopened.post("/api/rag-work", headers=origin, json={"source_file": "sample_manual.pdf"}).json()
         assert other.get("/test/login/b").is_success
+        viewed = other.get(f"/api/rag-work/{work['work_id']}")
+        assert viewed.is_success and viewed.json()["can_edit"] is False
+        assert other.get(KEY_PATH, params={"subject": "google-a"}).status_code == 405
         assert other.get("/api/session").json()["personal_openai"] is False
         assert other.get("/api/llm/models", headers=USE_SAVED).is_success
         assert used_keys[-1] is None

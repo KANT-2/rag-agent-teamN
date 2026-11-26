@@ -20,7 +20,8 @@ def test_journey_aggregates_actual_parent_pages_and_checks_permissions(lab_env):
     assert value['counts']=={'pages':5,'chunks':12,'vectors':12,'dimension':16,'docs':2}
     assert set(value['documents'])=={'first.pdf','second.pdf'}
     assert len(value['lineage'])==4
-    with pytest.raises(NoResultFound):journey('embedding','version','e','bob')
+    assert journey('embedding','version','e','bob') == value
+    with pytest.raises(NoResultFound):journey('embedding','version','missing','bob')
 
 
 def test_setting_diff_reports_changed_values_without_unchanged_fields():

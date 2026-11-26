@@ -6,7 +6,7 @@ import { fetchWorkResult, workPath } from "./work-api.js";
 
 const POLL_INTERVAL = 1200;
 
-/** 내 작업 목록 (GET /rag-work) */
+/** 팀 작업 목록 (GET /rag-work) */
 export function useWorkList(active, search = "") {
   const list = useAsync((signal) => api("/rag-work", { signal, query: { search } }), [search]);
   usePoll(list, active && list.data?.some(({ job }) => isJobActive(job)), POLL_INTERVAL);
