@@ -86,12 +86,12 @@ async function yLabScenarios({page,go,step,api,poll}) {
     await poll(()=>api('get',`/data/versions/jobs/${job.job_id}`),job=>job.status==='done');
     await go('pdf');await page.reload();
     const card=page.locator('#view-pdf .version-card').filter({hasText:purpose});
-    await openVersionDetails(card);
     await expect(card).toBeVisible();
-    await card.locator('.version-story > summary').click();
-    await expect(card.locator('.version-story-body')).toContainText(purpose);
-    await expect(card.locator('.version-lineage a').first()).toBeVisible();
-    await card.getByRole('button',{name:'이전 결과와 비교',exact:true}).click();
+    const detail=await openVersionDetails(card);
+    await detail.locator('.version-story > summary').click();
+    await expect(detail.locator('.version-story-body')).toContainText(purpose);
+    await expect(detail.locator('.version-lineage a').first()).toBeVisible();
+    await detail.getByRole('button',{name:'이전 결과와 비교',exact:true}).click();
     const comparison=page.getByRole('dialog',{name:'이전 결과와 비교',exact:true});
     await expect(comparison.getByRole('combobox',{name:'비교할 이전 결과'})).toBeVisible();
     await expect(comparison).toContainText('이전 결과 → 지금 결과');

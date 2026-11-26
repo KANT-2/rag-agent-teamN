@@ -78,13 +78,15 @@ export function CatalogTable({ className, label, columns, records, rowKey, onOpe
   const all=records.flatMap(record=>[record,...(record.members || []).slice(1)]);
   const selected=all.find(record=>rowKey(record)===selectedKey) || records[0];
   const filesOf=record=>record.documents?.length ? record.documents : (record.filename || '').split(',').map(s=>s.trim()).filter(Boolean);
-  const titleOf=record=>{const files=filesOf(record);return record.question || (files.length>1 ? `문서 ${files.length}개` : files[0] || '준비한 문서');};
+  const subjectOf=record=>{const files=filesOf(record);return record.question || (files.length>1 ? `문서 ${files.length}개` : files[0] || '준비한 문서');};
+  // 직접 붙인 별칭이 있으면 그 이름을 제목으로, 없으면 문서·질문을 제목으로
+  const titleOf=record=>record.alias_set && record.alias ? record.alias : subjectOf(record);
   function resultRow(record, members) {
     const count=record.vector_count != null ? `검색 조각 ${record.vector_count.toLocaleString('ko')}개` : record.chunk_count != null ? `조각 ${record.chunk_count.toLocaleString('ko')}개` : record.page_count != null ? `${record.page_count}쪽` : record.hit_count != null ? `후보 ${record.hit_count}개` : '';
     const current=selected && rowKey(selected)===rowKey(record);
     return <li key={rowKey(record)} className="version-card compact-version" data-record={record.record_id} aria-current={current?'true':undefined}>
       <button type="button" className="version-row-main version-row-select" onClick={()=>setSelectedKey(rowKey(record))}>
-        <span className="version-row-title"><strong>{titleOf(record)}{record.model && ` · ${shortModel(record.model)}`}{record.chunk_size && ` · 조각 ${record.chunk_size}자`}</strong><span className="small faint">{creatorLabel(record)} · {fmtTime(record.created_at)}{count && ` · ${count}`}{record.method_label && ` · ${record.method_label}`}</span></span>
+        <span className="version-row-title"><strong>{titleOf(record)}{record.model && ` · ${shortModel(record.model)}`}{record.chunk_size && ` · 조각 ${record.chunk_size}자`}</strong><span className="small faint">{record.alias_set && `${subjectOf(record)} · `}{creatorLabel(record)} · {fmtTime(record.created_at)}{count && ` · ${count}`}{record.method_label && ` · ${record.method_label}`}{record.provenance && ' · 로컬에서 가져옴'}</span>{record.purpose && <span className="row-purpose">{record.purpose}</span>}</span>
         <StatusTag status={record.status}/>
       </button>
       {members?.length>1 && <details className="version-members"><summary>{stage==='retrieval'?'이 실행의 검색 단계':'같은 입력의 다른 결과'} {members.length-1}개 더</summary><ul>{members.slice(1).map(member=>resultRow(member))}</ul></details>}

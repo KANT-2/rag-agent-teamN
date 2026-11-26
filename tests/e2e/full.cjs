@@ -450,21 +450,9 @@ async function catalogFilters(view) {
         await go("rag-work");
         const form=page.locator('#work-create');
         await expect(form.locator('[name="source_files"]')).toHaveCount(0);
-        await form.locator('summary').filter({hasText:'고급: 일부 문서만 고르기'}).click();
-        await form.getByRole('checkbox',{name:'사용할 문서를 직접 골라요',exact:true}).check();
-        await expect(form.locator('[name="source_files"]')).toHaveCount(2);
-        for (const checkbox of await page
-          .locator('[name="source_files"]')
-          .all())
-          await checkbox.uncheck();
-        await page.locator("#work-create-submit").click();
-        await expect(page.locator("#work-create")).toBeVisible();
-        await expect(page.locator('#work-status')).toContainText('PDF를 한 개 이상 골라 주세요.');
-        assert.equal(new URL(page.url()).searchParams.has('work'),false,'empty advanced selection cannot create a work');
-        for (const checkbox of await page
-          .locator('[name="source_files"]')
-          .all())
-          await checkbox.check();
+        // 새 작업은 언제나 매뉴얼 전체로 시작한다 (일부 문서만 고르는 옵션은 없다)
+        await expect(form.getByText('고급: 일부 문서만 고르기')).toHaveCount(0);
+        await expect(page.locator("#work-name")).not.toHaveValue("");
         await page.locator("#work-name").fill("E2E main work");
         await page.locator("#work-create-submit").click();
         await page.locator("#work-run").waitFor();
@@ -604,8 +592,7 @@ async function catalogFilters(view) {
       "MCP: pin result, prompt copy, URL/code copy, revoke and close",
       async () => {
         await go(`rag-work?work=${workId}&stage=generation`);
-        const work=page.locator('#view-rag-work');
-        await work.locator('.page-head summary').filter({hasText:'다른 도구와 연결'}).click();
+        await go("settings"); const work = page.locator("#view-settings"); await work.locator("#tools-work").selectOption(workId);
         await work.getByRole('button',{name:'MCP 연결',exact:true}).click();
         const root = dialog("MCP 연결");
         await click("결과 고정", root);
@@ -1442,13 +1429,13 @@ async function aliasScenarios() {
       const screen = page.locator(`#view-${view}`);
       await screen.getByRole("searchbox",{name:"버전 검색",exact:true}).fill(alias);
       const row = screen.locator(`.version-card[data-record="${id}"]`).first();
-      await openVersionDetails(row);
-      await row.locator(".version-technical > summary").click();
-      await expect(row.locator(".version-alias")).toHaveText(alias);
-      await expect(row.locator(".version-alias")).toBeVisible();
-      await row.locator(".version-technical > summary").click();
+      const detail = await openVersionDetails(row);
+      await detail.locator(".version-technical > summary").click();
+      await expect(detail.locator(".version-alias")).toHaveText(alias);
+      await expect(detail.locator(".version-alias")).toBeVisible();
+      await detail.locator(".version-technical > summary").click();
       assert.equal(await screen.getByRole("button", {name: "별칭 지정", exact: true}).count(), 0);
-      await row.locator(".card-open-result").click();
+      await detail.locator(".card-open-result").click();
       await expect(page.getByRole("dialog")).toContainText(alias);
       await click("닫기", page.getByRole("dialog"));
       const records = await api("get", `/data/versions/${stage}?limit=100`);
@@ -1599,9 +1586,10 @@ async function extendedScenarios() {
     const completed = await poll(() => api("get", "/jobs/" + job.job_id), (j) => j.status === "done");
     await expect(root).toHaveCount(0);
     // 화면은 작업 감시기가 다음에 확인할 때(진행 중이면 5초마다) 목록을 다시 불러오므로 그만큼 기다린다
-    await page.locator("#view-embedding .version-card").filter({hasText:"E2E shared index alias"}).first().locator(".version-technical > summary").click();
-    await expect(page.locator("#view-embedding .version-alias").filter({ hasText: "E2E shared index alias" }))
-      .toBeVisible({ timeout: 15000 });
+    const sharedRow = page.locator("#view-embedding .version-card").filter({hasText:"E2E shared index alias"}).first();
+    await expect(sharedRow).toBeVisible({ timeout: 15000 });
+    await (await openVersionDetails(sharedRow)).locator(".version-technical > summary").click();
+    await expect(page.locator("#view-embedding .version-alias").filter({ hasText: "E2E shared index alias" })).toBeVisible();
     assert.ok((await api("get", "/indexes")).some((row) => row.index_version === completed.result.index_version));
     const work = await api("post", "/rag-work", { source_files: ["sample_manual.pdf"] });
     await api("post", `/rag-work/${work.work_id}/steps/embed`, { revision: work.revision, config: {}, sources: [embedded] });

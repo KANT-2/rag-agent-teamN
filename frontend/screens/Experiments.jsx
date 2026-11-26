@@ -186,6 +186,7 @@ export function Experiments({ active }) {
   return <section id="view-experiments" className="view-section">
     <header className="page-head"><div><ScreenTitle>{plain("experiments")}</ScreenTitle><p>설정 하나만 바꿔 같은 질문으로 채점해요.</p></div><div className="actions">
       {!overview && <Button className="btn" onClick={() => { select(null); setRouteParams({ exp: null, cmp: null }); }}>비교 목록</Button>}
+      <Button id="exp-refresh" className="btn btn-quiet" onClick={reload}>새로고침</Button>
       <Button id="exp-new" className="btn btn-primary" onClick={() => setDialog({ kind: "new" })}>새 실험</Button>
     </div></header>
     {overview && <ComparisonOverview rows={comparisonRows(all, legacy.data)} search={search} ready={listReady && Boolean(legacy.data || legacy.error)}

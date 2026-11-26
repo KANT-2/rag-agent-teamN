@@ -191,11 +191,11 @@ async function uxRound2Scenarios({ page, step, go, api }) {
         await route.fulfill({response});
       });
       await probe.goto('/rag-work');
-      const hint=probe.getByText('문서 목록이 준비되면 바로 시작할 수 있어요.',{exact:true});
+      const hint=probe.getByText('문서 목록을 불러오고 있어요.',{exact:true});
       await expect(hint).toBeVisible();
-      await expect(probe.locator('#work-source input').first()).toBeHidden();
+      await expect(probe.locator('.work-create-scope')).toBeHidden();
       release();
-      await expect(probe.locator('#work-source input').first()).toBeVisible();
+      await expect(probe.locator('.work-create-scope')).toBeVisible();
       await expect(hint).toHaveCount(0);
       for(const width of [1440,900,390]) {
         await probe.setViewportSize({width,height:1000});

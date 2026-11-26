@@ -111,12 +111,12 @@ async function uxScenarios({page,step,go,api}) {
       assert.equal(await root.locator('input[type="date"]').count(),0);
       const card=root.locator('.version-card').first();
       if(await card.count()) {
-        await expect(card.locator('.version-technical')).not.toHaveAttribute('open');
         assert.ok(!/idx_[a-z0-9]+/.test(await card.innerText()),'index IDs belong in technical details');
-        await openVersionDetails(card);
-        await card.locator('.version-technical > summary').click();
-        await expect(card.locator('.version-catalog-table')).toBeVisible();
-        await card.locator('.version-technical > summary').click();
+        const detail=await openVersionDetails(card);
+        await expect(detail.locator('.version-technical')).not.toHaveAttribute('open');
+        await detail.locator('.version-technical > summary').click();
+        await expect(detail.locator('.version-catalog-table')).toBeVisible();
+        await detail.locator('.version-technical > summary').click();
       }
       for(const width of [1440,900,390]) {
         await page.setViewportSize({width,height:1000});

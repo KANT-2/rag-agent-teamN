@@ -70,8 +70,7 @@ async function beginnerScenarios({ page, step, go, api, config, poll }) {
   });
   await step('beginner: default work journey, failure station and resume', async () => {
     await go('rag-work');
-    await expect(page.locator('#work-source input:checked')).toHaveCount(1);
-    await expect(page.locator('#work-source')).toContainText('쪽 · 예상');
+    await expect(page.locator('.work-create-scope')).toContainText('매뉴얼');
     await page.locator('#work-name').fill('처음부터 끝까지 연습');
     await page.locator('#work-create-submit').click();
     await expect(page.locator('#work-run-defaults')).toBeEnabled();
@@ -79,10 +78,11 @@ async function beginnerScenarios({ page, step, go, api, config, poll }) {
     const failure = `**/api/rag-work/${id}/steps/parse/start`;
     await page.route(failure,route => route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({detail:'PDF fixture failure'})}));
     await page.locator('#work-run-defaults').click();
+    await page.locator('#work-run-start').click();
     await expect(page.locator('.default-run-progress')).toContainText('문서 읽기역에서 멈췄어요');
     assert.deepEqual((await api('get',`/rag-work/${id}`)).completed,[]);
     await page.unroute(failure);
-    await page.getByRole('button',{name:'남은 단계 다시 실행',exact:true}).click();
+    await page.getByRole('button',{name:'남은 역 다시 실행',exact:true}).click();
     const work = await poll(() => api('get',`/rag-work/${id}`),w => w.completed.includes('validation'));
     await expect(page.locator('.default-run-progress')).toContainText('모든 역을 지나 답이 도착했어요');
     await expect(page.locator('#work-result')).toContainText('답이 도착했어요');
