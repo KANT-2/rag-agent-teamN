@@ -1,3 +1,4 @@
+import { useSuggestedName } from "../../lib/suggest-name.js";
 import { useSearchQuery } from '../../lib/search.js';
 import { SearchInput, NoSearchResults } from '../../components/SearchInput.jsx';
 import { useState } from "react";
@@ -21,6 +22,7 @@ export function WorkList({ catalog, active }) {
   const [practice,setPractice]=useState(false);
   const [custom,setCustom]=useState(false);
   const { data, error, loading, reload } = useWorkList(active, search.query);
+  const [workName, setWorkName] = useSuggestedName([practice ? "연습" : "매뉴얼 전체"], (data || []).map(work => work.name));
   const documents = [...(catalog?.document_info || [])].sort((a,b) => (a.page_count ?? Infinity) - (b.page_count ?? Infinity) || a.bytes - b.bytes);
   const estimate = pages => pages == null ? '쪽수를 확인할 수 없어요' : `${pages}쪽 · 예상 ${Math.max(1, Math.ceil(pages / 60))}~${Math.max(2, Math.ceil(pages / 15))}분`;
 
@@ -28,7 +30,7 @@ export function WorkList({ catalog, active }) {
     if (custom && !fields.getAll("source_files").length) throw new Error("PDF를 한 개 이상 골라 주세요.");
     const sourceFiles = fields.getAll("source_files").length ? fields.getAll("source_files") : practice ? documents.slice(0,1).map(doc=>doc.filename) : documents.map(doc=>doc.filename);
     if (!sourceFiles.length) throw new Error("PDF를 한 개 이상 선택하세요.");
-    const work = await api("/rag-work", { method: "POST", body: { source_files: sourceFiles, name: fields.get("name")?.trim() || `${practice ? "연습" : "매뉴얼 전체"} · ${new Date().toLocaleDateString("ko-KR",{timeZone:"Asia/Seoul"})}` } });
+    const work = await api("/rag-work", { method: "POST", body: { source_files: sourceFiles, name: fields.get("name")?.trim() || workName } });
     // 기다리는 동안 다른 화면이나 작업으로 옮겼으면 그대로 둔다
     const route = readRoute();
     if (route.view === "rag-work" && !route.params.has("work")) navigate(workHref(work.work_id, "parse"));
@@ -53,7 +55,7 @@ export function WorkList({ catalog, active }) {
               <Checkbox checked={custom} onChange={event=>setCustom(event.target.checked)}>사용할 문서를 직접 골라요</Checkbox>
               {custom && <FieldSet id="work-source" legend="사용할 PDF"><OptionList className="pdf-start-cards">{documents.map(doc=><OptionCard key={doc.filename} type="checkbox" name="source_files" value={doc.filename} defaultChecked title={doc.filename} summary={estimate(doc.page_count)}/>)}</OptionList></FieldSet>}
             </details>
-            <Field label="작업 이름 (선택)"><TextInput id="work-name" name="name" maxLength={120} placeholder="비우면 매뉴얼 전체와 날짜로 붙여요" />
+            <Field label="작업 이름"><TextInput id="work-name" name="name" maxLength={120} value={workName} onChange={event => setWorkName(event.target.value)} placeholder="겹치지 않는 이름을 미리 채워 뒀어요" />
             </Field>
             <div className="actions">
               <Button id="work-create-submit" className="btn btn-primary" type="submit" disabled={creating.busy || !documents.length}>작업 시작</Button>

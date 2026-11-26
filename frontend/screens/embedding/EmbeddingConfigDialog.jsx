@@ -1,3 +1,4 @@
+import { useSuggestedName, useTakenAliases } from "../../lib/suggest-name.js";
 import { OptionExamples } from "../../components/OptionExamples.jsx";
 import { StageIntro } from "../../components/Glossary.jsx";
 import { Field, FieldGrid, FieldNote, Select, TextInput } from "../../components/form.jsx";
@@ -33,7 +34,6 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
   const providers = ops.forSlot("embed");
   const apiKey = useWorkingOpenAIKey();
   const session = useSession();
-  const [alias, setAlias] = useState("");
   const [purpose,setPurpose]=useState(initial.purpose || "");
   const [source, setSource] = useState(() => initial.source ? { ...initial.source, filename: initial.filename } : null);
   const [level, setLevel] = useState(initial.level || "");
@@ -60,6 +60,8 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
   const body = source && { source: { kind: source.kind, record_id: source.record_id }, level: level || null, embed };
   const matches = useMatches("/data/versions/embedding", body, source && embed && modelAvailable && !inputError);
 
+  const takenAliases = useTakenAliases("embedding");
+  const [alias, setAlias] = useSuggestedName([source?.filename || "검색용 변환", draft?.params?.model || draft?.op], takenAliases);
   const [start, job] = useAction(async () => {
     await api("/data/versions/embedding", { method: "POST", sendKey: true, body: { ...body, alias, purpose } });
     onQueued();
@@ -83,7 +85,7 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
     <div className="settings-example-layout"><div className="settings-controls">
     <StageIntro name="embed" />
     <Field label="이번에 확인하고 싶은 것 (선택)"><TextInput value={purpose} onChange={event=>setPurpose(event.target.value)} maxLength={2000} placeholder="예: 조각을 키우면 앞뒤 설명을 함께 찾을까요?"/></Field>
-    <Field label="별칭"><TextInput value={alias} onChange={(event) => setAlias(event.target.value)} maxLength={120} placeholder="비우면 문서·설정·생성 시각으로 자동 지정" /></Field>
+    <Field label="별칭"><TextInput value={alias} onChange={(event) => setAlias(event.target.value)} maxLength={120} placeholder="겹치지 않는 이름을 미리 채워 뒀어요" /></Field>
     <div className="form-stack">
       <VersionPicker stage="chunking" label="청킹" legend="입력 청킹 버전" placeholder="문서명, 청킹 방식 또는 버전"
         filter={METHOD_FILTER} name="embedding-chunk-source" selected={chunkVersion}
