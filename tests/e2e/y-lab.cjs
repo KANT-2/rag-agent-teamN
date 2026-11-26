@@ -100,6 +100,8 @@ async function yLabScenarios({page,go,step,api,poll}) {
 
   await step('Y4: repeat keeps the original question set and score chart links to real attempts',async()=>{
     await go('experiments');
+    // 비교 실험은 비교 기록 표에서 시작한다. 가장 최근 실험을 연다.
+    await page.locator('.comparison-table').getByRole('button',{name:'열기',exact:true}).first().click();
     const chart=page.getByRole('region',{name:'실험실 점수 기록'});
     const progress=page.locator('.experiment-progress');
     await expect(progress).toBeVisible();
@@ -119,6 +121,8 @@ async function yLabScenarios({page,go,step,api,poll}) {
 
   await step('Y6: hypothesis, human decision and experiment lineage persist',async()=>{
     await go('experiments');
+    // 비교 실험은 비교 기록 표에서 시작한다. 가장 최근 실험을 연다.
+    await page.locator('.comparison-table').getByRole('button',{name:'열기',exact:true}).first().click();
     const reflection=page.getByRole('region',{name:'가설과 내 판단',exact:true});
     await expect(reflection).toBeVisible();
     await reflection.getByRole('combobox',{name:'가설에 대한 내 판단',exact:true}).selectOption('inconclusive');
