@@ -6,10 +6,13 @@ import pytest
 from scripts.reflow_pdf_lines import (
     Boundary,
     Line,
+    PhysicalCell,
     Spacing,
     compact,
+    match_table_cells,
     original_lines,
     reflow_block,
+    reflow_cells,
 )
 
 
@@ -67,3 +70,70 @@ def test_actual_specification_preserves_column_break_and_rejoins_ink_on_feed_rol
     )
     assert "걸립니다.\n열 2:" in output and "잉크가 묻어 있을 수 있습니다" in output
     assert len(changes) == 2
+
+
+def test_numbered_step_continues_at_the_text_indent_in_the_original_pdf():
+    path = Path(__file__).resolve().parents[1] / "data/pdfs/laser_dcpl2508dw.pdf"
+    if not path.exists():
+        pytest.skip("Original manual is not installed")
+    with pymupdf.open(path) as pdf:
+        pairs, words = original_lines(pdf[129])
+    (pair,) = [
+        p for p in pairs if p.layout == "hanging_indent" and "날짜 형" in p.left.text
+    ]
+    body = pair.left.text + "\n" + pair.right.text
+    fixed, changes = reflow_block(
+        {"kind": "procedure", "text": body + "\n7. 다음 단계"},
+        [pair],
+        Spacing(words + ["형식을"]),
+    )
+    assert "날짜 형식을 선택하십시오.\n7. 다음 단계" in fixed
+    assert len(changes) == 1
+
+
+def test_repeated_table_action_resolves_by_full_row_in_an_original_manual():
+    path = Path(__file__).resolve().parents[1] / "data/pdfs/inkjet_dcpt830dw.pdf"
+    if not path.exists():
+        pytest.skip("Original manual is not installed")
+    with pymupdf.open(path) as pdf:
+        page = pdf[301]
+        (table,) = page.find_tables(paths=page.get_drawings(), use_layout=False).tables
+        box = tuple(table.bbox)
+        first = "열 2: 지원되지 않는 USB 장치 또는 USB 플래시 드라이브가 USB 다이렉트 인터페이스\n에 연결되어 있습니다."
+        second = "열 2: 파손된 장치가 USB 다이렉트 인터페이스\n에 연결되어 있습니다."
+        action = "열 3: USB 다이렉트 인터페이스에서 장치를 분\n리하십시오."
+        blocks = [
+            {"kind": "table_row", "bbox": box, "text": first + "\n" + action},
+            {
+                "kind": "table_row",
+                "bbox": box,
+                "text": second + "\n" + action + " 제품을 껐다가 다시 켜십시오.",
+            },
+            {"kind": "table_row", "bbox": box, "text": "열 2: 다른 원인\n" + action},
+        ]
+        matched = match_table_cells(page, blocks)
+    assert set(matched) == {0, 1}
+    spacing = Spacing(["분리하십시오", "인터페이스에"])
+    coordinates = []
+    for n in range(2):
+        fixed, changes = reflow_cells(blocks[n]["text"], matched[n], spacing)
+        assert "\n열 3: USB 다이렉트 인터페이스에서 장치를 분리하십시오." in fixed
+        (change,) = [r for r in changes if r["column"] == 3]
+        coordinates.append(change["bbox_left"][1])
+        assert reflow_cells(fixed, matched[n], spacing) == (fixed, [])
+    assert coordinates[0] < coordinates[1]
+
+
+def test_a_menu_label_wrapped_across_three_lines_is_corrected_in_one_pass():
+    lines = ["[사서함", "비밀", "번호]", "[별도 항목]"]
+    cell = PhysicalCell(
+        compact("".join(lines)),
+        {
+            len(compact("".join(lines[:i]))): boundary(lines[i - 1], lines[i])
+            for i in range(1, len(lines))
+        },
+    )
+    spacing = Spacing(["사서함 비밀번호"])
+    found, changes = reflow_cells("열 1: " + "\n".join(lines), {0: cell}, spacing)
+    assert found == "열 1: [사서함 비밀번호]\n[별도 항목]"
+    assert len(changes) == 2 and reflow_cells(found, {0: cell}, spacing) == (found, [])

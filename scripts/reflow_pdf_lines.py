@@ -10,7 +10,7 @@ import hashlib
 import json
 import re
 import unicodedata
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
@@ -22,6 +22,8 @@ BOUNDARY = re.compile(r"^(?:열\s*\d+\s*[:：]|[•●▪▶]|\d+[.)]\s|[a-z][.)
 BULLET = re.compile(r"^[•●▪]$")
 SENTENCE = re.compile(r"[.!?。！？][’”\])]?$")
 MODEL = re.compile(r"^(?:DCP|MFC|HL|FAX)[-‐‑]", re.IGNORECASE)
+STEP_NUMBER = re.compile(r"(?:\d+|[a-zA-Z])[.)]")
+CELL_LABEL = re.compile(r"^열 (\d+): ", re.MULTILINE)
 
 
 def compact(text):
@@ -33,6 +35,7 @@ class Line:
     text: str
     box: tuple
     fingerprint: str
+    body_start: float | None = None
 
 
 @dataclass(frozen=True)
@@ -41,6 +44,7 @@ class Boundary:
     right: Line
     same_baseline: bool
     end_gap: float
+    layout: str = "aligned"
 
 
 def original_lines(pdf_page):
@@ -54,7 +58,13 @@ def original_lines(pdf_page):
             text = "".join(span["text"] for span in source["spans"])
             if not text.strip():
                 continue
-            lines.append(Line(text, tuple(source["bbox"]), compact(text)))
+            spans = [span for span in source["spans"] if span["text"].strip()]
+            body_start = (
+                spans[1]["bbox"][0]
+                if len(spans) > 1 and STEP_NUMBER.fullmatch(spans[0]["text"].strip())
+                else None
+            )
+            lines.append(Line(text, tuple(source["bbox"]), compact(text), body_start))
             vocabulary.append(text)
         if len(lines) < 2:
             continue
@@ -72,6 +82,15 @@ def original_lines(pdf_page):
                 boundaries.append(Boundary(left, right, True, 0))
             elif 0.60 * h <= dy <= 1.70 * h and abs(dx) <= max(4.0, 0.45 * h):
                 boundaries.append(Boundary(left, right, False, edge - x1))
+            elif (
+                0.60 * h <= dy <= 1.70 * h
+                and left.body_start is not None
+                and abs(right.box[0] - left.body_start) <= 2
+                and left.body_start > x0
+            ):
+                boundaries.append(
+                    Boundary(left, right, False, edge - x1, "hanging_indent")
+                )
     return boundaries, vocabulary
 
 
@@ -123,6 +142,181 @@ class Spacing:
             )
             return (" " if spaces[0] else ""), "korean_spacing"
         return " ", "separate_words"
+
+
+def cell_fields(text):
+    """Read the numbered column labels emitted by table_blocks, keeping their order."""
+    labels = list(CELL_LABEL.finditer(text))
+    if not labels or labels[0].start() != 0:
+        return []
+    ends = [m.start() - 1 for m in labels[1:]] + [len(text)]
+    return [(int(m[1]) - 1, m[0], text[m.end() : end]) for m, end in zip(labels, ends)]
+
+
+@dataclass
+class PhysicalCell:
+    text: str
+    wraps: dict
+
+
+def physical_cell(box, native):
+    x0, y0, x1, y1 = box
+    lines = []
+    for block, raw in native:
+        a, b, c, d = raw["bbox"]
+        if c <= x0 or d <= y0 or x1 <= a or y1 <= b:
+            continue
+        chars = []
+        for span in raw["spans"]:
+            for ch in span["chars"]:
+                a, b, c, d = ch["bbox"]
+                if x0 <= (a + c) / 2 < x1 and y0 <= (b + d) / 2 < y1:
+                    chars.append(ch)
+        text = "".join(ch["c"] for ch in chars)
+        if not text.strip():
+            continue
+        xs, ys, xe, ye = zip(*(ch["bbox"] for ch in chars))
+        line = Line(text, (min(xs), min(ys), max(xe), max(ye)), compact(text))
+        lines.append((block, line))
+    offset, wraps = 0, {}
+    for (first, left), (second, right) in pairwise(lines):
+        offset += len(left.fingerprint)
+        h = max(left.box[3] - left.box[1], 1)
+        if (
+            first == second
+            and 0.60 * h <= right.box[1] - left.box[1] <= 1.70 * h
+            and abs(right.box[0] - left.box[0]) <= max(4, 0.45 * h)
+            and x1 - left.box[2] <= max(16, 2 * h)
+        ):
+            wraps[offset] = Boundary(left, right, False, x1 - left.box[2], "pdf_cell")
+    return PhysicalCell("".join(line.fingerprint for _, line in lines), wraps)
+
+
+def match_table_cells(page, blocks):
+    """Resolve each reviewed row against every populated column of a physical PDF row."""
+    groups = defaultdict(list)
+    for i, block in enumerate(blocks):
+        if block["kind"] != "table_row" or not block.get("bbox"):
+            continue
+        fields = cell_fields(block["text"])
+        if fields and any("\n" in value for _, _, value in fields):
+            groups[tuple(block["bbox"])].append((i, fields))
+    if not groups:
+        return {}
+    native = [
+        (i, line)
+        for i, block in enumerate(
+            page.get_text("rawdict", flags=pymupdf.TEXTFLAGS_TEXT, sort=True)["blocks"]
+        )
+        for line in block.get("lines", [])
+        if tuple(line["dir"]) == (1, 0)
+    ]
+    matches = {}
+    for grid in page.find_tables(paths=page.get_drawings(), use_layout=False).tables:
+        candidates = [
+            g for g in groups if max(abs(a - b) for a, b in zip(g, grid.bbox)) < 1
+        ]
+        if len(candidates) != 1:
+            continue
+        by_box = {
+            box: physical_cell(box, native)
+            for box in {box for row in grid.rows for box in row.cells if box}
+        }
+        # A merged cell remains in its original column until its bottom ruling.
+        rows, active = [], {}
+        for row in grid.rows:
+            for col, box in enumerate(row.cells):
+                if box:
+                    active[col] = box
+            rows.append(
+                {
+                    col: box
+                    for col, box in active.items()
+                    if box[1] - 0.1 <= row.bbox[1] < box[3] - 0.1
+                }
+            )
+        for i, fields in groups[candidates[0]]:
+            content = {col: compact(value) for col, _, value in fields}
+            aligned = [
+                row
+                for row in rows
+                if all(
+                    col in row and by_box[row[col]].text == value
+                    for col, value in content.items()
+                )
+            ]
+            if aligned:
+                # Duplicate rows can still unambiguously refer to the same merged cell.
+                cells = {}
+                for col in content:
+                    boxes = {row[col] for row in aligned}
+                    if len(boxes) == 1:
+                        cells[col] = by_box[boxes.pop()]
+                matches[i] = cells
+    return matches
+
+
+def reflow_cells(text, cells, spacing):
+    rendered, repairs = [], []
+    for col, label, value in cell_fields(text):
+        cell = cells.get(col)
+        if not cell or cell.text != compact(value):
+            rendered.append(label + value)
+            continue
+        lines = value.split("\n")
+        result, offset = [lines[0]], 0
+        for left, right in pairwise(lines):
+            offset += len(compact(left))
+            p = cell.wraps.get(offset)
+            a, b = left.strip(), right.strip()
+            level = a.lower() in {"레벨", "level"} and b.isdecimal()
+            if (
+                not p
+                or not a
+                or not b
+                or BOUNDARY.match(b)
+                or b.startswith((">>", "•"))
+                or a.endswith((":", "：", "|"))
+                or SENTENCE.search(a)
+                or (a.endswith(("]", ")")) and b.startswith(("[", "(")))
+                or ((a.isdecimal() or b.isdecimal()) and not level)
+            ):
+                result.append(right)
+                continue
+            sep, why = spacing.between(a, b)
+            if level or p.left.text[-1].isspace() or p.right.text[0].isspace():
+                sep, why = " ", "source_space" if not level else "level_number"
+            if (
+                not level
+                and len(p.left.fingerprint) < 5
+                and not (
+                    (not sep and why == "source_spelling")
+                    # A menu label may wrap over three or more lines. Read both
+                    # ends from the complete matched cell, independent of prior joins.
+                    or (
+                        cell.text.rfind("[", 0, offset)
+                        > cell.text.rfind("]", 0, offset)
+                        and re.match(r"^[^\[\]]*\]", cell.text[offset:])
+                    )
+                )
+            ):
+                result.append(right)
+                continue
+            result[-1] = result[-1].rstrip(" \t") + sep + right.lstrip(" \t")
+            repairs.append(
+                {
+                    "left": a[-36:],
+                    "right": b[:36],
+                    "column": col + 1,
+                    "space": bool(sep),
+                    "reason": why,
+                    "layout": p.layout,
+                    "bbox_left": p.left.box,
+                    "bbox_right": p.right.box,
+                }
+            )
+        rendered.append(label + "\n".join(result))
+    return "\n".join(rendered), repairs
 
 
 def reflow_block(block, boundaries, spacing):
@@ -178,6 +372,7 @@ def reflow_block(block, boundaries, spacing):
                         "right": right[:36],
                         "space": bool(sep),
                         "reason": reason,
+                        "layout": p.layout,
                         "bbox_left": p.left.box,
                         "bbox_right": p.right.box,
                     }
@@ -190,10 +385,11 @@ def reflow_block(block, boundaries, spacing):
     return text, decisions
 
 
-def apply(source, pdfs):
+def apply(source, pdfs, *, additional_only=False):
     pages = source["pages"]
     files = sorted({p["source_file"] for p in pages})
     positions = {}
+    tables = {}
     lines = []
     for filename in files:
         if Path(filename).name != filename:
@@ -205,8 +401,11 @@ def apply(source, pdfs):
             for p in group:
                 if p["provenance"]["source_sha256"] != digest:
                     raise ValueError(f"{filename} source digest mismatch")
-                boundaries, vocabulary = original_lines(pdf[p["pdf_page"] - 1])
-                positions[filename, p["pdf_page"]] = boundaries
+                page = pdf[p["pdf_page"] - 1]
+                boundaries, vocabulary = original_lines(page)
+                key = filename, p["pdf_page"]
+                positions[key] = boundaries
+                tables[key] = match_table_cells(page, p["blocks"])
                 lines.extend(vocabulary)
     spacing = Spacing(lines)
     audit = []
@@ -215,9 +414,22 @@ def apply(source, pdfs):
         results = []
         before = 0
         after = 0
+        regular = [pair for pair in positions[f, n] if pair.layout == "aligned"]
+        hanging = [pair for pair in positions[f, n] if pair.layout == "hanging_indent"]
         for i, b in enumerate(p["blocks"]):
             before += b["text"].count("\n")
-            b["text"], decisions = reflow_block(b, positions[f, n], spacing)
+            prior_text = b["text"]
+            decisions = []
+            if not additional_only:
+                b["text"], decisions = reflow_block(b, regular, spacing)
+            if hanging and b["kind"] == "procedure":
+                b["text"], extra = reflow_block(b, hanging, spacing)
+                decisions.extend(extra)
+            if tables[f, n].get(i):
+                b["text"], extra = reflow_cells(b["text"], tables[f, n][i], spacing)
+                decisions.extend(extra)
+            if re.sub(r"\s", "", prior_text) != re.sub(r"\s", "", b["text"]):
+                raise ValueError(f"{f} page {n} block {i} lost source characters")
             after += b["text"].count("\n")
             results.extend(
                 dict(block=i, kind=b["kind"], **decision) for decision in decisions
@@ -233,8 +445,12 @@ def apply(source, pdfs):
             }
         )
         if results:
-            p["import_metadata"]["review"]["line_wraps"] = {
-                "repaired": len(results),
+            review = p["import_metadata"]["review"]
+            previous = review.get("line_wraps", {}).get("repaired", 0)
+            review["line_wraps"] = {
+                "repaired": previous + len(results)
+                if additional_only
+                else len(results),
                 "source": "native_pdf_line_pairs",
             }
     return audit
@@ -244,9 +460,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("input", "pdf_dir", "output", "audit"):
         parser.add_argument(name, type=Path)
+    parser.add_argument(
+        "--additional-only",
+        action="store_true",
+        help="Apply cell and hanging-indent checks to an already reflowed version",
+    )
     args = parser.parse_args()
     source = json.loads(args.input.read_text())
-    audit = apply(source, args.pdf_dir)
+    audit = apply(source, args.pdf_dir, additional_only=args.additional_only)
     for path, data in ((args.output, source), (args.audit, audit)):
         with path.open("w") as file:
             json.dump(data, file, ensure_ascii=False, separators=(",", ":"))
