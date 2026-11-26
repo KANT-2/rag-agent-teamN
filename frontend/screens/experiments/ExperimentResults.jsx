@@ -1,3 +1,4 @@
+import { RemoteResultTools } from "../../components/remote-sync/RemoteSync.jsx";
 import { Term } from "../../components/Glossary.jsx";
 import { metricStory } from "../../lib/metric-story.js";
 import { creatorLabel } from "../../lib/format.js";
@@ -69,6 +70,7 @@ export function ExperimentSummary({ experiment, comparison, list, indexes }) {
     // 목적·가설은 아래 '결과 기록'의 실험 전 사고 기록에 한 번만 보여 준다
   ].filter((entry) => entry && entry[1] != null && entry[1] !== "");
   return <div id="exp-summary-grid" className="form-stack">
+    <RemoteResultTools key={experiment.experiment_id} kind="experiment" recordId={experiment.experiment_id} score />
     <div className="metric-story" role="status">{metricStory(experiment,comparison).map(line => <p key={line}>{line}</p>)}<p><Term name="hit5" /> · <Term name="mrr10" /></p></div>
     <dl className="facts">{facts.map(([label, value]) =>
       <div key={label} className={label === "바뀐 설정" ? "fact-wide" : undefined}><dt>{label}</dt><dd>{value}</dd></div>)}

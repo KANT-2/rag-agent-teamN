@@ -54,7 +54,7 @@ export function Chunking({ active }) {
             <td><StatusTag status={record.status} label={VERSION_STATUS[record.status]} /></td>
             <td className="num">{record.chunk_count ?? "—"}</td>
             <td><code>{record.version || record.record_id}</code></td>
-            <td><VersionProgress record={record} label={`${record.filename || "—"} 청킹 진행`} retryLabel="조각 다시 나누기"
+            <td><VersionProgress syncKind="chunking" record={record} label={`${record.filename || "—"} 청킹 진행`} retryLabel="조각 다시 나누기"
               onRetry={record.source && record.chunking ? setCreating : undefined} /></td>
           </>;
         }} />

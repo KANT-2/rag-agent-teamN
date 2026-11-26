@@ -1,3 +1,4 @@
+import { RemoteResultTools } from "../components/remote-sync/RemoteSync.jsx";
 import { TraceSummary, TraceChunkCards } from "./traces/TraceSummary.jsx";
 import { Term } from "../components/Glossary.jsx";
 import { plain } from "../lib/glossary.js";
@@ -80,6 +81,7 @@ function TraceDetail({ id, trace, available, refresh, active, reveal }) {
         <p className="small faint">작업자 {creatorLabel(trace || {})} · {stages.length}단계 · 전체 {((Number.isFinite(end - start) ? end - start : stage.duration_ms)/1000).toFixed(2)}초 · {fmtTime(stages[0].start_time)}
           {cache.length > 0 && ` · 캐시 적중 ${cached.length}/${cache.length}단계`}{saved > 0 && ` (약 ${fmtShort(saved)} 절약)`}</p>
       </div>
+      {trace?.run_id && <RemoteResultTools kind="run" recordId={trace.run_id} />}
       <div className="trace-summary-slot">{learning && <TraceSummary data={learning} traceId={id}/>}</div>
       <section className="trace-section" aria-label="파이프라인 흐름">
         <div className="block-head"><h3 className="sub-label">흐름</h3><div className="legend small">

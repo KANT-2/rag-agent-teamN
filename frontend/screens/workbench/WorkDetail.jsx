@@ -1,3 +1,4 @@
+import { RemoteResultTools } from "../../components/remote-sync/RemoteSync.jsx";
 import { FriendlyError } from "../../components/FriendlyError.jsx";
 import { DefaultRun } from "./DefaultRun.jsx";
 import { StageIntro } from "../../components/Glossary.jsx";
@@ -271,6 +272,7 @@ export function WorkDetail({ workId, catalog, params, active }) {
 
   return (
     <>
+      {work?.completed?.length > 0 && !isJobActive(work.job) && <RemoteResultTools kind="work" recordId={work.work_id} />}
       <header className="page-head">
         <div><ScreenTitle id="work-title">{work?.name || "단계별로 만들기"}</ScreenTitle><p>지금 역의 결과를 보고 다음 역으로 가요. 처음이면 기본 설정으로 끝까지 실행해 보세요.</p></div>
         <div className="actions">

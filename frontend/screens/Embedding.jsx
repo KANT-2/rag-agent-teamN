@@ -85,7 +85,7 @@ export function Embedding({ active }) {
           <td>{record.created_at ? fmtTime(record.created_at) : "—"}</td>
           <td><StatusTag status={record.status} label={VERSION_STATUS[record.status]} /></td>
           <td><code>{record.version}</code></td>
-          <td><VersionProgress record={record} label={`${name(record)} 임베딩 진행`} onRetry={setCreating} retryLabel="검색용 변환·색인 다시 실행" /></td>
+          <td><VersionProgress syncKind="embedding" record={record} label={`${name(record)} 임베딩 진행`} onRetry={setCreating} retryLabel="검색용 변환·색인 다시 실행" /></td>
         </>} />
     </LabCatalogSection>
     {active && creating && <EmbeddingConfigDialog initial={creating} onClose={() => setCreating(null)}

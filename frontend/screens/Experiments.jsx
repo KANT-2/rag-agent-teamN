@@ -212,7 +212,7 @@ export function Experiments({ active }) {
           items={visible.map((exp) => ({
             key: exp.experiment_id, label: exp.name, error: exp.status === "failed",
             meta: <><span>{creatorLabel(exp)} · {fmtTime(exp.created_at)}</span><span className="experiment-list-story">{metricStory(exp,all.find(item=>item.experiment_id===exp.notes?.comparison?.peer)).at(-1)}</span></>,
-            tags: [<StatusTag key="status" status={exp.status} />, noteTag(noteOf.get(exp.experiment_id))].filter(Boolean),
+            tags: [<StatusTag key="status" status={exp.status} />, exp.notes?.remote_sync?.score_origin === "local" && <span key="local-score" className="tag">로컬 점수</span>, noteTag(noteOf.get(exp.experiment_id))].filter(Boolean),
             bar: exp.summary?.["hit@5"] != null ? { pct: exp.summary["hit@5"] * 100, text: fmtRatio(exp.summary["hit@5"]), tip: "Hit@5" } : null,
           }))} /></div>
         {visible.length < filtered.length && <Button style={{visibility:listReady ? 'visible' : 'hidden'}} className="btn btn-quiet btn-sm more-btn" onClick={() => setLimit(limit + PAGE_SIZE)}>

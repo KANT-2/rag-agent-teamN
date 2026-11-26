@@ -55,7 +55,7 @@ export function Pdf({ active }) {
           <td><StatusTag status={record.status} label={VERSION_STATUS[record.status]} /></td>
           <td className="num">{record.page_count ?? "—"}</td>
           <td><code>{record.version}</code></td>
-          <td><VersionProgress record={record} label={`${record.filename} 파싱 진행`} pageCount={record.page_count}
+          <td><VersionProgress syncKind="parsing" record={record} label={`${record.filename} 파싱 진행`} pageCount={record.page_count}
             onRetry={(retry) => setCreating({ filename: retry.filename, parse: retry.parse })} retryLabel="문서 다시 읽기" /></td>
         </>} />
     </LabCatalogSection>

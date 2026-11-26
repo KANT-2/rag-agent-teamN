@@ -1,3 +1,4 @@
+import { ImportedResults } from "../components/remote-sync/RemoteSync.jsx";
 import { MiniJourney, journeyPosition } from '../components/MiniJourney.jsx';
 import { useState } from 'react';
 import { Button, LoadState, ScreenTitle, Status, Track } from '../components/ui.jsx';
@@ -10,9 +11,9 @@ import { plain } from '../lib/glossary.js';
 import { href, useScreenParams, setRouteParams } from '../lib/router.js';
 
 const STATES = { '':'전체 상태', running:'진행 중', queued:'기다리는 중', failed:'멈춤', done:'끝남', cancelled:'취소됨' };
-const KINDS = { '':'모든 종류', pdf:'문서 읽기', chunking:'조각 나누기', embedding:'색인 만들기', experiments:'비교 실험', submission:'공식 제출 배치' };
-const kindOf = job => job.kind === 'run_experiment' ? 'experiments' : job.kind === 'build_submission_index' ? 'submission' : job.station?.key || 'embedding';
-const target = job => job.result?.index_version ? href('embedding',{kind:'index',version:job.result.index_version}) : job.result?.experiment_id ? href('experiments',{exp:job.result.experiment_id}) : job.work_id ? href('rag-work',{work:job.work_id,stage:job.stage}) : href(kindOf(job)==='submission'?'submission':kindOf(job));
+const KINDS = { '':'모든 종류', pdf:'문서 읽기', chunking:'조각 나누기', embedding:'색인 만들기', experiments:'비교 실험', submission:'공식 제출 배치', imports:'원격 가져오기' };
+const kindOf = job => job.kind === 'remote_import' ? 'imports' : job.kind === 'run_experiment' ? 'experiments' : job.kind === 'build_submission_index' ? 'submission' : job.station?.key || 'embedding';
+const target = job => job.kind === 'remote_import' ? href('jobs',{job:job.job_id}) : job.result?.index_version ? href('embedding',{kind:'index',version:job.result.index_version}) : job.result?.experiment_id ? href('experiments',{exp:job.result.experiment_id}) : job.work_id ? href('rag-work',{work:job.work_id,stage:job.stage}) : href(kindOf(job)==='submission'?'submission':kindOf(job));
 
 function JobCard({ job, selected, choose, reload, mine }) {
   const progress = jobProgress(job.progress);
@@ -43,6 +44,7 @@ function JobCard({ job, selected, choose, reload, mine }) {
     {selected && <section className="job-detail"><h3>지나온 단계와 로그 요약</h3>{work.data && <><MiniJourney current={journeyPosition(work.data)}/><p>끝난 역: {work.data.completed.map(plain).join(' → ') || '아직 출발 전이에요'}</p></>}<p>{name}역 · {job.progress?.message || '자세한 진행 기록이 없어요.'}</p>
       <p>접수 {fmtTime(job.created_at)} → {job.started_at?'출발 '+fmtTime(job.started_at):'출발 대기'}{job.finished_at?' → 도착 '+fmtTime(job.finished_at):''}</p>
       <a href={target(job)}>만든 결과물과 설정 열기 →</a>
+      {job.kind === "remote_import" && <ImportedResults items={job.result?.items} />}
       <details><summary>기술 정보</summary><pre className="code-box">{JSON.stringify({job_id:job.job_id,result:job.result,error:job.error},null,2)}</pre></details>
     </section>}
   </li>;

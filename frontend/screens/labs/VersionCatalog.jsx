@@ -1,3 +1,4 @@
+import { RemoteResultTools } from "../../components/remote-sync/RemoteSync.jsx";
 import { Field, Select, TextInput } from "../../components/form.jsx";
 import { useEffect, useState } from "react";
 import { Button } from "../../components/ui.jsx";
@@ -78,7 +79,7 @@ export function CatalogFilters({ label, placeholder, paging, filters, onFilter, 
   </div>;
 }
 
-export function VersionProgress({ record, label, retryLabel, onRetry, pageCount }) {
+export function VersionProgress({ record, label, retryLabel, onRetry, pageCount, syncKind }) {
   const { status, progress, error } = record;
   const total = progress?.total || pageCount;
   const completed = status === "done" ? pageCount : progress?.completed;
@@ -87,6 +88,7 @@ export function VersionProgress({ record, label, retryLabel, onRetry, pageCount 
     <span>{status === "done" ? "저장 완료" : progress?.message || VERSION_STATUS[status]}
       {measured && (status === "running" || status === "done") && ` · ${completed}/${total}${pageCount ? "쪽" : ""}`}</span>
     {status === "running" && <progress max={total || 1} value={measured ? completed : undefined} aria-label={label} />}
+    {status === "done" && syncKind && <RemoteResultTools kind={syncKind} recordId={record.record_id} recordKind={record.kind} />}
     {status === "failed" && <>
       {error && <span className="status-text error">{error}</span>}
       {onRetry && <Button className="btn btn-quiet btn-sm" onClick={() => onRetry(record)}>{retryLabel}</Button>}
