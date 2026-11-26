@@ -1,3 +1,4 @@
+const {responseDuring}=require('./response-waits.cjs');
 const assert=require('node:assert/strict');
 const {expect}=require('playwright/test');
 async function learningScenarios({page,step,go,api,poll,config}) {
@@ -17,13 +18,15 @@ async function learningScenarios({page,step,go,api,poll,config}) {
     assert.ok(data.source.page>1);
   });
   await step('examples: table extraction shows actual Markdown table',async()=>{
-    await prepare();await go(`rag-work?work=${work.work_id}&stage=parse`);
+    const parsedWork=await prepare();assert.ok(parsedWork.work_id,'actual saved work ID is required');
+    await go(`rag-work?work=${parsedWork.work_id}&stage=parse`);
+    await expect(page.locator('#work-stage-form')).toBeVisible();
     const editor=page.locator('#work-editor');
     while(await editor.locator('details:not([open]) > summary').count()) await editor.locator('details:not([open]) > summary').first().click();
     const panel=page.getByRole('complementary',{name:'바꾸면 이렇게 돼요'});
-    const response=page.waitForResponse(response=>response.url().endsWith('/learning/examples') && response.request().postDataJSON()?.changed?.params?.extract_tables===true);
-    await editor.getByRole('checkbox',{name:'표 추출',exact:true}).check();
-    const data=await (await response).json();assert.ok(data.changed.tables.length);
+    const response=await responseDuring(page,response=>response.url().endsWith('/learning/examples') && response.request().postDataJSON()?.changed?.params?.extract_tables===true,
+      ()=>editor.getByRole('checkbox',{name:'표 추출',exact:true}).check());
+    const data=await response.json();assert.ok(data.changed.tables.length);
     await expect(panel.locator('.example-side').nth(1)).toContainText('|');
   });
   await step('examples: top-k moves the discard line',async()=>{

@@ -70,7 +70,8 @@ async function formScenarios({ page, go, click, dialog }) {
           ["index", "retrieval", "원본 PDF로 공유 인덱스 만들기…", "원본 PDF로 공유 인덱스 만들기"],
         ]) {
           await go(view);
-          await click(trigger);
+          if(['chunking','embedding','search'].includes(key))await click('고급: 이 단계만 따로 만들기',page.locator(`#view-${view} .page-head`));
+          else await click(trigger);
           const root = dialog(title);
           await expect(root.locator(".modal-body")).toBeVisible();
           if (key === "index") await expect(root.locator("#build-cache-enabled")).toBeAttached();

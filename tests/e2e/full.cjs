@@ -1,5 +1,6 @@
 /* Every scenario uses the real browser, API, ORM and worker; only external HTTP is doubled. */
 const assert = require("node:assert/strict");
+const { guardResponseWaits } = require("./response-waits.cjs");
 const { openVersionDetails } = require("./review-helpers.cjs");
 const { reviewScenarios } = require("./review-fixes.cjs");
 const fs = require("node:fs");
@@ -312,6 +313,7 @@ async function catalogFilters(view) {
       await context.route(`**/assets/${name}`, (route) => route.fulfill({ path: path.join(process.env.UI_FORM_BASELINE_ASSETS, name) }));
   }
   page = await context.newPage();
+  guardResponseWaits(page);
   page.setDefaultTimeout(10000);
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (msg) => {
@@ -446,13 +448,19 @@ async function catalogFilters(view) {
       "work: invalid creation, multiple PDFs, queued cancellation",
       async () => {
         await go("rag-work");
-        await page.locator('[name="source_files"]').first().waitFor({state:"visible"});
+        const form=page.locator('#work-create');
+        await expect(form.locator('[name="source_files"]')).toHaveCount(0);
+        await form.locator('summary').filter({hasText:'고급: 일부 문서만 고르기'}).click();
+        await form.getByRole('checkbox',{name:'사용할 문서를 직접 골라요',exact:true}).check();
+        await expect(form.locator('[name="source_files"]')).toHaveCount(2);
         for (const checkbox of await page
           .locator('[name="source_files"]')
           .all())
           await checkbox.uncheck();
         await page.locator("#work-create-submit").click();
         await expect(page.locator("#work-create")).toBeVisible();
+        await expect(page.locator('#work-status')).toContainText('PDF를 한 개 이상 골라 주세요.');
+        assert.equal(new URL(page.url()).searchParams.has('work'),false,'empty advanced selection cannot create a work');
         for (const checkbox of await page
           .locator('[name="source_files"]')
           .all())
@@ -461,6 +469,8 @@ async function catalogFilters(view) {
         await page.locator("#work-create-submit").click();
         await page.locator("#work-run").waitFor();
         workId = new URL(page.url()).searchParams.get("work");
+        assert.ok(workId,'successful creation must navigate to the created work');
+        assert.deepEqual((await api('get',`/rag-work/${workId}`)).source_files.sort(),['sample_manual.pdf','second_manual.pdf']);
         await page.locator("#work-run").click();
         await expect(page.locator("#work-job-cancel")).toBeVisible();
         await page.locator("#work-job-cancel").click();
@@ -1776,15 +1786,14 @@ async function recoveryScenarios() {
     "recovery: work result retry and PDF first-page recovery",
     async () => {
       await go(`rag-work?work=${workId}&stage=parse`);
-      await page.route(
-        "**/api/rag-work/*/steps/parse?*",
-        async (route) =>
-          route.fulfill({ status: 503, json: { detail: "E2E transient" } }),
-        { times: 1 },
-      );
-      await page.reload();
-      await click("다시 불러오기");
-      await expect(page.locator("#work-pdf-navigation")).toBeVisible();
+      assert.ok(workId,'completed work fixture is required for recovery');
+      const fault=`**/api/rag-work/${workId}/steps/parse?*`;
+      await page.route(fault,route=>route.fulfill({status:503,json:{detail:'E2E transient'}}),{times:1});
+      try {
+        await page.reload();
+        await click('다시 불러오기');
+        await expect(page.locator('#work-pdf-navigation')).toBeVisible();
+      } finally {await page.unroute(fault);}
       await page.route(
         "**/api/labs/history/pdf/result?*",
         async (route) =>
