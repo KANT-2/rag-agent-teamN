@@ -1,223 +1,164 @@
-import { RemoteResultTools } from "../../components/remote-sync/RemoteSync.jsx";
-import { Term } from "../../components/Glossary.jsx";
-import { metricStory } from "../../lib/metric-story.js";
-import { creatorLabel } from "../../lib/format.js";
-import { Field, Select } from "../../components/form.jsx";
-import { useState } from "react";
-import { Modal } from "../../components/Modal.jsx";
-import { HBar, PairBar } from "../../components/charts.jsx";
-import { ArtifactLink, PdfLink } from "../../components/previews.jsx";
-import { Button, Empty, RankStrip, Row, Status, StatusTag, Track } from "../../components/ui.jsx";
-import { api } from "../../lib/api.js";
-import { fmtMs, fmtRatio, fmtShort, fmtTime } from "../../lib/format.js";
-import { useAction } from "../../lib/hooks.js";
-import { changedFieldLines, indexLabel, STAGE_SETTING_LABELS, stageLabel, statusLabel } from "../../lib/labels.js";
-import { href } from "../../lib/router.js";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api } from '../../lib/api.js';
+import { useAction, useAsync } from '../../lib/hooks.js';
+import { fmtRatio, fmtShort, displayName } from '../../lib/format.js';
+import { changedFieldLines, statusLabel } from '../../lib/labels.js';
+import { Field, Select } from '../../components/form.jsx';
+import { SearchInput } from '../../components/SearchInput.jsx';
+import { useSearchQuery } from '../../lib/search.js';
+import { LoadState, Status, StatusTag, Track } from '../../components/ui.jsx';
+import { PdfLink } from '../../components/previews.jsx';
+import { sourcePages } from '../../lib/source-pages.js';
+import { StageViews } from '../workbench/StageViews.jsx';
+import { useResultRows } from '../workbench/use-result-rows.js';
+import { href } from '../../lib/router.js';
 
-const QUALITY = [
-  ["hit@1", "Hit@1"], ["hit@3", "Hit@3"], ["hit@5", "Hit@5"], ["hit@10", "Hit@10"],
-  ["recall@5", "Recall@5"], ["recall@10", "Recall@10"], ["mrr@10", "MRR@10"], ["ndcg@5", "nDCG@5"],
-  ["citation_valid_rate", "인용 유효율"], ["answer_accuracy", "답변 정확도"], ["unsupported_answer_rate", "근거 없는 답변", true],
-];
-const LATENCY = [["latency_p50_ms", "p50"], ["latency_avg_ms", "평균"], ["latency_p95_ms", "p95"]];
-const CACHE_LABEL = "지연 시간에 캐시 적중이 섞여 있어요. 순수 지연 시간은 캐시를 끄고 실행해야 나와요.";
+const rank = (value,hasGold = true) => hasGold === false ? '정답 쪽 미지정' : value == null ? '정답 근거 없음' : `${value}위`;
+const active = experiment => ['created','queued','running'].includes(experiment?.status);
+const metricValue = (experiment,key) => ['hit@1','hit@5','mrr@10','page_ndcg@5'].includes(key) && experiment.summary?.n_retrieval_scored === 0 ? null : experiment.summary?.[key];
 
-function MetricBars({ metrics, a, b, time = false }) {
-  const available = metrics.filter(([key]) => a[key] != null || b?.[key] != null);
-  const max = time ? Math.max(1, ...available.flatMap(([key]) => [a[key] || 0, b?.[key] || 0])) : 1;
-  const fmt = time ? fmtShort : fmtRatio;
-  if (!available.length) return <Empty className="chart-empty">{time ? "기록 없음" : "아직 지표가 없어요."}</Empty>;
-  return <div className="hbars">{available.map(([key, label, lower]) => {
-    if (!b) return <HBar key={key} label={key === "hit@5" ? <Term name="hit5">Hit@5</Term> : key === "mrr@10" ? <Term name="mrr10">MRR@10</Term> : key === "ndcg@5" ? <Term name="ndcg5">nDCG@5</Term> : label} value={a[key]} max={max} text={fmt(a[key])} />;
-    const delta = a[key] == null || b[key] == null ? 0 : b[key] - a[key];
-    return <PairBar key={key} label={key === "hit@5" ? <Term name="hit5">Hit@5</Term> : key === "mrr@10" ? <Term name="mrr10">MRR@10</Term> : key === "ndcg@5" ? <Term name="ndcg5">nDCG@5</Term> : label} a={a[key]} b={b[key]} max={max} fmt={fmt} extra={
-      <span className={delta === 0 ? "faint" : ((time || lower) ? delta < 0 : delta > 0) ? "delta-up" : "delta-down"}>
-        {fmt(b[key])} {delta > 0 ? "▲" : delta < 0 ? "▼" : ""}
-      </span>} />;
-  })}</div>;
-}
-
-function CacheSummary({ a, b }) {
-  if (a.cache === undefined && a.cache_enabled === undefined) return null;
-  const stages = Object.entries(a.cache || {});
-  const count = (source) => Object.values(source?.cache || {}).reduce((n, entry) => n + (entry.hits || 0), 0);
-  const hits = count(a);
-  const saved = stages.reduce((sum, [, row]) => sum + (row.saved_ms || 0), 0);
-  const cost = stages.reduce((sum, [, row]) => sum + (row.saved_cost || 0), 0);
-  return <div id="exp-cache-summary" className="form-stack">
-    <div className="block-head"><h3>캐시</h3><span className="small faint">{a.cache_enabled === false ? "캐시 끔"
-      : `적중 ${hits}건  약 ${fmtShort(saved)} 절약${cost ? `  $${cost.toFixed(4)} 절약` : ""}${b ? `  비교 실험: ${b.cache_enabled === false ? "캐시 끔" : `적중 ${count(b)}건`}` : ""}`}</span></div>
-    <div className="hbars">{stages.map(([name, row]) => <HBar key={name} label={stageLabel(name)} value={row.hit_rate || 0} max={1}
-      text={`${row.hits}/${row.lookups}`} tip={`약 ${fmtMs(row.saved_ms)} 절약`} />)}</div>
-    {hits > 0 && <p className="notice">{CACHE_LABEL}</p>}
+function SourceLinks({ source }) {
+  return <div className="experiment-source"><span className="experiment-source-file">{source.source_file || '문서 미지정'}</span>
+    <span className="prov-links">{sourcePages(source).map(page => <PdfLink key={page} file={source.source_file} page={page} label={`PDF ${page}쪽`} />)}</span>
   </div>;
 }
 
-export function ExperimentSummary({ experiment, comparison, list, indexes }) {
-  const parent = list.find((item) => item.experiment_id === experiment.parent_experiment_id);
-  const changed = changedFieldLines(experiment.changed_fields);
-  const settings = experiment.notes?.comparison?.settings;
-  const a = experiment.summary || {};
-  const b = comparison ? comparison.summary || {} : null;
-  const index = (id) => indexLabel(indexes.find((item) => item.index_version === id), indexes);
-  const facts = [
-    ["상태", statusLabel(experiment.status)], ["데이터셋", experiment.dataset_name], ["담당자", creatorLabel(experiment)],
-    ["문항", a.n_questions], ["오류", a.n_errors || null],
-    settings && ["저장한 설정", Object.entries(settings).map(([key, name]) => `${STAGE_SETTING_LABELS[key]} ${name}`).join("  ")],
-    indexes.length > 1 && ["인덱스", index(experiment.index_version)],
-    parent && ["기준 실험", `${parent.name}  ${fmtTime(parent.created_at)}`],
-    changed.length > 0 && ["바뀐 설정", changed.join("\n")],
-    // 목적, 가설은 아래 '결과 기록'의 실험 전 사고 기록에 한 번만 보여 준다
-  ].filter((entry) => entry && entry[1] != null && entry[1] !== "");
-  return <div id="exp-summary-grid" className="form-stack">
-    <div className="experiment-scorecards" aria-label="핵심 결과">{[['hit@5','정답 근거를 찾은 비율',value=>value==null?'—':`${(value*100).toFixed(1)}%`],['mrr@10','정답 순위 점수',fmtRatio],['latency_avg_ms','평균 응답 시간',fmtShort]].map(([key,label,format]) =>
-      <div key={key}><span>{label}</span><strong>{comparison ? 'A ' : ''}{format(a[key])}</strong>{b && <strong>B {format(b[key])}</strong>}</div>)}</div>
-    <p className="metric-story" role="status">{metricStory(experiment,comparison).at(-1)}</p>
-    <details className="experiment-metadata"><summary>설정과 세부 지표</summary>
-    <dl className="facts">{facts.map(([label, value]) =>
-      <div key={label} className={label === "바뀐 설정" ? "fact-wide" : undefined}><dt>{label}</dt><dd>{value}</dd></div>)}
-      {comparison && comparison.index_version !== experiment.index_version && <div className="notice fact-wide">
-        두 실험의 인덱스가 달라요. {index(experiment.index_version)} / {index(comparison.index_version)}</div>}
-      {comparison && comparison.dataset_name !== experiment.dataset_name && <div className="notice fact-wide">
-        두 실험의 데이터셋이 달라요. {experiment.dataset_name} / {comparison.dataset_name}</div>}
-    </dl>
-    <div className="two-col">
-      <div className="form-stack"><div className="block-head"><h3>검색, 답변 지표</h3>
-        {comparison && <div className="legend"><span><i />{experiment.name}</span><span><i className="b" />{comparison.name}</span></div>}</div>
-        <MetricBars metrics={QUALITY} a={a} b={b} /></div>
-      <div className="form-stack"><div className="block-head"><h3>지연 시간</h3></div><MetricBars metrics={LATENCY} a={a} b={b} time /></div>
-    </div>
-    <CacheSummary a={a} b={b} />
-    <RemoteResultTools key={experiment.experiment_id} kind="experiment" recordId={experiment.experiment_id} provenance={experiment.provenance || null} score />
-    </details>
-  </div>;
-}
-
-const FILTERS = {
-  "": "전체", miss: "정답 못 찾음 (10위 밖)", citation: "인용 문제", unjudged: "미판정", wrong: "오답", right: "정답",
-};
-const SORT = [
-  ["idx", "#", (row) => row.idx, true], ["question", "질문"], ["rank", "정답 순위", (row) => row.first_gold_rank ?? 99, true],
-  ["validation", "인용", (row) => row.validation_status === "valid" ? 0 : row.validation_status ? 1 : 2],
-  ["latency", "지연", (row) => Number(row.latency_ms) || 0, true],
-  ["judge", "판정", (row) => row.answer_correct === true ? 0 : row.answer_correct === false ? 1 : 2],
-];
-const JUDGEMENTS = [[true, "정답", "active-ok"], [false, "오답", "active-bad"], [null, "미판정", "active-none"]];
-
-function matches(row, filter) {
-  switch (filter) {
-    case "miss": return row.first_gold_rank == null || row.first_gold_rank > 10;
-    case "citation": return row.validation_status && row.validation_status !== "valid";
-    case "unjudged": return row.answer_correct == null;
-    case "wrong": return row.answer_correct === false;
-    case "right": return row.answer_correct === true;
-    default: return true;
-  }
-}
-
-function Judgment({ id, row, changed }) {
-  const [save, { busy, error, result }] = useAction(async (correct) => {
-    await api(`/experiments/${encodeURIComponent(id)}/judgements`, { method: "POST", body: { run_id: row.run_id, correct } });
-    changed();
-    return { correct };
-  });
-  const current = result ? result.correct : row.answer_correct ?? null;
-  return <>
-    <div className="judge-group" role="group" aria-label="답변 판정">{JUDGEMENTS.map(([value, label, css]) =>
-      <Button key={label} disabled={busy || !row.run_id} className={`judge-btn${current === value ? ` ${css}` : ""}`}
-        aria-pressed={current === value} onClick={() => save(value)}>{label}</Button>)}</div>
-    {error && <Status error={error} />}
-  </>;
-}
-
-/** 결과 기록을 쓰는 중이면 각 문항의 실행을 바로 근거로 붙이는 버튼 */
-function EvidenceCell({ row, evidence }) {
-  if (!row.run_id) return <td className="faint">-</td>;
-  const added = evidence.runs.has(row.run_id);
-  // 편집 패널 옆의 좁은 표에 맞게 짧게 보이되, 읽는 이름은 무엇을 하는지 드러나게 한다
-  return <td><Button className="btn btn-quiet btn-sm evidence-btn" disabled={added}
-    aria-label={added ? "근거에 추가됨" : "근거로 추가"}
-    data-tip={added ? "이미 결과 기록의 근거에 있어요" : "이 문항의 실행을 결과 기록 근거로 붙여요"}
-    onClick={() => evidence.add(row.run_id)}>{added ? "추가됨" : "+ 추가"}</Button></td>;
-}
-
-export function ResultsTable({ rows, id, changed, evidence = null, title = "문항별 결과" }) {
-  const [filter, setFilter] = useState("");
-  const [sort, setSort] = useState({ key: "idx", order: 1 });
-  const [limit, setLimit] = useState(100);
-  if (!rows.length) return null;
-  const value = SORT.find(([key]) => key === sort.key)[2];
-  const visible = rows.map((row, i) => ({ ...row, idx: i + 1 })).filter((row) => matches(row, filter))
-    .sort((a, b) => (value(a) - value(b)) * sort.order || a.idx - b.idx);
-  const max = Math.max(1, ...rows.map((row) => Number(row.latency_ms) || 0));
-  return <section id="exp-results-wrap">
-    <div className="block-head"><h3 className="sub-label">{title}</h3>
-      <div className="result-tools"><Field label="보기" inline className="small"><Select id="exp-result-filter" value={filter}
-        onChange={(e) => { setFilter(e.target.value); setLimit(100); }}>
-        {Object.entries(FILTERS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-      </Select></Field><span className="small faint">{filter && `${rows.length}개 중 `}{visible.length}개</span></div>
-    </div>
-    <div className="table-wrap results-scroll" tabIndex={0} aria-label="문항별 결과 표"><table className="data-table results-table">
-      <thead><tr>{evidence && <th>근거</th>}{SORT.map(([key, label, accessor, number]) => <th key={key} className={number ? "num" : undefined}
-        aria-sort={sort.key === key ? sort.order > 0 ? "ascending" : "descending" : undefined}>
-        {accessor ? <button type="button" className="sort-btn" data-sort={key}
-          onClick={() => setSort({ key, order: sort.key === key ? -sort.order : 1 })}>{label}</button> : label}</th>)}</tr></thead>
-      <tbody id="exp-results-tbody">{visible.slice(0, limit).map((row) => <tr key={row.run_id || row.idx}>
-        {evidence && <EvidenceCell row={row} evidence={evidence} />}
-        <td className="num faint" data-tip={row.question_id}>{row.idx}</td>
-        <td className="question-cell">{row.trace_id ? <a href={href("traces", { trace: row.trace_id, source: "all" })}
-          {...(evidence ? { target: "_blank", rel: "noopener", "data-tip": "기록을 쓰는 중이라 새 탭에서 열어요" } : {})}>{row.question}</a> : row.question}</td>
-        <td><RankStrip rank={row.first_gold_rank} /></td>
-        <td>{row.validation_status ? <StatusTag status={row.validation_status} /> : "-"}</td>
-        <td><span className="lat-cell" data-tip={fmtMs(row.latency_ms)}><Track pct={(row.latency_ms || 0) / max * 100} />
-          <span className="mono small">{fmtShort(row.latency_ms)}</span></span></td>
-        <td><Judgment id={id} row={row} changed={changed} /></td>
-      </tr>)}
-      {!visible.length && <tr><td colSpan={evidence ? 7 : 6} className="empty">조건에 맞는 문항이 없어요.</td></tr>}</tbody>
-    </table></div>
-    {visible.length > limit && <Button className="btn btn-quiet btn-sm more-btn" onClick={() => setLimit(limit + 100)}>더 보기 ({visible.length - limit}개 남음)</Button>}
+export function ExperimentSummary({ experiment:a, comparison:b, jobs = [] }) {
+  const summaries = [a,b].filter(Boolean);
+  const comparable = !b || (a.dataset_version === b.dataset_version && a.dataset_name === b.dataset_name && a.notes?.repeats === b.notes?.repeats && a.notes?.generate === b.notes?.generate);
+  const changes = b?.parent_experiment_id === a.experiment_id ? changedFieldLines(b.changed_fields) : [];
+  return <section className="experiment-summary" id="exp-summary-grid">
+    <div className={`experiment-arms${b ? '' : ' single'}`}>{summaries.map((experiment,i) => <section key={experiment.experiment_id}>
+      <div className="block-head"><h3>{b ? i ? 'B 변경' : 'A 기준' : '실험'}</h3><StatusTag status={experiment.status} /></div>
+      <strong>{displayName(experiment.name)}</strong>
+      {jobs[i]?.progress?.message && active(experiment) && <p className="experiment-live-progress" role="status">{jobs[i].progress.message}</p>}
+      {experiment.error && <p className="notice">{experiment.error}</p>}
+      {jobs[i]?.status === 'failed' && !experiment.error && <p className="notice">{jobs[i].error}</p>}
+    </section>)}</div>
+    <dl className="experiment-conditions"><div><dt>평가 질문</dt><dd>{a.dataset_name}{a.summary?.n_questions != null && `, ${a.summary.n_questions}건`}</dd></div>
+      <div><dt>실행 범위</dt><dd>{a.notes?.generate ? '답변까지 생성' : '검색 평가만'}</dd></div>
+      <div><dt>반복</dt><dd>{a.notes?.repeats || 1}회</dd></div></dl>
+    {!comparable && <p className="notice">질문 모음이나 실행 범위가 다릅니다. 점수를 같은 조건의 비교로 해석할 수 없습니다.</p>}
+    {changes.length > 0 && <section className="experiment-change-summary"><h3>변경한 설정</h3><ul>{changes.map(line => <li key={line}>{line}</li>)}</ul></section>}
+    <div className="experiment-scorecards" aria-label="핵심 결과">{[
+      ['hit@5','정답 근거가 5위 안에 든 비율',v => v == null ? '미측정' : `${(v*100).toFixed(1)}%`],
+      ['mrr@10','정답 근거 순위 점수 (10위까지)',v => v == null ? '미측정' : fmtRatio(v)],
+      ['latency_avg_ms','평균 처리 시간',v => v == null ? '미측정' : fmtShort(v)],
+    ].map(([key,label,format]) => <div key={key}><span>{label}</span><div className="experiment-metric-values">{summaries.map((experiment,i) => <div className="experiment-metric-arm" key={experiment.experiment_id}>
+      <strong>{b ? `${i ? 'B' : 'A'} ` : ''}{format(metricValue(experiment,key))}</strong>
+      {key === 'hit@5' && metricValue(experiment,key) != null && <Track className={i ? 'b' : ''} pct={experiment.summary[key]*100} />}
+    </div>)}</div></div>)}</div>
+    {summaries.some(experiment => experiment.summary?.n_errors) && <p className="notice">오류 문항이 있습니다. 성공한 문항만 계산한 검색 비율과 전체 시도 결과를 구분해 확인하세요.</p>}
   </section>;
 }
 
-export function PairedAnswers({ pair, changed }) {
-  const [open, setOpen] = useState(null);
-  const first = pair[0].experiment;
-  const active = pair.some(({ experiment }) => ["created", "queued", "running"].includes(experiment.status));
-  // 기존 실험을 A 로 다시 쓴 비교는 A 에 비교 정보가 없다 (B 에만 있다)
-  const info = (experiment) => experiment.notes?.comparison || {};
-  const resume = pair.some(({ experiment }) => info(experiment).browser_key) && !pair.some(({ experiment }) => experiment.status === "running")
-    && pair.some(({ experiment }) => experiment.status === "created");
-  const [continueRun, state] = useAction(async () => {
-    const keyed = pair.find(({ experiment }) => info(experiment).browser_key)?.experiment || first;
-    await api(`/experiments/${encodeURIComponent(keyed.experiment_id)}/continue-comparison`, { method: "POST", sendKey: true });
-    changed();
+function MoreQuestions({ paging, root }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!paging.more || paging.busy || paging.error || !ref.current) return;
+    const observer = new IntersectionObserver(entries => { if (entries.some(item => item.isIntersecting)) paging.load(); }, {root:root.current,rootMargin:'0px 0px 100px 0px'});
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [paging.more,paging.busy,paging.error,paging.load,root]);
+  return <li ref={ref} className="experiment-more"><LoadState loading={paging.busy} error={paging.error} retry={paging.load}>다음 문항을 불러오는 중입니다.</LoadState></li>;
+}
+
+function ArmResult({ experiment, item, label, view, changed }) {
+  const detail = useAsync(signal => api(`/experiments/${experiment.experiment_id}/results/${item.run_id}`,{signal}),
+    [experiment.experiment_id,item?.run_id],{enabled:Boolean(item?.run_id),keep:false});
+  const result = detail.data;
+  const [judge,state] = useAction(async value => {
+    const correct = value === '' ? null : value === 'true';
+    await api(`/experiments/${experiment.experiment_id}/judgements`,{method:'POST',body:{run_id:item.run_id,correct}});
+    changed?.();
+    return {correct};
   });
-  return <section id="exp-paired-answers" className="block">
-    <div className="block-head"><h3>질문별 답변 비교</h3>
-      {resume && <Button id="exp-continue-comparison" className="btn btn-sm" busy={state.busy} onClick={continueRun}>이어서 실행</Button>}</div>
-    <p className="small faint">{pair.map(({ experiment }, i) => `${i ? "B" : "A"} ${statusLabel(experiment.status)} (${info(experiment).provider === "mock" ? "Mock 테스트 답변" : info(experiment).provider || "기존 결과"})`).join("  ")}</p>
-    {state.error && <Status error={state.error} />}
-    <ol id="exp-paired-questions" className="rows">{(first.notes.questions || []).map((question, i) => {
-      const results = pair.map(({ results }) => results.find((row) => row.question_id === `q${i + 1}`));
-      const ready = results.every(Boolean) || !active;
-      return <Row key={i} rank={i + 1} title={question} aside={<Button className="btn btn-sm" disabled={!ready}
-        aria-haspopup="dialog" onClick={() => setOpen({ question, results })}>{ready ? "답변 나란히 보기" : "실행 대기"}</Button>} />;
-    })}</ol>
-    {open && <Modal id="paired-answer-preview" open onClose={() => setOpen(null)} title="답변 비교">
-      <p>{open.question}</p><div className="two-col">{pair.map(({ experiment }, i) => {
-        const result = open.results[i];
-        const settings = info(experiment).settings || {};
-        return <section key={experiment.experiment_id} className="block">
-          <h3>{i ? "B" : "A"}  {experiment.name}</h3>
-          <p className="small faint">{Object.values(settings).filter(Boolean).join("  ")}</p>
-          <p className="comparison-answer">{result?.answer || result?.error || experiment.error || "답변 기록이 없어요."}</p>
-          <h4 className="sub-label">검색 순위와 출처</h4>
-          <ol className="rows">{(result?.retrieved || []).map((source, j) => <li key={j} className="actions">
-            <span className="small">{source.rank}위  {source.source_file}</span>
-            {source.pdf_pages?.[0] && <PdfLink file={source.source_file} page={source.pdf_pages[0]} />}</li>)}</ol>
-          {result?.run_id && <ArtifactLink path={`runs/${result.run_id}.json`} label="실행 산출물 보기" />}
-        </section>;
-      })}</div>
-    </Modal>}
+  const current = state.result ? state.result.correct : result?.answer_correct;
+  return <section className="experiment-answer-arm">
+    <h4>{label} <span>{displayName(experiment.name)}</span></h4>
+    {!item && <p className="empty">이 문항의 결과가 아직 없습니다.</p>}
+    <LoadState loading={detail.loading} error={detail.error} retry={detail.reload}>문항 결과를 불러오는 중입니다.</LoadState>
+    {result && <>
+      {result.error && <p className="notice">{result.error}</p>}
+      {view === 'answer' && <>
+        <p className="comparison-answer">{result.answer || result.final_answer || (experiment.notes?.generate ? '답변 본문이 없습니다.' : '검색만 실행한 실험입니다.')}</p>
+        {result.answer && <Field label="답변 판정"><Select value={current == null ? '' : String(current)} disabled={state.busy} onChange={event => judge(event.target.value)}>
+          <option value="">미판정</option><option value="true">정답</option><option value="false">오답</option>
+        </Select></Field>}
+        <Status error={state.error} />
+      </>}
+      {view === 'search' && <>
+        <p>정답 근거 순위: <strong>{rank(result.first_gold_rank,result.has_gold)}</strong></p>
+        {result.gold_pages?.length > 0 && <section className="experiment-gold"><h5>평가셋의 정답 근거</h5>{result.gold_pages.map(([source_file,page],i) => <SourceLinks key={i} source={{source_file,pdf_pages:[page]}} />)}</section>}
+        <ol className="experiment-evidence">{(result.retrieved || []).map((source,i) => {
+          const gold = result.gold_pages?.some(([file,page]) => file === source.source_file && sourcePages(source).includes(page));
+          return <li key={i} className={gold ? 'is-gold' : undefined}><strong>{source.rank || i+1}위</strong><div><SourceLinks source={source} />{gold && <span className="experiment-gold-label">정답 근거</span>}</div></li>;
+        })}</ol>
+        {!result.retrieved?.length && <p className="empty">검색 결과가 없습니다.</p>}
+      </>}
+      {view === 'info' && <dl className="facts"><div><dt>처리 시간</dt><dd>{fmtShort(result.latency_ms)}</dd></div>
+        <div><dt>입력 / 출력 토큰</dt><dd>{result.input_tokens ?? 0} / {result.output_tokens ?? 0}</dd></div>
+        <div><dt>인용 검사</dt><dd>{result.validation_status ? statusLabel(result.validation_status) : '미실행'}</dd></div>
+        {result.trace_id && <div><dt>실행 기록</dt><dd><a href={href('traces',{trace:result.trace_id,source:'all'})}>실행 기록 열기</a></dd></div>}
+      </dl>}
+    </>}
+  </section>;
+}
+
+export function ExperimentResultViewer({ experiment:a, comparison:b, changed, revision }) {
+  const search = useSearchQuery({syncURL:false});
+  const [filter,setFilter] = useState('all');
+  const [selected,select] = useState(null);
+  const [view,setView] = useState('answer');
+  const list = useRef(null);
+  const query = {comparison:b?.experiment_id,search:search.query,view:filter};
+  const queryKey = JSON.stringify(query);
+  const request = useAsync(signal => api(`/experiments/${a.experiment_id}/results`,{signal,query}),
+    [a.experiment_id,a.active_attempt,a.status,b?.active_attempt,b?.status,queryKey,revision],{keep:true});
+  const load = useCallback(async (record,offset,signal) => api(`/experiments/${a.experiment_id}/results`,{signal,query:{...JSON.parse(queryKey),offset}}),[a.experiment_id,queryKey]);
+  const paging = useResultRows(request.data,load);
+  const rows = paging.data?.rows || [];
+  const selectedRow = rows.find(row => row.key === selected) || rows[0];
+  const generate = a.notes?.generate || b?.notes?.generate;
+  const tabs = [...(generate ? [{key:'answer',label:'답변'}] : []),{key:'search',label:'검색 근거'},{key:'info',label:'실행 정보'}];
+  const activeView = tabs.some(tab => tab.key === view) ? view : 'search';
+  return <section id="exp-results-wrap" className="experiment-result-viewer">
+    <div className="block-head"><h3>문항별 결과</h3><span>{paging.data?.total ?? 0}문항</span></div>
+    <div className="experiment-result-tools">
+      <SearchInput search={search} placeholder="질문 검색" aria-label="결과 질문 검색" />
+      <Field label="문항 보기" inline><Select value={filter} onChange={event => setFilter(event.target.value)}>
+        <option value="all">전체</option>{b && <><option value="changed">순위가 달라진 문항</option><option value="improved">B에서 개선</option><option value="regressed">B에서 악화</option></>}
+        <option value="errors">실행 오류</option>{generate && <option value="unjudged">답변 미판정</option>}
+      </Select></Field>
+    </div>
+    <LoadState loading={request.loading} error={request.error} retry={request.reload}>문항 목록을 불러오는 중입니다.</LoadState>
+    <div className="experiment-question-layout">
+      <ol className="experiment-question-list" aria-label="실험 문항 목록" ref={list}>{rows.map((row,i) => <li key={row.key}>
+        <button type="button" aria-pressed={row.key === selectedRow?.key} onClick={() => select(row.key)}>
+          <strong>{i+1}. {row.question}</strong>
+          <span>{(a.notes?.repeats || 1) > 1 && `${row.repeat+1}회차  `}{b ? 'A ' : ''}{row.a ? rank(row.a.first_gold_rank,row.a.has_gold) : '미완료'}{b && ` / B ${row.b ? rank(row.b.first_gold_rank,row.b.has_gold) : '미완료'}`}</span>
+          {(row.a?.error || row.b?.error) && <span className="error">실행 오류</span>}
+        </button>
+      </li>)}{paging.more && <MoreQuestions paging={paging} root={list} />}</ol>
+      <div className="experiment-selected-question">
+        {selectedRow ? <>
+          <h3>{selectedRow.question}</h3>
+          <StageViews label="문항 결과 보기" items={tabs} value={activeView} onChange={setView}>
+            <div className={`experiment-answer-pair${b ? '' : ' single'}`}>
+              <ArmResult key={selectedRow.a?.run_id || 'a-empty'} experiment={a} item={selectedRow.a} label={b ? 'A 기준' : '실행 결과'} view={activeView} changed={changed} />
+              {b && <ArmResult key={selectedRow.b?.run_id || 'b-empty'} experiment={b} item={selectedRow.b} label="B 변경" view={activeView} changed={changed} />}
+            </div>
+          </StageViews>
+        </> : !request.loading && <p className="empty">{active(a) || active(b) ? '완료된 문항부터 결과가 표시됩니다.' : '조건에 맞는 문항 결과가 없습니다.'}</p>}
+      </div>
+    </div>
+  </section>;
+}
+
+export function ExperimentMeasurements({ experiment:a, comparison:b }) {
+  const items = [['hit@1','정답 근거 1위'],['hit@5','정답 근거 5위 안'],['mrr@10','MRR@10'],['page_ndcg@5','정답 쪽 순위'],['error_rate','오류 비율'],['latency_avg_ms','평균 처리 시간'],['latency_p95_ms','처리 시간 95백분위']];
+  return <section className="experiment-measurements"><h3>측정값</h3><table className="data-table"><thead><tr><th>지표</th><th>{b ? 'A 기준' : '측정값'}</th>{b && <th>B 변경</th>}</tr></thead>
+    <tbody>{items.map(([key,label]) => <tr key={key}><th>{label}</th>{[a,b].filter(Boolean).map(exp => <td key={exp.experiment_id}>{metricValue(exp,key) == null ? '미측정' : key.startsWith('latency') ? fmtShort(exp.summary[key]) : fmtRatio(exp.summary[key])}</td>)}</tr>)}</tbody></table>
+    {[a,b].filter(Boolean).map(exp => <p className="small faint" key={exp.experiment_id}>{displayName(exp.name)}: 오류 {exp.summary?.n_errors || 0}건, 채점 문항 {exp.summary?.n_retrieval_scored ?? 0}건. 캐시 {exp.summary?.cache_enabled === false ? '사용 안 함' : '사용'}.</p>)}
   </section>;
 }

@@ -65,9 +65,12 @@ class Change(BaseModel):
     value: setup.Selection | None = None
     data: DataChoice | None = None
     patch: dict[str, int | float] | None = Field(default=None,min_length=1,max_length=1)
+    config: dict[str, Any] | None = None
 
     @model_validator(mode="after")
     def matches_stage(self):
+        if self.config is not None and (self.value is not None or self.patch is not None or self.data is not None):
+            raise ValueError('변경할 설정은 한 가지 방식으로 입력하세요.')
         if self.patch and (self.value is not None or self.data is not None):raise ValueError('추천 옵션은 한 값만 바꿀 수 있어요.')
         if (self.stage == "data") != (self.data is not None):
             raise ValueError("데이터를 바꿀 때만 데이터를 고르세요.")
@@ -82,6 +85,7 @@ class Plan(BaseModel):
     questions: list[setup.Nonempty] = Field(default_factory=list, max_length=200)
     base_experiment: str | None = None
     base_work: str | None = None
+    base_config_hash: str | None = Field(None, max_length=120)
     data: DataChoice | None = None
     a: dict[setup.Stage, setup.Selection] = Field(default_factory=dict)
     change: Change | None = None
@@ -103,6 +107,30 @@ class Plan(BaseModel):
         if self.data and any(stage in DATA_STAGES for stage in self.a):
             raise ValueError("기존 데이터를 쓰면 파싱·청킹·임베딩은 그 데이터의 설정을 따릅니다.")
         return self
+
+
+class BaseChoice(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    base_experiment: str | None = None
+    base_work: str | None = None
+    data: DataChoice | None = None
+
+
+def describe_base(choice: BaseChoice, owner: str) -> dict:
+    """Read the actual baseline before choosing questions; never run or modify it."""
+    from app.learning.traces import snapshot_configs
+    request = Plan(dataset='__baseline__', **choice.model_dump(exclude_none=True))
+    arm, _ = _base(request, owner, '')
+    config = arm.cfg.model_dump()
+    values = snapshot_configs(config)
+    workflow = [{**item, 'config': values[item['key']]} for item in stages.templates(arm.cfg)]
+    source = runner.get_experiment(choice.base_experiment) if choice.base_experiment else None
+    return {'config': config, 'workflow': workflow, 'config_hash': arm.cfg.config_hash(),
+            'label': arm.labels.get('base', '팀 기본 설정'), 'data': _describe_data(arm.data, owner),
+            'questions': (source or {}).get('notes', {}).get('questions', []),
+            'dataset': (source or {}).get('dataset_name'),
+            'generate': (source or {}).get('notes', {}).get('generate', False),
+            'repeats': (source or {}).get('notes', {}).get('repeats', 1)}
 
 
 @dataclass
@@ -310,7 +338,12 @@ def _variant(a: Arm, change: Change, owner: str) -> Arm:
         if data == a.data:
             raise ValueError("B에서 A와 다른 데이터를 고르세요.")
         return Arm(cfg, data, {"data": change.data.index_version or "저장한 임베딩 결과"}, extra)
-    if change.patch:
+    if change.config is not None:
+        if change.stage not in stages.BY_KEY:
+            raise ValueError('직접 수정할 단계를 선택하세요.')
+        config = stages.normalize(change.stage, change.config)
+        label = STAGE_LABELS[change.stage]
+    elif change.patch:
         from copy import deepcopy
         from app.learning.traces import snapshot_configs
         allowed={'dense':{'top_k'},'bm25':{'top_k'},'context':{'max_tokens'},'generation':{'temperature','max_output_tokens'},'rerank':{'top_k'}}
@@ -347,6 +380,9 @@ def _short(value: Any, limit: int = 160) -> Any:
 def _resolve(plan: Plan, owner: str) -> tuple[list, str, Arm, str | None, Arm | None]:
     cases, dv = _cases(plan)
     a, reuse = _base(plan, owner, dv)
+    if plan.base_config_hash and plan.base_config_hash != a.cfg.config_hash():
+        from app.errors import Conflict
+        raise Conflict('기준 설정이 변경되었습니다. 기준을 다시 선택하고 변경값을 확인하세요.')
     b = _variant(a, plan.change, owner) if plan.change else None
     gold = {case.gold_source_file for case in cases if getattr(case, "gold_source_file", None)}
     for arm in filter(None, (a, b)):
@@ -372,12 +408,15 @@ def preview(plan: Plan, owner: str) -> dict:
     if b and plan.change.patch:
         from app.learning.traces import snapshot_configs
         out['b']['stage_config']=snapshot_configs(b.cfg.model_dump())[plan.change.stage]
+    out['requires_openai'] = any(_needs_openai(arm, plan.generate)
+                                 for arm, new in ((a, reuse is None), (b, b is not None)) if new)
     return out
 
 
 def _needs_openai(arm: Arm, generate: bool) -> bool:
     embeds = any(index.embedder and index.embedder.op == "openai" for index in arm.cfg.indexes)
-    return embeds or (generate and arm.cfg.generation.op == "openai")
+    summaries = not arm.data and any(index.represent.op == 'llm_summary' for index in arm.cfg.indexes)
+    return embeds or summaries or (generate and arm.cfg.generation.op == "openai")
 
 
 def create(plan: Plan, owner: str, key: str | None, author: str | None = None) -> dict:
@@ -388,11 +427,11 @@ def create(plan: Plan, owner: str, key: str | None, author: str | None = None) -
     requires_openai = any(_needs_openai(arm, plan.generate) for arm in runs)
     if requires_openai and not (key or get_settings().openai_api_key):
         raise ValueError("접속 설정에 OpenAI API 키를 입력하세요.")
-    browser_key = bool(requires_openai and key)
+    browser_key = False  # Personal credentials are encrypted in the same durable queue as team runs.
     dataset = plan.dataset or DIRECT
     questions = plan.questions or None
     subject = plan.dataset or plan.questions[0][:60]
-    title = plan.name.strip() or (f"{subject} · {STAGE_LABELS.get(plan.change.stage, plan.change.stage)} 비교"
+    title = plan.name.strip() or (f"{subject} / {STAGE_LABELS.get(plan.change.stage, plan.change.stage)} 비교"
                                   if plan.change else subject)
 
     inherited_documents=[]
@@ -427,11 +466,11 @@ def create(plan: Plan, owner: str, key: str | None, author: str | None = None) -
                                         plan.repeats, plan.generate, questions=questions, extra_notes=extra)
 
     with db.transaction() as session:
-        a_id = reuse or new(a, f"{title} · A" if b else title, plan.base_experiment, {})
+        a_id = reuse or new(a, f"{title} / A" if b else title, plan.base_experiment, {})
         ids = [a_id]
         if b:
             pair = {"browser_key": browser_key, "provider": b.cfg.generation.op}
-            b_id = new(b, f"{title} · B", a_id, {"comparison": {"peer": a_id, "position": 1, "settings": b.labels, **pair}})
+            b_id = new(b, f"{title} / B", a_id, {"comparison": {"peer": a_id, "position": 1, "settings": b.labels, **pair}})
             ids.append(b_id)
             if not reuse:
                 exp = runner.get_experiment(a_id)
@@ -441,5 +480,6 @@ def create(plan: Plan, owner: str, key: str | None, author: str | None = None) -
         notes.record_before_run(session, ids[-1], author, expected_result=plan.expected_result,
                                 falsification_criteria=plan.falsification_criteria)
         created = ids[1:] if reuse else ids
-        jobs = [] if browser_key else [runner.queue_experiment(exp_id, author) for exp_id in created]
+        jobs = [runner.queue_experiment(exp_id, author, key=key) if requires_openai and key
+                else runner.queue_experiment(exp_id, author) for exp_id in created]
     return {"experiments": ids, "created": created, "reused": reuse, "job_ids": jobs, "browser_key": browser_key}

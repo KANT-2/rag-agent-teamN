@@ -337,8 +337,8 @@ textarea { min-height: 8rem; resize: vertical; font-family: var(--mono); font-si
 button.hbar { background: none; border: 0; text-align: left; cursor: pointer; width: 100%; }
 .hbar .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
 .hbar .val { text-align: right; font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; }
-.track { position: relative; height: 12px; }
-.track .fill { position: absolute; top: 0; bottom: 0; left: 0; background: var(--s1); border-radius: 0 3px 3px 0; min-width: 2px; }
+.track { display:block; position: relative; width:100%; min-width:0; height: 12px; background:var(--sunken); }
+.track .fill { position: absolute; top: 0; bottom: 0; left: 0; background: var(--s1); border-radius: 0 3px 3px 0; }
 .track .fill.err { background: var(--crit); }
 .track .fill.b { background: var(--s2); }
 .track.pair { height: 20px; }
@@ -2261,3 +2261,105 @@ body { overflow-x: clip; }
 #work-detail .work-result-picker button[aria-pressed=true] { background:var(--select); border-left-color:var(--line-question); }
 #work-detail .work-result-picker button > span { color:var(--ink-2); }
 #work-detail .work-result-sentinel { min-height:1px; }
+
+/* 실험: 기준과 변경값, 문항 선택과 실제 결과를 구분한다. */
+#view-experiments .page-head { min-height:0; margin-bottom:16px; }
+#view-experiments .page-head > div > p { min-height:0; }
+#view-experiments .experiment-title-row { display:flex; gap:10px; align-items:center; min-width:0; }
+#view-experiments .experiment-title-row h1 { height:auto; white-space:normal; overflow-wrap:anywhere; }
+#view-experiments .experiment-comparison-select { padding:0 0 14px; margin-bottom:16px; border-bottom:1px solid var(--rule); }
+#view-experiments .experiment-comparison-select .ui-field { margin:0; }
+#view-experiments .experiment-summary { display:grid; gap:12px; margin-bottom:20px; }
+#view-experiments .experiment-arms, #view-experiments .experiment-answer-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+#view-experiments .experiment-arms.single, #view-experiments .experiment-answer-pair.single { grid-template-columns:minmax(0,1fr); }
+#view-experiments .experiment-arms > section { padding:12px 14px; min-width:0; border:1px solid var(--rule); border-left:4px solid var(--s1); border-radius:8px; background:var(--surface); }
+#view-experiments .experiment-arms .block-head { margin-bottom:6px; }
+#view-experiments .experiment-arms > section + section { border-left-color:var(--s2); }
+#view-experiments .experiment-arms h3 { margin:0; font-size:16px; }
+#view-experiments .experiment-arms strong { overflow-wrap:anywhere; }
+#view-experiments .experiment-live-progress { font-size:14px; margin:8px 0 0; }
+#view-experiments .experiment-conditions { display:flex; flex-wrap:wrap; gap:12px 32px; margin:0; }
+#view-experiments .experiment-conditions > div { display:flex; gap:8px; align-items:baseline; }
+#view-experiments .experiment-conditions dt { font-size:14px; color:var(--ink-2); }
+#view-experiments .experiment-conditions dd { margin:0; }
+#view-experiments .experiment-change-summary { display:flex; flex-wrap:wrap; gap:8px 16px; padding:10px 14px; background:var(--sunken); border-left:3px solid var(--line-compare); }
+#view-experiments .experiment-change-summary h3 { margin:0; font-size:15px; }
+#view-experiments .experiment-change-summary ul { list-style:none; padding:0; margin:0; overflow-wrap:anywhere; font-size:14px; }
+#view-experiments .experiment-scorecards { gap:12px; }
+#view-experiments .experiment-scorecards > div { padding:12px 14px; background:var(--surface); }
+#view-experiments .experiment-scorecards > div > span { font-size:14px; }
+#view-experiments .experiment-metric-values { display:flex; gap:20px; }
+#view-experiments .experiment-metric-arm { min-width:0; display:grid; gap:6px; }
+#view-experiments .experiment-metric-arm { flex:1; }
+#view-experiments .experiment-metric-arm strong { font-size:21px; }
+#view-experiments .experiment-metric-arm .track { height:7px; }
+#view-experiments .work-view-tabs { display:flex; flex-wrap:wrap; gap:6px; border-bottom:1px solid var(--rule); padding-bottom:10px; margin-bottom:20px; }
+#view-experiments .work-view-tabs > button { border:1px solid transparent; border-radius:6px; padding:9px 14px; background:transparent; font:inherit; font-size:14px; color:var(--ink-2); cursor:pointer; }
+#view-experiments .work-view-tabs > button[aria-selected=true] { border-color:var(--rule-strong); background:var(--select); color:var(--ink); font-weight:700; }
+#view-experiments .experiment-result-tools { display:flex; flex-wrap:wrap; gap:12px; align-items:end; margin:12px 0 16px; }
+#view-experiments .experiment-result-tools > input { flex:1; min-width:min(16rem,100%); }
+#view-experiments .experiment-question-layout { display:grid; grid-template-columns:minmax(230px,.7fr) minmax(0,2fr); gap:20px; align-items:start; }
+#view-experiments .experiment-question-list { max-height:65dvh; overflow:auto; padding:0; margin:0; list-style:none; border:1px solid var(--rule); border-radius:8px; background:var(--surface); }
+#view-experiments .experiment-question-list li + li { border-top:1px solid var(--rule); }
+#view-experiments .experiment-question-list button { display:grid; gap:6px; width:100%; padding:12px; border:0; border-left:3px solid transparent; text-align:left; color:var(--ink); background:transparent; font:inherit; cursor:pointer; }
+#view-experiments .experiment-question-list button[aria-pressed=true] { border-left-color:var(--line-compare); background:var(--select); }
+#view-experiments .experiment-question-list strong { font-size:15px; overflow-wrap:anywhere; }
+#view-experiments .experiment-question-list span { font-size:14px; color:var(--ink-2); }
+#view-experiments .experiment-selected-question { min-width:0; }
+#view-experiments .experiment-selected-question > h3 { margin:0 0 16px; font-size:19px; overflow-wrap:anywhere; }
+#view-experiments .experiment-answer-arm { min-width:0; padding:16px; border:1px solid var(--rule); border-radius:8px; background:var(--surface); }
+#view-experiments .experiment-answer-arm h4 { display:grid; gap:6px; margin:0 0 16px; font-size:16px; }
+#view-experiments .experiment-answer-arm h4 span { font-size:14px; font-weight:400; color:var(--ink-2); overflow-wrap:anywhere; }
+#view-experiments .comparison-answer { line-height:1.8; white-space:pre-wrap; overflow-wrap:anywhere; }
+#view-experiments .experiment-evidence { list-style:none; margin:12px 0 0; padding:0; }
+#view-experiments .experiment-evidence li { padding:8px 0; display:grid; grid-template-columns:2rem minmax(0,1fr); gap:8px; border-top:1px solid var(--rule); font-size:14px; }
+#view-experiments .experiment-evidence li.is-gold { background:var(--select); }
+#view-experiments .experiment-gold-label { color:var(--good-text); font-size:13px; }
+#view-experiments .experiment-source-file { display:block; overflow-wrap:anywhere; font-size:13px; color:var(--ink-2); }
+#view-experiments .experiment-evidence .prov-links, #view-experiments .experiment-gold .prov-links { display:flex; flex-wrap:wrap; gap:4px 8px; margin:0; }
+#view-experiments .experiment-gold { padding:10px; background:var(--sunken); }
+#view-experiments .experiment-gold h5 { margin:0 0 8px; font-size:14px; }
+#view-experiments .experiment-full-config .code-box { white-space:pre-wrap; overflow-wrap:anywhere; max-height:70dvh; overflow:auto; }
+#view-experiments .experiment-settings-readonly { display:grid; gap:16px; }
+#view-experiments .experiment-settings-readonly > section { padding:16px; border:1px solid var(--rule); border-radius:8px; background:var(--surface); }
+#view-experiments .experiment-settings-readonly h4 { margin:0 0 12px; }
+#view-experiments .experiment-setting-operator + .experiment-setting-operator { border-top:1px solid var(--rule); padding-top:12px; }
+#view-experiments .experiment-setting-values { display:grid; gap:8px; }
+#view-experiments .experiment-setting-values > div { display:grid; grid-template-columns:minmax(8rem,1fr) minmax(0,3fr); gap:12px; }
+#view-experiments .experiment-setting-values dt { color:var(--ink-2); font-size:14px; }
+#view-experiments .experiment-setting-values dd { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+#view-experiments .experiment-more { min-height:1px; }
+#exp-new-panel { width:min(1120px,calc(100vw - 32px)); }
+#exp-new-panel .new-experiment-layout { display:grid; gap:20px; min-width:0; }
+#exp-new-panel #exp-wizard-heading { margin:0; font-size:20px; }
+#exp-new-panel .wizard-steps { display:flex; flex-wrap:wrap; gap:12px 24px; padding:0 0 14px; margin:0; border-bottom:1px solid var(--rule); font-size:14px; }
+#exp-new-panel .experiment-setup-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
+#exp-new-panel .experiment-setup-columns.single { grid-template-columns:minmax(0,1fr); }
+#exp-new-panel .experiment-setup-block { min-width:0; display:grid; align-content:start; gap:16px; padding:18px; background:var(--sunken); border:1px solid var(--rule); border-radius:8px; }
+#exp-new-panel .experiment-setup-block h4, #exp-new-panel .experiment-plan-review h4 { font-size:17px; margin:0; }
+#exp-new-panel .experiment-baseline-summary { padding:10px 12px; margin:0; border-left:3px solid var(--s1); background:var(--surface); }
+#exp-new-panel .experiment-baseline-summary span { display:block; margin-top:4px; color:var(--ink-2); font-size:14px; }
+#exp-new-panel .experiment-b-editor { display:grid; gap:12px; min-width:0; }
+#exp-new-panel .pe-params { grid-template-columns:minmax(0,1fr); }
+#exp-new-panel .ui-field > label, #exp-new-panel .ui-field-note { font-size:14px; }
+#exp-new-panel .experiment-plan-review { display:grid; gap:16px; padding:16px; border:1px solid var(--rule); border-radius:8px; background:var(--sunken); }
+#exp-new-panel .experiment-plan-review table { table-layout:fixed; width:100%; }
+#exp-new-panel .experiment-plan-review td { overflow-wrap:anywhere; }
+#exp-new-panel .experiment-plan-review p { margin:0; }
+#exp-new-panel .experiment-required-key { display:grid; gap:10px; border-left:3px solid var(--line-compare); padding:12px; background:var(--surface); }
+#exp-new-panel .experiment-required-key p { margin:0; }
+#exp-new-panel .experiment-required-key .btn { justify-self:start; }
+@media(max-width:1000px) {
+  #view-experiments .experiment-question-layout { grid-template-columns:minmax(0,1fr); }
+  #view-experiments .experiment-question-list { max-height:18rem; }
+}
+@media(max-width:700px) {
+  #view-experiments .experiment-arms, #view-experiments .experiment-answer-pair, #exp-new-panel .experiment-setup-columns { grid-template-columns:minmax(0,1fr); }
+  #view-experiments .experiment-scorecards { grid-template-columns:minmax(0,1fr); }
+  #view-experiments .experiment-scorecards > div { grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); align-items:center; padding:12px; }
+  #view-experiments .experiment-metric-values { gap:12px; }
+  #view-experiments .experiment-metric-arm strong { font-size:18px; }
+  #view-experiments .experiment-metric-arm { min-width:0; }
+  #view-experiments .experiment-setting-values > div { grid-template-columns:minmax(0,1fr); gap:4px; }
+  #exp-new-panel .experiment-setup-block { padding:14px; }
+}

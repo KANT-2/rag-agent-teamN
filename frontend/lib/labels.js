@@ -94,15 +94,22 @@ export function indexLabel(index, all = []) {
 
 const PATH_WORDS = {
   ...PART_LABELS, retrievers: "검색기", fuse: "융합",
-  represent: "색인 텍스트", embedder: "임베딩", top_k: "Top-K", scope: "범위", use_model_filter: "모델명 필터",
+  represent: "색인 텍스트", embedder: "검색용 변환", top_k: "고를 조각 수", scope: "범위", use_model_filter: "모델명 필터",
   mode: "생성 모드", within: "자를 범위", level: "계층", skip_front_matter: "표지, 목차 빼기", size: "크기", overlap: "겹침",
-  model: "모델", op: "연산자",
+  model: "모델", op: "처리 방식", lambda_mult: "관련도 비중", candidate_k: "먼저 고를 조각 수",
+  temperature: "답변의 다양성", max_tokens: "최대 답변 길이", enabled: "사용 여부",
 };
 
 /** 설정 경로 'retrieval.fine.retrievers.0:dense.params.top_k' → '검색  fine  검색기  dense  Top-K' */
-function fieldPathLabel(path) {
-  return path.split(".").filter((seg) => !["levels", "steps", "params"].includes(seg))
-    .map((seg) => (seg.includes(":") ? seg.split(":")[1] : (PATH_WORDS[seg] || seg))).join("  ");
+export function fieldPathLabel(path, catalog = null) {
+  const parts = path.split('.');
+  const op = parts.find(part => part.includes(':'))?.split(':')[1];
+  const title = catalog?.operators?.find(item => item.name === op)?.schema?.properties?.[parts.at(-1)]?.title;
+  return parts.filter(seg => !['levels','steps','params','search','retrievers'].includes(seg))
+    .map((seg,i,filtered) => i === filtered.length-1 && title ? title : (() => {
+      const key = seg.includes(':') ? seg.split(':')[1] : seg;
+      return PATH_WORDS[key] || glossary(key)?.plain || key;
+    })()).join(' / ');
 }
 
 function formatValue(value) {

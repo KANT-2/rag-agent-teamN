@@ -134,9 +134,9 @@ def create_experiment(name: str, owner: str, cfg: PipelineConfig, dataset_name: 
     return exp_id
 
 
-def queue_experiment(exp_id: str, owner: str) -> str:
+def queue_experiment(exp_id: str, owner: str, *, key: str | None = None) -> str:
     """실험 실행을 팀 작업 큐에 넣는다. 반환: job_id."""
-    job_id = queue.enqueue(queue.RUN_EXPERIMENT, {"experiment_id": exp_id}, owner)["job_id"]
+    job_id = queue.enqueue(queue.RUN_EXPERIMENT, {"experiment_id": exp_id}, owner, key=key)["job_id"]
     _set_status(exp_id, ExperimentStatus.QUEUED, only_if=ExperimentStatus.CREATED)
     return job_id
 
@@ -172,16 +172,31 @@ def rename_experiment(exp_id: str, req: ExperimentRename) -> dict:
     return {"experiment_id": exp_id, "name": req.name}
 
 
-def get_experiment(exp_id: str) -> dict[str, Any]:
-    record = db.row(select(Experiment).where(Experiment.experiment_id == exp_id))
+_LIST_NOTE_FIELDS = ('comparison', 'generate', 'repeats', 'base_work', 'remote_sync')
+
+
+def _compact_columns():
+    return [column for column in Experiment.__table__.columns if column.name not in ('config_yaml', 'notes')] + [
+        (Experiment.notes[key].as_boolean() if key == 'generate' else Experiment.notes[key]).label('_note_' + key)
+        for key in _LIST_NOTE_FIELDS]
+
+
+def _compact_record(record: dict) -> dict:
+    return {**{key: value for key, value in record.items() if not key.startswith('_note_')},
+            'notes': {key: record['_note_' + key] for key in _LIST_NOTE_FIELDS if record['_note_' + key] is not None}}
+
+
+def get_experiment(exp_id: str, *, compact: bool = False) -> dict[str, Any]:
+    record = db.row(select(*_compact_columns()).where(Experiment.experiment_id == exp_id) if compact
+                    else select(Experiment).where(Experiment.experiment_id == exp_id))
     if record is None:
         raise NoResultFound("실험을 찾을 수 없습니다.")
-    return record
+    return _compact_record(record) if compact else record
 
 
 def list_experiments(*, compact: bool = False) -> list[dict[str, Any]]:
-    columns = [column for column in Experiment.__table__.columns if column.name != 'config_yaml'] if compact else [Experiment]
-    return db.rows(select(*columns).order_by(Experiment.created_at.desc()))
+    records = db.rows(select(*(_compact_columns() if compact else [Experiment])).order_by(Experiment.created_at.desc()))
+    return [_compact_record(record) for record in records] if compact else records
 
 
 _STATUS_COLUMNS = frozenset({"active_attempt", "index_version", "summary", "error"})  # 상태와 함께 바꾸는 열

@@ -1,7 +1,8 @@
 """팀 실험: 데이터셋 실험·A/B 비교, 저장된 단계 설정, 작업 큐, 개요. (팀이 함께 보는 기록이다)"""
 from __future__ import annotations
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request
+from typing import Annotated, Literal
 from pydantic import BaseModel
 
 from app.api.deps import OpenAIKey, Owner, actor, http_errors
@@ -63,12 +64,32 @@ def create_experiment(req: ExperimentRequest, request: Request) -> dict:
 
 
 @router.get("/experiments/{exp_id}")
-def experiment(exp_id: str, owner: Owner) -> dict:
+def experiment(exp_id: str, owner: Owner, include_results: bool = True) -> dict:
     # 실험 행과 결과를 한 읽기 트랜잭션(같은 스냅샷)에서 읽는다. 따로 읽으면 그 사이 다시 실행이 시작될 때
     # 이전 시도의 '완료' 상태와 새 시도 기준(active_attempt)의 빈 결과가 함께 나갈 수 있다.
     with http_errors(), db.session():
         from app.remote_sync.service import provenance
-        return {"experiment": {**runner.get_experiment(exp_id),'provenance':provenance('experiment',exp_id,owner)}, "results": runner.experiment_results(exp_id)}
+        from app.experiments import viewer
+        return {"experiment": {**runner.get_experiment(exp_id, compact=not include_results),'provenance':provenance('experiment',exp_id,owner)},
+                "job": viewer.latest_job(exp_id), "results": runner.experiment_results(exp_id) if include_results else []}
+
+
+@router.get('/experiments/{exp_id}/results')
+def experiment_result_page(exp_id: str, comparison: str | None = None,
+                           offset: Annotated[int, Query(ge=0)] = 0,
+                           limit: Annotated[int, Query(ge=1, le=100)] = 40,
+                           search: str = Query('', max_length=240),
+                           view: Literal['all', 'changed', 'improved', 'regressed', 'errors', 'unjudged'] = 'all') -> dict:
+    from app.experiments import viewer
+    with http_errors(), db.session():
+        return viewer.result_page(exp_id, comparison, offset=offset, limit=limit, search=search, view=view)
+
+
+@router.get('/experiments/{exp_id}/results/{run_id}')
+def experiment_result_detail(exp_id: str, run_id: str) -> dict:
+    from app.experiments import viewer
+    with http_errors(), db.session():
+        return viewer.result_detail(exp_id, run_id)
 
 
 @router.get("/experiments/{exp_id}/config")
@@ -163,13 +184,17 @@ def preview_plan(plan: plans.Plan, owner: Owner) -> dict:
         return plans.preview(plan, owner)
 
 
+@router.post('/experiments/plan/base')
+def experiment_base(choice: plans.BaseChoice, owner: Owner) -> dict:
+    with http_errors():
+        return plans.describe_base(choice, owner)
+
+
 @router.post("/experiments/plan")
-def create_plan(plan: plans.Plan, request: Request, owner: Owner, tasks: BackgroundTasks, key: OpenAIKey) -> dict:
-    """평가셋 → 기준 A → (선택) 한 단계만 바꾼 B. 개인 키를 쓰면 서버 큐 대신 이 요청의 백그라운드 작업으로 돈다."""
+def create_plan(plan: plans.Plan, request: Request, owner: Owner, key: OpenAIKey) -> dict:
+    """기준 A와 변경한 B를 같은 영속 작업 큐에서 실행한다."""
     with http_errors():
         result = plans.create(plan, owner, key, author=actor(request, plan.owner or "web"))
-    if result["browser_key"] and key:
-        tasks.add_task(setup.run_with_key, result["experiments"], key)
     return result
 
 

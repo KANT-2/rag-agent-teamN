@@ -1,18 +1,14 @@
 import { metricStory } from '../../lib/metric-story.js';
 import { creatorLabel, displayName, fmtTime } from '../../lib/format.js';
-import { STARTERS } from '../../lib/experiment-starters.js';
 import { SearchInput, NoSearchResults } from '../../components/SearchInput.jsx';
 import { StatusTag } from '../../components/ui.jsx';
 import { plain } from '../../lib/glossary.js';
-
-const STAGE_NAMES = { parse: '문서 읽기', chunking: '조각', embedding: '변환', retrieval: '찾기', rerank: '순위', answer: '답 모델' };
+import { changedFieldLines } from '../../lib/labels.js';
 
 /** A/B 두 실험의 설정 이름에서 달라진 것만 한 줄로 */
 function changedText(a, b) {
-  const left = a?.notes?.comparison?.settings || {}, right = b?.notes?.comparison?.settings || {};
-  const changed = Object.keys({ ...left, ...right }).filter(stage => left[stage] !== right[stage]);
-  if (!changed.length) return null;
-  return changed.map(stage => `${STAGE_NAMES[stage] || stage}: ${left[stage] ?? '기본'} → ${right[stage] ?? '기본'}`).join('  ');
+  const fields = b?.parent_experiment_id === a?.experiment_id ? changedFieldLines(b.changed_fields) : [];
+  return fields.length ? fields.slice(0,2).join(' / ') + (fields.length > 2 ? ` 외 ${fields.length-2}개` : '') : null;
 }
 
 function resultText(exp, peer) {
@@ -23,32 +19,35 @@ function resultText(exp, peer) {
 
 /** 실험(A/B 짝은 한 줄)과 작업에서 했던 비교를 한 목록으로 만든다. */
 export function comparisonRows(experiments, legacy) {
-  const byId = new Map(experiments.map(exp => [exp.experiment_id, exp]));
-  const seen = new Set(), rows = [];
+  const byId = new Map(experiments.map(exp => [exp.experiment_id,exp]));
+  const edges = new Set(), used = new Set(), rows = [];
+  const addPair = (a,b) => {
+    const key = `${a.experiment_id}:${b.experiment_id}`;
+    if (edges.has(key)) return;
+    edges.add(key);used.add(a.experiment_id);used.add(b.experiment_id);
+    const statuses = [a.status,b.status];
+    const status = ['failed','running','queued','created','cancelled'].find(value => statuses.includes(value));
+    const strip = value => displayName(value.replace(/\s*[·/]\s*[AB]$/, ''));
+    const left = strip(a.name),right = strip(b.name);
+    rows.push({key,kind:'pair',name:left === right ? left : `${left} / ${right}`,changed:changedText(a,b),a,b,
+      result:status ? null : resultText(b,a),status,owner:b,when:b.created_at,open:{exp:b.experiment_id,cmp:a.experiment_id}});
+  };
   for (const exp of experiments) {
-    if (seen.has(exp.experiment_id)) continue;
-    const comparison = exp.notes?.comparison, peer = comparison && byId.get(comparison.peer);
-    if (peer) {
-      seen.add(exp.experiment_id); seen.add(peer.experiment_id);
-      const [a, b] = comparison.position === 0 ? [exp, peer] : [peer, exp];
-      const pending = [a, b].find(item => item.status !== 'done');
-      const aTitle = a.name.replace(/ · A$/, ''), bTitle = b.name.replace(/ · B$/, '');
-      const name = aTitle === bTitle ? aTitle : `${a.name} / ${b.name}`;
-      rows.push({ key: a.experiment_id, kind: 'pair', name, changed: changedText(a, b), a, b,
-        result: pending ? null : resultText(b, a), status: pending?.status, owner: a, when: a.created_at,
-        open: { exp: a.experiment_id, cmp: b.experiment_id } });
-    } else {
-      seen.add(exp.experiment_id);
-      rows.push({ key: exp.experiment_id, kind: 'single', name: exp.name, a: exp, changed: null, result: resultText(exp),
-        status: exp.status === 'done' ? null : exp.status, owner: exp, when: exp.created_at, open: { exp: exp.experiment_id, cmp: '' } });
-    }
+    const comparison = exp.notes?.comparison,peer = comparison && byId.get(comparison.peer);
+    if (peer && comparison.position === 1) addPair(peer,exp);
   }
-  for (const pair of legacy || []) rows.push({ key: `work:${pair.work_id}`, kind: 'work', name: pair.name.replace(/ · 비교 B$/, ''),
-    changed: pair.changed_stages?.length ? `바꾼 단계: ${pair.changed_stages.map(stage => plain(stage)).join('  ')}` : pair.changed_stages ? '설정 차이 없음' : null, result: null, owner: pair, when: pair.updated_at, work: pair });
-  return rows.sort((x, y) => String(y.when || '').localeCompare(String(x.when || '')));
+  for (const exp of experiments) {
+    const comparison = exp.notes?.comparison,peer = comparison && byId.get(comparison.peer);
+    if (peer && comparison.position === 0 && !used.has(exp.experiment_id)) addPair(exp,peer);
+  }
+  for (const exp of experiments) if (!used.has(exp.experiment_id)) rows.push({key:exp.experiment_id,kind:'single',name:exp.name,a:exp,
+    changed:null,result:resultText(exp),status:exp.status === 'done' ? null : exp.status,owner:exp,when:exp.created_at,open:{exp:exp.experiment_id,cmp:''}});
+  for (const work of legacy || []) rows.push({key:`work:${work.work_id}`,kind:'work',name:displayName(work.name),
+    changed:work.changed_stages?.map(plain).join(', '),result:null,owner:work,when:work.updated_at,work});
+  return rows.sort((x,y) => String(y.when || '').localeCompare(String(x.when || '')));
 }
 
-export function ComparisonOverview({ rows, search, ready, onOpen, onCreate, onRescore }) {
+export function ComparisonOverview({ rows, search, ready, onOpen, onRescore }) {
   const query = search.query.toLocaleLowerCase();
   const visible = rows.filter(row => !query || [row.name, row.changed, creatorLabel(row.owner)].some(text => text?.toLocaleLowerCase().includes(query)));
   return <div className="comparison-overview">

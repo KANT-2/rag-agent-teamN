@@ -15,7 +15,6 @@ async function workExperimentScenarios({ step, page, go, api, poll, config }) {
     }
     const embedded = (await api('get', `${root}/steps/embed`)).result;
     const incomplete = await api('post', '/rag-work', { source_files: ['sample_manual.pdf'], name: '색인 미완료 작업' });
-    const retrieval = await api('post', '/stage-settings', { stage: 'retrieval', name: '작업 결과의 검색만 변경', config: { method: 'bm25', top_k: 3 } });
     await go('experiments');
     await page.locator('#exp-new').click();
     let dialog = page.getByRole('dialog', { name: '새 실험', exact: true });
@@ -29,13 +28,16 @@ async function workExperimentScenarios({ step, page, go, api, poll, config }) {
     await dialog.getByRole('searchbox', { name: '단계별 작업 찾기' }).fill('없는 작업 이름');
     await expect(dialog).toContainText('일치하는 작업이 없어요');
     await expect(dialog.locator('#exp-new-work')).toHaveValue(work.work_id);
-    await dialog.locator('#exp-new-stage').selectOption('retrieval');
-    await dialog.locator('#exp-new-value-search').fill(retrieval.name);
-    await dialog.getByRole('option', { name: retrieval.name, exact: true }).click();
     await dialog.locator('#exp-wizard-next').click();
+    await dialog.locator('#exp-new-stage').selectOption('dense');
+    await dialog.locator('.experiment-b-editor input[type="number"]').first().fill('3');
     await dialog.locator('#exp-new-dataset').selectOption('smoke');
+    await expect(dialog.locator('details')).toHaveCount(0);
+    await expect(dialog.locator('.option-examples')).toHaveCount(0);
+    await page.screenshot({path:require('node:path').join(process.env.E2E_DIR,'new-experiment-settings.png'),fullPage:true});
     await dialog.locator('#exp-wizard-next').click();
-    await expect(dialog.locator('.setting-summary-line')).toContainText('단계별로 만들기 결과');
+    await expect(dialog.locator('#exp-plan-preview')).toContainText('실험으로 가져올 작업');
+    await page.screenshot({path:require('node:path').join(process.env.E2E_DIR,'new-experiment-review.png'),fullPage:true});
     await dialog.locator('#exp-new-submit').click();
     await page.waitForURL(url => url.searchParams.has('exp'));
     const bId = new URL(page.url()).searchParams.get('exp');
@@ -43,6 +45,9 @@ async function workExperimentScenarios({ step, page, go, api, poll, config }) {
     const a = (await api('get', `/experiments/${b.parent_experiment_id}`)).experiment;
     assert.equal(a.status, 'done');
     assert.equal(a.index_version, b.index_version);
+    const selectedBase = await api('post', '/experiments/plan/base', {base_work:work.work_id});
+    assert.equal(a.pipeline_config_hash, selectedBase.config_hash);
+    assert.equal(Object.keys(b.changed_fields).length,1);
     for (const row of [a, b]) {
       assert.equal(row.notes.base_work, work.work_id);
       assert.deepEqual(row.notes.data, { sources: [{ kind: 'work', record_id: embedded.attempt_id }] });
@@ -57,7 +62,51 @@ async function workExperimentScenarios({ step, page, go, api, poll, config }) {
     await rename.getByRole('textbox', {name:'실험 이름',exact:true}).fill('이름을 바꾼 실험');
     await rename.getByRole('button', {name:'저장',exact:true}).click();
     await expect(page.locator('#exp-detail-title')).toHaveText('이름을 바꾼 실험');
+    await expect(page.locator('#view-experiments details')).toHaveCount(0);
+    const questionList = page.getByRole('list', {name:'실험 문항 목록',exact:true});
+    await expect(questionList.locator(':scope > li > button')).toHaveCount(2);
+    await expect(page.locator('.experiment-answer-arm')).toHaveCount(2);
+    await expect(page.locator('.experiment-evidence').first()).toBeVisible();
+    await questionList.locator('button').nth(1).click();
+    await expect(page.locator('.experiment-selected-question > h3')).toHaveText('TS-05 오류 해결');
+    const bars = await page.locator('.experiment-metric-arm .track').evaluateAll(nodes => nodes.map(node => {
+      const fill = node.querySelector('.fill');
+      return {width:node.getBoundingClientRect().width, fill:fill.getBoundingClientRect().width, background:getComputedStyle(fill).backgroundColor};
+    }));
+    assert.equal(bars.length,2);
+    for (const [index,record] of bars.entries()) {
+      assert.ok(record.width > 10);
+      assert.ok(Math.abs(record.fill - record.width * [a,b][index].summary['hit@5']) < 1.5);
+      assert.notEqual(record.background,'rgba(0, 0, 0, 0)');
+    }
     await page.screenshot({path:require('node:path').join(process.env.E2E_DIR,'experiment-results.png'),fullPage:true});
+    await page.setViewportSize({width:390,height:900});
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+    await page.screenshot({path:require('node:path').join(process.env.E2E_DIR,'experiment-results-mobile.png'),fullPage:true});
+    await page.setViewportSize({width:1440,height:1000});
+    await page.getByRole('tab',{name:'전체 설정',exact:true}).click();
+    await expect(page.locator('.experiment-settings-readonly > section')).toHaveCount(13);
+    await expect(page.locator('#view-experiments .code-box, #view-experiments details')).toHaveCount(0);
+    await page.getByRole('tab',{name:'문항별 결과',exact:true}).click();
+    const reused = await api('post','/experiments/plan',{dataset:'smoke',base_experiment:a.experiment_id,name:'같은 A로 다시 비교',change:{stage:'dense',config:{step:{op:'dense',params:{top_k:4}}}}});
+    assert.equal(reused.reused,a.experiment_id);
+    await poll(() => api('get', `/experiments/${reused.experiments[1]}`), value => value.experiment.status === 'done');
+    await page.getByRole('button',{name:'실험 목록',exact:true}).click();
+    await page.locator('#exp-refresh').click();
+    await expect(page.locator('.comparison-table tbody > tr')).toHaveCount(2);
+
+    const paged = await api('post','/experiments/plan',{base_work:work.work_id,dataset:'pagination',name:'문항 스크롤 검증',generate:false});
+    const pagedId = paged.experiments[0];
+    await poll(() => api('get',`/experiments/${pagedId}?include_results=false`), value => value.experiment.status === 'done');
+    await go(`experiments?exp=${pagedId}`);
+    const manyQuestions = page.getByRole('list',{name:'실험 문항 목록',exact:true});
+    await expect(manyQuestions.locator(':scope > li > button')).toHaveCount(40);
+    await manyQuestions.evaluate(node => {node.scrollTop = node.scrollHeight;});
+    await expect(manyQuestions.locator(':scope > li > button')).toHaveCount(80);
+    await manyQuestions.evaluate(node => {node.scrollTop = node.scrollHeight;});
+    await expect(manyQuestions.locator(':scope > li > button')).toHaveCount(105);
+    await manyQuestions.locator('button').last().click();
+    await expect(page.locator('.experiment-selected-question > h3')).toHaveText('용지 걸림 해결 104');
 
     await go(`rag-work?work=${work.work_id}&stage=embed`);
     await page.locator('#work-experiment').click();
@@ -76,6 +125,28 @@ async function workExperimentScenarios({ step, page, go, api, poll, config }) {
     await dialog.getByLabel('기준 작업', { exact: true }).selectOption(incomplete.work_id);
     await expect(dialog).toContainText('색인을 아직 완료하지 않았어요');
     await dialog.getByRole('button', { name: '취소', exact: true }).click();
+
+    await go('experiments');
+    await page.locator('#exp-new').click();
+    dialog = page.getByRole('dialog', {name:'새 실험',exact:true});
+    await dialog.getByLabel('기준 설정만 실행',{exact:true}).check();
+    await dialog.locator('#exp-wizard-next').click();
+    await expect(dialog.locator('#exp-new-stage')).toHaveCount(0);
+    await dialog.getByLabel('질문 직접 입력',{exact:true}).check();
+    await dialog.locator('#exp-new-questions').fill('용지 걸림을 어떻게 해결하나요?');
+    await expect(dialog).toContainText('이 설정은 OpenAI API 키가 필요합니다.');
+    await expect(dialog.locator('#exp-wizard-next')).toBeDisabled();
+    await dialog.getByLabel('OpenAI API 키',{exact:true}).fill('sk-e2e-experiment-test');
+    await dialog.getByRole('button',{name:'키 저장',exact:true}).click();
+    await dialog.locator('#exp-wizard-next').click();
+    await dialog.locator('#exp-new-name').fill('직접 질문 답변 확인');
+    await dialog.locator('#exp-new-submit').click();
+    await page.waitForURL(url => url.searchParams.has('exp'));
+    const singleId = new URL(page.url()).searchParams.get('exp');
+    const single = (await poll(() => api('get',`/experiments/${singleId}`), value => value.experiment.status === 'done')).experiment;
+    assert.equal(single.notes.generate,true);
+    assert.ok(!single.notes.comparison);
+    await expect(page.locator('#view-experiments .comparison-answer')).toBeVisible();
 
     // Ask, see completion, and read the answer before the next question form.
     work = await api('put', `${root}/steps/generation/config`, {revision: work.revision, config: config.generation});

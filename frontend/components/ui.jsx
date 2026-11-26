@@ -72,9 +72,10 @@ export function KvList({ rows, className = "kv-list" }) {
 
 /** 막대 하나 (0~100%) */
 export function Track({ pct, className = "", tip = null }) {
+  const value = Number.isFinite(Number(pct)) ? Math.max(0, Math.min(100, Number(pct))) : 0;
   return (
     <span className="track" data-tip={tip || undefined}>
-      <span className={`fill ${className}`.trim()} style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
+      <span className={`fill ${className}`.trim()} style={{ width: `${value}%` }} />
     </span>
   );
 }
