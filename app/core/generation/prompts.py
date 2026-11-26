@@ -8,17 +8,15 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 
-from app.schemas.models import ContextRecord
-
 # Compatibility exports keep historical imports and prompt bytes unchanged.
 from app.policies.prompt_templates import (
-    ABSTAIN_PHRASES,
-    INSUFFICIENT_MARKER,
+    ABSTAIN_PHRASES,  # noqa: F401
+    INSUFFICIENT_MARKER,  # noqa: F401
     LLM_ONLY_SYSTEM,
     RAG_USER_TEMPLATE,
-    SYSTEM_PROMPTS,
+    SYSTEM_PROMPTS,  # noqa: F401
 )
-
+from app.schemas.models import ContextRecord
 
 # 근거 블록 형식. format_context 가 쓰고 context_blocks 가 같은 형식을 다시 읽는다 (MockProvider 등).
 #   [C1] 섹션: …
@@ -29,23 +27,29 @@ from app.policies.prompt_templates import (
 CONTEXT_SEPARATOR = "\n\n---\n\n"
 CONTENT_MARKER = "내용:\n"
 _BLOCK = re.compile(r"^\[(C\d+)\] [^\n]*\n(?:[^\n]*\n)*?" + re.escape(CONTENT_MARKER) + r"(.*?)(?="
-                    + re.escape(CONTEXT_SEPARATOR) + r"|\n\n\[|\Z)", re.S | re.M)
+                    + re.escape(CONTEXT_SEPARATOR) + r"|\n\n\[|\Z)", re.DOTALL | re.MULTILINE)
 
 
 def format_context(ctx: list[ContextRecord], *, section_label: str = "섹션",
-                   scope_label: str = "적용 모델", unknown_scope: str = "불명확") -> tuple[str, dict[str, str]]:
+                   scope_label: str = "적용 모델", unknown_scope: str = "불명확",
+                   target_models: list[str] | None = None) -> tuple[str, dict[str, str]]:
     """반환: (프롬프트에 들어갈 근거 문자열, {라벨: chunk_id})"""
     blocks, labels = [], {}
     for i, c in enumerate(ctx, start=1):
         label = f"C{i}"
         labels[label] = c.chunk_id
+        scope = scope_label
         models = ", ".join(c.applicable_models) if c.applicable_models else unknown_scope
+        if target_models:
+            matching = [m for m in c.applicable_models if m in target_models]
+            if matching and len(matching) < len(c.applicable_models):
+                scope, models = "질문 대상 중 적용 모델", ", ".join(matching)
         location = ""
         if c.citation_source_chunk_id is not None:
             pages = ", ".join(map(str, c.pdf_pages))
             printed = ", ".join(c.printed_pages) or "unspecified"
             location = f"Source: {c.source_file} · PDF page {pages} · printed page {printed}\n"
-        blocks.append(f"[{label}] {section_label}: {c.section_title}\n{scope_label}: {models}\n{location}{CONTENT_MARKER}{c.passage}")
+        blocks.append(f"[{label}] {section_label}: {c.section_title}\n{scope}: {models}\n{location}{CONTENT_MARKER}{c.passage}")
     return CONTEXT_SEPARATOR.join(blocks), labels
 
 

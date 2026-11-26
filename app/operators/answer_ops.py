@@ -1,6 +1,7 @@
 """문맥 구성 (context) · 프롬프트 (prompt) · 답변 생성 (generate) · 검증 (validate) 연산자."""
 from __future__ import annotations
 
+from functools import partial
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
@@ -11,7 +12,9 @@ from app.core.generation.prompts import build_messages, format_context
 from app.core.generation.providers import get_provider
 from app.core.validation.citations import validate
 from app.operators import operator
+from app.policies.manual_questions import has_multiple_requirements
 from app.policies.prompt_templates import (
+    CONDITION_CHECK,
     DOCUMENT_LLM_ONLY_SYSTEM,
     DOCUMENT_SYSTEM_PROMPTS,
     DOCUMENT_USER_TEMPLATE,
@@ -47,6 +50,10 @@ def budget(hits, p: BudgetParams, ctx) -> tuple[list, list]:
 class ManualParams(BaseModel):
     version: str = Field("v1", title="프롬프트 버전",
                          json_schema_extra={"enum": sorted(SYSTEM_PROMPTS), "x-prompt-text": SYSTEM_PROMPTS})
+    check_conditions: bool = Field(False, title="복합 질문의 모델·조건별 결론 확인",
+                                   exclude_if=lambda value: not value)
+    compact_scope: bool = Field(False, title="복합 질문에서 대상 모델만 적용 범위에 표시",
+                                exclude_if=lambda value: not value)
 
     @field_validator("version")
     @classmethod
@@ -59,8 +66,14 @@ class ManualParams(BaseModel):
 @operator("prompt", "manual_qa", "매뉴얼 Q&A (등록된 버전)", ManualParams,
           "등록된 매뉴얼 지시문 버전을 씁니다. 근거마다 [C1] 같은 인용 라벨을 붙입니다.")
 def manual_qa(question: str, records: list, p: ManualParams, ctx) -> tuple[list[dict], dict]:
-    return build_messages(question, records, system=SYSTEM_PROMPTS[p.version], mode=ctx.mode,
-                          target_models=ctx.query.detected_models)
+    system = SYSTEM_PROMPTS[p.version]
+    models = ctx.query.detected_models
+    multiple = (p.check_conditions or p.compact_scope) and has_multiple_requirements(question, models)
+    if p.check_conditions and multiple:
+        system += "\n" + CONDITION_CHECK
+    formatter = partial(format_context, target_models=models) if p.compact_scope and multiple and models else None
+    return build_messages(question, records, system=system, mode=ctx.mode,
+                          target_models=models, context_formatter=formatter)
 
 
 class DocumentPromptParams(BaseModel):

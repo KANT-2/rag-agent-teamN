@@ -5,7 +5,12 @@ from types import SimpleNamespace
 import pytest
 
 from app.core.generation import prompts
-from app.operators.answer_ops import DocumentPromptParams, ManualParams, document_qa, manual_qa
+from app.operators.answer_ops import (
+    DocumentPromptParams,
+    ManualParams,
+    document_qa,
+    manual_qa,
+)
 from app.policies import prompt_templates as policies
 from app.schemas.models import ContextRecord
 
@@ -84,3 +89,29 @@ def test_document_policy_version_is_separate_from_manual_versions():
     with pytest.raises(ValueError):
         DocumentPromptParams(version="v3")
     assert ManualParams(version="v3").version == "v3"
+
+
+def test_condition_check_changes_only_multi_part_manual_prompts():
+    params = ManualParams(version="v4", check_conditions=True)
+    for q, needs_check in [("잉크를 어떻게 넣나요?", False), ("잉크 용량과 수명을 각각 알려 주세요.", True)]:
+        original, labels = manual_qa(q, [context()], ManualParams(version="v4"), runtime())
+        new, new_labels = manual_qa(q, [context()], params, runtime())
+        assert new_labels == labels
+        assert new[1] == original[1]
+        assert (policies.CONDITION_CHECK in new[0]["content"]) == needs_check
+        assert (new == original) == (not needs_check)
+    assert ManualParams(version="v4").model_dump() == {"version": "v4"}
+
+
+def test_compact_scope_preserves_source_body_other_model_and_unknown_scope():
+    record = context("A", "B 전용 기능은 지원하지 않습니다.").model_copy(update={"applicable_models": ["A", "B"]})
+    other = context("C", "별도 기능").model_copy(update={"chunk_id": "other"})
+    unknown = context("A", "공통 정보").model_copy(update={"chunk_id": "unknown", "applicable_models": []})
+    params = ManualParams(version="v4", compact_scope=True)
+    texts, labels = manual_qa("두 기능을 각각 비교해 주세요.", [record, other, unknown], params, runtime("A"))
+    assert "질문 대상 중 적용 모델: A\n" in texts[1]["content"]
+    assert "적용 모델: C\n" in texts[1]["content"] and "적용 모델: 불명확\n" in texts[1]["content"]
+    assert "B 전용 기능은 지원하지 않습니다." in texts[1]["content"]
+    assert record.applicable_models == ["A", "B"] and labels["C1"] == record.chunk_id
+    simple, _ = manual_qa("기능은?", [record], params, runtime("A"))
+    assert "적용 모델: A, B\n" in simple[1]["content"]

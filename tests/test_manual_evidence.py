@@ -135,3 +135,52 @@ def test_explicit_table_intro_requires_adjacent_text_with_the_same_scope():
         )
         is None
     )
+
+
+def test_conditional_context_keeps_prefix_and_bounds_only_new_evidence():
+    from app.operators.conditional_evidence_ops import (
+        ConditionalEvidenceParams,
+        conditional_evidence,
+    )
+    from app.schemas.models import SearchQuery
+
+    first = chunk("a", 1, "알파 장치", "알파 장치는 유선으로 연결합니다.")
+    repeated = chunk("a2", 1, "알파 장치", first.text)
+    other = chunk("b", 3, "베타 장치 크기", "베타 장치의 폭은 40 mm입니다.", model="B")
+    unrelated = other.model_copy(update={"chunk_id": "x", "applicable_models": ["X"]})
+    units = [first, repeated, unrelated, other]
+    idx = LoadedIndex("idx", units, {c.chunk_id: c for c in units}, {}, {"chunk": None}, {}, ["A", "B"])
+    hits = [to_result(c, 1, n, "fixture") for n, c in enumerate(units, 1)]
+    params = ConditionalEvidenceParams(top_k=1, extra_passages=1, extra_chars=100, selection="complement")
+    for q, models, expected in [
+        ("연결 방식은?", ["A"], ["a"]),
+        ("연결 방식과 폭을 각각 알려 주세요.", ["A", "B"], ["a", "b"]),
+    ]:
+        ctx = SimpleNamespace(idx=idx, query=SearchQuery(raw_question=q, normalized=q,
+                              detected_models=models, model_filter=models), note={})
+        base, _ = manual_evidence(hits, params, ctx)
+        records, excluded = conditional_evidence(hits, params, ctx)
+        assert records[:len(base)] == base
+        assert [r.chunk_id for r in records] == expected
+        assert sum(len(r.passage) for r in records[len(base):]) <= params.extra_chars
+        assert not {e.chunk_id for e in excluded}.intersection(expected)
+
+
+def test_conditional_context_can_follow_a_procedure_outside_the_ranked_results():
+    from app.operators.conditional_evidence_ops import (
+        ConditionalEvidenceParams,
+        conditional_evidence,
+    )
+    from app.schemas.models import SearchQuery
+
+    a = chunk("a", 1, "경고 원인", "경고의 원인은 먼지입니다.\n참조 · 센서 청소", table=True)
+    b = chunk("b", 5, "센서 청소", "부드러운 천으로 센서를 닦습니다.")
+    idx = LoadedIndex("idx", [a, b], {"a": a, "b": b}, {}, {"chunk": None}, {}, ["A"])
+    q = "경고 원인은 무엇이고 센서 청소는 어떻게 하나요?"
+    ctx = SimpleNamespace(idx=idx, query=SearchQuery(raw_question=q, normalized=q, detected_models=["A"],
+                                                     model_filter=["A"]), note={})
+    records, _ = conditional_evidence([to_result(a, 1, 1, "fixture")],
+                                      ConditionalEvidenceParams(top_k=1, extra_passages=1, selection="complement"), ctx)
+    assert [r.chunk_id for r in records] == ["a", "b"]
+    assert ctx.note["additional_passages"] == [
+        {"chunk_id": "b", "from": "a", "source": "procedure_reference", "rank": 1}]
