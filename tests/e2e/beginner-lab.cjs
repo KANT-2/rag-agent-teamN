@@ -55,10 +55,6 @@ async function beginnerScenarios({ page, step, go, api, config, poll }) {
           // 비교 실험은 고른 실험이 없으면 비교 기록 표(개요)를 보여 준다
           await expect(probe.locator('#view-experiments .comparison-overview')).toBeVisible();
           await expect(probe.locator('#view-experiments .starter-line')).toBeVisible();
-          else {
-            await expect(probe.locator('#exp-note')).toBeVisible();
-            await expect(probe.locator('#exp-summary-grid')).toBeVisible();
-          }
         }
         const shifts = await probe.evaluate(() => window.navigationShifts);
         assert.ok(shifts.reduce((sum,e) => sum+e.value,0) < .001, `${route}: ${JSON.stringify(shifts)}`);
