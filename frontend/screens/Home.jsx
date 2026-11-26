@@ -10,6 +10,9 @@ import { creatorLabel, fmtCount, fmtTime, sizeLabel } from "../lib/format.js";
 import { useAction, useAsync, usePoll } from "../lib/hooks.js";
 import { useHomeQuestion } from "../lib/home-question.js";
 import { jobProgress, useJobs, watchJob } from "../lib/jobs.js";
+
+/** 답변 첫 줄에서 마크다운 기호(**, `, #, 목록 표시)를 걷어 평문으로 */
+const plainPreview = text => (text || '').replace(/\*\*|__|`/g, '').replace(/^\s*(?:[-*•]|#{1,6}|\d+\.)\s+/, '').trim();
 import { href } from "../lib/router.js";
 
 const seconds = (ms) => ms == null ? "—" : (ms / 1000).toFixed(1);
@@ -35,7 +38,7 @@ function Arrivals({ data, tab, setTab }) {
     {runs.length ? <ul className="arrival-list">{runs.map((run) => <li key={run.run_id}>
       <a className="arrival-row" href={href("traces", { trace: run.trace_id })}>
         <span className="route-badge" aria-label="질문 노선">Q</span>
-        <span className="arrival-question"><strong>{run.question}</strong><span className="arrival-answer">{run.answer_preview || "답변 없이 찾은 근거만 저장했어요."}</span></span>
+        <span className="arrival-question"><strong>{run.question}</strong><span className="arrival-answer">{plainPreview(run.answer_preview) || "답변 없이 찾은 근거만 저장했어요."}</span></span>
         <span className="arrival-duration"><strong className="transit-number">{seconds(run.total_ms)}</strong><span>초</span></span>
         <span className="arrival-meta"><span>{creatorLabel(run)}</span><time className="transit-number" dateTime={run.created_at}>{fmtTime(run.created_at)}</time><Evidence validation={run.summary?.validation} /></span>
       </a>

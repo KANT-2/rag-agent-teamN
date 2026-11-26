@@ -1,6 +1,4 @@
-import { FlowStrip } from '../components/FlowStrip.jsx';
 import { DataNav } from '../components/DataNav.jsx';
-import { StageIntro } from "../components/Glossary.jsx";
 import { glossary } from "../lib/glossary.js";
 import { Button, ScreenTitle, StatusTag } from "../components/ui.jsx";
 import { fmtTime } from "../lib/format.js";
@@ -26,12 +24,10 @@ export function Chunking({ active }) {
 
   return <section id="view-chunking" className="view-section">
     <header className="page-head">
-      <div><ScreenTitle>{glossary("chunking").plain}<small>{glossary("chunking").term}</small></ScreenTitle><p>나눈 조각을 보고 비교해요. 새로 만드는 길은 작업에서 시작해요.</p></div>
-      <a className="btn btn-primary" href="/rag-work">새 작업 시작하기</a><Button className="btn btn-quiet" aria-haspopup="dialog" onClick={() => setCreating({})}>고급: 이 단계만 따로 만들기</Button>
+      <div><ScreenTitle>{glossary("chunking").plain}<small>{glossary("chunking").term}</small></ScreenTitle><p>{glossary("chunking").what} 나눈 결과를 설정별로 모아 봐요.</p></div>
+      <div className="actions"><Button className="btn btn-quiet" aria-haspopup="dialog" onClick={() => setCreating({})}>고급: 이 단계만 따로 만들기</Button><a className="btn btn-primary" href="/rag-work">새 작업 시작하기</a></div>
     </header>
     <DataNav current="chunking" />
-    <FlowStrip stage="chunking" record={records.find(record=>record.record_id===params.get("version")) || records[0]}/>
-    <StageIntro name="chunking" />
     <LabCatalogSection catalog={catalog} label="청킹 버전" heading={`${glossary('chunking').plain} 결과`} filterLabel="청킹 버전 필터"
       placeholder="별칭, 문서명, 파싱 버전 또는 청킹 버전" loadingText="청킹 버전을 불러오는 중이에요."
       emptyText="표시할 청킹 버전이 없어요." pagerLabel="청킹 버전 목록 페이지"

@@ -52,9 +52,8 @@ export function EmbeddingLearning(props) {
   const words=terms.data?.locationKey===locationKey ? terms.data : null;
   useEffect(()=>{setSelected(0);setQuery('');setWordQuery('');setMapConfirm(false);setWordConfirm(false);},[location]);
   return <section className="embedding-learning" aria-label="검색용 변환을 눈으로 이해하기">
-    <h3>글의 뜻을 숫자로 만나 봐요</h3>
-    <p>벡터 = 글의 뜻을 숫자 좌표로 적은 것이에요. 뜻이 비슷하면 좌표가 가까워요.</p>
-    <div className="learning-notice">{data?.hash_notice ? <p className="notice">지금 모델은 의미를 담지 않는 시험용 해시 모델이에요. 글자가 겹치는 정도를 보여 주며, 동의어의 뜻을 이해하지는 못해요.</p> : <p>{enabled?'지도의 점을 고르면 실제 조각과 검색용 숫자를 함께 볼 수 있어요.':'검색용 변환을 끝내면 실제 조각과 숫자, 뜻 지도를 볼 수 있어요.'}</p>}
+    <p className="small faint">벡터는 글의 뜻을 적은 숫자 좌표예요. 뜻이 비슷하면 지도에서 가까이 놓여요.</p>
+    <div className="learning-notice">{data?.hash_notice ? <p className="notice">지금 모델은 의미를 담지 않는 시험용 해시 모델이에요. 글자가 겹치는 정도를 보여 주며, 동의어의 뜻을 이해하지는 못해요.</p> : !enabled && <p>검색용 변환을 끝내면 실제 조각과 숫자, 뜻 지도를 볼 수 있어요.</p>}
     </div>
     <div className="learning-scroll" aria-busy={map.loading || terms.loading}>
       <div className="learning-overview"><section className="learning-map-panel learning-card">

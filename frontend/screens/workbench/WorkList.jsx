@@ -35,21 +35,20 @@ export function WorkList({ catalog, active }) {
   });
   return (
     <>
-      <header className="page-head"><div><ScreenTitle id="work-title">{plain("workbench")}</ScreenTitle><p>매뉴얼 전체와 팀 기본 설정으로 시작해요. 같은 읽기 설정의 저장된 결과는 다시 써요.</p></div>
+      <header className="page-head"><div><ScreenTitle id="work-title">{plain("workbench")}</ScreenTitle><p>매뉴얼 전체와 팀 기본 설정으로 바로 시작해요.</p></div>
         <Button id="work-quick-start" className="btn btn-primary" busy={creating.busy} disabled={!documents.length || creating.busy} onClick={()=>{const fields=new FormData();documents.forEach(doc=>fields.append('source_files',doc.filename));create(fields);}}>매뉴얼 전체로 바로 시작</Button>
       </header>
       <MiniJourney/>
       <Status id="work-status" error={creating.error} />
-      <SettledContent identity="work-start" ready={Boolean(catalog && (data || error))} loadingLabel={!catalog?'문서 목록이 준비되면 바로 시작할 수 있어요.':'팀 작업을 불러오고 있어요.'}><div id="work-start" className="two-col">
-        <section className="journey-card work-create-card">
-          <h2>새 작업</h2>
+      <SettledContent identity="work-start" ready={Boolean(catalog && (data || error))} loadingLabel={!catalog?'문서 목록을 불러오고 있어요.':'작업을 불러오고 있어요.'}><div id="work-start" className="work-start">
+        <section className="work-create" aria-labelledby="work-create-title">
+          <h2 id="work-create-title">새 작업</h2>
           <form id="work-create" className="form-stack" onSubmit={(event) => {
             event.preventDefault();
             create(new FormData(event.currentTarget));
           }}>
-            <p>매뉴얼 {documents.length}개 · 팀 기본 설정으로 다섯 역을 지나가요.</p>
-            <p className="note">저장된 문서 읽기 결과가 있으면 자동으로 다시 써요. 같은 문서 전체로 비교해야 공식 채점과도 맞춰 볼 수 있어요.</p>
-            <Checkbox checked={practice} onChange={event=>setPractice(event.target.checked)}>연습 모드 (작은 매뉴얼 1개, 약 2분)</Checkbox>
+            <p className="work-create-scope"><strong>매뉴얼 {documents.length}개</strong> · 팀 기본 설정 <span className="faint">· 저장된 결과는 다시 써요</span></p>
+            <Checkbox checked={practice} onChange={event=>setPractice(event.target.checked)}>연습 모드 · 작은 매뉴얼 1개로 약 2분</Checkbox>
             <details><summary>고급: 일부 문서만 고르기</summary>
               <Checkbox checked={custom} onChange={event=>setCustom(event.target.checked)}>사용할 문서를 직접 골라요</Checkbox>
               {custom && <FieldSet id="work-source" legend="사용할 PDF"><OptionList className="pdf-start-cards">{documents.map(doc=><OptionCard key={doc.filename} type="checkbox" name="source_files" value={doc.filename} defaultChecked title={doc.filename} summary={estimate(doc.page_count)}/>)}</OptionList></FieldSet>}
@@ -61,27 +60,31 @@ export function WorkList({ catalog, active }) {
             </div>
           </form>
         </section>
-        <section className="journey-card" aria-label="팀 작업">
-          <h2>팀 작업</h2>
-          <div className="chip-filters"><Button aria-pressed={!mine} onClick={()=>setMine(false)}>팀 작업</Button><Button aria-pressed={mine} onClick={()=>setMine(true)}>내 작업</Button></div><Field label="작업 검색" htmlFor="work-search"><SearchInput id="work-search" search={search} placeholder="작업 이름, 문서, 작성자 닉네임" /></Field>
+        <section className="work-browse" aria-label="작업 목록">
+          <div className="work-browse-head">
+            <h2>작업</h2>
+            <div className="segmented" role="group" aria-label="보기">
+              <button type="button" aria-pressed={!mine} onClick={()=>setMine(false)}>팀 작업</button>
+              <button type="button" aria-pressed={mine} onClick={()=>setMine(true)}>내 작업</button>
+            </div>
+          </div>
+          <Field label="작업 검색" htmlFor="work-search"><SearchInput id="work-search" search={search} placeholder="작업 이름, 문서, 작성자 닉네임" /></Field>
           <LoadState loading={loading && !data?.length} error={error} retry={reload}>
             작업을 불러오는 중이에요.
           </LoadState>
-          <ul id="work-list" className="rows">
-            {data?.filter(work=>!mine || work.can_edit!==false).map((work) => (
-              <li key={work.work_id} className="saved-work-card">
+          <ul id="work-list" className="row-list">
+            {data?.filter(work=>!mine || work.can_edit!==false).map((work) => {
+              const position = journeyPosition(work), failed = work.job?.status === 'failed', finished = work.completed.includes('generation');
+              const where = failed ? `${plain(JOURNEY_STOPS[position][0])}에서 멈춤` : finished ? '답까지 끝남' : position === 0 && !work.completed.length ? '시작 전' : `${plain(JOURNEY_STOPS[Math.max(0, position - 1)][0])}까지 끝남`;
+              return <li key={work.work_id} className="saved-work-card">
                 <a href={workHref(work.work_id)} className="work-list-link">
-                  <strong>{workLabel(work.name)}</strong>
-                  <span className="small faint">작업자 {creatorLabel(work)}</span>
-                  
-                  <span>{journeyPosition(work)+1}번째 역: {plain(JOURNEY_STOPS[journeyPosition(work)][0])}{work.can_edit===false?' 결과를 볼 수 있어요':work.job?.status==='failed'?'에서 멈췄어요':work.completed.includes('generation')?'까지 끝났어요':'부터 이어 갈 수 있어요'}</span>
-                  <span className="btn btn-sm">{work.can_edit === false ? "이 설정으로 내 작업 만들기 →" : "이어 하기 →"}</span>
-                  {work.job && <span className="small">{workJobText(work.job)}{isJobActive(work.job) &&
-                    <span className="work-job-dots" aria-hidden="true" />}</span>}
-                  
+                  <span className="row-main"><strong>{workLabel(work.name)}</strong>
+                    <span className="row-meta">{creatorLabel(work)}{work.updated_at ? ` · ${new Date(work.updated_at).toLocaleString("ko-KR",{timeZone:"Asia/Seoul",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}` : ''} · {where}{work.job && isJobActive(work.job) ? ` · ${workJobText(work.job)}` : ''}</span></span>
+                  <span className={`row-progress${failed ? ' failed' : ''}`} aria-label={`다섯 역 중 ${finished ? 5 : position}개 끝남`}>{JOURNEY_STOPS.map(([key], i) => <i key={key} data-on={finished || i < position ? '' : undefined} data-line={i < 3 ? 'prep' : 'question'} />)}</span>
+                  <span className="row-action">{work.can_edit === false ? '보기' : '이어 하기'}</span>
                 </a>
-              </li>
-            ))}
+              </li>;
+            })}
             {data?.length === 0 && !loading && !error && <li className="faint">{search.query ? <NoSearchResults search={search}/> : "아직 시작한 작업이 없어요."}</li>}
           </ul>
         </section>

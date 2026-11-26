@@ -11,7 +11,7 @@
 from __future__ import annotations
 
 from sqlalchemy import func, select, update
-from app.storage.models import EvalResult, Experiment, IndexVersionRecord, Run, StageTrace
+from app.storage.models import EvalResult, Experiment, IndexVersionRecord, Run, StageTrace, RagWork
 
 import time
 from typing import Any, Callable
@@ -55,7 +55,9 @@ def overview(owner: str = "local") -> dict[str, Any]:
     from app.experiments import home_overview
     counts = db.row(select(
         select(func.count()).select_from(IndexVersionRecord).where(IndexVersionRecord.work_id.is_(None)).scalar_subquery().label("indexes"),
-        select(func.count()).select_from(Experiment).scalar_subquery().label("experiments"),
+        # 비교 노선: 비교 실험 + 작업에서 했던 A/B 비교(작업의 comparison 기록)
+        (select(func.count()).select_from(Experiment).scalar_subquery()
+         + select(func.count()).select_from(RagWork).where(RagWork.comparison.is_not(None)).scalar_subquery()).label("experiments"),
         select(func.count()).select_from(Run).scalar_subquery().label("runs")))
     return {**counts, "documents": len(list_pdfs()), "jobs": queue.list_team(10), "job_counts": queue.team_counts(), **home_overview.overview(owner)}
 

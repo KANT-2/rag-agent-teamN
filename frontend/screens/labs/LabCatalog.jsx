@@ -74,7 +74,7 @@ export function LabCatalogSection({ catalog, label, heading, filterLabel, placeh
 /** 별칭 다음 칸들은 row(record, 열기 버튼)으로 그린다. 완료된 줄은 버튼·링크 외의 영역에서도 열린다. */
 export function CatalogTable({ className, label, columns, records, rowKey, onOpen, onRetry, name, row }) {
   const stage=className.includes('pdf-')?'pdf':className.includes('chunk')?'chunking':className.includes('embedding')?'embedding':'retrieval';
-  function resultRow(record) {
+  function resultRow(record, members) {
     const ready=record.status==='done';
     const files=record.documents?.length ? record.documents : (record.filename || '').split(',').map(s=>s.trim()).filter(Boolean);
     const count=record.vector_count != null ? `검색 조각 ${record.vector_count.toLocaleString('ko')}개` : record.chunk_count != null ? `조각 ${record.chunk_count.toLocaleString('ko')}개` : record.page_count != null ? `${record.page_count}쪽` : record.hit_count != null ? `후보 ${record.hit_count}개` : '';
@@ -83,13 +83,13 @@ export function CatalogTable({ className, label, columns, records, rowKey, onOpe
       <div className="version-row-main"><div className="version-row-title"><strong>{title}{record.model && ` · ${shortModel(record.model)}`}{record.chunk_size && ` · 조각 ${record.chunk_size}자`}</strong><span className="small faint">{creatorLabel(record)} · {fmtTime(record.created_at)}{count && ` · ${count}`}{record.method_label && ` · ${record.method_label}`}</span></div>
         <StatusTag status={record.status}/><div className="actions"><Button className="btn btn-sm card-open-result" disabled={!ready} onClick={()=>onOpen(record)}>결과 보기</Button>{ready && <RemoteResultTools kind={stage==='pdf'?'parsing':stage==='retrieval'?'search':stage} recordId={record.record_id} recordKind={record.kind} provenance={record.provenance || null} showBadge={false}/>} {record.status==='failed' && onRetry && <Button onClick={()=>onRetry(record)}>설정 확인하고 다시 실행</Button>}</div>
       </div><ImportBadge source={record.provenance}/>
-      <details className="version-row-detail"><summary>결과 자세히</summary>
+      <div className="row-toggles"><details className="version-row-detail"><summary>결과 자세히</summary>
         {files.length>1 && <p>사용 문서: {files.join(', ')}</p>}
         {record.purpose && <p>확인하고 싶은 것: {record.purpose}</p>}
         <VersionStory stage={stage} record={record}/>
         <details className="version-technical"><summary>기술 정보</summary><div className="table-wrap"><table className={`data-table version-catalog-table ${className}`}><thead><tr><th>별칭</th><th>작업자</th>{columns.map(column=><th key={column}>{column}</th>)}</tr></thead><tbody><tr><td className="version-alias">{record.alias}</td><td>{creatorLabel(record)}</td>{row(record,name(record))}</tr></tbody></table></div></details>
-      </details>
+      </details>{members?.length>1 && <details className="version-members"><summary>{stage==='retrieval'?'이 실행의 검색 단계':'같은 입력의 다른 결과'} {members.length-1}개 더</summary><ul>{members.slice(1).map(member=>resultRow(member))}</ul></details>}</div>
     </li>;
   }
-  return <ul className="version-cards compact-versions" aria-label={label}>{records.map(record=><li className="version-group" key={rowKey(record)}><ul>{resultRow(record)}</ul>{record.members?.length>1 && <details className="version-members"><summary>{stage==='retrieval'?'이 실행의 검색 단계':'같은 입력의 저장 결과'} {record.members.length}개 보기</summary><ul>{record.members.slice(1).map(resultRow)}</ul></details>}</li>)}</ul>;
+  return <ul className="version-cards compact-versions" aria-label={label}>{records.map(record=><li className="version-group" key={rowKey(record)}><ul>{resultRow(record, record.members)}</ul></li>)}</ul>;
 }

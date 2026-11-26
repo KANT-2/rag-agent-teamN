@@ -213,13 +213,19 @@ def experiment_config(work_id: str, owner: str) -> dict:
 
 def legacy_comparisons(owner: str) -> list[dict]:
     """Existing A/B works stay visible as immutable links, without migrations."""
-    rows=db.rows(select(RagWork.work_id,RagWork.name,RagWork.owner,RagWork.updated_at,RagWork.comparison).where(RagWork.comparison.is_not(None)).order_by(RagWork.updated_at.desc()))
+    rows=db.rows(select(RagWork.work_id,RagWork.name,RagWork.owner,RagWork.updated_at,RagWork.comparison,RagWork.state).where(RagWork.comparison.is_not(None)).order_by(RagWork.updated_at.desc()))
+    baselines={row['comparison']['work_id'] for row in rows if (row['comparison'] or {}).get('work_id')}
+    states={row['work_id']:row['state'] for row in db.rows(select(RagWork.work_id,RagWork.state).where(RagWork.work_id.in_(baselines)))} if baselines else {}
     out=[]
     for row in rows:
         peer=row['comparison'] or {}
         if not peer.get('work_id'):continue
+        mine=(row['state'] or {}).get('configs') or {}
+        theirs=(states.get(peer['work_id']) or {}).get('configs')
+        # 비교 전 작업과 단계 설정이 달라진 단계만 (비교 전 작업이 없으면 알 수 없음)
+        changed=[stage for stage in mine if theirs is not None and mine.get(stage)!=theirs.get(stage)] if theirs is not None else None
         out.append({'work_id':row['work_id'],'name':row['name'],'created_by':row['owner'],'updated_at':row['updated_at'],
-                    'baseline_id':peer['work_id'],'baseline_name':peer.get('name') or '비교 전 작업'})
+                    'baseline_id':peer['work_id'],'baseline_name':peer.get('name') or '비교 전 작업','changed_stages':changed})
     return out
 
 
