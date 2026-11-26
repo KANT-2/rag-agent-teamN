@@ -157,6 +157,8 @@ else:
         team_members.rename(owner,'운영규모 작성자')
         team_members.rename('scale-team','규모 문서 작성자')
         cfg=PipelineConfig.model_validate(json.loads((Path(os.environ['E2E_DIR'])/'config.json').read_text()))
+        from app.pipeline.offline import build_index
+        learning_index=build_index(cfg,created_by=owner).index_version
         saved=records.create(records.WorkRequest(source_files=['sample_manual.pdf','second_manual.pdf'],name='규모 검증 작업'),'scale-team')
         # Generate real input once, then duplicate metadata rather than re-parsing 70 times.
         parse=steps.run(saved['work_id'],'scale-team','parse',steps.StepRequest(revision=0,config=cfg.parse.model_dump()),None)['work']
@@ -178,4 +180,4 @@ else:
             session.add(Job(job_id=job_id,kind='build_index',owner=owner,status='failed',payload={},progress={},error='키를 확인해 주세요.',created_at=stamp,updated_at=stamp))
         # A second work makes nickname and source_files search meaningful.
         own=records.create(records.WorkRequest(source_files=['sample_manual.pdf','second_manual.pdf'],name='규모 검증 내 작업'),owner)
-        return {'work_id':saved['work_id'],'own_work':own['work_id'],'failed_job':job_id,'runs':320}
+        return {'work_id':saved['work_id'],'own_work':own['work_id'],'failed_job':job_id,'runs':320,'learning_index':learning_index}

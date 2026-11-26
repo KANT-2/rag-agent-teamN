@@ -565,7 +565,7 @@ async function catalogFilters(view) {
         await expect(page.locator(".toast")).toContainText("설정 완료");
       });
     await step(
-      "work: compare result, baseline and navigation persistence",
+      "work: start a comparison experiment from work A and keep navigation",
       async () => {
         // Applying online settings invalidates the prior answer; generate again.
         await runStage("generation");
