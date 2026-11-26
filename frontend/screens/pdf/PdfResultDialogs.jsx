@@ -1,3 +1,5 @@
+import { stageSettingSummary } from "../../lib/stage-settings.js";
+import { CopyText } from "../../components/CopyText.jsx";
 import { VersionStory } from '../../components/VersionStory.jsx';
 import { Field, TextInput } from "../../components/form.jsx";
 import { Modal } from "../../components/Modal.jsx";
@@ -30,7 +32,7 @@ function PageNavigation({ page, total, goTo }) {
 }
 
 function VersionPage({ response, selection, goTo }) {
-  const { label } = useOperatorLabels();
+  const { label, catalog } = useOperatorLabels();
   const { result, settings, work_id: workId } = response;
   // 저장 버전은 result.document, 보관본은 response.document 에 문서 정보가 있다.
   const doc = result.document || response.document;
@@ -53,13 +55,9 @@ function VersionPage({ response, selection, goTo }) {
     <div className="form-stack pdf-version-comparison">
       <div className="actions small version-metadata">
         {filename && <strong>{filename}</strong>}
-        <details><summary>기술 정보</summary><code>{selection.version || selection.record_id}</code></details>
         {parse?.op && <span>파서 · {label("parse", parse.op)}</span>}
       </div>
-      {parse?.op && <details className="details-block">
-        <summary>파싱 설정</summary>
-        <pre className="code-box">{JSON.stringify(parse, null, 2)}</pre>
-      </details>}
+      {parse?.op && <p className="small faint result-settings">파싱 설정 · {stageSettingSummary("parse", parse, catalog)} <CopyText text={() => ({ version: selection.version || selection.record_id, parse })} label="설정 복사" /></p>}
       <PageNavigation page={page} total={total} goTo={goTo} />
       <ParsedPage key={`${filename}:${page}`} result={{ pdf, rows: row ? [row] : [] }} source={source} scrollContent />
     </div>

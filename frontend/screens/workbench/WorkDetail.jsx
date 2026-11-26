@@ -1,12 +1,12 @@
 import { RemoteResultTools } from "../../components/remote-sync/RemoteSync.jsx";
 import { FriendlyError } from "../../components/FriendlyError.jsx";
-import { DefaultRun } from "./DefaultRun.jsx";
+import { DefaultRunButton, DefaultRunProgress, useDefaultRun } from "./DefaultRun.jsx";
 import { StageIntro } from "../../components/Glossary.jsx";
 import { WorkMap } from "./WorkMap.jsx";
 import { plain } from "../../lib/glossary.js";
 import { Field, Select, TextInput } from "../../components/form.jsx";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { creatorLabel } from "../../lib/format.js";
+import { creatorLabel, workLabel } from "../../lib/format.js";
 import { stageSettingSummary } from "../../lib/stage-settings.js";
 import { api } from "../../lib/api.js";
 import { useAction, useCompactLayout } from "../../lib/hooks.js";
@@ -16,7 +16,6 @@ import { operators, stageSettings } from "../../lib/resources.js";
 import { navigate, readRoute } from "../../lib/router.js";
 import { useConfirm, useToast } from "../../components/feedback.jsx";
 import { Button, LoadState, ScreenTitle, Status } from "../../components/ui.jsx";
-import { McpConnections } from "./McpConnections.jsx";
 import { LastAnswerResult, StageForm } from "./StageForm.jsx";
 import { WorkResultPanel, WORK_EVIDENCE_STAGES } from "./WorkResults.jsx";
 import { RUN_STAGES, workHref, workJobText, workPageImage, workPath, WORK_PAGE_SIZE } from "./work-api.js";
@@ -101,8 +100,8 @@ function ResultPane({ work, stage, next, current, requestedOffset, loadingWork, 
             disabled={blocked} onClick={() => setSharing(true)}>공유 인덱스 만들기</button>}
           <a id="work-next" className="btn btn-primary btn-sm" href={next && workHref(workId, next.key)}
             hidden={!result || !next}>다음</a>
-          <button id="work-compare" className="btn btn-primary btn-sm" type="button" disabled={blocked}
-            hidden={work?.can_edit === false || !(result && !work.comparison && !detail?.previous_answer)} onClick={compare}>이 결과로 비교 작업 만들기</button>
+          <button id="work-compare" className="btn btn-primary btn-sm" type="button" disabled={!result}
+            hidden={!(result && !detail?.previous_answer)} onClick={()=>navigate(`/experiments?new=work&work=${encodeURIComponent(work.work_id)}`)}>비교 실험 시작하기</button>
         </div>
       </div>
       <WorkJobStatus {...jobStatus} />
@@ -147,6 +146,7 @@ export function WorkDetail({ workId, catalog, params, active }) {
   const confirm = useConfirm();
   const toast = useToast();
   const [autoRunning, setAutoRunning] = useState(false);
+  const defaultRun = useDefaultRun({ work, catalog, onWork: workState.set, onRunning: setAutoRunning });
   const [draftQuestion, setDraftQuestion] = useState(null);
   const [testQuestion, setTestQuestion] = useState("");
   const [formError, setFormError] = useState("");
@@ -215,7 +215,7 @@ export function WorkDetail({ workId, catalog, params, active }) {
   });
 
   const [createComparison, comparing] = useAction(async () => {
-    const created = await api(`${workPath(workId)}/comparison`, { method: "POST", body: { revision: work.revision } });
+    const created = await api(`${workPath(workId)}/reuse`, { method: "POST", body: { revision: work.revision } });
     const route = readRoute();
     if (route.view === "rag-work" && route.params.get("work") === workId) {
       navigate(workHref(created.work_id, stage.key));
@@ -275,23 +275,24 @@ export function WorkDetail({ workId, catalog, params, active }) {
 
   return (
     <>
-      {work?.completed?.length > 0 && !isJobActive(work.job) && <RemoteResultTools kind="work" recordId={work.work_id} />}
+
       <header className="page-head">
-        <div><ScreenTitle id="work-title">{work?.name || "단계별로 만들기"}</ScreenTitle><p>지금 역의 결과를 보고 다음 역으로 가요. 처음이면 기본 설정으로 끝까지 실행해 보세요.</p></div>
+        <div><ScreenTitle id="work-title">{work ? workLabel(work.name) : "단계별로 만들기"}</ScreenTitle>
+          {work && !canEdit
+            ? <p id="work-shared">{creatorLabel(work)}님의 작업이에요 · 보기 전용이에요. 설정과 결과를 내 작업으로 가져와 이어 갈 수 있어요.</p>
+            : <p>지금 역의 결과를 보고 다음 역으로 가요. 처음이면 기본 설정으로 끝까지 실행해 보세요.</p>}</div>
         <div className="actions">
-          <Button className="btn btn-primary" disabled={!stage} onClick={()=>heading.current?.scrollIntoView({block:"start"})}>지금 역 살펴보기</Button>
-          {work && canEdit && <details className="details-block"><summary>다른 도구와 연결</summary><p className="note">다른 도구에서 이 작업의 설정과 결과를 읽을 수 있게 연결해요.</p><McpConnections work={work} /></details>}
-          <a id="work-back" className="btn" href="/rag-work">팀 작업 목록</a>
+          {work && !canEdit
+            ? <Button id="work-reuse" className="btn btn-primary" disabled={blocked} onClick={compare}>이 설정으로 내 작업 만들기</Button>
+            : work && catalog ? <DefaultRunButton run={defaultRun} blocked={blocked} /> : null}
+          <a id="work-back" className="btn" href="/rag-work">작업 목록</a>
         </div>
       </header>
       <Status id="work-status" error={loadError || comparing.error} />
-      {work && !canEdit && <section id="work-shared" className="note">
-        <p>{creatorLabel(work)}님의 작업이에요 · 설정과 결과를 내 작업으로 가져와 이어 갈 수 있어요.</p>
-        <Button id="work-reuse" className="btn btn-primary" disabled={blocked} onClick={compare}>이 설정으로 내 작업 만들기</Button>
-      </section>}
+      {work && canEdit && <DefaultRunProgress run={defaultRun} work={work} />}
+      {work?.completed?.length > 0 && !isJobActive(work.job) && <div className="work-tools"><RemoteResultTools kind="work" recordId={work.work_id}/></div>}
       {params.get("from_trace") && <p className="note">이전 실행의 설정을 복사했어요. 단계별 작업은 마지막 검색 계층을 살펴봐요. 여러 검색 계층을 그대로 다시 실행하려면 실행 기록에서 “이 질문 다시 실행”을 눌러 주세요.</p>}
       <article id="work-detail" className="form-stack" hidden={Boolean(loadError)}>
-        {work && canEdit && catalog && <DefaultRun work={work} catalog={catalog} onWork={workState.set} blocked={blocked} onRunning={setAutoRunning} />}
         <WorkMap work={work} workId={workId} stage={stage?.key} runningStage={jobActive ? job.stage === "generation" ? workflow.filter(item => !["parse","chunking","embed"].includes(item.key))[job.progress?.completed ?? 0]?.key : job.stage : null} />
         {jobActive && !currentJob && <WorkJobStatus canEdit={canEdit} job={job} cancelling={cancelling.busy} cancel={cancel} error={jobError} />}
         <div className={showResults ? `work-columns${visual ? " work-visual-results" : ""}` : "form-stack"}>

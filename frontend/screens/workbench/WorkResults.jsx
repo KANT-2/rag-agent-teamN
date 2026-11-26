@@ -1,3 +1,4 @@
+import { friendlyNotes } from "../../lib/model-notes.js";
 import { EmbeddingLearning } from "../../components/EmbeddingLearning.jsx";
 import { Field, Select } from "../../components/form.jsx";
 import { useRef, useState } from "react";
@@ -73,26 +74,23 @@ export function ParsedPage({ result, source, scrollContent = false }) {
         <h3>추출 텍스트</h3>
         <div className="form-stack work-parsed-content" {...scrollProps}>
           <pre className="code-box work-preview-text" tabIndex={scrollContent ? undefined : 0}>{text || "(추출된 텍스트 없음)"}</pre>
-          {images.length > 0 && <details className="details-block" open>
-            <summary>추출된 그림 ({images.length})</summary>
+          {images.length > 0 && <section className="work-extract" aria-label="추출된 그림"><h4 className="sub-label">추출된 그림 {images.length}개</h4>
             <div className="pdf-extracted-gallery"><FigureThumbnails images={images} file={source.filename} page={page} /></div>
-          </details>}
-          {tables.length > 0 && <details className="details-block">
-            <summary>추출된 표 ({tables.length})</summary>
+          </section>}
+          {tables.length > 0 && <section className="work-extract" aria-label="추출된 표"><h4 className="sub-label">추출된 표 {tables.length}개</h4>
             {tables.map((table, i) => <div key={i} className="work-preview-scroll">
               <table className="data-table"><caption>표 {i + 1}</caption>
                 <tbody>{table.rows.map((row, j) => <tr key={j}>{row.map((value, k) => <td key={k}>{value}</td>)}</tr>)}</tbody>
               </table>
             </div>)}
-          </details>}
-          {links.length > 0 && <details className="details-block">
-            <summary>PDF 내부 링크 ({links.length})</summary>
+          </section>}
+          {links.length > 0 && <section className="work-extract" aria-label="PDF 내부 링크"><h4 className="sub-label">PDF 내부 링크 {links.length}개</h4>
             <ul className="rows">{links.map((link, i) => <li key={i}>
               <button type="button" className="link-btn" onClick={() => source.goTo(link.target_page)}>
                 {link.text || "내부 링크"} · PDF {link.target_page}쪽
               </button>
             </li>)}</ul>
-          </details>}
+          </section>}
         </div>
       </div>
     </section>
@@ -218,10 +216,9 @@ function WorkResultBody({ stage, result, offset = 0, source }) {
           ? <HitList hits={result.rows} indexVersion={result.index_version} className="rows work-result-rows" />
           : <ol className="rows work-result-rows">{result.rows.map((row, i) => <ResultRow key={i} row={row} position={offset + i} />)}</ol>}
       </div>}
-      {result.excluded?.length > 0 && <details className="details-block">
-        <summary>제외된 근거 ({result.excluded.length}개)</summary>
-        <ul className="rows">{result.excluded.map((row) => <li key={row.chunk_id} className="small">{row.chunk_id} · {row.reason}</li>)}</ul>
-      </details>}
+      {result.excluded?.length > 0 && <section className="work-extract" aria-label="제외된 근거"><h4 className="sub-label">제외된 근거 {result.excluded.length}개</h4>
+        <p className="small">{Object.entries(result.excluded.reduce((counts, row) => ({ ...counts, [row.reason]: (counts[row.reason] || 0) + 1 }), {})).map(([reason, count]) => `${reason} ${count}개`).join(" · ")}</p>
+      </section>}
     </div>
   );
 }
@@ -235,7 +232,7 @@ export function WorkResultPanel({ stage, result, label, offset, source }) {
       {label && <h3>{label}</h3>}
       {summary ? <div className="form-stack">
         <div className="beginner-result" aria-label="결과 한눈에 보기">
-          {stage === 'parse' && <p>문서 {summary.pages ?? result.pdf?.page_count ?? 0}쪽에서 글과 표를 꺼냈어요.</p>}
+          {stage === 'parse' && <><p>문서 {summary.pages ?? result.pdf?.page_count ?? 0}쪽에서 글과 표를 꺼냈어요.</p>{(summary.cache_hit || summary.reused_documents>0) && <p>저장된 문서 읽기 결과를 다시 써요{summary.reused_documents?` · 문서 ${summary.reused_documents}개`:''}.</p>}</>}
           {stage === 'chunking' && <><p>조각 {summary.chunks?.toLocaleString('ko')}개를 만들었어요.{summary.avg_chars != null && ` 평균 ${summary.avg_chars}자예요.`}</p>
             <ol className="rows">{result.rows.slice(0,3).map((row,i) => <li key={i}><strong>조각 예시 {i+1}</strong><p>{row.text?.slice(0,250)}</p><PdfSourceLinks source={row} /></li>)}</ol></>}
           {stage === 'embed' && <p>조각 {summary.chunks ?? result.total}개를 찾아볼 수 있게 준비했어요.</p>}
@@ -275,7 +272,7 @@ export function WorkResultPanel({ stage, result, label, offset, source }) {
           summary.status ? statusLabel(summary.status) : null,
           summary.validation_enabled === false || summary.skipped ? "사용 안 함" : null,
         ].filter(Boolean).join(" · ")}</p>
-        {summary.notes?.length > 0 && <p className="note">{summary.notes.join(" · ")}</p>}
+        {summary.notes?.length > 0 && <ul className="model-notes" aria-label="모델 응답 메모">{friendlyNotes(summary.notes).map((note, i) => <li key={i}>{note}</li>)}</ul>}
         {summary.input_text && <div className="form-stack">
           <strong>임베딩 입력 텍스트</strong>
           <pre className="code-box">{summary.input_text}</pre>

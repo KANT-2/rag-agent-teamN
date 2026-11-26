@@ -1,7 +1,7 @@
 /** 여러 화면이 함께 쓰는 서버 목록 (인덱스·문서·연산자·기본 설정 등). 한 번 받아 두고, 작업이 끝나면 다시 받는다. */
 import { useEffect } from "react";
 
-import { api } from "./api.js";
+import { api, session, useSession } from "./api.js";
 import { createStore, useStore } from "./store.js";
 
 function sharedResource(load) {
@@ -71,3 +71,12 @@ export function useOperatorLabels() {
   const anySlot = (name) => (data?.operators || []).find((op) => op.name === name)?.label || null;
   return { label, anySlot, catalog: data };
 }
+
+/** 현재 사용자만 볼 수 있는 원격 연결 상태. 키 원문은 받지 않아요. */
+const remoteConnections=new Map();
+function connectionFor(state){
+  const account=state.google_user?.email || state.profile?.account || 'local';
+  if(!remoteConnections.has(account))remoteConnections.set(account,sharedResource(()=>api('/remote-sync/settings')));
+  return remoteConnections.get(account);
+}
+export const remoteConnection={prepare(state){return connectionFor(state).ensure();},use(){return connectionFor(useSession()).use();},reload(){return connectionFor(session.get()).reload();}};

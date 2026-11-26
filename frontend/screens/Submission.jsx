@@ -196,8 +196,7 @@ function RunnerBearer({ locked, state, onIssued, onCopied }) {
     </div>
     <LoadState loading={state.loading} error={state.error} retry={state.reload}>Runner 인증 상태를 확인하는 중이에요.</LoadState>
     <>
-      <p className="note">Portal이 이 실험실에 질문을 보낼 때 쓸 비밀 출입증을 준비해요. Portal의 Agent 설정에서 <Term name="bearer"/>를 고르고 같은 토큰을 넣어 주세요.</p>
-      <details><summary>연결 주소 자세히</summary><code>POST /agent/invoke · Bearer</code></details>
+      <p className="note">Portal이 이 실험실에 질문을 보낼 때 쓸 비밀 출입증을 준비해요. Portal의 Agent 설정에서 <Term name="bearer"/>를 고르고 같은 토큰을 넣어 주세요. Portal은 <code>POST /agent/invoke</code>로 질문을 보내요.</p>
       {locked && <p className="note">평가 중에는 바꿀 수 없어요. ④ 평가 종료 뒤에 토큰을 바꿀 수 있어요.</p>}
       {token && <div className="form-stack">
         <CopyField label="Runner Bearer 토큰" value={token} onCopy={copy} />
@@ -245,10 +244,11 @@ function ActiveSubmission({ record, onChanged, finishOnly=false }) {
     <KvList rows={[["작업", record.work_name],
       ["잠금 시각", fmtTime(record.activated_at)], ["제출 잠근 사람", creatorLabel(record.activated_by)]]} />
     <p className="notice">아래 값을 복사해 Portal에서 직접 제출하세요. Portal 평가가 끝나면 평가 종료를 선택하세요.</p>
-    <p className="note">Base URL은 Portal이 질문을 보낼 이 실험실의 주소예요. 배포 버전 번호는 자세히를 열어 그대로 복사해 주세요.</p>
+    <p className="note">Base URL은 Portal이 질문을 보낼 이 실험실의 주소예요. 배포 버전 번호도 그대로 복사해 주세요.</p>
     <div className="submission-copy-values">
       <CopyField label="Base URL" value={record.endpoint} onCopy={copy} />
-      <details><summary><Term name="commit_sha"/> 자세히</summary><CopyField label="커밋 SHA" value={record.commit_sha} onCopy={copy}/><p>검색 색인 번호 <code>{record.index_version}</code></p></details>
+      <CopyField label="커밋 SHA" value={record.commit_sha} onCopy={copy}/>
+      <p className="small faint">검색 색인 번호 <code>{record.index_version}</code></p>
       <CopyField label="메모" value={memo} onCopy={copy} multiline />
     </div>
     <Status error={finishing.error || copying.error} />
@@ -282,7 +282,7 @@ export function Submission({ active }) {
           {i===0 && <RunnerBearer locked={Boolean(record)} state={runner} onIssued={()=>setTokenPending(true)} onCopied={()=>{setTokenPending(false);setOpened(null);}}/>}
           {i===1 && (record ? <p>‘{record.work_name}’ 설정을 잠갔어요. 평가 중에는 바꿀 수 없어요.</p> : <>
             <section className="block" aria-label="제출할 작업"><h2>제출할 작업</h2>{candidates.length ? <Field label="저장된 단계별로 만들기" htmlFor="submission-work"><Select id="submission-work" value={current?.work_id || ''} onChange={event=>setSelection(event.target.value)}><option value="">작업을 선택하세요</option>{candidates.map(({work_id,name})=><option key={work_id} value={work_id}>{name}</option>)}</Select></Field> : <div className="empty-journey"><p>작업을 만들고 검색용 변환을 끝내면 제출할 수 있어요.</p><a className="btn" href={href('rag-work')}>제출할 작업 만들기</a></div>}</section>
-            <details><summary>공식 채점 조건 자세히</summary><OfficialRules rules={catalog.data?.rules}/></details>
+            <section className="official-rules-inline" aria-label="공식 채점 조건"><h3 className="sub-label">공식 채점 조건</h3><OfficialRules rules={catalog.data?.rules}/></section>
             <GradingKey state={key} onSaved={()=>setKeyRevision(value=>value+1)}/>
             {current && <Candidate key={current.work_id} workId={current.work_id} revision={current.revision} keyConfigured={key.data?.configured} keyRevision={keyRevision} onChanged={()=>{setOpened(null);catalog.reload();}}/>}
           </>)}

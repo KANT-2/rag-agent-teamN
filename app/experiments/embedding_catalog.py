@@ -83,8 +83,18 @@ def _source_ref(parent: dict) -> dict:
     return {"kind": parent["kind"], "record_id": parent["record_id"]}
 
 
+def _chunk_sizes() -> dict:
+    def size(config):
+        return next((step.get('params',{}).get('size') for level in reversed((config or {}).get('levels',[])) for step in reversed(level.get('steps',[])) if step.get('params',{}).get('size')),None)
+    sizes={('work',row['attempt_id']):size(row['config']) for row in db.rows(select(WorkOutput.attempt_id,WorkOutput.config).where(WorkOutput.stage=='chunking'))}
+    for row in db.rows(select(LabRun.record_id,LabRun.inputs['settings']['chunking'].label('config')).where(LabRun.stage=='chunking')):
+        sizes[('version',row['record_id'])]=size(row['config'])
+    return sizes
+
+
 def catalog_records(owner: str, record_id: str | None = None) -> list[dict]:
     chunk_documents = _chunk_documents(owner)
+    chunk_sizes = _chunk_sizes()
     chunk_documents.update({
         ("index", row["index_version"]): _manifest(
             get_settings().db_path, row["index_version"], row.get("manifest_updated")
@@ -102,7 +112,7 @@ def catalog_records(owner: str, record_id: str | None = None) -> list[dict]:
         embed = row["embed"] or {}
         model = row["actual_model"] or embed.get("params", {}).get("model")
         records.append({
-            **row, "source": parents[0] if len(parents) == 1 else None, "sources": parents,
+            **row, 'chunk_size':next((chunk_sizes.get((parent['kind'],parent['record_id'])) for parent in parents if chunk_sizes.get((parent['kind'],parent['record_id']))),None), "source": parents[0] if len(parents) == 1 else None, "sources": parents,
             "documents": documents, "filename": ", ".join(documents),
             "providers": [embed["op"]] if embed.get("op") else [],
             "version": row["record_id"], "model": model, "models": [model] if model else [], "provider": embed.get("op"),
@@ -128,6 +138,7 @@ def catalog_records(owner: str, record_id: str | None = None) -> list[dict]:
             "embed": embeds[0]["embedder"] if len(embeds) == 1 else None,
             "indexes": [item["name"] for item in embeds if not indexes or indexes.get(item["name"], {}).get("n")],
             "level": embeds[0]["level"] if len(embeds) == 1 else None,
+            "chunk_size":next((step.get('params',{}).get('size') for level in reversed(row['pipeline'].get('chunking',{}).get('levels',[])) for step in reversed(level.get('steps',[])) if step.get('params',{}).get('size')),None),
             "dimension": row["embedding_dim"], "vector_count": sum(counts) if counts else None,
             "created_at": row["created_at"], "created_by": row["created_by"],
             "status": JobStatus.DONE, "progress": None, "error": None,
@@ -140,11 +151,11 @@ def local_only(record: dict) -> bool:
     return bool(providers) and all(provider in {"sentence_transformers", "hash"} for provider in providers)
 
 
-def list_versions(owner: str, *, offset: int, limit: int, search: str = "", model: str | None = None,
+def list_versions(owner: str, *, offset: int, limit: int, search: str = "", grouped: bool = False, model: str | None = None,
                   status: JobStatus | None = None, free_only: bool = False, created_after: datetime | None = None,
                   created_before: datetime | None = None) -> dict:
     rows = catalog_records(owner)
-    result = page(rows, offset=offset, limit=limit, search=search, status=status, created_after=created_after,
+    result = page(rows, group_stage="embedding" if grouped else None, offset=offset, limit=limit, search=search, status=status, created_after=created_after,
                   created_before=created_before,
                   searchable=lambda row: (row["filename"], row["model"], row["version"], row.get("label"),
                                           *(source["record_id"] for source in row["sources"])),

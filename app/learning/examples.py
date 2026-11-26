@@ -66,6 +66,10 @@ def is_contents_page(text: str) -> bool:
                 (leaders>=3 and leaders>=len(lines)*.15))
 
 
+def is_legal_page(text: str) -> bool:
+    return bool(re.search(r'(상표|등록상표|저작권|법적 고지|면책|trademarks?|copyright|all rights reserved)',text[:2500],re.I))
+
+
 @lru_cache(maxsize=32)
 def _body_pages(filename, modified, size):
     import pymupdf
@@ -79,7 +83,7 @@ def _body_pages(filename, modified, size):
             checkpoint()
             text=pdf[i].get_text()
             titles=[title for _,title,page in toc if page<=i+1]
-            if i==0 or len(text.strip())<60 or is_contents_page(text) or (titles and is_contents_page(titles[-1])):
+            if i==0 or len(text.strip())<60 or is_contents_page(text) or is_legal_page(text) or (titles and is_contents_page(titles[-1])):
                 continue
             candidates.append((len(text),i+1))
         return tuple(page for _,page in sorted(candidates,reverse=True))
@@ -119,8 +123,25 @@ def source(req, owner):
     if not paths:
         raise NoResultFound('예시에 쓸 문서가 없어요. 문서를 먼저 준비해 주세요.')
     from app.pipeline.document_catalog import document_info
-    path=min(paths,key=lambda value:(document_info(value)['page_count'] or math.inf,value.stat().st_size))
-    page=representative_page(path)
+    base=baseline_config()
+    path=page=None
+    for candidate in sorted(paths,key=lambda value:(document_info(value)['page_count'] or math.inf,value.stat().st_size)):
+        try: number=representative_page(candidate)
+        except ValueError: continue
+        # A short quick guide may have no sections at all. With section exclusion
+        # enabled it cannot demonstrate chunk boundaries; try another real manual.
+        if req.stage=='chunking':
+            found=False
+            stat=candidate.stat()
+            for number in _body_pages(str(candidate),stat.st_mtime_ns,stat.st_size)[:12]:
+                doc,body=parse_page(candidate,number,base.parse.model_dump())
+                config=req.current or base.chunking.model_dump()
+                if chunk_sample(doc,body,base,config)['count']:
+                    found=True;break
+            if not found:continue
+        path,page=candidate,number;break
+    if path is None:
+        raise ValueError('이 문서와 설정에서 예시에 쓸 본문을 찾지 못했어요. 목차 제외 설정을 확인하거나 다른 입력 문서를 골라 주세요.')
     base=baseline_config()
     question=req.question or (work or {}).get('question') or sample_question([p.name for p in paths])
     return work,path,page,base,question
@@ -245,6 +266,12 @@ def compare(req: ExampleRequest,owner,key=None):
         doc=next((row for row in parsed['payload'].get('documents',[]) if row.get('source_file')==path.name),None)
         if selected and doc:
             document=Document.model_validate(doc);page=DocumentPage.model_validate(selected);page_number=page.pdf_page
+    if page is None and req.source and (req.source_stage or 'pdf')=='pdf':
+        from app.experiments.data_versions import _parsed
+        document,pages,_=_parsed(req.source,owner)
+        candidates=[item for item in pages if item.pdf_page>1 and item.text.strip() and not is_contents_page(item.text) and not is_legal_page(item.text)]
+        page=next((item for item in candidates if item.pdf_page==page_number),next(iter(candidates),None))
+        if page:page_number=page.pdf_page
     if page is None:
         document,page=parse_page(path,page_number,base.parse.model_dump())
     page=page.model_copy(update={'text':page.text[:MAX_TEXT],'raw_text':page.raw_text[:MAX_TEXT]})
@@ -341,7 +368,7 @@ def compare(req: ExampleRequest,owner,key=None):
                 left,right=local_compare(req.stage,current,changed,document,page,base,question,ranking,candidates)
     if req.stage=='chunking' and not left['count'] and not right['count']:
         tried={page_number}
-        for _ in range(3):
+        for _ in range(12):
             try:next_page=representative_page(path,tried)
             except ValueError:break
             tried.add(next_page)

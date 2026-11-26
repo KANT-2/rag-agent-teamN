@@ -111,10 +111,7 @@ export function BuildIndexDialog({ onClose, onQueued = () => {} }) {
             <PipelineEditor value={cfg} onChange={setCfg} parts={OFFLINE_PARTS} scope="offline" open={OFFLINE_PARTS}
                             onResolved={setResolved} />
           </InvalidFieldsContext.Provider>
-          <details>
-            <summary>캐시 정책</summary>
-            <div className="cfg-form"><CachePolicy cache={cache} onChange={setCache} /></div>
-          </details>
+          <section className="cfg-form cache-policy" aria-label="캐시 정책"><h4 className="sub-label">캐시 정책</h4><CachePolicy cache={cache} onChange={setCache} /></section>
           <FieldNote>{matchNote(resolved, cache, all)}</FieldNote>
           {!sess.google_user && (
             <Field label="요청자"><TextInput type="text" value={user} onChange={(e) => setUser(e.target.value)} /></Field>

@@ -88,13 +88,15 @@ class StepExecution:
         for i, pdf in enumerate(pdfs):
             self.progress(f"{pdf.name}의 본문과 표를 추출하는 중", i, len(pdfs))
             parsed = parse_document(pdf, self.cfg, self.tracer, self.attempt_id, self.work["work_id"])
+            if parsed.summary.get("cache_hit"):
+                self.progress(f"{pdf.name}: 저장된 문서 읽기 결과를 다시 써요", i+1, len(pdfs))
             documents.append(parsed.document.model_dump())
             rows.extend(parsed.pages)
             summaries[pdf.name] = {**parsed.summary, "artifact": parsed.artifact}
         result = {"documents": documents, "rows": rows}
         if len(documents) == 1:
             return next(iter(summaries.values())), result
-        return {"pages": len(rows), "documents": summaries}, result
+        return {"pages": len(rows), "documents": summaries, "reused_documents":sum(bool(item.get("cache_hit")) for item in summaries.values())}, result
 
     def chunking(self) -> tuple[dict, dict]:
         result = self.read("parse")

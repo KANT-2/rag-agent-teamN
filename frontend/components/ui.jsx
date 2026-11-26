@@ -12,9 +12,9 @@ export function ScreenTitle({ children, ...props }) {
 }
 
 /** 상태 문장 (오류·불러오는 중). 비어 있으면 자리만 둔다. */
-export function Status({ error = null, loading = false, children = null, id }) {
+export function Status({ error = null, loading = false, success = false, children = null, id }) {
   const text = error ? (error.message || String(error)) : children;
-  const cls = ["status-text", error ? "error" : "", loading && !error ? "loading" : ""].filter(Boolean).join(" ");
+  const cls = ["status-text", error ? "error" : success ? "success" : "", loading && !error ? "loading" : ""].filter(Boolean).join(" ");
   return <p id={id} className={cls} role="status">{text || ""}</p>;
 }
 

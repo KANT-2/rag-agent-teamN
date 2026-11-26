@@ -1,3 +1,4 @@
+import { useSearchQuery } from '../../lib/search.js';
 import { PdfSourceLinks } from "../../components/previews.jsx";
 import { Field, Select, TextInput } from "../../components/form.jsx";
 import { Fragment, useEffect, useRef, useState } from "react";
@@ -15,6 +16,7 @@ const RUN_SOURCES = { manual: "직접 실행한 질의", experiment: "실험 실
 
 function RunPicker({ slot, source, run, choose, active }) {
   const [draft, setDraft] = useState(null);
+  const searchInput=useSearchQuery({active,syncURL:false});
   const [search, setSearch] = useState({ query: "", offset: 0 });
   const [results, setResults] = useState({ items: [], total: 0 });
   const [cursor, setCursor] = useState(0);
@@ -31,6 +33,7 @@ function RunPicker({ slot, source, run, choose, active }) {
   const close = () => setDraft(null);
   function openPicker() {
     setDraft("");
+    searchInput.clear();
     setSearch({ query: "", offset: 0 });
     setResults({ items: [], total: 0 });
     setCursor(0);
@@ -42,15 +45,10 @@ function RunPicker({ slot, source, run, choose, active }) {
 
   useEffect(() => {
     if (!open) return;
-    const query = draft.trim();
+    const query = searchInput.query;
     if (query === search.query) return;
-    const timer = setTimeout(() => {
-      setSearch({ query, offset: 0 });
-      setResults({ items: [], total: 0 });
-      setCursor(0);
-    }, 200);
-    return () => clearTimeout(timer);
-  }, [open, draft, search.query]);
+    setSearch({query,offset:0});setResults({items:[],total:0});setCursor(0);
+  },[open,searchInput.query,search.query]);
 
   useEffect(() => {
     const page = candidates.data;
@@ -73,7 +71,8 @@ function RunPicker({ slot, source, run, choose, active }) {
       <TextInput ellipsis id={`cmp-${key}-input`} role="combobox" aria-autocomplete="list" aria-controls={listId} aria-expanded={open}
         aria-activedescendant={open && cursor < count ? `${listId}-${cursor}` : undefined} autoComplete="off" spellCheck={false}
         placeholder="질문으로 찾기" value={draft ?? label} onFocus={openPicker} onClick={() => { if (!open) openPicker(); }} onBlur={close}
-        onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => {
+        onCompositionStart={searchInput.inputProps.onCompositionStart} onCompositionEnd={event=>{setDraft(event.currentTarget.value);searchInput.inputProps.onCompositionEnd(event);}}
+        onChange={(event) => {setDraft(event.target.value);searchInput.setValue(event.target.value);}} onKeyDown={(e) => {
           if (e.nativeEvent.isComposing) return;
           if (e.key === "Escape" && open) { e.preventDefault(); close(); }
           if (e.key === "Enter" && open) { e.preventDefault(); pick(cursor); }

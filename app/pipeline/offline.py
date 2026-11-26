@@ -158,7 +158,7 @@ def parse_document(pdf: Path, cfg: PipelineConfig, tracer: Tracer, tag: str, wor
         document, pages = parse_pdf_cached(pdf, cfg, st)
         artifact = write_parsed(pdf, document, pages, cfg.parse, tag, work_id)
         st.artifacts.append(artifact)
-        st.summary = parse_summary(document, pages)
+        st.summary = {**parse_summary(document, pages), "cache_hit": st.cache_hit}
         st.output = {"document": document.model_dump(), "artifact": artifact}
     return ParsedPdf(document, pages, artifact, st.summary)
 

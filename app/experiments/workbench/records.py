@@ -113,7 +113,7 @@ def list_work(owner: str, search: str = "") -> list[dict]:
             matching = [row["account"] for row in team_members.members(owner)
                         if query in row["display_name"].casefold()]
             statement = statement.where(or_(RagWork.name.like(pattern), RagWork.owner.like(pattern),
-                RagWork.source_file.like(pattern), RagWork.owner.in_(matching)))
+                RagWork.source_file.like(pattern), RagWork.state["source_files"].as_string().like(pattern), RagWork.owner.in_(matching)))
         return [{**overview(work), "can_edit": work["owner"] == owner} for work in db.rows(statement
                                                   .order_by(RagWork.updated_at.desc()).limit(100))]
 
@@ -137,7 +137,7 @@ def _insert(owner: str, name: str, source_file: str, source_version: str, questi
 
 
 def create(req: WorkRequest, owner: str) -> dict:
-    names = req.source_files if req.source_files is not None else [req.source_file] if req.source_file else []
+    names = req.source_files if req.source_files is not None else [req.source_file] if req.source_file else [path.name for path in list_pdfs()]
     filenames = list(dict.fromkeys(names))
     if not filenames:
         raise ValueError("PDF를 한 개 이상 선택하세요.")
@@ -200,3 +200,37 @@ def apply_stage_config(work_id: str, owner: str, stage: str, req: StageConfigReq
                 db.execute(update(RagWork).where(RagWork.work_id == work_id).values(
                     revision=work["revision"], state=state, updated_at=work["updated_at"]))
     return overview(work)
+
+
+def experiment_config(work_id: str, owner: str) -> dict:
+    """Read a team's work settings as A, without creating another work copy."""
+    from app.config import PipelineConfig
+    work=get_record(work_id,owner,shared=True)
+    configs=work['state']['configs']
+    offline=stages.single_index_config(PipelineConfig.model_validate(work['state']['base']),parse=configs['parse'],chunking=configs['chunking'],embedder=configs['embed'])
+    return stages.apply(offline,{key:value for key,value in configs.items() if key in stages.ONLINE})
+
+
+def legacy_comparisons(owner: str) -> list[dict]:
+    """Existing A/B works stay visible as immutable links, without migrations."""
+    rows=db.rows(select(RagWork.work_id,RagWork.name,RagWork.owner,RagWork.updated_at,RagWork.comparison,RagWork.state).where(RagWork.comparison.is_not(None)).order_by(RagWork.updated_at.desc()))
+    baselines={row['comparison']['work_id'] for row in rows if (row['comparison'] or {}).get('work_id')}
+    states={row['work_id']:row['state'] for row in db.rows(select(RagWork.work_id,RagWork.state).where(RagWork.work_id.in_(baselines)))} if baselines else {}
+    out=[]
+    for row in rows:
+        peer=row['comparison'] or {}
+        if not peer.get('work_id'):continue
+        mine=(row['state'] or {}).get('configs') or {}
+        theirs=(states.get(peer['work_id']) or {}).get('configs')
+        # 비교 전 작업과 단계 설정이 달라진 단계만 (비교 전 작업이 없으면 알 수 없음)
+        changed=[stage for stage in mine if theirs is not None and mine.get(stage)!=theirs.get(stage)] if theirs is not None else None
+        out.append({'work_id':row['work_id'],'name':row['name'],'created_by':row['owner'],'updated_at':row['updated_at'],
+                    'baseline_id':peer['work_id'],'baseline_name':peer.get('name') or '비교 전 작업','changed_stages':changed})
+    return out
+
+
+def reuse(work_id: str, owner: str, req: ComparisonRequest) -> dict:
+    work=get_record(work_id,owner,shared=True)
+    check_revision(work,req.revision)
+    state={**work['state'],'reused_from':work_id}
+    return _insert(owner,req.name or f"{work['name'][:100]} · 내 작업",work['source_file'],work['source_version'],work['question'],state)

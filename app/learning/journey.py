@@ -132,5 +132,9 @@ def journey(stage,kind,record_id,owner,*,trace_id=None):
     baseline=baseline_config().model_dump();key=STEPS[stage]
     default=baseline['indexes'][-1].get('embedder',{}) if stage=='embedding' else {'top_k':baseline['retrieval'][-1]['top_k']} if stage=='retrieval' else baseline.get(key,{})
     current=nodes[0]
+    input_config=next((node.get('settings',{}).get(key) for node in nodes[1:] if node.get('settings',{}).get(key)),None)
+    if stage=='embedding':
+        input_config=next((node.get('settings',{}).get('indexes',[{}])[-1].get('embedder') for node in nodes[1:] if node.get('settings',{}).get('indexes')),None)
+    basis='입력 결과의 설정' if input_config else '입력에 같은 단계 설정이 없어 팀 기본 설정'
     return {'available':True,'count_note':count_note,'counts':{**counts,'docs':len(documents)},'documents':documents,'lineage':list(reversed(nodes)),
-            'current':current,'changes':setting_diff(default,current.get('config',{}))[:40]}
+            'comparison_basis':basis,'current':current,'changes':setting_diff(input_config or default,current.get('config',{}))[:40]}

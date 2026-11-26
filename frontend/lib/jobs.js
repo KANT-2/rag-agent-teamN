@@ -14,10 +14,8 @@ export function isJobActive(job) {
 
 /** A stopped job needs attention before ongoing work; retain one fixed badge slot. */
 export function queueBadge(counts = {}) {
-  const active=(counts.running || 0)+(counts.queued || 0), failed=counts.failed || 0;
-  const count=failed || active;
-  return {state:failed?'failed':active?'active':'idle', text:count>99?'99+':count?String(count):'',
-    label:`작업 큐, ${failed?`멈춘 작업 ${failed}개, `:''}진행 중 ${active}개`};
+  const failed=counts.my_unacknowledged_failed || 0;
+  return {state:failed?'failed':'idle',text:failed>99?'99+':failed?String(failed):'',label:`작업 큐, 확인하지 않은 내 멈춘 작업 ${failed}개`};
 }
 
 /**

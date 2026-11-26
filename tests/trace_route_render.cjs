@@ -17,8 +17,9 @@ new Function('require','module','exports',output.outputFiles[0].text)(require,mo
 const {html,rootHtml}=mod.exports;
 assert.equal((html.match(/class="trace-route-group(?: trace-parallel)? ?"/g)||[]).length,4);
 assert.ok(html.indexOf('data-code="query_embedding"')<html.indexOf('data-code="dense_retrieval"'),'nested vector calculation precedes the search that uses it');
-assert.match(html,/두 방법으로 찾아요/,'dense and BM25 are parallel stations');
+assert.match(html,/class="trace-route-group trace-parallel"><span class="sr-only">두 방법으로 동시에 찾아요<\/span>/,'dense and BM25 are parallel stations');
 assert.doesNotMatch(html,/출력을 확인해요|출력 글을 확인해요|옆으로 움직여|숫자 순서대로|줄마다 왼쪽/);
-assert.match(html,/--trace-stops:4/,'desktop columns follow the number of station groups');
+assert.match(html,/class="trace-node-bar"[^>]*><i style="left:[\d.]+%;width:[\d.]+%"/,'each station bar shows when it started and how long it took');
+assert.match(html,/trace-time-note/,'the time scale is explained once above the stations');
 assert.equal(rootHtml,'','the pipeline container is not shown as an internal output card');
 console.log('trace route presentation: passed');

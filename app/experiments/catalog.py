@@ -38,7 +38,7 @@ def newest_first(rows: list[Row]) -> list[Row]:
 
 def page(rows: list[Row], *, offset: int, limit: int, search: str = "", status: JobStatus | None = None,
          created_after: datetime | None = None, created_before: datetime | None = None,
-         searchable: Callable[[Row], Iterable[str | None]], keep: Callable[[Row], bool] = lambda row: True) -> dict:
+         searchable: Callable[[Row], Iterable[str | None]], group_stage: str | None = None, keep: Callable[[Row], bool] = lambda row: True) -> dict:
     """rows 를 거른 한 쪽. search 는 searchable(row) 값들에서 대소문자 없이 찾고, 생성 기간은 [after, before) 이다.
     active: 거르기 전 목록에 아직 끝나지 않은 작업이 있는지 (화면이 진행 상황을 다시 불러올지 정한다)."""
     after = utc(created_after) if created_after else None
@@ -46,11 +46,14 @@ def page(rows: list[Row], *, offset: int, limit: int, search: str = "", status: 
     if after and before and after >= before:
         raise ValueError("생성 기간의 시작일과 종료일을 확인하세요.")
     query = search.strip().casefold()
+    from app.storage import team_members
+    names={row['account']:row['display_name'] for row in team_members.members('')}
+
 
     def matches(row: Row) -> bool:
         if not keep(row) or (status and row["status"] != status):
             return False
-        if query and not any(query in value.casefold() for value in (row.get("alias"), row.get("created_by"), *searchable(row)) if value):
+        if query and not any(query in value.casefold() for value in (row.get("alias"), row.get("created_by"), names.get(row.get("created_by")), *searchable(row)) if value):
             return False
         if after or before:
             if not row["created_at"]:
@@ -61,7 +64,13 @@ def page(rows: list[Row], *, offset: int, limit: int, search: str = "", status: 
         return True
 
     records = [row for row in rows if matches(row)]
-    return {"records": records[offset:offset + limit], "total": len(records),
+    record_total=len(records)
+    if group_stage:
+        groups={}
+        for row in records:
+            groups.setdefault(group_key(row,group_stage),[]).append(row)
+        records=[{**items[0],'members':items,'group_count':len(items)} for items in groups.values()]
+    return {"record_total":record_total,"records": records[offset:offset + limit], "total": len(records),
             "active": any(row["status"] in ACTIVE for row in rows)}
 
 
@@ -91,3 +100,11 @@ def version_jobs(stage: str, owner: str, record_id: str | None = None) -> list[d
             "payload": {**settings, "source": (inputs.get("parents") or [None])[0], "filename": row["label"],
                         "parse": settings.get("parse")}})
     return rows
+
+
+def group_key(row,stage):
+    import json
+    if stage=='pdf': value=row.get('filename')
+    elif stage=='search': value=row.get('run_group') or f"{row['kind']}:{row['record_id']}"
+    else: value=[row.get('sources') or row.get('source'),row.get('chunking') if stage=='chunking' else row.get('embed'),row.get('level')]
+    return json.dumps(value,sort_keys=True,ensure_ascii=False)

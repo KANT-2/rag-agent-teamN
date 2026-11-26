@@ -1,6 +1,5 @@
-import { FlowStrip } from '../components/FlowStrip.jsx';
+import { Term } from "../components/Glossary.jsx";
 import { DataNav } from '../components/DataNav.jsx';
-import { StageIntro } from "../components/Glossary.jsx";
 import { glossary } from "../lib/glossary.js";
 import { Button, ScreenTitle, StatusTag } from "../components/ui.jsx";
 import { fmtTime } from "../lib/format.js";
@@ -35,12 +34,10 @@ export function Pdf({ active }) {
 
   return <section id="view-pdf" className="view-section">
     <header className="page-head">
-      <div><ScreenTitle>{glossary("parse").plain}<small>{glossary("parse").term}</small></ScreenTitle><p>{glossary("parse").what}</p></div>
-      <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>문서 읽기</Button>
+      <div><ScreenTitle>{glossary("parse").plain}<small><Term name="parse">{glossary("parse").term}</Term></small></ScreenTitle><p>{glossary("parse").what} 읽은 결과를 문서별로 모아 봐요.</p></div>
+      <div className="actions"><Button className="btn btn-quiet" aria-haspopup="dialog" onClick={() => setCreating({})}>고급: 이 단계만 따로 만들기</Button><a className="btn btn-primary" href="/rag-work">새 작업 시작하기</a></div>
     </header>
     <DataNav current="pdf" />
-    <FlowStrip stage="pdf" record={records.find(record=>record.record_id===params.get("version")) || records[0]}/>
-    <StageIntro name="parse" />
     <LabCatalogSection catalog={catalog} label="PDF 파싱 버전" heading={`${glossary('parse').plain} 결과`} filterLabel="파싱 버전 필터"
       placeholder="별칭, 문서명, 파서 또는 버전" loadingText="파싱 버전을 불러오는 중이에요." emptyText="표시할 파싱 버전이 없어요."
       pagerLabel="파싱 버전 목록 페이지"

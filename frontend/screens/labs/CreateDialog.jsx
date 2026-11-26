@@ -44,7 +44,7 @@ const keyOf = (record) => record && `${record.kind}:${record.record_id}:${record
  */
 export function VersionPicker({ stage, label, legend = null, placeholder, query = {}, filter = null, sameFile = false,
   name, selected, onSelect, describe, path = null, multiple = false }) {
-  const paging = useCatalogPaging(6);
+  const paging = useCatalogPaging(6, true, false);
   const [choosing,setChoosing]=useState(false);
   const [filterValue, setFilterValue] = useState("");
   const { offset, size } = paging;
@@ -64,9 +64,9 @@ export function VersionPicker({ stage, label, legend = null, placeholder, query 
     <div className="version-picker-popover" hidden={!multiple && !choosing}>
     <div className="inline-form version-catalog-filters" role="search" aria-label={`입력 ${label} 버전 검색`}>
       <Field label={<>{label} 버전 검색
-        </>} className="version-catalog-search"><TextInput type="search" placeholder={`별칭, ${placeholder}`} maxLength={240} value={paging.search}
+        </>} className="version-catalog-search"><TextInput type="search" placeholder={`별칭, ${placeholder}`} maxLength={240} {...paging.inputProps}
           onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) event.preventDefault(); }}
-          onChange={(event) => paging.setSearch(event.target.value)} />
+           />
       </Field>
       {filter && <CatalogFilter label={filter.label} value={filterValue} options={filter.options(list.data) || []} onChange={(value) => {
         setFilterValue(value);

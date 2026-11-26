@@ -165,12 +165,12 @@ def catalog_records(owner: str) -> list[dict]:
     return version_aliases.attach([_present(row) for row in newest_first(private + _shared_versions())], owner, "chunking")
 
 
-def list_versions(owner: str, *, offset: int, limit: int, search: str = "", parser: str | None = None,
+def list_versions(owner: str, *, offset: int, limit: int, search: str = "", grouped: bool = False, parser: str | None = None,
                   method: str | None = None, status: JobStatus | None = None, created_after: datetime | None = None,
                   created_before: datetime | None = None) -> dict:
     rows = catalog_records(owner)
     fields = ("filename", "version", "parse_version", "parser", "parser_label", "method")
-    result = page(rows, offset=offset, limit=limit, search=search, status=status, created_after=created_after,
+    result = page(rows, group_stage="chunking" if grouped else None, offset=offset, limit=limit, search=search, status=status, created_after=created_after,
                   created_before=created_before,
                   searchable=lambda row: [*(row[key] for key in fields), *row["method_names"]],
                   keep=lambda row: (not parser or row["parser"] == parser)

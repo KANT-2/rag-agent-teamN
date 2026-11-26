@@ -10,7 +10,7 @@ async function uxRound2Scenarios({ page, step, go, api }) {
     const label = await page.locator('.horizontal-map .arrival-period').boundingBox();
     const number = await page.locator('.horizontal-map .arrival-count').boundingBox();
     assert.ok(label.y + label.height + 8 <= number.y, 'daily label must leave room above the large number');
-    await expect(page.locator('#arrivals-title')).toContainText('전체 기간');
+    await expect(page.locator('#arrivals-title')).toHaveText('최근 도착한 답');
   });
   await step('ux2 W2: queue badge reserves space and full nicknames fit', async () => {
     for (const width of [1440,900]) {
@@ -32,10 +32,10 @@ async function uxRound2Scenarios({ page, step, go, api }) {
       const positions=()=>page.locator('.top-nav a').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().x));
       const before=await positions();
       for(const state of [
-        {counts:{running:123,queued:0,failed:0},text:'99+',state:'active',label:/진행 중 123개/},
-        {counts:{running:123,queued:0,failed:2},text:'2',state:'failed',label:/멈춘 작업 2개, 진행 중 123개/},
-        {counts:{running:0,queued:0,failed:7},text:'7',state:'failed',label:/멈춘 작업 7개, 진행 중 0개/},
-        {counts:{running:0,queued:0,failed:0},text:'',state:'idle',label:/진행 중 0개/},
+        {counts:{running:123,queued:0,failed:0,my_unacknowledged_failed:0},text:'',state:'idle',label:/내 멈춘 작업 0개/},
+        {counts:{running:123,queued:0,failed:2,my_unacknowledged_failed:2},text:'2',state:'failed',label:/내 멈춘 작업 2개/},
+        {counts:{running:0,queued:0,failed:7,my_unacknowledged_failed:7},text:'7',state:'failed',label:/내 멈춘 작업 7개/},
+        {counts:{running:0,queued:0,failed:0},text:'',state:'idle',label:/내 멈춘 작업 0개/},
       ]) {
         summary=state.counts;
         await page.locator('#view-jobs').getByRole('button',{name:'상태 새로고침',exact:true}).click();
@@ -82,7 +82,8 @@ async function uxRound2Scenarios({ page, step, go, api }) {
   });
 
   await step('ux2 W4: latest local result and matching unique map legend', async () => {
-    const free=await api('get','/data/versions/embedding?status=done&free_only=true&limit=1');
+    const freeAll=await api('get','/data/versions/embedding?status=done&free_only=true&limit=100');
+    const free={records:freeAll.records.filter(record=>!record.providers?.includes('hash') && !/^hash(?:-|$)/i.test(record.model || '')).slice(0,1)};
     await go('embedding');
     const view=page.locator('.latest-embedding');
     if(free.records.length) {
@@ -98,7 +99,7 @@ async function uxRound2Scenarios({ page, step, go, api }) {
     assert.equal(new Set(keys.slice(0,4).map(key=>key.shape)).size,Math.min(4,keys.length));
     assert.equal(new Set(keys.slice(0,4).map(key=>key.point)).size,Math.min(4,keys.length));
     await expect(page.locator('.version-card > .version-alias')).toHaveCount(0);
-    await expect(page.locator('.page-tools > summary')).toHaveText('색인 공유 도구');
+    await expect(page.locator('#view-embedding .page-head').getByRole('button',{name:'공유 인덱스 만들기',exact:true})).toBeVisible();
   });
 
   await step('ux2 W5: submission states and copy buttons stay inside controls', async () => {
@@ -116,7 +117,6 @@ async function uxRound2Scenarios({ page, step, go, api }) {
       const colours=await steps.locator('.submission-step-icon').evaluateAll(nodes=>nodes.map(node=>getComputedStyle(node).borderColor));
       assert.equal(new Set(colours).size,3,'completed, current and waiting need distinct styling');
       await page.getByRole('button',{name:/^3\. 값 복사/}).click();
-      await steps.nth(2).locator('summary').filter({hasText:'배포 버전 번호'}).click();
       for(const width of [1440,900,390]) {
         await page.setViewportSize({width,height:1000});
         for(const control of await steps.nth(2).locator('.submission-copy-control').all()) {
@@ -144,9 +144,18 @@ async function uxRound2Scenarios({ page, step, go, api }) {
       for(const width of [1440,900,390]) {
         await page.setViewportSize({width,height:1000});
         await verifyGraph(page);
-        const row=page.locator('.trace-tabs-row'),link=row.getByRole('link');
-        const tabs=await row.getByRole('tablist').boundingBox(),job=await link.boundingBox();
-        assert.ok(job.x>=tabs.x+tabs.width && job.y<tabs.y+tabs.height,'jobs link belongs beside the tabs');
+        const row=page.locator('.trace-tabs-row');
+        await expect(row.getByRole('link')).toHaveCount(0);
+        const tabs=await row.getByRole('tablist').boundingBox();
+        assert.ok(tabs.x>=0 && tabs.x+tabs.width<=width,'trace tabs fit the viewport');
+        const buttons=await row.getByRole('tab').all();
+        await expect(row.getByRole('tab')).toHaveCount(2);
+        let right=tabs.x;
+        for(const button of buttons) {
+          const box=await button.boundingBox();
+          assert.ok(box.x>=right && box.x+box.width<=tabs.x+tabs.width && box.height>0,'tabs stay in one row without overlap');
+          right=box.x+box.width;
+        }
         await expect(page.locator('#trace-graph')).not.toContainText('숫자 순서대로');
       }
     } finally { await page.setViewportSize({width:1440,height:1000}); }
@@ -191,11 +200,11 @@ async function uxRound2Scenarios({ page, step, go, api }) {
         await route.fulfill({response});
       });
       await probe.goto('/rag-work');
-      const hint=probe.getByText('문서 목록이 준비되면 바로 시작할 수 있어요.',{exact:true});
+      const hint=probe.getByText('문서 목록을 불러오고 있어요.',{exact:true});
       await expect(hint).toBeVisible();
-      await expect(probe.locator('#work-source input').first()).toBeHidden();
+      await expect(probe.locator('.work-create-scope')).toBeHidden();
       release();
-      await expect(probe.locator('#work-source input').first()).toBeVisible();
+      await expect(probe.locator('.work-create-scope')).toBeVisible();
       await expect(hint).toHaveCount(0);
       for(const width of [1440,900,390]) {
         await probe.setViewportSize({width,height:1000});

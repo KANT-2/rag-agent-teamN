@@ -1,9 +1,8 @@
-import { FlowStrip } from '../components/FlowStrip.jsx';
+import { Term } from "../components/Glossary.jsx";
 import { EmbeddingLearning } from "../components/EmbeddingLearning.jsx";
 import { useAsync } from "../lib/hooks.js";
 import { api } from "../lib/api.js";
 import { DataNav } from '../components/DataNav.jsx';
-import { StageIntro } from "../components/Glossary.jsx";
 import { glossary } from "../lib/glossary.js";
 import { useEffect, useState } from "react";
 import { Button, ScreenTitle, StatusTag } from "../components/ui.jsx";
@@ -34,11 +33,10 @@ export function Embedding({ active }) {
   const { creating, setCreating, records } = catalog;
   const { finished } = useJobs();
   const latest=useAsync(async signal=>{
-    const [free,all]=await Promise.all([
-      api('/data/versions/embedding',{signal,query:{status:'done',free_only:true,limit:1}}),
-      api('/data/versions/embedding',{signal,query:{status:'done',limit:100}}),
-    ]);
-    return {preferred:free.records[0] || all.records[0],records:all.records,free:Boolean(free.records.length)};
+    const all=await api('/data/versions/embedding',{signal,query:{status:'done',limit:100}});
+    const real=all.records.filter(record=>!record.providers?.includes('hash') && !/^hash(?:-|$)/i.test(record.model || ''));
+    const local=real.find(record=>record.providers?.length && record.providers.every(provider=>provider==='sentence_transformers'));
+    return {preferred:local || real[0],records:all.records,free:Boolean(local)};
   },[active,finished],{enabled:active});
   const [learningChoice,setLearningChoice]=useState('');
   const candidates=[latest.data?.preferred,...(latest.data?.records || [])].filter(Boolean).filter((record,i,rows)=>rows.findIndex(other=>other.kind===record.kind && other.record_id===record.record_id)===i);
@@ -53,15 +51,13 @@ export function Embedding({ active }) {
 
   return <section id="view-embedding" className="view-section">
     <header className="page-head">
-      <div><ScreenTitle>{glossary("embed").plain}<small>{glossary("embed").term}</small></ScreenTitle><p>{glossary("embed").what}</p></div>
+      <div><ScreenTitle>{glossary("embed").plain}<small><Term name="embed">{glossary("embed").term}</Term></small></ScreenTitle><p>{glossary("embed").what} 숫자로 바꾼 결과와 뜻 지도를 봐요.</p></div>
       <div className="actions">
-        <details className="page-tools"><summary>색인 공유 도구</summary><div><Button aria-haspopup="dialog" onClick={() => { setCreating(null); setSharing(true); }}>공유 인덱스 만들기</Button></div></details>
-        <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>검색용 변환·색인</Button>
+        <Button className="btn btn-quiet" aria-haspopup="dialog" onClick={() => { setCreating(null); setSharing(true); }}>공유 인덱스 만들기</Button>
+        <Button className="btn btn-quiet" aria-haspopup="dialog" onClick={() => setCreating({})}>고급: 이 단계만 따로 만들기</Button><a className="btn btn-primary" href="/rag-work">새 작업 시작하기</a>
       </div>
     </header>
     <DataNav current="embedding" />
-    <FlowStrip stage="embedding" record={latestRecord}/>
-    <StageIntro name="embed" />
     <div className="latest-embedding" aria-label="최신 결과 눈으로 보기">
       <h2>눈으로 보기 · 같은 뜻은 가까워요</h2>
       <Field label="눈으로 볼 결과"><Select value={latestRecord?`${latestRecord.kind}:${latestRecord.record_id}`:''} disabled={!candidates.length} onChange={event=>setLearningChoice(event.target.value)}><option value="" disabled>완료된 결과를 준비하고 있어요</option>{candidates.map(record=><option key={`${record.kind}:${record.record_id}`} value={`${record.kind}:${record.record_id}`}>{record.model || '연습용 모델'} · {fmtTime(record.created_at)} · 문서 {record.documents?.length || 1}개</option>)}</Select></Field>

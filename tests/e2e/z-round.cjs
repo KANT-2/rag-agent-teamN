@@ -1,3 +1,4 @@
+const {selectLearningFixture,openVersionDetails}=require('./review-helpers.cjs');
 const assert=require('node:assert/strict');
 const {expect}=require('playwright/test');
 async function fits(locator,parent,label) {
@@ -13,7 +14,7 @@ async function reachable(locator) {
 async function zScenarios({page,go,step,api,poll}) {
   await step('Z1 Z2: source choices cannot cover settings and default chunks have real examples',async()=>{
     await page.setViewportSize({width:1440,height:1000});await go('chunking');
-    await page.locator('#view-chunking .page-head .btn-primary').click();
+    await page.locator('#view-chunking .page-head').getByRole('button',{name:'고급: 이 단계만 따로 만들기'}).click();
     const dialog=page.getByRole('dialog',{name:'조각 나누기',exact:true}),panel=dialog.locator('.option-examples');
     await expect(dialog.locator('#chunk-setup-preset')).toHaveValue('team-default');
     await expect(panel.locator('.example-summary')).toContainText('아직 바꾼 설정이 없어요');
@@ -35,7 +36,7 @@ async function zScenarios({page,go,step,api,poll}) {
     const record=(await api('get','/runs?source=all&limit=100')).find(row=>row.status==='ok' && row.trace_id);
     assert.ok(record,'a real question run is required');await go(`traces?trace=${record.trace_id}`);
     const card=page.locator('.trace-answer-card'),actions=card.locator('.trace-summary-actions');
-    for(const name of ['하나만 바꿔 다시 실험','이 설정으로 단계별 작업 열기','이 질문 다시 실행','원격에 올리기']) {
+    for(const name of ['하나만 바꿔 다시 실험','이 설정으로 단계별 작업 열기','이 질문 다시 실행']) {
       const button=actions.getByRole('button',{name,exact:true});await reachable(button);await fits(button,card,`${name} stays inside the answer card`);
     }
     await expect(actions.getByRole('button',{name:'하나만 바꿔 다시 실험',exact:true})).toHaveClass(/btn-primary/);
@@ -70,10 +71,12 @@ async function zScenarios({page,go,step,api,poll}) {
     const queued=await api('post','/data/versions/pdf',{filename:'sample_manual.pdf',parse:{op:'pymupdf',params:{}},alias:'Z 원격 반영 원본'});
     const finished=await poll(()=>api('get',`/data/versions/jobs/${queued.job_id}`),job=>job.status==='done');
     await go('pdf');await page.reload();
-    const source=page.locator(`.version-card[data-record="${finished.result.record_id}"]`);
-    await expect(source.locator('.version-technical')).not.toHaveAttribute('open');
+    const source=page.locator(`.version-cards .version-card[data-record="${finished.result.record_id}"]`);
+    const sourceDetail=await openVersionDetails(source);
+    await expect(sourceDetail.locator('.version-facts.version-technical')).toBeVisible();
+    await expect(sourceDetail.locator('details')).toHaveCount(0);
     const preflight=page.waitForResponse(r=>r.url().endsWith('/api/remote-sync/check') && r.request().method()==='POST');
-    const send=source.getByRole('button',{name:'원격에 올리기',exact:true});await reachable(send);await fits(send,source,'upload is outside technical details and inside the card');await send.click();
+    const send=sourceDetail.getByRole('button',{name:'원격에 올리기',exact:true});await reachable(send);await fits(send,sourceDetail,'upload is outside technical details and inside the detail panel');await send.click();
     const plan=await preflight;assert.ok(plan.ok());const first=await plan.json();assert.ok(first.ok && first.create.length>0);
     let upload=page.getByRole('dialog',{name:'원격에 올리기',exact:true});
     await reachable(upload.getByRole('button',{name:'확인하고 올리기',exact:true}));
@@ -83,11 +86,17 @@ async function zScenarios({page,go,step,api,poll}) {
     const imported=complete.items.find(item=>item.kind==='parsing');assert.ok(imported?.target_id);
     await expect(upload.getByRole('link',{name:'원격 결과 열기',exact:true})).toBeVisible();await upload.getByRole('button',{name:'닫기',exact:true}).click();
     await go('pdf');await page.reload();
-    const importedCard=page.locator(`.version-card[data-record="${imported.target_id}"]`),badge=importedCard.getByRole('note',{name:'가져온 결과의 출처',exact:true});
-    await expect(importedCard.locator('.version-technical')).not.toHaveAttribute('open');await expect(badge).toContainText('로컬에서 가져옴 · 장비 Z 테스트 장비 · 올린 사람');
-    for(const width of [1440,900,390]) {await page.setViewportSize({width,height:1000});await fits(badge,importedCard,'import provenance is visible inside the unopened card');}
+    const importedCard=page.locator(`.version-cards .version-card[data-record="${imported.target_id}"]`);
+    await expect(importedCard).toContainText('로컬에서 가져옴');
+    const importedDetail=await openVersionDetails(importedCard),badge=importedDetail.getByRole('note',{name:'가져온 결과의 출처',exact:true});
+    await expect(importedDetail.locator('.version-facts.version-technical')).toBeVisible();
+    await expect(importedDetail.locator('details')).toHaveCount(0);await expect(badge).toContainText('로컬에서 가져옴 · 장비 Z 테스트 장비 · 올린 사람');
+    for(const width of [1440,900,390]) {await page.setViewportSize({width,height:1000});await fits(badge,importedDetail,'import provenance is visible in the detail panel');}
     const secondCheck=page.waitForResponse(r=>r.url().endsWith('/api/remote-sync/check') && r.request().method()==='POST');
-    await source.getByRole('button',{name:'원격에 올리기',exact:true}).click();const second=await (await secondCheck).json();assert.ok(second.ok && second.create.length===0 && second.skip.length>0);
+    await page.setViewportSize({width:1440,height:1000});
+    // 가져온 결과가 묶음 대표가 되면 원본은 오른쪽의 같은 입력 결과에서 고른다.
+    const original=importedDetail.locator(`.version-members .version-card[data-record="${finished.result.record_id}"]`);
+    await (await openVersionDetails(original)).getByRole('button',{name:'원격에 올리기',exact:true}).click();const second=await (await secondCheck).json();assert.ok(second.ok && second.create.length===0 && second.skip.length>0);
     upload=page.getByRole('dialog',{name:'원격에 올리기',exact:true});await expect(upload).toContainText('이미 원격에 모두 있어요');
     await expect(upload.getByRole('button',{name:'확인하고 올리기',exact:true})).toBeDisabled();
     const link=upload.getByRole('link',{name:'원격에서 보기',exact:true});await expect(link).toHaveAttribute('href',second.result_link);await reachable(link);await fits(link,upload,'existing remote result link is reachable inside the dialog');

@@ -52,13 +52,9 @@ async function beginnerScenarios({ page, step, go, api, config, poll }) {
         if(steadyBefore)assert.ok(Math.abs((await probe.locator(steady).boundingBox()).y-steadyBefore.y)<.5,`${route}: loaded content must keep its top position`);
         await expect(probe.locator('.data-nav:visible')).toHaveCount(['pdf','chunking','embedding','retrieval'].includes(route) ? 1 : 0);
         if(route==='experiments') {
-          assert.equal(await probe.locator('#view-experiments .experiment-load-boundary').getAttribute('aria-busy'),'false','real experiment content must be revealed within the measurement window');
-          await assertExperimentFits(probe);
-          if(emptyExperiments)await expect(probe.getByRole('region',{name:'첫 비교 안내',exact:true})).toBeVisible();
-          else {
-            await expect(probe.locator('#exp-note')).toBeVisible();
-            await expect(probe.locator('#exp-summary-grid')).toBeVisible();
-          }
+          // 비교 실험은 고른 실험이 없으면 비교 기록 표(개요)를 보여 준다
+          await expect(probe.locator('#view-experiments .comparison-overview')).toBeVisible();
+          await expect(probe.locator('#view-experiments .starter-line')).toBeVisible();
         }
         const shifts = await probe.evaluate(() => window.navigationShifts);
         assert.ok(shifts.reduce((sum,e) => sum+e.value,0) < .001, `${route}: ${JSON.stringify(shifts)}`);
@@ -70,8 +66,7 @@ async function beginnerScenarios({ page, step, go, api, config, poll }) {
   });
   await step('beginner: default work journey, failure station and resume', async () => {
     await go('rag-work');
-    await expect(page.locator('#work-source input:checked')).toHaveCount(1);
-    await expect(page.locator('#work-source')).toContainText('쪽 · 예상');
+    await expect(page.locator('.work-create-scope')).toContainText('매뉴얼');
     await page.locator('#work-name').fill('처음부터 끝까지 연습');
     await page.locator('#work-create-submit').click();
     await expect(page.locator('#work-run-defaults')).toBeEnabled();
@@ -79,10 +74,11 @@ async function beginnerScenarios({ page, step, go, api, config, poll }) {
     const failure = `**/api/rag-work/${id}/steps/parse/start`;
     await page.route(failure,route => route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({detail:'PDF fixture failure'})}));
     await page.locator('#work-run-defaults').click();
+    await page.locator('#work-run-start').click();
     await expect(page.locator('.default-run-progress')).toContainText('문서 읽기역에서 멈췄어요');
     assert.deepEqual((await api('get',`/rag-work/${id}`)).completed,[]);
     await page.unroute(failure);
-    await page.getByRole('button',{name:'남은 단계 다시 실행',exact:true}).click();
+    await page.getByRole('button',{name:'남은 역 다시 실행',exact:true}).click();
     const work = await poll(() => api('get',`/rag-work/${id}`),w => w.completed.includes('validation'));
     await expect(page.locator('.default-run-progress')).toContainText('모든 역을 지나 답이 도착했어요');
     await expect(page.locator('#work-result')).toContainText('답이 도착했어요');
@@ -90,14 +86,13 @@ async function beginnerScenarios({ page, step, go, api, config, poll }) {
     const stops = await page.locator('.work-map a').allTextContents();
     assert.ok(stops[11].includes('답 쓰기') && stops[12].includes('근거 확인'));
     await go(`rag-work?work=${id}&stage=dense`);
-    await expect(page.locator('details').filter({has:page.locator('summary', {hasText:'최근 답변 실행 결과'})})).toHaveAttribute('open','');
+    await expect(page.locator('.last-answer-result')).toBeVisible();
   });
   await step('beginner: new experiment three-step wizard', async () => {
     await go('experiments');
     await page.locator('#exp-new').click();
     const root=page.getByRole('dialog',{name:'새 실험',exact:true});
     await expect(root.locator('#exp-wizard-heading')).toContainText('1/3');
-    await root.getByRole('button',{name:/조각 크기 400자와 900자/}).click();
     await root.locator('#exp-wizard-next').click();
     await expect(root.locator('#exp-wizard-heading')).toContainText('2/3');
     await root.locator('#exp-new-dataset').selectOption('smoke');
@@ -106,7 +101,8 @@ async function beginnerScenarios({ page, step, go, api, config, poll }) {
     await expect(root.locator('#exp-wizard-heading')).toContainText('3/3');
     await expect(root.locator('#exp-plan-preview')).toContainText('조각 나누기');
     await expect(root.locator('#exp-new-owner')).toHaveCount(0);
-    await expect(root.locator('details').filter({hasText:'목적과 예상 결과 기록하기'})).not.toHaveAttribute('open');
+    await expect(root.locator('#exp-new-advanced')).toHaveCount(0);
+    await expect(root.locator('#exp-new-purpose')).toBeVisible();
     const submitted=page.waitForRequest(request => new URL(request.url()).pathname === '/api/experiments/plan' && request.method() === 'POST');
     await root.locator('#exp-new-name').fill('첫 조각 크기 비교');
     await root.locator('#exp-new-submit').click();
@@ -129,19 +125,9 @@ async function beginnerScenarios({ page, step, go, api, config, poll }) {
     await expect(panel).not.toBeVisible();
     await expect(page.getByRole('button',{name:'용어',exact:true})).toBeFocused();
     await go('pdf');
-    const term=page.locator('#view-pdf .stage-intro .glossary-term').first();
-    await page.locator('#view-pdf .page-head button').focus();
-    // The four data stations precede the glossary term in the real Tab order.
-    for(const station of await page.locator('#view-pdf .data-nav a').all()) {
-      await page.keyboard.press('Tab');
-      await expect(station).toBeFocused();
-    }
-    // Terms inside a hidden (lineage-unavailable) strip are not in the Tab order.
-    for(const word of await page.locator('#view-pdf .flow-strip .glossary-term:visible').all()) {
-      await page.keyboard.press('Tab');
-      await expect(word).toBeFocused();
-    }
-    await page.keyboard.press('Tab');
+    // 제목 옆 기술 용어에 키보드로 가면 쉬운 설명 말풍선이 나온다
+    const term=page.locator('#view-pdf .page-head .glossary-term').first();
+    await term.focus();
     await expect(term).toBeFocused(); await expect(page.getByRole('tooltip')).toContainText('PDF에서 글과 표를 꺼내요');
     await term.hover(); await expect(page.getByRole('tooltip')).toBeVisible();
     await page.getByRole('button',{name:'용어',exact:true}).click();

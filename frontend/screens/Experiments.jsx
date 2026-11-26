@@ -1,7 +1,8 @@
+import { useSearchQuery } from '../lib/search.js';
+import { SearchInput } from '../components/SearchInput.jsx';
 import { ExperimentReflection,ExperimentTree } from '../components/ExperimentReflection.jsx';
 import { ExperimentInsight } from '../components/ExperimentInsight.jsx';
 import { ExperimentProgress } from '../components/ExperimentProgress.jsx';
-import { ExperimentWelcome } from "./experiments/ExperimentWelcome.jsx";
 import { metricStory } from "../lib/metric-story.js";
 import { SettledContent } from '../components/SettledContent.jsx';
 import { STARTERS } from "../lib/experiment-starters.js";
@@ -21,6 +22,7 @@ import { NewExperimentDialog } from "./experiments/ExperimentDialogs.jsx";
 import { DECISIONS, ExperimentNote, NoteComparison, VERDICTS } from "./experiments/ExperimentNotes.jsx";
 import { ExperimentSummary, PairedAnswers, ResultsTable } from "./experiments/ExperimentResults.jsx";
 import { ExperimentSelect } from "./experiments/ExperimentSelect.jsx";
+import { ComparisonOverview, comparisonRows } from "./experiments/ComparisonOverview.jsx";
 
 const PAGE_SIZE = 50;
 const NO_COMPARISON = "none";
@@ -55,6 +57,7 @@ export function Experiments({ active }) {
   const { params } = useRoute();
   const experimentList = experiments.use();
   const all = experimentList.data || [];
+  const legacy=useAsync(signal=>api("/experiments/work-comparisons",{signal}),[],{enabled:active});
   const notesRequest=experimentNotes.use();
   const noteList=notesRequest.data || [];
   const noteOf = new Map(noteList.map((note) => [note.experiment_id, note]));
@@ -64,12 +67,12 @@ export function Experiments({ active }) {
   const { finished } = useJobs();
   const [selection, select] = useState(params.get("exp"));
   const [other, setOther] = useState(comparisonParam(params));
-  const [search, setSearch] = useState("");
+  const search=useSearchQuery({active});
   const [dataset, setDataset] = useState("");
   const [tree,setTree]=useState(false);
   const [sort, setSort] = useState("recent");
   const [limit, setLimit] = useState(PAGE_SIZE);
-  const [dialog, setDialog] = useState(params.get("new") && params.get('new')!=='repeat' ? { kind:"new", initial:params.get("new") } : null);
+  const [dialog, setDialog] = useState(params.get("new") && params.get('new')!=='repeat' ? { kind:"new", initial:params.get("new"),workBase:params.get("work") } : null);
   const repeated=useAsync(signal=>api(`/experiments/${encodeURIComponent(params.get('base'))}`,{signal}),[params.get('base')],{enabled:active && params.get('new')==='repeat' && Boolean(params.get('base'))});
   useEffect(()=>{if(repeated.data?.experiment && params.get('new')==='repeat'){setDialog({kind:'new',base:repeated.data.experiment,initial:'chunks'});setRouteParams({new:null,base:null});}},[repeated.data,params.get('new')]);
   const [reveal, setReveal] = useState(false);
@@ -80,14 +83,15 @@ export function Experiments({ active }) {
   const [dock, setDock] = useState(null);
   const noteHandle = useRef(null);
 
-  const query = search.trim().toLocaleLowerCase();
+  const query = search.query.toLocaleLowerCase();
   const filtered = all.filter((item) => (!dataset || item.dataset_name === dataset) &&
     [item.name, item.owner, item.dataset_name].some((text) => text?.toLocaleLowerCase().includes(query)));
   if (sort === "name") filtered.sort((a, b) => a.name.localeCompare(b.name, "ko"));
   if (sort === "hit5") filtered.sort((a, b) => (b.summary?.["hit@5"] ?? -1) - (a.summary?.["hit@5"] ?? -1));
   const visible = filtered.slice(0, limit);
-  // 고른 실험이 없으면 가장 최근 실험을 보여 준다 (찾기·필터를 바꿀 때마다 상세가 바뀌지 않게 전체 목록 기준)
-  const id = selection || all[0]?.experiment_id;
+  // 고른 실험이 없으면 비교 기록 표(개요)를 보여 준다
+  const id = selection || null;
+  const overview = !id;
   // 필터를 지우면 다시 보이는 경우만 알린다 (없는 실험 ID 로 들어온 경우는 필터와 상관없다)
   const hiddenSelection = Boolean(id && all.some((exp) => exp.experiment_id === id) && !filtered.some((exp) => exp.experiment_id === id));
   const detail = useAsync((signal) => api(`/experiments/${encodeURIComponent(id)}`, { signal }),
@@ -116,18 +120,19 @@ export function Experiments({ active }) {
   const listReady=Boolean((experimentList.data || experimentList.error) && (notesRequest.data || notesRequest.error));
   const empty=Boolean(experimentList.data && !all.length);
   const metadataReady=Boolean(indexesRequest.data || indexesRequest.error);
-  const ready=listReady && metadataReady && (!id || detail.error || Boolean(data &&
+  const ready=listReady && metadataReady && Boolean(legacy.data || legacy.error) && (!id || detail.error || Boolean(data &&
     (!comparisonId || comparisonId===id || b || compare.error) && noteSettledFor===identity && ['insight','progress','reflection'].every(key=>learningSettled[key]===identity) &&
     (!b || comparisonSettledFor===identity)));
 
   const expParam = params.get("exp");
   const cmpParam = comparisonParam(params);
   useEffect(() => {
-    if (active && params.get('new') && params.get('new')!=='repeat') { setDialog({kind:'new',initial:params.get('new')}); setRouteParams({new:null}); }
+    if (active && params.get('new') && params.get('new')!=='repeat') { setDialog({kind:'new',initial:params.get('new'),workBase:params.get('work')}); setRouteParams({new:null,work:null}); }
   }, [active,params.get('new')]);
 
   useEffect(() => {
-    if (!active || !expParam) return;
+    if (!active) return;
+    if (!expParam) { select(null); return; }
     select(expParam);
     setOther(cmpParam);
   }, [active, expParam, cmpParam]);
@@ -161,7 +166,7 @@ export function Experiments({ active }) {
     compare.reload();
   }
   function clearFilters() {
-    setSearch("");
+    search.clear();
     setDataset("");
     setLimit(PAGE_SIZE);
   }
@@ -179,17 +184,19 @@ export function Experiments({ active }) {
   } : null;
 
   return <section id="view-experiments" className="view-section">
-    <header className="page-head"><div><ScreenTitle>{plain("experiments")}</ScreenTitle><p>설정 하나를 바꿔 같은 질문으로 채점해요. 어느 쪽이 더 잘 찾는지 알 수 있어요.</p></div><div className="actions">
+    <header className="page-head"><div><ScreenTitle>{plain("experiments")}</ScreenTitle><p>설정 하나만 바꿔 같은 질문으로 채점해요.</p></div><div className="actions">
+      {!overview && <Button className="btn" onClick={() => { select(null); setRouteParams({ exp: null, cmp: null }); }}>비교 목록</Button>}
       <Button id="exp-refresh" className="btn btn-quiet" onClick={reload}>새로고침</Button>
       <Button id="exp-new" className="btn btn-primary" onClick={() => setDialog({ kind: "new" })}>새 실험</Button>
     </div></header>
-    <div className={`split${docked ? " note-docked" : ""}${empty ? " experiment-no-items" : ""}`} style={{visibility:listReady?"visible":"hidden"}}>
+    {overview && <ComparisonOverview rows={comparisonRows(all, legacy.data)} search={search} ready={listReady && Boolean(legacy.data || legacy.error)}
+      onOpen={({ exp, cmp }) => choose(exp, cmp, true)} onCreate={key => setDialog({ kind: "new", initial: key })}
+      onRescore={work => setDialog({ kind: "new", workBase: work })} />}
+    {!overview && <div className={`split${docked ? " note-docked" : ""}${empty ? " experiment-no-items" : ""}`} style={{visibility:listReady?"visible":"hidden"}}>
       <section className="list-pane" aria-label="실험 목록" hidden={empty}>
-        <a className="small" href="/jobs">진행 상황은 작업 큐에서 봐요 →</a>
         <form className="filter keep" role="search" onSubmit={(e) => e.preventDefault()}>
           <label htmlFor="exp-search" className="sr-only">실험 찾기</label>
-          <TextInput id="exp-search" type="search" placeholder="이름·담당자·데이터셋으로 찾기" value={search}
-            onChange={(e) => { setSearch(e.target.value); setLimit(PAGE_SIZE); }} />
+          <SearchInput id="exp-search" search={search} placeholder="이름·담당자·데이터셋으로 찾기" />
           <div className="filter-row">
             <label htmlFor="exp-sort" className="sr-only">정렬</label>
             <Select id="exp-sort" value={sort} onChange={(e) => { setSort(e.target.value); setLimit(PAGE_SIZE); }}>
@@ -234,7 +241,7 @@ export function Experiments({ active }) {
           {detail.loading && !data && "불러오는 중"}
         </Status>
         <SettledContent identity={identity} ready={ready}>
-        {!data && <ExperimentWelcome create={key=>setDialog({kind:'new',initial:key})}/>}
+        {!data && !overview && <p className="faint">비교를 불러오고 있어요.</p>}
         {data && <>
           <SectionNav sections={[["exp-summary-grid", "요약"], b && ["exp-note-compare", "기록 비교"], ["exp-note", "결과 기록"],
             pair && ["exp-paired-answers", "답변 비교"], data.results?.length > 0 && ["exp-results-wrap", "문항별 결과"]]} />
@@ -252,7 +259,7 @@ export function Experiments({ active }) {
         </SettledContent>
       </Loading>
       {docked && <aside id="exp-note-dock" className="note-dock" ref={setDock} aria-label="결과 기록 작성" />}
-    </div>
-    {dialog?.kind === "new" && <NewExperimentDialog list={all} base={dialog.base} initial={dialog.initial} close={() => setDialog(null)} created={created} />}
+    </div>}
+    {dialog?.kind === "new" && <NewExperimentDialog list={all} base={dialog.base} workBase={dialog.workBase} initial={dialog.initial} close={() => setDialog(null)} created={created} />}
   </section>;
 }

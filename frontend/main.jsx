@@ -27,6 +27,7 @@ import { api, session, useSession } from "./lib/api.js";
 import { onJobFinished, pollJobs, queueBadge, useJobs } from "./lib/jobs.js";
 import { href, navigate, useRoute } from "./lib/router.js";
 import { setMemberNames } from "./lib/format.js";
+import { remoteConnection } from "./lib/resources.js";
 import { applyTheme, savedTheme } from "./lib/theme.js";
 
 /** 화면 목록 (주소 /이름). nav 가 있으면 사이드바 그 묶음에 label 로 보인다. */
@@ -116,7 +117,7 @@ function App() {
     applyTheme(savedTheme());
     api("/session").then(async (data) => {
       if (!data.authentication_required || data.google_user) {
-        const members = await api("/team-members").catch(() => []);
+        const [members] = await Promise.all([api("/team-members").catch(() => []),remoteConnection.prepare(data).catch(()=>null)]);
         setMemberNames(members);
         data.members = members;
       }

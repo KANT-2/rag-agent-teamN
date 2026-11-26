@@ -1,3 +1,4 @@
+const {responseDuring}=require('./response-waits.cjs');
 const assert=require('node:assert/strict');
 const {expect}=require('playwright/test');
 async function learningScenarios({page,step,go,api,poll,config}) {
@@ -17,13 +18,16 @@ async function learningScenarios({page,step,go,api,poll,config}) {
     assert.ok(data.source.page>1);
   });
   await step('examples: table extraction shows actual Markdown table',async()=>{
-    await prepare();await go(`rag-work?work=${work.work_id}&stage=parse`);
+    const parsedWork=await prepare();assert.ok(parsedWork.work_id,'actual saved work ID is required');
+    await go(`rag-work?work=${parsedWork.work_id}&stage=parse`);
+    await expect(page.locator('#work-stage-form')).toBeVisible();
     const editor=page.locator('#work-editor');
-    while(await editor.locator('details:not([open]) > summary').count()) await editor.locator('details:not([open]) > summary').first().click();
+    await expect(editor.locator('details')).toHaveCount(0);
+    await expect(editor.getByRole('checkbox',{name:'표 추출',exact:true})).toBeVisible();
     const panel=page.getByRole('complementary',{name:'바꾸면 이렇게 돼요'});
-    const response=page.waitForResponse(response=>response.url().endsWith('/learning/examples') && response.request().postDataJSON()?.changed?.params?.extract_tables===true);
-    await editor.getByRole('checkbox',{name:'표 추출',exact:true}).check();
-    const data=await (await response).json();assert.ok(data.changed.tables.length);
+    const response=await responseDuring(page,response=>response.url().endsWith('/learning/examples') && response.request().postDataJSON()?.changed?.params?.extract_tables===true,
+      ()=>editor.getByRole('checkbox',{name:'표 추출',exact:true}).check());
+    const data=await response.json();assert.ok(data.changed.tables.length);
     await expect(panel.locator('.example-side').nth(1)).toContainText('|');
   });
   await step('examples: top-k moves the discard line',async()=>{
@@ -110,8 +114,7 @@ async function learningScenarios({page,step,go,api,poll,config}) {
     await expect(page.locator('.trace-citation-chips').first()).not.toBeEmpty();
     await page.locator('.trace-node').filter({hasText:'근거 모으기'}).click();
     await expect(page.locator('.trace-readable-output')).toContainText('문서 조각');
-    await page.locator('#view-traces').getByRole('link',{name:/작업 큐에서 봐요/}).click();
-    await page.waitForURL(/\/jobs/);
+    await expect(page.locator('#view-traces').getByRole('link',{name:/작업 큐/})).toHaveCount(0);
     await go('traces');
     await expect(page.locator('#view-traces .list-count')).toContainText('질문 실행');
   });

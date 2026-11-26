@@ -1,3 +1,4 @@
+import { CopyText } from "../../components/CopyText.jsx";
 import { VersionStory } from '../../components/VersionStory.jsx';
 import { Field, Select } from "../../components/form.jsx";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -77,17 +78,12 @@ function ChunkDocument({ selection, filename, onDocument }) {
         {response.documents?.length > 1 ? <Field label="문서"><Select value={response.filename} onChange={(event) => onDocument(event.target.value)}>
           {response.documents.map((name) => <option key={name} value={name}>{name}</option>)}
         </Select></Field> : <strong>{response.filename || selection.filename}</strong>}
-        <details><summary>기술 정보</summary><code>{response.version || selection.version || id}</code></details>
         {settings?.parse?.op && <span>파서 · {label("parse", settings.parse.op)}</span>}
       </div>
       {response.parents?.length > 0 && <div className="actions">
         {response.parents.map((parent) => <VersionLink key={`${parent.kind}-${parent.record_id}`} record={parent} label="입력 파싱 버전" />)}
       </div>}
-      {settings?.chunking && <details className="details-block">
-        <summary>청킹 설정</summary>
-        <p className="small faint">{stageSettingSummary("chunking", settings.chunking, catalog)}</p>
-        <pre className="code-box">{JSON.stringify(settings.chunking, null, 2)}</pre>
-      </details>}
+      {settings?.chunking && <p className="small faint result-settings">청킹 설정 · {stageSettingSummary("chunking", settings.chunking, catalog)} <CopyText text={() => ({ version: response.version || selection.version || id, chunking: settings.chunking })} label="설정 복사" /></p>}
       <div className="work-preview-columns chunk-comparison">
         <ChunkSourceText text={response.source_text} bounds={active} />
         <section className="form-stack" aria-label="조각 목록">

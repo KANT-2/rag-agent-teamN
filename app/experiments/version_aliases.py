@@ -30,7 +30,9 @@ def attach(rows: list[dict], owner: str, stage: str) -> list[dict]:
     purposes={row["record_id"]:row["purpose"] for row in db.rows(select(LabRun.record_id,LabRun.purpose).where(LabRun.stage==("retrieval" if stage=="search" else stage)))}
     aliases = {(row["kind"], row["record_id"], row["document"]): row["alias"]
                for row in db.rows(select(VersionAlias).where(VersionAlias.owner == owner, VersionAlias.stage == stage))}
-    return [{**row, 'provenance':origin(row), "purpose":purposes.get(row["record_id"]), "alias": aliases.get((row["kind"], row["record_id"], row["filename"] if stage == "pdf" else "")) or default_alias(row)}
+    def named(row):
+        return aliases.get((row["kind"], row["record_id"], row["filename"] if stage == "pdf" else ""))
+    return [{**row, 'provenance':origin(row), "purpose":purposes.get(row["record_id"]), "alias": named(row) or default_alias(row), "alias_set": bool(named(row))}
             for row in rows]
 
 

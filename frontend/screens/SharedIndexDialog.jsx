@@ -1,3 +1,4 @@
+import { useSuggestedName, useTakenAliases } from "../lib/suggest-name.js";
 import { Field, FieldNote, FieldSet, TextInput } from "../components/form.jsx";
 import { useState } from "react";
 import { Modal } from "../components/Modal.jsx";
@@ -11,7 +12,8 @@ const keyOf = (record) => `${record.kind}:${record.record_id}`;
 
 export function SharedIndexDialog({ initial = [], onClose, onQueued = () => {} }) {
   const [selected, setSelected] = useState(initial);
-  const [alias, setAlias] = useState("");
+  const takenAliases = useTakenAliases("embedding");
+  const [alias, setAlias] = useSuggestedName(["공유 색인", selected.length ? `결과 ${selected.length}개` : ""], takenAliases);
   const [start, state] = useAction(async () => {
     const result = await api("/indexes/from-results", { method: "POST", body: {
       alias, sources: selected.map(({ kind, record_id }) => ({ kind, record_id })),

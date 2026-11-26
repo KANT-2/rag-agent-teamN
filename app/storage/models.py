@@ -271,6 +271,13 @@ class Job(Base):
     finished_at: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
+class JobAcknowledgement(Base):
+    __tablename__ = "job_acknowledgements"
+    owner: Mapped[str] = mapped_column(Text, primary_key=True)
+    job_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    acknowledged_at: Mapped[str] = mapped_column(Text, nullable=False)
+
+
 class Run(Base):
     __tablename__ = "runs"
 

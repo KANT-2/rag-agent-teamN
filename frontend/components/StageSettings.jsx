@@ -1,3 +1,4 @@
+import { useSuggestedName } from "../lib/suggest-name.js";
 import { Combobox, Field, TextInput } from "./form.jsx";
 import { createContext, useContext, useState } from "react";
 import { api } from "../lib/api.js";
@@ -23,6 +24,8 @@ export function StageSettingsProvider({ children }) {
 
 function SaveDialog({ stage, config, onSaved, onClose }) {
   const { data: catalog } = operators.use();
+  const { data: saved = [] } = stageSettings.use();
+  const [name, setName] = useSuggestedName([STAGE_SETTING_LABELS[stage], stageSettingSummary(stage, config, catalog)], saved.map(item => item.name));
   const toast = useToast();
   const [save, { busy, error }] = useAction(async (name) => {
     const saved = await api("/stage-settings", { method: "POST", body: { stage, config, name } });
@@ -39,7 +42,7 @@ function SaveDialog({ stage, config, onSaved, onClose }) {
     } }} footer={<Button id="stage-save-submit" form="stage-save-form" type="submit" className="btn btn-primary" busy={busy}>저장</Button>}>
     <div className="form-stack">
       <p id="stage-save-summary" className="small faint">{stageSettingSummary(stage, config, catalog)}</p>
-      <Field label="설정 이름"><TextInput id="stage-save-name" name="name" required maxLength={120} /></Field>
+      <Field label="설정 이름"><TextInput id="stage-save-name" name="name" required maxLength={120} value={name} onChange={event => setName(event.target.value)} /></Field>
       <Status id="stage-save-status" error={error} />
     </div>
   </Modal>;

@@ -1,8 +1,9 @@
+const {selectLearningFixture,openVersionDetails}=require('./review-helpers.cjs');
 const assert=require('node:assert/strict');
 const {expect}=require('playwright/test');
 async function yLabScenarios({page,go,step,api,poll}) {
   await step('Y0: vectors and meaning map are actually visible inside their cards',async()=>{
-    await go('embedding');
+    await go('embedding');await selectLearningFixture(page);
     const view=page.locator('.latest-embedding .embedding-learning');
     await expect.poll(()=>view.locator('.meaning-point').count()).toBeGreaterThan(0);
     for(const width of [1440,900,390]) {
@@ -40,7 +41,7 @@ async function yLabScenarios({page,go,step,api,poll}) {
   await step('Y1: compact input selection and sticky live examples fit every dialog',async()=>{
     for(const [screen,title] of [['pdf','문서 읽기'],['chunking','조각 나누기'],['embedding','검색용 변환·색인'],['retrieval','찾아보기']]) {
       await page.setViewportSize({width:1440,height:1000});await go(screen);
-      await page.locator(`#view-${screen} .page-head .btn-primary`).click();
+      await page.locator(`#view-${screen} .page-head`).getByRole("button",{name:"고급: 이 단계만 따로 만들기"}).click();
       const dialog=page.getByRole('dialog',{name:title,exact:true}),example=dialog.locator('.option-examples'),controls=dialog.locator('.settings-controls');
       await expect(example).toBeVisible();
       // Measure only after the opening animation and first example load have settled.
@@ -71,8 +72,9 @@ async function yLabScenarios({page,go,step,api,poll}) {
       }
       for(const width of [900,390]) {
         await page.setViewportSize({width,height:1000});await example.scrollIntoViewIfNeeded();
-        const box=await example.boundingBox(),left=await controls.boundingBox();
-        assert.ok(box.y>=left.y+left.height && box.x>=0 && box.x+box.width<=width,'narrow example follows settings and fits the screen');
+        // Read both boxes in one frame, before an async example can change scroll anchoring.
+        const {box,left}=await dialog.evaluate(node=>({box:node.querySelector('.option-examples').getBoundingClientRect().toJSON(),left:node.querySelector('.settings-controls').getBoundingClientRect().toJSON()}));
+        assert.ok(box.y>=left.y+left.height && box.x>=0 && box.x+box.width<=width,`narrow example follows settings and fits the screen: ${JSON.stringify({screen,width,box,left})}`);
       }
       await dialog.getByRole('button',{name:'취소',exact:true}).click();
     }
@@ -84,12 +86,12 @@ async function yLabScenarios({page,go,step,api,poll}) {
     const job=await api('post','/data/versions/pdf',{filename:'sample_manual.pdf',parse:{op:'pymupdf',params:{}},purpose});
     await poll(()=>api('get',`/data/versions/jobs/${job.job_id}`),job=>job.status==='done');
     await go('pdf');await page.reload();
-    const card=page.locator('#view-pdf .version-card').filter({hasText:purpose});
+    const card=page.locator('#view-pdf .version-cards .version-card').filter({hasText:purpose});
     await expect(card).toBeVisible();
-    await card.locator('.version-story > summary').click();
-    await expect(card.locator('.version-story-body')).toContainText(purpose);
-    await expect(card.locator('.version-lineage a').first()).toBeVisible();
-    await card.getByRole('button',{name:'이전 결과와 비교',exact:true}).click();
+    const detail=await openVersionDetails(card);
+    await expect(detail.locator('.version-story-body')).toContainText(purpose);
+    await expect(detail.locator('.version-lineage a').first()).toBeVisible();
+    await detail.getByRole('button',{name:'이전 결과와 비교',exact:true}).click();
     const comparison=page.getByRole('dialog',{name:'이전 결과와 비교',exact:true});
     await expect(comparison.getByRole('combobox',{name:'비교할 이전 결과'})).toBeVisible();
     await expect(comparison).toContainText('이전 결과 → 지금 결과');
@@ -98,6 +100,8 @@ async function yLabScenarios({page,go,step,api,poll}) {
 
   await step('Y4: repeat keeps the original question set and score chart links to real attempts',async()=>{
     await go('experiments');
+    // 비교 실험은 비교 기록 표에서 시작한다. 가장 최근 실험을 연다.
+    await page.locator('.comparison-table').getByRole('button',{name:'열기',exact:true}).first().click();
     const chart=page.getByRole('region',{name:'실험실 점수 기록'});
     const progress=page.locator('.experiment-progress');
     await expect(progress).toBeVisible();
@@ -117,6 +121,8 @@ async function yLabScenarios({page,go,step,api,poll}) {
 
   await step('Y6: hypothesis, human decision and experiment lineage persist',async()=>{
     await go('experiments');
+    // 비교 실험은 비교 기록 표에서 시작한다. 가장 최근 실험을 연다.
+    await page.locator('.comparison-table').getByRole('button',{name:'열기',exact:true}).first().click();
     const reflection=page.getByRole('region',{name:'가설과 내 판단',exact:true});
     await expect(reflection).toBeVisible();
     await reflection.getByRole('combobox',{name:'가설에 대한 내 판단',exact:true}).selectOption('inconclusive');

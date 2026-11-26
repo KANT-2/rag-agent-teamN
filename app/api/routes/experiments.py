@@ -14,6 +14,12 @@ from app.workers import queue
 router = APIRouter()
 
 
+@router.get("/experiments/work-comparisons")
+def legacy_work_comparisons(owner: Owner) -> list[dict]:
+    from app.experiments.workbench.records import legacy_comparisons
+    return legacy_comparisons(owner)
+
+
 @router.get("/overview")
 def overview(owner: Owner = "local") -> dict:
     return runner.overview(owner)
@@ -30,6 +36,12 @@ def jobs(limit: int = 50, include_personal: bool = False, owner: Owner = "local"
 @router.get("/jobs/summary")
 def job_summary(owner: Owner = "local") -> dict:
     return queue.visible_counts(owner)
+
+
+@router.post("/jobs/{job_id}/acknowledge")
+def acknowledge_job(job_id: str, owner: Owner) -> dict:
+    with http_errors():
+        return queue.acknowledge(job_id,owner)
 
 
 @router.get("/jobs/{job_id}")

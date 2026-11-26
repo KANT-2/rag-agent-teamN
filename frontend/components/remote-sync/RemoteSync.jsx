@@ -1,3 +1,4 @@
+import { remoteConnection } from '../../lib/resources.js';
 import { useEffect, useState } from "react";
 import { useConfirm } from '../feedback.jsx';
 import { creatorLabel } from '../../lib/format.js';
@@ -33,7 +34,7 @@ export function PersonalApiKeySettings({active=true}) {
 }
 
 export function RemoteLabSettings({ active = true }) {
-  const saved = useAsync(signal => api("/remote-sync/settings", { signal }), [], { enabled: active });
+  const saved = remoteConnection.use();
   const [draft, setDraft] = useState({});
   const [key, setKey] = useState("");
   const [connected,setConnected]=useState(null);
@@ -43,13 +44,13 @@ export function RemoteLabSettings({ active = true }) {
   const [connect,connecting]=useAction(async()=>{setConnected(null);const result=await api('/remote-sync/connection-test',{method:'POST'});setConnected(result);});
   const [save, saving] = useAction(async () => {
     await api("/remote-sync/settings", { method: "PUT", body: { url: value("url"), device: value("device"), key } });
-    setKey("");setConnected(null);connecting.reset(); saved.reload(); return "원격 연결을 이 로컬 서버에 암호화해 저장했어요.";
+    setKey("");setConnected(null);connecting.reset(); remoteConnection.reload(); return "원격 연결을 이 로컬 서버에 암호화해 저장했어요.";
   });
   const [remove, removing] = useAction(async () => {
     await api("/remote-sync/settings", { method: "DELETE" });
-    setDraft({}); setKey("");setConnected(null);connecting.reset(); saved.reload();
+    setDraft({}); setKey("");setConnected(null);connecting.reset(); remoteConnection.reload();
   });
-  return <section className="block" aria-labelledby="remote-lab-title">
+  return <section className="block remote-local-settings" aria-labelledby="remote-lab-title">
     <h2 id="remote-lab-title">원격 실험실</h2>
     <p className="note">로컬에서 만든 결과와 벡터를 팀 실험실에 올려요. PDF 원본은 보내지 않아요. 저장한 키는 이 서버가 업로드할 때만 사용해요.</p>
     <form className="form-stack" onSubmit={event => { event.preventDefault(); save(); }}>
@@ -109,6 +110,7 @@ export function ImportBadge({ source }) {
 
 export function RemoteResultTools({ kind, recordId, recordKind, score = false,provenance,showBadge=true }) {
   const [open, setOpen] = useState(false);
+  const connection=remoteConnection.use();
   const exportKind = recordKind === "index" ? "index" : recordKind === "work" ? "output" : recordKind === "archive" && kind === "parsing" ? "artifact" : recordKind==='archive' && kind==='search'?'run':kind;
   const source = useAsync(signal => api("/remote-sync/provenance", { signal, query: { kind, record_id: recordId } }), [kind, recordId],{enabled:provenance===undefined && (score || showBadge)});
   const origin=provenance===undefined?source.data:provenance;
@@ -118,7 +120,7 @@ export function RemoteResultTools({ kind, recordId, recordKind, score = false,pr
   });
   return <div className="remote-result-tools" onClick={e => e.stopPropagation()}>
     {showBadge && <ImportBadge source={origin} />}
-    <div className="actions"><Button className="btn btn-quiet btn-sm" onClick={() => setOpen(true)}>원격에 올리기</Button>
+    <div className="actions">{connection.data?.configured && <Button className="btn btn-quiet btn-sm" onClick={() => setOpen(true)}>원격에 올리기</Button>}
       {score && origin && <Button className="btn btn-quiet btn-sm" busy={rescoring.busy} onClick={rescore}>원격에서 다시 채점</Button>}</div>
     {rescoring.error && <Status error={rescoring.error} />}
     {rescoring.result && <a href={href("experiments", { exp: rescoring.result.experiment_id })}>원격 재채점 실험 열기</a>}

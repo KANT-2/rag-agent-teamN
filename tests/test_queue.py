@@ -86,7 +86,7 @@ def test_job_board_summary_counts_all_visible_jobs_and_today(lab_env):
         with queue.claim(job_id=job["job_id"]):
             queue.finish(job["job_id"])
     db.execute(update(Job).where(Job.job_id==old["job_id"]).values(finished_at=(utcnow()-timedelta(days=2)).isoformat()))
-    assert queue.visible_counts("alice") == {"queued":1,"done":2,"today_done":1}
+    assert queue.visible_counts("alice") == {"queued":1,"done":2,"today_done":1,"my_unacknowledged_failed":0}
     assert len(queue.list_visible("alice", 1))==1  # summary is independent of the current page
 
 
