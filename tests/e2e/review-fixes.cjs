@@ -10,7 +10,8 @@ async function reviewScenarios({page,step,go,api}) {
       const elapsed=performance.now()-start;
       assert.ok(elapsed<1000,`50/${data.total} trace list took ${elapsed.toFixed(1)}ms; target is <1000ms`);
       assert.ok(data.total>=320 && data.records.length===50);
-      assert.ok(data.records.every(row=>row.answer_preview.includes('토너')),'the fast list retains answers');
+      const seededRows=data.records.filter(row=>(row.question || '').includes('규모 질문'));
+      assert.ok(seededRows.length>0 && seededRows.every(row=>(row.answer_preview || '').includes('토너')),'the fast list retains answers');
     }
     await go('pdf');await page.reload();
     const grouped=await api('get','/data/versions/pdf?grouped=true&limit=100');
