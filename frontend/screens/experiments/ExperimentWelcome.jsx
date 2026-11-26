@@ -1,6 +1,6 @@
 import { Button } from '../../components/ui.jsx';
 import { STARTERS } from '../../lib/experiment-starters.js';
-const LEARN={hybrid:'단어가 달라도 뜻으로 찾을 수 있는지, 정확한 단어도 함께 찾으면 무엇이 달라지는지 알아봐요.'};
+const LEARN={search:'단어가 달라도 뜻으로 찾을 수 있는지, 정확한 단어도 함께 찾으면 무엇이 달라지는지 알아봐요.'};
 export function ExperimentWelcome({ create }) {
   return <section className="experiment-welcome line-compare" aria-label="첫 비교 안내">
     <svg viewBox="0 0 480 100" role="img" aria-label="같은 질문이 설정 A와 B를 지나 비교 결과에서 만나요"><path d="M25 50H100Q120 50 140 25H340Q360 50 380 50H455M100 50Q120 50 140 75H340Q360 50 380 50" fill="none" stroke="var(--line-compare)" strokeWidth="7" strokeLinecap="round"/>{[[25,50,'같은 질문'],[230,25,'설정 A'],[230,75,'설정 B'],[455,50,'결과']].map(([x,y,label])=><g key={label}><circle cx={x} cy={y} r="9" fill="var(--surface)" stroke="var(--station-ink)" strokeWidth="3"/><text x={x} y={y+22} textAnchor="middle" fill="var(--ink)" fontSize="12">{label}</text></g>)}</svg>

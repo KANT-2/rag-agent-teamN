@@ -15,6 +15,6 @@ export function FlowStrip({stage,record,traceId}) {
       <li><Term name="embed"/><span>{c.vectors==null && story.data?'조각을 나누면 검색용 숫자로 바꿔요':numberStory('vectors',c.vectors)}</span></li>
       <li><Term name="top_k"/><span>{c.top_k==null?'질문할 때 후보를 골라요':numberStory('top_k',c.top_k)}</span></li>
       <li><Term name="generation"/><span>근거를 모아 답을 써요</span></li>
-    </ol>{story.error && <p className="small">계보 일부를 확인하지 못했어요. 결과의 기술 정보에서 확인해 주세요.</p>}
+    </ol><p className="flow-count-note small faint">{story.data?.count_note || (story.error?'계보 일부를 확인하지 못했어요. 결과의 기술 정보에서 확인해 주세요.':'')}</p>
   </section>;
 }

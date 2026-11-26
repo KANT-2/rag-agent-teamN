@@ -1895,3 +1895,11 @@ body { overflow-x: clip; }
  .settings-example-layout > .settings-controls { height:100%; min-height:0; overflow:auto; padding-right:6px; align-content:start; }
  .settings-example-layout > .option-examples { position:static; height:100%; min-height:0; }
 }
+
+/* Z2: explain count differences in one reserved line; all answer actions belong together. */
+.flow-strip { height:196px; }
+.flow-count-note { height:40px; overflow:auto; padding-top:6px; }
+.trace-summary-actions > div { display:contents; }
+.trace-summary-actions > div > .actions { display:contents; }
+.trace-summary-actions > div > .status-text:empty { display:none; }
+@media(max-width:900px) { .flow-strip { height:380px; } }

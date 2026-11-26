@@ -1,4 +1,5 @@
 import { experiments } from '../../lib/resources.js';
+import { RemoteResultTools } from '../../components/remote-sync/RemoteSync.jsx';
 import { FlowStrip } from '../../components/FlowStrip.jsx';
 import { useState } from 'react';
 import { Field, Checkbox } from '../../components/form.jsx';
@@ -19,7 +20,7 @@ export function Highlight({ text='', question='' }) {
   const pattern=new RegExp(`(${escaped.join('|')})`,'gi');
   return text.split(pattern).map((part,i)=>words.some(word=>word.toLowerCase()===part.toLowerCase()) ? <mark key={i}>{part}</mark> : part);
 }
-export function TraceSummary({ data, traceId }) {
+export function TraceSummary({ data, traceId, runId }) {
   const [repeat,repeating]=useAction(async()=>{const result=await api(`/learning/traces/${traceId}/experiment`,{method:'POST'});experiments.reload();navigate(`/experiments?new=repeat&base=${result.experiment.experiment_id}`);});
   const [copied,setCopied]=useState('');
   const [open,opening]=useAction(async rerun=>{
@@ -44,10 +45,9 @@ export function TraceSummary({ data, traceId }) {
     </> : <p className="small faint">이 질문은 정답 데이터에 없어 맞았는지 판정하지 않아요.</p>}
     <p>전체 {data.seconds.toFixed(2)}초 · {data.gold.length?'근거 쪽을 눌러 원문과 대조해 보세요.':data.validation_text}</p>
     {data.error && <FriendlyError error={data.error}/>}
-    <Button busy={repeating.busy} onClick={repeat}>하나만 바꿔 다시 실험</Button><Status error={repeating.error}/>
     <p className="human-config">{data.settings.join(' · ')}</p>
-    <div className="actions"><Button busy={opening.busy} onClick={()=>open(false)}>이 설정으로 단계별 작업 열기</Button><Button busy={opening.busy} disabled={!data.question || !data.config?.parse} onClick={()=>open(true)}>이 질문 다시 실행</Button></div>
-    <Status error={opening.error}/>
+    <div className="actions trace-summary-actions"><Button className="btn btn-primary" busy={repeating.busy} onClick={repeat}>하나만 바꿔 다시 실험</Button><Button busy={opening.busy} onClick={()=>open(false)}>이 설정으로 단계별 작업 열기</Button><Button busy={opening.busy} disabled={!data.question || !data.config?.parse} onClick={()=>open(true)}>이 질문 다시 실행</Button>{runId && <RemoteResultTools kind="run" recordId={runId}/>}</div>
+    <Status error={opening.error || repeating.error}/>
     <details className="details-block"><summary>설정 해시·색인 ID 자세히</summary><pre className="code-box">{JSON.stringify({trace_id:traceId,config_hash:data.config_hash,index_version:data.index_version,config:data.config},null,2)}</pre><Button onClick={async()=>{await navigator.clipboard.writeText(JSON.stringify({trace_id:traceId,config_hash:data.config_hash,index_version:data.index_version,config:data.config},null,2));setCopied('복사했어요.');}}>설정 정보 복사</Button><span role="status">{copied}</span></details>
   </section>;
 }

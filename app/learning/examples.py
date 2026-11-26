@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import difflib
 import math
+import re
+from functools import lru_cache
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -57,17 +59,38 @@ class ExampleRequest(BaseModel):
         return self
 
 
-def representative_page(path: Path) -> int:
+def is_contents_page(text: str) -> bool:
+    lines=[line.strip() for line in text.splitlines() if line.strip()]
+    leaders=sum(bool(re.search(r'(?:[.．·…⋯]\s*){3,}',line)) for line in lines)
+    return bool(re.search(r'(목\s*차|table\s+of\s+contents|^contents\b)',text[:160],re.I) or
+                (leaders>=3 and leaders>=len(lines)*.15))
+
+
+@lru_cache(maxsize=32)
+def _body_pages(filename, modified, size):
     import pymupdf
-    with pymupdf.open(path) as pdf:
+    with pymupdf.open(filename) as pdf:
+        toc=pdf.get_toc()
+        positions=set(range(min(64,len(pdf))))
+        for _,title,page in toc[:48]:
+            if not is_contents_page(title):positions.update(i for i in (page-1,page) if 0<=i<len(pdf))
         candidates=[]
-        for i in range(min(12,len(pdf))):
+        for i in sorted(positions):
             checkpoint()
             text=pdf[i].get_text()
-            if i==0 or len(text.strip())<60 or '목차' in text[:120] or 'Table of Contents' in text[:120]:
+            titles=[title for _,title,page in toc if page<=i+1]
+            if i==0 or len(text.strip())<60 or is_contents_page(text) or (titles and is_contents_page(titles[-1])):
                 continue
             candidates.append((len(text),i+1))
-        return max(candidates, default=(0,min(2,len(pdf))))[1]
+        return tuple(page for _,page in sorted(candidates,reverse=True))
+
+
+def representative_page(path: Path, excluded=()) -> int:
+    stat=path.stat()
+    pages=_body_pages(str(path),stat.st_mtime_ns,stat.st_size)
+    page=next((page for page in pages if page not in excluded),None)
+    if page is None:raise ValueError('예시에 쓸 본문 쪽을 찾지 못했어요. 저장된 결과에서 원문을 확인해 주세요.')
+    return page
 
 
 def source(req, owner):
@@ -316,11 +339,24 @@ def compare(req: ExampleRequest,owner,key=None):
                 left=right={'rows':[],'text':'먼저 검색 색인을 만들고 예시 질문을 변환해 주세요. 뜻 점수를 지어내지 않아요.'}
             else:
                 left,right=local_compare(req.stage,current,changed,document,page,base,question,ranking,candidates)
+    if req.stage=='chunking' and not left['count'] and not right['count']:
+        tried={page_number}
+        for _ in range(3):
+            try:next_page=representative_page(path,tried)
+            except ValueError:break
+            tried.add(next_page)
+            document,page=parse_page(path,next_page,base.parse.model_dump());page_number=next_page
+            left,right=local_compare(req.stage,current,changed,document,page,base,question)
+            if left['count'] or right['count']:break
     if req.stage=='chunking':
         total_pages=sum(previews.document_metadata(require_pdf(name))['page_count'] for name in work['state']['source_files']) if work else previews.document_metadata(path)['page_count']
         for side in (left,right):
             side['estimated_total']=side['count']*total_pages
-        summary=f"이 쪽의 조각 {left['count']}개 → {right['count']}개예요. 전체 약 {left['estimated_total']:,}개 → {right['estimated_total']:,}개로 추정해요. 쪽마다 글의 양은 달라요."
+        if not left['count'] and not right['count']:
+            summary='이 본문 쪽은 두 설정의 제외 규칙에 걸려 조각이 생기지 않았어요. 표지·목차 제외와 절 구분 설정을 확인해 주세요.'
+        elif current==changed:
+            summary=f"지금 설정으로 이 쪽을 조각 {left['count']}개로 나눴어요. 전체 약 {left['estimated_total']:,}개로 추정해요. 쪽마다 글의 양은 달라요."
+        else:summary=f"이 쪽의 조각 {left['count']}개 → {right['count']}개예요. 전체 약 {left['estimated_total']:,}개 → {right['estimated_total']:,}개로 추정해요. 쪽마다 글의 양은 달라요."
     elif 'count' in left and 'count' in right:
         summary=f"같은 예시에서 남기는 조각 {left['count']}개 → {right['count']}개예요."
     else:

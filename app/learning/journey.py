@@ -119,8 +119,18 @@ def journey(stage,kind,record_id,owner,*,trace_id=None):
         if len(pages)==len(documents) and all(page is not None for page in pages):counts['pages']=sum(pages)
     if trace and trace.get('config'):
         config=trace['config'];counts['top_k']=config.get('retrieval',[{}])[-1].get('top_k')
+        manifest=read_json(f"indexes/{trace['index_version']}/manifest.json") or {}
+        embedded=manifest.get('indexes',{})
+        names={retriever.get('params',{}).get('index') for step in config.get('retrieval',[]) for retriever in step.get('retrievers',[]) if retriever.get('op')=='dense'}-{None}
+        used=[item for name,item in embedded.items() if not names or name in names]
+        if used:counts['vectors']=sum(item.get('n',0) for item in used)
+    count_note=''
+    if counts.get('chunks') is not None and counts.get('vectors') is not None and counts['chunks']!=counts['vectors']:
+        if counts['chunks']>counts['vectors']:
+            count_note=f"이 색인의 전체 조각 {counts['chunks']:,}개 중 선택한 검색 단위의 {counts['vectors']:,}개를 숫자로 바꿨어요. 나머지 단위의 조각도 함께 보관해요."
+        else:count_note='같은 조각을 여러 검색 색인에서 변환해서 숫자 묶음 수가 전체 조각 수보다 많아요.'
     baseline=baseline_config().model_dump();key=STEPS[stage]
     default=baseline['indexes'][-1].get('embedder',{}) if stage=='embedding' else {'top_k':baseline['retrieval'][-1]['top_k']} if stage=='retrieval' else baseline.get(key,{})
     current=nodes[0]
-    return {'available':True,'counts':{**counts,'docs':len(documents)},'documents':documents,'lineage':list(reversed(nodes)),
+    return {'available':True,'count_note':count_note,'counts':{**counts,'docs':len(documents)},'documents':documents,'lineage':list(reversed(nodes)),
             'current':current,'changes':setting_diff(default,current.get('config',{}))[:40]}

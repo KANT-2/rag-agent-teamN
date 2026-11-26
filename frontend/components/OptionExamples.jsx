@@ -45,7 +45,7 @@ export function OptionExamples({ stage, current, changed, workId, filename, sour
   const [manual,setManual]=useState(null);
   const [consent,setConsent]=useState(false);
   const [weights,setWeights]=useState({dense_weight:1,bm25_weight:1});
-  const body=useMemo(()=>({stage,current:current || {},changed:stage==='fusion' ? {...changed,...weights} : changed || {},
+  const body=useMemo(()=>({stage,current:current || {},changed:stage==='fusion' ? {...changed,...weights} : changed || current || {},
     work_id:workId || null,filename:filename || null,source:source || null,source_stage:sourceStage || null,index_version:indexVersion || null,
     question:question || suppliedQuestion,a_selection:aSelection || null,b_selection:bSelection || null,experiment_id:experimentId || null}),
     [stage,current,changed,workId,filename,source,sourceStage,indexVersion,question,suppliedQuestion,aSelection,bSelection,experimentId,weights]);
@@ -60,7 +60,7 @@ export function OptionExamples({ stage, current, changed, workId, filename, sour
     <h3>바꾸면 이렇게 돼요</h3>
     <Field label="예시 질문"><TextInput value={question || suppliedQuestion || data?.question || ''} onChange={event=>setQuestion(event.target.value)} maxLength={2000}/></Field>
     {stage==='fusion' && <div className="actions">{['dense_weight','bm25_weight'].map(name=><Field key={name} label={name==='dense_weight' ? '뜻으로 찾기를 믿을 정도 (0~10)' : '단어로 찾기를 믿을 정도 (0~10)'}><TextInput type="number" min={0} max={10} step={.1} value={weights[name]} onChange={event=>setWeights({...weights,[name]:event.target.valueAsNumber || 0})}/></Field>)}<p className="note">가중치 효과를 여기서 비교해요. 저장할 가중치는 각 검색 역에서 바꿔 주세요.</p></div>}
-    <p className="example-summary" role="status">{!supported ? '이 방식은 외부에서 분석한 결과를 가져와요. 먼저 분석 결과를 가져온 뒤 실행 결과에서 원문을 확인해 주세요.' : <>{settingChangeStory(current,changed)} {data?.summary || '같은 문서의 대표 쪽을 준비하고 있어요.'}</>}</p>
+    <p className="example-summary" role="status">{!supported ? '이 방식은 외부에서 분석한 결과를 가져와요. 먼저 분석 결과를 가져온 뒤 실행 결과에서 원문을 확인해 주세요.' : <>{settingChangeStory(current,changed ?? current,{preview:true})} {data?.summary || '같은 문서의 대표 쪽을 준비하고 있어요.'}</>}</p>
     {data?.source && <p className="small faint">{data.source.filename} · PDF {data.source.page}쪽 · 표지와 목차를 피한 실제 문서 예시예요.</p>}
     <Status error={supported ? request.error || manualRequest.error : null}/>
     {data?.requires_execution && <div className="example-consent"><p>자동 갱신으로 외부 모델을 호출하지 않아요.</p>

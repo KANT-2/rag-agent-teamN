@@ -25,7 +25,7 @@ export function ChunkSetupDialog({ initial, onClose, onQueued, onOpenVersion }) 
     ...initial.source, filename: initial.source.filename || initial.filename, version: initial.parse_version,
   });
   const [mode, setMode] = useState(initial.chunking ? "direct" : "preset");
-  const [presetKey, setPresetKey] = useState("");
+  const [presetKey, setPresetKey] = useState("team-default");
   const [draft, setDraft] = useState(null);
   const editing = mode === "direct";
   const presetList = presets.use();
@@ -34,7 +34,7 @@ export function ChunkSetupDialog({ initial, onClose, onQueued, onOpenVersion }) 
   const builtins = (presetList.data || []).map((item) => ({ id: `preset-${item.id}`, label: item.label, chunking: item.config.chunking }));
   const saved = (savedList.data || []).filter((item) => item.stage === "chunking")
     .map((item) => ({ id: `saved-${item.setting_id}`, label: item.name, chunking: item.config }));
-  const preset = [...builtins, ...saved].find((item) => item.id === presetKey);
+  const preset = presetKey==='team-default'?{label:'팀 기본 프리셋',chunking:base.data?.chunking}:[...builtins, ...saved].find((item) => item.id === presetKey);
   const config = useMemo(() => draft || (initial.chunking && base.data ? { ...base.data, chunking: initial.chunking } : base.data),
     [draft, initial.chunking, base.data]);
   const chunking = editing ? config?.chunking : preset?.chunking;
@@ -80,7 +80,7 @@ export function ChunkSetupDialog({ initial, onClose, onQueued, onOpenVersion }) 
         <LoadState loading={savedList.loading} error={savedList.error} retry={stageSettings.reload}>저장한 프리셋을 불러오는 중이에요.</LoadState>
         <Field label="청킹 프리셋" htmlFor="chunk-setup-preset">
           <Select id="chunk-setup-preset" value={presetKey} onChange={(event) => setPresetKey(event.target.value)}>
-            <option value="">프리셋을 선택하세요</option>
+            <option value="team-default">팀 기본 프리셋 · 처음이면 그대로 써요</option>
             {[{ label: "기본 프리셋", items: builtins }, { label: "저장한 청킹 설정", items: saved }].map(({ label, items }) => items.length > 0 &&
               <optgroup label={label} key={label}>{items.map((item) => <option value={item.id} key={item.id}>{item.label}</option>)}</optgroup>)}
           </Select>
@@ -92,7 +92,7 @@ export function ChunkSetupDialog({ initial, onClose, onQueued, onOpenVersion }) 
     {existing && <p className="note version-metadata">같은 파싱 버전과 설정으로 저장한 조각 나누기 결과가 있어요. 기존 결과 열기로 바로 확인해요.</p>}
     <Status error={job.error} />
     </div>
-    <OptionExamples stage="chunking" current={base.data?.chunking} changed={chunking} source={sourceRef} sourceStage="pdf" />
+    <OptionExamples stage="chunking" current={initial.chunking || base.data?.chunking} changed={chunking} source={sourceRef} sourceStage="pdf" />
     </div>
   </Modal>;
 }
