@@ -61,15 +61,17 @@ def list_traces(owner: str, *, limit: int, offset: int, search: str,
         func.max(case((StageTrace.parent_stage_id.is_(None), StageTrace.duration_ms))).label("total_ms"))\
         .group_by(StageTrace.trace_id).subquery()
     question = func.coalesce(Run.question, func.nullif(RagWork.question, ""), RagWork.name)
-    index_author = select(IndexVersionRecord.created_by).where(
-        IndexVersionRecord.trace_id == stages.c.trace_id).limit(1).scalar_subquery()
-    author = func.coalesce(Run.created_by, RagWork.owner, index_author)
+    # Materialize these small metadata sets once. A correlated EXISTS used to
+    # rescan the (large JSON-bearing) work output table for every trace, twice.
+    index_authors = select(IndexVersionRecord.trace_id, func.min(IndexVersionRecord.created_by).label('author')).group_by(IndexVersionRecord.trace_id).subquery()
+    author = func.coalesce(Run.created_by, RagWork.owner, index_authors.c.author)
     query = select(stages, question.label("question"), author.label("created_by"),
                    Run.experiment_id, Run.status.label("run_status"), Run.index_version)\
         .outerjoin(Run, Run.run_id == stages.c.run_id)\
         .outerjoin(WorkTrace, WorkTrace.trace_id == stages.c.trace_id)\
-        .outerjoin(RagWork, RagWork.work_id == WorkTrace.work_id).where(access.trace_visible(stages.c.trace_id, owner))
-    answered_work = select(WorkOutput.attempt_id).where(WorkOutput.trace_id == stages.c.trace_id, WorkOutput.stage == "generation").exists()
+        .outerjoin(RagWork, RagWork.work_id == WorkTrace.work_id)\
+        .outerjoin(index_authors, index_authors.c.trace_id == stages.c.trace_id).where(access.trace_visible(stages.c.trace_id, owner))
+    answered_work = stages.c.trace_id.in_(select(WorkOutput.trace_id).where(WorkOutput.stage == 'generation', WorkOutput.trace_id.is_not(None)))
     is_question = or_(Run.run_id.is_not(None), answered_work)
     if category == "questions":
         query = query.where(is_question)

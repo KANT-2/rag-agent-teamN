@@ -244,30 +244,42 @@ def view(trace_id,owner):
 
 
 def list_view(owner,limit=50,offset=0,category='questions',search='',wrong=False,invalid=False,source='all',errors=False):
-    cases=load_cases()
-    def enrich(row):
-        if row.get('run_id'):
-            result=run_records.get_run(row['run_id'],owner)['result'] or {}
-        else:
-            from app.storage.models import WorkOutput
-            outputs=db.rows(select(WorkOutput.stage,WorkOutput.summary,WorkOutput.payload).where(WorkOutput.trace_id==row['trace_id'],WorkOutput.stage.in_(['generation','validation'])))
-            result={}
-            for output in outputs:
-                if output['stage']=='generation': result['generation']={'answer':output['summary'].get('answer','')}
-                else: result['validation']={**output['summary'],'citations':output['payload'].get('rows',[])}
-        summary=summarize([],result,row.get('question') or '',cases)
-        return {**row,'answer_preview':summary['answer'].splitlines()[0][:160], 'gold_used':summary['gold_used'],
+    cases_by_question={}
+    for case in load_cases():
+        cases_by_question.setdefault(' '.join(case.get('question','').split()),[]).append(case)
+
+    def enrich_page(rows):
+        from app.storage.models import StageTrace, WorkOutput
+        ids=[row['trace_id'] for row in rows]
+        if not ids: return []
+        results={trace_id:{} for trace_id in ids}
+        # The list needs answers and citation checks, never complete run artifacts
+        # (which include every retrieved passage, prompt and vector).
+        outputs=db.rows(select(StageTrace.trace_id,StageTrace.stage_name,StageTrace.output_reference).where(
+            StageTrace.trace_id.in_(ids),StageTrace.stage_name.in_(['llm_generation','citation_validation'])).order_by(StageTrace.seq))
+        for output in outputs:
+            key=kind(output['stage_name'])
+            results[output['trace_id']][key]=hydrate(output['output_reference'])
+        work_outputs=db.rows(select(WorkOutput.trace_id,WorkOutput.stage,WorkOutput.summary,
+            WorkOutput.payload['rows'].label('rows')).where(WorkOutput.trace_id.in_(ids),WorkOutput.stage.in_(['generation','validation'])))
+        for output in work_outputs:
+            results[output['trace_id']][output['stage']]={**output['summary'],**({'citations':output['rows'] or []} if output['stage']=='validation' else {})}
+        out=[]
+        for row in rows:
+            question=row.get('question') or ''
+            summary=summarize([],results[row['trace_id']],question,cases_by_question.get(' '.join(question.split()),[]))
+            out.append({**row,'answer_preview':summary['answer'].splitlines()[0][:160], 'gold_used':summary['gold_used'],
                 'verdict':summary['verdict'],'validation':summary['validation'],'validation_text':summary['validation_text'],
-                'seconds':float(row.get('total_ms') or 0)/1000}
+                'seconds':float(row.get('total_ms') or 0)/1000})
+        return out
     if not wrong and not invalid:
         rows,total=run_records.list_traces(owner,limit=limit,offset=offset,search=search,source=source,errors_only=errors,category=category)
-        return {'records':[enrich(row) for row in rows],'total':total}
+        return {'records':enrich_page(rows),'total':total}
     matched=[]; start=0
     while True:
         checkpoint()
         rows,total=run_records.list_traces(owner,limit=200,offset=start,search=search,source=source,errors_only=errors,category=category)
-        for row in rows:
-            enriched=enrich(row)
+        for enriched in enrich_page(rows):
             if wrong and enriched['gold_used'] is not False: continue
             if invalid and enriched['validation'] in (None,'valid'): continue
             matched.append(enriched)
