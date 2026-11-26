@@ -32,6 +32,12 @@ def job_summary(owner: Owner = "local") -> dict:
     return queue.visible_counts(owner)
 
 
+@router.post("/jobs/{job_id}/acknowledge")
+def acknowledge_job(job_id: str, owner: Owner) -> dict:
+    with http_errors():
+        return queue.acknowledge(job_id,owner)
+
+
 @router.get("/jobs/{job_id}")
 def job_status(job_id: str) -> dict:
     with http_errors():

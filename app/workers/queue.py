@@ -12,7 +12,7 @@ from app.cancellation import JobCancelled, cancellation_scope, checkpoint
 from app.observability.tracer import new_id
 from app.schemas.models import utcnow
 from app.storage import credentials, db
-from app.storage.models import Job
+from app.storage.models import Job, JobAcknowledgement
 from app.storage.status import ACTIVE, JobStatus
 
 logger = logging.getLogger(__name__)
@@ -73,7 +73,8 @@ def list_visible(owner: str, limit: int = 200) -> list[dict[str, Any]]:
     rows = db.rows(select(*(getattr(Job, field) for field in (*STATUS_FIELDS, "payload")))
                    .where(or_(Job.kind.in_(TEAM_KINDS), Job.owner == owner))
                    .order_by(Job.created_at.desc()).limit(max(1, min(limit, 500))))
-    return [{**{key: job[key] for key in STATUS_FIELDS},
+    acknowledged=set(row["job_id"] for row in db.rows(select(JobAcknowledgement.job_id).where(JobAcknowledgement.owner == owner)))
+    return [{**{key: job[key] for key in STATUS_FIELDS}, "acknowledged": job["job_id"] in acknowledged,
              "retry": ({key: job["payload"].get(key) for key in ("question", "sources")}
                        if job["kind"] == WORK_STEP and job["owner"] == owner else None)}
             for job in rows]
@@ -84,10 +85,24 @@ def visible_counts(owner: str) -> dict[str, int]:
     visible = or_(Job.kind.in_(TEAM_KINDS), Job.owner == owner)
     counts = {row["status"]: row["n"] for row in db.rows(select(Job.status, func.count().label("n"))
               .where(visible).group_by(Job.status))}
-    today = utcnow().replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
+    from app.local_time import today_start
+    today = today_start().isoformat()
     counts["today_done"] = db.scalar(select(func.count()).select_from(Job).where(
         visible, Job.status == JobStatus.DONE, Job.finished_at >= today))
+    from datetime import timedelta
+    acknowledged=select(JobAcknowledgement.job_id).where(JobAcknowledgement.owner == owner)
+    counts['my_unacknowledged_failed']=db.scalar(select(func.count()).select_from(Job).where(
+        Job.owner == owner, Job.status == JobStatus.FAILED,
+        Job.updated_at >= (utcnow()-timedelta(days=7)).isoformat(), Job.job_id.not_in(acknowledged)))
     return counts
+
+
+def acknowledge(job_id: str, owner: str) -> dict:
+    from sqlalchemy.dialects.sqlite import insert
+    job=get(job_id,owner=owner)
+    if job['status'] != JobStatus.FAILED: raise ValueError('멈춘 작업만 확인할 수 있어요.')
+    db.execute(insert(JobAcknowledgement).values(owner=owner,job_id=job_id,acknowledged_at=utcnow().isoformat()).on_conflict_do_nothing())
+    return {'acknowledged':True}
 
 
 def team_counts() -> dict[str, int]:
