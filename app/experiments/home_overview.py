@@ -13,7 +13,8 @@ from app.workers import queue
 
 def overview(owner: str) -> dict:
     now = utcnow()
-    cutoff = (now - timedelta(hours=24)).isoformat()
+    from app.local_time import today_start
+    cutoff = today_start(now).isoformat()
     visible = or_(Job.kind.in_(queue.TEAM_KINDS), Job.owner == owner)
     recent = db.rows(select(*(getattr(Job, field) for field in (*queue.STATUS_FIELDS, "payload")))
         .where(visible, or_(Job.status.in_(("queued", "running")),
@@ -77,15 +78,23 @@ def overview(owner: str) -> dict:
     for failure in failures:
         key = failure["station"]["key"]
         station_counts[key] = station_counts.get(key, 0) + 1
-    today = now.replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
+    today = today_start(now).isoformat()
     counted = (Run.status == "ok", Run.created_at >= today, access.trace_visible(Run.trace_id, owner))
     today_counts = {
         "submission": db.scalar(select(func.count()).select_from(Run).where(*counted, Run.created_by.startswith("submission:"))),
         "manual": db.scalar(select(func.count()).select_from(Run).where(*counted, Run.experiment_id.is_(None),
             or_(Run.created_by.is_(None), ~Run.created_by.startswith("submission:")))),
     }
+    recent_counts={}
+    for source in ('manual','submission'):
+        condition=Run.created_by.startswith('submission:') if source=='submission' else (Run.experiment_id.is_(None) & or_(Run.created_by.is_(None),~Run.created_by.startswith('submission:')))
+        recent_counts[source]=db.scalar(select(func.count()).select_from(Run).where(Run.status=='ok',Run.created_at >= (today_start(now)-timedelta(days=6)).isoformat(),condition,access.trace_visible(Run.trace_id,owner)))
+    ids=[row['trace_id'] for group in arrivals.values() for row in group]
+    previews={row['trace_id']:row['answer'] for row in db.rows(select(StageTrace.trace_id,StageTrace.output_reference['inline']['answer'].as_string().label('answer')).where(StageTrace.trace_id.in_(ids),StageTrace.stage_name=='llm_generation'))}
+    for group in arrivals.values():
+        for row in group:row['answer_preview']=(previews.get(row['trace_id']) or '').split('\n')[0][:160]
     return {
-        "route": route, "arrivals": arrivals, "arrival_counts": totals, "today_arrival_counts": today_counts,
+        "route": route, "arrivals": arrivals, "arrival_counts": totals, "today_arrival_counts": today_counts, "recent_arrival_counts":recent_counts,
         "submission": ({key: submission[key] for key in ("submission_id", "work_name", "index_version",
             "activated_at", "activated_by", "finished_at")} if submission else None),
         "submission_typical_ms": median([r["total_ms"] for r in durations]) if durations else None,

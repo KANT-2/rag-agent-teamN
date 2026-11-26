@@ -4,9 +4,8 @@ const built=buildSync({stdin:{contents:'export {queueBadge} from "./frontend/lib
 const mod={exports:{}};
 new Function('require','module','exports',built.outputFiles[0].text)(require,mod,mod.exports);
 const {queueBadge}=mod.exports;
-assert.deepEqual(queueBadge(),{state:'idle',text:'',label:'작업 큐, 진행 중 0개'});
-assert.deepEqual(queueBadge({running:2,queued:3}),{state:'active',text:'5',label:'작업 큐, 진행 중 5개'});
-assert.deepEqual(queueBadge({running:9,queued:1,failed:2}),{state:'failed',text:'2',label:'작업 큐, 멈춘 작업 2개, 진행 중 10개'});
-assert.deepEqual(queueBadge({failed:102}),{state:'failed',text:'99+',label:'작업 큐, 멈춘 작업 102개, 진행 중 0개'});
-assert.equal(queueBadge({running:100}).text,'99+');
-console.log('queue badge priority, zero state and accessible counts: passed');
+assert.deepEqual(queueBadge(),{state:'idle',text:'',label:'작업 큐, 확인하지 않은 내 멈춘 작업 0개'});
+assert.deepEqual(queueBadge({running:2,queued:3,failed:2}),queueBadge(), 'team failures and active jobs never enter my badge');
+assert.deepEqual(queueBadge({my_unacknowledged_failed:2}),{state:'failed',text:'2',label:'작업 큐, 확인하지 않은 내 멈춘 작업 2개'});
+assert.equal(queueBadge({my_unacknowledged_failed:102}).text,'99+');
+console.log('own recent unacknowledged badge and accessible counts: passed');

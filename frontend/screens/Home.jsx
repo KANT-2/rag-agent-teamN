@@ -34,8 +34,8 @@ function Arrivals({ data, tab, setTab }) {
     </div>
     {runs.length ? <ul className="arrival-list">{runs.map((run) => <li key={run.run_id}>
       <a className="arrival-row" href={href("traces", { trace: run.trace_id })}>
-        <span className="route-badge" aria-label="질문 노선">질</span>
-        <span className="arrival-question">{run.question}</span>
+        <span className="route-badge" aria-label="질문 노선">Q</span>
+        <span className="arrival-question"><strong>{run.question}</strong><span className="arrival-answer">{run.answer_preview || "답변 없이 찾은 근거만 저장했어요."}</span></span>
         <span className="arrival-duration"><strong className="transit-number">{seconds(run.total_ms)}</strong><span>초</span></span>
         <span className="arrival-meta"><span>{creatorLabel(run)}</span><time className="transit-number" dateTime={run.created_at}>{fmtTime(run.created_at)}</time><Evidence validation={run.summary?.validation} /></span>
       </a>
@@ -61,6 +61,7 @@ export function Home({ active }) {
   const key = useWorkingOpenAIKey();
   const { finished } = useJobs();
   const [question, setQuestion] = useState("");
+  const [questionError,setQuestionError]=useState("");
   // 직접 물어본 답이 없으면 공식 제출 답을 먼저 보여 준다. 사용자가 탭을 고르면 그 선택을 따른다.
   const [chosenTab, setTab] = useState(null);
   const request = useAsync((signal) => api("/overview", { signal }), [finished], { enabled: active });
@@ -72,7 +73,7 @@ export function Home({ active }) {
     if (!result.error) request.set((prior) => ({ ...prior,
       arrival_counts: { ...prior.arrival_counts, manual: (prior.arrival_counts?.manual || 0) + 1 },
       arrivals: { ...prior.arrivals, manual: [{ ...result, created_by: sess.profile?.account || "local", created_at: new Date().toISOString(),
-        summary: { validation: result.validation?.status } }, ...(prior.arrivals?.manual || [])].slice(0, 5) },
+        answer_preview: result.generation?.answer?.split("\n")[0], summary: { validation: result.validation?.status } }, ...(prior.arrivals?.manual || [])].slice(0, 5) },
     }));
     request.reload();
   });
@@ -82,17 +83,17 @@ export function Home({ active }) {
   return <section id="view-home" className="transit-home">
     <section className="transit-hero" aria-labelledby="home-title">
       <div><ScreenTitle id="home-title">질문이 답이 되기까지</ScreenTitle><p>매뉴얼 문서는 파란 노선을 타고 준비되고, 질문은 초록 노선을 타요. 둘은 찾아보기역에서 만나요.</p></div>
-      <form className="home-question-form" onSubmit={(event) => { event.preventDefault(); if (route && question.trim()) ask(question.trim(), route.index_version); }}>
-        <Field label="매뉴얼에 물어볼 내용"><TextInput id="home-question" value={question} onChange={(event) => setQuestion(event.target.value)} required maxLength={2000}
+      <form className="home-question-form" onSubmit={(event) => { event.preventDefault(); if (!question.trim()){setQuestionError("물어볼 내용을 적어 주세요");return;}setQuestionError("");if (route) ask(question.trim(), route.index_version); }}>
+        <Field label="매뉴얼에 물어볼 내용"><TextInput id="home-question" value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={2000}
           placeholder="예: MFC-L2800DW 토너 카트리지 교체 방법" disabled={asking.busy} aria-describedby="home-route" /></Field>
         <Button type="submit" className="btn home-ask" busy={asking.busy} disabled={!route}>질문하기</Button>
-        <p id="home-route">{route ? <><span tabIndex={0} className="glossary-term" data-tip={`지금은 ‘${route.name}’의 문서와 검색 설정을 써요.`}>팀 기본 설정으로 찾아요</span> · <a href={href(route.source==='submission'?'submission':'embedding')}>바꾸기</a>{!key && !sess.server_openai && <> · <a href={href('settings')}>답 쓰기 키 넣기</a></>}</> : <>아직 준비된 색인이 없어요. <a href={href("embedding")}>검색용 변환 시작하기</a></>}</p>
+        <Status error={questionError}/><p id="home-route">{route ? <><span tabIndex={0} className="glossary-term" data-tip={`지금은 ‘${route.name}’의 문서와 검색 설정을 써요.`}>팀 기본 설정으로 찾아요</span> · <a href={href(route.source==='submission'?'submission':'embedding')}>바꾸기</a>{!key && !sess.server_openai && <> · <a href={href('settings')}>답 쓰기 키 넣기</a></>}</> : <>아직 준비된 색인이 없어요. <a href={href("embedding")}>검색용 변환 시작하기</a></>}</p>
         {(asking.busy || asking.error || asking.result) && <div className="home-question-status" aria-live="polite">{asking.busy && "질문이 초록 노선을 따라가고 있어요."}<Status error={asking.error}>{asking.result && "답이 도착했어요. 최근 도착한 답에서 근거와 실행 기록을 확인해 주세요."}</Status></div>}
       </form>
     </section>
     <BeginnerTour active={active} />
     <LoadState loading={request.loading && !data} error={request.error} retry={request.reload}>노선 운행 정보를 불러오고 있어요.</LoadState>
-    <TransitMap todayCounts={data?.today_arrival_counts} failures={data?.station_failures} answers={total} submissionAnswers={data?.arrival_counts?.submission} experiments={data?.experiments} best={data?.best_experiment} />
+    <TransitMap recentCounts={data?.recent_arrival_counts} todayCounts={data?.today_arrival_counts} failures={data?.station_failures} answers={total} submissionAnswers={data?.arrival_counts?.submission} experiments={data?.experiments} best={data?.best_experiment} />
     <div className="transit-columns"><Arrivals data={data} tab={tab} setTab={setTab} />
       <aside className="transit-side" aria-label="운행과 팀 정보"><Operations data={data} reload={request.reload} />
         <section className={`comparison-card ${data?.experiments ? "open" : ""}`} aria-labelledby="comparison-title">

@@ -1,3 +1,4 @@
+import { Checkbox } from '../components/form.jsx';
 import { ImportedResults } from "../components/remote-sync/RemoteSync.jsx";
 import { MiniJourney, journeyPosition } from '../components/MiniJourney.jsx';
 import { useState } from 'react';
@@ -61,11 +62,11 @@ export function Jobs({ active }) {
   usePoll(summary,active,5000);
   const all=request.data || [], account=sess.google_user?.email || sess.profile?.account || 'local';
   const rows=all.filter(job=>(showAcknowledged || !job.acknowledged) && (!mine || job.owner===account) && (!status || job.status===status) && (!kind || kindOf(job)===kind));
-  const today=new Date().toLocaleDateString();
+  const today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'});
   return <section id="view-jobs" className="view-section line-prep">
     <header className="page-head"><div><ScreenTitle>{plain("jobs")}</ScreenTitle><p>문서와 질문이 어느 역을 지나고 있는지 봐요. 멈춘 작업은 여기서 다시 출발해요.</p></div><Button className="btn btn-primary" onClick={()=>{request.reload();pollJobs();}}>상태 새로고침</Button></header>
-    <div className="job-summary" aria-label="작업 요약">{[['running','진행 중'],['queued','기다리는 중'],['failed','멈춤'],['done','오늘 끝남']].map(([state,label])=><div key={state}><strong>{summary.data?.[state==='done'?'today_done':state] ?? all.filter(job=>job.status===state && (state!=='done' || new Date(job.finished_at).toLocaleDateString()===today)).length}</strong><span>{label}</span></div>)}</div>
-    <label><input type="checkbox" checked={showAcknowledged} onChange={e=>setShowAcknowledged(e.target.checked)}/> 확인한 작업도 보기</label><div className="chip-filters" aria-label="작업 필터"><div role="group" aria-label="작업자">{[[false,'전체'],[true,'내 작업']].map(([value,label])=><Button key={label} aria-pressed={mine===value} onClick={()=>setMine(value)}>{label}</Button>)}</div>
+    <div className="job-summary" aria-label="작업 요약">{[['running','진행 중'],['queued','기다리는 중'],['failed','멈춤'],['done','오늘 끝남']].map(([state,label])=><div key={state}><strong>{summary.data?.[state==='done'?'today_done':state] ?? all.filter(job=>job.status===state && (state!=='done' || new Date(job.finished_at).toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'})===today)).length}</strong><span>{label}</span></div>)}</div>
+    <Checkbox checked={showAcknowledged} onChange={e=>setShowAcknowledged(e.target.checked)}>확인한 작업도 보기</Checkbox><div className="chip-filters" aria-label="작업 필터"><div role="group" aria-label="작업자">{[[false,'전체'],[true,'내 작업']].map(([value,label])=><Button key={label} aria-pressed={mine===value} onClick={()=>setMine(value)}>{label}</Button>)}</div>
       <div role="group" aria-label="상태">{Object.entries(STATES).map(([value,label])=><Button key={value} aria-pressed={status===value} onClick={()=>setStatus(value)}>{label}</Button>)}</div>
       <div role="group" aria-label="종류">{Object.entries(KINDS).map(([value,label])=><Button key={value} aria-pressed={kind===value} onClick={()=>setKind(value)}>{label}</Button>)}</div></div>
     <LoadState loading={request.loading && !request.data} error={request.error} retry={request.reload}>작업 카드를 불러오고 있어요.</LoadState>

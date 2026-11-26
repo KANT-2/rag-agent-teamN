@@ -10,8 +10,8 @@ export const VERSION_STATUS = { queued: "대기", running: "진행 중", done: "
 
 function dateBoundary(value, nextDay = false) {
   if (!value) return null;
-  const date = new Date(`${value}T00:00:00`);
-  if (nextDay) date.setDate(date.getDate() + 1);
+  const date = new Date(`${value}T00:00:00+09:00`);
+  if (nextDay) date.setTime(date.getTime() + 86400000);
   return date.toISOString();
 }
 
@@ -56,8 +56,8 @@ const STATUS_OPTIONS = Object.entries(VERSION_STATUS).map(([name, label]) => ({ 
 
 export function CatalogFilters({ label, placeholder, paging, filters, onFilter, children }) {
   const { status, from } = filters;
-  const today=new Date();today.setHours(0,0,0,0);
-  const dateValue=date=>new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const today=new Date();
+  const dateValue=date=>date.toLocaleDateString("en-CA",{timeZone:"Asia/Seoul"});
   return <div className="version-catalog-filters" role="search" aria-label={label}>
     <Field label="버전 검색" className="version-catalog-search"><SearchInput search={paging} placeholder={placeholder} maxLength={240}/></Field>
     <div className="chip-filters"><div role="group" aria-label="상태">{[['','전체'],...Object.entries(VERSION_STATUS)].map(([value,text])=><Button key={value} aria-pressed={status===value} onClick={()=>onFilter('status',value)}>{text}</Button>)}</div></div>
