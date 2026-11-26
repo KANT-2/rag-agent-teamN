@@ -93,3 +93,45 @@ def test_ambiguous_titles_and_oversize_rows_are_not_emitted_as_new_evidence():
     )
     rows, _ = collect([long_row], [long_row], "긴 문구", max_chars=100, page_chars=100)
     assert not rows
+
+
+def test_explicit_table_intro_requires_adjacent_text_with_the_same_scope():
+    from app.operators.manual_evidence_ops import _table_after_intro
+
+    intro = chunk("intro", 2, "기능 설정", "다음 표를 사용합니다.")
+    table = chunk("first-row", 2, "기능 설정", "열 1: 8\n열 2: 기능 선택", table=True)
+    table = table.model_copy(
+        update={
+            "char_start": intro.char_end + 1,
+            "char_end": intro.char_end + 1 + len(table.text),
+        }
+    )
+
+    def index(target, gap):
+        units = [intro, target]
+        return LoadedIndex(
+            "idx",
+            units,
+            {x.chunk_id: x for x in units},
+            {},
+            {"chunk": None},
+            {},
+            ["A"],
+            docs={intro.document_id: intro.text + gap + table.text},
+        )
+
+    hit = to_result(intro, 1.0, 1, "fixture")
+    assert _table_after_intro(hit, index(table, "\n")) == table
+    assert _table_after_intro(hit, index(table, "X")) is None
+    assert (
+        _table_after_intro(
+            hit, index(table.model_copy(update={"applicable_models": ["B"]}), "\n")
+        )
+        is None
+    )
+    assert (
+        _table_after_intro(
+            hit, index(table.model_copy(update={"pdf_pages": [3]}), "\n")
+        )
+        is None
+    )

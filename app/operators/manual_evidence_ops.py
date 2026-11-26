@@ -23,9 +23,18 @@ class ManualEvidenceParams(BaseModel):
     page_chars: int = Field(1000, ge=100, le=20000, title="첫 발췌 목표 글자 수")
     preserve_rows: bool = Field(True, title="표 행과 머리글 함께 보존")
     follow_reference: bool = Field(True, title="원문에 명시된 절차 참조 한 번 따라가기")
+    follow_table_intro: bool = Field(
+        False,
+        title="안내 문단이 가리키는 인접 표 사용",
+        exclude_if=lambda value: not value,
+    )
 
 
 REFERENCE = re.compile(r"(?m)^\s*(?:참조\s*[·:]|[➤u]{1,2}\s*관련 정보\s*:)\s*([^\n]+)")
+TABLE_INTRO = re.compile(
+    r"(?<!\w)(?:이|아래|다음)\s*표(?:[의를에와]|\s)|\b(?:following|this) table\b",
+    re.IGNORECASE,
+)
 STEP = re.compile(r"(?m)^(?=\d{1,3}[.)]\s)|\n[ \t]*\n")
 CELL = re.compile(r"^([^|:\n]{1,50}):[ \t]+")
 COLUMNS = re.compile(r"^열\s*\d+:[ \t]*(\S.*)$")
@@ -219,6 +228,37 @@ def _linked_section(record, terms, ctx, seen):
     return None
 
 
+def _table_after_intro(hit, idx):
+    if hit.table or not TABLE_INTRO.search(hit.text):
+        return None
+    original = idx.by_id.get(hit.chunk_id)
+    if original is None or len(original.pdf_pages) != 1:
+        return None
+    candidates = idx.referenced_section(original.source_file, original.section_title)
+    following = min(
+        (
+            c
+            for c in candidates
+            if c.char_start >= original.char_end and c.chunk_id != original.chunk_id
+        ),
+        key=lambda c: c.char_start,
+        default=None,
+    )
+    text = idx.docs.get(original.document_id)
+    if (
+        following is not None
+        and following.table
+        and text is not None
+        and original.pdf_pages == following.pdf_pages
+        and original.parent_id == following.parent_id
+        and set(original.applicable_models) == set(following.applicable_models)
+        and set(original.conditions) == set(following.conditions)
+        and not text[original.char_end : following.char_start].strip()
+    ):
+        return following
+    return None
+
+
 @operator(
     "context",
     "manual_evidence",
@@ -228,7 +268,7 @@ def _linked_section(record, terms, ctx, seen):
 )
 def manual_evidence(hits, p, ctx):
     terms = _tokens(ctx.query.normalized)
-    selected, excluded, links = [], [], []
+    selected, excluded, links, table_sources = [], [], [], []
     seen = set()
     remaining = p.max_chars
 
@@ -256,7 +296,21 @@ def manual_evidence(hits, p, ctx):
                 ExcludedChunk(chunk_id=hit.chunk_id, reason="excerpt_budget")
             )
             continue
-        added = append(hit)
+        target_table = (
+            _table_after_intro(hit, ctx.idx)
+            if p.follow_table_intro and p.preserve_rows
+            else None
+        )
+        added = (
+            append(target_table)
+            if target_table and target_table.chunk_id not in seen
+            else []
+        )
+        if added:
+            seen.add(hit.chunk_id)
+            table_sources.append({"from": hit.chunk_id, "to": target_table.chunk_id})
+        else:
+            added = append(hit)
         if not added:
             excluded.append(
                 ExcludedChunk(
@@ -270,4 +324,6 @@ def manual_evidence(hits, p, ctx):
                     links.append({"from": record.chunk_id, "to": target.chunk_id})
                     break
     ctx.note["followed_references"] = links
+    if p.follow_table_intro:
+        ctx.note["adjacent_tables"] = table_sources
     return selected, excluded
