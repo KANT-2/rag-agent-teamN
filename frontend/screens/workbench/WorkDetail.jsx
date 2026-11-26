@@ -102,7 +102,7 @@ function ResultPane({ work, stage, next, current, requestedOffset, loadingWork, 
           <a id="work-next" className="btn btn-primary btn-sm" href={next && workHref(workId, next.key)}
             hidden={!result || !next}>다음</a>
           <button id="work-compare" className="btn btn-primary btn-sm" type="button" disabled={blocked}
-            hidden={work?.can_edit === false || !(result && !work.comparison && !detail?.previous_answer)} onClick={compare}>이 결과로 비교 작업 만들기</button>
+            hidden={work?.can_edit === false || !(result && !work.comparison && !detail?.previous_answer)} onClick={()=>navigate(`/experiments?new=work&work=${encodeURIComponent(work.work_id)}`)}>비교 실험 시작하기</button>
         </div>
       </div>
       <WorkJobStatus {...jobStatus} />
@@ -275,12 +275,13 @@ export function WorkDetail({ workId, catalog, params, active }) {
 
   return (
     <>
-      {work?.completed?.length > 0 && !isJobActive(work.job) && <RemoteResultTools kind="work" recordId={work.work_id} />}
+
       <header className="page-head">
         <div><ScreenTitle id="work-title">{work?.name || "단계별로 만들기"}</ScreenTitle><p>지금 역의 결과를 보고 다음 역으로 가요. 처음이면 기본 설정으로 끝까지 실행해 보세요.</p></div>
         <div className="actions">
           <Button className="btn btn-primary" disabled={!stage} onClick={()=>heading.current?.scrollIntoView({block:"start"})}>지금 역 살펴보기</Button>
           {work && canEdit && <details className="details-block"><summary>다른 도구와 연결</summary><p className="note">다른 도구에서 이 작업의 설정과 결과를 읽을 수 있게 연결해요.</p><McpConnections work={work} /></details>}
+          {work?.completed?.length>0 && !isJobActive(work.job) && <RemoteResultTools kind="work" recordId={work.work_id}/>}
           <a id="work-back" className="btn" href="/rag-work">팀 작업 목록</a>
         </div>
       </header>

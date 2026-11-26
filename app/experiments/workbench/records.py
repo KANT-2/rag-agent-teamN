@@ -200,3 +200,24 @@ def apply_stage_config(work_id: str, owner: str, stage: str, req: StageConfigReq
                 db.execute(update(RagWork).where(RagWork.work_id == work_id).values(
                     revision=work["revision"], state=state, updated_at=work["updated_at"]))
     return overview(work)
+
+
+def experiment_config(work_id: str, owner: str) -> dict:
+    """Read a team's work settings as A, without creating another work copy."""
+    from app.config import PipelineConfig
+    work=get_record(work_id,owner,shared=True)
+    configs=work['state']['configs']
+    offline=stages.single_index_config(PipelineConfig.model_validate(work['state']['base']),parse=configs['parse'],chunking=configs['chunking'],embedder=configs['embed'])
+    return stages.apply(offline,{key:value for key,value in configs.items() if key in stages.ONLINE})
+
+
+def legacy_comparisons(owner: str) -> list[dict]:
+    """Existing A/B works stay visible as immutable links, without migrations."""
+    rows=db.rows(select(RagWork.work_id,RagWork.name,RagWork.owner,RagWork.updated_at,RagWork.comparison).where(RagWork.comparison.is_not(None)).order_by(RagWork.updated_at.desc()))
+    out=[]
+    for row in rows:
+        peer=row['comparison'] or {}
+        if not peer.get('work_id'):continue
+        out.append({'work_id':row['work_id'],'name':row['name'],'created_by':row['owner'],'updated_at':row['updated_at'],
+                    'baseline_id':peer['work_id'],'baseline_name':peer.get('name') or '비교 전 작업'})
+    return out

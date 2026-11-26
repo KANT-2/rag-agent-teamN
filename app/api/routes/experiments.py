@@ -14,6 +14,12 @@ from app.workers import queue
 router = APIRouter()
 
 
+@router.get("/experiments/work-comparisons")
+def legacy_work_comparisons(owner: Owner) -> list[dict]:
+    from app.experiments.workbench.records import legacy_comparisons
+    return legacy_comparisons(owner)
+
+
 @router.get("/overview")
 def overview(owner: Owner = "local") -> dict:
     return runner.overview(owner)

@@ -81,6 +81,7 @@ class Plan(BaseModel):
     dataset: str | None = None
     questions: list[setup.Nonempty] = Field(default_factory=list, max_length=200)
     base_experiment: str | None = None
+    base_work: str | None = None
     data: DataChoice | None = None
     a: dict[setup.Stage, setup.Selection] = Field(default_factory=dict)
     change: Change | None = None
@@ -95,6 +96,8 @@ class Plan(BaseModel):
     def consistent(self):
         if bool(self.dataset) == bool(self.questions):
             raise ValueError("평가셋을 고르거나 질문을 직접 입력하세요.")
+        if self.base_work and (self.base_experiment or self.data or self.a):
+            raise ValueError("작업을 A로 쓰면 그 작업의 설정과 문서를 그대로 써요.")
         if self.base_experiment and (self.data or self.a):
             raise ValueError("기존 실험에서 시작하면 설정과 데이터는 그 실험의 것을 씁니다.")
         if self.data and any(stage in DATA_STAGES for stage in self.a):
@@ -260,6 +263,10 @@ def _cases(plan: Plan) -> tuple[list, str]:
 
 def _base(plan: Plan, owner: str, dv: str) -> tuple[Arm, str | None]:
     """기준 A 와, 그대로 다시 쓸 수 있는 기존 실험 ID (없으면 None)."""
+    if plan.base_work:
+        from app.experiments.workbench.records import experiment_config, get_record
+        work=get_record(plan.base_work,owner,shared=True)
+        return Arm(PipelineConfig.model_validate(experiment_config(plan.base_work,owner)),labels={'base':work['name']}),None
     if plan.base_experiment:
         exp = runner.get_experiment(plan.base_experiment)
         cfg = PipelineConfig.from_yaml_str(exp["config_yaml"])
@@ -388,6 +395,10 @@ def create(plan: Plan, owner: str, key: str | None, author: str | None = None) -
         if not inherited_documents and parent_exp.get('index_version'):
             inherited_documents=(read_json(f"indexes/{parent_exp['index_version']}/manifest.json") or {}).get('documents') or []
 
+    elif plan.base_work:
+        from app.experiments.workbench.records import get_record
+        inherited_documents=get_record(plan.base_work,owner,shared=True)['state']['source_files']
+
     elif plan.data:
         inherited_documents=data_documents(plan.data,owner)
 
@@ -400,6 +411,7 @@ def create(plan: Plan, owner: str, key: str | None, author: str | None = None) -
         if sources:
             extra = {"stage_sources": sources, **extra}
         if inherited_documents:extra={'documents':inherited_documents,**extra}
+        if plan.base_work:extra={'base_work':plan.base_work,**extra}
         if arm.data:  # 실행할 때도 이 계정으로 저장 결과를 읽는다
             extra = {"data": arm.data, "data_owner": owner, **extra}
         return runner.create_experiment(name, author, arm.cfg, dataset, plan.purpose, plan.hypothesis, parent,

@@ -55,6 +55,7 @@ export function Experiments({ active }) {
   const { params } = useRoute();
   const experimentList = experiments.use();
   const all = experimentList.data || [];
+  const legacy=useAsync(signal=>api("/experiments/work-comparisons",{signal}),[],{enabled:active});
   const notesRequest=experimentNotes.use();
   const noteList=notesRequest.data || [];
   const noteOf = new Map(noteList.map((note) => [note.experiment_id, note]));
@@ -69,7 +70,7 @@ export function Experiments({ active }) {
   const [tree,setTree]=useState(false);
   const [sort, setSort] = useState("recent");
   const [limit, setLimit] = useState(PAGE_SIZE);
-  const [dialog, setDialog] = useState(params.get("new") && params.get('new')!=='repeat' ? { kind:"new", initial:params.get("new") } : null);
+  const [dialog, setDialog] = useState(params.get("new") && params.get('new')!=='repeat' ? { kind:"new", initial:params.get("new"),workBase:params.get("work") } : null);
   const repeated=useAsync(signal=>api(`/experiments/${encodeURIComponent(params.get('base'))}`,{signal}),[params.get('base')],{enabled:active && params.get('new')==='repeat' && Boolean(params.get('base'))});
   useEffect(()=>{if(repeated.data?.experiment && params.get('new')==='repeat'){setDialog({kind:'new',base:repeated.data.experiment,initial:'chunks'});setRouteParams({new:null,base:null});}},[repeated.data,params.get('new')]);
   const [reveal, setReveal] = useState(false);
@@ -234,7 +235,7 @@ export function Experiments({ active }) {
           {detail.loading && !data && "불러오는 중"}
         </Status>
         <SettledContent identity={identity} ready={ready}>
-        {!data && <ExperimentWelcome create={key=>setDialog({kind:'new',initial:key})}/>}
+        {!data && <><section aria-label="작업에서 했던 비교" className="legacy-comparisons">{legacy.data?.length>0 && <><h2>작업에서 했던 비교</h2><p>이전 A/B 결과는 작업 원문으로 연결해요. 새 비교는 비교 실험에서 이어가요.</p><ul>{legacy.data.map(pair=><li key={pair.work_id}><strong>{pair.name.replace(/ · 비교 B$/,"")}</strong><span className="small"> · {creatorLabel(pair)} · {fmtTime(pair.updated_at)}</span><div className="actions"><a href={`/rag-work?work=${encodeURIComponent(pair.baseline_id)}`}>비교 전 결과</a><a href={`/rag-work?work=${encodeURIComponent(pair.work_id)}`}>바꾼 결과</a><Button onClick={()=>setDialog({kind:"new",workBase:pair.work_id})}>비교 실험으로 이어가기</Button></div></li>)}</ul></>}</section><ExperimentWelcome create={key=>setDialog({kind:"new",initial:key})}/></>}
         {data && <>
           <SectionNav sections={[["exp-summary-grid", "요약"], b && ["exp-note-compare", "기록 비교"], ["exp-note", "결과 기록"],
             pair && ["exp-paired-answers", "답변 비교"], data.results?.length > 0 && ["exp-results-wrap", "문항별 결과"]]} />
@@ -253,6 +254,6 @@ export function Experiments({ active }) {
       </Loading>
       {docked && <aside id="exp-note-dock" className="note-dock" ref={setDock} aria-label="결과 기록 작성" />}
     </div>
-    {dialog?.kind === "new" && <NewExperimentDialog list={all} base={dialog.base} initial={dialog.initial} close={() => setDialog(null)} created={created} />}
+    {dialog?.kind === "new" && <NewExperimentDialog list={all} base={dialog.base} workBase={dialog.workBase} initial={dialog.initial} close={() => setDialog(null)} created={created} />}
   </section>;
 }
