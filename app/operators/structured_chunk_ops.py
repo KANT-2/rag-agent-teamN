@@ -121,12 +121,12 @@ MANUAL_CHUNK_EXAMPLE = json.dumps({"chunks": [{"source_file": "laser_dcpl2508dw.
 
 
 class ManualChunkParams(StructuredParams):
-    content: str = Field("", title="청크 목록 (JSON)",
+    content: str = Field("", title="조각 목록 (JSON)",
                          description="외부에서 선택한 본문을 chunks JSON으로 붙여 넣으세요. text는 파싱 본문과 정확히 일치해야 합니다. start/end는 페이지 시작 기준 0부터, end는 제외입니다.",
                          exclude_if=lambda value: value == "",
                          json_schema_extra={"x-widget": "json", "x-example": MANUAL_CHUNK_EXAMPLE,
                                             "x-json-schema": input_schema(ManualChunks), "x-stored-in": "content_ref"})
-    content_ref: InputRef | None = Field(None, title="저장된 청크 목록", json_schema_extra={"x-hidden": True})
+    content_ref: InputRef | None = Field(None, title="저장된 조각 목록", json_schema_extra={"x-hidden": True})
     keep_remaining: bool = Field(True, title="선택하지 않은 본문 유지",
                                 description="켜면 나머지 본문도 구조 단위로 나눕니다. 끄면 입력한 청크만 남습니다.")
 
@@ -148,11 +148,11 @@ class ManualChunkParams(StructuredParams):
         return input_blobs.get(self.content_ref) if self.content_ref is not None else ""
 
 
-@operator("chunk", "manual", "직접 입력 (외부 청크 목록)", ManualChunkParams,
+@operator("chunk", "manual", "직접 입력 (외부 조각 목록)", ManualChunkParams,
           "Luna 등 외부에서 정한 청크를 페이지·본문 또는 문자 범위로 입력합니다. 반복 본문은 occurrence(1부터)로 지정합니다.")
 def manual_chunks(spans: list[Span], p: ManualChunkParams, ctx: ChunkContext) -> list[Span]:
     if p.content_ref is None:
-        raise ValueError("청크 목록 JSON을 입력하세요.")
+        raise ValueError("조각 목록 JSON을 입력하세요.")
     entries = [entry for entry in ManualChunks.model_validate_json(p.chunks_json()).chunks
                if entry.source_file == ctx.stream.document.source_file]
     if not entries and p.unmatched_files == "error":

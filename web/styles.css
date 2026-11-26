@@ -1898,7 +1898,8 @@ body { overflow-x: clip; }
 
 /* Z2: explain count differences in one reserved line; all answer actions belong together. */
 .flow-strip { height:196px; }
-.flow-count-note { height:40px; overflow:auto; padding-top:6px; }
+.flow-strip { position:relative; }
+.flow-count-note { position:absolute; left:16px; right:16px; bottom:10px; height:40px; overflow:auto; padding-top:6px; margin:0; }
 .trace-summary-actions > div { display:contents; }
 .trace-summary-actions > div > .actions { display:contents; }
 .trace-summary-actions > div > .status-text:empty { display:none; }

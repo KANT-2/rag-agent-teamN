@@ -76,7 +76,9 @@ async function zScenarios({page,go,step,api,poll}) {
     const send=source.getByRole('button',{name:'원격에 올리기',exact:true});await reachable(send);await fits(send,source,'upload is outside technical details and inside the card');await send.click();
     const plan=await preflight;assert.ok(plan.ok());const first=await plan.json();assert.ok(first.ok && first.create.length>0);
     let upload=page.getByRole('dialog',{name:'원격에 올리기',exact:true});
-    await reachable(upload.getByRole('button',{name:'확인하고 올리기',exact:true}));await upload.getByRole('button',{name:'확인하고 올리기',exact:true}).click();
+    await reachable(upload.getByRole('button',{name:'확인하고 올리기',exact:true}));
+    const pushed=page.waitForResponse(r=>/^\/api\/remote-sync\/pushes\/[^/]+$/.test(new URL(r.url()).pathname) && r.request().method()==='POST');
+    await upload.getByRole('button',{name:'확인하고 올리기',exact:true}).click();assert.ok((await pushed).ok());
     const complete=await poll(()=>api('get',`/remote-sync/pushes/${first.push_id}`),state=>state.status==='done');
     const imported=complete.items.find(item=>item.kind==='parsing');assert.ok(imported?.target_id);
     await expect(upload.getByRole('link',{name:'원격 결과 열기',exact:true})).toBeVisible();await upload.getByRole('button',{name:'닫기',exact:true}).click();
