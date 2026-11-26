@@ -52,12 +52,13 @@ class ExperimentRequest(BaseModel):
     enqueue: bool = True
 
 
-def overview() -> dict[str, Any]:
+def overview(owner: str = "local") -> dict[str, Any]:
+    from app.experiments import home_overview
     counts = db.row(select(
         select(func.count()).select_from(IndexVersionRecord).where(IndexVersionRecord.work_id.is_(None)).scalar_subquery().label("indexes"),
         select(func.count()).select_from(Experiment).scalar_subquery().label("experiments"),
         select(func.count()).select_from(Run).scalar_subquery().label("runs")))
-    return {**counts, "documents": len(list_pdfs()), "jobs": queue.list_team(10), "job_counts": queue.team_counts()}
+    return {**counts, "documents": len(list_pdfs()), "jobs": queue.list_team(10), "job_counts": queue.team_counts(), **home_overview.overview(owner)}
 
 
 def _is_steps(v: Any) -> bool:
@@ -198,14 +199,23 @@ def _run_experiment(exp_id: str, progress: Callable[[str], None], openai_api_key
     repeats, generate = int(opts.get("repeats", 1)), bool(opts.get("generate", True))
     try:
         questions = opts.get("questions")
-        cases, dv = _load_questions(exp["dataset_name"], questions)
+        if opts.get("remote_evaluation_cases"):
+            from app.evaluation.annotations import AnnotatedEvaluationCase
+            cases = [AnnotatedEvaluationCase.model_validate(case) for case in opts["remote_evaluation_cases"]]
+            dv = "remote_" + stable_hash(opts["remote_evaluation_cases"], 32)
+        else:
+            cases, dv = _load_questions(exp["dataset_name"], questions)
         if dv != exp["dataset_version"]:
             raise RuntimeError(f"데이터셋 {exp['dataset_name']} 이 실험 생성 이후 변경되었습니다 ({exp['dataset_version']} → {dv})")
         verify_source_fingerprints(cases)
         attempt = new_id("eval")
         _set_status(exp_id, ExperimentStatus.RUNNING, active_attempt=attempt, index_version=None, summary=None, error=None)
-        iv = experiment_index(cfg, opts.get("data"), opts.get("data_owner") or exp["owner"] or "experiment",
-                              progress, openai_api_key)
+        if opts.get('documents') and not opts.get('data'):
+            from app.pipeline.offline import require_pdf
+            iv=build_index(cfg,exp['owner'] or 'experiment',pdfs=[require_pdf(name) for name in opts['documents']],progress=progress,openai_api_key=openai_api_key).index_version
+        else:
+            iv = experiment_index(cfg, opts.get("data"), opts.get("data_owner") or exp["owner"] or "experiment",
+                                  progress, openai_api_key)
         _set_status(exp_id, ExperimentStatus.RUNNING, index_version=iv)
 
         warmup_ms = _warmup(cfg, iv, openai_api_key)

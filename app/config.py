@@ -67,6 +67,8 @@ class Settings(BaseModel):
     submission_base_url: str = Field(default_factory=lambda: _env("RAG_SUBMISSION_BASE_URL"))
     # 개인 API 키의 만료 기간
     api_key_ttl_days: int = Field(default_factory=lambda: max(1, int(_env("RAG_API_KEY_TTL_DAYS", "30"))))
+    imports_enabled: bool = Field(default_factory=lambda: _env("RAG_IMPORTS_ENABLED", "1").lower() in {"1", "true", "yes"})
+    import_max_mb: int = Field(default_factory=lambda: max(1, int(_env("RAG_IMPORT_MAX_MB", "256"))))
 
     @property
     def pdf_dir(self) -> Path:

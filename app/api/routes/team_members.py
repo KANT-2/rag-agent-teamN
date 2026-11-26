@@ -1,27 +1,27 @@
-"""팀원 표시 이름. 계정 연결은 로그인한 본인이 관리한다."""
+"""팀원 표시 이름. 응답 형식은 PR #14(팀 공용 실험 이력)와 같다."""
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
-from app import identity
 from app.api.deps import Owner, http_errors
+from app.storage import team_members
 
-router = APIRouter(prefix="/team-members")
-
-
-@router.get("")
-def list_members() -> list[dict]:
-    return [{"account": account, "display_name": name} for account, name in identity.members().items()]
+router = APIRouter()
 
 
-@router.get("/me")
+@router.get("/team-members")
+def members(owner: Owner) -> list[dict]:
+    return team_members.members(owner)
+
+
+@router.get("/team-members/me")
 def my_name(owner: Owner) -> dict:
-    return {"account": owner, "display_name": identity.members().get(owner, "")}
+    return team_members.profile(owner)
 
 
 class Profile(BaseModel):
-    display_name: str = Field(min_length=1, max_length=120)
+    display_name: str = Field(min_length=2, max_length=30)
 
 
-@router.put("/me")
-def save_name(req: Profile, owner: Owner) -> dict:
+@router.put("/team-members/me")
+def rename(req: Profile, owner: Owner) -> dict:
     with http_errors():
-        return identity.save(owner, req.display_name)
+        return team_members.rename(owner, req.display_name)

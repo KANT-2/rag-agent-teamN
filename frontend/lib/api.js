@@ -67,7 +67,7 @@ export function qs(params = {}) {
 function errorMessage(payload, status) {
   const detail = payload?.detail;
   if (Array.isArray(detail)) return detail.map((f) => (f.loc ? `${f.loc.join(".")}: ${f.msg}` : f.msg)).join(" · ");
-  return typeof detail === "string" && detail ? detail : `요청에 실패했습니다 (HTTP ${status}).`;
+  return typeof detail === "string" && detail ? detail : `요청에 실패했어요 (HTTP ${status}).`;
 }
 
 /** 서버 주소: apiUrl("/auth/google/login") → "/api/auth/google/login" (링크·이미지 src 용) */

@@ -22,8 +22,9 @@ BUILD_SUBMISSION_INDEX = "build_submission_index"
 RUN_EXPERIMENT = "run_experiment"
 DATA_VERSION = "data_version"
 WORK_STEP = "work_step"
-TEAM_KINDS = (BUILD_INDEX, BUILD_SUBMISSION_INDEX, RUN_EXPERIMENT)
-RESUMABLE = frozenset({DATA_VERSION, WORK_STEP})
+REMOTE_IMPORT = "remote_import"
+TEAM_KINDS = (BUILD_INDEX, BUILD_SUBMISSION_INDEX, RUN_EXPERIMENT, REMOTE_IMPORT)
+RESUMABLE = frozenset({DATA_VERSION, WORK_STEP, REMOTE_IMPORT})
 STATUS_FIELDS = ("job_id", "kind", "owner", "work_id", "stage", "status", "cancel_requested", "progress", "result",
                  "invalidated", "error", "created_at", "updated_at", "started_at", "finished_at")
 Progress = Callable[..., None]
@@ -67,6 +68,28 @@ def latest_for_work(work_id: str) -> dict[str, Any] | None:
 def list_team(limit: int = 50) -> list[dict[str, Any]]:
     return [with_names(record) for record in db.rows(select(*(getattr(Job, field) for field in (*STATUS_FIELDS, "payload")))
                    .where(Job.kind.in_(TEAM_KINDS)).order_by(Job.created_at.desc()).limit(limit))]
+
+
+def list_visible(owner: str, limit: int = 200) -> list[dict[str, Any]]:
+    """Team jobs and the caller's private stages, without payloads or credentials."""
+    rows = db.rows(select(*(getattr(Job, field) for field in (*STATUS_FIELDS, "payload")))
+                   .where(or_(Job.kind.in_(TEAM_KINDS), Job.owner == owner))
+                   .order_by(Job.created_at.desc()).limit(max(1, min(limit, 500))))
+    return [{**{key: job[key] for key in STATUS_FIELDS},
+             "retry": ({key: job["payload"].get(key) for key in ("question", "sources")}
+                       if job["kind"] == WORK_STEP and job["owner"] == owner else None)}
+            for job in rows]
+
+
+
+def visible_counts(owner: str) -> dict[str, int]:
+    visible = or_(Job.kind.in_(TEAM_KINDS), Job.owner == owner)
+    counts = {row["status"]: row["n"] for row in db.rows(select(Job.status, func.count().label("n"))
+              .where(visible).group_by(Job.status))}
+    today = utcnow().replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
+    counts["today_done"] = db.scalar(select(func.count()).select_from(Job).where(
+        visible, Job.status == JobStatus.DONE, Job.finished_at >= today))
+    return counts
 
 
 def team_counts() -> dict[str, int]:

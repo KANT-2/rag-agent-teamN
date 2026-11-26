@@ -1,4 +1,4 @@
-/** 단계별 RAG 작업 화면: 주소에 작업이 있으면 그 작업, 없으면 작업 목록. */
+/** 단계별로 만들기 화면: 주소에 작업이 있으면 그 작업, 없으면 작업 목록. */
 import { api } from "../../lib/api.js";
 import { useAsync } from "../../lib/hooks.js";
 import { useScreenParams } from "../../lib/router.js";
@@ -14,11 +14,9 @@ export function Workbench({ active }) {
 
   return (
     <section id="view-rag-work" className="view-section">
-      <LoadState loading={catalog.loading && !catalog.data} error={catalog.error} retry={catalog.reload}>
-        작업 설정을 불러오는 중입니다.
-      </LoadState>
       {workId ? <WorkDetail key={workId} workId={workId} catalog={catalog.data} params={route} active={active} />
         : <WorkList catalog={catalog.data} active={active} />}
+      <LoadState loading={catalog.loading && !catalog.data} error={catalog.error} retry={catalog.reload}>작업 설정을 불러오고 있어요.</LoadState>
     </section>
   );
 }

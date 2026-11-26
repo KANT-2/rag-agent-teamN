@@ -33,10 +33,10 @@ export function SharedIndexDialog({ initial = [], onClose, onQueued = () => {} }
       <Button className="btn btn-primary" type="submit" form="shared-index-form"
         busy={state.busy} disabled={!selected.length}>공유 인덱스 생성</Button>
     </>}>
-    <p>선택한 문서의 파싱·청킹 결과와 저장된 벡터로 공유 인덱스를 만듭니다.
-      생성한 인덱스와 포함된 문서는 모든 사용자가 조회하고 검색할 수 있습니다.</p>
+    <p>선택한 문서의 파싱·조각 나누기 결과와 저장된 벡터로 공유 인덱스를 만들어요.
+      생성한 인덱스와 포함된 문서는 모든 사용자가 조회하고 검색할 수 있어요.</p>
     <FieldNote>먼저 PDF 분석 → 청킹 → 임베딩을 완료하세요. 여러 문서는 같은 청킹·임베딩 설정으로 만든 결과를 선택하세요.
-      선택한 벡터를 재사용하므로 임베딩을 다시 계산하지 않습니다.</FieldNote>
+      선택한 벡터를 재사용하므로 임베딩을 다시 계산하지 않아요.</FieldNote>
     <Field label="별칭"><TextInput value={alias} maxLength={120}
       placeholder="예: 프린터 설명서 4종" onChange={(event) => setAlias(event.target.value)} /></Field>
     <FieldSet disabled={state.busy} legend="공유할 임베딩">
@@ -52,6 +52,6 @@ export function SharedIndexDialog({ initial = [], onClose, onQueued = () => {} }
         </li>)}
       </ul>}
     </FieldSet>
-    <Status error={state.error} loading={state.busy}>{state.busy ? "생성 작업을 등록하는 중입니다." : ""}</Status>
+    <Status error={state.error} loading={state.busy}>{state.busy ? "생성 작업을 등록하는 중이에요." : ""}</Status>
   </Modal>;
 }

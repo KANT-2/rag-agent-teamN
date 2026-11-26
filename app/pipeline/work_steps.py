@@ -107,7 +107,8 @@ class StepExecution:
             stream, chunks = chunk_document(document, by_file.get(document.source_file, []), self.cfg)
             units.extend(chunks)
             documents.append(stream_document(stream))
-        summary = {"chunks": len(units), "levels": level_stats(units),
+        summary = {"chunks": len(units), "avg_chars": round(sum(len(unit.text) for unit in units) / len(units)) if units else 0,
+                   "levels": level_stats(units),
                    "documents": [doc["source_file"] for doc in documents]}
         return summary, {"rows": units, "documents": documents}
 

@@ -14,11 +14,11 @@ router = APIRouter(prefix="/data/versions/embedding")
 @router.get("")
 def embedding_versions(owner: Owner, offset: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=100),
                        search: str = Query("", max_length=240), model: str | None = None,
-                       status: JobStatus | None = None,
+                       status: JobStatus | None = None, free_only: bool = False,
                        created_after: datetime | None = None, created_before: datetime | None = None) -> dict:
     with http_errors():
         return embedding_catalog.list_versions(owner, offset=offset, limit=limit, search=search, model=model,
-                                               status=status, created_after=created_after,
+                                               status=status, free_only=free_only, created_after=created_after,
                                                created_before=created_before)
 
 

@@ -1,3 +1,4 @@
+import { EmbeddingLearning } from "../../components/EmbeddingLearning.jsx";
 import { Field, Select } from "../../components/form.jsx";
 import { useRef, useState } from "react";
 import { href } from "../../lib/router.js";
@@ -7,14 +8,14 @@ import { isCitationSource, sourcePages, sourcePageLabel } from "../../lib/source
 import { operators } from "../../lib/resources.js";
 import { stageSettingSummary } from "../../lib/stage-settings.js";
 import { ArtifactLink, FigureThumbnails, HitList, PdfLink, PdfSourceLinks, VectorLink } from "../../components/previews.jsx";
-import { LoadState } from "../../components/ui.jsx";
+import { LoadState, Track } from "../../components/ui.jsx";
 
 export function PdfImage({ page, src }) {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const image = attempt ? `${src}${src.includes("?") ? "&" : "?"}retry=${attempt}` : src;
   return <div className="work-pdf-image">
-    {failed ? <LoadState error="원본 PDF를 불러오지 못했습니다." retry={() => {
+    {failed ? <LoadState error="원본 PDF를 불러오지 못했어요." retry={() => {
       setAttempt((value) => value + 1);
       setFailed(false);
     }} /> : <img alt={`원본 PDF ${page}쪽`} loading="lazy" decoding="async" src={image} onError={() => setFailed(true)} />}
@@ -42,7 +43,7 @@ function ResultRow({ row, position, itemRef }) {
     const roles = { system: "시스템 지시문", user: "사용자 메시지", assistant: "어시스턴트 메시지" };
     return <li><strong>{roles[row.role] || row.role}</strong><pre className="code-box">{row.content}</pre></li>;
   }
-  const title = [row.level, row.section_title || row.source_file || row.chunk_id].filter(Boolean).join(" · ");
+  const title = [row.level, row.section_title || row.source_file || `문서 조각 ${position + 1}`].filter(Boolean).join(" · ");
   const metrics = [
     row.token_count != null ? `${row.token_count}토큰` : null,
     row.applicable_models?.join(", "),
@@ -111,7 +112,7 @@ function ChunkPage({ result, source }) {
         <div className="form-stack">
           <h3>{start == null ? "추출한 원문" : "청킹에 사용한 원문"}</h3>
           <pre className="code-box work-preview-text" tabIndex={0}>{text || "(추출된 텍스트 없음)"}</pre>
-          {start == null && <p className="note">이 쪽은 청킹 범위에서 제외되었습니다.</p>}
+          {start == null && <p className="note">이 쪽은 청킹 범위에서 빠졌어요.</p>}
         </div>
       </div>
       <h3>이 쪽을 포함한 청크 {result.total}개</h3>
@@ -203,6 +204,7 @@ function WorkResultBody({ stage, result, offset = 0, source }) {
   if (stage === "parse" && result.pdf) return <ParsedPage result={result} source={source} />;
   if (stage === "chunking" && result.pdf) return <ChunkPage result={result} source={source} />;
   if (stage === "embed") return <div className="form-stack">
+    <EmbeddingLearning result={result} />
     <Evidence rows={result.rows} embed source={source} key={offset} />
     <SimilarityTable labels={result.rows.map((row) => `${row.vector_row}행`)} similarity={result.similarity} />
   </div>;
@@ -232,11 +234,27 @@ export function WorkResultPanel({ stage, result, label, offset, source }) {
     <article className={label ? "work-arm" : undefined}>
       {label && <h3>{label}</h3>}
       {summary ? <div className="form-stack">
+        <div className="beginner-result" aria-label="결과 한눈에 보기">
+          {stage === 'parse' && <p>문서 {summary.pages ?? result.pdf?.page_count ?? 0}쪽에서 글과 표를 꺼냈어요.</p>}
+          {stage === 'chunking' && <><p>조각 {summary.chunks?.toLocaleString('ko')}개를 만들었어요.{summary.avg_chars != null && ` 평균 ${summary.avg_chars}자예요.`}</p>
+            <ol className="rows">{result.rows.slice(0,3).map((row,i) => <li key={i}><strong>조각 예시 {i+1}</strong><p>{row.text?.slice(0,250)}</p><PdfSourceLinks source={row} /></li>)}</ol></>}
+          {stage === 'embed' && <p>조각 {summary.chunks ?? result.total}개를 찾아볼 수 있게 준비했어요.</p>}
+          {['dense','bm25','fusion','rerank'].includes(stage) && <><p>찾은 조각 중 앞의 다섯 개예요. 막대가 길수록 이 방법에서 점수가 높아요.</p><ol className="rows">{result.rows.slice(0,5).map((row,i) => {
+            const score = Number(row.score ?? row.rrf_score ?? row.rerank_score ?? 0);
+            const max = Math.max(...result.rows.slice(0,5).map(hit => Number(hit.score ?? hit.rrf_score ?? hit.rerank_score ?? 0)),.000001);
+            return <li key={i}>{i+1}위 <PdfSourceLinks source={row.chunk || row} /><Track pct={Math.max(0,score/max)*100} /><span>{score.toFixed(3)}</span></li>;
+          })}</ol></>}
+          {stage === 'generation' && summary.answer && <p>답이 도착했어요. 아래 답과 근거 쪽수를 함께 확인해 보세요.</p>}
+        </div>
         <p className="small faint">{stageSettingSummary(stage, result.config, catalog)}</p>
         {result.question && !result.query && <div className="kv-row"><span>질문</span><span>{result.question}</span></div>}
         {summary.answer && <p className="comparison-answer">{summary.answer}</p>}
+        {stage === 'generation' && <section aria-label="답의 근거 쪽수"><h3>답의 근거 쪽수</h3>
+          {result.citations?.length ? <ul className="rows">{result.citations.map((citation,i) => <li key={i}><PdfSourceLinks source={citation} citation /></li>)}</ul>
+            : <p className="note">답에 붙은 근거 쪽수를 확인하지 못했어요. 근거 확인역에서 결과를 살펴보세요.</p>}
+        </section>}
         {stage === "generation" && !summary.answer?.trim() &&
-          <p className="note">이 실행의 답변 본문이 비어 있습니다. 최대 출력 토큰을 조정한 뒤 다시 실행할 수 있습니다.</p>}
+          <p className="note">이 실행의 답변 본문이 비어 있어요. 최대 출력 토큰을 조정한 뒤 다시 실행할 수 있어요.</p>}
         {result.query && <div className="kv-box">
           <div className="kv-row"><span>원래 질문</span><span>{result.query.raw_question}</span></div>
           <div className="kv-row"><span>처리한 질문</span><span>{result.query.normalized}</span></div>
@@ -268,10 +286,10 @@ export function WorkResultPanel({ stage, result, label, offset, source }) {
         <div className="actions">
           {artifact && result.rows.length > 0 && <ArtifactLink path={artifact} row={result.pdf?.artifact_row ?? offset + 1}
             label={summary.pages ? "PDF 추출물 보기" : "벡터 행 보기"} />}
-          {result.trace_id && <a className="btn btn-sm" href={href("traces", { trace: result.trace_id })}>Trace 보기</a>}
+          {result.trace_id && <a className="btn btn-sm" href={href("traces", { trace: result.trace_id })}>실행 기록 보기</a>}
         </div>
         <WorkResultBody stage={stage} result={result} offset={offset} source={source} />
-      </div> : <p className="empty">아직 실행하지 않았습니다.</p>}
+      </div> : <p className="empty">아직 실행하지 않았어요.</p>}
     </article>
   );
 }

@@ -162,7 +162,7 @@ function LevelsEditor({ ops, cfg, edit, refs, onError }) {
         ls.push({ name: uniqueName(ls.map((l) => l.name), "child"), within: ls.at(-1).name,
           steps: [{ op: "recursive", params: { ...schemaDefaults(ops.info("chunk", "recursive")?.schema), size: 400, overlap: 80 } }] });
       })}>＋ 하위 계층 추가</button>
-      <FieldNote>하위 계층은 부모 청크 안에서만 자릅니다.</FieldNote>
+      <FieldNote>하위 계층은 부모 청크 안에서만 잘라요.</FieldNote>
     </>
   );
 }
@@ -207,7 +207,7 @@ function IndexesEditor({ ops, cfg, edit, refs, onError }) {
         c.indexes.push({ name: uniqueName(c.indexes.map((x) => x.name), levelNames[0] === levelNames.at(-1) ? "extra" : levelNames[0]),
           level: levelNames[0], represent: { op: "lead", params: {} }, embedder: embedder ? structuredClone(embedder) : null });
       })}>＋ 인덱스 추가</button>
-      <FieldNote>인덱스끼리 벡터 차원이 같아야 합니다.</FieldNote>
+      <FieldNote>인덱스끼리 벡터 차원이 같아야 해요.</FieldNote>
     </>
   );
 }
@@ -271,7 +271,7 @@ function StagesEditor({ ops, cfg, edit, refs, onError }) {
           use_model_filter: true, fuse: null,
           retrievers: [{ op: leaf?.embedder ? "dense" : "bm25", params: { index: leaf?.name || indexNames[0] } }] });
       })}>＋ 검색 단계 추가</button>
-      <FieldNote>뒤 단계는 '범위'로 고른 앞 단계 결과 안에서만 찾습니다.</FieldNote>
+      <FieldNote>뒤 단계는 '범위'로 고른 앞 단계 결과 안에서만 찾아요.</FieldNote>
     </>
   );
 }
@@ -393,7 +393,7 @@ export function PipelineEditor({ value, onChange, parts, locked = [], lockNote =
       {parts.map((part) => {
         const isLocked = locked.includes(part);
         const body = isLocked
-          ? <FieldNote>{lockNote || "이 칸은 고른 인덱스를 따릅니다."}</FieldNote>
+          ? <FieldNote>{lockNote || "이 칸은 고른 인덱스를 따라요."}</FieldNote>
           : <PartBody ops={ops} part={part} cfg={value} edit={edit} refs={refs} onError={setInputError} />;
         if (parts.length === 1) return <div key={part} className="pe-part pe-solo" data-part={part}><div className="pe-part-body">{body}</div></div>;
         return (
@@ -428,7 +428,7 @@ export function PresetSelect({ onPick }) {
       const preset = data.find((p) => p.id === e.target.value);
       if (preset) onPick(preset);
     }}>
-      <option value="">{error ? "구조 프리셋을 불러오지 못했습니다" : loading && !data.length ? "구조 프리셋을 불러오는 중…" : "구조 프리셋 적용…"}</option>
+      <option value="">{error ? "구조 프리셋을 불러오지 못했어요" : loading && !data.length ? "구조 프리셋을 불러오는 중…" : "구조 프리셋 적용…"}</option>
       {data.map((p) => <option key={p.id} value={p.id} title={p.description}>{p.label}</option>)}
     </Select>
   );

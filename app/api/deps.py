@@ -44,14 +44,14 @@ def browser_access(request: Request) -> None:
             require_same_origin(request, google)
 
 
-def _check_api_key(request: Request, token: str, google) -> None:
+def _check_api_key(request: Request, token: str, google, *, allow_writes: bool = False) -> None:
     """유효한 키로 조회하면 키 주인을 남긴다."""
     found = api_keys.lookup(token)
     # 허용 계정 목록에서 빠진 사람의 키는 더 쓰지 못한다 (로그인과 같은 기준).
     if found is None or (google is not None and not google.policy.admits(found["owner"], found["hosted_domain"])):
         raise HTTPException(401, "API 키가 맞지 않거나, 폐기되었거나, 만료되었습니다.",
                             headers={"WWW-Authenticate": "Bearer"})
-    if request.method not in SAFE_METHODS:
+    if request.method not in SAFE_METHODS and not allow_writes:
         raise HTTPException(403, "개인 API 키로는 조회만 할 수 있습니다.")
     setattr(request.state, API_KEY_OWNER, found["owner"])
 

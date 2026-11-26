@@ -1,3 +1,7 @@
+import { FlowStrip } from '../components/FlowStrip.jsx';
+import { DataNav } from '../components/DataNav.jsx';
+import { StageIntro } from "../components/Glossary.jsx";
+import { glossary } from "../lib/glossary.js";
 import { Button, ScreenTitle, StatusTag } from "../components/ui.jsx";
 import { fmtTime } from "../lib/format.js";
 import { setRouteParams, useRoute } from "../lib/router.js";
@@ -31,15 +35,18 @@ export function Pdf({ active }) {
 
   return <section id="view-pdf" className="view-section">
     <header className="page-head">
-      <ScreenTitle>PDF 분석</ScreenTitle>
-      <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>새 파싱</Button>
+      <div><ScreenTitle>{glossary("parse").plain}<small>{glossary("parse").term}</small></ScreenTitle><p>{glossary("parse").what}</p></div>
+      <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>문서 읽기</Button>
     </header>
-    <LabCatalogSection catalog={catalog} label="PDF 파싱 버전" heading="파싱 버전" filterLabel="파싱 버전 필터"
-      placeholder="별칭, 문서명, 파서 또는 버전" loadingText="파싱 버전을 불러오는 중입니다." emptyText="표시할 파싱 버전이 없습니다."
+    <DataNav current="pdf" />
+    <FlowStrip stage="pdf" record={records.find(record=>record.record_id===params.get("version")) || records[0]}/>
+    <StageIntro name="parse" />
+    <LabCatalogSection catalog={catalog} label="PDF 파싱 버전" heading={`${glossary('parse').plain} 결과`} filterLabel="파싱 버전 필터"
+      placeholder="별칭, 문서명, 파서 또는 버전" loadingText="파싱 버전을 불러오는 중이에요." emptyText="표시할 파싱 버전이 없어요."
       pagerLabel="파싱 버전 목록 페이지"
       filters={<CatalogFilter label="파서" value={catalog.filters.parser} options={catalog.list.data?.parsers || []}
         onChange={(value) => catalog.filter("parser", value)} />}>
-      <CatalogTable className="pdf-version-table" label="PDF 파싱 버전 목록" columns={COLUMNS} records={records}
+      <CatalogTable onRetry={setCreating} className="pdf-version-table" label="PDF 파싱 버전 목록" columns={COLUMNS} records={records}
         rowKey={(record) => `${record.kind}-${record.record_id}-${record.filename}`} onOpen={openVersion}
         name={(record) => record.filename} row={(record, name) => <>
           <td>{name}</td>
@@ -48,8 +55,8 @@ export function Pdf({ active }) {
           <td><StatusTag status={record.status} label={VERSION_STATUS[record.status]} /></td>
           <td className="num">{record.page_count ?? "—"}</td>
           <td><code>{record.version}</code></td>
-          <td><VersionProgress record={record} label={`${record.filename} 파싱 진행`} pageCount={record.page_count}
-            onRetry={(retry) => setCreating({ filename: retry.filename, parse: retry.parse })} retryLabel="다시 파싱" /></td>
+          <td><VersionProgress syncKind="parsing" record={record} label={`${record.filename} 파싱 진행`} pageCount={record.page_count}
+            onRetry={(retry) => setCreating({ filename: retry.filename, parse: retry.parse })} retryLabel="문서 다시 읽기" /></td>
         </>} />
     </LabCatalogSection>
     {active && creating && <PdfParseDialog initial={creating} onClose={() => setCreating(null)}

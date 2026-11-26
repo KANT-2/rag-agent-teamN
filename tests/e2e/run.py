@@ -48,6 +48,12 @@ for name in ("sample_manual.pdf", "second_manual.pdf"):
     pixel = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 100, 100), False)
     pixel.clear_with(180)
     pdf[1].insert_image(pymupdf.Rect(50, 350, 150, 450), pixmap=pixel)
+    for y in (510,540,570): pdf[1].draw_line((40,y),(440,y))
+    for x in (40,240,440): pdf[1].draw_line((x,510),(x,570))
+    pdf[1].insert_text((50,530),"Printer part");pdf[1].insert_text((250,530),"Count")
+    pdf[1].insert_text((50,560),"Toner");pdf[1].insert_text((250,560),"1")
+    for i in range(7):
+        pdf[1].insert_text((40,610+i*22),f"Printer step {i+1}: open the printer cover and check paper or toner.",fontsize=9)
     pdf.saveIncr()
     pdf.close()
 (scratch / "data/eval/smoke.jsonl").write_text("".join(json.dumps({

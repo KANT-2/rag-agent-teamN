@@ -15,13 +15,21 @@ router = APIRouter()
 
 
 @router.get("/overview")
-def overview() -> dict:
-    return runner.overview()
+def overview(owner: Owner = "local") -> dict:
+    return runner.overview(owner)
 
 
 @router.get("/jobs")
-def jobs(limit: int = 50) -> list[dict]:
-    return queue.list_team(limit)
+def jobs(limit: int = 50, include_personal: bool = False, owner: Owner = "local") -> list[dict]:
+    if not include_personal:
+        return queue.list_team(limit)
+    from app.experiments.transit import station_for_job
+    return [{**job, "station": station_for_job(job)} for job in queue.list_visible(owner, limit)]
+
+
+@router.get("/jobs/summary")
+def job_summary(owner: Owner = "local") -> dict:
+    return queue.visible_counts(owner)
 
 
 @router.get("/jobs/{job_id}")
@@ -43,11 +51,12 @@ def create_experiment(req: ExperimentRequest, request: Request) -> dict:
 
 
 @router.get("/experiments/{exp_id}")
-def experiment(exp_id: str) -> dict:
+def experiment(exp_id: str, owner: Owner) -> dict:
     # 실험 행과 결과를 한 읽기 트랜잭션(같은 스냅샷)에서 읽는다. 따로 읽으면 그 사이 다시 실행이 시작될 때
     # 이전 시도의 '완료' 상태와 새 시도 기준(active_attempt)의 빈 결과가 함께 나갈 수 있다.
     with http_errors(), db.session():
-        return {"experiment": runner.get_experiment(exp_id), "results": runner.experiment_results(exp_id)}
+        from app.remote_sync.service import provenance
+        return {"experiment": {**runner.get_experiment(exp_id),'provenance':provenance('experiment',exp_id,owner)}, "results": runner.experiment_results(exp_id)}
 
 
 @router.get("/experiments/{exp_id}/config")

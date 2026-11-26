@@ -1,3 +1,7 @@
+import { glossary } from "../../lib/glossary.js";
+import { Term } from "../../components/Glossary.jsx";
+import { FriendlyError } from "../../components/FriendlyError.jsx";
+import { displayIdentity } from "../../lib/format.js";
 import { ArtifactLink, PdfLink, PdfSourceLinks, ProvenanceLine } from "../../components/previews.jsx";
 import { Row, Status, StatusTag, Tag } from "../../components/ui.jsx";
 import { api, isAbort } from "../../lib/api.js";
@@ -56,7 +60,7 @@ function ChunkCards({ rows, index, full = false }) {
     const score = row.score ?? row.rerank_score ?? row.rrf_score;
     const text = row.text || chunk.text;
     return <Row key={i} rank={row.rank ?? row.final_rank ?? row.new_rank ?? i + 1}
-      title={row.section_title || row.section || chunk.section_title || row.chunk_id} tip={row.chunk_id}
+      title={row.section_title || row.section || chunk.section_title || `문서 조각 ${i + 1}`} tip={row.chunk_id}
       aside={score == null ? null : <span className="mono small">{Number(score).toFixed(4)}</span>}
       meta={[hit.source_file, sourcePageLabel(hit), row.token_count && `${row.token_count} tok`,
         row.ranks && Object.entries(row.ranks).map(([name, value]) => `${name} ${value ?? "-"}`).join(" / "),
@@ -78,15 +82,15 @@ function StageContent({ stage, input, output, stages, index }) {
   const sibling = useAsync((signal) => loadRef(prompt.output_reference, signal), [prompt], { enabled: Boolean(prompt) });
   if (name === "rag_pipeline") return <>
     <StageSection title="질문"><p className="stage-question">{inp.question || "-"}</p></StageSection>
-    <Facts pairs={[["설정 해시", snapshot.config_hash], ["인덱스", index]]} />
+    <details className="details-block"><summary>설정 식별 정보 자세히</summary><Facts pairs={[["설정 해시", snapshot.config_hash], ["인덱스", index]]} /></details>
   </>;
-  if (name === "query_processing") return <StageSection title="질문 처리">
+  if (name === "query_processing") return <StageSection title={<Term name="query" />}>
     <Facts pairs={[["원문", out.raw_question || inp.question], ["정규화", out.normalized], ["찾은 모델명", out.detected_models],
       ["모델 필터", out.model_filter?.length ? out.model_filter : "없음"], ["검색 결과 수", out.top_k]]} />
     {out.steps?.length > 0 && <ol className="rows compact">{out.steps.map((step, i) =>
       <Row key={i} rank={i + 1} title={step.label || step.op} meta={step.before === step.after ? "질문 그대로" : `${step.before} → ${step.after}`} />)}</ol>}
   </StageSection>;
-  if (name === "query_embedding") return <StageSection title="질문 임베딩">
+  if (name === "query_embedding") return <StageSection title={<Term name="query_embedding" />}>
     <Facts pairs={[["임베딩 입력", inp.text], ["모델", summary.model], ["차원", summary.dim], ["노름", summary.norm],
       ["벡터 앞 8개 값", Array.isArray(summary.head) && summary.head.map((value) => Number(value).toFixed(4)).join("  ")]]} />
   </StageSection>;
@@ -104,10 +108,10 @@ function StageContent({ stage, input, output, stages, index }) {
     <Facts pairs={[["넣은 청크", summary.included ?? out.included?.length], ["뺀 청크", summary.excluded ?? out.excluded?.length], ["문맥 토큰", summary.tokens]]} />
     {out.included?.length > 0 && <StageSection title="LLM에 넣은 문맥"><ChunkCards rows={out.included} index={index} full /></StageSection>}
     {out.excluded?.length > 0 && <StageSection title="뺀 청크와 이유"><ul className="rows compact">{out.excluded.map((row, i) =>
-      <Row key={i} title={row.chunk_id} meta={row.reason} />)}</ul></StageSection>}
+      <Row key={i} title={`뺀 근거 ${i + 1}`} tip={row.chunk_id} meta={row.reason} />)}</ul></StageSection>}
   </>;
   if (name === "prompt_construction") return <>
-    <StageSection title="프롬프트 메시지"><Messages messages={out.messages} /></StageSection>
+    <StageSection title={<Term name="prompt" />}><Messages messages={out.messages} /></StageSection>
     <Facts pairs={Object.entries(out.labels || {}).map(([key, value]) => [key, value?.chunk_id || value])} />
   </>;
   if (name === "llm_generation") {
@@ -128,7 +132,7 @@ function StageContent({ stage, input, output, stages, index }) {
     <Facts pairs={[["결과", out.status ? statusLabel(out.status) : summary.status], ["메모", out.notes]]} />
     <StageSection title="검증한 답변"><pre className="answer-box">{inp.answer || ""}</pre></StageSection>
     {out.citations?.length > 0 && <StageSection title={`인용 (${out.citations.length})`}><ul className="rows compact">{out.citations.map((citation, i) =>
-      <Row key={i} title={`${citation.label || ""} ${citation.chunk_id || ""}`.trim()} meta={citation.source_file}
+      <Row key={i} title={`근거 ${citation.label || i + 1}`} tip={citation.chunk_id} meta={citation.source_file}
         aside={<Tag className={citation.exists_in_context ? "tag-ok" : "tag-err"}>{citation.exists_in_context ? "문맥에 있음" : "문맥에 없음"}</Tag>}>
         <PdfSourceLinks source={citation} citation />
         {citation.notes?.length > 0 && <p className="note">{citation.notes.join(" · ")}</p>}
@@ -153,7 +157,7 @@ function StageContent({ stage, input, output, stages, index }) {
     {out.examples?.length > 0 && <StageSection title="색인한 텍스트 예시">{out.examples.map((item, i) =>
       <div key={i} className="msg"><div className="msg-role mono">{item.chunk_id}</div><pre className="msg-body">{item.text}</pre></div>)}</StageSection>}
   </>;
-  return facts.length ? <Facts pairs={facts} /> : <p className="small faint">요약할 내용이 없습니다. 원시 데이터를 보세요.</p>;
+  return facts.length ? <Facts pairs={facts} /> : <p className="small faint">요약할 내용이 없어요. 원시 데이터를 보세요.</p>;
 }
 
 export function StageDetail({ stage, stages, index, heading, operatorLabel }) {
@@ -161,24 +165,24 @@ export function StageDetail({ stage, stages, index, heading, operatorLabel }) {
   const load = useAsync((signal) => Promise.all([loadRef(inputRef, signal), loadRef(outputRef, signal)]), [stage], { keep: false });
   const [input, output] = load.data || [];
   const artifacts = [...new Set([inputRef?.artifact, outputRef?.artifact, ...(stage.artifacts || [])].filter(Boolean))];
-  const raw = (ref, prior) => JSON.stringify(ref?.data ?? ref?.summary ?? prior ?? {}, null, 2);
+  const raw = (ref, prior) => JSON.stringify(ref?.data ?? ref?.summary ?? prior ?? {}, displayIdentity, 2);
   return <div id="trace-stage-detail" className="stage-detail">
     <div className="block-head">
-      <h3 id="stage-name-title" className="mono" tabIndex={-1} ref={heading} data-tip={stage.stage_name}>{stageLabel(stage.stage_name, operatorLabel)}</h3>
-      <div className="meta-line"><StatusTag status={stage.status} /><Tag>{fmtMs(stage.duration_ms)}</Tag>
+      <h3 id="stage-name-title" className="mono" tabIndex={-1} ref={heading}>{stageLabel(stage.stage_name, operatorLabel)}</h3>
+      <div className="meta-line"><StatusTag status={stage.status} /><Tag>{((stage.duration_ms||0)/1000).toFixed(3)}초</Tag>
         {(stage.cache_hit != null || CACHEABLE.has(stageKind(stage.stage_name))) && <Tag className={stage.cache_hit === 1 ? "tag-ok" : ""}
-          data-tip={stage.cache_key}>{stage.cache_hit === 1 ? `캐시 적중 · 약 ${fmtShort(stage.cache_saved_ms || 0)} 절약`
+>{stage.cache_hit === 1 ? `캐시 적중 · 약 ${fmtShort(stage.cache_saved_ms || 0)} 절약`
             : stage.cache_hit === 0 ? "캐시 미적중 (저장함)" : "캐시 안 씀"}</Tag>}</div>
     </div>
     {artifacts.length > 0 && <div id="stage-artifact-links" className="actions">{artifacts.map((path) =>
       <ArtifactLink key={path} path={path} label={`산출물 열기 · ${path.split("/").pop()}`} />)}</div>}
-    {stage.error_message && <div className="error-box"><h4>오류</h4><pre>{stage.error_message}</pre></div>}
+    {stage.error_message && <FriendlyError error={stage.error_message} />}
     <div id="stage-view" className="stage-view" aria-live="polite">
       <Status error={load.error || input?.error || output?.error} loading={load.loading}>{load.loading && "내용을 불러오는 중…"}</Status>
       {input && output && <StageContent {...{ stage, stages, input, output }} index={index || stage.config_snapshot?.index_version} />}
     </div>
     <details className="details-block" id="stage-raw">
-      <summary>원시 데이터</summary><div className="io-grid">
+      <summary>원시 데이터</summary><p>실행 기록 ID: {stage.trace_id} · 단계 ID: {stage.stage_id}</p><div className="io-grid">
         <div><h4 className="sub-label">입력</h4><pre id="stage-input-json" className="code-box">{raw(input, inputRef)}</pre></div>
         <div><h4 className="sub-label">출력</h4><pre id="stage-output-json" className="code-box">{raw(output, outputRef)}</pre></div>
       </div>

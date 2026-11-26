@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from sqlalchemy import select
 from app.storage import db
-from app.storage.models import Job, LabRun
+from app.storage.models import ImportItem, Job, LabRun, RemoteImport
 from app.workers.queue import DATA_VERSION
 
 from collections.abc import Callable, Iterable
@@ -73,4 +73,21 @@ def version_jobs(stage: str, owner: str, record_id: str | None = None) -> list[d
             Job.kind == DATA_VERSION, Job.stage == stage)
     if record_id is not None:
         statement = statement.where(Job.job_id == record_id)
-    return db.rows(statement)
+    rows = db.rows(statement)
+    imported = select(LabRun).join(ImportItem, ImportItem.target_id == LabRun.record_id).join(
+        RemoteImport, RemoteImport.import_id == ImportItem.import_id).where(LabRun.stage == stage, RemoteImport.status == "done", ~select(Job.job_id).where(
+            Job.job_id == LabRun.record_id).exists())
+    if record_id is not None:
+        imported = imported.where(LabRun.record_id == record_id)
+    seen = set()
+    for row in db.rows(imported):
+        if row["record_id"] in seen:
+            continue
+        seen.add(row["record_id"])
+        inputs = row["inputs"]
+        settings = inputs.get("settings") or {}
+        rows.append({"job_id": row["record_id"], "created_at": row["created_at"], "created_by": row["owner"],
+            "status": "done", "progress": None, "error": None, "label": row["label"], "inputs": inputs,
+            "payload": {**settings, "source": (inputs.get("parents") or [None])[0], "filename": row["label"],
+                        "parse": settings.get("parse")}})
+    return rows

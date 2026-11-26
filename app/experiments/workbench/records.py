@@ -15,6 +15,7 @@ from sqlalchemy.exc import NoResultFound
 from app.errors import Conflict
 from app.observability.tracer import new_id
 from app.pipeline import stages
+from app.pipeline.document_catalog import document_info
 from app.pipeline.offline import dataset_version, list_pdfs
 from app.pipeline.work_steps import source_pdf
 from app.schemas.models import utcnow
@@ -27,6 +28,7 @@ Title = Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]
 
 
 class WorkRequest(BaseModel):
+    index_version: str | None = None  # 홈에서 준비된 색인에 질문할 때
     source_file: str | None = None
     source_files: list[str] | None = None
     question: QuestionText | None = None
@@ -51,7 +53,8 @@ def require_stage(stage: str, allowed=None) -> None:
 def catalog() -> dict:
     base = baseline_config()
     return {"workflow": stages.templates(base), "config": base.model_dump(),
-            "documents": [path.name for path in list_pdfs()]}
+            "documents": [path.name for path in list_pdfs()],
+            "document_info": [document_info(path) for path in list_pdfs()]}
 
 
 def get_record(work_id: str, owner: str, *, shared: bool = False) -> dict:
@@ -158,12 +161,10 @@ def check_revision(work: dict, revision: int) -> None:
 def compare(work_id: str, owner: str, req: ComparisonRequest) -> dict:
     work = get_record(work_id, owner, shared=True)
     check_revision(work, req.revision)
-    if not work["state"]["outputs"]:
-        raise ValueError("한 단계 이상 실행한 뒤 비교 작업을 만드세요.")
     baseline = {"work_id": work_id, "name": work["name"], "question": work["question"], "outputs": work["state"]["outputs"],
                 "revision": work["revision"]}
     return _insert(owner, req.name or f"{work['name'][:110]} · 비교 B", work["source_file"],
-                   work["source_version"], work["question"], work["state"], baseline)
+                   work["source_version"], work["question"], work["state"], baseline if work["state"]["outputs"] else None)
 
 
 def stage_config(work_id: str, owner: str, stage: str) -> dict:

@@ -36,9 +36,9 @@ logger = logging.getLogger(__name__)
 LANES = {"team": {"exclude": (WORK_STEP,)}, "steps": {"kinds": (WORK_STEP,)}}
 
 
-def queue_index_build(config: dict[str, Any], owner: str) -> str:
+def queue_index_build(config: dict[str, Any], owner: str, key: str | None = None) -> str:
     cfg = PipelineConfig.model_validate(config)
-    return queue.enqueue(BUILD_INDEX, {"config_yaml": cfg.to_yaml()}, owner)["job_id"]
+    return queue.enqueue(BUILD_INDEX, {"config_yaml": cfg.to_yaml()}, owner, key=key)["job_id"]
 
 
 def _build_index(job: dict[str, Any], key: str | None, progress: Progress) -> dict:
@@ -50,7 +50,7 @@ def _build_index(job: dict[str, Any], key: str | None, progress: Progress) -> di
         return shared_indexes.build(shared_indexes.SharedIndexRequest.model_validate(job["payload"]["source_versions"]),
                                     job["owner"], progress)
     cfg = PipelineConfig.from_yaml_str(job["payload"]["config_yaml"])
-    iv = build_index(cfg, job["owner"], progress=progress)
+    iv = build_index(cfg, job["owner"], progress=progress, openai_api_key=key)
     return {"index_version": iv.index_version, "chunks": iv.chunk_count}
 
 
@@ -65,7 +65,7 @@ def _build_submission_index(job: dict[str, Any], key: str | None, progress: Prog
 def _run_experiment(job: dict[str, Any], key: str | None, progress: Progress) -> dict:
     from app.experiments.runner import run_experiment
 
-    return run_experiment(job["payload"]["experiment_id"], progress=progress)
+    return run_experiment(job["payload"]["experiment_id"], progress=progress, openai_api_key=key)
 
 
 def _data_version(job: dict[str, Any], key: str | None, progress: Progress) -> None:
@@ -80,9 +80,14 @@ def _work_step(job: dict[str, Any], key: str | None, progress: Progress) -> None
     jobs.execute(job, key, progress)
 
 
+def _remote_import(job, key, progress):
+    from app.remote_sync.service import execute
+    return execute(job, key, progress)
+
+
 HANDLERS: dict[str, queue.Handler] = {
     BUILD_INDEX: _build_index, BUILD_SUBMISSION_INDEX: _build_submission_index, RUN_EXPERIMENT: _run_experiment,
-    DATA_VERSION: _data_version, WORK_STEP: _work_step,
+    DATA_VERSION: _data_version, WORK_STEP: _work_step, queue.REMOTE_IMPORT: _remote_import,
 }
 
 

@@ -37,6 +37,22 @@ async function verifyFormGeometry(root) {
   assert.deepEqual(failures, []);
 }
 
+async function assertRadioStable(root) {
+  const report=await root.getByLabel('이미 준비한 조각으로 시작하기',{exact:true}).evaluate(async radio=>{
+    const modal=radio.closest('dialog');let removed=0;
+    const observer=new MutationObserver(records=>{
+      for(const record of records) for(const node of record.removedNodes)
+        if(node===radio || node.contains?.(radio)) removed++;
+    });
+    observer.observe(document.body,{childList:true,subtree:true});
+    await new Promise(resolve=>setTimeout(resolve,1000));
+    observer.disconnect();
+    return {removed,connected:radio.isConnected,same:document.getElementById(radio.id)===radio,open:modal.open};
+  });
+  assert.equal(report.removed,0,'no radio remount in one second without input');
+  assert.ok(report.connected && report.same && report.open,'the same radio must remain mounted');
+}
+
 async function formScenarios({ page, go, click, dialog }) {
   const phase = process.env.UI_FORM_SCREENS || "after";
   const directory = path.join(process.cwd(), ".uitest/ui-refactor-screens", phase);
@@ -48,9 +64,9 @@ async function formScenarios({ page, go, click, dialog }) {
         await page.evaluate((theme) => { document.documentElement.dataset.theme = theme; }, theme);
         for (const [key, view, trigger, title] of [
           ["experiment", "experiments", "새 실험", "새 실험"],
-          ["chunking", "chunking", "새 청킹", "새 청킹"],
-          ["embedding", "embedding", "새 임베딩", "새 임베딩"],
-          ["search", "retrieval", "새 검색", "새 검색"],
+          ["chunking", "chunking", "조각 나누기", "조각 나누기"],
+          ["embedding", "embedding", "검색용 변환·색인", "검색용 변환·색인"],
+          ["search", "retrieval", "찾아보기", "찾아보기"],
           ["index", "retrieval", "원본 PDF로 공유 인덱스 만들기…", "원본 PDF로 공유 인덱스 만들기"],
         ]) {
           await go(view);
@@ -71,9 +87,26 @@ async function formScenarios({ page, go, click, dialog }) {
             await capture("-cache");
           }
           if (key === "experiment") {
-            await root.getByLabel("기존 데이터 사용", { exact: true }).check();
+            const submissions=[];
+            const record=request=>{if(request.method()==='POST' && new URL(request.url()).pathname==='/api/experiments/plan')submissions.push(request.postData());};
+            page.on('request',record);
+            try {
+            await root.locator("#exp-wizard-next").click();
+            await root.locator("#exp-wizard-next").click();
+            await expect(root.locator('#exp-wizard-heading')).toContainText('3/3');
+            await expect(root.locator('#exp-plan-preview')).toContainText('실행 계획');
+            await root.locator('summary').filter({hasText:'시작 설정과 준비한 데이터'}).click();
+            await assertRadioStable(root);
+            assert.deepEqual(submissions,[],'Next must not submit an experiment');
+            await root.getByLabel("이미 준비한 조각으로 시작하기", { exact: true }).check();
+            await assertRadioStable(root);
+            assert.deepEqual(submissions,[],'choosing data must not submit an experiment');
+            await expect(root).toBeVisible();
+            await expect(root.getByLabel("이미 준비한 조각으로 시작하기",{exact:true})).toBeChecked();
             await expect(root.locator(".version-picker-options input").first()).toBeAttached();
             await capture("-data");
+            await root.getByRole('button',{name:'이전',exact:true}).click();
+            await root.getByRole('button',{name:'이전',exact:true}).click();
             await root.locator("#exp-new-stage").selectOption("chunking");
             const combo = root.locator("#exp-new-value-search");
             await combo.fill("");
@@ -99,6 +132,7 @@ async function formScenarios({ page, go, click, dialog }) {
               await expect(combo).toHaveAttribute("aria-expanded", "false");
               await expect(root).toBeVisible();
             }
+            } finally { page.off('request',record); }
           }
           await click("취소", root);
         }

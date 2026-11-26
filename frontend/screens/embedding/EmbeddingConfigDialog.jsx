@@ -1,5 +1,7 @@
+import { OptionExamples } from "../../components/OptionExamples.jsx";
+import { StageIntro } from "../../components/Glossary.jsx";
 import { Field, FieldGrid, FieldNote, Select, TextInput } from "../../components/form.jsx";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { Modal } from "../../components/Modal.jsx";
 import { ParamForm } from "../../components/pipeline/ParamForm.jsx";
 import { LoadState, Status } from "../../components/ui.jsx";
@@ -32,6 +34,7 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
   const apiKey = useWorkingOpenAIKey();
   const session = useSession();
   const [alias, setAlias] = useState("");
+  const [purpose,setPurpose]=useState(initial.purpose || "");
   const [source, setSource] = useState(() => initial.source ? { ...initial.source, filename: initial.filename } : null);
   const [level, setLevel] = useState(initial.level || "");
   const [draft, setDraft] = useState(initial.embed || null);
@@ -44,6 +47,8 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
 
   const provider = ops.info("embed", draft?.op)?.name || ops.info("embed", "sentence_transformers")?.name || providers[0]?.name;
   const embed = useMemo(() => (draft?.op === provider ? draft : newStep(ops, "embed", provider)), [draft, ops, provider]);
+  const [originalEmbed,setOriginalEmbed]=useState(initial.embed || null);
+  useEffect(()=>{if(!originalEmbed && embed?.op)setOriginalEmbed(embed);},[originalEmbed,embed]);
   const schema = ops.info("embed", provider)?.schema;
   const localModels = Object.keys(schema?.["x-embedding-dimensions"] || {});
   const { model: localModelProperty, ...otherProperties } = schema?.properties || {};
@@ -56,7 +61,7 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
   const matches = useMatches("/data/versions/embedding", body, source && embed && modelAvailable && !inputError);
 
   const [start, job] = useAction(async () => {
-    await api("/data/versions/embedding", { method: "POST", sendKey: true, body: { ...body, alias } });
+    await api("/data/versions/embedding", { method: "POST", sendKey: true, body: { ...body, alias, purpose } });
     onQueued();
   });
   const canStart = Boolean(source && embed && modelAvailable && hasCredential && matches.data && !inputError);
@@ -66,15 +71,18 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
     setDraft({ ...embed, params });
   }
 
-  return <Modal open onClose={onClose} title="새 임베딩" as="form" id="new-embedding"
+  return <Modal open onClose={onClose} title="검색용 변환·색인" as="form" id="new-embedding"
     bodyProps={{ id: "embedding-config-form", onSubmit: (event) => {
       event.preventDefault();
       if (canStart) start();
     } }}
     footer={<CreateDialogFooter formId="embedding-config-form" onClose={onClose} existing={matches.data?.selected}
-      onOpen={onOpenVersion} startLabel="임베딩 시작" rerunLabel="다시 임베딩" busy={job.busy} disabled={!canStart}>
+      onOpen={onOpenVersion} startLabel="검색용 변환·색인 실행" rerunLabel="검색용 변환·색인 다시 실행" busy={job.busy} disabled={!canStart}>
       <SaveSettingButton stage="embed" config={embed} disabled={Boolean(inputError) || !modelAvailable}>임베딩 설정 저장</SaveSettingButton>
     </CreateDialogFooter>}>
+    <div className="settings-example-layout"><div className="settings-controls">
+    <StageIntro name="embed" />
+    <Field label="이번에 확인하고 싶은 것 (선택)"><TextInput value={purpose} onChange={event=>setPurpose(event.target.value)} maxLength={2000} placeholder="예: 조각을 키우면 앞뒤 설명을 함께 찾을까요?"/></Field>
     <Field label="별칭"><TextInput value={alias} onChange={(event) => setAlias(event.target.value)} maxLength={120} placeholder="비우면 문서·설정·생성 시각으로 자동 지정" /></Field>
     <div className="form-stack">
       <VersionPicker stage="chunking" label="청킹" legend="입력 청킹 버전" placeholder="문서명, 청킹 방식 또는 버전"
@@ -102,23 +110,26 @@ export function EmbeddingConfigDialog({ initial, onClose, onQueued, onOpenVersio
       {embed && <ParamForm key={embed.op} schema={local ? { ...schema, properties: otherProperties } : schema}
         params={embed.params} modelKind={provider === "openai" ? "embedding" : null}
         onChange={changeParams} onError={(message) => setInputError(new Error(message))} />}
-      {!hasCredential && <FieldNote>OpenAI API 키가 필요합니다.</FieldNote>}
+      {!hasCredential && <FieldNote>OpenAI API 키가 필요해요.</FieldNote>}
       <LoadState loading={retrySource.loading} error={retrySource.error} retry={retrySource.reload}>
-        선택한 청킹 버전의 설정을 불러오는 중입니다.
+        선택한 청킹 버전의 설정을 불러오는 중이에요.
       </LoadState>
-      <LoadState loading={catalogLoading} error={catalogError} retry={operators.reload}>임베딩 모델 설정을 불러오는 중입니다.</LoadState>
+      <LoadState loading={catalogLoading} error={catalogError} retry={operators.reload}>임베딩 모델 설정을 불러오는 중이에요.</LoadState>
       <Status error={inputError || job.error} />
       <LoadState loading={matches.loading} error={matches.error} retry={matches.reload}>
-        같은 설정으로 저장된 임베딩을 확인하는 중입니다.
+        같은 설정으로 저장된 임베딩을 확인하는 중이에요.
       </LoadState>
       {matches.data?.selected && <section aria-label="같은 설정으로 저장된 임베딩">
         <h3>같은 설정으로 저장된 임베딩</h3>
         <ul className="rows version-metadata">{matches.data.records.map((record) => <li key={record.record_id}>
           <button type="button" className="link-btn" onClick={() => onOpenVersion(record)}>
-            {record.filename || source.filename} · {record.version}
+            {record.filename || source.filename} · 준비한 결과 보기
           </button>
         </li>)}</ul>
       </section>}
+    </div>
+    </div>
+    <OptionExamples stage="embed" current={originalEmbed || embed} changed={embed} source={source && {kind:source.kind,record_id:source.record_id}} sourceStage="chunking" />
     </div>
   </Modal>;
 }

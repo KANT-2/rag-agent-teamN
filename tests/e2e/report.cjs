@@ -87,7 +87,7 @@ for (const i of buttons.sort((a, b) => a.id.localeCompare(b.id))) {
 }
 if (missing.length)
   markdown +=
-    "\n미검사 버튼이 남아 있으므로 전체 버튼 통과로 판정하지 않습니다.\n";
+    "\n미검사 버튼이 남아 있으므로 전체 버튼 통과로 판정하지 않아요.\n";
 const output = path.resolve(directories[0]);
 fs.writeFileSync(path.join(output, "report.md"), markdown);
 fs.writeFileSync(

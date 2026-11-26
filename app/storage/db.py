@@ -57,6 +57,8 @@ def _engine(path: Path) -> Engine:
     # API·Worker·MCP가 빈 DB를 동시에 열어도 check-first와 CREATE가 겹치지 않게 한다.
     with portalocker.Lock(path.with_name(f".{path.name}.schema.lock"), timeout=30):
         Base.metadata.create_all(engine)
+        from app.storage.migrations import migrate
+        migrate(engine)
     return engine
 
 

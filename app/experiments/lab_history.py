@@ -36,7 +36,7 @@ DOCUMENT_VERSION = func.coalesce(LabRun.inputs["scope"].as_string() == "version"
 def save(stage: LabStage, owner: str, label: str, inputs: dict, result: dict, *, record_id: str | None = None) -> str:
     record_id = record_id or new_id("lab")
     db.add(LabRun(record_id=record_id, stage=stage, owner=owner, label=label[:240],
-                  created_at=utcnow().isoformat(), inputs=inputs, payload=result))
+                  created_at=utcnow().isoformat(), inputs=inputs, payload=result,purpose=inputs.get("purpose")))
     return record_id
 
 

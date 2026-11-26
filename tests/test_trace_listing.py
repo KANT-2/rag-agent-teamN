@@ -58,3 +58,31 @@ def test_index_list_and_trace_detail_carry_only_a_reference_to_manual_input(lab_
     assert any(ref["sha256"] in json.dumps(stage["config_snapshot"]) for stage in response.json())
     assert client.get(f"/api/inputs/{ref['sha256']}").json() == {**ref, "text": content}
     assert client.get(f"/api/inputs/{'0' * 64}").status_code == 404
+
+
+def test_submission_runs_and_traces_are_separate_from_manual(lab_env, test_cfg):
+    from app.pipeline.offline import build_index
+    from app.pipeline.online import run_query
+
+    index = build_index(test_cfg).index_version
+    manual = run_query("직접 질문", test_cfg, index, created_by="member@example.test", generate=False)
+    submission = run_query("공식 질문", test_cfg, index, created_by="submission:sub_1", generate=False)
+    legacy = run_query("이전 질문", test_cfg, index, generate=False)
+    batch = run_query("비교 질문", test_cfg, index, generate=False, experiment_id="exp_fixture")
+    from sqlalchemy import update
+    from app.storage import db, run_records
+    from app.storage.models import Run
+    db.execute(update(Run).where(Run.run_id == legacy["run_id"]).values(created_by=None))
+    for path, key in (("runs", "run_id"), ("traces", "trace_id")):
+        def listing(source, search=""):
+            common = dict(limit=5, offset=0, source=source, search=search)
+            return (run_records.list_runs("local", experiment_id=None, status="", **common)
+                    if path == "runs" else run_records.list_traces("local", errors_only=False, **common))
+        direct, total = listing("manual")
+        assert total == 2
+        assert {row[key] for row in direct} == {manual[key], legacy[key]}
+        official, total = listing("submission")
+        assert total == 1 and [row[key] for row in official] == [submission[key]]
+        assert listing("submission", "직접") == ([], 0)
+        experiments, total = listing("experiment")
+        assert total == 1 and experiments[0][key] == batch[key]

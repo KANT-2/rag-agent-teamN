@@ -4,6 +4,7 @@ import { useEffect, useId, useRef } from "react";
 export function Modal({ open, onClose, title, subtitle = null, size = "lg", actions = null, footer = null,
   id, labelledBy = null, initialFocus = null, as: Body = "div", bodyProps = {}, children }) {
   const ref = useRef(null);
+  const backdropPress = useRef(false);
   const headingId = useId();
   const titleId = labelledBy || headingId;
 
@@ -21,7 +22,16 @@ export function Modal({ open, onClose, title, subtitle = null, size = "lg", acti
   return (
     <dialog id={id} ref={ref} className={`modal modal-${size}`} aria-labelledby={titleId}
             onClose={() => { if (open) onClose(); }}
-            onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+            onCancel={(event) => { event.preventDefault(); onClose(); }}
+            onPointerDown={(event) => {
+              const box=event.currentTarget.getBoundingClientRect();
+              backdropPress.current = event.target===event.currentTarget &&
+                (event.clientX<box.left || event.clientX>box.right || event.clientY<box.top || event.clientY>box.bottom);
+            }}
+            onClick={(event) => {
+              if (backdropPress.current && event.target === event.currentTarget) onClose();
+              backdropPress.current = false;
+            }}>
       {open && (
         <>
           <header className="modal-head">

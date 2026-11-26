@@ -1,0 +1,9 @@
+"""Small additive SQLite upgrades, run under the same schema lock as create_all."""
+from sqlalchemy import inspect
+
+
+def migrate(engine):
+    columns={column['name'] for column in inspect(engine).get_columns('lab_runs')}
+    if 'purpose' not in columns:
+        with engine.begin() as connection:
+            connection.exec_driver_sql('ALTER TABLE lab_runs ADD COLUMN purpose TEXT NULL')

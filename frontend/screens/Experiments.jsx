@@ -1,8 +1,17 @@
+import { ExperimentReflection,ExperimentTree } from '../components/ExperimentReflection.jsx';
+import { ExperimentInsight } from '../components/ExperimentInsight.jsx';
+import { ExperimentProgress } from '../components/ExperimentProgress.jsx';
+import { ExperimentWelcome } from "./experiments/ExperimentWelcome.jsx";
+import { metricStory } from "../lib/metric-story.js";
+import { SettledContent } from '../components/SettledContent.jsx';
+import { STARTERS } from "../lib/experiment-starters.js";
+import { plain } from "../lib/glossary.js";
+import { creatorLabel } from "../lib/format.js";
 import { Select, TextInput } from "../components/form.jsx";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Empty, Loading, LoadState, Row, ScreenTitle, SelectableList, Status, StatusTag } from "../components/ui.jsx";
 import { api } from "../lib/api.js";
-import { creatorLabel, fmtRatio, fmtTime } from "../lib/format.js";
+import { fmtRatio, fmtTime } from "../lib/format.js";
 import { useAsync, useCompactLayout } from "../lib/hooks.js";
 import { jobProgress, useJobs } from "../lib/jobs.js";
 import { JOB_KIND_LABELS } from "../lib/labels.js";
@@ -25,29 +34,7 @@ function noteTag(note) {
   return <span key="note" className="list-note">기록{parts.length ? ` ${parts.join("·")}` : " 있음"}</span>;
 }
 
-const ACTIVE_JOB = ["queued", "running"];
 const smoothScroll = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
-
-/** 진행 중인 작업이 있으면 펼쳐 두고, 없으면 접어 목록을 가리지 않는다. */
-function JobQueue({ jobs, request }) {
-  const running = jobs.filter((job) => ACTIVE_JOB.includes(job.status)).length;
-  const [open, setOpen] = useState(null);
-  const auto = running > 0;
-  // 사람이 직접 열고 닫은 것만 기억한다 (진행 중이라 자동으로 펼친 것까지 기억하면 작업이 끝나도 계속 열려 있다)
-  return <details className="job-queue" open={open ?? auto}
-    onToggle={(e) => { if (open !== null || e.currentTarget.open !== auto) setOpen(e.currentTarget.open); }}>
-    <summary className="sub-label list-sub"><h2>작업 큐 <span className="faint">{running ? `· 진행 중 ${running}` : jobs.length ? `· 최근 ${jobs.length}` : ""}</span></h2></summary>
-    <LoadState loading={request.loading && !jobs.length} error={request.error} retry={request.reload}>
-      작업을 불러오는 중입니다.
-    </LoadState>
-    {jobs.length > 0 ? <ul id="exp-jobs-list" className="rows compact">{jobs.map((job) => {
-      const progress = job.status === "running" && jobProgress(job.progress);
-      return <Row key={job.job_id} title={JOB_KIND_LABELS[job.kind] || job.kind} tip={job.job_id} status={job.status}
-        meta={[creatorLabel(job), fmtTime(job.created_at), job.error || job.progress?.message].filter(Boolean).join(" · ")}
-        bar={progress ? { pct: progress.done / progress.total * 100, tip: `${progress.done}/${progress.total} 진행` } : null} />;
-    })}</ul> : request.data && !request.loading && !request.error && <Empty>작업이 없습니다.</Empty>}
-  </details>;
-}
 
 /** 긴 상세 화면에서 구역으로 바로 옮겨 가는 줄. 키보드·화면 읽기 사용자도 따라가게 초점도 옮긴다. */
 function jumpTo(target) {
@@ -68,20 +55,23 @@ export function Experiments({ active }) {
   const { params } = useRoute();
   const experimentList = experiments.use();
   const all = experimentList.data || [];
-  const { data: noteList = [] } = experimentNotes.use();
+  const notesRequest=experimentNotes.use();
+  const noteList=notesRequest.data || [];
   const noteOf = new Map(noteList.map((note) => [note.experiment_id, note]));
   const [noteVersion, setNoteVersion] = useState(0);
-  const { data: availableIndexes = [] } = indexes.use();
-  const { finished, active: activeJobs } = useJobs();
-  const jobs = useAsync((signal) => api("/jobs", { signal, query: { limit: 12 } }),
-    [finished], { enabled: active });
+  const indexesRequest=indexes.use();
+  const availableIndexes=indexesRequest.data || [];
+  const { finished } = useJobs();
   const [selection, select] = useState(params.get("exp"));
   const [other, setOther] = useState(comparisonParam(params));
   const [search, setSearch] = useState("");
   const [dataset, setDataset] = useState("");
+  const [tree,setTree]=useState(false);
   const [sort, setSort] = useState("recent");
   const [limit, setLimit] = useState(PAGE_SIZE);
-  const [dialog, setDialog] = useState(null);
+  const [dialog, setDialog] = useState(params.get("new") && params.get('new')!=='repeat' ? { kind:"new", initial:params.get("new") } : null);
+  const repeated=useAsync(signal=>api(`/experiments/${encodeURIComponent(params.get('base'))}`,{signal}),[params.get('base')],{enabled:active && params.get('new')==='repeat' && Boolean(params.get('base'))});
+  useEffect(()=>{if(repeated.data?.experiment && params.get('new')==='repeat'){setDialog({kind:'new',base:repeated.data.experiment,initial:'chunks'});setRouteParams({new:null,base:null});}},[repeated.data,params.get('new')]);
   const [reveal, setReveal] = useState(false);
   const compact = useCompactLayout();
   const heading = useRef(null);
@@ -92,7 +82,7 @@ export function Experiments({ active }) {
 
   const query = search.trim().toLocaleLowerCase();
   const filtered = all.filter((item) => (!dataset || item.dataset_name === dataset) &&
-    [item.name, item.owner, item.owner_name, item.dataset_name, item.hypothesis].some((text) => text?.toLocaleLowerCase().includes(query)));
+    [item.name, item.owner, item.dataset_name].some((text) => text?.toLocaleLowerCase().includes(query)));
   if (sort === "name") filtered.sort((a, b) => a.name.localeCompare(b.name, "ko"));
   if (sort === "hit5") filtered.sort((a, b) => (b.summary?.["hit@5"] ?? -1) - (a.summary?.["hit@5"] ?? -1));
   const visible = filtered.slice(0, limit);
@@ -103,6 +93,8 @@ export function Experiments({ active }) {
   const detail = useAsync((signal) => api(`/experiments/${encodeURIComponent(id)}`, { signal }),
     [id, finished], { enabled: Boolean(active && id) });
   const data = detail.data?.experiment.experiment_id === id ? detail.data : null;
+  const noteRequest=useAsync(signal=>api(`/experiments/${encodeURIComponent(id)}/note`,{signal}),
+    [id,data?.experiment.status,data?.experiment.active_attempt,noteVersion],{enabled:Boolean(active && data)});
   const comparisonId = other === "" ? "" : other || data?.experiment.notes?.comparison?.peer;
   const compare = useAsync((signal) => api(`/experiments/${encodeURIComponent(comparisonId)}`, { signal }),
     [comparisonId, finished], { enabled: Boolean(active && comparisonId && comparisonId !== id) });
@@ -111,8 +103,29 @@ export function Experiments({ active }) {
   const pair = data && b && peer?.peer === b.experiment.experiment_id
     ? (peer.position === 0 ? [data, b] : [b, data]) : null;
 
+  // A, its peer and their independently loaded notes must occupy their final
+  // layout before the first paint. A later refresh keeps already visible content.
+  const identity=JSON.stringify([id || '',comparisonId || '']);
+  const [noteSettledFor,setNoteSettled]=useState(null),[comparisonSettledFor,setComparisonSettled]=useState(null);
+  const noteSettled=useCallback(settled=>{if(settled)setNoteSettled(identity);},[identity]);
+  const comparisonSettled=useCallback(settled=>{if(settled)setComparisonSettled(identity);},[identity]);
+  const [learningSettled,setLearningSettled]=useState({});
+  const insightSettled=useCallback(ok=>{if(ok)setLearningSettled(prior=>({...prior,insight:identity}));},[identity]);
+  const progressSettled=useCallback(ok=>{if(ok)setLearningSettled(prior=>({...prior,progress:identity}));},[identity]);
+  const reflectionSettled=useCallback(ok=>{if(ok)setLearningSettled(prior=>({...prior,reflection:identity}));},[identity]);
+  const listReady=Boolean((experimentList.data || experimentList.error) && (notesRequest.data || notesRequest.error));
+  const empty=Boolean(experimentList.data && !all.length);
+  const metadataReady=Boolean(indexesRequest.data || indexesRequest.error);
+  const ready=listReady && metadataReady && (!id || detail.error || Boolean(data &&
+    (!comparisonId || comparisonId===id || b || compare.error) && noteSettledFor===identity && ['insight','progress','reflection'].every(key=>learningSettled[key]===identity) &&
+    (!b || comparisonSettledFor===identity)));
+
   const expParam = params.get("exp");
   const cmpParam = comparisonParam(params);
+  useEffect(() => {
+    if (active && params.get('new') && params.get('new')!=='repeat') { setDialog({kind:'new',initial:params.get('new')}); setRouteParams({new:null}); }
+  }, [active,params.get('new')]);
+
   useEffect(() => {
     if (!active || !expParam) return;
     select(expParam);
@@ -144,7 +157,6 @@ export function Experiments({ active }) {
   function reload() {
     experiments.reload();
     experimentNotes.reload();
-    jobs.reload();
     detail.reload();
     compare.reload();
   }
@@ -165,21 +177,18 @@ export function Experiments({ active }) {
     runs: new Set(noteStatus.evidenceRuns),
     add: (runId) => noteHandle.current?.addRunEvidence(runId),
   } : null;
-  const queue = new Map((jobs.data || []).map((job) => [job.job_id, job]));
-  for (const job of activeJobs) queue.set(job.job_id, job);
-  const recentJobs = [...queue.values()].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
 
   return <section id="view-experiments" className="view-section">
-    <header className="page-head"><ScreenTitle>실험</ScreenTitle><div className="actions">
+    <header className="page-head"><div><ScreenTitle>{plain("experiments")}</ScreenTitle><p>설정 하나를 바꿔 같은 질문으로 채점해요. 어느 쪽이 더 잘 찾는지 알 수 있어요.</p></div><div className="actions">
       <Button id="exp-refresh" className="btn btn-quiet" onClick={reload}>새로고침</Button>
       <Button id="exp-new" className="btn btn-primary" onClick={() => setDialog({ kind: "new" })}>새 실험</Button>
     </div></header>
-    <div className={`split${docked ? " note-docked" : ""}`}>
-      <section className="list-pane" aria-label="실험 목록">
-        <JobQueue jobs={recentJobs} request={jobs} />
+    <div className={`split${docked ? " note-docked" : ""}${empty ? " experiment-no-items" : ""}`} style={{visibility:listReady?"visible":"hidden"}}>
+      <section className="list-pane" aria-label="실험 목록" hidden={empty}>
+        <a className="small" href="/jobs">진행 상황은 작업 큐에서 봐요 →</a>
         <form className="filter keep" role="search" onSubmit={(e) => e.preventDefault()}>
           <label htmlFor="exp-search" className="sr-only">실험 찾기</label>
-          <TextInput id="exp-search" type="search" placeholder="작성자 이름·실험명·가설로 찾기" value={search}
+          <TextInput id="exp-search" type="search" placeholder="이름·담당자·데이터셋으로 찾기" value={search}
             onChange={(e) => { setSearch(e.target.value); setLimit(PAGE_SIZE); }} />
           <div className="filter-row">
             <label htmlFor="exp-sort" className="sr-only">정렬</label>
@@ -193,50 +202,57 @@ export function Experiments({ active }) {
             </Select>
           </div>
         </form>
-        <div id="exp-status">
-          <LoadState loading={!experimentList.data && (experimentList.loading || !experimentList.error)}
-            error={experimentList.error} retry={experiments.reload}>실험을 불러오는 중입니다.</LoadState>
-        </div>
-        {experimentList.data && <p className="small faint list-count">{filtered.length}개 실험</p>}
-        {hiddenSelection && <p className="small notice list-hidden">보고 있는 실험이 지금 찾기·필터 결과에 없습니다.
+        <p id="exp-status" className="small faint list-count" aria-busy={experimentList.loading}>
+          <LoadState error={experimentList.error} retry={experiments.reload}/>
+          {experimentList.data ? `${filtered.length}개 실험` : '실험 목록을 불러오고 있어요.'}
+        </p>
+        {hiddenSelection && <p className="small notice list-hidden">보고 있는 실험이 지금 찾기·필터 결과에 없어요.
           {" "}<button type="button" className="link-btn" onClick={clearFilters}>필터 지우기</button></p>}
-        <SelectableList label="실험 목록" current={id} onSelect={(key) => choose(key, null, true)}
+        <Button className="btn btn-quiet" aria-pressed={tree} onClick={()=>setTree(value=>!value)}>{tree?'실험 목록으로 보기':'실험 계보로 보기'}</Button>
+        {tree && <ExperimentTree records={visible} all={all}/>}<div hidden={tree}>
+        <SelectableList className={listReady ? 'file-list' : 'file-list experiment-list-pending'} label="실험 목록" current={id} onSelect={(key) => choose(key, null, true)}
           items={visible.map((exp) => ({
             key: exp.experiment_id, label: exp.name, error: exp.status === "failed",
-            meta: `${exp.dataset_name} · ${creatorLabel(exp)} · ${fmtTime(exp.created_at)}`,
-            tags: [exp.status !== "done" && <StatusTag key="status" status={exp.status} />, noteTag(noteOf.get(exp.experiment_id))].filter(Boolean),
+            meta: <><span>{creatorLabel(exp)} · {fmtTime(exp.created_at)}</span><span className="experiment-list-story">{metricStory(exp,all.find(item=>item.experiment_id===exp.notes?.comparison?.peer)).at(-1)}</span></>,
+            tags: [<StatusTag key="status" status={exp.status} />, exp.notes?.remote_sync?.score_origin === "local" && <span key="local-score" className="tag">로컬 점수</span>, noteTag(noteOf.get(exp.experiment_id))].filter(Boolean),
             bar: exp.summary?.["hit@5"] != null ? { pct: exp.summary["hit@5"] * 100, text: fmtRatio(exp.summary["hit@5"]), tip: "Hit@5" } : null,
-          }))} />
-        {visible.length < filtered.length && <Button className="btn btn-quiet btn-sm more-btn" onClick={() => setLimit(limit + PAGE_SIZE)}>
+          }))} /></div>
+        {visible.length < filtered.length && <Button style={{visibility:listReady ? 'visible' : 'hidden'}} className="btn btn-quiet btn-sm more-btn" onClick={() => setLimit(limit + PAGE_SIZE)}>
           더 보기 ({filtered.length - visible.length}개 남음)</Button>}
       </section>
       <Loading as="section" className="detail-pane" busy={detail.loading && !data}>
-        <div className="detail-head with-aside">
-          <div><h2 id="exp-detail-title" ref={heading} tabIndex={-1} data-tip={id}>{data?.experiment.name || "실험을 고르세요"}</h2>
-            {data && <p className="small faint">{fmtTime(data.experiment.created_at)}</p>}</div>
-          {data && <div className="actions">
-            <Button id="exp-clone-btn" className="btn btn-sm" onClick={() => setDialog({ kind: "new", base: data.experiment })}>이 실험 기준으로 새 실험</Button>
+        <div className="detail-head with-aside experiment-detail-head" hidden={empty}>
+          <div><h2 id="exp-detail-title" ref={heading} tabIndex={-1}>{data?.experiment.name || "실험을 고르세요"}</h2>
+            <p className="small faint">{data ? fmtTime(data.experiment.created_at) : '\u00a0'}</p></div>
+          <div className="actions" style={{visibility:data ? 'visible' : 'hidden'}} aria-hidden={!data} inert={!data}>
+            <Button id="exp-clone-btn" disabled={!data} className="btn btn-sm" onClick={() => setDialog({ kind: "new", base: data?.experiment })}>이 실험 기준으로 새 실험</Button>
             <ExperimentSelect id="exp-compare-select" label="비교" value={comparisonId || ""} onChange={(value) => choose(id, value)}
-              list={all} base={data.experiment} className="exp-compare" />
-          </div>}
+              list={all} base={data?.experiment} className="exp-compare" alwaysSearch disabled={!data} />
+          </div>
         </div>
         <Status id="exp-detail-status" loading={detail.loading || compare.loading} error={detail.error || compare.error}>
           {detail.loading && !data && "불러오는 중"}
         </Status>
+        <SettledContent identity={identity} ready={ready}>
+        {!data && <ExperimentWelcome create={key=>setDialog({kind:'new',initial:key})}/>}
         {data && <>
           <SectionNav sections={[["exp-summary-grid", "요약"], b && ["exp-note-compare", "기록 비교"], ["exp-note", "결과 기록"],
             pair && ["exp-paired-answers", "답변 비교"], data.results?.length > 0 && ["exp-results-wrap", "문항별 결과"]]} />
+          <ExperimentInsight experiment={data.experiment} comparison={b?.experiment} onSettled={insightSettled} onSuggest={item=>setDialog({kind:'new',base:data.experiment,initial:item})}/>
+          <ExperimentReflection key={id} request={noteRequest} onSettled={reflectionSettled} experiment={data.experiment} version={noteVersion} onSaved={()=>setNoteVersion(n=>n+1)}/>
+          <ExperimentProgress onSettled={progressSettled} experiment={data.experiment} repeat={()=>setDialog({kind:'new',base:data.experiment,initial:'chunks'})}/>
           <ExperimentSummary experiment={data.experiment} comparison={b?.experiment} list={all} indexes={availableIndexes} />
-          {b && <NoteComparison aId={id} bId={b.experiment.experiment_id} version={noteVersion} />}
-          <ExperimentNote key={`note-${id}`} experiment={data.experiment} results={data.results || []} list={all} indexes={availableIndexes}
-            onSaved={() => setNoteVersion((n) => n + 1)} dockable={!compact} dock={docked ? dock : null} visible={active} onStatus={setNoteStatus} handle={noteHandle} />
+          {b && <NoteComparison aId={id} bId={b.experiment.experiment_id} version={noteVersion} onSettled={comparisonSettled} />}
+          <ExperimentNote key={`note-${id}`} request={noteRequest} experiment={data.experiment} results={data.results || []} list={all} indexes={availableIndexes}
+            onSettled={noteSettled} revision={noteVersion} onSaved={() => setNoteVersion((n) => n + 1)} dockable={!compact} dock={docked ? dock : null} visible={active} onStatus={setNoteStatus} handle={noteHandle} />
           {pair && pair[0].experiment.notes?.questions && <PairedAnswers key={pair[0].experiment.experiment_id} pair={pair} changed={reload} />}
           <ResultsTable key={id} id={id} rows={data.results || []} evidence={evidence} title={pair ? `문항별 결과 · ${data.experiment.name}` : undefined}
             changed={() => { detail.reload(); compare.reload(); experiments.reload(); }} />
         </>}
+        </SettledContent>
       </Loading>
       {docked && <aside id="exp-note-dock" className="note-dock" ref={setDock} aria-label="결과 기록 작성" />}
     </div>
-    {dialog?.kind === "new" && <NewExperimentDialog list={all} base={dialog.base} close={() => setDialog(null)} created={created} />}
+    {dialog?.kind === "new" && <NewExperimentDialog list={all} base={dialog.base} initial={dialog.initial} close={() => setDialog(null)} created={created} />}
   </section>;
 }
