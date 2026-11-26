@@ -17,7 +17,7 @@ from app.schemas.models import SearchQuery, TableReference
 from tests.test_contiguous_evidence import source
 
 
-def number_query(units, idx, placement="append"):
+def number_query(units, idx, placement="append", **options):
     text = "최대 인쇄 용량은 몇 매입니까?"
     ctx = SimpleNamespace(
         idx=idx,
@@ -30,7 +30,7 @@ def number_query(units, idx, placement="append"):
         ),
     )
     params = ClauseEvidenceParams(
-        top_k=1, join_selected=False, clause_chars=100, placement=placement
+        top_k=1, join_selected=False, clause_chars=100, placement=placement, **options
     )
     hits = [to_result(u, 1, n, "fixture") for n, u in enumerate(units, 1)]
     selected, excluded = clause_evidence(hits, params, ctx)
@@ -54,6 +54,17 @@ def test_registered_operator_recovers_a_citable_source_from_a_lower_rank():
     assert report.status == "valid" and report.citations[0].pdf_page == 8
     records, _, note = number_query(units, idx, placement="replace")
     assert len(records) == 1 and "clause_evidence" not in note
+
+
+def test_rank_limit_skips_the_proposal_and_preserves_the_previous_default():
+    units, idx = source(
+        ["전원을 켜고 화면이 켜졌는지 확인합니다.", "최대 인쇄 용량은 250매입니다."]
+    )
+    records, excluded, note = number_query(units, idx, proposal_rank_limit=1)
+    assert [r.chunk_id for r in records] == [units[0].chunk_id]
+    assert [r.chunk_id for r in excluded] == [units[1].chunk_id]
+    assert note["clause_skipped_rank"] == 2 and "clause_evidence" not in note
+    assert "proposal_rank_limit" not in ClauseEvidenceParams().model_dump()
 
 
 def test_table_header_counts_against_budget_and_rows_never_get_cut():

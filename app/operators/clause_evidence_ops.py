@@ -34,6 +34,14 @@ class ClauseEvidenceParams(ContiguousEvidenceParams):
     placement: Literal["append", "replace", "adaptive"] = Field(
         "append", title="추가 또는 중복 근거 교체"
     )
+    proposal_rank_limit: int = Field(
+        50,
+        ge=1,
+        le=50,
+        title="선택된 추가 근거의 허용 검색 순위",
+        description="조건 충족도가 가장 높은 원문이 지정한 순위 밖이면 기존 문맥을 사용합니다.",
+        exclude_if=lambda value: value == 50,
+    )
 
 
 _QUERY = BM25Params(tokenizer="kiwi_v3", split_clauses=True, min_clause_tokens=2)
@@ -351,6 +359,9 @@ def clause_evidence(hits, p, ctx):
     if chosen is None:
         return records, excluded
     piece, scores, before, clause, rank = chosen
+    if rank > p.proposal_rank_limit:
+        ctx.note["clause_skipped_rank"] = rank
+        return records, excluded
     position = None
     if p.placement != "append":
         position = _replacement(
