@@ -17,7 +17,7 @@ import { CatalogFilters, CatalogPager, useCatalogList, useCatalogPaging } from "
 export function useLabCatalog(path, initialFilters, active) {
   const [filters, setFilters] = useState(initialFilters);
   const [creating, setCreating] = useState(null);
-  const paging = useCatalogPaging(12);
+  const paging = useCatalogPaging(12, active);
   const list = useCatalogList(path, paging, filters, active);
   return {
     path, filters, paging, list, creating, setCreating,

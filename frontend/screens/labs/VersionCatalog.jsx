@@ -1,3 +1,5 @@
+import { useSearchQuery } from '../../lib/search.js';
+import { SearchInput } from '../../components/SearchInput.jsx';
 import { Field, Select, TextInput } from "../../components/form.jsx";
 import { useEffect, useState } from "react";
 import { Button } from "../../components/ui.jsx";
@@ -13,24 +15,12 @@ function dateBoundary(value, nextDay = false) {
   return date.toISOString();
 }
 
-export function useCatalogPaging(size) {
-  const [search, setSearch] = useState("");
-  const [query, setQuery] = useState("");
-  const [offset, setOffset] = useState(0);
-
-  useEffect(() => {
-    if (search === query) return undefined;
-    const timer = setTimeout(() => { setQuery(search); setOffset(0); }, 250);
-    return () => clearTimeout(timer);
-  }, [search, query]);
-
-  function reset() {
-    setSearch("");
-    setQuery("");
-    setOffset(0);
-  }
-
-  return { search, setSearch, query, offset, setOffset, size, reset };
+export function useCatalogPaging(size, active=true, syncURL=true) {
+  const search=useSearchQuery({active,syncURL});
+  const [offset,setOffset]=useState(0);
+  useEffect(()=>setOffset(0),[search.query]);
+  return {...search,search:search.value,setSearch:search.setValue,offset,setOffset,size,
+    reset(){search.clear();setOffset(0);}};
 }
 
 export function CatalogPager({ offset, size, total, busy, onPage, label }) {
@@ -69,8 +59,7 @@ export function CatalogFilters({ label, placeholder, paging, filters, onFilter, 
   const today=new Date();today.setHours(0,0,0,0);
   const dateValue=date=>new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10);
   return <div className="version-catalog-filters" role="search" aria-label={label}>
-    <Field label="버전 검색" className="version-catalog-search"><TextInput type="search" value={paging.search} placeholder={placeholder} maxLength={240}
-      onChange={event=>paging.setSearch(event.target.value)}/></Field>
+    <Field label="버전 검색" className="version-catalog-search"><SearchInput search={paging} placeholder={placeholder} maxLength={240}/></Field>
     <div className="chip-filters"><div role="group" aria-label="상태">{[['','전체'],...Object.entries(VERSION_STATUS)].map(([value,text])=><Button key={value} aria-pressed={status===value} onClick={()=>onFilter('status',value)}>{text}</Button>)}</div></div>
     <details><summary>필터 더 보기</summary><div className="inline-form catalog-extra-filters">{children}
       <div className="chip-filters" role="group" aria-label="만든 날짜">{[['','전체'],[dateValue(today),'오늘'],[dateValue(new Date(today.getTime()-6*86400000)),'7일']].map(([value,text])=><Button key={text} aria-pressed={(from || '')===value} onClick={()=>{onFilter('from',value);onFilter('to','');}}>{text}</Button>)}</div>

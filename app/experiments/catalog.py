@@ -46,11 +46,14 @@ def page(rows: list[Row], *, offset: int, limit: int, search: str = "", status: 
     if after and before and after >= before:
         raise ValueError("생성 기간의 시작일과 종료일을 확인하세요.")
     query = search.strip().casefold()
+    from app.storage import team_members
+    names={row['account']:row['display_name'] for row in team_members.members('')}
+
 
     def matches(row: Row) -> bool:
         if not keep(row) or (status and row["status"] != status):
             return False
-        if query and not any(query in value.casefold() for value in (row.get("alias"), row.get("created_by"), *searchable(row)) if value):
+        if query and not any(query in value.casefold() for value in (row.get("alias"), row.get("created_by"), names.get(row.get("created_by")), *searchable(row)) if value):
             return False
         if after or before:
             if not row["created_at"]:

@@ -8,7 +8,7 @@ const POLL_INTERVAL = 1200;
 
 /** 팀 작업 목록 (GET /rag-work) */
 export function useWorkList(active, search = "") {
-  const list = useAsync((signal) => api("/rag-work", { signal, query: { search } }), [search]);
+  const list = useAsync((signal) => api("/rag-work", { signal, query: { search } }), [search], { enabled: active });
   usePoll(list, active && list.data?.some(({ job }) => isJobActive(job)), POLL_INTERVAL);
   return list;
 }
