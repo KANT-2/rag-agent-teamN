@@ -36,7 +36,7 @@ function Side({ data, label, other }) {
         {row.reason && <small>{row.reason.startsWith('token_budget') ? '길이 한도를 넘어 빠졌어요.' : '개수 한도나 중복 때문에 빠졌어요.'}</small>}
       </li>;
     })}</ol>}
-    {data?.rankings && <details><summary>뜻·단어로 찾은 순위도 보기</summary>{Object.entries(data.rankings).map(([name,ids])=><p key={name}>{name==='dense' ? '뜻으로 찾기' : '단어로 찾기'}: {ids.slice(0,10).map((item,i)=>`${i+1}위 ${item.label}`).join(' · ')}</p>)}</details>}
+    {data?.rankings && <div className="example-rankings">{Object.entries(data.rankings).map(([name,ids])=><p key={name} className="small"><strong>{name==='dense' ? '뜻으로 찾은 순위' : '단어로 찾은 순위'}</strong> {ids.slice(0,10).map((item,i)=>`${i+1}위 ${item.label}`).join(' · ')}</p>)}</div>}
   </section>;
 }
 export function OptionExamples({ stage, current, changed, workId, filename, source, sourceStage, indexVersion, question: suppliedQuestion='', aSelection, bSelection, experimentId }) {

@@ -310,7 +310,6 @@ export function PipelineEditor({ value, onChange, parts, locked = [], lockNote =
   const ops = operatorIndex(catalog);
   const [result, setResult] = useState(null);
   const [inputError, setInputError] = useState(null);
-  const [openParts, setOpenParts] = useState(() => new Set(open));
   const pending = useRef({ structural: false, sent: null });
   const partNodes = useRef(new Map());
   const partsKey = parts.join(",");
@@ -367,12 +366,9 @@ export function PipelineEditor({ value, onChange, parts, locked = [], lockNote =
     onChange(next);
   };
   const showPart = (part) => {
-    setOpenParts((s) => new Set([...s, part]));
-    requestAnimationFrame(() => {
-      const summary = partNodes.current.get(part);
-      summary?.parentElement.scrollIntoView({ block: "nearest" });
-      summary?.focus();
-    });
+    const head = partNodes.current.get(part);
+    head?.parentElement.scrollIntoView({ block: "nearest" });
+    head?.focus({ preventScroll: true });
   };
   const errorText = inputError || (result && !result.ok ? `설정 오류 ${result.errors.length}개 · ${result.errors.join(" · ")}` : null);
 
@@ -397,22 +393,14 @@ export function PipelineEditor({ value, onChange, parts, locked = [], lockNote =
           : <PartBody ops={ops} part={part} cfg={value} edit={edit} refs={refs} onError={setInputError} />;
         if (parts.length === 1) return <div key={part} className="pe-part pe-solo" data-part={part}><div className="pe-part-body">{body}</div></div>;
         return (
-          <details key={part} className={`pe-part ${isLocked ? "is-locked" : ""}`.trim()} data-part={part} open={openParts.has(part)}
-                   onToggle={(e) => {
-                     const isOpen = e.currentTarget.open;
-                     setOpenParts((s) => {
-                       const next = new Set(s);
-                       if (isOpen) next.add(part); else next.delete(part);
-                       return next;
-                     });
-                   }}>
-            <summary ref={(node) => { if (node) partNodes.current.set(part, node); else partNodes.current.delete(part); }}>
+          <section key={part} className={`pe-part ${isLocked ? "is-locked" : ""}`.trim()} data-part={part} aria-label={PART_LABELS[part]}>
+            <h4 className="pe-part-head" tabIndex={-1} ref={(node) => { if (node) partNodes.current.set(part, node); else partNodes.current.delete(part); }}>
               <span className="pe-part-label">{PART_LABELS[part]}</span>
               <span className="pe-part-sum">{partSummary(ops, part, value)}</span>
               {isLocked && <span className="tag">인덱스 따름</span>}
-            </summary>
+            </h4>
             <div className="pe-part-body">{body}</div>
-          </details>
+          </section>
         );
       })}
       <Status error={errorText ? new Error(errorText) : null} />

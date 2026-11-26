@@ -4,7 +4,7 @@ import { defaultConfig } from '../../lib/resources.js';
 import { NoSearchResults } from "../../components/SearchInput.jsx";
 import { numberStory } from '../../lib/number-story.js';
 /** PDF·청킹·임베딩·검색 화면이 함께 쓰는 버전 목록: 필터·쪽 이동·새로 만들기 대화상자·주소의 선택 버전. */
-import { useState } from "react";
+import { Children, useState } from "react";
 import { Button, Empty, LoadState, StatusTag } from "../../components/ui.jsx";
 import { creatorLabel, fmtTime, shortModel } from "../../lib/format.js";
 import { setRouteParams } from "../../lib/router.js";
@@ -71,6 +71,8 @@ export function LabCatalogSection({ catalog, label, heading, filterLabel, placeh
   </section>;
 }
 
+// 상세 표에서는 위에 이미 보이는 값(제목·시각·상태)을 반복하지 않는다
+const SKIP=new Set(['문서명','질문','생성 시각','상태']);
 /** 별칭 다음 칸들은 row(record, 열기 버튼)으로 그린다. 완료된 줄은 버튼·링크 외의 영역에서도 열린다. */
 export function CatalogTable({ className, label, columns, records, rowKey, onOpen, onRetry, name, row }) {
   const stage=className.includes('pdf-')?'pdf':className.includes('chunk')?'chunking':className.includes('embedding')?'embedding':'retrieval';
@@ -84,17 +86,17 @@ export function CatalogTable({ className, label, columns, records, rowKey, onOpe
   function resultRow(record, members) {
     const count=record.vector_count != null ? `검색 조각 ${record.vector_count.toLocaleString('ko')}개` : record.chunk_count != null ? `조각 ${record.chunk_count.toLocaleString('ko')}개` : record.page_count != null ? `${record.page_count}쪽` : record.hit_count != null ? `후보 ${record.hit_count}개` : '';
     const current=selected && rowKey(selected)===rowKey(record);
-    return <li key={rowKey(record)} className="version-card compact-version" data-record={record.record_id} aria-current={current?'true':undefined}>
+    return <li key={rowKey(record)} className="version-card compact-version" data-record={record.record_id} data-members={members?.length>1 ? members.length-1 : undefined} aria-current={current?'true':undefined}>
       <button type="button" className="version-row-main version-row-select" onClick={()=>setSelectedKey(rowKey(record))}>
-        <span className="version-row-title"><strong>{titleOf(record)}{record.model && ` · ${shortModel(record.model)}`}{record.chunk_size && ` · 조각 ${record.chunk_size}자`}</strong><span className="small faint">{record.alias_set && `${subjectOf(record)} · `}{creatorLabel(record)} · {fmtTime(record.created_at)}{count && ` · ${count}`}{record.method_label && ` · ${record.method_label}`}{record.provenance && ' · 로컬에서 가져옴'}</span>{record.purpose && <span className="row-purpose">{record.purpose}</span>}</span>
+        <span className="version-row-title"><strong>{titleOf(record)}{record.model && ` · ${shortModel(record.model)}`}{record.chunk_size && ` · 조각 ${record.chunk_size}자`}</strong><span className="small faint">{record.alias_set && `${subjectOf(record)} · `}{creatorLabel(record)} · {fmtTime(record.created_at)}{count && ` · ${count}`}{record.method_label && ` · ${record.method_label}`}{record.provenance && ' · 로컬에서 가져옴'}{members?.length>1 && ` · 결과 ${members.length}개`}</span>{record.purpose && <span className="row-purpose">{record.purpose}</span>}</span>
         <StatusTag status={record.status}/>
       </button>
-      {members?.length>1 && <details className="version-members"><summary>{stage==='retrieval'?'이 실행의 검색 단계':'같은 입력의 다른 결과'} {members.length-1}개 더</summary><ul>{members.slice(1).map(member=>resultRow(member))}</ul></details>}
     </li>;
   }
   function detail(record) {
     if (!record) return null;
     const ready=record.status==='done', files=filesOf(record);
+    const siblings=(records.find(group=>group.members?.some(member=>rowKey(member)===rowKey(record)))?.members) || [];
     return <aside className="catalog-detail" aria-label="고른 결과" data-record={record.record_id}>
       <h3>{titleOf(record)}</h3>
       <p className="small faint">{creatorLabel(record)} · {fmtTime(record.created_at)}{record.model && ` · ${shortModel(record.model)}`}</p>
@@ -104,8 +106,12 @@ export function CatalogTable({ className, label, columns, records, rowKey, onOpe
       <ImportBadge source={record.provenance}/>
       {files.length>1 && <p><strong>사용 문서</strong> · {files.join(', ')}</p>}
       {record.purpose && <p><strong>확인하고 싶은 것</strong> · {record.purpose}</p>}
+      {siblings.length>1 && <section className="version-members" aria-label="같은 입력의 결과"><h4>{stage==='retrieval'?'이 실행의 검색 단계':'같은 입력으로 만든 결과'} {siblings.length}개</h4><ul>{siblings.map(member=>resultRow(member))}</ul></section>}
       <VersionStory stage={stage} record={record}/>
-      <details className="version-technical"><summary>기술 정보</summary><div className="table-wrap"><table className={`data-table version-catalog-table ${className}`}><thead><tr><th>별칭</th><th>작업자</th>{columns.map(column=><th key={column}>{column}</th>)}</tr></thead><tbody><tr><td className="version-alias">{record.alias}</td><td>{creatorLabel(record)}</td>{row(record,name(record))}</tr></tbody></table></div></details>
+      <table className="version-facts version-catalog-table version-technical" aria-label="세부 정보"><tbody>
+        <tr><th scope="row">별칭</th><td className="version-alias">{record.alias}</td></tr>
+        {Children.toArray(row(record,name(record)).props.children).map((cell,i)=>SKIP.has(columns[i]) ? null : <tr key={columns[i]}><th scope="row">{columns[i]}</th>{cell}</tr>)}
+      </tbody></table>
     </aside>;
   }
   return <div className="catalog-split">

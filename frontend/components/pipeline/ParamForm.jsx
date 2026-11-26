@@ -201,6 +201,6 @@ export function ParamForm({ schema, params, onChange, refs = {}, modelKind = nul
   )}</FieldGrid>;
   const basic = props.filter(([key]) => BASIC_OPTIONS.has(key));
   const advanced = props.filter(([key]) => !BASIC_OPTIONS.has(key));
-  return <>{fields(basic)}{advanced.length > 0 && <details className="details-block"><summary>고급 설정</summary>{fields(advanced)}
-    {dims?.note && <FieldNote>{dims.note}</FieldNote>}</details>}</>;
+  return <>{fields(basic)}{advanced.length > 0 && <div className="param-more" role="group" aria-label="세부 설정"><p className="param-more-label">세부 설정</p>{fields(advanced)}
+    {dims?.note && <FieldNote>{dims.note}</FieldNote>}</div>}</>;
 }

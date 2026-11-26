@@ -50,7 +50,7 @@ export function RemoteLabSettings({ active = true }) {
     await api("/remote-sync/settings", { method: "DELETE" });
     setDraft({}); setKey("");setConnected(null);connecting.reset(); remoteConnection.reload();
   });
-  return <details className="block remote-local-settings" open={Boolean(saved.data?.configured)}><summary>로컬에서 쓸 때 · 원격 실험실</summary><section aria-labelledby="remote-lab-title">
+  return <section className="block remote-local-settings" aria-labelledby="remote-lab-title">
     <h2 id="remote-lab-title">원격 실험실</h2>
     <p className="note">로컬에서 만든 결과와 벡터를 팀 실험실에 올려요. PDF 원본은 보내지 않아요. 저장한 키는 이 서버가 업로드할 때만 사용해요.</p>
     <form className="form-stack" onSubmit={event => { event.preventDefault(); save(); }}>
@@ -68,7 +68,7 @@ export function RemoteLabSettings({ active = true }) {
     </form>
     <div className="remote-connection-state" role="status">{modified?'주소·키를 바꿨으면 연결 저장을 먼저 눌러 주세요.':connecting.busy?'원격의 키 주인과 만료일을 확인하고 있어요.':connecting.error?<Status error={connecting.error}/>:connected?.remote_url===saved.data?.url && saved.data?.configured?`연결됐어요 · 키 주인 ${connected.nickname} · 만료 ${dateLabel(connected.expires_at)}`:'연결 확인을 누르면 원격 주소와 저장된 키를 검사해요.'}</div>
     <Status loading={saved.loading} error={saved.error || saving.error || removing.error}>{saving.result}</Status>
-  </section></details>;
+  </section>;
 }
 
 function UploadDialog({ item, close }) {

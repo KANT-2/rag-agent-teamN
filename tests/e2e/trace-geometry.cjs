@@ -21,6 +21,9 @@ async function verifyGraph(page) {
     assert.ok(group.stations.every(station=>station.name.includes('초')),'seconds on every station');
     if(group.stations.length>1)assert.ok(group.stations.some(station=>station.code.includes('dense')) && group.stations.some(station=>station.code.includes('bm25')));
   }
+  const offsets=await root.locator('.trace-route-group').evaluateAll(nodes=>nodes.flatMap(group=>{const box=group.getBoundingClientRect(),line=getComputedStyle(group,'::before'),x=box.left+parseFloat(line.left)+parseFloat(line.width)/2;
+    return [...group.querySelectorAll('.trace-station-ring')].map(ring=>{const r=ring.getBoundingClientRect();return Math.abs(r.left+r.width/2-x);});}));
+  assert.ok(offsets.every(value=>value<1),`station circles sit on the centre of the track: ${offsets}`);
   assert.ok(bounds.y+bounds.height-Math.max(...groups.map(group=>group.bottom))<100,'no empty 150px strip below the route');
   const source=await page.locator('#trace-source').evaluate(node=>{
     const ctx=document.createElement('canvas').getContext('2d'),style=getComputedStyle(node);ctx.font=style.font;

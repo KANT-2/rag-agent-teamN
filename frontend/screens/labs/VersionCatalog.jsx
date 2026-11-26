@@ -46,7 +46,7 @@ export function useCatalogList(path, paging, filters, active) {
 
 export function CatalogFilter({ label, options, value, onChange }) {
   return <Field label={label} inline><Select value={value} onChange={(event) => onChange(event.target.value)}>
-      <option value="">전체</option>
+      <option value="">{label} 전체</option>
       {options.map((item) => <option key={item.name} value={item.name}>{item.label}</option>)}
     </Select>
   </Field>;
@@ -61,9 +61,9 @@ export function CatalogFilters({ label, placeholder, paging, filters, onFilter, 
   return <div className="version-catalog-filters" role="search" aria-label={label}>
     <Field label="버전 검색" className="version-catalog-search"><SearchInput search={paging} placeholder={placeholder} maxLength={240}/></Field>
     <div className="chip-filters"><div role="group" aria-label="상태">{[['','전체'],...Object.entries(VERSION_STATUS)].map(([value,text])=><Button key={value} aria-pressed={status===value} onClick={()=>onFilter('status',value)}>{text}</Button>)}</div></div>
-    <details><summary>필터 더 보기</summary><div className="inline-form catalog-extra-filters">{children}
-      <div className="chip-filters" role="group" aria-label="만든 날짜">{[['','전체'],[dateValue(today),'오늘'],[dateValue(new Date(today.getTime()-6*86400000)),'7일']].map(([value,text])=><Button key={text} aria-pressed={(from || '')===value} onClick={()=>{onFilter('from',value);onFilter('to','');}}>{text}</Button>)}</div>
-    </div></details>
+    <div className="inline-form catalog-extra-filters">{children}
+      <div className="chip-filters" role="group" aria-label="만든 날짜">{[['','모든 날짜'],[dateValue(today),'오늘'],[dateValue(new Date(today.getTime()-6*86400000)),'최근 7일']].map(([value,text])=><Button key={text} aria-pressed={(from || '')===value} onClick={()=>{onFilter('from',value);onFilter('to','');}}>{text}</Button>)}</div>
+    </div>
   </div>;
 }
 

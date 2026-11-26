@@ -99,7 +99,7 @@ async function uxRound2Scenarios({ page, step, go, api }) {
     assert.equal(new Set(keys.slice(0,4).map(key=>key.shape)).size,Math.min(4,keys.length));
     assert.equal(new Set(keys.slice(0,4).map(key=>key.point)).size,Math.min(4,keys.length));
     await expect(page.locator('.version-card > .version-alias')).toHaveCount(0);
-    await expect(page.locator('.page-tools > summary')).toHaveText('색인 공유 도구');
+    await expect(page.locator('#view-embedding .page-head').getByRole('button',{name:'공유 인덱스 만들기',exact:true})).toBeVisible();
   });
 
   await step('ux2 W5: submission states and copy buttons stay inside controls', async () => {
@@ -117,7 +117,6 @@ async function uxRound2Scenarios({ page, step, go, api }) {
       const colours=await steps.locator('.submission-step-icon').evaluateAll(nodes=>nodes.map(node=>getComputedStyle(node).borderColor));
       assert.equal(new Set(colours).size,3,'completed, current and waiting need distinct styling');
       await page.getByRole('button',{name:/^3\. 값 복사/}).click();
-      await steps.nth(2).locator('summary').filter({hasText:'배포 버전 번호'}).click();
       for(const width of [1440,900,390]) {
         await page.setViewportSize({width,height:1000});
         for(const control of await steps.nth(2).locator('.submission-copy-control').all()) {

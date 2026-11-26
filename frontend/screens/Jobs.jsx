@@ -1,3 +1,4 @@
+import { CopyText } from "../components/CopyText.jsx";
 import { Checkbox } from '../components/form.jsx';
 import { ImportedResults } from "../components/remote-sync/RemoteSync.jsx";
 import { MiniJourney, journeyPosition } from '../components/MiniJourney.jsx';
@@ -47,7 +48,7 @@ function JobCard({ job, selected, choose, reload, mine }) {
       <p>접수 {fmtTime(job.created_at)} → {job.started_at?'출발 '+fmtTime(job.started_at):'출발 대기'}{job.finished_at?' → 도착 '+fmtTime(job.finished_at):''}</p>
       <a href={target(job)}>만든 결과물과 설정 열기 →</a>
       {job.kind === "remote_import" && <ImportedResults items={job.result?.items} />}
-      <details><summary>기술 정보</summary><pre className="code-box">{JSON.stringify({job_id:job.job_id,result:job.result,error:job.error},null,2)}</pre></details>
+      <CopyText text={() => ({job_id:job.job_id,result:job.result,error:job.error})} />
     </section>}
   </li>;
 }

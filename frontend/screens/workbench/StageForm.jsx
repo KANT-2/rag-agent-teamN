@@ -13,21 +13,19 @@ import { WorkResultPanel } from "./WorkResults.jsx";
 import { DataResultPicker, sourceRefs, sourceSelection } from "./DataResultPicker.jsx";
 import { RUN_STAGES, workHref, workPath } from "./work-api.js";
 
-/** 설정 단계에서 최근 답변 실행의 이 단계 결과 (펼칠 때 받는다) */
+/** 설정 단계에서 최근 답변 실행의 이 단계 결과. 이 단계까지 끝난 작업에서만 바로 보여 준다. */
 export function LastAnswerResult({ work, stage, source }) {
-  const [open, setOpen] = useState(() => work.completed.includes(stage));
-  useEffect(() => { if (work.completed.includes(stage)) setOpen(true); }, [work.revision, stage]);
+  const done = work.completed.includes(stage);
   const state = useAsync((signal) => api(`${workPath(work.work_id, stage)}/last-answer`, { signal }),
-    [work.work_id, stage, work.revision], { enabled: open });
-  return <details className="details-block" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
-    <summary>최근 답변 실행 결과</summary>
-    {open && <>
-      <LoadState loading={state.loading} error={state.error} retry={state.reload}>실행 결과를 불러오는 중이에요.</LoadState>
-      {state.data && (state.data.result
-        ? <WorkResultPanel stage={stage} result={state.data.result} offset={0} source={source} />
-        : <p className="empty">최근 답변에서 이 단계의 실행 결과가 없어요.</p>)}
-    </>}
-  </details>;
+    [work.work_id, stage, work.revision], { enabled: done });
+  if (!done) return null;
+  return <section className="last-answer-result" aria-label="최근 답변 실행 결과">
+    <h4 className="sub-label">최근 답변 실행 결과</h4>
+    <LoadState loading={state.loading} error={state.error} retry={state.reload}>실행 결과를 불러오는 중이에요.</LoadState>
+    {state.data && (state.data.result
+      ? <WorkResultPanel stage={stage} result={state.data.result} offset={0} source={source} />
+      : <p className="empty">최근 답변에서 이 단계의 실행 결과가 없어요.</p>)}
+  </section>;
 }
 
 /** 단계 설정 편집기와 실행·테스트·저장 버튼 */
@@ -135,10 +133,10 @@ export function StageForm({ work, stage, catalog, operatorCatalog, detail, setti
             if (config) goNext(config, detail.revision);
           }}>다음</button>
         </>}
-        <details className="details-block"><summary>더 보기</summary><p className="note">이 단계의 설정을 저장해 다른 작업에서 다시 써요.</p><button id="work-save" className="btn" type="button" disabled={blocked || testing.busy} onClick={() => {
+        <button id="work-save" className="btn btn-quiet" type="button" title="이 단계의 설정을 저장해 다른 작업에서 다시 써요." disabled={blocked || testing.busy} onClick={() => {
           const config = readConfig();
           if (config) save({ stage: stage.key, config, onSaved: load });
-        }}>설정 저장하기</button></details>
+        }}>설정 저장하기</button>
       </div>
       <div id="work-presets">{options.length > 0 && <SettingPicker id="work-preset" label="저장한 설정" choices={choices}
         value={preferred} onChange={(id) => load(options.find((setting) => setting.setting_id === id))} />}</div>

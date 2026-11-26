@@ -86,7 +86,7 @@ async function beginnerScenarios({ page, step, go, api, config, poll }) {
     const stops = await page.locator('.work-map a').allTextContents();
     assert.ok(stops[11].includes('답 쓰기') && stops[12].includes('근거 확인'));
     await go(`rag-work?work=${id}&stage=dense`);
-    await expect(page.locator('details').filter({has:page.locator('summary', {hasText:'최근 답변 실행 결과'})})).toHaveAttribute('open','');
+    await expect(page.locator('.last-answer-result')).toBeVisible();
   });
   await step('beginner: new experiment three-step wizard', async () => {
     await go('experiments');
@@ -101,7 +101,8 @@ async function beginnerScenarios({ page, step, go, api, config, poll }) {
     await expect(root.locator('#exp-wizard-heading')).toContainText('3/3');
     await expect(root.locator('#exp-plan-preview')).toContainText('조각 나누기');
     await expect(root.locator('#exp-new-owner')).toHaveCount(0);
-    await expect(root.locator('details').filter({hasText:'목적과 예상 결과 기록하기'})).not.toHaveAttribute('open');
+    await expect(root.locator('#exp-new-advanced')).toHaveCount(0);
+    await expect(root.locator('#exp-new-purpose')).toBeVisible();
     const submitted=page.waitForRequest(request => new URL(request.url()).pathname === '/api/experiments/plan' && request.method() === 'POST');
     await root.locator('#exp-new-name').fill('첫 조각 크기 비교');
     await root.locator('#exp-new-submit').click();

@@ -44,11 +44,9 @@ const { expect } = require("playwright/test");
       const stages = await (await page.request.get(`/api/traces/${run.trace_id}`)).json();
       const generation = stages.findIndex((stage) => stage.stage_name === "llm_generation");
       assert.ok(generation >= 0);
-      await expect(page.locator(".wf-row")).toHaveCount(stages.length);
-      await page.locator("summary").filter({hasText:"시간 자세히"}).click();
-      await page.locator(".wf-row").nth(generation).click();
+      await expect(page.locator("#trace-graph .trace-node .trace-node-bar")).not.toHaveCount(0);
+      await page.locator('#trace-graph .trace-node[data-code="llm_generation"]').click();
       const detail = await (await page.request.get(`/api/runs/${run.run_id}`)).json();
-      await page.locator(".trace-stage-extra > summary").click();
       await expect(page.locator("#stage-view .answer-box")).toContainText(detail.result.generation.answer.trim().slice(0, 40));
       verified += 1;
     }

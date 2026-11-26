@@ -191,6 +191,7 @@ export function NewExperimentDialog({ list, base = null, workBase=null, initial 
   const [bData, setBData] = useState(null);
   const [repeats, setRepeats] = useState(base?.notes?.repeats || 1);
   const [generate, setGenerate] = useState(Boolean(base?.notes?.generate));
+  const [advanced, setAdvanced] = useState(false);
   const settings = stageSettings.use();
   const stageList = Object.keys(STAGE_SETTING_LABELS).filter((key) => key !== "answer" && (BASELINE_STAGES.has(key) || key in VERSION_PATHS
     || key===suggestion?.stage || settings.data?.some((item) => item.stage === key)));
@@ -298,8 +299,10 @@ export function NewExperimentDialog({ list, base = null, workBase=null, initial 
         <p>내 닉네임으로 실행 기록을 남겨요. {session.profile?.display_name}</p>
         <PlanPreview missing={missing[0]} preview={missing.length || stale ? null : preview.data} loading={stale || preview.loading} error={preview.error} />
         <p className="note experiment-estimate">{preview.data ? <>예상 {Math.max(1,Math.ceil(preview.data.questions * Number(repeats) * (generate ? 4 : 1)/60))}~{Math.max(3,Math.ceil(preview.data.questions * Number(repeats) * (generate ? 12 : 3)/60))}분이에요. 문서를 새로 준비하거나 외부 모델을 쓰면 더 걸릴 수 있어요.</> : '실행 계획을 확인하면 예상 시간을 보여 드려요.'}</p>
-        <details className="details-block"><summary>시작 설정과 준비한 데이터 바꾸기 (고급 설정)</summary>
-          <p>A는 먼저 써 볼 설정이에요. 처음이면 팀 기본 설정으로 시작하세요.</p>
+        <div className="setting-summary-line"><p><strong>시작</strong> {start === 'experiment' ? '기존 실험' : '팀 기본 설정'}{start !== 'experiment' && (dataKind === 'existing' ? ' · 준비한 조각 사용' : ' · 문서부터 준비')} · {compare ? 'B와 비교' : 'A만 실행'} · 반복 {repeats}회 · {generate ? '답도 비교' : '검색만 비교'}</p>
+          <button type="button" className="btn btn-sm reveal-toggle" aria-expanded={advanced} aria-controls="exp-new-advanced" onClick={() => setAdvanced(value => !value)}>{advanced ? '접기' : '시작 설정 바꾸기'}</button></div>
+        {advanced && <div id="exp-new-advanced" className="form-stack setting-change">
+          <p className="note">A는 먼저 써 볼 설정이에요. 처음이면 팀 기본 설정으로 시작하세요.</p>
           <RadioGroup><Radio name="exp-new-start" checked={start === 'default'} onChange={() => setStart('default')}>팀 기본 설정에서 시작</Radio><Radio name="exp-new-start" checked={start === 'experiment'} onChange={() => setStart('experiment')}>기존 실험에서 시작</Radio></RadioGroup>
           {start === 'experiment' ? <ExperimentSelect id="exp-new-base" label="기준 실험" value={baseId} inline={false} emptyLabel="실험을 고르세요" onChange={chooseBase} list={list} dataset={plan.dataset} /> : <>
             <RadioGroup><Radio name="exp-new-data" checked={dataKind === 'build'} onChange={() => setDataKind('build')}>문서부터 준비하기</Radio><Radio name="exp-new-data" checked={dataKind === 'existing'} onChange={() => setDataKind('existing')}>이미 준비한 조각으로 시작하기</Radio></RadioGroup>
@@ -309,14 +312,14 @@ export function NewExperimentDialog({ list, base = null, workBase=null, initial 
           <RadioGroup><Radio name="exp-new-compare" checked={compare} onChange={() => setCompare(true)}>B와 비교 (한 가지만 바꾸기)</Radio><Radio name="exp-new-compare" checked={!compare} onChange={() => setCompare(false)}>A만 실행</Radio></RadioGroup>
           <Field label="같은 질문을 반복할 횟수 (1~20, 추천 1)"><TextInput id="exp-new-repeats" type="number" min={1} max={20} value={repeats} onChange={event => setRepeats(event.target.value)} /></Field>
           <Checkbox id="exp-new-generate" checked={generate} onChange={event => setGenerate(event.target.checked)}>답도 써서 비교하기</Checkbox>
-        </details>
-        <details className="details-block"><summary>목적과 예상 결과 기록하기 (선택 사항)</summary>
+        </div>}
+        <section className="form-stack experiment-intent" aria-label="목적과 예상 결과"><h4 className="sub-label">목적과 예상 결과 <span className="faint">· 적지 않아도 돼요</span></h4>
           <Field label="목적"><TextInput id="exp-new-purpose" name="purpose" defaultValue={base?.purpose || ''} placeholder="예: 오류 코드의 근거를 더 잘 찾고 싶어요" /></Field>
 
           <Field label="예상 결과"><TextArea id="exp-new-expected" key={`expected-${preLoading}`} name="expected_result" rows={2} maxLength={20000} defaultValue={pre.expected_result || ''} readOnly={preLoading} placeholder="예: B가 정답 질문을 5개 더 찾을 거예요" /></Field>
           <Field label="이 결과면 생각을 바꿀게요 (반증 기준)"><TextArea id="exp-new-falsification" key={`falsification-${preLoading}`} name="falsification_criteria" rows={2} maxLength={20000} defaultValue={pre.falsification_criteria || ''} readOnly={preLoading} placeholder="예: B의 정답 수가 같거나 줄면 생각을 바꿀게요" /></Field>
           <FieldNote>실행 전 기록은 실행을 시작하면 바꿀 수 없어요.</FieldNote>
-        </details>
+        </section>
       </section>
       <Status id="exp-new-status" error={state.error || datasetError} />
     </div>

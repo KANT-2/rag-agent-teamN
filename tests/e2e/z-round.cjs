@@ -51,7 +51,6 @@ async function zScenarios({page,go,step,api,poll}) {
     const issued=await issuedResponse;assert.ok(issued.ok());const credential=(await issued.json()).key;
     await personal.getByRole('button',{name:'개인 키 복사',exact:true}).click();
     assert.ok(await page.evaluate(()=>navigator.clipboard.readText())===credential,'the copied personal key must match the issued key');
-    await page.locator('.remote-local-settings > summary').click();
     const origin=new URL(page.url()).origin,settings=page.getByRole('region',{name:'원격 실험실',exact:true});
     await settings.getByRole('textbox',{name:'원격 주소',exact:true}).fill(origin);
     await settings.getByRole('textbox',{name:'장비 이름',exact:true}).fill('Z 테스트 장비');

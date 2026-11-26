@@ -45,7 +45,8 @@ async function uxScenarios({page,step,go,api}) {
       assert.equal(await page.locator('.trace-question').count(),1);
       await page.locator('.trace-node').first().click();
       await expect(page.locator('.trace-readable-output')).toBeVisible();
-      await expect(page.locator('.trace-stage-extra')).not.toHaveAttribute('open');
+      await expect(page.locator('#trace-stage-detail')).toBeVisible();
+      await expect(page.locator('#view-traces details')).toHaveCount(0);
     } finally {await api('post',`/submissions/${fixture.submission_id}/finish`,{portal_evaluation_completed:true});}
   });
   await step('ux: empty comparison has recommendations instead of filters',async()=>{
@@ -111,10 +112,8 @@ async function uxScenarios({page,step,go,api}) {
       if(await card.count()) {
         assert.ok(!/idx_[a-z0-9]+/.test(await card.innerText()),'index IDs belong in technical details');
         const detail=await openVersionDetails(card);
-        await expect(detail.locator('.version-technical')).not.toHaveAttribute('open');
-        await detail.locator('.version-technical > summary').click();
         await expect(detail.locator('.version-catalog-table')).toBeVisible();
-        await detail.locator('.version-technical > summary').click();
+        await expect(detail.locator('details')).toHaveCount(0);
       }
       for(const width of [1440,900,390]) {
         await page.setViewportSize({width,height:1000});

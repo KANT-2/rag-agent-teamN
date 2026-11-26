@@ -88,7 +88,6 @@ async function yLabScenarios({page,go,step,api,poll}) {
     const card=page.locator('#view-pdf .version-card').filter({hasText:purpose});
     await expect(card).toBeVisible();
     const detail=await openVersionDetails(card);
-    await detail.locator('.version-story > summary').click();
     await expect(detail.locator('.version-story-body')).toContainText(purpose);
     await expect(detail.locator('.version-lineage a').first()).toBeVisible();
     await detail.getByRole('button',{name:'이전 결과와 비교',exact:true}).click();

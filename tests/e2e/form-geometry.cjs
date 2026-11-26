@@ -67,7 +67,7 @@ async function formScenarios({ page, go, click, dialog }) {
           ["chunking", "chunking", "조각 나누기", "조각 나누기"],
           ["embedding", "embedding", "검색용 변환·색인", "검색용 변환·색인"],
           ["search", "retrieval", "찾아보기", "찾아보기"],
-          ["index", "retrieval", "원본 PDF로 공유 인덱스 만들기…", "원본 PDF로 공유 인덱스 만들기"],
+          ["index", "retrieval", "공유 인덱스 만들기", "원본 PDF로 공유 인덱스 만들기"],
         ]) {
           await go(view);
           if(['chunking','embedding','search'].includes(key))await click('고급: 이 단계만 따로 만들기',page.locator(`#view-${view} .page-head`));
@@ -83,7 +83,6 @@ async function formScenarios({ page, go, click, dialog }) {
           };
           await capture();
           if (key === "index") {
-            await root.locator("details:has(#build-cache-enabled) > summary").click();
             await root.locator("#build-cache-enabled").scrollIntoViewIfNeeded();
             await capture("-cache");
           }
@@ -96,7 +95,7 @@ async function formScenarios({ page, go, click, dialog }) {
             await root.locator("#exp-wizard-next").click();
             await expect(root.locator('#exp-wizard-heading')).toContainText('3/3');
             await expect(root.locator('#exp-plan-preview')).toContainText('실행 계획');
-            await root.locator('summary').filter({hasText:'시작 설정과 준비한 데이터'}).click();
+            await root.getByRole('button',{name:'시작 설정 바꾸기',exact:true}).click();
             await assertRadioStable(root);
             assert.deepEqual(submissions,[],'Next must not submit an experiment');
             await root.getByLabel("이미 준비한 조각으로 시작하기", { exact: true }).check();

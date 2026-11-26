@@ -39,10 +39,10 @@ function ChunkDetails({ row }) {
     {chunk && <p className="small faint">{[chunk.source_file, chunk.level, pages?.length && `PDF ${pages.join(", ")}쪽`]
       .filter(Boolean).join(" · ")}</p>}
     <div className="embedding-result-text">{chunk?.text ?? row.text}</div>
-    {chunk && row.text && chunk.text !== row.text && <details>
-      <summary>실제 임베딩 입력 텍스트</summary>
+    {chunk && row.text && chunk.text !== row.text && <>
+      <h4 className="sub-label">실제 임베딩 입력 텍스트</h4>
       <div className="embedding-result-text">{row.text}</div>
-    </details>}
+    </>}
   </div>;
 }
 
@@ -65,7 +65,6 @@ export function EmbeddingResultDialog({ kind, recordId, onClose }) {
     <div className="form-stack">
       <LoadState loading={result.loading} error={result.error} retry={result.reload}>저장된 임베딩을 불러오는 중이에요.</LoadState>
       {record && <>
-        <details><summary>기술 정보</summary><code>{record.version}</code></details>
         {record.sources?.length > 0 && <div className="actions">
           {record.sources.map((source) => <VersionLink key={`${source.kind}-${source.record_id}`}
             record={{ ...source, stage: "chunking" }} label="입력 청킹 버전" />)}

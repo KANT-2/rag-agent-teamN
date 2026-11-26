@@ -1,3 +1,4 @@
+import { CopyText } from './CopyText.jsx';
 import { Field, TextInput } from "./form.jsx";
 /**
  * 미리보기 대화상자 (PDF 쪽·벡터 행·산출물·그림)와 그것을 여는 링크.
@@ -239,10 +240,8 @@ function VectorPreview({ indexVersion, row, onClose }) {
           </div>
           <VectorFacts provenance={provenance} />
           <pre className="code-box" tabIndex={0}>{provenance.search_text}</pre>
-          <details className="details-block" open>
-            <summary>벡터 값 · {provenance.dim}차원</summary>
-            <pre className="code-box vector-values" tabIndex={0}>{JSON.stringify(item?.data || [], null, 2)}</pre>
-          </details>
+          <h4 className="sub-label">벡터 값 · {provenance.dim}차원</h4>
+          <pre className="code-box vector-values" tabIndex={0}>{JSON.stringify(item?.data || [], null, 2)}</pre>
         </div>
       )}
     </Modal>
@@ -336,13 +335,8 @@ export function RowJump({ row, rows, onJump }) {
   );
 }
 
-/** 원본 JSON. 펼칠 때 문자열로 만든다 (큰 산출물에서 느려지지 않게). */
+/** 원본 JSON. 요약할 내용이 없을 때만 그대로 보여 주고, 아니면 복사 버튼 하나로 남긴다 (큰 산출물은 누를 때 문자열로). */
 export function RawData({ data, open = false, summary = "원본 데이터" }) {
-  const [shown, setShown] = useState(open);
-  return (
-    <details className="details-block" open={open} onToggle={(e) => setShown(e.currentTarget.open)}>
-      <summary>{summary}</summary>
-      {shown && <pre className="code-box tall" tabIndex={0}>{JSON.stringify(data, displayIdentity, 2)}</pre>}
-    </details>
-  );
+  if (open) return <section className="raw-data"><h4 className="sub-label">{summary}</h4><pre className="code-box tall" tabIndex={0}>{JSON.stringify(data, displayIdentity, 2)}</pre></section>;
+  return <CopyText text={() => JSON.stringify(data, displayIdentity, 2)} label={`${summary} 복사`} />;
 }

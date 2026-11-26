@@ -1,3 +1,4 @@
+import { CopyText } from "../../components/CopyText.jsx";
 import { creatorLabel } from "../../lib/format.js";
 import { Field, FieldNote, Select, TextArea, TextInput } from "../../components/form.jsx";
 /** 사람이 쓰는 실험 결과 기록 (가설·관찰·실패 원인·결정)과 두 실험의 기록 비교.
@@ -62,22 +63,14 @@ function BasicInfo({ experiment, context, note, indexes }) {
       ? ` (${Object.entries(context.run_statuses).map(([s, n]) => `${statusLabel(s)} ${n}`).join(", ")})` : ""}`
     : "아직 실행 기록이 없어요";
   const author = note ? `${creatorLabel(note.created_by)}${note.updated_by !== note.created_by ? ` (최근 수정 ${creatorLabel(note.updated_by)})` : ""}` : "기록 없음";
-  // 상태·데이터셋 이름·바뀐 설정은 위 요약에 있으므로 여기서는 재현에 필요한 값만 접어 둔다
+  // 상태·바뀐 설정은 위 요약에 있으므로 여기서는 실행 사실 한 줄과 재현 정보 복사만 둔다
   return <>
     {experiment.error && <p className="notice">실행 오류: {experiment.error}</p>}
-    <details className="note-basic">
-      <summary className="small">실행 정보 <span className="faint">· {runs} · 작성자 {author}</span></summary>
-      <Facts rows={[
-        ["Experiment ID", <span className="mono small">{experiment.experiment_id}</span>],
-        ["작성자", author],
-        ["실행", runs],
-        ["실행 일시", context.first_run_at ? `${fmtTime(context.first_run_at)} ~ ${fmtTime(context.last_run_at)}` : "-"],
-        context.attempt && ["실행 시도", <span className="mono small" data-tip={`실행 시도 ${context.attempts}회`}>{context.attempt}</span>],
-        ["데이터셋 버전", `${experiment.dataset_name || "-"} · ${experiment.dataset_version || "-"}`],
-        ["인덱스 버전", experiment.index_version ? <span data-tip={experiment.index_version}>{index ? indexLabel(index, indexes) : experiment.index_version}</span> : "-"],
-        ["설정 해시", <span className="mono small">{experiment.pipeline_config_hash}</span>],
-      ]} />
-    </details>
+    <p className="note-basic small faint">실행 {runs} · 작성자 {author}
+      {context.first_run_at && ` · ${fmtTime(context.first_run_at)} ~ ${fmtTime(context.last_run_at)}`}
+      {` · 평가셋 ${experiment.dataset_name || "-"} ${experiment.dataset_version || ""}`}
+      {experiment.index_version && ` · 색인 ${index ? indexLabel(index, indexes) : experiment.index_version}`}
+      {" · "}<CopyText text={() => ({ experiment_id: experiment.experiment_id, attempt: context.attempt, attempts: context.attempts, index_version: experiment.index_version, pipeline_config_hash: experiment.pipeline_config_hash })} label="재현 정보 복사" /></p>
   </>;
 }
 
@@ -558,12 +551,11 @@ function ConflictDiff({ mine, theirs }) {
 }
 
 function NoteHistory({ id, revision }) {
-  const [open, setOpen] = useState(false);
   const history = useAsync((signal) => api(`/experiments/${encodeURIComponent(id)}/note/revisions`, { signal }),
-    [id, revision], { enabled: open && Boolean(revision) });
+    [id, revision], { enabled: Boolean(revision) });
   if (!revision) return null;
-  return <details className="note-history" onToggle={(e) => setOpen(e.currentTarget.open)}>
-    <summary className="small">저장 이력 ({revision}회)</summary>
+  return <section className="note-history" aria-label="저장 이력">
+    <h4 className="sub-label">저장 이력 {revision}회</h4>
     <Status error={history.error} loading={history.loading}>{history.loading && "불러오는 중"}</Status>
     <ol className="rows compact">{(history.data || []).map((rev) => <li key={rev.revision} className="row no-rank"><div className="row-main">
       <div className="row-head"><span className="row-title">{rev.revision}번째 · {creatorLabel(rev.saved_by)}</span>
@@ -571,7 +563,7 @@ function NoteHistory({ id, revision }) {
       <div className="row-meta">{VERDICTS[rev.content.verdict]} · {DECISIONS[rev.content.decision]} · {causeSummary(rev.content)}</div>
       {rev.content.observed_result && <div className="row-meta pre">{rev.content.observed_result}</div>}
     </div></li>)}</ol>
-  </details>;
+  </section>;
 }
 
 // ---------------------------------------------------------------------------

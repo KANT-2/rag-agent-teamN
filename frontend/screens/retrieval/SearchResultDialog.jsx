@@ -1,3 +1,4 @@
+import { CopyText } from "../../components/CopyText.jsx";
 import { VersionStory } from '../../components/VersionStory.jsx';
 import { Modal } from "../../components/Modal.jsx";
 import { HitList } from "../../components/previews.jsx";
@@ -17,7 +18,7 @@ function SearchResultBody({ result, record }) {
   const indexVersion = search.index_version || (source?.kind === "index" ? source.record_id : null);
   return <div className="work-preview-columns">
     <section className="form-stack" aria-label="검색 입력 및 설정">
-      <div className="block-head version-metadata"><h3>검색 입력</h3><details><summary>기술 정보</summary><code>{record.record_id}</code></details></div>
+      <div className="block-head version-metadata"><h3>검색 입력</h3></div>
       <p className="retrieval-result-question">{search.question || record.question || "—"}</p>
       {source && <div className="version-metadata">
         {source.stage === "chunking" || source.stage === "embedding" ? <VersionLink record={source} />
@@ -29,10 +30,7 @@ function SearchResultBody({ result, record }) {
         {settings.level && <div><dt>조각을 나눈 단위</dt><dd>{settings.level}</dd></div>}
         {settings.index && <div><dt>검색용 변환</dt><dd>준비한 문서 조각을 써요</dd></div>}
       </dl>
-      {Object.keys(settings).length > 0 && <details className="details-block">
-        <summary>저장된 검색 설정</summary>
-        <pre className="code-box">{JSON.stringify(settings, null, 2)}</pre>
-      </details>}
+      {Object.keys(settings).length > 0 && <CopyText text={() => ({ record_id: record.record_id, settings })} label="검색 설정 복사" />}
     </section>
     <section className="form-stack" aria-label="검색 결과 순위">
       <div className="block-head"><h3>검색 결과</h3>

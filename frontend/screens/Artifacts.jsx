@@ -41,7 +41,7 @@ function ArtifactDetail({ path, row, jump, reveal }) {
           <p id="artifact-meta" className="mono small faint">{[data.format.toUpperCase(), data.dtype, data.shape?.join(" × ")].filter(Boolean).join(" · ")}</p></div>
         <Button id="download-artifact" className="btn btn-sm" busy={downloadState.busy} onClick={download}>다운로드</Button>
       </div>
-      <details><summary>파일 경로 자세히</summary><code id="artifact-path">{data.path}</code></details>
+      <p className="artifact-path small faint"><code id="artifact-path">{data.path}</code></p>
       {data.rows > 0 && <RowJump key={row} row={row} rows={data.rows} onJump={jump} />}
       {vector && <section className="prov-card" aria-label="출처">
         <Status error={source.error} loading={source.loading}>{source.loading && "출처를 불러오는 중이에요."}</Status>
@@ -66,7 +66,7 @@ function VectorSource({ indexVersion, isVector, source }) {
     </div>
     <VectorFacts provenance={source} />
     <div className="prov-vec"><span className="small faint">검색용 숫자 중 앞 8개</span> <span className="mono small">{source.head.map((x) => x.toFixed(4)).join("  ")}</span></div>
-    <details className="details-block"><summary>임베딩에 넣은 텍스트</summary><pre className="code-box">{source.search_text}</pre></details>
+    <h4 className="sub-label">임베딩에 넣은 텍스트</h4><pre className="code-box">{source.search_text}</pre>
   </>;
 }
 

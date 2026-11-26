@@ -12,9 +12,9 @@ export function SearchFields({ prefix, value, onChange, disabled = false, dense 
     <Field label={<Term name="top_k" />} width="narrow"><TextInput id={`${prefix}-topk`} disabled={disabled} type="number" min="1" max="500" value={value.top_k}
       onChange={(e) => update("top_k", e.target.valueAsNumber || "")} required /></Field>
     <p className="note">조각 수는 1~500개, 추천값은 10개예요. 많을수록 빠뜨리는 게 줄지만 느려져요.</p>
-    <details className="details-block"><summary>고급 설정</summary>
+    <div className="inline-options">
     <Checkbox id={`${prefix}-model-filter`} disabled={disabled} checked={value.model_filter} onChange={(e) => update("model_filter", e.target.checked)}> 모델명 필터</Checkbox>
-    <Checkbox id={`${prefix}-rerank`} disabled={disabled} checked={value.rerank} onChange={(e) => update("rerank", e.target.checked)}> <Term name="rerank" /></Checkbox></details>
+    <Checkbox id={`${prefix}-rerank`} disabled={disabled} checked={value.rerank} onChange={(e) => update("rerank", e.target.checked)}> <Term name="rerank" /></Checkbox></div>
   </>;
 }
 

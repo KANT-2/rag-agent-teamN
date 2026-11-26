@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const {expect}=require('playwright/test');
-const {selectLearningFixture}=require('./review-helpers.cjs');
+const {selectLearningFixture,openVersionDetails}=require('./review-helpers.cjs');
 async function reviewScenarios({page,step,go,api}) {
   let seeded;
   await step('review: operational scale grouped repository and subsecond trace list',async()=>{
@@ -17,9 +17,9 @@ async function reviewScenarios({page,step,go,api}) {
     const grouped=await api('get','/data/versions/pdf?grouped=true&limit=100');
     assert.ok(grouped.record_total>=140 && grouped.total<=grouped.record_total/2);
     const root=page.locator('#view-pdf');await expect(root.locator('.version-group')).toHaveCount(Math.min(8,grouped.total));
-    const group=root.locator('.version-members').first();await group.locator(':scope > summary').click();
-    await expect(group.locator('.version-card').first()).toBeVisible();
-    await group.locator(':scope > summary').click();
+    // 같은 입력의 다른 결과는 목록이 아니라 고른 결과의 상세에 보인다
+    const detail=await openVersionDetails(root.locator('.version-card[data-members]').first());
+    await expect(detail.locator('.version-members .version-card').first()).toBeVisible();
     assert.ok(await root.evaluate(node=>node.getBoundingClientRect().height)<2350,'70+ read results must fit in less than half the former 4700px page');
   });
   await step('review: IME waits, 300ms debounce, document and nickname search, URL replay',async()=>{
