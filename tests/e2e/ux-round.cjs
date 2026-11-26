@@ -1,7 +1,8 @@
+const {selectLearningFixture,openVersionDetails}=require('./review-helpers.cjs');
 const assert=require('node:assert/strict');
 const {expect}=require('playwright/test');
 async function uxScenarios({page,step,go,api}) {
-  await step('ux: smallest manual quick start and automatic name',async()=>{
+  await step('ux: all manuals quick start, optional practice and automatic name',async()=>{
     await go('rag-work');
     const catalog=await api('get','/rag-work/catalog');
     const smallest=[...catalog.document_info].sort((a,b)=>(a.page_count??Infinity)-(b.page_count??Infinity) || a.bytes-b.bytes)[0];
@@ -9,7 +10,7 @@ async function uxScenarios({page,step,go,api}) {
     await page.locator('#work-quick-start').click();
     await page.waitForURL(/work=/);
     const work=await api('get','/rag-work/'+new URL(page.url()).searchParams.get('work'));
-    assert.deepEqual(work.source_files,[smallest.filename]);
+    assert.deepEqual([...work.source_files].sort(),catalog.document_info.map(doc=>doc.filename).sort());
     assert.ok(work.name && !/^[0-9a-f]{12,}$/.test(work.name));
   });
   await step('ux: unknown gold has one notice and station details start closed',async()=>{
@@ -112,6 +113,7 @@ async function uxScenarios({page,step,go,api}) {
       if(await card.count()) {
         await expect(card.locator('.version-technical')).not.toHaveAttribute('open');
         assert.ok(!/idx_[a-z0-9]+/.test(await card.innerText()),'index IDs belong in technical details');
+        await openVersionDetails(card);
         await card.locator('.version-technical > summary').click();
         await expect(card.locator('.version-catalog-table')).toBeVisible();
         await card.locator('.version-technical > summary').click();
@@ -123,6 +125,7 @@ async function uxScenarios({page,step,go,api}) {
       await page.setViewportSize({width:1440,height:1000});
     }
     await go('embedding');
+    await selectLearningFixture(page);
     const visible=page.locator('.latest-embedding');
     await expect(visible.locator('.meaning-point').first()).toBeVisible();
     await expect(visible.getByRole('textbox',{name:'뜻이 가까운 단어 찾기'})).toBeVisible();

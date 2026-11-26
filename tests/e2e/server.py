@@ -138,3 +138,44 @@ else:
             payload={"revision": 0, "config": parse_config}, progress={}, status="failed",
             error="문서 읽기를 마치지 못했어요.", created_at=date, updated_at=date))
         return {"submission_id": submission_id, "retry_work_id": retry_work["work_id"]}
+
+    from app.api.deps import Owner
+
+    @app.post('/test-only/review-scale')
+    def review_scale(owner: Owner):
+        """Operational-sized history in the isolated E2E DB, with real saved inputs."""
+        from datetime import timedelta
+        from sqlalchemy import select
+        from app.storage import db,team_members
+        from app.storage.models import RagWork,WorkOutput,Run,StageTrace,Job
+        from app.storage.artifacts import write_json
+        from app.experiments.workbench import records,steps
+        from app.schemas.models import utcnow
+        from app.pipeline import stages
+        from app.observability.tracer import new_id
+        from app.config import PipelineConfig
+        team_members.rename(owner,'운영규모 작성자')
+        team_members.rename('scale-team','규모 문서 작성자')
+        cfg=PipelineConfig.model_validate(json.loads((Path(os.environ['E2E_DIR'])/'config.json').read_text()))
+        saved=records.create(records.WorkRequest(source_files=['sample_manual.pdf','second_manual.pdf'],name='규모 검증 작업'),'scale-team')
+        # Generate real input once, then duplicate metadata rather than re-parsing 70 times.
+        parse=steps.run(saved['work_id'],'scale-team','parse',steps.StepRequest(revision=0,config=cfg.parse.model_dump()),None)['work']
+        output=db.row(select(WorkOutput).where(WorkOutput.attempt_id==records.get_record(saved['work_id'],'scale-team')['state']['outputs']['parse']))
+        now=utcnow()
+        with db.transaction() as session:
+            for i in range(70):
+                stamp=(now-timedelta(minutes=i)).isoformat()
+                session.add(WorkOutput(attempt_id=new_id('scale-parse'),work_id=saved['work_id'],stage='parse',config=output['config'],summary=output['summary'],payload=output['payload'],trace_id=None,inputs={},started_at=stamp,completed_at=stamp))
+            for i in range(320):
+                run_id,trace_id=new_id('run'),new_id('tr')
+                stamp=(now-timedelta(seconds=i)).isoformat()
+                path=f'runs/{run_id}.json' if i<16 else None
+                if path:write_json(path,{'question':f'규모 질문 {i}: 토너를 어떻게 바꾸나요?','generation':{'answer':'토너를 교체해요'}})
+                session.add(Run(run_id=run_id,trace_id=trace_id,question=f'규모 질문 {i}: 토너를 어떻게 바꾸나요?',created_at=stamp,created_by=owner,status='ok',total_ms=120,result_path=path))
+                for name,content in [('llm_generation',{'answer':'토너 카트리지를 바꿔요 [C1]'}),('citation_validation',{'status':'valid','citations':[{'source_file':'sample_manual.pdf','pdf_page':5}]})]:
+                    session.add(StageTrace(stage_id=new_id('st'),trace_id=trace_id,run_id=run_id,stage_name=name,stage_type='online',seq=1,start_time=stamp,status='ok',duration_ms=60,output_reference={'inline':content}))
+            stamp=now.isoformat(); job_id=new_id('job')
+            session.add(Job(job_id=job_id,kind='build_index',owner=owner,status='failed',payload={},progress={},error='키를 확인해 주세요.',created_at=stamp,updated_at=stamp))
+        # A second work makes nickname and source_files search meaningful.
+        own=records.create(records.WorkRequest(source_files=['sample_manual.pdf','second_manual.pdf'],name='규모 검증 내 작업'),owner)
+        return {'work_id':saved['work_id'],'own_work':own['work_id'],'failed_job':job_id,'runs':320}

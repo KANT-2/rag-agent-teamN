@@ -32,10 +32,10 @@ async function uxRound2Scenarios({ page, step, go, api }) {
       const positions=()=>page.locator('.top-nav a').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().x));
       const before=await positions();
       for(const state of [
-        {counts:{running:123,queued:0,failed:0},text:'99+',state:'active',label:/진행 중 123개/},
-        {counts:{running:123,queued:0,failed:2},text:'2',state:'failed',label:/멈춘 작업 2개, 진행 중 123개/},
-        {counts:{running:0,queued:0,failed:7},text:'7',state:'failed',label:/멈춘 작업 7개, 진행 중 0개/},
-        {counts:{running:0,queued:0,failed:0},text:'',state:'idle',label:/진행 중 0개/},
+        {counts:{running:123,queued:0,failed:0,my_unacknowledged_failed:0},text:'',state:'idle',label:/내 멈춘 작업 0개/},
+        {counts:{running:123,queued:0,failed:2,my_unacknowledged_failed:2},text:'2',state:'failed',label:/내 멈춘 작업 2개/},
+        {counts:{running:0,queued:0,failed:7,my_unacknowledged_failed:7},text:'7',state:'failed',label:/내 멈춘 작업 7개/},
+        {counts:{running:0,queued:0,failed:0},text:'',state:'idle',label:/내 멈춘 작업 0개/},
       ]) {
         summary=state.counts;
         await page.locator('#view-jobs').getByRole('button',{name:'상태 새로고침',exact:true}).click();

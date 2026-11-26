@@ -1,3 +1,4 @@
+const {selectLearningFixture,openVersionDetails}=require('./review-helpers.cjs');
 const assert=require('node:assert/strict');
 const {expect}=require('playwright/test');
 async function fits(locator,parent,label) {
@@ -13,7 +14,7 @@ async function reachable(locator) {
 async function zScenarios({page,go,step,api,poll}) {
   await step('Z1 Z2: source choices cannot cover settings and default chunks have real examples',async()=>{
     await page.setViewportSize({width:1440,height:1000});await go('chunking');
-    await page.locator('#view-chunking .page-head .btn-primary').click();
+    await page.locator('#view-chunking .page-head').getByRole('button',{name:'고급: 이 단계만 따로 만들기'}).click();
     const dialog=page.getByRole('dialog',{name:'조각 나누기',exact:true}),panel=dialog.locator('.option-examples');
     await expect(dialog.locator('#chunk-setup-preset')).toHaveValue('team-default');
     await expect(panel.locator('.example-summary')).toContainText('아직 바꾼 설정이 없어요');
@@ -35,7 +36,7 @@ async function zScenarios({page,go,step,api,poll}) {
     const record=(await api('get','/runs?source=all&limit=100')).find(row=>row.status==='ok' && row.trace_id);
     assert.ok(record,'a real question run is required');await go(`traces?trace=${record.trace_id}`);
     const card=page.locator('.trace-answer-card'),actions=card.locator('.trace-summary-actions');
-    for(const name of ['하나만 바꿔 다시 실험','이 설정으로 단계별 작업 열기','이 질문 다시 실행','원격에 올리기']) {
+    for(const name of ['하나만 바꿔 다시 실험','이 설정으로 단계별 작업 열기','이 질문 다시 실행']) {
       const button=actions.getByRole('button',{name,exact:true});await reachable(button);await fits(button,card,`${name} stays inside the answer card`);
     }
     await expect(actions.getByRole('button',{name:'하나만 바꿔 다시 실험',exact:true})).toHaveClass(/btn-primary/);
@@ -50,6 +51,7 @@ async function zScenarios({page,go,step,api,poll}) {
     const issued=await issuedResponse;assert.ok(issued.ok());const credential=(await issued.json()).key;
     await personal.getByRole('button',{name:'개인 키 복사',exact:true}).click();
     assert.ok(await page.evaluate(()=>navigator.clipboard.readText())===credential,'the copied personal key must match the issued key');
+    await page.locator('.remote-local-settings > summary').click();
     const origin=new URL(page.url()).origin,settings=page.getByRole('region',{name:'원격 실험실',exact:true});
     await settings.getByRole('textbox',{name:'원격 주소',exact:true}).fill(origin);
     await settings.getByRole('textbox',{name:'장비 이름',exact:true}).fill('Z 테스트 장비');
@@ -71,6 +73,7 @@ async function zScenarios({page,go,step,api,poll}) {
     const finished=await poll(()=>api('get',`/data/versions/jobs/${queued.job_id}`),job=>job.status==='done');
     await go('pdf');await page.reload();
     const source=page.locator(`.version-card[data-record="${finished.result.record_id}"]`);
+    await openVersionDetails(source);
     await expect(source.locator('.version-technical')).not.toHaveAttribute('open');
     const preflight=page.waitForResponse(r=>r.url().endsWith('/api/remote-sync/check') && r.request().method()==='POST');
     const send=source.getByRole('button',{name:'원격에 올리기',exact:true});await reachable(send);await fits(send,source,'upload is outside technical details and inside the card');await send.click();
@@ -84,6 +87,7 @@ async function zScenarios({page,go,step,api,poll}) {
     await expect(upload.getByRole('link',{name:'원격 결과 열기',exact:true})).toBeVisible();await upload.getByRole('button',{name:'닫기',exact:true}).click();
     await go('pdf');await page.reload();
     const importedCard=page.locator(`.version-card[data-record="${imported.target_id}"]`),badge=importedCard.getByRole('note',{name:'가져온 결과의 출처',exact:true});
+    await openVersionDetails(importedCard);
     await expect(importedCard.locator('.version-technical')).not.toHaveAttribute('open');await expect(badge).toContainText('로컬에서 가져옴 · 장비 Z 테스트 장비 · 올린 사람');
     for(const width of [1440,900,390]) {await page.setViewportSize({width,height:1000});await fits(badge,importedCard,'import provenance is visible inside the unopened card');}
     const secondCheck=page.waitForResponse(r=>r.url().endsWith('/api/remote-sync/check') && r.request().method()==='POST');

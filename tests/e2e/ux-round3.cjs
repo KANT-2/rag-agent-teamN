@@ -18,6 +18,8 @@ async function uxRound3Scenarios({page,step,api}) {
     await probe.route('**/api/learning/words',async route=>{const response=await route.fetch();wordReceived();await wordGate;await route.fulfill({response});});
     try {
       await probe.goto('/embedding');
+      await expect(probe.getByRole('combobox',{name:'눈으로 볼 결과',exact:true})).toBeEnabled();
+      await probe.getByRole('combobox',{name:'눈으로 볼 결과',exact:true}).selectOption(`${record.kind}:${record.record_id}`);
       await Promise.all([mapPending,wordPending]);
       await probe.evaluate(()=>document.fonts.ready);
       const learning=probe.locator('.latest-embedding .embedding-learning');

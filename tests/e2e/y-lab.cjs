@@ -1,8 +1,9 @@
+const {selectLearningFixture,openVersionDetails}=require('./review-helpers.cjs');
 const assert=require('node:assert/strict');
 const {expect}=require('playwright/test');
 async function yLabScenarios({page,go,step,api,poll}) {
   await step('Y0: vectors and meaning map are actually visible inside their cards',async()=>{
-    await go('embedding');
+    await go('embedding');await selectLearningFixture(page);
     const view=page.locator('.latest-embedding .embedding-learning');
     await expect.poll(()=>view.locator('.meaning-point').count()).toBeGreaterThan(0);
     for(const width of [1440,900,390]) {
@@ -40,7 +41,7 @@ async function yLabScenarios({page,go,step,api,poll}) {
   await step('Y1: compact input selection and sticky live examples fit every dialog',async()=>{
     for(const [screen,title] of [['pdf','문서 읽기'],['chunking','조각 나누기'],['embedding','검색용 변환·색인'],['retrieval','찾아보기']]) {
       await page.setViewportSize({width:1440,height:1000});await go(screen);
-      await page.locator(`#view-${screen} .page-head .btn-primary`).click();
+      await page.locator(`#view-${screen} .page-head`).getByRole("button",{name:"고급: 이 단계만 따로 만들기"}).click();
       const dialog=page.getByRole('dialog',{name:title,exact:true}),example=dialog.locator('.option-examples'),controls=dialog.locator('.settings-controls');
       await expect(example).toBeVisible();
       // Measure only after the opening animation and first example load have settled.
@@ -85,6 +86,7 @@ async function yLabScenarios({page,go,step,api,poll}) {
     await poll(()=>api('get',`/data/versions/jobs/${job.job_id}`),job=>job.status==='done');
     await go('pdf');await page.reload();
     const card=page.locator('#view-pdf .version-card').filter({hasText:purpose});
+    await openVersionDetails(card);
     await expect(card).toBeVisible();
     await card.locator('.version-story > summary').click();
     await expect(card.locator('.version-story-body')).toContainText(purpose);

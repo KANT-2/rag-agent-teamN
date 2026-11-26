@@ -1,5 +1,7 @@
 /* Every scenario uses the real browser, API, ORM and worker; only external HTTP is doubled. */
 const assert = require("node:assert/strict");
+const { openVersionDetails } = require("./review-helpers.cjs");
+const { reviewScenarios } = require("./review-fixes.cjs");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
@@ -332,6 +334,8 @@ async function catalogFilters(view) {
     if (process.env.E2E_GOOGLE === "1") {
       await page.goto("/test-only/login/alice@example.test");
       await googleScenarios();
+      await page.goto("/test-only/login/alice@example.test");
+      await reviewScenarios({step,page,go,api,poll});
       return;
     }
     await step(
@@ -566,13 +570,13 @@ async function catalogFilters(view) {
         // Applying online settings invalidates the prior answer; generate again.
         await runStage("generation");
         await page.locator("#work-compare:visible").click();
-        await page.waitForURL(
-          (url) => url.searchParams.has("work") && url.searchParams.get("work") !== workId,
-        );
-        comparisonId = new URL(page.url()).searchParams.get("work");
-        await expect(page.locator("#work-result")).toContainText(
-          "A에서 가져온 결과",
-        );
+        await page.waitForURL(url=>url.pathname==='/experiments' && url.searchParams.get('work')===workId);
+        const wizard=dialog('새 실험');await expect(wizard).toContainText('고른 작업의 문서와 설정을 A로 써요');
+        await wizard.locator('#exp-new-stage').selectOption('chunking');
+        await click('취소',wizard);
+        const copied=await api('post',`/rag-work/${workId}/reuse`,{revision:(await api('get',`/rag-work/${workId}`)).revision});
+        comparisonId=copied.work_id;assert.equal(copied.comparison,null);
+        await go(`rag-work?work=${workId}`);
         await page.locator("#work-back").click();
         await page
           .locator("#work-list a")
@@ -658,7 +662,7 @@ async function catalogFilters(view) {
       "PDF: create version, save setting, result pages and existing version",
       async () => {
         await go("pdf");
-        await click("문서 읽기");
+        await click("고급: 이 단계만 따로 만들기", page.locator("#main-content > div:not([hidden]) .page-head"));
         let root = dialog("문서 읽기");
         await root.getByLabel("별칭", { exact: true }).fill("E2E pdf alias");
         await saveSetting("E2E PDF dialog", root, "파싱 설정 저장");
@@ -675,7 +679,7 @@ async function catalogFilters(view) {
         await expect(root.locator('[name="page"]')).toHaveValue("4");
         await root.locator("summary").filter({ hasText: "파싱 설정" }).click();
         await click("닫기", root);
-        await click("문서 읽기");
+        await click("고급: 이 단계만 따로 만들기", page.locator("#main-content > div:not([hidden]) .page-head"));
         root = dialog("문서 읽기");
         await expect(button("기존 버전 열기", root)).toBeVisible();
         await click("기존 버전 열기", root);
@@ -687,7 +691,7 @@ async function catalogFilters(view) {
       "chunking: source picker, direct editor actions, save and run",
       async () => {
         await go("chunking");
-        await click("조각 나누기");
+        await click("고급: 이 단계만 따로 만들기", page.locator("#main-content > div:not([hidden]) .page-head"));
         const root = dialog("조각 나누기");
         await openSourcePicker(root);
         await root.locator('[name="chunk-source"]').first().check();
@@ -717,7 +721,7 @@ async function catalogFilters(view) {
       "embedding: source selection, hash default, full vector show/hide",
       async () => {
         await go("embedding");
-        await click("검색용 변환·색인");
+        await click("고급: 이 단계만 따로 만들기", page.locator("#main-content > div:not([hidden]) .page-head"));
         const root = dialog("검색용 변환·색인");
         await openSourcePicker(root);
         await root.locator('[name="embedding-chunk-source"]').first().check();
@@ -744,7 +748,7 @@ async function catalogFilters(view) {
         "retrieval: " + mode + " search, match and source links",
         async () => {
           await go("retrieval");
-          await click("찾아보기");
+          await click("고급: 이 단계만 따로 만들기", page.locator("#main-content > div:not([hidden]) .page-head"));
           const root = dialog("찾아보기");
           await root
             .getByRole("combobox", { name: "검색 방식", exact: true })
@@ -902,6 +906,7 @@ async function catalogFilters(view) {
     await yLabScenarios({page,go,step,api,poll});
     await zScenarios({page,go,step,api,poll});
     await homeScenarios({ step, page, go, api, poll });
+    await reviewScenarios({step,page,go,api,poll});
     await step(
       "responsive: mobile navigation, work layout and all screens",
       async () => {
@@ -1017,7 +1022,7 @@ async function catalogFilters(view) {
       const content = JSON.stringify({ pages: [{ source_file: "sample_manual.pdf", pdf_page: 2,
         blocks: [{ kind: "procedure", text, applicable_models: ["MFC-A100DW"] }] }] });
       await go("pdf");
-      await click("문서 읽기");
+      await click("고급: 이 단계만 따로 만들기", page.locator("#main-content > div:not([hidden]) .page-head"));
       let root = dialog("문서 읽기");
       await root.locator("#pdf-parse-document").selectOption("sample_manual.pdf");
       await root.locator("#pdf-parse-parser").selectOption("manual");
@@ -1038,7 +1043,7 @@ async function catalogFilters(view) {
       assert.ok(saved.result.rows.some((row) => row.text.includes("새 토너")));
       if (await dialog("문서 읽기 결과").isVisible().catch(() => false)) await click("닫기", dialog("문서 읽기 결과"));
       await go("chunking");
-      await click("조각 나누기");
+      await click("고급: 이 단계만 따로 만들기", page.locator("#main-content > div:not([hidden]) .page-head"));
       root = dialog("조각 나누기");
       await openSourcePicker(root);
       await root.locator('[name="chunk-source"]').first().check();
@@ -1427,6 +1432,7 @@ async function aliasScenarios() {
       const screen = page.locator(`#view-${view}`);
       await screen.getByRole("searchbox",{name:"버전 검색",exact:true}).fill(alias);
       const row = screen.locator(`.version-card[data-record="${id}"]`).first();
+      await openVersionDetails(row);
       await row.locator(".version-technical > summary").click();
       await expect(row.locator(".version-alias")).toHaveText(alias);
       await expect(row.locator(".version-alias")).toBeVisible();
@@ -1441,7 +1447,7 @@ async function aliasScenarios() {
     for (const [view, title, alias, method] of [["chunking", "조각 나누기", "pdf"], ["embedding", "검색용 변환·색인", "chunking"],
       ["retrieval", "찾아보기", "chunking", "chunking"], ["retrieval", "찾아보기", "embedding", "embedding"]]) {
       await go(view);
-      await click(title);
+      await click("고급: 이 단계만 따로 만들기",page.locator(`#view-${view} .page-head`));
       const root = dialog(title);
       if (method) await root.getByRole("combobox", { name: "검색 방식", exact: true }).selectOption(method);
       await openSourcePicker(root);
@@ -1655,25 +1661,25 @@ async function extendedScenarios() {
       }
       await go("pdf");
       await page.reload();
-      const pager = page.getByRole("navigation", {
-        name: "파싱 버전 목록 페이지",
-      });
-      await click("다음", pager);
-      await expect(pager).toContainText("2 /");
-      await click("이전", pager);
+      const grouped=await api('get','/data/versions/pdf?grouped=true&limit=100');
+      assert.ok(grouped.record_total>grouped.total,'repeated documents must be grouped');
+      await expect(page.locator('#view-pdf .version-group')).toHaveCount(Math.min(8,grouped.total));
+      const group=page.locator('#view-pdf .version-members').first();
+      await group.locator(':scope > summary').click();
+      await expect(group.locator('.version-card').first()).toBeVisible();
       await page
         .locator(".version-card .card-open-result")
         .first()
         .click();
       await click("닫기", dialog("문서 읽기 결과"));
-      await click("문서 읽기");
+      await click("고급: 이 단계만 따로 만들기", page.locator("#main-content > div:not([hidden]) .page-head"));
       await dialog("문서 읽기")
         .locator(".version-metadata button")
         .first()
         .click();
       await click("닫기", dialog("문서 읽기 결과"));
       await go("chunking");
-      await click("조각 나누기");
+      await click("고급: 이 단계만 따로 만들기", page.locator("#main-content > div:not([hidden]) .page-head"));
       let root = dialog("조각 나누기");
       await openSourcePicker(root);
       const sourcePager = root.getByRole("navigation", {
@@ -1721,7 +1727,7 @@ async function extendedScenarios() {
       await openSourcePicker(root);
       await root.locator('[name="embedding-chunk-source"]').first().check();
       await startData("embedding", "검색용 변환·색인 다시 실행", root);
-      await click("검색용 변환·색인");
+      await click("고급: 이 단계만 따로 만들기", page.locator("#main-content > div:not([hidden]) .page-head"));
       const create = dialog("검색용 변환·색인");
       await openSourcePicker(create);
       await create.locator('[name="embedding-chunk-source"]').first().check();
@@ -2198,6 +2204,6 @@ async function sharedWorkScenario(work, author) {
   await expect(page.locator("#work-run-defaults")).toBeVisible();
   const copied = await api("get", `/rag-work/${new URL(page.url()).searchParams.get("work")}`);
   assert.equal(copied.can_edit, true);
-  assert.equal(copied.comparison.work_id, work.work_id);
+  assert.equal(copied.comparison, null);
   assert.equal((await api("get", `/rag-work/${work.work_id}`)).revision, work.revision);
 }
