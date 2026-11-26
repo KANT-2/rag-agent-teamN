@@ -25,6 +25,15 @@ async function verifyGraph(page) {
     return [...group.querySelectorAll('.trace-station-ring')].map(ring=>{const r=ring.getBoundingClientRect();return Math.abs(r.left+r.width/2-x);});}));
   assert.ok(offsets.every(value=>value<1),`station circles sit on the centre of the track: ${offsets}`);
   assert.ok(bounds.y+bounds.height-Math.max(...groups.map(group=>group.bottom))<100,'no empty 150px strip below the route');
+  const bars=await root.locator('.trace-node-bar > i').evaluateAll(nodes=>nodes.map(node=>{
+    const box=node.getBoundingClientRect(),track=node.parentElement.getBoundingClientRect();
+    return {left:parseFloat(node.style.left),width:parseFloat(node.style.width),x:box.x,right:box.right,trackX:track.x,trackRight:track.right,height:box.height};
+  }));
+  assert.ok(bars.length>0,'recorded stations must show their start and duration');
+  for(const bar of bars) {
+    assert.ok(Number.isFinite(bar.left) && Number.isFinite(bar.width) && bar.left>=0 && bar.width>0 && bar.left+bar.width<=100.001,'start and duration use a bounded time scale');
+    assert.ok(bar.height>0 && bar.x>=bar.trackX-1 && bar.right<=bar.trackRight+1,'each time bar is visible inside its own scale');
+  }
   const source=await page.locator('#trace-source').evaluate(node=>{
     const ctx=document.createElement('canvas').getContext('2d'),style=getComputedStyle(node);ctx.font=style.font;
     return {width:node.getBoundingClientRect().width,needed:Math.max(...[...node.options].map(option=>ctx.measureText(option.text).width))+parseFloat(style.paddingLeft)+parseFloat(style.paddingRight)+20};

@@ -2466,10 +2466,20 @@ body { overflow-x: clip; }
 .loss-line { padding:8px 0; border-bottom:1px solid var(--rule); }
 .loss-line > p { margin:0 0 4px; }
 .loss-line > ul { margin:0; padding-left:18px; font-size:13px; }
-.manual-terms { display:grid; gap:4px; margin-top:8px; }
+.manual-terms { display:grid; grid-template-rows:auto minmax(0,1fr); gap:4px; height:220px; margin-top:8px; }
 .manual-terms > p { margin:0; }
+.manual-terms > .word-chips { min-height:0; overflow:auto; align-content:start; }
 .example-rankings { display:grid; gap:2px; margin-top:6px; }
 .example-rankings > p { margin:0; }
 .stage-raw-copy { margin-top:12px; }
 .note-basic { margin:0 0 8px; }
 .artifact-path { margin:2px 0 8px; overflow-wrap:anywhere; }
+
+/* Open content keeps the same spacing and separators as the surrounding page. */
+.raw-data { min-width:0; margin-top:12px; }
+.raw-data > .code-box { max-height:420px; overflow:auto; }
+.cache-policy { margin-top:12px; padding-top:12px; border-top:1px solid var(--rule); }
+.official-rules-inline { max-width:48rem; padding-block:12px; border-bottom:1px solid var(--rule); }
+.reveal-toggle { flex:none; align-self:center; min-height:36px; }
+.experiment-intent { padding-top:12px; border-top:1px solid var(--rule); }
+.last-answer-result { min-width:0; margin-top:16px; padding-top:12px; border-top:1px solid var(--rule); }

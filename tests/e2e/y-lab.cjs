@@ -72,8 +72,9 @@ async function yLabScenarios({page,go,step,api,poll}) {
       }
       for(const width of [900,390]) {
         await page.setViewportSize({width,height:1000});await example.scrollIntoViewIfNeeded();
-        const box=await example.boundingBox(),left=await controls.boundingBox();
-        assert.ok(box.y>=left.y+left.height && box.x>=0 && box.x+box.width<=width,'narrow example follows settings and fits the screen');
+        // Read both boxes in one frame, before an async example can change scroll anchoring.
+        const {box,left}=await dialog.evaluate(node=>({box:node.querySelector('.option-examples').getBoundingClientRect().toJSON(),left:node.querySelector('.settings-controls').getBoundingClientRect().toJSON()}));
+        assert.ok(box.y>=left.y+left.height && box.x>=0 && box.x+box.width<=width,`narrow example follows settings and fits the screen: ${JSON.stringify({screen,width,box,left})}`);
       }
       await dialog.getByRole('button',{name:'취소',exact:true}).click();
     }
@@ -85,7 +86,7 @@ async function yLabScenarios({page,go,step,api,poll}) {
     const job=await api('post','/data/versions/pdf',{filename:'sample_manual.pdf',parse:{op:'pymupdf',params:{}},purpose});
     await poll(()=>api('get',`/data/versions/jobs/${job.job_id}`),job=>job.status==='done');
     await go('pdf');await page.reload();
-    const card=page.locator('#view-pdf .version-card').filter({hasText:purpose});
+    const card=page.locator('#view-pdf .version-cards .version-card').filter({hasText:purpose});
     await expect(card).toBeVisible();
     const detail=await openVersionDetails(card);
     await expect(detail.locator('.version-story-body')).toContainText(purpose);

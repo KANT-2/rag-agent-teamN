@@ -55,6 +55,14 @@ function Toggle({ type, children, label, note, error, className, ...props }) {
 }
 export function Radio(props) { return <Toggle {...props} type="radio" />; }
 export function Checkbox(props) { return <Toggle {...props} type="checkbox" />; }
+/** A native checkbox with the compact, switchable filter-chip appearance. */
+export function FilterChip({ children, tone, ...props }) {
+  const uid = useId();
+  const id = props.id || `${uid}-filter`;
+  return <label className="filter-chip" data-tone={tone} htmlFor={id}>
+    <input {...props} id={id} type="checkbox" /><span>{children}</span>
+  </label>;
+}
 export function RadioGroup({ direction = "horizontal", role = "radiogroup", className, ...props }) {
   return <div className={classes("ui-radio-group", direction === "vertical" && "ui-radio-group-vertical", className)} role={role} {...props} />;
 }

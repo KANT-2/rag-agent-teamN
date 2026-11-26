@@ -1420,7 +1420,10 @@ async function aliasScenarios() {
       await expect(detail.locator(".version-alias")).toBeVisible();
       assert.equal(await screen.getByRole("button", {name: "별칭 지정", exact: true}).count(), 0);
       await detail.locator(".card-open-result").click();
-      await expect(page.getByRole("dialog")).toContainText(alias);
+      await expect.poll(()=>new URL(page.url()).searchParams.get('version')).toBe(id);
+      const result=page.getByRole('dialog',{name:({pdf:'문서 읽기 결과',chunking:'조각 나누기 결과',embedding:'검색용 변환 결과',search:'저장된 검색 결과'})[stage],exact:true});
+      await expect(result.locator('.version-lineage')).toBeVisible();
+      await expect(result.locator('details')).toHaveCount(0);
       await click("닫기", page.getByRole("dialog"));
       const records = await api("get", `/data/versions/${stage}?limit=100`);
       assert.ok(records.records.every(record => record.alias));
@@ -1833,7 +1836,7 @@ async function tracesScenarios() {
     await expect(page.locator('.file-list[aria-label="실행 기록 목록"] > li')).toHaveCount(50);
   });
   await step(
-    "traces: filters, graph, waterfall, tabs and run comparison",
+    "traces: filters, graph, timing, tabs and run comparison",
     async () => {
       const longConfig = structuredClone(config);
       longConfig.post = Array.from({ length: 20 }, () => ({
@@ -1860,8 +1863,14 @@ async function tracesScenarios() {
       await expect(page).toHaveURL(/[?&]q=%EC%9A%A9%EC%A7%80/);
       await page.locator("#trace-search").fill("");
       await page.locator("#trace-search").press("Enter");
-      await page.locator("#trace-errors").check();
-      await page.locator("#trace-errors").uncheck();
+      for(const [name,key] of [['정답 놓침','wrong'],['쪽수 안 맞음','invalid'],['멈춤','err']]) {
+        const chip=page.locator('#trace-filter').getByRole('checkbox',{name,exact:true});
+        if(key==='err')await expect(chip).toHaveAttribute('id','trace-errors');
+        await chip.check();await expect(chip).toBeChecked();
+        await expect.poll(()=>new URL(page.url()).searchParams.get(key)).toBe('1');
+        await chip.uncheck();await expect(chip).not.toBeChecked();
+        await expect.poll(()=>new URL(page.url()).searchParams.has(key)).toBe(false);
+      }
       await page.locator("#trace-detail").waitFor();
       await page.locator("#trace-more").click();
       const longTrace = (await api("get", "/traces?source=all&limit=200")).find(

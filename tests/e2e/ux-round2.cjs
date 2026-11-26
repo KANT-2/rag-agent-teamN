@@ -144,9 +144,18 @@ async function uxRound2Scenarios({ page, step, go, api }) {
       for(const width of [1440,900,390]) {
         await page.setViewportSize({width,height:1000});
         await verifyGraph(page);
-        const row=page.locator('.trace-tabs-row'),link=row.getByRole('link');
-        const tabs=await row.getByRole('tablist').boundingBox(),job=await link.boundingBox();
-        assert.ok(job.x>=tabs.x+tabs.width && job.y<tabs.y+tabs.height,'jobs link belongs beside the tabs');
+        const row=page.locator('.trace-tabs-row');
+        await expect(row.getByRole('link')).toHaveCount(0);
+        const tabs=await row.getByRole('tablist').boundingBox();
+        assert.ok(tabs.x>=0 && tabs.x+tabs.width<=width,'trace tabs fit the viewport');
+        const buttons=await row.getByRole('tab').all();
+        await expect(row.getByRole('tab')).toHaveCount(2);
+        let right=tabs.x;
+        for(const button of buttons) {
+          const box=await button.boundingBox();
+          assert.ok(box.x>=right && box.x+box.width<=tabs.x+tabs.width && box.height>0,'tabs stay in one row without overlap');
+          right=box.x+box.width;
+        }
         await expect(page.locator('#trace-graph')).not.toContainText('숫자 순서대로');
       }
     } finally { await page.setViewportSize({width:1440,height:1000}); }

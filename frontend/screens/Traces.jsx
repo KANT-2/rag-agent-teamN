@@ -3,7 +3,7 @@ import { SearchInput } from '../components/SearchInput.jsx';
 import { TraceSummary, TraceChunkCards } from "./traces/TraceSummary.jsx";
 import { Term } from "../components/Glossary.jsx";
 import { plain } from "../lib/glossary.js";
-import { Select, TextInput } from "../components/form.jsx";
+import { FilterChip, Select, TextInput } from "../components/form.jsx";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { Button, Loading, ScreenTitle, SelectableList, Status } from "../components/ui.jsx";
 import { api } from "../lib/api.js";
@@ -146,9 +146,9 @@ function StageTab({ active, params, refresh, available, category }) {
           <Select id="trace-source" value={source} onChange={(e) => filter(query, e.target.value, errors)}>
             {Object.entries(SOURCES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select></div>
         <fieldset className="trace-filter-chips"><legend className="sr-only">문제 있는 실행만 보기</legend>
-          <label className="filter-chip" data-tone="miss"><input type="checkbox" checked={wrong} onChange={event=>setRouteParams({wrong:event.target.checked ? "1" : null,trace:null})}/><span>정답 놓침</span></label>
-          <label className="filter-chip" data-tone="warn"><input type="checkbox" checked={invalid} onChange={event=>setRouteParams({invalid:event.target.checked ? "1" : null,trace:null})}/><span>쪽수 안 맞음</span></label>
-          <label className="filter-chip" data-tone="stop"><input id="trace-errors" type="checkbox" checked={errors} onChange={(e) => filter(query, source, e.target.checked)}/><span>멈춤</span></label>
+          <FilterChip tone="miss" checked={wrong} onChange={event=>setRouteParams({wrong:event.target.checked ? "1" : null,trace:null})}>정답 놓침</FilterChip>
+          <FilterChip tone="warn" checked={invalid} onChange={event=>setRouteParams({invalid:event.target.checked ? "1" : null,trace:null})}>쪽수 안 맞음</FilterChip>
+          <FilterChip tone="stop" id="trace-errors" checked={errors} onChange={(e) => filter(query, source, e.target.checked)}>멈춤</FilterChip>
         </fieldset>
       </form>
       <Status id="trace-list-status" error={response.error} loading={response.loading}>

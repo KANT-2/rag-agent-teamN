@@ -22,7 +22,8 @@ async function learningScenarios({page,step,go,api,poll,config}) {
     await go(`rag-work?work=${parsedWork.work_id}&stage=parse`);
     await expect(page.locator('#work-stage-form')).toBeVisible();
     const editor=page.locator('#work-editor');
-    while(await editor.locator('details:not([open]) > summary').count()) await editor.locator('details:not([open]) > summary').first().click();
+    await expect(editor.locator('details')).toHaveCount(0);
+    await expect(editor.getByRole('checkbox',{name:'표 추출',exact:true})).toBeVisible();
     const panel=page.getByRole('complementary',{name:'바꾸면 이렇게 돼요'});
     const response=await responseDuring(page,response=>response.url().endsWith('/learning/examples') && response.request().postDataJSON()?.changed?.params?.extract_tables===true,
       ()=>editor.getByRole('checkbox',{name:'표 추출',exact:true}).check());

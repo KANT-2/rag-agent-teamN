@@ -66,3 +66,7 @@ def test_form_labels_descriptions_and_native_props():
     for key in ["flags", "mode", "versions"]:
         control = next(attrs for attrs in controls if attrs.get("name") == key)
         assert "checked" in control and "ui-control" in control["class"]
+
+
+def test_filter_chips_keep_native_checkbox_ids_labels_and_checked_state():
+    subprocess.run(["node", "tests/filter_chip.cjs"], cwd=ROOT, check=True)
