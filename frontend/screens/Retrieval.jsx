@@ -46,7 +46,7 @@ export function Retrieval({ active }) {
       <div><ScreenTitle>{glossary("retrieval").plain}<small>{glossary("retrieval").term}</small></ScreenTitle><p>{glossary("retrieval").what}</p></div>
       <div className="actions">
         <details className="page-tools"><summary>색인 만들기 도구</summary><div><Button aria-haspopup="dialog" onClick={() => setBuilding(true)}>원본 PDF로 공유 인덱스 만들기…</Button></div></details>
-        <a className="btn btn-primary" href="/rag-work">새 작업 시작하기</a><Button className="btn btn-quiet" aria-haspopup="dialog" onClick={() => setCreating({})}>고급: 이 단계만 따로 만들기<span className="sr-only"> · 찾아보기</span></Button>
+        <a className="btn btn-primary" href="/rag-work">새 작업 시작하기</a><Button className="btn btn-quiet" aria-haspopup="dialog" onClick={() => setCreating({})}>고급: 이 단계만 따로 만들기</Button>
       </div>
     </header>
     <DataNav current="retrieval" />

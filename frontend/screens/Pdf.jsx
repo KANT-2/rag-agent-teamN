@@ -35,8 +35,8 @@ export function Pdf({ active }) {
 
   return <section id="view-pdf" className="view-section">
     <header className="page-head">
-      <div><ScreenTitle>{glossary("parse").plain}<small>{glossary("parse").term}</small></ScreenTitle><p>{glossary("parse").what}</p></div>
-      <a className="btn btn-primary" href="/rag-work">새 작업 시작하기</a><Button className="btn btn-quiet" aria-haspopup="dialog" onClick={() => setCreating({})}>고급: 이 단계만 따로 만들기<span className="sr-only"> · 문서 읽기</span></Button>
+      <div><ScreenTitle>{glossary("parse").plain}<small>{glossary("parse").term}</small></ScreenTitle><p>읽은 문서를 보고 비교해요. 새로 만드는 길은 작업에서 시작해요.</p></div>
+      <a className="btn btn-primary" href="/rag-work">새 작업 시작하기</a><Button className="btn btn-quiet" aria-haspopup="dialog" onClick={() => setCreating({})}>고급: 이 단계만 따로 만들기</Button>
     </header>
     <DataNav current="pdf" />
     <FlowStrip stage="pdf" record={records.find(record=>record.record_id===params.get("version")) || records[0]}/>

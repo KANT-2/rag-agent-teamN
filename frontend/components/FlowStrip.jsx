@@ -12,6 +12,7 @@ export function FlowStrip({stage,record,traceId}) {
   const c=story.data?.counts || {};
   const unavailable=story.data?.available===false || (!traceId && !id);
   const show=value=>value==null?'확인 중':Number(value).toLocaleString('ko');
+  if(!id && !traceId && new URLSearchParams(location.search).has("q"))return null;
   return <section className="flow-strip" aria-label="이 결과가 지나온 전체 흐름" aria-busy={story.loading}>
     <h2>이 결과가 지나온 길</h2>{unavailable && <p className="small faint">계보를 찾을 수 없어요. 결과 원문이나 만든 과정에서 확인해 주세요.</p>}<ol hidden={unavailable}>
       <li><Term name="parse"/><span>PDF {show(c.docs)}개 · {show(c.pages)}쪽</span></li>

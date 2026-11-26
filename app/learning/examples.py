@@ -266,6 +266,12 @@ def compare(req: ExampleRequest,owner,key=None):
         doc=next((row for row in parsed['payload'].get('documents',[]) if row.get('source_file')==path.name),None)
         if selected and doc:
             document=Document.model_validate(doc);page=DocumentPage.model_validate(selected);page_number=page.pdf_page
+    if page is None and req.source and (req.source_stage or 'pdf')=='pdf':
+        from app.experiments.data_versions import _parsed
+        document,pages,_=_parsed(req.source,owner)
+        candidates=[item for item in pages if item.pdf_page>1 and item.text.strip() and not is_contents_page(item.text) and not is_legal_page(item.text)]
+        page=next((item for item in candidates if item.pdf_page==page_number),next(iter(candidates),None))
+        if page:page_number=page.pdf_page
     if page is None:
         document,page=parse_page(path,page_number,base.parse.model_dump())
     page=page.model_copy(update={'text':page.text[:MAX_TEXT],'raw_text':page.raw_text[:MAX_TEXT]})

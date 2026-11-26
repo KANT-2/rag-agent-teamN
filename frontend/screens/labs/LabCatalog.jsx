@@ -17,7 +17,7 @@ import { CatalogFilters, CatalogPager, useCatalogList, useCatalogPaging } from "
 export function useLabCatalog(path, initialFilters, active) {
   const [filters, setFilters] = useState(initialFilters);
   const [creating, setCreating] = useState(null);
-  const paging = useCatalogPaging(12, active);
+  const paging = useCatalogPaging(8, active);
   const list = useCatalogList(path, paging, filters, active);
   return {
     path, filters, paging, list, creating, setCreating,
@@ -56,7 +56,7 @@ export function LabCatalogSection({ catalog, label, heading, filterLabel, placeh
   return <section className="block" aria-label={label}>
     <div className="block-head">
       <h2>{heading}</h2>
-      {list.data && <span className="small faint">{total.toLocaleString("ko")}개</span>}
+      {list.data && <span className="small faint">{total.toLocaleString("ko")}묶음 · 결과 {(list.data.record_total ?? total).toLocaleString("ko")}개</span>}
     </div>
     <CatalogFilters label={filterLabel} placeholder={placeholder} paging={paging} filters={catalog.filters} onFilter={catalog.filter}>
       {filters}

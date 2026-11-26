@@ -52,10 +52,10 @@ export function Embedding({ active }) {
 
   return <section id="view-embedding" className="view-section">
     <header className="page-head">
-      <div><ScreenTitle>{glossary("embed").plain}<small>{glossary("embed").term}</small></ScreenTitle><p>{glossary("embed").what}</p></div>
+      <div><ScreenTitle>{glossary("embed").plain}<small>{glossary("embed").term}</small></ScreenTitle><p>검색용 숫자와 뜻 지도를 보고 비교해요. 새로 만드는 길은 작업에서 시작해요.</p></div>
       <div className="actions">
         <details className="page-tools"><summary>색인 공유 도구</summary><div><Button aria-haspopup="dialog" onClick={() => { setCreating(null); setSharing(true); }}>공유 인덱스 만들기</Button></div></details>
-        <a className="btn btn-primary" href="/rag-work">새 작업 시작하기</a><Button className="btn btn-quiet" aria-haspopup="dialog" onClick={() => setCreating({})}>고급: 이 단계만 따로 만들기<span className="sr-only"> · 검색용 변환·색인</span></Button>
+        <a className="btn btn-primary" href="/rag-work">새 작업 시작하기</a><Button className="btn btn-quiet" aria-haspopup="dialog" onClick={() => setCreating({})}>고급: 이 단계만 따로 만들기</Button>
       </div>
     </header>
     <DataNav current="embedding" />

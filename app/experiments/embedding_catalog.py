@@ -83,8 +83,18 @@ def _source_ref(parent: dict) -> dict:
     return {"kind": parent["kind"], "record_id": parent["record_id"]}
 
 
+def _chunk_sizes() -> dict:
+    def size(config):
+        return next((step.get('params',{}).get('size') for level in reversed((config or {}).get('levels',[])) for step in reversed(level.get('steps',[])) if step.get('params',{}).get('size')),None)
+    sizes={('work',row['attempt_id']):size(row['config']) for row in db.rows(select(WorkOutput.attempt_id,WorkOutput.config).where(WorkOutput.stage=='chunking'))}
+    for row in db.rows(select(LabRun.record_id,LabRun.inputs['settings']['chunking'].label('config')).where(LabRun.stage=='chunking')):
+        sizes[('version',row['record_id'])]=size(row['config'])
+    return sizes
+
+
 def catalog_records(owner: str, record_id: str | None = None) -> list[dict]:
     chunk_documents = _chunk_documents(owner)
+    chunk_sizes = _chunk_sizes()
     chunk_documents.update({
         ("index", row["index_version"]): _manifest(
             get_settings().db_path, row["index_version"], row.get("manifest_updated")
@@ -102,7 +112,7 @@ def catalog_records(owner: str, record_id: str | None = None) -> list[dict]:
         embed = row["embed"] or {}
         model = row["actual_model"] or embed.get("params", {}).get("model")
         records.append({
-            **row, "source": parents[0] if len(parents) == 1 else None, "sources": parents,
+            **row, 'chunk_size':next((chunk_sizes.get((parent['kind'],parent['record_id'])) for parent in parents if chunk_sizes.get((parent['kind'],parent['record_id']))),None), "source": parents[0] if len(parents) == 1 else None, "sources": parents,
             "documents": documents, "filename": ", ".join(documents),
             "providers": [embed["op"]] if embed.get("op") else [],
             "version": row["record_id"], "model": model, "models": [model] if model else [], "provider": embed.get("op"),

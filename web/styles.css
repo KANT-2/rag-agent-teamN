@@ -1962,3 +1962,4 @@ body { overflow-x: clip; }
 @media(max-width:900px){.embedding-learning .nearby-words{height:900px}}
 .shared-search > input {flex:1;min-width:0;width:100%}
 .legacy-comparison-disclosure {margin:0 0 16px;padding:8px 12px;border:1px solid var(--rule);border-radius:14px}
+.work-map .work-steps {grid-auto-flow:row;grid-auto-columns:auto;overflow:visible}
