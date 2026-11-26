@@ -1750,3 +1750,46 @@ body { overflow-x: clip; }
 .learning-neighbours { height:540px; overflow:auto; }
 .learning-difference { height:220px; overflow:auto; }
 @media(max-width:600px) { .embedding-learning .nearby-words { height:640px; } }
+
+/* Y0: each teaching card owns its skeleton; the page never clips the map or vectors. */
+.embedding-learning { height:auto; min-width:0; max-width:100%; display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+.learning-notice { height:64px; padding:8px 0; overflow:auto; }
+.learning-scroll { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; overflow:visible; min-width:0; }
+.learning-overview { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:16px; align-items:start; }
+.learning-explore { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.learning-card { min-width:0; padding:16px; border:1px solid var(--rule); border-radius:18px; background:var(--surface); }
+.learning-map-panel { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
+.learning-map-panel .actions { min-width:0; }
+.learning-map-panel .ui-field { flex:1 1 12rem; min-width:0; }
+.learning-map-panel input { width:100%; }
+.learning-map-feedback { height:96px; overflow:auto; }
+.meaning-map { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto 72px 64px; height:auto; min-height:0; overflow:visible; }
+.meaning-map > svg { display:block; width:100%; height:auto; aspect-ratio:5 / 3; min-width:0; }
+.meaning-legend { height:72px; min-height:72px; font-size:11px; overflow:auto; }
+.meaning-legend > li { min-width:0; overflow-wrap:anywhere; }
+.meaning-map > .note { padding-top:8px; }
+.meaning-selection { height:540px; margin:0; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:24px 72px 44px 140px 64px minmax(0,1fr); gap:6px; overflow:visible; }
+.learning-vector-meta { overflow:auto; overflow-wrap:anywhere; }
+.learning-vector-caption { overflow:auto; }
+.meaning-selection .vector-bars { height:140px; padding:4px 0; align-items:end; }
+.meaning-selection .vector-bars > span { display:flex; height:132px; min-width:0; flex:1; flex-direction:column; justify-content:end; align-items:center; background:none; }
+.meaning-selection .vector-bars i { display:block; flex:none; width:100%; background:var(--line-prep); min-height:8px; border-radius:4px 4px 0 0; }
+.meaning-selection .vector-bars small { font-size:9px; writing-mode:vertical-rl; line-height:14px; height:38px; }
+.vector-placeholder i, .learning-skeleton span { background:var(--sunken) !important; }
+.learning-source-text { overflow:auto; min-height:0; overflow-wrap:anywhere; }
+.learning-skeleton { display:grid; gap:12px; padding:12px 0; }
+.learning-skeleton span { display:block; height:12px; border-radius:8px; }
+.embedding-learning .nearby-words { height:500px; margin:0; }
+.learning-word-results { height:180px; }
+.word-neighbours .btn { max-width:100%; white-space:normal; text-align:left; overflow-wrap:anywhere; }
+.word-neighbours small { display:block; }
+.learning-neighbours { height:500px; overflow:auto; }
+.learning-difference { height:160px; }
+@media(max-width:900px) {
+ .learning-overview,.learning-explore { grid-template-columns:minmax(0,1fr); }
+ .meaning-selection { height:540px; }
+ .latest-embedding > .ui-field { width:100%; max-width:100%; }
+ .latest-embedding select { width:100%; max-width:100%; }
+ .learning-card .actions { flex-wrap:wrap; }
+ .learning-notice { height:88px; }
+}
