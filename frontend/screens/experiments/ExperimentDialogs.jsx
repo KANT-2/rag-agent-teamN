@@ -1,3 +1,4 @@
+import { useSuggestedName } from "../../lib/suggest-name.js";
 import { OptionExamples } from "../../components/OptionExamples.jsx";
 import { OPTION_COPY } from "../../lib/option-copy.js";
 import { operatorName } from "../../lib/help-copy.js";
@@ -185,6 +186,7 @@ export function NewExperimentDialog({ list, base = null, workBase=null, initial 
   const [aStages, setAStages] = useState(base || workBase ? {} : { [starter.stage]: starter.a });
   const [compare, setCompare] = useState(true);
   const [stage, setStage] = useState(suggestion?.stage || starter.stage);
+  const [experimentName, setExperimentName] = useSuggestedName([suggestion?.label || starter.label || "비교"], (list || []).map(item => item.name?.replace(/ · [AB]$/, "")));
   const [value, setValue] = useState(starter.b);
   const [bData, setBData] = useState(null);
   const [repeats, setRepeats] = useState(base?.notes?.repeats || 1);
@@ -292,7 +294,7 @@ export function NewExperimentDialog({ list, base = null, workBase=null, initial 
           : <Field label="질문 · 한 줄에 한 질문"><TextArea id="exp-new-questions" rows={4} value={questions} onChange={event => setQuestions(event.target.value)} placeholder="TS-05 오류가 뜨면 무엇을 확인하나요?" /></Field>}
       </section>
       <section hidden={step !== 3} className="form-stack" aria-label="확인하고 실행">
-        <Field label="실험 이름"><TextInput id="exp-new-name" name="name" placeholder="예: 작은 조각과 큰 조각 비교" /></Field>
+        <Field label="실험 이름"><TextInput id="exp-new-name" name="name" value={experimentName} onChange={event => setExperimentName(event.target.value)} /></Field>
         <p>내 닉네임으로 실행 기록을 남겨요. {session.profile?.display_name}</p>
         <PlanPreview missing={missing[0]} preview={missing.length || stale ? null : preview.data} loading={stale || preview.loading} error={preview.error} />
         <p className="note experiment-estimate">{preview.data ? <>예상 {Math.max(1,Math.ceil(preview.data.questions * Number(repeats) * (generate ? 4 : 1)/60))}~{Math.max(3,Math.ceil(preview.data.questions * Number(repeats) * (generate ? 12 : 3)/60))}분이에요. 문서를 새로 준비하거나 외부 모델을 쓰면 더 걸릴 수 있어요.</> : '실행 계획을 확인하면 예상 시간을 보여 드려요.'}</p>
