@@ -24,6 +24,7 @@ def test_legacy_prompt_text_hashes_and_compatibility_exports_are_unchanged():
         "v1": "7572dc30c6067e76b48096f14941deff2cb4da429088bd19c3191b45733f2f89",
         "v2": "ebb5f62190f7329f5dd738a6d6dd228d8e0fb91777d1e5b40ce4e42acefd7aa0",
         "v3": "c07448b865788841280492c2ea0a149aa5c2daef8fa193ac2bec1f76f3b016b2",
+        "v4": "6e45a1cfdff4c411bbf1d1a055244c2daac69af2ffdc13dac0c5ec1326c85e0a",
     }
     assert prompts.SYSTEM_PROMPTS is policies.SYSTEM_PROMPTS
     assert {v: hashlib.sha256(s.encode()).hexdigest() for v, s in prompts.SYSTEM_PROMPTS.items()} == expected
