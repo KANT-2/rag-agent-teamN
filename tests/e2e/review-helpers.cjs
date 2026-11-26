@@ -16,7 +16,7 @@ async function openVersionDetails(row) {
     await expect(view.locator('.catalog-results')).toHaveAttribute('aria-busy','false');
   }
   const parent=row.locator('xpath=ancestor::details[contains(@class,"version-members")]');
-  if(await parent.count() && !(await parent.getAttribute('open')))await parent.locator(':scope > summary').click();
+  if(await parent.count() && !(await parent.evaluate(node=>node.open)))await parent.locator(':scope > summary').click();
   // 행을 고르면 오른쪽 상세 패널이 그 결과를 보여 준다
   await row.locator(':scope > .version-row-select').click();
   const detail=view.locator('.catalog-detail');

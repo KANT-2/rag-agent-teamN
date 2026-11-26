@@ -2254,3 +2254,11 @@ body { overflow-x: clip; }
 @media (max-width:900px) { .catalog-split { grid-template-columns:minmax(0,1fr); } .catalog-detail { position:static; } }
 .data-nav a:last-child[aria-current="page"] { box-shadow:none; border-bottom-color:var(--line-question); }
 .row-purpose { font-size:12px; color:var(--line-compare); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* 작업 큐 행: 왼쪽 노선색 줄로 종류 표시, 원인 상자 안쪽 여백 */
+.job-list > .job-row { border-left:4px solid var(--line-question); padding-left:12px; }
+.job-list > .job-row.line-prep { border-left-color:var(--line-prep); }
+.job-list > .job-row.line-compare { border-left-color:var(--line-compare); }
+.job-row .job-message .friendly-error, .job-row .job-message > div { padding:12px 14px; }
+/* 임베딩 학습: 결과가 늦게 와도 자리가 바뀌지 않게 고정 높이 + 안에서 스크롤 */
+.embedding-learning .learning-word-results { height:340px; overflow:auto; }
+.embedding-learning .learning-neighbours { height:560px; overflow:auto; }

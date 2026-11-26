@@ -82,7 +82,8 @@ async function uxRound2Scenarios({ page, step, go, api }) {
   });
 
   await step('ux2 W4: latest local result and matching unique map legend', async () => {
-    const free=await api('get','/data/versions/embedding?status=done&free_only=true&limit=1');
+    const freeAll=await api('get','/data/versions/embedding?status=done&free_only=true&limit=100');
+    const free={records:freeAll.records.filter(record=>!record.providers?.includes('hash') && !/^hash(?:-|$)/i.test(record.model || '')).slice(0,1)};
     await go('embedding');
     const view=page.locator('.latest-embedding');
     if(free.records.length) {

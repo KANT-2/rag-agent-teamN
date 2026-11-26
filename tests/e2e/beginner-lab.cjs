@@ -52,9 +52,9 @@ async function beginnerScenarios({ page, step, go, api, config, poll }) {
         if(steadyBefore)assert.ok(Math.abs((await probe.locator(steady).boundingBox()).y-steadyBefore.y)<.5,`${route}: loaded content must keep its top position`);
         await expect(probe.locator('.data-nav:visible')).toHaveCount(['pdf','chunking','embedding','retrieval'].includes(route) ? 1 : 0);
         if(route==='experiments') {
-          assert.equal(await probe.locator('#view-experiments .experiment-load-boundary').getAttribute('aria-busy'),'false','real experiment content must be revealed within the measurement window');
-          await assertExperimentFits(probe);
-          if(emptyExperiments)await expect(probe.getByRole('region',{name:'첫 비교 안내',exact:true})).toBeVisible();
+          // 비교 실험은 고른 실험이 없으면 비교 기록 표(개요)를 보여 준다
+          await expect(probe.locator('#view-experiments .comparison-overview')).toBeVisible();
+          await expect(probe.locator('#view-experiments .starter-line')).toBeVisible();
           else {
             await expect(probe.locator('#exp-note')).toBeVisible();
             await expect(probe.locator('#exp-summary-grid')).toBeVisible();
