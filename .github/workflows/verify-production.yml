@@ -1,0 +1,63 @@
+name: Verify production release 235de8a
+
+on:
+  push:
+    branches: [ops/verify-production-20261126-235de8a]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  external-https:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify public HTTPS, deployed bundle, and Google authentication
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          
+          LAB = 'https://brother-rag-lab.dev.crasnec.com'
+          MCP = 'https://brother-rag-lab-mcp.dev.crasnec.com'
+          SHA = '235de8aa3bbb717df67be162df4775bbaa858ac6'
+          report = {'status':'passed', 'sha':SHA, 'checks':{}}
+          def get(url):
+              with urllib.request.urlopen(url, timeout=20) as r:
+                  assert r.status == 200
+                  return r.read()
+          assert json.loads(get(LAB+'/health')) == {'status':'ok'}
+          assert get(MCP+'/health').strip() == b'ok'
+          expected = "7aba3fced241af07118018bb6f48b39c68d105c909bf1302306ddcd801405e00"
+          assert hashlib.sha256(get(LAB+'/assets/react-app.js')).hexdigest() == expected
+          assert json.loads(get(LAB+'/api/session'))['authentication_required'] is True
+          report['checks'].update(lab_https=True, mcp_https=True, public_bundle_sha256=expected, google_authentication_enabled=True)
+          for url in [LAB+'/api/indexes', LAB+'/api/data/versions/pdf', LAB+'/api/traces']:
+              try:
+                  get(url)
+              except urllib.error.HTTPError as e:
+                  assert e.code == 401
+              else:
+                  raise AssertionError('Anonymous data access allowed')
+          report['checks']['anonymous_data_access_denied'] = True
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+          try:
+              urllib.request.build_opener(NoRedirect()).open(LAB+'/api/auth/google/login', timeout=20)
+          except urllib.error.HTTPError as e:
+              assert e.code in [302,307]
+              target=urllib.parse.urlparse(e.headers['Location'])
+              assert target.hostname == 'accounts.google.com'
+              assert urllib.parse.parse_qs(target.query)['redirect_uri'] == [LAB+'/api/auth/google/callback']
+              report['checks']['google_oauth_redirect'] = True
+          else:
+              raise AssertionError('Missing Google OAuth redirect')
+          print(json.dumps(report,indent=2))
+          PY
