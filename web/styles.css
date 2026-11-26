@@ -1903,3 +1903,14 @@ body { overflow-x: clip; }
 .trace-summary-actions > div > .actions { display:contents; }
 .trace-summary-actions > div > .status-text:empty { display:none; }
 @media(max-width:900px) { .flow-strip { height:380px; } }
+
+/* Z3: shared-result actions and provenance are visible before technical details. */
+.version-card > .actions > .remote-result-tools { display:contents; }
+.version-card > .actions > .remote-result-tools > .actions { display:contents; }
+.import-badge { padding:6px 10px; border:1px solid var(--rule); border-left:3px solid var(--line-compare); border-radius:10px; background:var(--sunken); overflow-wrap:anywhere; }
+.remote-key-guide { min-height:48px; overflow-wrap:anywhere; }
+.remote-key-note { min-height:40px; }
+.remote-connection-state { height:64px; overflow:auto; padding-block:8px; }
+.personal-key-status { height:44px; overflow:auto; padding-block:8px; }
+.personal-api-key > .btn { min-width:160px; }
+@media(max-width:600px) { .remote-key-guide { height:80px; overflow:auto; } }

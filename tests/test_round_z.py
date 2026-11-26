@@ -66,3 +66,81 @@ def test_trace_counts_follow_used_index_and_explain_other_levels(lab_env,test_cf
     value=journey('retrieval','index','',owner='alice',trace_id='trace')
     assert value['counts']['chunks']==12 and value['counts']['vectors']==8
     assert '12개 중' in value['count_note'] and '8개' in value['count_note']
+
+
+def test_remote_identity_requires_a_valid_key_and_reports_its_expiry(lab_env):
+    import pytest
+    from fastapi import FastAPI,HTTPException,Response
+    from starlette.requests import Request
+    from sqlalchemy import update
+    from app.api.deps import browser_access
+    from app.api.routes.remote_sync import key_identity
+    from app.storage import api_keys,db
+    from app.storage.models import ApiKey
+    def request(key=None):
+        return Request({'type':'http','method':'GET','app':FastAPI(),'path':'/api/remote-sync/identity','headers':[(b'authorization',('Bearer '+key).encode())] if key else []})
+    issued=api_keys.issue('alice')
+    valid=request(issued['key']);browser_access(valid)
+    result=key_identity(valid,Response())
+    assert result['connected'] and result['nickname'] and result['expires_at']==issued['expires_at']
+    assert issued['key'] not in str(result)
+    with pytest.raises(HTTPException) as missing:key_identity(request(),Response())
+    assert missing.value.status_code==401
+    db.execute(update(ApiKey).where(ApiKey.owner=='alice').values(expires_at='2000-01-01T00:00:00+00:00'))
+    with pytest.raises(HTTPException) as expired:browser_access(request(issued['key']))
+    assert expired.value.status_code==401
+
+
+def test_remote_connection_uses_saved_key_without_echo_and_prefers_selected_result(lab_env,monkeypatch):
+    import httpx
+    from app.api.routes.remote_sync import result_link,test_connection
+    from app.remote_sync import client
+    key='rlab_connection-test-secret'
+    client.save('alice','https://remote.example.test','내 장비',key)
+    original=httpx.Client
+    def handler(request):
+        assert request.url.path=='/api/remote-sync/identity'
+        assert request.headers['Authorization']=='Bearer '+key
+        return httpx.Response(200,json={'connected':True,'nickname':'원격 수달','expires_at':'2026-12-26T00:00:00+00:00','unexpected':key})
+    monkeypatch.setattr(httpx,'Client',lambda **kwargs:original(transport=httpx.MockTransport(handler),**kwargs))
+    result=test_connection('alice')
+    assert result['nickname']=='원격 수달' and key not in str(result)
+    assert result['remote_url']=='https://remote.example.test'
+    link=result_link(result['remote_url'],[{'kind':'experiment','target_id':'other','original_id':'parent'},{'kind':'index','target_id':'mapped','original_id':'selected'}],['embedding:selected'])
+    assert link=='https://remote.example.test/embedding?version=mapped&kind=index'
+
+
+def test_imported_catalog_carries_visible_origin_without_extra_requests(lab_env,test_cfg,set_env):
+    from app.remote_sync import bundle,service
+    from app.experiments import embedding_catalog
+    from app.workers.worker import run_next
+    parsed=versions.create_parse(versions.ParseVersion(filename='sample_manual.pdf',parse=test_cfg.parse),'local')
+    chunked=versions.create_chunk(versions.ChunkVersion(source=parsed,chunking=test_cfg.chunking),'local')
+    embedded=versions.create_embedding(versions.EmbedVersion(source=chunked,embed=test_cfg.indexes[0].embedder),'local',None)
+    path=lab_env/'origin.zip'
+    bundle.export_bundle([f"embedding:{embedded['record_id']}"],'local',path,'테스트 장비')
+    set_env(RAG_DB_PATH=str(lab_env/'remote'/'lab.sqlite3'),RAG_ARTIFACT_DIR=str(lab_env/'remote'/'artifacts'))
+    service.queue_import(path,'alice')
+    assert run_next()
+    rows=embedding_catalog.catalog_records('alice')
+    assert len(rows)==1 and rows[0]['provenance']['device']=='테스트 장비'
+    assert rows[0]['provenance']['uploader']=='alice'
+    assert not embedding_catalog.catalog_records('bob')
+
+
+def test_zero_new_items_have_a_remote_link_and_cannot_upload(lab_env,test_cfg,monkeypatch):
+    import pytest
+    from fastapi import HTTPException
+    from app.api.routes import remote_sync
+    parsed=versions.create_parse(versions.ParseVersion(filename='sample_manual.pdf',parse=test_cfg.parse),'alice')
+    class Remote:
+        url='https://remote.example.test'
+        def check(self,manifest):
+            return {'ok':True,'create':[],'skip':[{'kind':item.kind,'original_id':item.original_id,'target_id':'mapped','key':item.key} for item in manifest.items]}
+        def upload(self,path):raise AssertionError('nothing new must not upload bytes')
+    monkeypatch.setattr(remote_sync.client,'connection',lambda owner:Remote())
+    monkeypatch.setattr(remote_sync.client,'settings',lambda owner:{'device':'내 장비'})
+    checked=remote_sync.check(remote_sync.Selection(items=[f"parsing:{parsed['record_id']}"]),'alice')
+    assert checked['result_link']=='https://remote.example.test/pdf?version=mapped&kind=version'
+    with pytest.raises(HTTPException) as nothing:remote_sync.push(checked['push_id'],'alice')
+    assert nothing.value.status_code==422 and '모두 있어요' in nothing.value.detail

@@ -1,4 +1,4 @@
-import { RemoteLabSettings } from "../components/remote-sync/RemoteSync.jsx";
+import { PersonalApiKeySettings, RemoteLabSettings } from "../components/remote-sync/RemoteSync.jsx";
 import { CacheBlock } from "../components/CacheBlock.jsx";
 import { Field, Select, TextInput } from "../components/form.jsx";
 import { useState } from "react";
@@ -119,6 +119,7 @@ export function Settings({ active, authError }) {
         </section>
       )}
       {canUseApi && <RemoteLabSettings active={active} />}
+      {canUseApi && <PersonalApiKeySettings active={active}/>}
       {canUseApi && <CacheBlock active={active} />}
       <section className="block" aria-labelledby="settings-theme">
         <h2 id="settings-theme">화면 테마</h2>

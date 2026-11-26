@@ -46,7 +46,7 @@ export function TraceSummary({ data, traceId, runId }) {
     <p>전체 {data.seconds.toFixed(2)}초 · {data.gold.length?'근거 쪽을 눌러 원문과 대조해 보세요.':data.validation_text}</p>
     {data.error && <FriendlyError error={data.error}/>}
     <p className="human-config">{data.settings.join(' · ')}</p>
-    <div className="actions trace-summary-actions"><Button className="btn btn-primary" busy={repeating.busy} onClick={repeat}>하나만 바꿔 다시 실험</Button><Button busy={opening.busy} onClick={()=>open(false)}>이 설정으로 단계별 작업 열기</Button><Button busy={opening.busy} disabled={!data.question || !data.config?.parse} onClick={()=>open(true)}>이 질문 다시 실행</Button>{runId && <RemoteResultTools kind="run" recordId={runId}/>}</div>
+    <div className="actions trace-summary-actions"><Button className="btn btn-primary" busy={repeating.busy} onClick={repeat}>하나만 바꿔 다시 실험</Button><Button busy={opening.busy} onClick={()=>open(false)}>이 설정으로 단계별 작업 열기</Button><Button busy={opening.busy} disabled={!data.question || !data.config?.parse} onClick={()=>open(true)}>이 질문 다시 실행</Button>{runId && <RemoteResultTools kind="run" recordId={runId} showBadge={false}/>}</div>
     <Status error={opening.error || repeating.error}/>
     <details className="details-block"><summary>설정 해시·색인 ID 자세히</summary><pre className="code-box">{JSON.stringify({trace_id:traceId,config_hash:data.config_hash,index_version:data.index_version,config:data.config},null,2)}</pre><Button onClick={async()=>{await navigator.clipboard.writeText(JSON.stringify({trace_id:traceId,config_hash:data.config_hash,index_version:data.index_version,config:data.config},null,2));setCopied('복사했어요.');}}>설정 정보 복사</Button><span role="status">{copied}</span></details>
   </section>;

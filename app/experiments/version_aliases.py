@@ -3,7 +3,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.dialects.sqlite import insert
 
 from app.storage import db
-from app.storage.models import VersionAlias, LabRun
+from app.storage.models import VersionAlias, LabRun, ImportItem, RemoteImport
 
 
 def default_alias(row: dict) -> str:
@@ -14,10 +14,23 @@ def default_alias(row: dict) -> str:
 
 
 def attach(rows: list[dict], owner: str, stage: str) -> list[dict]:
+    imported={}
+    ids=[row['record_id'] for row in rows]
+    if ids:
+        for source in db.rows(select(ImportItem.kind,ImportItem.target_id,RemoteImport.owner,RemoteImport.manifest)
+            .join(RemoteImport,RemoteImport.import_id==ImportItem.import_id)
+            .where(ImportItem.target_id.in_(ids),RemoteImport.status=='done').order_by(RemoteImport.created_at.desc())):
+            key=(source['kind'],source['target_id'])
+            if key not in imported:
+                origin=source['manifest']['source']
+                imported[key]={'device':origin['device'],'uploader':source['owner'],'git_sha':origin.get('git_sha')}
+    def origin(row):
+        kind='index' if row['kind']=='index' else 'output' if row['kind']=='work' else 'artifact' if row['kind']=='archive' and stage=='pdf' else 'run' if row['kind']=='archive' else {'pdf':'parsing','search':'search'}.get(stage,stage)
+        return imported.get((kind,row['record_id']))
     purposes={row["record_id"]:row["purpose"] for row in db.rows(select(LabRun.record_id,LabRun.purpose).where(LabRun.owner==owner,LabRun.stage==("retrieval" if stage=="search" else stage)))}
     aliases = {(row["kind"], row["record_id"], row["document"]): row["alias"]
                for row in db.rows(select(VersionAlias).where(VersionAlias.owner == owner, VersionAlias.stage == stage))}
-    return [{**row, "purpose":purposes.get(row["record_id"]), "alias": aliases.get((row["kind"], row["record_id"], row["filename"] if stage == "pdf" else "")) or default_alias(row)}
+    return [{**row, 'provenance':origin(row), "purpose":purposes.get(row["record_id"]), "alias": aliases.get((row["kind"], row["record_id"], row["filename"] if stage == "pdf" else "")) or default_alias(row)}
             for row in rows]
 
 
