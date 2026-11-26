@@ -2262,3 +2262,9 @@ body { overflow-x: clip; }
 /* 임베딩 학습: 결과가 늦게 와도 자리가 바뀌지 않게 고정 높이 + 안에서 스크롤 */
 .embedding-learning .learning-word-results { height:340px; overflow:auto; }
 .embedding-learning .learning-neighbours { height:560px; overflow:auto; }
+/* 실행 기록 안의 '지나온 길'은 계보가 늦게 와도 높이가 바뀌지 않게 */
+#view-traces .flow-strip { position:relative; height:176px; padding:14px 16px; overflow:auto; border:1px solid var(--rule); border-radius:12px; background:var(--surface); }
+#view-traces .flow-count-note { position:absolute; left:16px; right:16px; bottom:8px; height:36px; overflow:hidden; }
+#view-traces .flow-count-note:empty { display:block; }
+/* 임베딩 학습: 상태 문구 줄은 두 줄 자리를 늘 확보 */
+.embedding-learning .learning-word-count, .embedding-learning .learning-notice { min-height:2.8em; }
