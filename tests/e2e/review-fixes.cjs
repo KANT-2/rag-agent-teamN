@@ -68,6 +68,18 @@ async function reviewScenarios({page,step,go,api}) {
     await page.locator('.empty-search').getByRole('button',{name:'검색어 지우기',exact:true}).click();
     await expect(page.locator('.file-list[aria-label="산출물"] button').first()).toBeVisible();
   });
+  await step('review: English glossary search and Korean empty-question feedback',async()=>{
+    await page.locator('.top-account').getByRole('button',{name:'용어',exact:true}).click();
+    const panel=page.getByRole('dialog',{name:'용어 사전',exact:true}),input=panel.getByRole('searchbox',{name:'용어 찾기',exact:true});
+    for(const [term,count,label] of [['top-k',1,'먼저 고를 조각 수'],['chunking',1,'조각 나누기'],['embedding',3,'검색용 변환']]) {
+      await input.fill(term);await expect(panel.locator('dt')).toHaveCount(count);await expect(panel.locator('dl')).toContainText(label);
+    }
+    await panel.getByRole('button',{name:'닫기',exact:true}).click();
+    await go('home');
+    await expect(page.locator('#view-home').getByRole('button',{name:'질문하기',exact:true})).toBeEnabled();
+    await page.locator('#home-question').fill('');await page.locator('#view-home').getByRole('button',{name:'질문하기',exact:true}).click();
+    await expect(page.locator('#view-home')).toContainText('물어볼 내용을 적어 주세요');
+  });
   await step('review: own failure acknowledgement and bounded shared work detail',async()=>{
     await go('jobs');await page.reload();
     const summary=await api('get','/jobs/summary');assert.ok(summary.my_unacknowledged_failed>0);
