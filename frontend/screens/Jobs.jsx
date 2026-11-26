@@ -34,7 +34,7 @@ function JobCard({ job, selected, choose, reload, mine }) {
   const elapsed=(Date.parse(job.updated_at)-Date.parse(job.started_at))/1000;
   const remaining=job.status==='running' && progress?.done>0 && elapsed>0 ? Math.ceil(elapsed/progress.done*(progress.total-progress.done)) : null;
   const line=kind==='experiments'?'line-compare':['pdf','chunking','embedding'].includes(job.station?.key || kind)?'line-prep':'line-question';
-  return <li className={`journey-card job-card ${line}`}>
+  return <li className={`job-row ${line}`}>
     <button className="card-open" aria-expanded={selected} onClick={choose}><span className="station-symbol" aria-hidden="true"/><strong>{name}</strong><span className="job-state" data-state={job.status} role="status">{STATES[job.status] || '준비 중'}</span></button>
     <p className="small faint">{creatorLabel(job)} · 시작 {fmtTime(job.started_at || job.created_at)}</p>
     <div className="job-progress"><Track pct={job.status==='done'?100:progress?progress.done/progress.total*100:0}/><p>{progress?`${progress.done}/${progress.total} · `:''}{remaining!=null?`약 ${remaining}초 남았어요`:job.status==='running'?'끝나는 시간을 계산하고 있어요.':job.status==='failed'?'아래 원인을 해결한 뒤 다시 출발해요.':job.status==='done'?'결과를 다음 역에서 이어 쓸 수 있어요.':'차례가 오면 자동으로 출발해요.'}</p></div>
@@ -66,13 +66,13 @@ export function Jobs({ active }) {
   return <section id="view-jobs" className="view-section line-prep">
     <header className="page-head"><div><ScreenTitle>{plain("jobs")}</ScreenTitle><p>문서와 질문이 어느 역을 지나고 있는지 봐요. 멈춘 작업은 여기서 다시 출발해요.</p></div><Button className="btn btn-primary" onClick={()=>{request.reload();pollJobs();}}>상태 새로고침</Button></header>
     <div className="job-summary" aria-label="작업 요약">{[['running','진행 중'],['queued','기다리는 중'],['failed','멈춤'],['done','오늘 끝남']].map(([state,label])=><div key={state}><strong>{summary.data?.[state==='done'?'today_done':state] ?? all.filter(job=>job.status===state && (state!=='done' || new Date(job.finished_at).toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'})===today)).length}</strong><span>{label}</span></div>)}</div>
-    <Checkbox checked={showAcknowledged} onChange={e=>setShowAcknowledged(e.target.checked)}>확인한 작업도 보기</Checkbox><div className="chip-filters" aria-label="작업 필터"><div role="group" aria-label="작업자">{[[false,'전체'],[true,'내 작업']].map(([value,label])=><Button key={label} aria-pressed={mine===value} onClick={()=>setMine(value)}>{label}</Button>)}</div>
+    <div className="job-filters"><div className="chip-filters" aria-label="작업 필터"><div role="group" aria-label="작업자">{[[false,'전체'],[true,'내 작업']].map(([value,label])=><Button key={label} aria-pressed={mine===value} onClick={()=>setMine(value)}>{label}</Button>)}</div>
       <div role="group" aria-label="상태">{Object.entries(STATES).map(([value,label])=><Button key={value} aria-pressed={status===value} onClick={()=>setStatus(value)}>{label}</Button>)}</div>
-      <div role="group" aria-label="종류">{Object.entries(KINDS).map(([value,label])=><Button key={value} aria-pressed={kind===value} onClick={()=>setKind(value)}>{label}</Button>)}</div></div>
+      <div role="group" aria-label="종류">{Object.entries(KINDS).map(([value,label])=><Button key={value} aria-pressed={kind===value} onClick={()=>setKind(value)}>{label}</Button>)}</div></div><Checkbox checked={showAcknowledged} onChange={e=>setShowAcknowledged(e.target.checked)}>확인한 작업도 보기</Checkbox></div>
     <LoadState loading={request.loading && !request.data} error={request.error} retry={request.reload}>작업 카드를 불러오고 있어요.</LoadState>
     <p className="list-count small faint">최근 작업 {rows.length}개{all.length===500?' · 최근 500개에서 찾아요':''}</p>
-    <ul className="job-cards" aria-label="작업 카드">{rows.slice(0,limit).map(job=><JobCard key={job.job_id} job={job} mine={job.owner===account} selected={params.get('job')===job.job_id} choose={()=>setRouteParams({job:params.get('job')===job.job_id?null:job.job_id})} reload={request.reload}/>)}</ul>
+    <ul className="job-cards job-list" aria-label="작업 목록">{rows.slice(0,limit).map(job=><JobCard key={job.job_id} job={job} mine={job.owner===account} selected={params.get('job')===job.job_id} choose={()=>setRouteParams({job:params.get('job')===job.job_id?null:job.job_id})} reload={request.reload}/>)}</ul>
     {rows.length>limit && <Button onClick={()=>setLimit(limit+50)}>작업 더 보기</Button>}
-    {request.data && !rows.length && <section className="journey-card empty-journey"><h2>출발할 작업이 없어요</h2><p>작은 매뉴얼로 시작하면 문서 읽기부터 답 쓰기까지 여기에 진행 상황이 생겨요.</p><a className="btn btn-primary" href={href('rag-work')}>첫 작업 시작하기</a></section>}
+    {request.data && !rows.length && <section className="empty-journey"><h2>출발할 작업이 없어요</h2><p>작은 매뉴얼로 시작하면 문서 읽기부터 답 쓰기까지 여기에 진행 상황이 생겨요.</p><a className="btn btn-primary" href={href('rag-work')}>첫 작업 시작하기</a></section>}
   </section>;
 }

@@ -29,7 +29,7 @@ function Arrivals({ data, tab, setTab }) {
   const counts = data?.arrival_counts || {};
   const runs = data?.arrivals?.[tab] || [];
   return <section className="home-arrivals" aria-labelledby="arrivals-title">
-    <div className="arrivals-head"><h2 id="arrivals-title">최근 도착한 답 <small>· 전체 기간</small></h2>
+    <div className="arrivals-head"><h2 id="arrivals-title">최근 도착한 답</h2>
       <div className="arrival-tabs" role="group" aria-label="답변 출처">
         <button type="button" className="btn" aria-pressed={tab === "manual"} onClick={() => setTab("manual")}>직접 물어본 것 <span className="transit-number">{fmtCount(counts.manual || 0)}</span></button>
         <button type="button" className="btn" aria-pressed={tab === "submission"} onClick={() => setTab("submission")}>공식 제출 <span className="transit-number">{fmtCount(counts.submission || 0)}</span></button>
@@ -37,8 +37,10 @@ function Arrivals({ data, tab, setTab }) {
     </div>
     {runs.length ? <ul className="arrival-list">{runs.map((run) => <li key={run.run_id}>
       <a className="arrival-row" href={href("traces", { trace: run.trace_id })}>
-        <span className="route-badge" aria-label="질문 노선">Q</span>
-        <span className="arrival-question"><strong>{run.question}</strong><span className="arrival-answer">{plainPreview(run.answer_preview) || "답변 없이 찾은 근거만 저장했어요."}</span></span>
+        <span className="arrival-qa">
+          <span className="qa-line"><span className="route-badge" aria-label="질문">Q</span><span className="arrival-question">{run.question}</span></span>
+          <span className="qa-line"><span className="route-badge answer" aria-label="답">A</span><span className="arrival-answer">{plainPreview(run.answer_preview) || "답변 없이 찾은 근거만 저장했어요."}</span></span>
+        </span>
         <span className="arrival-duration"><strong className="transit-number">{seconds(run.total_ms)}</strong><span>초</span></span>
         <span className="arrival-meta"><span>{creatorLabel(run)}</span><time className="transit-number" dateTime={run.created_at}>{fmtTime(run.created_at)}</time><Evidence validation={run.summary?.validation} /></span>
       </a>

@@ -20,14 +20,12 @@ export function WorkList({ catalog, active }) {
   const search = useSearchQuery({active});
   const [mine,setMine]=useState(false);
   const [practice,setPractice]=useState(false);
-  const [custom,setCustom]=useState(false);
   const { data, error, loading, reload } = useWorkList(active, search.query);
   const [workName, setWorkName] = useSuggestedName([practice ? "연습" : "매뉴얼 전체"], (data || []).map(work => work.name));
   const documents = [...(catalog?.document_info || [])].sort((a,b) => (a.page_count ?? Infinity) - (b.page_count ?? Infinity) || a.bytes - b.bytes);
   const estimate = pages => pages == null ? '쪽수를 확인할 수 없어요' : `${pages}쪽 · 예상 ${Math.max(1, Math.ceil(pages / 60))}~${Math.max(2, Math.ceil(pages / 15))}분`;
 
   const [create, creating] = useAction(async (fields) => {
-    if (custom && !fields.getAll("source_files").length) throw new Error("PDF를 한 개 이상 골라 주세요.");
     const sourceFiles = fields.getAll("source_files").length ? fields.getAll("source_files") : practice ? documents.slice(0,1).map(doc=>doc.filename) : documents.map(doc=>doc.filename);
     if (!sourceFiles.length) throw new Error("PDF를 한 개 이상 선택하세요.");
     const work = await api("/rag-work", { method: "POST", body: { source_files: sourceFiles, name: fields.get("name")?.trim() || workName } });
@@ -51,10 +49,6 @@ export function WorkList({ catalog, active }) {
           }}>
             <p className="work-create-scope"><strong>매뉴얼 {documents.length}개</strong> · 팀 기본 설정 <span className="faint">· 저장된 결과는 다시 써요</span></p>
             <Checkbox checked={practice} onChange={event=>setPractice(event.target.checked)}>연습 모드 · 작은 매뉴얼 1개로 약 2분</Checkbox>
-            <details><summary>고급: 일부 문서만 고르기</summary>
-              <Checkbox checked={custom} onChange={event=>setCustom(event.target.checked)}>사용할 문서를 직접 골라요</Checkbox>
-              {custom && <FieldSet id="work-source" legend="사용할 PDF"><OptionList className="pdf-start-cards">{documents.map(doc=><OptionCard key={doc.filename} type="checkbox" name="source_files" value={doc.filename} defaultChecked title={doc.filename} summary={estimate(doc.page_count)}/>)}</OptionList></FieldSet>}
-            </details>
             <Field label="작업 이름"><TextInput id="work-name" name="name" maxLength={120} value={workName} onChange={event => setWorkName(event.target.value)} placeholder="겹치지 않는 이름을 미리 채워 뒀어요" />
             </Field>
             <div className="actions">
@@ -63,14 +57,14 @@ export function WorkList({ catalog, active }) {
           </form>
         </section>
         <section className="work-browse" aria-label="작업 목록">
-          <div className="work-browse-head">
-            <h2>작업</h2>
+          <h2>작업</h2>
+          <div className="list-toolbar">
+            <Field label="작업 검색" htmlFor="work-search" className="toolbar-search"><SearchInput id="work-search" search={search} placeholder="작업 이름, 문서, 작성자 닉네임" /></Field>
             <div className="segmented" role="group" aria-label="보기">
               <button type="button" aria-pressed={!mine} onClick={()=>setMine(false)}>팀 작업</button>
               <button type="button" aria-pressed={mine} onClick={()=>setMine(true)}>내 작업</button>
             </div>
           </div>
-          <Field label="작업 검색" htmlFor="work-search"><SearchInput id="work-search" search={search} placeholder="작업 이름, 문서, 작성자 닉네임" /></Field>
           <LoadState loading={loading && !data?.length} error={error} retry={reload}>
             작업을 불러오는 중이에요.
           </LoadState>
