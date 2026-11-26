@@ -359,7 +359,15 @@ def create(plan: Plan, owner: str, key: str | None, author: str | None = None) -
     title = plan.name.strip() or (f"{subject} · {STAGE_LABELS.get(plan.change.stage, plan.change.stage)} 비교"
                                   if plan.change else subject)
 
+    inherited_documents=[]
+    if plan.base_experiment:
+        parent_exp=runner.get_experiment(plan.base_experiment)
+        inherited_documents=(parent_exp.get('notes') or {}).get('documents') or []
+        if not inherited_documents and parent_exp.get('index_version'):
+            inherited_documents=(read_json(f"indexes/{parent_exp['index_version']}/manifest.json") or {}).get('documents') or []
+
     def new(arm: Arm, name: str, parent: str | None, extra: dict) -> str:
+        if inherited_documents:extra={'documents':inherited_documents,**extra}
         if arm.data:  # 실행할 때도 이 계정으로 저장 결과를 읽는다
             extra = {"data": arm.data, "data_owner": owner, **extra}
         return runner.create_experiment(name, author, arm.cfg, dataset, plan.purpose, plan.hypothesis, parent,

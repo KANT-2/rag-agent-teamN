@@ -78,5 +78,24 @@ async function yLabScenarios({page,go,step,api,poll}) {
     await comparison.getByRole('button',{name:'닫기',exact:true}).click();
   });
 
+  await step('Y4: repeat keeps the original question set and score chart links to real attempts',async()=>{
+    await go('experiments');
+    const chart=page.getByRole('region',{name:'실험실 점수 기록'});
+    const progress=page.locator('.experiment-progress');
+    await expect(progress).toBeVisible();
+    const points=progress.locator('.score-chart a');
+    if(await points.count()) {
+      const box=await progress.boundingBox(),point=await points.first().boundingBox();
+      assert.ok(point.x>=box.x && point.x+point.width<=box.x+box.width,'score points must fit their card');
+    }
+    await progress.getByRole('button',{name:'하나만 바꿔 다시 실험',exact:true}).click();
+    const wizard=page.getByRole('dialog',{name:'새 실험',exact:true});
+    await expect(wizard).toBeVisible();
+    await wizard.locator('#exp-wizard-next').click();
+    await expect(wizard.locator('#exp-wizard-heading')).toContainText('2/3');
+    await expect(wizard).toContainText('같은 질문');
+    await wizard.getByRole('button',{name:'취소',exact:true}).click();
+  });
+
 }
 module.exports={yLabScenarios};

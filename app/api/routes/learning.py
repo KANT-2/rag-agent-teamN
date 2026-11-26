@@ -50,3 +50,15 @@ def compare_result_versions(owner: Owner, stage: str, kind: str, record_id: str,
         previous=journey(stage,previous_kind,previous_id,owner)
         return {'current':current,'previous':previous,'changes':setting_diff(previous['current']['config'],current['current']['config']),
                 'deltas':{key:current['counts'][key]-value for key,value in previous['counts'].items() if isinstance(value,(int,float)) and isinstance(current['counts'].get(key),(int,float))}}
+
+
+@router.get('/experiments/{exp_id}/history')
+def experiment_learning_history(exp_id: str, owner: Owner):
+    from app.learning.experiments import history
+    with http_errors():return history(exp_id)
+
+
+@router.post('/traces/{trace_id}/experiment')
+def trace_experiment(trace_id: str, owner: Owner):
+    from app.learning.experiments import from_trace
+    with http_errors():return from_trace(trace_id,owner)

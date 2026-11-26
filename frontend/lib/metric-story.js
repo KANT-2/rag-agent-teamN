@@ -7,6 +7,8 @@ export function metricStory(experiment, comparison) {
   const count = Math.round(n * hit);
   const messages = [`채점한 질문 ${n}개 중 ${count}개에서 정답 쪽을 5위 안에 찾았어요 (Hit@5 ${hit.toFixed(2)}).`];
   if (summary.n_errors) messages.push(`오류가 난 질문 ${summary.n_errors}개는 이 비율에서 빠져 있어요.`);
+  if(Number.isFinite(summary['mrr@10']))messages.push(`첫 정답 근거가 앞 순위에 있을수록 올라가는 점수는 ${summary['mrr@10'].toFixed(2)}예요. 1에 가까울수록 좋아요.`);
+  if(Number.isFinite(summary['ndcg@5']))messages.push(`정답 근거를 앞쪽에 모은 정도는 100점 만점에 ${(summary['ndcg@5']*100).toFixed(1)}점이에요.`);
   if (!comparison || experiment.status !== 'done' || comparison.status !== 'done') return messages;
   const other = comparison.summary || {};
   const otherN = other.n_retrieval_scored ?? (other.n_errors ? null : other.n_questions);

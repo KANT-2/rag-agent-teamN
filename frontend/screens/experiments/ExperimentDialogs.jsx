@@ -236,7 +236,7 @@ export function NewExperimentDialog({ list, base = null, initial = "chunks", clo
   // 입력이 멈춰 지연된 값이 지금 폼과 같아졌을 때만 확인한다. 아니면 폼이 막 완성된 순간 이전(미완성) 계획이 가서 422가 난다.
   const preview = useAsync((signal) => api("/experiments/plan/preview", { method: "POST", body: JSON.parse(planKey), signal }),
     [planKey], { enabled: !missing.length && !stale, keep: true });
-  const ready = !missing.length && !stale && preview.data && !preview.error && !preview.loading;
+  const ready = (!base || !compare || Boolean(preview.data?.b?.changes?.length)) && !missing.length && !stale && preview.data && !preview.error && !preview.loading;
 
   const [submit, state] = useAction(async (fields) => {
     const result = await api("/experiments/plan", { method: "POST", sendKey: true, body: {
@@ -275,6 +275,7 @@ export function NewExperimentDialog({ list, base = null, initial = "chunks", clo
         {stage && <p className="note">{glossary(stage)?.effect}</p>}
         {stage === DATA ? <DataPicker name="exp-new-b-data" label="B에서 쓸 준비한 문서 조각" value={bData} onChange={setBData} /> : stage && <SettingPicker id="exp-new-value" label={`B ${STAGE_SETTING_LABELS[stage]} 값`} choices={[{value:'',name:'고르세요'},...bChoices.choices]} value={value ?? ''} onChange={setValue} />}
         <Status error={bChoices.error} />
+        {preview.data?.b?.changes?.length>1 && <p className="note" role="status">두 개 이상 바꾸면 무엇 때문에 달라졌는지 알기 어려워요. 가능하면 옵션 하나만 바꿔 보세요.</p>}
         {stage && stage !== DATA && <OptionExamples key={stage} stage={stage} aSelection={aStages[stage] && aStages[stage] !== DEFAULT ? aStages[stage] : null} bSelection={chosenValue?.body} experimentId={start === "experiment" ? baseId : null} />}
       </section>
       <section hidden={step !== 2} className="form-stack" aria-label="어떤 질문으로 채점할까요">

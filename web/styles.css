@@ -1831,3 +1831,10 @@ body { overflow-x: clip; }
 .version-lineage { border-left:3px solid var(--line-prep); padding-block:8px; }
 .version-purpose { color:var(--ink-2); border-left:3px solid var(--line-compare); padding-left:10px; }
 .version-setting-story { height:64px; overflow:auto; color:var(--ink-2); font-size:12px; overflow-wrap:anywhere; }
+.experiment-progress { height:350px; overflow:auto; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto 42px 180px 40px; gap:8px; }
+.score-chart { height:180px; min-width:0; }
+.score-chart svg { width:100%; height:180px; }
+.score-chart text { fill:var(--ink); font-size:12px; }
+.score-chart a:focus circle { stroke:var(--station-ink); stroke-width:4px; }
+.score-chart-caption { height:40px; }
+@media(max-width:900px) { .experiment-progress { height:420px; } .experiment-progress .block-head { flex-wrap:wrap; } }

@@ -204,8 +204,12 @@ def _run_experiment(exp_id: str, progress: Callable[[str], None], openai_api_key
         verify_source_fingerprints(cases)
         attempt = new_id("eval")
         _set_status(exp_id, ExperimentStatus.RUNNING, active_attempt=attempt, index_version=None, summary=None, error=None)
-        iv = experiment_index(cfg, opts.get("data"), opts.get("data_owner") or exp["owner"] or "experiment",
-                              progress, openai_api_key)
+        if opts.get('documents') and not opts.get('data'):
+            from app.pipeline.offline import require_pdf
+            iv=build_index(cfg,exp['owner'] or 'experiment',pdfs=[require_pdf(name) for name in opts['documents']],progress=progress,openai_api_key=openai_api_key).index_version
+        else:
+            iv = experiment_index(cfg, opts.get("data"), opts.get("data_owner") or exp["owner"] or "experiment",
+                                  progress, openai_api_key)
         _set_status(exp_id, ExperimentStatus.RUNNING, index_version=iv)
 
         warmup_ms = _warmup(cfg, iv, openai_api_key)

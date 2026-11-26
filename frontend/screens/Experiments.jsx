@@ -1,3 +1,4 @@
+import { ExperimentProgress } from '../components/ExperimentProgress.jsx';
 import { ExperimentWelcome } from "./experiments/ExperimentWelcome.jsx";
 import { metricStory } from "../lib/metric-story.js";
 import { SettledContent } from '../components/SettledContent.jsx';
@@ -65,7 +66,9 @@ export function Experiments({ active }) {
   const [dataset, setDataset] = useState("");
   const [sort, setSort] = useState("recent");
   const [limit, setLimit] = useState(PAGE_SIZE);
-  const [dialog, setDialog] = useState(params.get("new") ? { kind:"new", initial:params.get("new") } : null);
+  const [dialog, setDialog] = useState(params.get("new") && params.get('new')!=='repeat' ? { kind:"new", initial:params.get("new") } : null);
+  const repeated=useAsync(signal=>api(`/experiments/${encodeURIComponent(params.get('base'))}`,{signal}),[params.get('base')],{enabled:active && params.get('new')==='repeat' && Boolean(params.get('base'))});
+  useEffect(()=>{if(repeated.data?.experiment && params.get('new')==='repeat'){setDialog({kind:'new',base:repeated.data.experiment,initial:'chunks'});setRouteParams({new:null,base:null});}},[repeated.data,params.get('new')]);
   const [reveal, setReveal] = useState(false);
   const compact = useCompactLayout();
   const heading = useRef(null);
@@ -111,7 +114,7 @@ export function Experiments({ active }) {
   const expParam = params.get("exp");
   const cmpParam = comparisonParam(params);
   useEffect(() => {
-    if (active && params.get('new')) { setDialog({kind:'new',initial:params.get('new')}); setRouteParams({new:null}); }
+    if (active && params.get('new') && params.get('new')!=='repeat') { setDialog({kind:'new',initial:params.get('new')}); setRouteParams({new:null}); }
   }, [active,params.get('new')]);
 
   useEffect(() => {
@@ -224,6 +227,7 @@ export function Experiments({ active }) {
         {data && <>
           <SectionNav sections={[["exp-summary-grid", "요약"], b && ["exp-note-compare", "기록 비교"], ["exp-note", "결과 기록"],
             pair && ["exp-paired-answers", "답변 비교"], data.results?.length > 0 && ["exp-results-wrap", "문항별 결과"]]} />
+          <ExperimentProgress experiment={data.experiment} repeat={()=>setDialog({kind:'new',base:data.experiment,initial:'chunks'})}/>
           <ExperimentSummary experiment={data.experiment} comparison={b?.experiment} list={all} indexes={availableIndexes} />
           {b && <NoteComparison aId={id} bId={b.experiment.experiment_id} version={noteVersion} onSettled={comparisonSettled} />}
           <ExperimentNote key={`note-${id}`} experiment={data.experiment} results={data.results || []} list={all} indexes={availableIndexes}
