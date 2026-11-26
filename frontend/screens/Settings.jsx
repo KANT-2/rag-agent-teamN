@@ -1,3 +1,4 @@
+import { ToolConnections } from "../components/ToolConnections.jsx";
 import { PersonalApiKeySettings, RemoteLabSettings } from "../components/remote-sync/RemoteSync.jsx";
 import { CacheBlock } from "../components/CacheBlock.jsx";
 import { Field, Select, TextInput } from "../components/form.jsx";
@@ -118,6 +119,7 @@ export function Settings({ active, authError }) {
           </Status>
         </section>
       )}
+      {canUseApi && <ToolConnections active={active} />}
       {canUseApi && <RemoteLabSettings active={active} />}
       {canUseApi && <PersonalApiKeySettings active={active}/>}
       {canUseApi && <CacheBlock active={active} />}
