@@ -1886,3 +1886,12 @@ body { overflow-x: clip; }
 .learning-map-feedback { height:44px; }
 .learning-map-feedback .example-consent { display:flex; align-items:center; flex-wrap:wrap; gap:8px; border-left:0; padding:0; }
 @media(max-width:900px) { .learning-map-feedback { height:88px; } }
+
+/* Z1: source choices take their own space; desktop settings scroll beside a stationary example. */
+.version-picker-popover { position:relative; inset:auto; z-index:auto; margin-top:8px; box-shadow:none; }
+@media(min-width:901px) {
+ .modal-body:has(> .settings-example-layout) { height:min(720px,calc(100dvh - 190px)); flex:0 1 auto; overflow:hidden; }
+ .modal-body > .settings-example-layout { height:100%; min-height:0; overflow:hidden; }
+ .settings-example-layout > .settings-controls { height:100%; min-height:0; overflow:auto; padding-right:6px; align-content:start; }
+ .settings-example-layout > .option-examples { position:static; height:100%; min-height:0; }
+}

@@ -37,9 +37,16 @@ async def compare_examples(request: Request, owner: Owner, key: OpenAIKey=None):
 @router.get('/journey')
 def result_journey(owner: Owner, stage: str='embedding', kind: str='version', record_id: str='', trace_id: str | None=None):
     from app.learning.journey import journey
+    from sqlalchemy.exc import NoResultFound
     with http_errors():
         if len(record_id)>300 or (trace_id and len(trace_id)>100):raise ValueError('결과 주소가 너무 길어요.')
-        return journey(stage,kind,record_id,owner,trace_id=trace_id)
+        try:
+            result=journey(stage,kind,record_id,owner,trace_id=trace_id)
+            return {'available':bool(result.get('lineage')),**result}
+        except (NoResultFound,FileNotFoundError):
+            # Optional teaching metadata may be absent in old or deleted results.
+            # An inaccessible result has the same empty shape, without owner data.
+            return {'available':False,'counts':{},'documents':[],'lineage':[],'current':None,'changes':[]}
 
 
 @router.get('/journey/compare')

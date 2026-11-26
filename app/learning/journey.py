@@ -57,7 +57,7 @@ def _metadata(stage,kind,record_id,owner,trace_access=False):
                 'counts':{key:inputs.get(source,settings.get(source)) for key,source in [('pages','page_count'),('chunks','chunk_count'),('vectors','vector_count'),('dimension','dimension'),('top_k','top_k')] if inputs.get(source,settings.get(source)) is not None}}
     if kind=='work':
         row=db.row(select(WorkOutput.stage.label("step"),WorkOutput.config,WorkOutput.inputs,WorkOutput.summary,WorkOutput.started_at,RagWork.owner,RagWork.source_file)
-                   .join(RagWork,RagWork.work_id==WorkOutput.work_id).where(WorkOutput.attempt_id==record_id,RagWork.owner==owner,WorkOutput.stage.in_(['dense','bm25'] if stage=='retrieval' else [STEPS[stage]])))
+                   .join(RagWork,RagWork.work_id==WorkOutput.work_id).where(WorkOutput.attempt_id==record_id,RagWork.owner==owner,WorkOutput.stage.in_(['dense','bm25','fusion','rerank'] if stage=='retrieval' else [STEPS[stage]])))
         if row:
             summary=row['summary'] or {};inputs=row['inputs'] or {};docs=summary.get('documents') or {}
             parent_stage=('chunking' if row['step']=='bm25' else 'embedding') if stage=='retrieval' else PARENT.get(stage);key=STEPS.get(parent_stage);parent=inputs.get(key) if key else None
@@ -74,7 +74,8 @@ def _metadata(stage,kind,record_id,owner,trace_access=False):
         from app.experiments.search_catalog import catalog_records
         row=next((row for row in catalog_records(owner) if row['record_id']==record_id and row['kind']=='archive'),None)
         if row:
-            return {**row,'stage':stage,'kind':kind,'documents':row.get('documents',[]),'parents':[],
+            source=row.get('source');parents=[{**source,'stage':'embedding' if source.get('stage')=='index' else source.get('stage')}] if source else []
+            return {**row,'stage':stage,'kind':kind,'documents':row.get('documents',[]),'parents':parents,
                     'settings':{},'config':{},'counts':{'top_k':row.get('top_k')}}
     if kind=='archive' and stage=='pdf':
         from app.experiments.pdf_catalog import catalog_records
@@ -84,6 +85,7 @@ def _metadata(stage,kind,record_id,owner,trace_access=False):
 
 
 def journey(stage,kind,record_id,owner,*,trace_id=None):
+    if stage=='retrieval' and kind=='preview':kind='version'
     trace=None
     if trace_id:
         from app.learning.traces import view
@@ -120,5 +122,5 @@ def journey(stage,kind,record_id,owner,*,trace_id=None):
     baseline=baseline_config().model_dump();key=STEPS[stage]
     default=baseline['indexes'][-1].get('embedder',{}) if stage=='embedding' else {'top_k':baseline['retrieval'][-1]['top_k']} if stage=='retrieval' else baseline.get(key,{})
     current=nodes[0]
-    return {'counts':{**counts,'docs':len(documents)},'documents':documents,'lineage':list(reversed(nodes)),
+    return {'available':True,'counts':{**counts,'docs':len(documents)},'documents':documents,'lineage':list(reversed(nodes)),
             'current':current,'changes':setting_diff(default,current.get('config',{}))[:40]}

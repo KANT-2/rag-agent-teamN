@@ -981,7 +981,12 @@ async function catalogFilters(view) {
         const use = page.locator("#work-use-data");
         await expect(use).toBeDisabled();
         for (const filename of files) {
-          await page.getByRole("checkbox", { name: new RegExp(refs[`${dataStage}:${filename}`].alias.replaceAll(".", "\\.")) }).check();
+          const ref=refs[`${dataStage}:${filename}`];
+          await page.locator('[data-picker-name="work-data-source"]').getByRole('searchbox').fill(ref.alias);
+          const checkbox=page.locator(`[name="work-data-source"][data-record="${ref.record_id}"]`);
+          await expect(checkbox).toBeVisible();
+          await expect(checkbox.locator('..')).toContainText(filename);
+          await checkbox.check();
         }
         await expect(use).toBeEnabled();
         const posted = page.waitForResponse((response) => response.request().method() === "POST"
@@ -1411,6 +1416,7 @@ async function aliasScenarios() {
       ["chunking", "chunking", chunkVersion, "E2E chunking alias"],
       ["embedding", "embedding", embedVersion, "E2E embedding alias"],
       ["search", "retrieval", searchVersion, "E2E search embedding alias"]]) {
+      assert.ok(id,`${stage}: creation scenario must provide a real result ID`);
       await go(view);
       const screen = page.locator(`#view-${view}`);
       await screen.getByRole("searchbox",{name:"버전 검색",exact:true}).fill(alias);

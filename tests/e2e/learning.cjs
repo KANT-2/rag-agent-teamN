@@ -60,9 +60,14 @@ async function learningScenarios({page,step,go,api,poll,config}) {
     const root=page.locator('#embedding-result .embedding-learning');
     await expect(root.locator('.meaning-point')).toHaveCount(mapped.points.length);
     await expect(root.locator('.meaning-point').first()).toBeVisible();
+    const selected=page.waitForResponse(response=>response.url().endsWith('/learning/map') && response.ok() && response.request().postDataJSON()?.selected===1 && response.request().postDataJSON()?.index_version===version);
     await root.locator('.meaning-point').nth(1).focus();await page.keyboard.press('Enter');
-    await expect(root.locator('.meaning-selection')).toContainText('고른 조각');
-    await expect(root.locator('.meaning-selection')).toContainText('PDF');
+    const chosen=await (await selected).json();
+    const original=root.locator('.learning-source-text');
+    await expect(original).toContainText(chosen.points[chosen.selected].text);
+    await expect(root.locator('.meaning-selection')).toContainText(`PDF ${chosen.points[chosen.selected].pages[0]}쪽`);
+    const card=await root.locator('.meaning-selection').boundingBox(),excerpt=await original.boundingBox();
+    assert.ok(excerpt.height>0 && excerpt.x>=card.x && excerpt.x+excerpt.width<=card.x+card.width && excerpt.y>=card.y && excerpt.y+excerpt.height<=card.y+card.height,'selected source text fits its visible card');
     await page.keyboard.press('ArrowRight');
     await expect(root.locator('.meaning-point[aria-pressed="true"]')).toHaveCount(1);
     await page.getByRole('dialog').getByRole('button',{name:'닫기',exact:true}).click();

@@ -93,6 +93,8 @@ export function Experiments({ active }) {
   const detail = useAsync((signal) => api(`/experiments/${encodeURIComponent(id)}`, { signal }),
     [id, finished], { enabled: Boolean(active && id) });
   const data = detail.data?.experiment.experiment_id === id ? detail.data : null;
+  const noteRequest=useAsync(signal=>api(`/experiments/${encodeURIComponent(id)}/note`,{signal}),
+    [id,data?.experiment.status,data?.experiment.active_attempt,noteVersion],{enabled:Boolean(active && data)});
   const comparisonId = other === "" ? "" : other || data?.experiment.notes?.comparison?.peer;
   const compare = useAsync((signal) => api(`/experiments/${encodeURIComponent(comparisonId)}`, { signal }),
     [comparisonId, finished], { enabled: Boolean(active && comparisonId && comparisonId !== id) });
@@ -237,11 +239,11 @@ export function Experiments({ active }) {
           <SectionNav sections={[["exp-summary-grid", "요약"], b && ["exp-note-compare", "기록 비교"], ["exp-note", "결과 기록"],
             pair && ["exp-paired-answers", "답변 비교"], data.results?.length > 0 && ["exp-results-wrap", "문항별 결과"]]} />
           <ExperimentInsight experiment={data.experiment} comparison={b?.experiment} onSettled={insightSettled} onSuggest={item=>setDialog({kind:'new',base:data.experiment,initial:item})}/>
-          <ExperimentReflection key={id} onSettled={reflectionSettled} experiment={data.experiment} version={noteVersion} onSaved={()=>setNoteVersion(n=>n+1)}/>
+          <ExperimentReflection key={id} request={noteRequest} onSettled={reflectionSettled} experiment={data.experiment} version={noteVersion} onSaved={()=>setNoteVersion(n=>n+1)}/>
           <ExperimentProgress onSettled={progressSettled} experiment={data.experiment} repeat={()=>setDialog({kind:'new',base:data.experiment,initial:'chunks'})}/>
           <ExperimentSummary experiment={data.experiment} comparison={b?.experiment} list={all} indexes={availableIndexes} />
           {b && <NoteComparison aId={id} bId={b.experiment.experiment_id} version={noteVersion} onSettled={comparisonSettled} />}
-          <ExperimentNote key={`note-${id}`} experiment={data.experiment} results={data.results || []} list={all} indexes={availableIndexes}
+          <ExperimentNote key={`note-${id}`} request={noteRequest} experiment={data.experiment} results={data.results || []} list={all} indexes={availableIndexes}
             onSettled={noteSettled} revision={noteVersion} onSaved={() => setNoteVersion((n) => n + 1)} dockable={!compact} dock={docked ? dock : null} visible={active} onStatus={setNoteStatus} handle={noteHandle} />
           {pair && pair[0].experiment.notes?.questions && <PairedAnswers key={pair[0].experiment.experiment_id} pair={pair} changed={reload} />}
           <ResultsTable key={id} id={id} rows={data.results || []} evidence={evidence} title={pair ? `문항별 결과 · ${data.experiment.name}` : undefined}

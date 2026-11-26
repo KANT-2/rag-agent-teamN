@@ -1,16 +1,18 @@
 import { useEffect,useState } from 'react';
-import { api } from '../lib/api.js';
+import { api, useSession } from '../lib/api.js';
 import { useAction,useAsync } from '../lib/hooks.js';
 import { experimentNotes } from '../lib/resources.js';
 import { Field,Select,TextArea } from './form.jsx';
 import { Button,LoadState,Status } from './ui.jsx';
-export function ExperimentReflection({experiment,version,onSaved,onSettled}) {
-  const note=useAsync(signal=>api(`/experiments/${experiment.experiment_id}/note`,{signal}),[experiment.experiment_id,version],{keep:false});
+export function ExperimentReflection({experiment,version,onSaved,onSettled,request}) {
+  const session=useSession();
+  const ownRequest=useAsync(signal=>api(`/experiments/${experiment.experiment_id}/note`,{signal}),[experiment.experiment_id,version],{enabled:!request,keep:false});
+  const note=request || ownRequest;
   useEffect(()=>{onSettled?.(Boolean(note.data?.experiment?.experiment_id===experiment.experiment_id || note.error));},[note.data,note.error,experiment.experiment_id,onSettled]);
   const [decision,setDecision]=useState(''),[verdict,setVerdict]=useState(''),[memo,setMemo]=useState(''),[dirty,setDirty]=useState(false);
   useEffect(()=>{if(note.data && !dirty){const content=note.data.note?.content || {};setDecision(content.decision || '');setVerdict(content.verdict || '');setMemo(content.decision_rationale || '');}},[note.data,dirty]);
   const [save,saving]=useAction(async()=>{
-    await api(`/experiments/${experiment.experiment_id}/note`,{method:'PUT',body:{...(note.data.note?.content || {}),decision,verdict,decision_rationale:memo,base_revision:note.data.note?.revision || 0,request_id:crypto.randomUUID()}});
+    await api(`/experiments/${experiment.experiment_id}/note`,{method:'PUT',body:{...(note.data.note?.content || {}),decision,verdict,decision_rationale:memo,base_revision:note.data.note?.revision || 0,request_id:crypto.randomUUID(),author:session.profile?.account || session.google_user?.email || 'local'}});
     setDirty(false);experimentNotes.reload();note.reload();onSaved?.();return true;
   });
   return <section className="experiment-reflection journey-card line-compare" aria-label="가설과 내 판단">

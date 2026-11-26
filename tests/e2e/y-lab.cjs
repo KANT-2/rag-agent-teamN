@@ -45,7 +45,7 @@ async function yLabScenarios({page,go,step,api,poll}) {
       await expect(example).toBeVisible();
       const left=await controls.boundingBox(),right=await example.boundingBox(),body=await dialog.locator('.modal-body').boundingBox();
       assert.ok(right.x>=left.x+left.width && right.y>=body.y && right.y+right.height<=body.y+body.height,'desktop example stays next to controls in the visible modal body');
-      await dialog.locator('.modal-body').evaluate(node=>{node.scrollTop=180;});
+      await controls.evaluate(node=>{node.scrollTop=180;});
       assert.ok(Math.abs((await example.boundingBox()).y-right.y)<2,'example stays in place while changing settings');
       const selection=dialog.locator('.version-picker-selection');
       if(await selection.count()) {
