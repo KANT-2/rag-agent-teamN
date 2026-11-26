@@ -16,3 +16,13 @@ def test_version_search_includes_nickname_and_trims(lab_env):
     team_members.rename('alice','형준')
     rows=[{'record_id':'one','created_by':'alice','created_at':'','status':'done'}]
     assert page(rows,offset=0,limit=12,search=' 형준 ',searchable=lambda row:[])['total']==1
+
+
+def test_artifact_search_uses_visible_question_title(lab_env):
+    from app.storage import db
+    from app.storage.models import Run
+    from app.storage.artifacts import write_json,list_artifacts
+    write_json('runs/r.json',{'answer':'바꿔요'})
+    db.add(Run(run_id='r',trace_id='t',question='토너를 바꾸려면?',created_at='2026-11-26T00:00:00+00:00',created_by='alice',status='ok',result_path='runs/r.json'))
+    rows=list_artifacts('runs','bob',' 토너 ')
+    assert rows[0]['title']=='토너를 바꾸려면?' and rows[0]['path']=='runs/r.json'

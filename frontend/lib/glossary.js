@@ -57,3 +57,6 @@ export const plain = (key) => glossary(key)?.plain || key;
 export const explanation = (key) => { const item = glossary(key); return item ? `${item.term} · ${item.what} ${item.effect}` : ''; };
 export const WORKFLOW_KEYS = ['parse','chunking','embed','query','query_embedding','dense','bm25','fusion','rerank','context','prompt','generation','validation'];
 export const LINES = { prep: '준비 노선', question: '질문 노선', compare: '비교 노선' };
+
+const ENGLISH_TERMS={parse:'parsing pdf',chunking:'chunking chunk',embed:'embedding document embeddings vector',query_embedding:'query embedding',top_k:'top-k top k top_k',dataset:'evaluation dataset eval',index:'index indexing',trace:'trace tracing',model:'embedding model',cache:'cache caching',preset:'preset',retrieval:'retrieval search',fusion:'fusion rrf',rerank:'rerank reranking',context:'context',prompt:'prompt',generation:'generation llm',validation:'citation validation'};
+export const findTerms=query=>GLOSSARY.filter(item=>[item.key,item.plain,item.term,item.what,ENGLISH_TERMS[item.key] || ''].join(' ').toLowerCase().includes(query.trim().toLowerCase()));

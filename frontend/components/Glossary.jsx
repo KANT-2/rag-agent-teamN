@@ -1,7 +1,7 @@
 import { Field, TextInput } from "./form.jsx";
 import { href, navigate } from "../lib/router.js";
 import { useEffect, useRef, useState } from 'react';
-import { GLOSSARY, explanation, glossary } from '../lib/glossary.js';
+import { findTerms, GLOSSARY, explanation, glossary } from '../lib/glossary.js';
 export function Term({ name, children }) {
   const item = glossary(name);
   return <span className="glossary-term" tabIndex={0} aria-describedby="shared-tooltip" data-tip={explanation(name)}>{children || item?.plain || name}{!children && item?.term !== item?.plain && <small> {item?.term}</small>}</span>;
@@ -22,7 +22,7 @@ export function GlossaryPanel() {
       <div className="block-head"><h2 id="glossary-title">용어 사전</h2><button className="btn" onClick={() => setOpen(false)}>닫기</button></div>
       <Field label="용어 찾기"><TextInput autoFocus type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="쉬운 이름이나 기술 용어로 찾아요" /></Field>
       <button className="btn" onClick={() => { try { localStorage.removeItem('rag-tour-done'); } catch {} window.dispatchEvent(new Event('rag-tour')); setOpen(false); navigate(href('home')); }}>처음 둘러보기 다시 보기</button>
-      <dl>{GLOSSARY.filter(item => [item.plain,item.term,item.what].join(' ').toLowerCase().includes(search.toLowerCase())).map(item => <div key={item.key}><dt><strong>{item.plain}</strong> <small>{item.term}</small></dt><dd>{item.what}<p>{item.analogy}</p><p>{item.effect}</p></dd></div>)}</dl>
-      {!GLOSSARY.some(item => [item.plain,item.term,item.what].join(' ').toLowerCase().includes(search.toLowerCase())) && <p>찾는 용어가 없어요. 다른 말로 찾아보세요.</p>}
+      <dl>{findTerms(search).map(item => <div key={item.key}><dt><strong>{item.plain}</strong> <small>{item.term}</small></dt><dd>{item.what}<p>{item.analogy}</p><p>{item.effect}</p></dd></div>)}</dl>
+      {!findTerms(search).length && <p>찾는 용어가 없어요. 다른 말로 찾아보세요.</p>}
     </dialog></>;
 }

@@ -1,3 +1,5 @@
+import { useSearchQuery } from '../lib/search.js';
+import { SearchInput } from '../components/SearchInput.jsx';
 import { TraceSummary, TraceChunkCards } from "./traces/TraceSummary.jsx";
 import { Term } from "../components/Glossary.jsx";
 import { plain } from "../lib/glossary.js";
@@ -111,12 +113,12 @@ function StageTab({ active, params, refresh, available, category }) {
   const errors = params.get("err") === "1";
   const wrong=params.get("wrong")==="1",invalid=params.get("invalid")==="1";
   const filters = JSON.stringify([search, source, errors,category,wrong,invalid]);
-  const [draft, setDraft] = useState({ search, text: search });
-  const query = draft.search === search ? draft.text : search;
+  const searchInput=useSearchQuery({active});
+  const query=searchInput.value;
   const [paging, setPaging] = useState({ filters, refresh, page: 0 });
   const page = paging.filters === filters && paging.refresh === refresh ? paging.page : 0;
   const [list, receive] = useReducer(tracePages, { filters, items: [] });
-  const paged = list.filters === filters ? list.items : [];
+  const paged = list.items;
   const requested = params.get("trace");
   const selectedTrace = useAsync((signal) => api("/traces", { signal, query: { trace_id: requested, limit: 1 } }),
     [requested, refresh], { enabled: Boolean(active && requested && !paged.some((item) => item.trace_id === requested)), keep: false });
@@ -131,7 +133,7 @@ function StageTab({ active, params, refresh, available, category }) {
       query: { search, source, errors_only:errors, category, wrong, invalid, limit:PAGE_SIZE,offset:page*PAGE_SIZE } });
     if (!signal.aborted) receive({filters,page,items:result.records});
     return {data:result.records,total:result.total};
-  }, [filters, page, refresh], { enabled: active, keep: false });
+  }, [filters, page, refresh], { enabled: active });
 
   useEffect(() => {
     if (!active) return;
@@ -144,7 +146,7 @@ function StageTab({ active, params, refresh, available, category }) {
   }, [active, current]);
 
   function filter(nextSearch, nextSource, nextErrors) {
-    setDraft({ search: nextSearch.trim(), text: nextSearch.trim() });
+    searchInput.setValue(nextSearch.trim());
     setPaging({ filters: null, page: 0 });
     setReveal(false);
     setRouteParams({ q: nextSearch.trim(), source: nextSource === "all" ? null : nextSource, err: nextErrors ? "1" : null, trace: null });
@@ -154,7 +156,7 @@ function StageTab({ active, params, refresh, available, category }) {
     <section ref={listPane} className="list-pane" aria-label="실행 기록 목록">
       <form id="trace-filter" className="filter keep" role="search" onSubmit={(e) => { e.preventDefault(); filter(query, source, errors); }}>
         <div className="query-bar small-bar"><label htmlFor="trace-search" className="sr-only">질문으로 찾기</label>
-          <TextInput compact id="trace-search" type="search" placeholder="질문으로 찾기" value={query} onChange={(e) => setDraft({ search, text: e.target.value })} />
+          <SearchInput compact id="trace-search" search={searchInput} placeholder="질문으로 찾기" />
           <button type="submit" className="btn">찾기</button></div>
         <div className="filter-row">
           <label htmlFor="trace-source" className="sr-only">종류</label>
@@ -197,7 +199,7 @@ export function Traces({ active }) {
     trace:null,source:null,q:null,err:null,wrong:null,invalid:null });
   return <section id="view-traces" className="view-section">
     <header className="page-head"><div><ScreenTitle>{plain("trace")}</ScreenTitle><p>도착한 답과 근거를 보고 어느 역에서 달라졌는지 살펴봐요.</p></div><div className="actions"><Button id="traces-refresh" className="btn btn-quiet" onClick={() => reload((n) => n + 1)}>새로고침</Button><a className="btn btn-primary" href={href("home")}>질문하러 가기</a></div></header>
-    <div className="trace-tabs-row"><div className="tabs" role="tablist" aria-label="실행 기록 보기" onKeyDown={(e) => {
+    <div className="trace-tabs-row"><a className="btn btn-quiet btn-sm" href="/artifacts">만든 결과물 보기</a><div className="tabs" role="tablist" aria-label="실행 기록 보기" onKeyDown={(e) => {
       const buttons = [...e.currentTarget.children];
       const current = buttons.indexOf(e.target);
       if (current < 0 || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;

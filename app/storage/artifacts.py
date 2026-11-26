@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from sqlalchemy import Integer, column, func, select
 from sqlalchemy.dialects.sqlite import insert
-from app.storage.models import Artifact
+from app.storage.models import Artifact, Run, RagWork
 
 import io
 import json
@@ -48,10 +48,16 @@ def read_bytes(path: str | Path) -> bytes:
 
 
 def list_artifacts(category: str, owner: str, search: str = "", *, limit: int = 50, offset: int = 0) -> list[dict[str, Any]]:
-    return db.rows(select(Artifact.path, Artifact.format, Artifact.byte_count, Artifact.updated_at).where(
-        Artifact.category == category, func.instr(func.lower(Artifact.path), func.lower(search)) > 0,
-        access.work_visible(Artifact.work_id, owner)).order_by(Artifact.updated_at.desc(), Artifact.path)
-        .limit(limit).offset(offset))
+    question=func.coalesce(func.nullif(Run.question,''),func.nullif(RagWork.question,''),'')
+    labels={'runs':'질문 실행 결과','parsed':'읽은 문서','indexes':'검색 색인과 조각','traces':'실행 단계의 입력과 출력','experiments':'실험 결과'}
+    rows=db.rows(select(Artifact.path,Artifact.format,Artifact.byte_count,Artifact.updated_at,question.label('question'))
+        .outerjoin(Run,Run.result_path==Artifact.path).outerjoin(RagWork,RagWork.work_id==Artifact.work_id).where(
+        Artifact.category==category,
+        (func.instr(func.lower(Artifact.path),func.lower(search.strip()))>0) | (func.instr(func.lower(question),func.lower(search.strip()))>0),
+        access.work_visible(Artifact.work_id,owner)).order_by(Artifact.updated_at.desc(),Artifact.path).limit(limit).offset(offset))
+    for row in rows:
+        row['title']=(row['question'] or labels.get(category,'저장한 결과'))[:100]
+    return rows
 
 
 def artifact_visible(path: str, owner: str) -> bool:
