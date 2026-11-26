@@ -170,7 +170,7 @@ class QueryContext:
         text = self.idx.index_text(hit.index, hit.chunk_id)
         if text is not None:
             return text
-        return (" > ".join(hit.section_path) + "\n" + hit.text) if hit.section_path else hit.text
+        return (" > ".join(hit.section_path) + "\n" + hit.passage) if hit.section_path else hit.passage
 
 
 # ---------------------------------------------------------------------------

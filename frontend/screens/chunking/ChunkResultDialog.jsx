@@ -103,7 +103,8 @@ function ChunkDocument({ selection, filename, onDocument }) {
                 <Row className="chunk-row-select" {...controls}>
                   <strong>{title}</strong>
                   <span className="small faint">{chunk.level}{chunk.pdf_pages?.length ? `  PDF ${chunk.pdf_pages.join(", ")}쪽` : ""}</span>
-                  <span className="chunk-row-text">{chunk.text}</span>
+                  <span className="chunk-row-text">{chunk.table?.header && !chunk.text.includes(chunk.table.header)
+                    ? chunk.table.header + "\n" : ""}{chunk.text}</span>
                 </Row>
               </li>;
             })}

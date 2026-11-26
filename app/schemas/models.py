@@ -35,12 +35,20 @@ ModelScopeBasis = Literal["explicit", "document_default", "unknown"]
 MODEL_SCOPE_BASES: tuple[str, ...] = ("explicit", "document_default", "unknown")
 
 
+class VisualTableCell(BaseModel):
+    row: int = Field(ge=0)
+    column: int = Field(ge=0)
+    bbox: tuple[float, float, float, float]
+
+
 class TableData(BaseModel):
     bbox: list[float]
     rows: list[list[str | None]]
     markdown: str
     headers: list[str] = []
     header_external: bool = False
+    detection: Literal["ruled", "paired_rules", "aligned_text"] | None = Field(default=None, exclude_if=lambda v: v is None)
+    visual_cells: list[VisualTableCell] = Field(default_factory=list, exclude_if=lambda v: not v)
 
 
 class ContentBlock(BaseModel):
@@ -118,7 +126,25 @@ class DocumentPage(BaseModel):
     import_metadata: dict[str, Any] | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
-class Chunk(BaseModel):
+class TableReference(BaseModel, frozen=True):
+    group_id: str
+    header: str = ""
+
+    def needs_header(self, text: str) -> bool:
+        return bool(self.header) and self.header not in text and not all(
+            label + ": " in text for label in self.header.split(" | ") if label)
+
+    def passage(self, text: str) -> str:
+        return self.header + "\n" + text if self.needs_header(text) else text
+
+
+class _TablePassage:
+    @property
+    def passage(self) -> str:
+        return self.table.passage(self.text) if self.table else self.text
+
+
+class Chunk(BaseModel, _TablePassage):
     chunk_id: str
     document_id: str
     source_file: str
@@ -141,6 +167,7 @@ class Chunk(BaseModel):
     child_ids: list[str] = []
     content_types: list[str] = []
     conditions: list[str] = []
+    table: TableReference | None = Field(default=None, exclude_if=lambda v: v is None)
 
     @property
     def pdf_page(self) -> int:
@@ -154,7 +181,7 @@ class Chunk(BaseModel):
 # 청크 → 검색 결과·벡터 행 기록으로 그대로 옮기는 출처 필드
 PROVENANCE_FIELDS = frozenset({
     "chunk_id", "document_id", "source_file", "pdf_pages", "printed_pages", "section_title", "section_path",
-    "char_start", "char_end", "applicable_models", "model_scope_basis", "level", "parent_id",
+    "char_start", "char_end", "applicable_models", "model_scope_basis", "level", "parent_id", "table",
 })
 
 
@@ -169,7 +196,7 @@ class SearchQuery(BaseModel):
     top_k: int = 10
 
 
-class SearchResult(BaseModel):
+class SearchResult(BaseModel, _TablePassage):
     chunk_id: str
     document_id: str
     source_file: str
@@ -180,6 +207,7 @@ class SearchResult(BaseModel):
     applicable_models: list[str] = []
     model_scope_basis: ModelScopeBasis = "unknown"
     text: str
+    table: TableReference | None = Field(default=None, exclude_if=lambda v: v is None)
     score: float
     rank: int                        # 1-based
     retrieval_method: str            # dense | bm25 | hybrid_rrf | rerank
@@ -203,7 +231,7 @@ class RerankResult(BaseModel):
     rank_change: int                 # 양수 = 순위 상승
 
 
-class ContextRecord(BaseModel):
+class ContextRecord(BaseModel, _TablePassage):
     chunk_id: str
     source_file: str
     pdf_pages: list[int]
@@ -211,6 +239,7 @@ class ContextRecord(BaseModel):
     section_title: str
     applicable_models: list[str]
     text: str
+    table: TableReference | None = Field(default=None, exclude_if=lambda v: v is None)
     token_count: int
     vector_row: int | None = None
     char_start: int | None = None

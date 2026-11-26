@@ -57,6 +57,11 @@ def _column_name(value: str | None) -> str:
     return re.sub(r"\s+", "", str(value or "")).lower()
 
 
+def known_column_headers(names: list[str | None]) -> bool:
+    return (any(bool(str(name or "").strip()) for name in names)
+            and all(_column_name(name) in _COLUMN_LABELS for name in names if name))
+
+
 def table_blocks(table: TableData, pdf_page: int, table_index: int, *,
                  header_mode: str = "auto", inherited_models: list[str] | None = None) -> list[ContentBlock]:
     """표의 첫 데이터 행을 헤더로 잃지 않고 행별 본문으로 변환한다.
@@ -68,8 +73,7 @@ def table_blocks(table: TableData, pdf_page: int, table_index: int, *,
         return []
     first = table.rows[0]
     names = table.headers or first
-    recognized = bool(names) and all(_column_name(name) in _COLUMN_LABELS for name in names if name)
-    recognized = recognized and any(bool(str(name or "").strip()) for name in names)
+    recognized = table.detection == "paired_rules" or known_column_headers(names)
     use_header = header_mode == "first_row" or (
         header_mode == "auto" and (table.header_external or recognized))
     if use_header:
@@ -80,9 +84,13 @@ def table_blocks(table: TableData, pdf_page: int, table_index: int, *,
         headers = []
         rows = table.rows
     out = []
-    for row in rows:
+    visual = {(c.row, c.column) for c in table.visual_cells}
+    for row_number, row in enumerate(rows, start=len(table.rows) - len(rows)):
         values = [(headers[i] if i < len(headers) else f"열 {i + 1}", str(cell or "").strip())
                   for i, cell in enumerate(row)]
+        for i, (label, value) in enumerate(values):
+            if not value and (row_number, i) in visual:
+                values[i] = label, f"[그림 · PDF {pdf_page}쪽]"
         text = "\n".join(f"{name}: {value}" for name, value in values if value)
         if not text:
             continue

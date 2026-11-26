@@ -264,7 +264,7 @@ def create_embedding(req: EmbedVersion, owner: str, key: str | None, *, record_i
     if progress:
         progress("벡터 생성 중", 1, EMBED_PHASES)
     embedder = get_embedder(step["op"], step["params"], openai_api_key=key)
-    matrix = np.asarray(embedder.embed_passages([chunk.text for chunk in chunks]), dtype="<f4")
+    matrix = np.asarray(embedder.embed_passages([chunk.passage for chunk in chunks]), dtype="<f4")
     if matrix.ndim != 2 or matrix.shape[0] != len(chunks) or matrix.shape[1] == 0:
         raise ValueError("임베딩 결과의 행 수 또는 차원이 올바르지 않습니다.")
     if progress:
@@ -399,7 +399,7 @@ def search(req: VersionSearch, owner: str, key: str | None, *, record_id: str | 
         progress("검색 중", 0, SEARCH_PHASES)
     if req.stage == "chunking":
         chunks = _select_level(_chunks(req.source, owner), req.level)
-        bm25 = _bm25(tuple((chunk.chunk_id, chunk.text) for chunk in chunks))
+        bm25 = _bm25(tuple((chunk.chunk_id, chunk.passage) for chunk in chunks))
         hits = [to_result(chunks[row["idx"]], row["score"], rank, "bm25", row["contributions"]).model_dump()
                 for rank, row in enumerate(bm25.search(tokenize(question), req.top_k), 1)]
         settings = {"method": "bm25", "top_k": req.top_k, "level": chunks[0].level if chunks else req.level}

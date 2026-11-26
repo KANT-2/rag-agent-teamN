@@ -13,6 +13,7 @@ from app.core.parsing.models_detect import find_models, model_scope_markers
 from app.core.parsing.pymupdf_parser import _pymupdf_tables, parse_pdf
 from app.operators._parsing_provenance import audit_page, manual_provenance, validate_source_sha256
 from app.core.parsing.structured import content_kind, group_procedures, render_blocks, table_blocks
+from app.core.parsing.table_detection import detect_tables
 from app.operators import operator
 from app.operators._input import input_schema
 from app.operators.parse_ops import ParseContext, PdfParams
@@ -26,6 +27,9 @@ class LayoutParams(PdfParams):
         None, exclude_if=lambda value: value is None, title="범위 추론 정책",
         description="none은 제품명 추론을 하지 않습니다. 생략하면 기존 모델 정책을 유지합니다.")
     extract_tables: bool = Field(True, title="표 추출", description="표의 각 행에 열 제목을 붙여 본문에 넣습니다.")
+    table_detection: Literal["ruled", "verified"] = Field("ruled", exclude_if=lambda v: v == "ruled", title="표 인식 방식",
+        description="셀 좌표·열 정렬 검증은 머리글 아래 가로선이 이어지는 표와 열이 반복 정렬된 무테 표도 찾습니다.",
+        json_schema_extra={"x-option-labels": {"ruled": "기본 괘선 인식", "verified": "셀 좌표·열 정렬 검증"}})
     group_steps: bool = Field(True, title="연속 절차 묶기")
     table_header_mode: Literal["auto", "first_row", "none"] = Field(
         "auto", title="표 머리글",
@@ -51,22 +55,33 @@ def layout(path: Path, p: LayoutParams, ctx: ParseContext | None = None):
                 previous_section = page.section_path
             if p.extract_tables:
                 try:
-                    page.tables = _pymupdf_tables(native, use_layout=False)
+                    if p.table_detection == "verified":
+                        page.tables, warnings = detect_tables(native)
+                        page.fidelity_warnings.extend(warnings)
+                    else:
+                        page.tables = _pymupdf_tables(native, use_layout=False)
                 except Exception as error:
                     page.errors.append(f"table_extraction: {error}")
             tables = [pymupdf.Rect(table.bbox) for table in page.tables]
             placed: list[tuple[float, float, ContentBlock]] = []
             text_page = native.get_textpage(flags=pymupdf.TEXTFLAGS_TEXT)
-            for item in native.get_text("dict", textpage=text_page, sort=True)["blocks"]:
+            check_chars = bool(tables) and p.table_detection == "verified"
+            for item in native.get_text("rawdict" if check_chars else "dict", textpage=text_page, sort=True)["blocks"]:
                 if item.get("type") != 0:
                     continue
                 # 표 안의 글자를 본문에 중복해서 넣지 않는다. 블록 일부만 표와 겹쳐도 나머지 줄은 보존한다.
                 lines = []
                 for line in item["lines"]:
                     rect = pymupdf.Rect(line["bbox"])
-                    if any(rect.get_area() and (rect & table).get_area() / rect.get_area() > .5 for table in tables):
-                        continue
-                    text = "".join(span["text"] for span in line["spans"]).strip()
+                    if check_chars:
+                        text = "".join(char["c"] for span in line["spans"] for char in span["chars"]
+                                       if not any(table.x0 <= (char["bbox"][0] + char["bbox"][2]) / 2 < table.x1
+                                                  and table.y0 <= (char["bbox"][1] + char["bbox"][3]) / 2 < table.y1
+                                                  for table in tables)).strip()
+                    else:
+                        if any(rect.get_area() and (rect & table).get_area() / rect.get_area() > .5 for table in tables):
+                            continue
+                        text = "".join(span["text"] for span in line["spans"]).strip()
                     footer = text == page.printed_page and rect.y0 > native.rect.height * .94
                     if text and not footer and not (p.strip_breadcrumb and text.startswith("Home")):
                         lines.append(text)

@@ -76,7 +76,7 @@ function ParamField({ name, prop, value, stored, refs, onChange, modelKind, dims
       <Select id={id} value={current ?? ""} aria-describedby={describedBy}
               onChange={(e) => onChange(e.target.value === "" ? (kind.nullable ? null : undefined) : e.target.value)}>
         {kind.nullable && <option value="">{kind.ref === "level" ? "바로 위 부모" : "(기본값)"}</option>}
-        {options.map((o) => <option key={o} value={o}>{o}</option>)}
+        {options.map((o) => <option key={o} value={o}>{prop["x-option-labels"]?.[o] || o}</option>)}
         {current != null && current !== "" && !options.includes(current) && <option value={current}>{current} (없음)</option>}
       </Select>
     );

@@ -26,13 +26,13 @@ def assemble_context(results: list[SearchResult], chunks: dict[str, Chunk], *, t
         return (a.source_file == b.source_file
                 and set(a.applicable_models) == set(b.applicable_models)
                 and a.model_scope_basis == b.model_scope_basis
-                and a.section_path == b.section_path and a.section_title == b.section_title)
+                and a.section_path == b.section_path and a.section_title == b.section_title and a.table == b.table)
 
     for r in results:
         if not r.text.strip():
             excluded.append(ExcludedChunk(chunk_id=r.chunk_id, reason="empty_text"))
             continue
-        t = approx_token_count(r.text)
+        t = approx_token_count(r.passage)
         if dedupe:
             if any(s.chunk_id == r.chunk_id for s in selected):
                 excluded.append(ExcludedChunk(chunk_id=r.chunk_id, reason="duplicate_id"))
@@ -45,7 +45,7 @@ def assemble_context(results: list[SearchResult], chunks: dict[str, Chunk], *, t
             # chunks if it fits, including when the count limit was already reached.
             contained = [i for i, s in enumerate(selected) if same_scope(r, s) and s.text in r.text]
             if contained:
-                replacement_tokens = used_tokens - sum(approx_token_count(selected[i].text) for i in contained) + t
+                replacement_tokens = used_tokens - sum(approx_token_count(selected[i].passage) for i in contained) + t
                 if replacement_tokens <= max_tokens:
                     for i in contained:
                         excluded.append(ExcludedChunk(chunk_id=selected[i].chunk_id,
@@ -70,7 +70,7 @@ def assemble_context(results: list[SearchResult], chunks: dict[str, Chunk], *, t
 
     ctx = [ContextRecord(chunk_id=r.chunk_id, source_file=r.source_file, pdf_pages=r.pdf_pages or [r.pdf_page],
                          printed_pages=r.printed_pages, section_title=r.section_title,
-                         applicable_models=r.applicable_models, text=r.text, token_count=approx_token_count(r.text),
+                         applicable_models=r.applicable_models, text=r.text, table=r.table, token_count=approx_token_count(r.passage),
                          vector_row=r.vector_row, char_start=r.char_start, char_end=r.char_end,
                          model_scope_basis=r.model_scope_basis, level=r.level, expanded_from=r.expanded_from)
            for r in selected]

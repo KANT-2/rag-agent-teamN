@@ -47,7 +47,7 @@ def rerank(hits: list[SearchResult], p: RerankParams, ctx) -> list[SearchResult]
 
     if not hits:
         return []
-    candidates = [(h.chunk_id, ctx.hit_text(h) if p.text == "index" else h.text) for h in hits]
+    candidates = [(h.chunk_id, ctx.hit_text(h) if p.text == "index" else h.passage) for h in hits]
     rr = cross_rerank(ctx.query.normalized, candidates, p.model)
     orig = {h.chunk_id: h for h in hits}
     ctx.note["rerank"] = [x.model_dump() for x in rr]

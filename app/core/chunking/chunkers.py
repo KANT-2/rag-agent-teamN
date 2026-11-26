@@ -16,7 +16,7 @@ from typing import Callable
 
 from app.core.chunking.stream import DocStream, segments_for_span
 from app.core.parsing.models_detect import model_scope_header
-from app.schemas.models import MODEL_SCOPE_BASES, Chunk
+from app.schemas.models import MODEL_SCOPE_BASES, Chunk, TableReference
 
 _TOKEN_RE = re.compile(r"[A-Za-z0-9]+|[가-힣]+|[^\sA-Za-z0-9가-힣]")
 
@@ -141,13 +141,15 @@ def recursive_unit_spans(text: str, start: int, end: int, size: int, overlap: in
 
 
 def spans_to_units(stream: DocStream, spans: list[tuple[int, int, str | None]], tag: str, method: str,
-                   level: str = "chunk") -> list[Chunk]:
+                   level: str = "chunk", *,
+                   tables: dict[tuple[int, int, str | None], TableReference] | None = None) -> list[Chunk]:
     """구간 → 청크(단위). 페이지·섹션·적용 모델은 스트림 세그먼트에서 오프셋으로 역추적한다."""
     chunks: list[Chunk] = []
     doc = stream.document
     for s, e, parent_id in spans:
         body = stream.text[s:e]
-        if not _has_content(body):
+        table = tables.get((s, e, parent_id)) if tables else None
+        if not table and not _has_content(body):
             continue  # 모델 헤더/그림 번호만 있는 조각 (그림 위의 라벨) 은 검색 가치가 없다
         segs = segments_for_span(stream, s, e)
         pages = sorted({g.pdf_page for g in segs})
@@ -169,7 +171,8 @@ def spans_to_units(stream: DocStream, spans: list[tuple[int, int, str | None]], 
             document_id=doc.document_id, source_file=doc.source_file,
             pdf_pages=pages, printed_pages=printed,
             section_title=section_path[-1] if section_path else "", section_path=section_path,
-            text=body.strip(), char_start=s, char_end=e, token_count=approx_token_count(body),
+            text=body.strip(), char_start=s, char_end=e, table=table,
+            token_count=approx_token_count(table.passage(body) if table else body),
             chunk_index=len(chunks), method=method, applicable_models=models, model_scope_basis=basis,
             level=level, parent_id=parent_id,
             content_types=list(dict.fromkeys(g.kind for g in segs)),

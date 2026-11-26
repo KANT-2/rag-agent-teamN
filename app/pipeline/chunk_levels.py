@@ -35,16 +35,35 @@ def build_levels(stream: DocStream, chunking: ChunkingSpec) -> list[Chunk]:
     ctx = ChunkContext(stream)
     by_level: dict[str, list[Chunk]] = {}
     for lv in chunking.levels:
+        protected = []
         if lv.within:
-            spans = [Span(s, e, pid) for s, e, pid in parent_cores(by_level[lv.within])]
+            parents = by_level[lv.within]
+            inherited = {c.chunk_id: c.table for c in parents if c.table}
+            spans = []
+            # A child may explicitly choose a different row budget for the same table.
+            regroup = any(st.op == "preserve_tables" for st in lv.steps)
+            for s, e, pid in parent_cores(parents):
+                if pid in inherited and not regroup:
+                    protected.append(Span(s, e, pid, inherited[pid]))
+                else:
+                    spans.append(Span(s, e, pid))
         else:
             spans = [Span(0, len(stream.text))]
         for st in lv.steps:
+            if protected and not spans:
+                break
             checkpoint()
             op = operators.get("chunk", st.op)
             spans = op.fn(spans, op.parse(st.params), ctx)
+            # Later size/overlap/merge steps work only on the remaining prose.
+            protected.extend(s for s in spans if s.table is not None)
+            if any(s.table is not None for s in spans):
+                spans = [s for s in spans if s.table is None]
+        if protected:
+            spans = sorted([*protected, *spans], key=lambda s: (s.start, s.end))
         tag, method = level_tag(lv.name, lv.steps), "+".join(s.op for s in lv.steps)
-        by_level[lv.name] = spans_to_units(stream, [(s.start, s.end, s.parent) for s in spans], tag, method, lv.name)
+        by_level[lv.name] = spans_to_units(stream, [(s.start, s.end, s.parent) for s in spans], tag, method, lv.name,
+                                          tables={(s.start, s.end, s.parent): s.table for s in protected})
     units = [u for lv in chunking.levels for u in by_level[lv.name]]
     index = {u.chunk_id: u for u in units}
     for u in units:

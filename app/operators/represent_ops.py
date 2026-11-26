@@ -40,7 +40,7 @@ def text(units: list[Chunk], p: TextParams, ctx: Any = None) -> list[str]:
     out = []
     for c in units:
         head = _prefix(c, p.section_path, p.path_tail, p.models)
-        t = (head + "\n" + c.text) if head else c.text
+        t = (head + "\n" + c.passage) if head else c.passage
         out.append(t[:p.max_chars] if p.max_chars else t)
     return out
 
@@ -53,7 +53,7 @@ class TitleParams(BaseModel):
 @operator("represent", "title", "제목(섹션 경로)만", TitleParams,
           "섹션 경로만 색인합니다. 목차로 고르는 1단계 검색(toc_routed)에 씁니다.")
 def title(units: list[Chunk], p: TitleParams, ctx: Any = None) -> list[str]:
-    return [_prefix(c, True, p.path_tail, p.models) or c.text[:80] for c in units]
+    return [_prefix(c, True, p.path_tail, p.models) or c.passage[:80] for c in units]
 
 
 class LeadParams(BaseModel):
@@ -67,7 +67,7 @@ def lead(units: list[Chunk], p: LeadParams, ctx: Any = None) -> list[str]:
     out = []
     for c in units:
         head = _prefix(c, p.section_path, 0, p.models)
-        out.append(((head + "\n") if head else "") + c.text[:p.chars])
+        out.append(((head + "\n") if head else "") + c.passage[:p.chars])
     return out
 
 
@@ -91,7 +91,7 @@ def llm_summary(units: list[Chunk], p: SummaryParams, ctx: Any) -> list[str]:
     out = []
     for c in units:
         messages = [{"role": "system", "content": p.prompt},
-                    {"role": "user", "content": f"[섹션] {section_path_text(c)}\n\n{c.text[:p.max_input_chars]}"}]
+                    {"role": "user", "content": f"[섹션] {section_path_text(c)}\n\n{c.passage[:p.max_input_chars]}"}]
 
         def call(messages=messages) -> str:
             return provider.generate(messages, p.model, 0.0, p.max_output_tokens).text.strip()

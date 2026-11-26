@@ -45,7 +45,7 @@ def format_context(ctx: list[ContextRecord], *, section_label: str = "섹션",
             pages = ", ".join(map(str, c.pdf_pages))
             printed = ", ".join(c.printed_pages) or "unspecified"
             location = f"Source: {c.source_file} · PDF page {pages} · printed page {printed}\n"
-        blocks.append(f"[{label}] {section_label}: {c.section_title}\n{scope_label}: {models}\n{location}{CONTENT_MARKER}{c.text}")
+        blocks.append(f"[{label}] {section_label}: {c.section_title}\n{scope_label}: {models}\n{location}{CONTENT_MARKER}{c.passage}")
     return CONTEXT_SEPARATOR.join(blocks), labels
 
 

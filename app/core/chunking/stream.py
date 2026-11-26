@@ -43,6 +43,7 @@ class DocStream:
     section_starts: list[int] = field(default_factory=list)  # 섹션 시작 오프셋 (section 청킹용)
     section_paths: list[list[str]] = field(default_factory=list)  # section_starts 와 같은 순서의 섹션 경로
     page_starts: dict[int, int] = field(default_factory=dict)  # pdf_page → 시작 오프셋
+    source_pages: dict[int, DocumentPage] = field(default_factory=dict, repr=False)
 
 
 def build_stream(document: Document, pages: list[DocumentPage], skip_front_matter: bool = True, *,
@@ -120,7 +121,8 @@ def build_stream(document: Document, pages: list[DocumentPage], skip_front_matte
         pos += len(piece)
 
     return DocStream(document=document, text="".join(parts), segments=segments,
-                     section_starts=section_starts, section_paths=section_paths, page_starts=page_starts)
+                     section_starts=section_starts, section_paths=section_paths, page_starts=page_starts,
+                     source_pages={page.pdf_page: page for page in pages if page.pdf_page in page_starts})
 
 
 def _seg(start: int, end: int, page: DocumentPage, block_models: list[str] | None, default: list[str]) -> Segment:

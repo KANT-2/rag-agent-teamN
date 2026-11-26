@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from app.core.chunking.chunkers import length_fn, recursive_unit_spans, unit_fixed_spans
 from app.core.chunking.stream import DocStream, segment_scope, segments_for_span
 from app.operators import operator
+from app.schemas.models import TableReference
 
 DEFAULT_SEPARATORS = ["\n\n", "\n", ". ", " ", ""]
 Unit = Literal["chars", "tokens"]
@@ -24,6 +25,7 @@ class Span:
     start: int
     end: int
     parent: str | None = None   # 부모 청크 ID (자식 계층일 때)
+    table: TableReference | None = None
 
 
 @dataclass
