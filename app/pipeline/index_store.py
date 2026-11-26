@@ -81,6 +81,23 @@ class LoadedIndex:
         return self.level_units(list(self.levels)[-1])
 
     @cached_property
+    def _page_neighbors(self) -> dict[str, list[Chunk]]:
+        pages: dict[tuple[str, int], list[Chunk]] = {}
+        for unit in self.leaf_units():
+            if len(unit.pdf_pages) == 1:
+                pages.setdefault((unit.document_id, unit.pdf_pages[0]), []).append(unit)
+        neighbors: dict[str, list[Chunk]] = {}
+        for units in pages.values():
+            for left, right in pairwise(sorted(units, key=lambda u: (u.char_start, u.char_end, u.chunk_id))):
+                neighbors.setdefault(left.chunk_id, []).append(right)
+                neighbors.setdefault(right.chunk_id, []).append(left)
+        return neighbors
+
+    def page_neighbors(self, chunk_id: str) -> list[Chunk]:
+        """Immediate source siblings on the same physical page, in document order."""
+        return self._page_neighbors.get(chunk_id, [])
+
+    @cached_property
     def _sections_by_title(self) -> dict[tuple[str, str], list[Chunk]]:
         sections: dict[tuple[str, str], list[Chunk]] = {}
         for unit in self.leaf_units():
