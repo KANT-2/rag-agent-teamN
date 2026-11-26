@@ -51,7 +51,7 @@ async function reviewScenarios({page,step,go,api}) {
     await page.reload();await expect(search).toHaveValue('규모 문서 작성자');
     await go('settings');await page.goBack();await expect(search).toHaveValue('규모 문서 작성자');
     await search.fill('없는 검색어 999999');await expect(page.locator('#view-pdf .empty-journey')).toContainText('검색 결과가 없어요');
-    await expect(page.locator('#view-pdf .flow-strip')).not.toContainText('계보를 찾을 수 없어요');
+    await expect(page.locator('#view-pdf .flow-strip')).toHaveCount(0);
     await page.locator('#view-pdf .empty-journey').getByRole('button',{name:'검색어 지우기',exact:true}).click();
     await expect.poll(()=>new URL(page.url()).searchParams.has('q')).toBe(false);
   });

@@ -192,7 +192,7 @@ export function Experiments({ active }) {
     {overview && <ComparisonOverview rows={comparisonRows(all, legacy.data)} search={search} ready={listReady && Boolean(legacy.data || legacy.error)}
       onOpen={({ exp, cmp }) => choose(exp, cmp, true)} onCreate={key => setDialog({ kind: "new", initial: key })}
       onRescore={work => setDialog({ kind: "new", workBase: work })} />}
-    <div hidden={overview} className={`split${docked ? " note-docked" : ""}${empty ? " experiment-no-items" : ""}`} style={{visibility:listReady?"visible":"hidden"}}>
+    {!overview && <div className={`split${docked ? " note-docked" : ""}${empty ? " experiment-no-items" : ""}`} style={{visibility:listReady?"visible":"hidden"}}>
       <section className="list-pane" aria-label="실험 목록" hidden={empty}>
         <form className="filter keep" role="search" onSubmit={(e) => e.preventDefault()}>
           <label htmlFor="exp-search" className="sr-only">실험 찾기</label>
@@ -259,7 +259,7 @@ export function Experiments({ active }) {
         </SettledContent>
       </Loading>
       {docked && <aside id="exp-note-dock" className="note-dock" ref={setDock} aria-label="결과 기록 작성" />}
-    </div>
+    </div>}
     {dialog?.kind === "new" && <NewExperimentDialog list={all} base={dialog.base} workBase={dialog.workBase} initial={dialog.initial} close={() => setDialog(null)} created={created} />}
   </section>;
 }

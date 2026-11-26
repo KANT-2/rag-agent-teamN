@@ -1,3 +1,4 @@
+import { Term } from "../components/Glossary.jsx";
 import { EmbeddingLearning } from "../components/EmbeddingLearning.jsx";
 import { useAsync } from "../lib/hooks.js";
 import { api } from "../lib/api.js";
@@ -50,7 +51,7 @@ export function Embedding({ active }) {
 
   return <section id="view-embedding" className="view-section">
     <header className="page-head">
-      <div><ScreenTitle>{glossary("embed").plain}<small>{glossary("embed").term}</small></ScreenTitle><p>{glossary("embed").what} 숫자로 바꾼 결과와 뜻 지도를 봐요.</p></div>
+      <div><ScreenTitle>{glossary("embed").plain}<small><Term name="embed">{glossary("embed").term}</Term></small></ScreenTitle><p>{glossary("embed").what} 숫자로 바꾼 결과와 뜻 지도를 봐요.</p></div>
       <div className="actions">
         <details className="page-tools"><summary>색인 공유 도구</summary><div><Button aria-haspopup="dialog" onClick={() => { setCreating(null); setSharing(true); }}>공유 인덱스 만들기</Button></div></details>
         <Button className="btn btn-quiet" aria-haspopup="dialog" onClick={() => setCreating({})}>고급: 이 단계만 따로 만들기</Button><a className="btn btn-primary" href="/rag-work">새 작업 시작하기</a>

@@ -34,7 +34,7 @@ function JobCard({ job, selected, choose, reload, mine }) {
   const elapsed=(Date.parse(job.updated_at)-Date.parse(job.started_at))/1000;
   const remaining=job.status==='running' && progress?.done>0 && elapsed>0 ? Math.ceil(elapsed/progress.done*(progress.total-progress.done)) : null;
   const line=kind==='experiments'?'line-compare':['pdf','chunking','embedding'].includes(job.station?.key || kind)?'line-prep':'line-question';
-  return <li className={`job-row ${line}`}>
+  return <li className={`job-row job-card ${line}`}>
     <button className="card-open" aria-expanded={selected} onClick={choose}><span className="station-symbol" aria-hidden="true"/><strong>{name}</strong><span className="job-state" data-state={job.status} role="status">{STATES[job.status] || '준비 중'}</span></button>
     <p className="small faint">{creatorLabel(job)} · 시작 {fmtTime(job.started_at || job.created_at)}</p>
     <div className="job-progress"><Track pct={job.status==='done'?100:progress?progress.done/progress.total*100:0}/><p>{progress?`${progress.done}/${progress.total} · `:''}{remaining!=null?`약 ${remaining}초 남았어요`:job.status==='running'?'끝나는 시간을 계산하고 있어요.':job.status==='failed'?'아래 원인을 해결한 뒤 다시 출발해요.':job.status==='done'?'결과를 다음 역에서 이어 쓸 수 있어요.':'차례가 오면 자동으로 출발해요.'}</p></div>

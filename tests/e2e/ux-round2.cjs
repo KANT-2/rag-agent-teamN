@@ -10,7 +10,7 @@ async function uxRound2Scenarios({ page, step, go, api }) {
     const label = await page.locator('.horizontal-map .arrival-period').boundingBox();
     const number = await page.locator('.horizontal-map .arrival-count').boundingBox();
     assert.ok(label.y + label.height + 8 <= number.y, 'daily label must leave room above the large number');
-    await expect(page.locator('#arrivals-title')).toContainText('전체 기간');
+    await expect(page.locator('#arrivals-title')).toHaveText('최근 도착한 답');
   });
   await step('ux2 W2: queue badge reserves space and full nicknames fit', async () => {
     for (const width of [1440,900]) {

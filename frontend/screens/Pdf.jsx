@@ -1,3 +1,4 @@
+import { Term } from "../components/Glossary.jsx";
 import { DataNav } from '../components/DataNav.jsx';
 import { glossary } from "../lib/glossary.js";
 import { Button, ScreenTitle, StatusTag } from "../components/ui.jsx";
@@ -33,7 +34,7 @@ export function Pdf({ active }) {
 
   return <section id="view-pdf" className="view-section">
     <header className="page-head">
-      <div><ScreenTitle>{glossary("parse").plain}<small>{glossary("parse").term}</small></ScreenTitle><p>{glossary("parse").what} 읽은 결과를 문서별로 모아 봐요.</p></div>
+      <div><ScreenTitle>{glossary("parse").plain}<small><Term name="parse">{glossary("parse").term}</Term></small></ScreenTitle><p>{glossary("parse").what} 읽은 결과를 문서별로 모아 봐요.</p></div>
       <div className="actions"><Button className="btn btn-quiet" aria-haspopup="dialog" onClick={() => setCreating({})}>고급: 이 단계만 따로 만들기</Button><a className="btn btn-primary" href="/rag-work">새 작업 시작하기</a></div>
     </header>
     <DataNav current="pdf" />

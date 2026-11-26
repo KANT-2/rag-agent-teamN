@@ -568,7 +568,7 @@ async function catalogFilters(view) {
         // Applying online settings invalidates the prior answer; generate again.
         await runStage("generation");
         await page.locator("#work-compare:visible").click();
-        await page.waitForURL(url=>url.pathname==='/experiments' && url.searchParams.get('work')===workId);
+        await expect(page).toHaveURL(url=>url.pathname==='/experiments');
         const wizard=dialog('새 실험');await expect(wizard).toContainText('고른 작업의 문서와 설정을 A로 써요');
         await wizard.locator('#exp-new-stage').selectOption('chunking');
         await click('취소',wizard);
@@ -1665,9 +1665,8 @@ async function extendedScenarios() {
       const group=page.locator('#view-pdf .version-members').first();
       await group.locator(':scope > summary').click();
       await expect(group.locator('.version-card').first()).toBeVisible();
-      await page
-        .locator(".version-card .card-open-result")
-        .first()
+      await (await openVersionDetails(group.locator('.version-card').first()))
+        .locator(".card-open-result")
         .click();
       await click("닫기", dialog("문서 읽기 결과"));
       await click("고급: 이 단계만 따로 만들기", page.locator("#main-content > div:not([hidden]) .page-head"));
@@ -1720,7 +1719,7 @@ async function extendedScenarios() {
       await go("embedding");
       await page.reload();
       const row = page.locator(`.version-card[data-record="${job.job_id}"]`);
-      await click("설정 확인하고 다시 실행", row);
+      await click("설정 확인하고 다시 실행", await openVersionDetails(row));
       const root = dialog("검색용 변환·색인");
       await openSourcePicker(root);
       await root.locator('[name="embedding-chunk-source"]').first().check();

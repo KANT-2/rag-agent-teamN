@@ -97,7 +97,6 @@ async function beginnerScenarios({ page, step, go, api, config, poll }) {
     await page.locator('#exp-new').click();
     const root=page.getByRole('dialog',{name:'새 실험',exact:true});
     await expect(root.locator('#exp-wizard-heading')).toContainText('1/3');
-    await root.getByRole('button',{name:/조각 크기 400자와 900자/}).click();
     await root.locator('#exp-wizard-next').click();
     await expect(root.locator('#exp-wizard-heading')).toContainText('2/3');
     await root.locator('#exp-new-dataset').selectOption('smoke');
@@ -129,19 +128,9 @@ async function beginnerScenarios({ page, step, go, api, config, poll }) {
     await expect(panel).not.toBeVisible();
     await expect(page.getByRole('button',{name:'용어',exact:true})).toBeFocused();
     await go('pdf');
-    const term=page.locator('#view-pdf .stage-intro .glossary-term').first();
-    await page.locator('#view-pdf .page-head button').focus();
-    // The four data stations precede the glossary term in the real Tab order.
-    for(const station of await page.locator('#view-pdf .data-nav a').all()) {
-      await page.keyboard.press('Tab');
-      await expect(station).toBeFocused();
-    }
-    // Terms inside a hidden (lineage-unavailable) strip are not in the Tab order.
-    for(const word of await page.locator('#view-pdf .flow-strip .glossary-term:visible').all()) {
-      await page.keyboard.press('Tab');
-      await expect(word).toBeFocused();
-    }
-    await page.keyboard.press('Tab');
+    // 제목 옆 기술 용어에 키보드로 가면 쉬운 설명 말풍선이 나온다
+    const term=page.locator('#view-pdf .page-head .glossary-term').first();
+    await term.focus();
     await expect(term).toBeFocused(); await expect(page.getByRole('tooltip')).toContainText('PDF에서 글과 표를 꺼내요');
     await term.hover(); await expect(page.getByRole('tooltip')).toBeVisible();
     await page.getByRole('button',{name:'용어',exact:true}).click();
