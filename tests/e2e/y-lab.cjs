@@ -43,7 +43,9 @@ async function yLabScenarios({page,go,step,api,poll}) {
       await page.locator(`#view-${screen} .page-head .btn-primary`).click();
       const dialog=page.getByRole('dialog',{name:title,exact:true}),example=dialog.locator('.option-examples'),controls=dialog.locator('.settings-controls');
       await expect(example).toBeVisible();
-      const left=await controls.boundingBox(),right=await example.boundingBox(),body=await dialog.locator('.modal-body').boundingBox();
+      // Measure only after the opening animation and first example load have settled.
+      const settled=async locator=>{let last=null;for(let i=0;i<40;i++){const box=await locator.boundingBox();if(last && box && Math.abs(box.x-last.x)<.5 && Math.abs(box.y-last.y)<.5 && Math.abs(box.height-last.height)<.5)return box;last=box;await page.waitForTimeout(100);}return last;};
+      const right=await settled(example),left=await controls.boundingBox(),body=await dialog.locator('.modal-body').boundingBox();
       assert.ok(right.x>=left.x+left.width && right.y>=body.y && right.y+right.height<=body.y+body.height,'desktop example stays next to controls in the visible modal body');
       await controls.evaluate(node=>{node.scrollTop=180;});
       assert.ok(Math.abs((await example.boundingBox()).y-right.y)<2,'example stays in place while changing settings');

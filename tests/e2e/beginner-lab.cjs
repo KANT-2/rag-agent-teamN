@@ -136,7 +136,8 @@ async function beginnerScenarios({ page, step, go, api, config, poll }) {
       await page.keyboard.press('Tab');
       await expect(station).toBeFocused();
     }
-    for(const word of await page.locator('#view-pdf .flow-strip .glossary-term').all()) {
+    // Terms inside a hidden (lineage-unavailable) strip are not in the Tab order.
+    for(const word of await page.locator('#view-pdf .flow-strip .glossary-term:visible').all()) {
       await page.keyboard.press('Tab');
       await expect(word).toBeFocused();
     }
