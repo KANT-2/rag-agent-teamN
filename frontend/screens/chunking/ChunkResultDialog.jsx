@@ -1,3 +1,4 @@
+import { VersionStory } from '../../components/VersionStory.jsx';
 import { Field, Select } from "../../components/form.jsx";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Modal } from "../../components/Modal.jsx";
@@ -42,7 +43,7 @@ function ChunkSourceText({ text, bounds }) {
     <h3>입력 파싱 텍스트</h3>
     {typeof text === "string" ? <pre className="code-box work-preview-text chunk-source-text" ref={pane} tabIndex={0}>
       {split ? <>{split[0]}<mark ref={highlight}>{split[1]}</mark>{split[2]}</> : text || "(추출된 텍스트 없음)"}
-    </pre> : <Empty>저장된 입력 파싱 텍스트가 없습니다.</Empty>}
+    </pre> : <Empty>저장된 입력 파싱 텍스트가 없어요.</Empty>}
   </section>;
 }
 
@@ -70,13 +71,13 @@ function ChunkDocument({ selection, filename, onDocument }) {
   const sourceAvailable = typeof response?.source_text === "string";
 
   return <>
-    <LoadState loading={first.loading} error={first.error} retry={first.reload}>저장된 청킹 결과를 불러오는 중입니다.</LoadState>
+    <LoadState loading={first.loading} error={first.error} retry={first.reload}>저장된 조각 나누기 결과를 불러오는 중이에요.</LoadState>
     {response && <>
       <div className="actions small version-metadata">
         {response.documents?.length > 1 ? <Field label="문서"><Select value={response.filename} onChange={(event) => onDocument(event.target.value)}>
           {response.documents.map((name) => <option key={name} value={name}>{name}</option>)}
         </Select></Field> : <strong>{response.filename || selection.filename}</strong>}
-        <span className="faint">버전 <code>{response.version || selection.version || id}</code></span>
+        <details><summary>기술 정보</summary><code>{response.version || selection.version || id}</code></details>
         {settings?.parse?.op && <span>파서 · {label("parse", settings.parse.op)}</span>}
       </div>
       {response.parents?.length > 0 && <div className="actions">
@@ -89,10 +90,10 @@ function ChunkDocument({ selection, filename, onDocument }) {
       </details>}
       <div className="work-preview-columns chunk-comparison">
         <ChunkSourceText text={response.source_text} bounds={active} />
-        <section className="form-stack" aria-label="청크 목록">
-          <div className="block-head"><h3>청크 목록</h3><span className="small faint">{response.total}개</span></div>
-          {offset > 0 && <LoadState loading={next.loading} error={next.error} retry={next.reload}>청크를 불러오는 중입니다.</LoadState>}
-          {!current.loading && !current.error && !rows.length && <Empty>저장된 청크가 없습니다.</Empty>}
+        <section className="form-stack" aria-label="조각 목록">
+          <div className="block-head"><h3>조각 목록</h3><span className="small faint">{response.total}개</span></div>
+          {offset > 0 && <LoadState loading={next.loading} error={next.error} retry={next.reload}>청크를 불러오는 중이에요.</LoadState>}
+          {!current.loading && !current.error && !rows.length && <Empty>저장된 청크가 없어요.</Empty>}
           {rows.length > 0 && <ol className="rows chunk-comparison-rows" start={offset + 1}>
             {rows.map((chunk, index) => {
               const start = Math.max(0, chunk.char_start - sourceStart);
@@ -111,7 +112,7 @@ function ChunkDocument({ selection, filename, onDocument }) {
               </li>;
             })}
           </ol>}
-          <CatalogPager offset={offset} size={PAGE_SIZE} total={response.total} busy={current.loading} label="청크 목록 페이지"
+          <CatalogPager offset={offset} size={PAGE_SIZE} total={response.total} busy={current.loading} label="조각 목록 페이지"
             onPage={(page) => { setOffset(page); setActive(null); }} />
         </section>
       </div>
@@ -120,7 +121,8 @@ function ChunkDocument({ selection, filename, onDocument }) {
 }
 
 export function ChunkResultDialog({ selection, filename, onDocument, onClose }) {
-  return <Modal open title="청킹 결과" subtitle={selection.alias} onClose={onClose}>
+  return <Modal open title="조각 나누기 결과" subtitle={selection.filename || "같은 문서가 어디에서 나뉘었는지 확인해요"} onClose={onClose}>
+    <VersionStory stage="chunking" record={{...selection,kind:selection.kind,record_id:selection.record_id}}/>
     <ChunkDocument key={filename || ""} selection={selection} filename={filename} onDocument={onDocument} />
   </Modal>;
 }

@@ -1,6 +1,7 @@
 /** 화면 곳곳에서 쓰는 작은 부품. 모양은 web/styles.css 의 클래스를 그대로 쓴다. */
 import { createContext, useContext, useState } from "react";
 
+import { FriendlyError } from "./FriendlyError.jsx";
 import { statusClass, statusLabel } from "../lib/labels.js";
 
 /** 화면 제목. 화면을 열면 main.jsx 가 이 제목으로 초점을 옮긴다 (ScreenTitleContext 로 ref 를 받는다). */
@@ -29,14 +30,14 @@ export function Loading({ busy, as: Tag = "div", className = "", children, ...pr
 /** 불러오는 중이면 스피너와 문장, 실패하면 오류와 다시 시도 버튼. className 으로 스피너 줄 모양을 바꾼다. */
 export function LoadState({ loading, error, retry, children, className = "actions" }) {
   if (loading) return (
-    <div className={`${className} small faint`} role="status">
-      <span className="job-spinner" aria-hidden="true" />{children}
+    <div className={`${className} load-state small faint`} role="status">
+      <span className="loading-skeleton" aria-hidden="true" />{children}
     </div>
   );
   if (!error) return null;
   return (
-    <div className="actions">
-      <Status error={error} />
+    <div className="actions load-state">
+      <FriendlyError error={error} />
       <Button className="btn btn-quiet btn-sm" onClick={retry}>다시 시도</Button>
     </div>
   );
@@ -131,10 +132,10 @@ export function RankStrip({ rank }) {
 export function SelectableList({ items, current, onSelect, label, className = "file-list" }) {
   return (
     <ul className={className} aria-label={label}>
-      {items.map(({ key, label: text, meta, tags, bar, error }) => (
+      {items.map(({ key, label: text, meta, tags, bar, error, tip }) => (
         <li key={key}>
           <button type="button" className={error ? "has-error" : undefined}
-                  aria-current={key === current ? "true" : undefined} onClick={() => onSelect(key)}>
+                  data-tip={tip} aria-current={key === current ? "true" : undefined} onClick={() => onSelect(key)}>
             {text}
             {meta && <small>{meta}</small>}
             {tags?.length > 0 && <span className="list-tags">{tags}</span>}

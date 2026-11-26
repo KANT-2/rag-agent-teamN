@@ -1,3 +1,5 @@
+import { OptionExamples } from "../../components/OptionExamples.jsx";
+import { StageIntro } from "../../components/Glossary.jsx";
 import { Field, FieldGrid, Select, TextInput } from "../../components/form.jsx";
 import { useMemo, useState } from "react";
 import { Modal } from "../../components/Modal.jsx";
@@ -23,6 +25,7 @@ export function PdfParseDialog({ initial, onClose, onQueued, onOpenVersion }) {
   const ops = useMemo(() => operatorIndex(catalog), [catalog]);
   const parsers = ops.forSlot("parse");
   const [alias, setAlias] = useState("");
+  const [purpose,setPurpose]=useState(initial.purpose || "");
   const [chosenFile, setChosenFile] = useState(initial.filename || "");
   const [draft, setDraft] = useState(initial.parse || null);
   const [inputError, setInputError] = useState(null);
@@ -35,26 +38,29 @@ export function PdfParseDialog({ initial, onClose, onQueued, onOpenVersion }) {
   }, [draft, ops]);
   const matches = useMatches("/data/versions/pdf", { filename, parse }, filename && parse && !inputError && !invalidField);
   const [start, job] = useAction(async () => {
-    await api("/data/versions/pdf", { method: "POST", body: { filename, parse, alias } });
+    await api("/data/versions/pdf", { method: "POST", body: { filename, parse, alias, purpose } });
     onQueued();
   });
 
-  return <Modal open onClose={onClose} title="새 파싱" as="form" id="pdf-new-parse"
+  return <Modal open onClose={onClose} title="문서 읽기" as="form" id="pdf-new-parse"
     bodyProps={{ id: "pdf-new-parse-form", onSubmit: (event) => {
       event.preventDefault();
       if (invalidField) invalidField();
       else if (matches.data && !inputError) start();
     } }}
     footer={<CreateDialogFooter formId="pdf-new-parse-form" onClose={onClose} existing={matches.data?.selected}
-      onOpen={onOpenVersion} startLabel="파싱 시작" rerunLabel="다시 파싱" busy={job.busy}
+      onOpen={onOpenVersion} startLabel="문서 읽기 실행" rerunLabel="문서 다시 읽기" busy={job.busy}
       disabled={!filename || !parse || !matches.data || Boolean(inputError || invalidField)}>
       <SaveSettingButton stage="parse" config={parse} disabled={Boolean(inputError || invalidField)}>파싱 설정 저장</SaveSettingButton>
     </CreateDialogFooter>}>
+    <div className="settings-example-layout"><div className="settings-controls">
+    <StageIntro name="parse" />
+    <Field label="이번에 확인하고 싶은 것 (선택)"><TextInput value={purpose} onChange={event=>setPurpose(event.target.value)} maxLength={2000} placeholder="예: 조각을 키우면 앞뒤 설명을 함께 찾을까요?"/></Field>
     <Field label="별칭"><TextInput value={alias} onChange={(event) => setAlias(event.target.value)} maxLength={120} placeholder="비우면 문서·설정·생성 시각으로 자동 지정" /></Field>
     <FieldGrid>
       <DocumentSelect id="pdf-parse-document" files={files} value={filename} onChange={setChosenFile}
         placeholder={unavailableDocument && files.length > 0 ? "문서를 선택하세요" : undefined} />
-      <Field label="파서"><Select id="pdf-parse-parser" value={parse?.op || ""} onChange={(event) => {
+      <Field label="문서를 읽을 방법"><Select id="pdf-parse-parser" value={parse?.op || ""} onChange={(event) => {
         setInputError(null);
         setDraft(defaultParse(ops, event.target.value));
       }}>
@@ -66,22 +72,25 @@ export function PdfParseDialog({ initial, onClose, onQueued, onOpenVersion }) {
       onError={(message) => setInputError(new Error(message))}
       onChange={(params) => { setInputError(null); setDraft({ ...parse, params }); }} />}
     </InvalidFieldsContext.Provider>
-    <LoadState loading={filesLoading} error={filesError} retry={documents.reload}>문서 목록을 불러오는 중입니다.</LoadState>
-    <LoadState loading={catalogLoading} error={catalogError} retry={operators.reload}>파서 목록을 불러오는 중입니다.</LoadState>
-    {unavailableDocument && !filesLoading && !filesError && <p className="note">원본 PDF를 찾을 수 없습니다. {chosenFile}</p>}
+    <LoadState loading={filesLoading} error={filesError} retry={documents.reload}>문서 목록을 불러오는 중이에요.</LoadState>
+    <LoadState loading={catalogLoading} error={catalogError} retry={operators.reload}>파서 목록을 불러오는 중이에요.</LoadState>
+    {unavailableDocument && !filesLoading && !filesError && <p className="note">원본 PDF를 찾을 수 없어요. {chosenFile}</p>}
     <Status error={inputError || job.error} />
     <LoadState loading={matches.loading} error={matches.error} retry={matches.reload}>
-      같은 설정으로 파싱된 문서를 확인하는 중입니다.
+      같은 설정으로 파싱된 문서를 확인하는 중이에요.
     </LoadState>
     {matches.data?.documents.length > 0 && <section className="form-stack" aria-label="같은 설정으로 파싱된 문서">
       <h3>같은 설정으로 파싱된 문서</h3>
       <ul className="rows version-metadata">
         {matches.data.documents.map((record) => <li key={record.record_id}>
           <button type="button" className="link-btn" onClick={() => onOpenVersion(record)}>
-            {record.filename} · {record.version}
+            {record.filename} · 준비한 결과 보기
           </button>
         </li>)}
       </ul>
     </section>}
+    </div>
+    <OptionExamples stage="parse" current={initial.parse || {op:"pymupdf",params:{}}} changed={parse} filename={filename} />
+    </div>
   </Modal>;
 }

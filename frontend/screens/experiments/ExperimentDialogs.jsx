@@ -1,7 +1,14 @@
+import { OptionExamples } from "../../components/OptionExamples.jsx";
+import { OPTION_COPY } from "../../lib/option-copy.js";
+import { operatorName } from "../../lib/help-copy.js";
+import { Term } from "../../components/Glossary.jsx";
+import { glossary } from "../../lib/glossary.js";
+import { STARTERS, BUILTIN_CHOICES } from "../../lib/experiment-starters.js";
+import { creatorLabel } from "../../lib/format.js";
 import { Checkbox, Field, FieldGrid, FieldNote, FieldSet, Radio, RadioGroup, Select, TextArea, TextInput } from "../../components/form.jsx";
 /**
  * 새 실험: 평가셋 → 기준 A(팀 기본·기존 실험, 기존 데이터) → (선택) 한 가지만 바꾼 B → 실행 전 기록.
- * 기존 데이터(공유 인덱스·저장한 임베딩 결과)를 고르면 파싱·청킹·임베딩을 다시 하지 않는다.
+ * 기존 데이터(공유 인덱스·저장한 검색용 변환 결과)를 고르면 파싱·청킹·임베딩을 다시 하지 않는다.
  * B 는 단계 하나 또는 데이터 하나만 바꾼다 (한 번에 한 변수). 만들기 전에 서버가 실행 계획을 보여 준다.
  */
 import { useEffect, useMemo, useState } from "react";
@@ -12,10 +19,11 @@ import { api, useSession } from "../../lib/api.js";
 import { useAction, useAsync } from "../../lib/hooks.js";
 import { watchJob } from "../../lib/jobs.js";
 import { STAGE_SETTING_LABELS } from "../../lib/labels.js";
-import { datasets, operators, stageSettings } from "../../lib/resources.js";
+import { datasets, datasetCatalog, operators, stageSettings } from "../../lib/resources.js";
 import { stageSettingSummary } from "../../lib/stage-settings.js";
 import { VersionPicker, versionSummary } from "../labs/CreateDialog.jsx";
 import { ExperimentSelect } from "./ExperimentSelect.jsx";
+import { WizardActions, isExperimentSubmit } from './WizardActions.jsx';
 
 const VERSION_PAGE = 100;
 const VERSION_PARALLEL = 4;
@@ -58,6 +66,7 @@ function useStageChoices(stage, { withVersions }) {
     const rows = (versions.data || []).filter((row) => stage === "retrieval"
       ? ["bm25", "dense", "hybrid"].includes(row.method) : Boolean(row[stage]));
     return [
+      ...(BUILTIN_CHOICES[stage] || []),
       ...(BASELINE_STAGES.has(stage) ? [{ value: DEFAULT, name: "팀 기본 설정", body: null }] : []),
       ...(settings.data || []).filter((item) => item.stage === stage).map((item) => ({
         value: item.setting_id, name: item.name, body: item.setting_id,
@@ -70,7 +79,7 @@ function useStageChoices(stage, { withVersions }) {
   return { choices, loading: settings.loading || versions.loading, error: settings.error || versions.error };
 }
 
-/** 기존 데이터: 공유 인덱스 하나, 또는 저장한 임베딩 결과(문서마다 하나). value = { index } | { sources } | null */
+/** 기존 데이터: 공유 인덱스 하나, 또는 저장한 검색용 변환 결과(문서마다 하나). value = { index } | { sources } | null */
 function DataPicker({ name, label, value, onChange }) {
   const selected = value?.index ? [value.index] : value?.sources || [];
   const same = (a, b) => a.kind === b.kind && a.record_id === b.record_id;
@@ -86,10 +95,10 @@ function DataPicker({ name, label, value, onChange }) {
   return <div className="form-stack">
     <VersionPicker stage="embedding" label={label} name={name} placeholder="문서명, 모델 또는 버전" multiple
       selected={selected} onSelect={toggle} describe={(record) => ({
-        title: record.kind === "index" ? `공유 인덱스 · ${record.filename || "문서 정보 없음"}` : record.filename || "저장한 임베딩 결과",
+        title: record.kind === "index" ? `공유 인덱스 · ${record.filename || "문서 정보 없음"}` : record.filename || "저장한 검색용 변환 결과",
         summary: versionSummary(record, record.model, record.vector_count != null && `${record.vector_count}개 벡터`) })} />
-    <FieldNote>공유 인덱스는 하나만, 저장한 임베딩 결과는 평가셋의 문서마다 하나씩 고르세요.
-      고른 데이터는 파싱·청킹·임베딩을 다시 하지 않고 그대로 씁니다.</FieldNote>
+    <FieldNote>공유 인덱스는 하나만, 저장한 검색용 변환 결과는 평가셋의 문서마다 하나씩 고르세요.
+      고른 데이터는 파싱·청킹·임베딩을 다시 하지 않고 그대로 써요.</FieldNote>
   </div>;
 }
 
@@ -106,21 +115,27 @@ function useDebounced(value, delay) {
 }
 
 function describeData(data) {
-  if (data.kind === "build") return "설정대로 새로 만듦 (같은 설정의 인덱스가 있으면 재사용)";
-  const source = data.kind === "index" ? `기존 인덱스 ${data.index_version}` : `저장한 임베딩 결과 ${data.sources.length}개`;
+  if (data.kind === "build") return "문서부터 새로 준비해요. 같은 결과가 있으면 다시 써요.";
+  const source = data.kind === "index" ? "이미 준비한 검색 색인" : `저장한 검색용 변환 결과 ${data.sources.length}개`;
   return `${source} · ${data.documents.join(", ")} (파싱·청킹·임베딩 생략)`;
 }
 
 /** 서버가 확인한 실행 계획: A 재사용 여부, A·B 데이터, B 에서 바뀌는 항목 */
-function PlanPreview({ preview, loading, error }) {
-  if (error) return <Status id="exp-plan-error" error={error} />;
-  if (!preview) return loading ? <Status loading>실행 계획을 확인하는 중입니다.</Status> : null;
-  const { a, b } = preview;
-  return <section id="exp-plan-preview" className="block form-stack" aria-live="polite" aria-busy={loading}>
+function planValue(value) {
+  if (value == null) return '사용 안 함';
+  if (typeof value === 'boolean') return value ? '켜기' : '끄기';
+  if (Array.isArray(value)) return value.map(planValue).join(', ') || '없음';
+  if (typeof value === 'object') return value.op ? planValue(value.op) : Object.values(value).map(planValue).join(', ');
+  return operatorName(String(value),String(value));
+}
+function PlanPreview({ preview, loading, error, missing }) {
+  const { a, b } = preview || {};
+  return <section id="exp-plan-preview" className="block form-stack experiment-plan-slot" aria-live="polite" aria-busy={loading}>
     <h3>실행 계획</h3>
+    {missing ? <FieldNote>{missing}</FieldNote> : error ? <Status id="exp-plan-error" error={error}/> : !preview ? <p role="status">실행 계획을 확인하는 중이에요.</p> : <>
     <ul className="rows compact">
       <li>문항 {preview.questions}개</li>
-      <li><strong>A</strong> · {a.reuse ? <>기존 결과를 그대로 씁니다 (<code>{a.reuse}</code>, 다시 실행하지 않음)</> : "새로 실행"}
+      <li><strong>A</strong> · {a.reuse ? <>이전에 채점한 결과를 그대로 써요</> : "새로 실행"}
         <span className="small faint"> · 데이터: {describeData(a.data)}</span></li>
       {b && <li><strong>B</strong> · 새로 실행<span className="small faint"> · 데이터: {describeData(b.data)}</span></li>}
     </ul>
@@ -129,11 +144,12 @@ function PlanPreview({ preview, loading, error }) {
       <div className="table-wrap"><table className="data-table" aria-label="A와 B의 설정 차이">
         <thead><tr><th scope="col">항목</th><th scope="col">A</th><th scope="col">B</th></tr></thead>
         <tbody>{b.changes.map((change) => <tr key={change.path}>
-          <td><code>{change.path}</code></td><td>{String(change.a ?? "없음")}</td><td>{String(change.b ?? "없음")}</td>
+          <td tabIndex={0} data-tip={change.path}>{OPTION_COPY[change.path.split(".").at(-1)]?.[0] || STAGE_SETTING_LABELS[change.path.split(".")[0]] || "바뀐 세부 설정"}</td><td>{planValue(change.a)}</td><td>{planValue(change.b)}</td>
         </tr>)}</tbody>
       </table></div>
     </>}
     {preview.notes.map((note) => <p key={note} className="notice">{note}</p>)}
+    </>}
   </section>;
 }
 
@@ -149,9 +165,15 @@ function AStagePicker({ stage, value, onChange }) {
  * base: 이 실험에서 시작한다 (상세 화면의 '이 실험 기준으로 새 실험').
  * list: 실험 목록 (기준 실험 고르기)
  */
-export function NewExperimentDialog({ list, base = null, close, created }) {
+export function NewExperimentDialog({ list, base = null, initial = "chunks", close, created }) {
   const { data: names = [], error: datasetError } = datasets.use();
   const session = useSession();
+  const [step,setStep] = useState(1);
+  useEffect(() => { document.getElementById("exp-wizard-heading")?.focus(); }, [step]);
+  const [suggestion,setSuggestion]=useState(typeof initial==='object'?initial:null);
+  const [hypothesis,setHypothesis]=useState(base?.hypothesis || "");
+  const starter = STARTERS[initial] || STARTERS.chunks;
+  const {data:counts = []} = datasetCatalog.use();
   const baseQuestions = base?.notes?.questions;
   const [mode, setMode] = useState(baseQuestions ? "questions" : "dataset");
   const [dataset, setDataset] = useState(base && !baseQuestions ? base.dataset_name : "");
@@ -160,18 +182,18 @@ export function NewExperimentDialog({ list, base = null, close, created }) {
   const [baseId, setBaseId] = useState(base?.experiment_id || "");
   const [dataKind, setDataKind] = useState("build");
   const [data, setData] = useState(null);
-  const [aStages, setAStages] = useState({});
-  const [compare, setCompare] = useState(!base);
-  const [stage, setStage] = useState("");
-  const [value, setValue] = useState(undefined);
+  const [aStages, setAStages] = useState(base ? {} : { [starter.stage]: starter.a });
+  const [compare, setCompare] = useState(true);
+  const [stage, setStage] = useState(suggestion?.stage || starter.stage);
+  const [value, setValue] = useState(starter.b);
   const [bData, setBData] = useState(null);
   const [repeats, setRepeats] = useState(base?.notes?.repeats || 1);
   const [generate, setGenerate] = useState(Boolean(base?.notes?.generate));
   const settings = stageSettings.use();
-  const stageList = Object.keys(STAGE_SETTING_LABELS).filter((key) => BASELINE_STAGES.has(key) || key in VERSION_PATHS
-    || settings.data?.some((item) => item.stage === key));
+  const stageList = Object.keys(STAGE_SETTING_LABELS).filter((key) => key !== "answer" && (BASELINE_STAGES.has(key) || key in VERSION_PATHS
+    || key===suggestion?.stage || settings.data?.some((item) => item.stage === key)));
   const bChoices = useStageChoices(stage, { withVersions: true });
-  const chosenValue = bChoices.choices.find((item) => item.value === value);
+  const chosenValue = suggestion ? {body:null,name:suggestion.label} : bChoices.choices.find((item) => item.value === value);
 
   // 기존 실험에서 시작하면 그 실험의 실행 전 기록(예상 결과·반증 기준)을 채워 둔다
   const baseNote = useAsync((signal) => api(`/experiments/${encodeURIComponent(base.experiment_id)}/note`, { signal }),
@@ -200,7 +222,7 @@ export function NewExperimentDialog({ list, base = null, close, created }) {
     data: start === "default" && dataKind === "existing" ? dataBody(data) : null,
     a: start === "default" ? Object.fromEntries(Object.entries(aStages)
       .filter(([key, choice]) => choice && choice !== DEFAULT && !(dataKind === "existing" && OFFLINE.has(key)))) : {},
-    change: compare && stage ? (stage === DATA ? { stage, data: dataBody(bData) } : { stage, value: chosenValue?.body ?? null }) : null,
+    change: compare && stage ? (stage === DATA ? { stage, data: dataBody(bData) } : suggestion ? {stage,patch:suggestion.patch} : { stage, value: chosenValue?.body ?? null }) : null,
     repeats: Number(repeats) || 1, generate,
   };
   const missing = [
@@ -216,12 +238,12 @@ export function NewExperimentDialog({ list, base = null, close, created }) {
   // 입력이 멈춰 지연된 값이 지금 폼과 같아졌을 때만 확인한다. 아니면 폼이 막 완성된 순간 이전(미완성) 계획이 가서 422가 난다.
   const preview = useAsync((signal) => api("/experiments/plan/preview", { method: "POST", body: JSON.parse(planKey), signal }),
     [planKey], { enabled: !missing.length && !stale, keep: true });
-  const ready = !missing.length && !stale && preview.data && !preview.error && !preview.loading;
+  const ready = (!base || !compare || Boolean(preview.data?.b?.changes?.length)) && !missing.length && !stale && preview.data && !preview.error && !preview.loading;
 
   const [submit, state] = useAction(async (fields) => {
     const result = await api("/experiments/plan", { method: "POST", sendKey: true, body: {
-      ...plan, name: fields.get("name").trim(), owner: fields.get("owner")?.trim() || "",
-      purpose: fields.get("purpose").trim(), hypothesis: fields.get("hypothesis").trim(),
+      ...plan, name: fields.get("name").trim(), owner: session.profile?.display_name || "함께 타는 사람",
+      purpose: fields.get("purpose").trim(), hypothesis: hypothesis.trim(),
       expected_result: fields.get("expected_result").trim(), falsification_criteria: fields.get("falsification_criteria").trim(),
     } });
     result.job_ids.forEach(watchJob);
@@ -230,103 +252,67 @@ export function NewExperimentDialog({ list, base = null, close, created }) {
     else created(a);
   });
 
+  const stepOneReady = !compare || Boolean(stage && (stage === DATA ? bData : chosenValue));
+  const stepTwoReady = mode === 'questions' ? lines.length > 0 : Boolean(selectedDataset);
+  function chooseStarter(key) {
+    const selected = STARTERS[key]; setStage(selected.stage); setValue(selected.b);
+    setSuggestion(null);setAStages(base?{}:{[selected.stage]:selected.a}); setCompare(true); setStart(base?'experiment':'default');
+  }
   return <Modal id="exp-new-panel" open onClose={close} title={base ? `새 실험 · ${base.name} 기준` : "새 실험"} as="form"
-    initialFocus="#exp-new-name" bodyProps={{ id: "exp-new-form", onSubmit: (event) => {
+    initialFocus="#exp-wizard-heading" bodyProps={{ id:"exp-new-form", onSubmit:event => {
       event.preventDefault();
-      if (ready && !preLoading) submit(new FormData(event.currentTarget));
-    } }}
-    footer={<><Button className="btn btn-quiet" onClick={close}>취소</Button>
-      <Button id="exp-new-submit" type="submit" form="exp-new-form" className="btn btn-primary" busy={state.busy}
-        disabled={!ready || preLoading} data-tip={missing[0]}>{plan.change ? "A/B 실행" : "실행"}</Button></>}>
+      if (isExperimentSubmit(event) && step === 3 && ready && !preLoading) submit(new FormData(event.currentTarget));
+    } }} footer={<WizardActions {...{step,setStep,close,ready,preLoading}} canAdvance={step === 1 ? stepOneReady : stepTwoReady}
+      busy={state.busy} compare={Boolean(plan.change)} />}>
     <div className="form-stack">
-      <FieldGrid>
-        <Field label="실험 이름"><TextInput id="exp-new-name" name="name" placeholder="비우면 평가셋과 바꾼 단계로 이름을 짓습니다" /></Field>
-        {!session.google_user && <Field label="담당자"><TextInput id="exp-new-owner" name="owner" defaultValue={base?.owner || "web"} /></Field>}
-      </FieldGrid>
-
-      <FieldSet legend="1. 무엇으로 평가할까요" variant="plain">
-        <RadioGroup>
-          <Radio name="exp-new-mode" checked={mode === "dataset"} onChange={() => setMode("dataset")}>평가셋 (정답 쪽으로 Hit@5·MRR 계산)</Radio>
-          <Radio name="exp-new-mode" checked={mode === "questions"} onChange={() => setMode("questions")}>질문 직접 입력 (답변만 비교)</Radio>
-        </RadioGroup>
-        {mode === "dataset" ? <Field label="평가셋"><Select id="exp-new-dataset" value={selectedDataset}
-          onChange={(event) => setDataset(event.target.value)}>
-          {!names.length && <option value="">평가셋 없음</option>}
-          {names.map((name) => <option key={name} value={name}>{name}</option>)}
+      <h3 id="exp-wizard-heading" tabIndex={-1}>{step}/3 · {['무엇을 바꿔 볼까요','어떤 질문으로 채점할까요','확인하고 실행'][step-1]}</h3>
+      <ol className="wizard-steps" aria-label="새 실험 단계">{['바꿀 한 가지','채점할 질문','확인하고 실행'].map((label,i) => <li key={label} aria-current={step === i+1 ? 'step' : undefined}>{i+1}. {label}</li>)}</ol>
+      <section hidden={step !== 1} className="form-stack" aria-label="무엇을 바꿔 볼까요">
+        <Field label="왜 이 설정을 고르나요? 무엇이 좋아질 것 같나요? (선택)" note="한 문장을 권해요. 비워 두고 시작해도 돼요."><TextInput id="exp-new-hypothesis" name="hypothesis" value={hypothesis} onChange={event=>setHypothesis(event.target.value)} maxLength={2000} placeholder="예: 후보를 늘리면 빠뜨린 정답 근거를 더 찾을 거예요."/></Field>
+        {suggestion && <div className="notice"><strong>{suggestion.label}</strong><p>{suggestion.reason || '문서와 질문은 유지하고 이 옵션 하나만 바꿔요.'}</p><Button onClick={()=>setSuggestion(null)}>다른 옵션 고르기</Button></div>}
+        <p>같은 질문에 설정 하나만 바꿔서 어느 쪽이 근거를 잘 찾는지 봐요. A는 먼저 써 볼 설정, B는 한 가지 바꾼 설정이에요.</p>
+        <div className="form-stack">{Object.entries(STARTERS).map(([key,item]) => <button type="button" className="btn starter-option" key={key} onClick={() => chooseStarter(key)}><strong>{item.label}</strong><span>{item.effect}</span></button>)}</div>
+        <Field label="B에서 바꿀 한 가지"><Select id="exp-new-stage" value={stage} onChange={event => { const next=event.target.value; setSuggestion(null); setStage(next); setValue(BUILTIN_CHOICES[next]?.[1]?.value); setBData(null); setAStages(BUILTIN_CHOICES[next] ? {[next]:BUILTIN_CHOICES[next][0].body} : {}); }}>
+          <option value="">고르세요</option><option value={DATA}>준비한 문서 조각 바꾸기</option>
+          {stageList.map(key => <option key={key} value={key}>{STAGE_SETTING_LABELS[key]} · {glossary(key)?.effect}</option>)}
         </Select></Field>
-          : <Field label={<><span>질문 <span className="faint">· 한 줄에 한 질문</span></span>
-            </>}><TextArea id="exp-new-questions" rows={3} value={questions} onChange={(event) => setQuestions(event.target.value)}
-              placeholder="TS-05 오류가 뜨면 무엇을 확인하나요?" /></Field>}
-      </FieldSet>
-
-      <FieldSet legend="2. 기준 A" variant="plain">
-        <RadioGroup>
-          <Radio name="exp-new-start" checked={start === "default"} onChange={() => setStart("default")}>팀 기본 설정에서 시작</Radio>
-          <Radio name="exp-new-start" checked={start === "experiment"} onChange={() => setStart("experiment")}>기존 실험에서 시작</Radio>
-        </RadioGroup>
-        {start === "experiment" ? <>
-          <ExperimentSelect id="exp-new-base" label="기준 실험" value={baseId} inline={false} emptyLabel="실험을 고르세요"
-            onChange={chooseBase} list={list} dataset={plan.dataset} />
-          <FieldNote>그 실험의 설정과 데이터(인덱스)를 그대로 씁니다. 같은 평가셋으로 끝난 실험이면 A를 다시 실행하지 않습니다.</FieldNote>
-        </> : <>
-          <RadioGroup role="group" aria-label="A의 데이터">
-            <Radio name="exp-new-data" checked={dataKind === "build"} onChange={() => setDataKind("build")}>데이터를 설정대로 새로 만들기</Radio>
-            <Radio name="exp-new-data" checked={dataKind === "existing"} onChange={() => setDataKind("existing")}>기존 데이터 사용</Radio>
-          </RadioGroup>
-          {dataKind === "existing" && <DataPicker name="exp-new-a-data" label="A 데이터" value={data} onChange={setData} />}
-          <details className="details-block">
-            <summary>A 세부 설정 (선택 · 저장한 단계 설정으로 바꾸기)</summary>
-            <FieldGrid>{stageList.filter((key) => !(dataKind === "existing" && OFFLINE.has(key))).map((key) =>
-              <AStagePicker key={key} stage={key} value={aStages[key]}
-                onChange={(choice) => setAStages((prior) => ({ ...prior, [key]: choice }))} />)}</FieldGrid>
-          </details>
-        </>}
-      </FieldSet>
-
-      <FieldSet legend="3. 비교" variant="plain">
-        <RadioGroup>
-          <Radio name="exp-new-compare" checked={compare === true} onChange={() => setCompare(true)}>B와 비교 (한 가지만 바꾸기)</Radio>
-          <Radio name="exp-new-compare" checked={compare === false} onChange={() => setCompare(false)}>A만 실행{start === "experiment" ? " (같은 설정으로 재현)" : ""}</Radio>
-        </RadioGroup>
-        {compare && <>
-          <Field label="B에서 바꿀 한 가지"><Select id="exp-new-stage" value={stage}
-            onChange={(event) => { setStage(event.target.value); setValue(undefined); setBData(null); }}>
-            <option value="">고르세요</option>
-            <option value={DATA}>{CHANGE_LABELS[DATA]}</option>
-            {stageList.map((key) => <option key={key} value={key}>{STAGE_SETTING_LABELS[key]}</option>)}
-          </Select></Field>
-          {stage === DATA && <DataPicker name="exp-new-b-data" label="B 데이터" value={bData} onChange={setBData} />}
-          {stage && stage !== DATA && <>
-            <SettingPicker id="exp-new-value" label={`B ${STAGE_SETTING_LABELS[stage]} 값`}
-              choices={[{ value: "", name: "고르세요" }, ...bChoices.choices]} value={value ?? ""} onChange={setValue} />
-            {OFFLINE.has(stage) && <FieldNote>파싱·청킹·임베딩을 바꾸면 B의 데이터는 바꾼 설정으로 새로 만듭니다.
-              이미 만든 데이터끼리 비교하려면 '데이터'를 고르세요.</FieldNote>}
-            <Status error={bChoices.error} loading={bChoices.loading}>{bChoices.loading && "고를 수 있는 값을 불러오는 중입니다."}</Status>
+        {stage && <p className="note">{glossary(stage)?.effect}</p>}
+        {stage === DATA ? <DataPicker name="exp-new-b-data" label="B에서 쓸 준비한 문서 조각" value={bData} onChange={setBData} /> : stage && <SettingPicker id="exp-new-value" label={`B ${STAGE_SETTING_LABELS[stage]} 값`} choices={[{value:'',name:'고르세요'},...bChoices.choices]} value={value ?? ''} onChange={setValue} />}
+        <Status error={bChoices.error} />
+        {preview.data?.b?.changes?.length>1 && <p className="note" role="status">두 개 이상 바꾸면 무엇 때문에 달라졌는지 알기 어려워요. 가능하면 옵션 하나만 바꿔 보세요.</p>}
+        {stage && stage !== DATA && <OptionExamples key={stage} stage={stage} aSelection={aStages[stage] && aStages[stage] !== DEFAULT ? aStages[stage] : null} bSelection={suggestion?null:chosenValue?.body} changed={suggestion?preview.data?.b?.stage_config:undefined} experimentId={start === "experiment" ? baseId : null} />}
+      </section>
+      <section hidden={step !== 2} className="form-stack" aria-label="어떤 질문으로 채점할까요">
+        <p><Term name="dataset" />은 정답 쪽수가 정해진 질문 모음이에요. 두 설정에 같은 질문을 써요.</p>
+        <RadioGroup><Radio name="exp-new-mode" checked={mode === 'dataset'} onChange={() => setMode('dataset')}>정답 쪽수가 있는 질문으로 채점</Radio><Radio name="exp-new-mode" checked={mode === 'questions'} onChange={() => setMode('questions')}>질문 직접 입력 (답변만 비교)</Radio></RadioGroup>
+        {mode === 'dataset' ? <Field label="평가셋"><Select id="exp-new-dataset" value={selectedDataset} onChange={event => setDataset(event.target.value)}>{!names.length && <option value="">질문 모음이 없어요</option>}{names.map(name => <option key={name} value={name}>{name} · 정답 쪽수가 정해진 질문 {counts.find(row => row.name === name)?.questions ?? '확인 중'}개</option>)}</Select></Field>
+          : <Field label="질문 · 한 줄에 한 질문"><TextArea id="exp-new-questions" rows={4} value={questions} onChange={event => setQuestions(event.target.value)} placeholder="TS-05 오류가 뜨면 무엇을 확인하나요?" /></Field>}
+      </section>
+      <section hidden={step !== 3} className="form-stack" aria-label="확인하고 실행">
+        <Field label="실험 이름"><TextInput id="exp-new-name" name="name" placeholder="예: 작은 조각과 큰 조각 비교" /></Field>
+        <p>내 닉네임으로 실행 기록을 남겨요. {session.profile?.display_name}</p>
+        <PlanPreview missing={missing[0]} preview={missing.length || stale ? null : preview.data} loading={stale || preview.loading} error={preview.error} />
+        <p className="note experiment-estimate">{preview.data ? <>예상 {Math.max(1,Math.ceil(preview.data.questions * Number(repeats) * (generate ? 4 : 1)/60))}~{Math.max(3,Math.ceil(preview.data.questions * Number(repeats) * (generate ? 12 : 3)/60))}분이에요. 문서를 새로 준비하거나 외부 모델을 쓰면 더 걸릴 수 있어요.</> : '실행 계획을 확인하면 예상 시간을 보여 드려요.'}</p>
+        <details className="details-block"><summary>시작 설정과 준비한 데이터 바꾸기 (고급 설정)</summary>
+          <p>A는 먼저 써 볼 설정이에요. 처음이면 팀 기본 설정으로 시작하세요.</p>
+          <RadioGroup><Radio name="exp-new-start" checked={start === 'default'} onChange={() => setStart('default')}>팀 기본 설정에서 시작</Radio><Radio name="exp-new-start" checked={start === 'experiment'} onChange={() => setStart('experiment')}>기존 실험에서 시작</Radio></RadioGroup>
+          {start === 'experiment' ? <ExperimentSelect id="exp-new-base" label="기준 실험" value={baseId} inline={false} emptyLabel="실험을 고르세요" onChange={chooseBase} list={list} dataset={plan.dataset} /> : <>
+            <RadioGroup><Radio name="exp-new-data" checked={dataKind === 'build'} onChange={() => setDataKind('build')}>문서부터 준비하기</Radio><Radio name="exp-new-data" checked={dataKind === 'existing'} onChange={() => setDataKind('existing')}>이미 준비한 조각으로 시작하기</Radio></RadioGroup>
+            {dataKind === 'existing' && <DataPicker name="exp-new-a-data" label="A에서 쓸 준비한 문서 조각" value={data} onChange={setData} />}
+            <FieldGrid>{stageList.filter(key => !(dataKind === 'existing' && OFFLINE.has(key))).map(key => <AStagePicker key={key} stage={key} value={aStages[key]} onChange={choice => setAStages(prior => ({...prior,[key]:choice}))} />)}</FieldGrid>
           </>}
-        </>}
-      </FieldSet>
+          <RadioGroup><Radio name="exp-new-compare" checked={compare} onChange={() => setCompare(true)}>B와 비교 (한 가지만 바꾸기)</Radio><Radio name="exp-new-compare" checked={!compare} onChange={() => setCompare(false)}>A만 실행</Radio></RadioGroup>
+          <Field label="같은 질문을 반복할 횟수 (1~20, 추천 1)"><TextInput id="exp-new-repeats" type="number" min={1} max={20} value={repeats} onChange={event => setRepeats(event.target.value)} /></Field>
+          <Checkbox id="exp-new-generate" checked={generate} onChange={event => setGenerate(event.target.checked)}>답도 써서 비교하기</Checkbox>
+        </details>
+        <details className="details-block"><summary>목적과 예상 결과 기록하기 (선택 사항)</summary>
+          <Field label="목적"><TextInput id="exp-new-purpose" name="purpose" defaultValue={base?.purpose || ''} placeholder="예: 오류 코드의 근거를 더 잘 찾고 싶어요" /></Field>
 
-      {missing.length ? <FieldNote>{missing[0]}</FieldNote>
-        : <PlanPreview preview={stale ? null : preview.data} loading={stale || preview.loading} error={preview.error} />}
-
-      <FieldSet legend="4. 실행 전 기록" variant="plain">
-        <Field label="목적"><TextInput id="exp-new-purpose" name="purpose" defaultValue={base?.purpose || ""} /></Field>
-        <Field label="가설"><TextInput id="exp-new-hypothesis" name="hypothesis" defaultValue={base?.hypothesis || ""} /></Field>
-        <Field label="예상 결과"><TextArea id="exp-new-expected" key={`expected-${preLoading}`} name="expected_result"
-          prose rows={2} maxLength={20000} defaultValue={pre.expected_result || ""} readOnly={preLoading}
-          placeholder={preLoading ? "기준 실험의 기록을 불러오는 중" : undefined} /></Field>
-        <Field label="반증 기준 (이 결과면 가설이 틀렸다고 본다)"><TextArea id="exp-new-falsification"
-          key={`falsification-${preLoading}`} name="falsification_criteria" prose rows={2} maxLength={20000}
-          defaultValue={pre.falsification_criteria || ""} readOnly={preLoading}
-          placeholder={preLoading ? "기준 실험의 기록을 불러오는 중" : undefined} /></Field>
-        <FieldNote>가설·예상 결과·반증 기준은 {plan.change ? "B 실험의 " : ""}실행 전 기록으로 남고, 실행 뒤에는 바꿀 수 없습니다.</FieldNote>
-      </FieldSet>
-
-      <div className="inline-form">
-        <Field label="반복" width="narrow"><TextInput id="exp-new-repeats" type="number" min={1} max={20} value={repeats}
-          onChange={(event) => setRepeats(event.target.value)} /></Field>
-        <Checkbox id="exp-new-generate" checked={generate} onChange={(event) => setGenerate(event.target.checked)}> 답변 생성</Checkbox>
-      </div>
+          <Field label="예상 결과"><TextArea id="exp-new-expected" key={`expected-${preLoading}`} name="expected_result" rows={2} maxLength={20000} defaultValue={pre.expected_result || ''} readOnly={preLoading} placeholder="예: B가 정답 질문을 5개 더 찾을 거예요" /></Field>
+          <Field label="이 결과면 생각을 바꿀게요 (반증 기준)"><TextArea id="exp-new-falsification" key={`falsification-${preLoading}`} name="falsification_criteria" rows={2} maxLength={20000} defaultValue={pre.falsification_criteria || ''} readOnly={preLoading} placeholder="예: B의 정답 수가 같거나 줄면 생각을 바꿀게요" /></Field>
+          <FieldNote>실행 전 기록은 실행을 시작하면 바꿀 수 없어요.</FieldNote>
+        </details>
+      </section>
       <Status id="exp-new-status" error={state.error || datasetError} />
     </div>
   </Modal>;

@@ -8,7 +8,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-WEB_SCREENS = frozenset({"home", "rag-work", "traces", "experiments", "submission", "pdf", "chunking",
+WEB_SCREENS = frozenset({"jobs", "home", "rag-work", "traces", "experiments", "submission", "pdf", "chunking",
                          "embedding", "retrieval", "artifacts", "settings"})
 
 

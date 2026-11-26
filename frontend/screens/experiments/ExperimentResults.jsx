@@ -1,3 +1,7 @@
+import { RemoteResultTools } from "../../components/remote-sync/RemoteSync.jsx";
+import { Term } from "../../components/Glossary.jsx";
+import { metricStory } from "../../lib/metric-story.js";
+import { creatorLabel } from "../../lib/format.js";
 import { Field, Select } from "../../components/form.jsx";
 import { useState } from "react";
 import { Modal } from "../../components/Modal.jsx";
@@ -16,17 +20,17 @@ const QUALITY = [
   ["citation_valid_rate", "인용 유효율"], ["answer_accuracy", "답변 정확도"], ["unsupported_answer_rate", "근거 없는 답변", true],
 ];
 const LATENCY = [["latency_p50_ms", "p50"], ["latency_avg_ms", "평균"], ["latency_p95_ms", "p95"]];
-const CACHE_LABEL = "지연 시간에 캐시 적중이 섞여 있습니다. 순수 지연 시간은 캐시를 끄고 실행해야 나옵니다.";
+const CACHE_LABEL = "지연 시간에 캐시 적중이 섞여 있어요. 순수 지연 시간은 캐시를 끄고 실행해야 나와요.";
 
 function MetricBars({ metrics, a, b, time = false }) {
   const available = metrics.filter(([key]) => a[key] != null || b?.[key] != null);
   const max = time ? Math.max(1, ...available.flatMap(([key]) => [a[key] || 0, b?.[key] || 0])) : 1;
   const fmt = time ? fmtShort : fmtRatio;
-  if (!available.length) return <Empty className="chart-empty">{time ? "기록 없음" : "아직 지표가 없습니다."}</Empty>;
+  if (!available.length) return <Empty className="chart-empty">{time ? "기록 없음" : "아직 지표가 없어요."}</Empty>;
   return <div className="hbars">{available.map(([key, label, lower]) => {
-    if (!b) return <HBar key={key} label={label} value={a[key]} max={max} text={fmt(a[key])} />;
+    if (!b) return <HBar key={key} label={key === "hit@5" ? <Term name="hit5">Hit@5</Term> : key === "mrr@10" ? <Term name="mrr10">MRR@10</Term> : key === "ndcg@5" ? <Term name="ndcg5">nDCG@5</Term> : label} value={a[key]} max={max} text={fmt(a[key])} />;
     const delta = a[key] == null || b[key] == null ? 0 : b[key] - a[key];
-    return <PairBar key={key} label={label} a={a[key]} b={b[key]} max={max} fmt={fmt} extra={
+    return <PairBar key={key} label={key === "hit@5" ? <Term name="hit5">Hit@5</Term> : key === "mrr@10" ? <Term name="mrr10">MRR@10</Term> : key === "ndcg@5" ? <Term name="ndcg5">nDCG@5</Term> : label} a={a[key]} b={b[key]} max={max} fmt={fmt} extra={
       <span className={delta === 0 ? "faint" : ((time || lower) ? delta < 0 : delta > 0) ? "delta-up" : "delta-down"}>
         {fmt(b[key])} {delta > 0 ? "▲" : delta < 0 ? "▼" : ""}
       </span>} />;
@@ -57,7 +61,7 @@ export function ExperimentSummary({ experiment, comparison, list, indexes }) {
   const b = comparison ? comparison.summary || {} : null;
   const index = (id) => indexLabel(indexes.find((item) => item.index_version === id), indexes);
   const facts = [
-    ["상태", statusLabel(experiment.status)], ["데이터셋", experiment.dataset_name], ["담당자", experiment.owner],
+    ["상태", statusLabel(experiment.status)], ["데이터셋", experiment.dataset_name], ["담당자", creatorLabel(experiment)],
     ["문항", a.n_questions], ["오류", a.n_errors || null],
     settings && ["저장한 설정", Object.entries(settings).map(([key, name]) => `${STAGE_SETTING_LABELS[key]} ${name}`).join(" · ")],
     indexes.length > 1 && ["인덱스", index(experiment.index_version)],
@@ -66,12 +70,14 @@ export function ExperimentSummary({ experiment, comparison, list, indexes }) {
     // 목적·가설은 아래 '결과 기록'의 실험 전 사고 기록에 한 번만 보여 준다
   ].filter((entry) => entry && entry[1] != null && entry[1] !== "");
   return <div id="exp-summary-grid" className="form-stack">
+    <RemoteResultTools key={experiment.experiment_id} kind="experiment" recordId={experiment.experiment_id} provenance={experiment.provenance || null} score />
+    <div className="metric-story" role="status">{metricStory(experiment,comparison).map(line => <p key={line}>{line}</p>)}<p><Term name="hit5" /> · <Term name="mrr10" /></p></div>
     <dl className="facts">{facts.map(([label, value]) =>
       <div key={label} className={label === "바뀐 설정" ? "fact-wide" : undefined}><dt>{label}</dt><dd>{value}</dd></div>)}
       {comparison && comparison.index_version !== experiment.index_version && <div className="notice fact-wide">
-        두 실험의 인덱스가 다릅니다. {index(experiment.index_version)} / {index(comparison.index_version)}</div>}
+        두 실험의 인덱스가 달라요. {index(experiment.index_version)} / {index(comparison.index_version)}</div>}
       {comparison && comparison.dataset_name !== experiment.dataset_name && <div className="notice fact-wide">
-        두 실험의 데이터셋이 다릅니다. {experiment.dataset_name} / {comparison.dataset_name}</div>}
+        두 실험의 데이터셋이 달라요. {experiment.dataset_name} / {comparison.dataset_name}</div>}
     </dl>
     <div className="two-col">
       <div className="form-stack"><div className="block-head"><h3>검색·답변 지표</h3>
@@ -127,7 +133,7 @@ function EvidenceCell({ row, evidence }) {
   // 편집 패널 옆의 좁은 표에 맞게 짧게 보이되, 읽는 이름은 무엇을 하는지 드러나게 한다
   return <td><Button className="btn btn-quiet btn-sm evidence-btn" disabled={added}
     aria-label={added ? "근거에 추가됨" : "근거로 추가"}
-    data-tip={added ? "이미 결과 기록의 근거에 있습니다" : "이 문항의 실행을 결과 기록 근거로 붙입니다"}
+    data-tip={added ? "이미 결과 기록의 근거에 있어요" : "이 문항의 실행을 결과 기록 근거로 붙여요"}
     onClick={() => evidence.add(row.run_id)}>{added ? "추가됨" : "+ 추가"}</Button></td>;
 }
 
@@ -156,14 +162,14 @@ export function ResultsTable({ rows, id, changed, evidence = null, title = "문�
         {evidence && <EvidenceCell row={row} evidence={evidence} />}
         <td className="num faint" data-tip={row.question_id}>{row.idx}</td>
         <td className="question-cell">{row.trace_id ? <a href={href("traces", { trace: row.trace_id, source: "all" })}
-          {...(evidence ? { target: "_blank", rel: "noopener", "data-tip": "기록을 쓰는 중이라 새 탭에서 엽니다" } : {})}>{row.question}</a> : row.question}</td>
+          {...(evidence ? { target: "_blank", rel: "noopener", "data-tip": "기록을 쓰는 중이라 새 탭에서 열어요" } : {})}>{row.question}</a> : row.question}</td>
         <td><RankStrip rank={row.first_gold_rank} /></td>
         <td>{row.validation_status ? <StatusTag status={row.validation_status} /> : "-"}</td>
         <td><span className="lat-cell" data-tip={fmtMs(row.latency_ms)}><Track pct={(row.latency_ms || 0) / max * 100} />
           <span className="mono small">{fmtShort(row.latency_ms)}</span></span></td>
         <td><Judgment id={id} row={row} changed={changed} /></td>
       </tr>)}
-      {!visible.length && <tr><td colSpan={evidence ? 7 : 6} className="empty">조건에 맞는 문항이 없습니다.</td></tr>}</tbody>
+      {!visible.length && <tr><td colSpan={evidence ? 7 : 6} className="empty">조건에 맞는 문항이 없어요.</td></tr>}</tbody>
     </table></div>
     {visible.length > limit && <Button className="btn btn-quiet btn-sm more-btn" onClick={() => setLimit(limit + 100)}>더 보기 ({visible.length - limit}개 남음)</Button>}
   </section>;
@@ -200,7 +206,7 @@ export function PairedAnswers({ pair, changed }) {
         return <section key={experiment.experiment_id} className="block">
           <h3>{i ? "B" : "A"} · {experiment.name}</h3>
           <p className="small faint">{Object.values(settings).filter(Boolean).join(" · ")}</p>
-          <p className="comparison-answer">{result?.answer || result?.error || experiment.error || "답변 기록이 없습니다."}</p>
+          <p className="comparison-answer">{result?.answer || result?.error || experiment.error || "답변 기록이 없어요."}</p>
           <h4 className="sub-label">검색 순위와 출처</h4>
           <ol className="rows">{(result?.retrieved || []).map((source, j) => <li key={j} className="actions">
             <span className="small">{source.rank}위 · {source.source_file}</span>

@@ -1,93 +1,37 @@
-import { useId, useMemo } from "react";
-import { fmtMs, fmtShort } from "../../lib/format.js";
-import { useWidth } from "../../lib/hooks.js";
-import { stageLabel, statusLabel } from "../../lib/labels.js";
-import { traceFlow, traceTotalNames } from "./trace-flow.js";
-import { graphLayout } from "./graph-layout.js";
-
-function summarize(stages, flow, totals) {
-  const nodes = new Map();
-  const elapsed = new Map();
-  stages.forEach((stage, index) => {
-    const name = stage.stage_name;
-    const code = flow.grouped.has(name) ? "__other" : name;
-    const duration = Number(stage.duration_ms) || 0;
-    const prior = nodes.get(code);
-    if (prior) {
-      prior.duration += duration;
-      prior.count += 1;
-      prior.error ||= stage.status === "error";
-      prior.cached &&= stage.cache_hit === 1;
-      prior.saved += stage.cache_saved_ms || 0;
-    } else {
-      nodes.set(code, { duration, index, count: 1, error: stage.status === "error", cached: stage.cache_hit === 1, saved: stage.cache_saved_ms || 0 });
-    }
-    if (duration > 0 && !totals.has(name)) elapsed.set(name, (elapsed.get(name) || 0) + duration);
-  });
-  const slowest = [...elapsed].reduce((best, item) => !best || item[1] > best[1] ? item : best, null)?.[0];
-  const total = nodes.get(flow.root)?.duration || [...elapsed.values()].reduce((sum, duration) => sum + duration, 0);
-  return { nodes, total, slowest: flow.grouped.has(slowest) ? "__other" : slowest };
-}
-
-export function TraceGraph({ stages, selected, onSelect, operatorLabel }) {
-  const [ref, width] = useWidth();
-  const markerId = useId();
-  const result = useMemo(() => {
-    const totals = traceTotalNames(stages);
-    const flow = traceFlow(stages, totals);
-    return { flow, ...summarize(stages, flow, totals) };
-  }, [stages]);
-  const { flow, nodes, total, slowest } = result;
-  const { w, h, nodeW, nodeH, positions, edges } = useMemo(() => graphLayout(flow, width), [flow, width]);
-  const selectedName = stages[selected]?.stage_name;
-  const target = flow.grouped.has(selectedName) ? "__other" : selectedName;
-  return <>
-    <div ref={ref} id="trace-graph" className="chart trace-graph" role="region" tabIndex={0} aria-label="파이프라인 흐름도">
-      {flow.nodes.length ? <svg width={w} height={h} role="group" aria-label="파이프라인 흐름">
-        <defs>{["arrow", "ghost"].map((kind) => <marker key={kind} id={`${markerId}-${kind}`}
-          viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
-          <path className={kind === "ghost" ? "arrow ghost" : "arrow"} d="M0,0 L8,4 L0,8 Z" />
-        </marker>)}</defs>
-        {edges.map(({ from, to, d }) => {
-          const live = nodes.has(from) && nodes.has(to);
-          return <path key={`${from}-${to}`} className={live ? "edge" : "edge ghost"}
-            data-from={from} data-to={to} d={d} markerEnd={`url(#${markerId}-${live ? "arrow" : "ghost"})`}>
-            <title>{stageLabel(from, operatorLabel)} → {stageLabel(to, operatorLabel)}</title>
-          </path>;
-        })}
-        {flow.nodes.map(({ code, label }) => {
-          const node = nodes.get(code);
-          const { x, y } = positions.get(code);
-          const share = total && node ? Math.min(1, node.duration / total) : 0;
-          const slow = code === slowest;
-          const name = label || stageLabel(code, operatorLabel);
-          const status = node && statusLabel(node.error ? "error" : stages[node.index].status);
-          const pick = node ? () => onSelect(node.index) : undefined;
-          const details = node ? [`${name} (${code === "__other" ? [...flow.grouped].join(", ") : code})`,
-            `${status} · ${fmtMs(node.duration)} · 전체의 ${Math.round(share * 100)}%`,
-            slow && "가장 오래 걸린 단계", node.cached && `캐시 적중 · 약 ${fmtShort(node.saved)} 절약`].filter(Boolean).join("\n")
-            : `${name} · 이번 실행에서 쓰지 않은 단계`;
-          const css = ["trace-node", !node && "ghost", node?.error && "err", slow && "slow", node?.cached && "cached",
-            target === code && "selected"].filter(Boolean).join(" ");
-          return <g key={code} className={css} data-code={code} data-tip={details} tabIndex={node ? 0 : undefined}
-            role={node ? "button" : undefined} aria-label={node ? `${name}, ${status}, ${fmtMs(node.duration)}` : undefined}
-            aria-pressed={node ? target === code : undefined} onClick={pick} onKeyDown={node ? (e) => {
-              if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); }
-            } : undefined}>
-            <rect className="node-box" x={x} y={y} width={nodeW} height={nodeH} rx={6} />
-            <foreignObject x={x + 9} y={y + 8} width={nodeW - 18} height={36}>
-              <div className="n-label" title={name}>{node?.error ? "× " : ""}{name}</div>
-            </foreignObject>
-            <text className="n-sub" x={x + 9} y={y + 59}>{node ? `${fmtShort(node.duration)}${node.count > 1 ? ` · ${node.count}회` : ""}` : "안 씀"}</text>
-            {node?.cached && <text className="n-cache" x={x + nodeW - 9} y={y + 59} textAnchor="end">캐시</text>}
-            {node && <>
-              <rect className="share-bg" x={x + 9} y={y + nodeH - 10} width={nodeW - 18} height={3} rx={1.5} />
-              <rect className="share" x={x + 9} y={y + nodeH - 10} width={Math.max(1.5, (nodeW - 18) * share)} height={3} rx={1.5} />
-            </>}
-          </g>;
-        })}
-      </svg> : <p className="chart-empty">단계 기록이 없습니다.</p>}
-    </div>
-    {width > 0 && w > width && <p id="trace-scroll-hint" className="small faint">가로로 스크롤해 나머지 단계를 볼 수 있습니다.</p>}
-  </>;
+import { explanation, plain } from '../../lib/glossary.js';
+import { stageKind, stageLabel } from '../../lib/labels.js';
+const roots=new Set(['rag_pipeline','workbench_step','build_index']);
+export function TraceGraph({ stages, selected, onSelect, operatorLabel, learning }) {
+  const nodes=stages.map((stage,index)=>({...stage,index})).filter(stage=>!roots.has(stageKind(stage.stage_name)));
+  // Embeddings can be nested in dense retrieval in the recorded trace. Order
+  // by recorded execution time, preserving source order for equal timestamps.
+  nodes.sort((a,b)=>(Date.parse(a.start_time)||0)-(Date.parse(b.start_time)||0) || a.index-b.index);
+  // A vector computation is nested inside dense retrieval in the stored trace,
+  // but its output is the dense station's prerequisite on the learning route.
+  for(const embedding of nodes.filter(node=>stageKind(node.stage_name)==='query_embedding')) {
+    const parent=nodes.findIndex(node=>node.stage_id===embedding.parent_stage_id && stageKind(node.stage_name)==='dense_retrieval');
+    const position=nodes.indexOf(embedding);
+    if(parent>=0 && parent<position) { nodes.splice(position,1); nodes.splice(parent,0,embedding); }
+  }
+  const total=Math.max(1,...stages.filter(stage=>!stage.parent_stage_id).map(stage=>stage.duration_ms || 0));
+  const groups=[];
+  for (const node of nodes) {
+    const kind=stageKind(node.stage_name);
+    const previous=groups.at(-1)?.[0];
+    if (['dense_retrieval','bm25_retrieval'].includes(kind) && previous &&
+        ['dense_retrieval','bm25_retrieval'].includes(stageKind(previous.stage_name)) && kind!==stageKind(previous.stage_name) &&
+        previous.parent_stage_id===node.parent_stage_id && previous.stage_name.split('/').slice(0,-1).join('/')===node.stage_name.split('/').slice(0,-1).join('/')) groups.at(-1).push(node);
+    else groups.push([node]);
+  }
+  const slowest=nodes.reduce((best,node)=>(node.duration_ms||0)>(best?.duration_ms||0)?node:best,null);
+  return <div id="trace-graph" className="chart trace-graph" role="region" tabIndex={0} aria-label="실행 노선, 넓은 화면에서는 왼쪽부터 좁은 화면에서는 위부터 읽어요">
+    {slowest && <p className="trace-time-story">{stageLabel(slowest.stage_name,operatorLabel)}가 전체 {(total/1000).toFixed(2)}초 중 {(slowest.duration_ms/1000).toFixed(2)}초({Math.min(100,Math.round(slowest.duration_ms/total*100))}%)를 썼어요.</p>}
+    <ol className={`trace-route${groups.length>12?' trace-route-vertical':''}`} style={{'--trace-stops':groups.length}}>{groups.map((group,i)=><li key={i} className={`trace-route-group ${group.length>1?'trace-parallel':''}`}><span className="trace-route-order">{group.length>1 ? "두 방법으로 찾아요" : `${i+1}번 역`}</span>{group.map(node=>{
+      const kind=stageKind(node.stage_name),station=learning?.stations.find(item=>item.stage_id===node.stage_id);
+      const percent=Math.min(100,Math.round((node.duration_ms||0)/total*100));
+      return <button key={node.stage_id} type="button" className={`trace-node${node.status==='error'?' err':''}${node.index===selected?' selected':''}`} data-code={node.stage_name} data-slowest={node.stage_id===slowest?.stage_id?"true":undefined} aria-pressed={node.index===selected} data-tip={explanation(kind) || stageLabel(node.stage_name,operatorLabel)} onClick={()=>onSelect(node.index)}>
+        <span className="trace-station-ring" aria-hidden="true"/><strong>{stageLabel(node.stage_name,operatorLabel)}</strong>{node.stage_id===slowest?.stage_id && <small>가장 오래 걸린 역</small>}<span>{((node.duration_ms||0)/1000).toFixed(2)}초 · {percent}%</span>{(station?.summary_text || node.status==='error') && <span>{node.status==='error'?'여기서 멈췄어요.':station.summary_text}</span>}
+      </button>;
+    })}</li>)}</ol>
+  </div>;
 }

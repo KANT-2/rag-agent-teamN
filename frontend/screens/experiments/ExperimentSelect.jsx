@@ -27,7 +27,7 @@ function groups(list, base, dataset) {
 }
 
 export function ExperimentSelect({ id, label, value, onChange, list, base = null, dataset = null, emptyLabel = "없음",
-  className = "", inline = true, grow = false, showDataset = true }) {
+  className = "", inline = true, grow = false, showDataset = true, alwaysSearch = false, disabled = false }) {
   const [query, setQuery] = useState("");
   const searchId = useId();
   const q = query.trim().toLocaleLowerCase();
@@ -39,17 +39,17 @@ export function ExperimentSelect({ id, label, value, onChange, list, base = null
     {item.name}{showDataset ? ` · ${item.dataset_name}` : ""} · {fmtTime(item.created_at)}</option>;
   return <Field className={`exp-select ${className}`} inline={inline} width={grow ? "grow" : undefined} htmlFor={id} label={label}>
     <div className="exp-select-controls">
-      {list.length >= SEARCH_FROM && <>
+      {(alwaysSearch || list.length >= SEARCH_FROM) && <>
         <label htmlFor={searchId} className="sr-only">{label} 찾기</label>
-        <TextInput id={searchId} type="search" className="exp-select-search" placeholder="찾기" value={query}
+        <TextInput id={searchId} disabled={disabled} type="search" className="exp-select-search" placeholder="찾기" value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} />
       </>}
-      <Select id={id} value={value || ""} onChange={(e) => onChange(e.target.value)}>
+      <Select id={id} disabled={disabled} value={value || ""} onChange={(e) => onChange(e.target.value)}>
         <option value="">{emptyLabel}</option>
         {grouped.map(([group, items]) => <optgroup key={group} label={group}>{items.map(option)}</optgroup>)}
       </Select>
     </div>
-    {q && <FieldNote as="span">{count ? `${count}개 일치` : "일치하는 실험이 없습니다"}</FieldNote>}
+    {q && <FieldNote as="span">{count ? `${count}개 일치` : "일치하는 실험이 없어요"}</FieldNote>}
   </Field>;
 }

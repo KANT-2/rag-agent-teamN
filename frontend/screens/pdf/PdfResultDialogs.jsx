@@ -1,3 +1,4 @@
+import { VersionStory } from '../../components/VersionStory.jsx';
 import { Field, TextInput } from "../../components/form.jsx";
 import { Modal } from "../../components/Modal.jsx";
 import { Button, LoadState } from "../../components/ui.jsx";
@@ -52,7 +53,7 @@ function VersionPage({ response, selection, goTo }) {
     <div className="form-stack pdf-version-comparison">
       <div className="actions small version-metadata">
         {filename && <strong>{filename}</strong>}
-        <span className="faint">버전 <code>{selection.version || selection.record_id}</code></span>
+        <details><summary>기술 정보</summary><code>{selection.version || selection.record_id}</code></details>
         {parse?.op && <span>파서 · {label("parse", parse.op)}</span>}
       </div>
       {parse?.op && <details className="details-block">
@@ -73,10 +74,11 @@ export function PdfVersionDialog({ selection, onPage, onClose }) {
   }), [selection.kind, selection.record_id, page, filename]);
 
   return (
-    <Modal id="pdf-version-result" open onClose={onClose} title="파싱 결과" subtitle={selection.alias}>
+    <Modal id="pdf-version-result" open onClose={onClose} title="문서 읽기 결과" subtitle={selection.filename || "문서에서 꺼낸 글과 표를 확인해요"}>
+    <VersionStory stage="pdf" record={{...selection,kind:selection.kind,record_id:selection.record_id}}/>
       <div className="pdf-page-feedback">
         <LoadState loading={result.loading} error={result.error} retry={result.reload}>
-          {result.data ? `${page}쪽을 불러오는 중입니다.` : "파싱 결과를 불러오는 중입니다."}
+          {result.data ? `${page}쪽을 불러오는 중이에요.` : "문서 읽기 결과를 불러오는 중이에요."}
         </LoadState>
         {result.error && page > 1 && <Button className="btn btn-sm" onClick={() => onPage(1)}>첫 쪽 보기</Button>}
       </div>
@@ -89,11 +91,11 @@ export function RawPdfDialog({ filename, position, onPage, onClose }) {
   const original = useAsync((signal) => api(`/documents/${encodeURIComponent(filename)}`, { signal }), [filename], { keep: false });
   const total = original.data?.page_count;
   const page = Math.min(positivePage(position), total || Infinity);
-  const error = total === 0 ? "PDF에 표시할 쪽이 없습니다." : original.error;
+  const error = total === 0 ? "PDF에 표시할 쪽이 없어요." : original.error;
 
   return (
     <Modal id="pdf-original-result" open onClose={onClose} title="원본 PDF" subtitle={filename}>
-      <LoadState loading={original.loading} error={error} retry={original.reload}>원본 PDF를 불러오는 중입니다.</LoadState>
+      <div className="pdf-original-feedback"><LoadState loading={original.loading} error={error} retry={original.reload}>원본 PDF를 불러오는 중이에요.</LoadState></div>
       {total > 0 && <div className="form-stack">
         <PageNavigation page={page} total={total} goTo={onPage} />
         <figure className="work-pdf-figure">

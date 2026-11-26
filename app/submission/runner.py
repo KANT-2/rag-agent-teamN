@@ -95,6 +95,6 @@ def invoke(question: str, deadline: float, deployed_commit: str | None) -> dict:
         embedding_model = next(index.embedder.params["model"] for index in config.indexes if index.embedder)
         with collect_usage(model, embedding_model) as usage:
             result = run_query(question, config, active["index_version"], "submission:" + active["submission_id"],
-                               openai_api_key=key, propagate_errors=True)
+                               openai_api_key=key, propagate_errors=True, shared_submission=True)
         checkpoint()
         return _response(result, usage, model, embedding_model)

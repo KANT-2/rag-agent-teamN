@@ -1,6 +1,6 @@
 import { Field, FieldSet, OptionCard, OptionList, TextInput } from "../../components/form.jsx";
-/** 새 파싱·청킹·임베딩·검색 대화상자가 함께 쓰는 부품: 입력 버전 고르기, 같은 설정의 기존 버전 찾기, 아래 버튼 줄. */
-import { useState } from "react";
+/** 문서 읽기·청킹·임베딩·검색 대화상자가 함께 쓰는 부품: 입력 버전 고르기, 같은 설정의 기존 버전 찾기, 아래 버튼 줄. */
+import { useEffect, useState } from "react";
 import { Button, Empty, LoadState } from "../../components/ui.jsx";
 import { api } from "../../lib/api.js";
 import { creatorLabel, fmtTime } from "../../lib/format.js";
@@ -45,6 +45,7 @@ const keyOf = (record) => record && `${record.kind}:${record.record_id}:${record
 export function VersionPicker({ stage, label, legend = null, placeholder, query = {}, filter = null, sameFile = false,
   name, selected, onSelect, describe, path = null, multiple = false }) {
   const paging = useCatalogPaging(6);
+  const [choosing,setChoosing]=useState(false);
   const [filterValue, setFilterValue] = useState("");
   const { offset, size } = paging;
   const list = useAsync((signal) => api(path || `/data/versions/${stage}`, { signal, query: {
@@ -53,9 +54,14 @@ export function VersionPicker({ stage, label, legend = null, placeholder, query 
   const records = list.data?.records || [];
   const isSelected = (record) => multiple ? selected.some((item) => keyOf(item) === keyOf(record)) : (sameFile ? keyOf(record) === keyOf(selected)
     : record.kind === selected?.kind && record.record_id === selected?.record_id);
+  useEffect(()=>{if(!multiple && !selected && records[0])onSelect(records[0]);},[list.data,selected]);
   const Wrapper = legend ? FieldSet : "div";
+  const file=record=>record?.documents?.length>1?`${record.documents[0]} 외 ${record.documents.length-1}개`:record?.filename || record?.documents?.[0] || '준비한 문서';
+  const meta=record=>[record?.page_count!=null?`${record.page_count}쪽`:record?.chunk_count!=null?`조각 ${record.chunk_count.toLocaleString('ko')}개`:record?.vector_count!=null?`검색 조각 ${record.vector_count.toLocaleString('ko')}개`:null,record && creatorLabel(record),record?.created_at && fmtTime(record.created_at)].filter(Boolean).join(' · ');
 
-  return <Wrapper {...(legend ? { legend } : { className: "form-stack" })}>
+  return <Wrapper {...(legend ? { legend } : {})} className="version-picker" data-picker-name={name}>
+    {!multiple && <div className="version-picker-selection" data-selected={selected?.record_id}><div><strong>{selected?file(selected):'입력 결과를 준비하고 있어요'}</strong><p className="small">{selected?meta(selected):'준비된 문서를 하나 골라 이어서 써요.'}</p></div><Button aria-label={`${legend || label} 바꾸기`} aria-expanded={choosing} onClick={()=>setChoosing(value=>!value)}>바꾸기</Button></div>}
+    <div className="version-picker-popover" hidden={!multiple && !choosing}>
     <div className="inline-form version-catalog-filters" role="search" aria-label={`입력 ${label} 버전 검색`}>
       <Field label={<>{label} 버전 검색
         </>} className="version-catalog-search"><TextInput type="search" placeholder={`별칭, ${placeholder}`} maxLength={240} value={paging.search}
@@ -67,20 +73,19 @@ export function VersionPicker({ stage, label, legend = null, placeholder, query 
         paging.setOffset(0);
       }} />}
     </div>
-    {!multiple && selected && <p className="small version-picker-selection">선택한 {label} 버전 · {selected.alias && `${selected.alias} · `}{selected.filename && `${selected.filename} · `}
-      <code>{selected.version || selected.record_id}</code></p>}
-    <LoadState loading={list.loading} error={list.error} retry={list.reload}>완료된 {label} 버전을 불러오는 중입니다.</LoadState>
-    {list.data && !records.length && <Empty>선택할 {label} 버전이 없습니다.</Empty>}
+    <LoadState loading={list.loading} error={list.error} retry={list.reload}>완료된 {label} 버전을 불러오는 중이에요.</LoadState>
+    {list.data && !records.length && <Empty>선택할 {label} 버전이 없어요.</Empty>}
     {records.length > 0 && <OptionList className="version-picker-options">
       {records.map((record) => {
         const { title, summary } = describe(record);
         return <OptionCard key={keyOf(record)} type={multiple ? "checkbox" : "radio"} name={name}
-          checked={isSelected(record)} onChange={() => onSelect(record)} title={record.alias || title}
-          subtitle={record.alias ? title : null} code={record.version || record.record_id} summary={summary} />;
+          checked={isSelected(record)} data-record={record.record_id} data-alias={record.alias} onClick={()=>{if(!multiple)setChoosing(false);}} onChange={() => {onSelect(record);if(!multiple)setChoosing(false);}} title={file(record)}
+          summary={meta(record)} />;
       })}
     </OptionList>}
     <CatalogPager offset={offset} size={size} total={list.data?.total || 0} busy={list.loading} onPage={paging.setOffset}
       label={`${label} 버전 선택 페이지`} />
+    </div>
   </Wrapper>;
 }
 

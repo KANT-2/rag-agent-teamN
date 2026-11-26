@@ -9,7 +9,7 @@ export function stageSettingSummary(stage, config, catalog) {
   if (!config) return "";
   const ops = operatorIndex(catalog);
   if (stage === "chunking") return partSummary(ops, "chunking", { chunking: config });
-  if (stage === "retrieval") return `${methodLabel(config.method)} · Top-K ${config.top_k}${config.rerank ? " · 재정렬" : ""}`;
+  if (stage === "retrieval") return `${methodLabel(config.method)} · 조각 ${config.top_k}개${config.rerank ? " · 다시 순위 매기기" : ""}`;
   if (stage === "answer") return [stepShort(ops, "generate", config.generation), stepShort(ops, "context", config.context), stepShort(ops, "prompt", config.prompt)].join(" · ");
   if (stage === "query_embedding") return [config.use_model_prefix ? "모델 접두어 사용" : "모델 접두어 제외",
     config.prefix ? `앞에 ‘${config.prefix}’` : null, config.suffix ? `뒤에 ‘${config.suffix}’` : null].filter(Boolean).join(" · ");

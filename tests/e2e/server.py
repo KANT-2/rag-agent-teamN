@@ -93,3 +93,38 @@ else:
             assert email in {"alice@example.test", "bob@example.test"}
             request.session[SESSION_USER] = {"sub": email, "email": email, "email_verified": True}
             return {"ok": True}
+
+    @app.post("/test-only/transit-fixture")
+    def transit_fixture():
+        """합성 테스트 DB에만 노선도 운행 예시를 만든다."""
+        from datetime import timedelta
+        from app.config import PipelineConfig
+        from app.observability.tracer import new_id
+        from app.pipeline.offline import build_index
+        from app.pipeline.online import run_query
+        from app.schemas.models import utcnow
+        from app.storage import db
+        from app.storage.models import AgentSubmission, Experiment, Job
+        from app.experiments.workbench import records
+        cfg = PipelineConfig.model_validate(json.loads((Path(os.environ["E2E_DIR"]) / "config.json").read_text()))
+        index = build_index(cfg, created_by="local").index_version
+        now, submission_id = utcnow(), new_id("sub")
+        db.add(AgentSubmission(submission_id=submission_id, work_id="transit_fixture", work_name="Luna 교정 데이터 v2",
+            revision=0, index_version=index, commit_sha="a" * 40, config_hash=cfg.config_hash(), config=cfg.model_dump(),
+            endpoint="https://e2e-agent.example.net", activated_at=now.isoformat(), activated_by="local"))
+        for question in ("용지 걸림 해결 방법", "토너 교체 방법"):
+            run_query(question, cfg, index, created_by="submission:" + submission_id, shared_submission=True)
+        for hours, stage, message in ((2, "embedding", "OpenAI API 키가 설정되지 않았습니다."),
+                                      (25, "pdf", "문서 읽기 프로세스가 중단됐어요.")):
+            date = (now - timedelta(hours=hours)).isoformat()
+            db.add(Job(job_id=new_id("job"), kind="build_index", owner="bob@example.test", stage=stage,
+                payload={}, progress={}, status="failed", error=message, created_at=date, updated_at=date))
+        db.add(Experiment(experiment_id=new_id("exp"), name="조각 크기 비교", owner="local", created_at=now.isoformat(),
+            config_yaml=cfg.to_yaml(), pipeline_config_hash=cfg.config_hash(), status="done", summary={"hit@5": .85}))
+        retry_work = records.create(records.WorkRequest(source_file="sample_manual.pdf"), "local")
+        parse_config = next(stage["config"] for stage in records.catalog()["workflow"] if stage["key"] == "parse")
+        date = (now - timedelta(hours=1)).isoformat()
+        db.add(Job(job_id=new_id("job"), kind="work_step", owner="local", work_id=retry_work["work_id"], stage="parse",
+            payload={"revision": 0, "config": parse_config}, progress={}, status="failed",
+            error="문서 읽기를 마치지 못했어요.", created_at=date, updated_at=date))
+        return {"submission_id": submission_id, "retry_work_id": retry_work["work_id"]}

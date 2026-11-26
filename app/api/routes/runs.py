@@ -16,7 +16,7 @@ router = APIRouter()
 def runs(response: Response, owner: Owner, limit: Annotated[int, Query(ge=1, le=500)] = 50,
          offset: Annotated[int, Query(ge=0)] = 0, experiment_id: str | None = None,
          source: run_records.RunSource = "all", search: str = "", status: str = "") -> list[dict]:
-    """실행 목록. source: all | manual(직접 실행) | experiment(실험 배치). 전체 건수는 X-Total-Count 헤더.
+    """실행 목록. source: all | manual(직접 실행) | submission(공식 제출) | experiment(실험 배치). 전체 건수는 X-Total-Count 헤더.
     experiment_id 를 주면 그 실험의 지금 결과(마지막 실행 시도)만."""
     rows, total = run_records.list_runs(
         owner, limit=limit, offset=offset, experiment_id=experiment_id, source=source, search=search, status=status,

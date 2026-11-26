@@ -21,7 +21,7 @@ export function ColumnChart({ items, label = "", fmt = fmtShort, height = 150 })
   const [ref, width] = useWidth();
   const [focus, setFocus] = useState(items.length - 1);
   const bars = useRef([]);
-  if (!items.length) return <div className="chart-empty">표시할 데이터가 없습니다.</div>;
+  if (!items.length) return <div className="chart-empty">표시할 데이터가 없어요.</div>;
   const clickable = items.some((it) => it.onClick);
   const padL = 44, padT = 14, padB = 6;
   const base = height - padB;
@@ -121,9 +121,9 @@ export function PairBar({ label, a, b, max, fmt = fmtRatio, tip = null, extra = 
  * onSelect 를 주면 줄을 눌러 고를 수 있다. collapseAfter 개보다 많으면 나머지는 펼쳐 본다.
  */
 export function Waterfall({ stages, selected = null, onSelect = null, scaleTotal = null, className = "",
-  fillClass = "", collapseAfter = 0 }) {
+  fillClass = "", collapseAfter = 0, seconds = false }) {
   const [expanded, setExpanded] = useState(false);
-  if (!stages.length) return <div className="chart-empty">단계 기록이 없습니다.</div>;
+  if (!stages.length) return <div className="chart-empty">단계 기록이 없어요.</div>;
   const timed = stages.every((st) => Number.isFinite(st.start));
   let cursor = 0;
   const spans = stages.map((st) => {
@@ -146,7 +146,7 @@ export function Waterfall({ stages, selected = null, onSelect = null, scaleTotal
           <Row key={st.key ?? idx} type={onSelect ? "button" : undefined} role={onSelect ? undefined : "listitem"}
                className={`wf-row ${st.err ? "err" : ""}`.trim()}
                aria-current={onSelect && (st.key ?? idx) === selected ? "true" : undefined}
-               data-tip={st.tip || `${st.label}\n${fmtMs(ms)} (${total ? Math.round(ms / total * 100) : 0}%)`}
+               data-tip={st.tip || `${st.label}\n${seconds ? `${(ms/1000).toFixed(3)}초` : fmtMs(ms)} (${total ? Math.round(ms / total * 100) : 0}%)`}
                onClick={onSelect ? () => onSelect(st.key ?? idx) : undefined}>
             <span className="lbl" style={st.depth ? { paddingLeft: st.depth * 12 } : undefined}>
               {st.err ? "× " : ""}{st.label}{st.cache && <span className="cache-badge">캐시</span>}
@@ -154,7 +154,7 @@ export function Waterfall({ stages, selected = null, onSelect = null, scaleTotal
             <span className="track">
               <span className={`fill ${fillClass} ${parent ? "parent" : ""}`.trim()} style={{ left: `${left}%`, width: `${width}%` }} />
             </span>
-            <span className="val">{fmtShort(ms)}</span>
+            <span className="val">{seconds ? `${(ms/1000).toFixed(3)}초` : fmtShort(ms)}</span>
           </Row>
         );
       })}

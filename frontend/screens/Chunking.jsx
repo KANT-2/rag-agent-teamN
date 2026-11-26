@@ -1,3 +1,7 @@
+import { FlowStrip } from '../components/FlowStrip.jsx';
+import { DataNav } from '../components/DataNav.jsx';
+import { StageIntro } from "../components/Glossary.jsx";
+import { glossary } from "../lib/glossary.js";
 import { Button, ScreenTitle, StatusTag } from "../components/ui.jsx";
 import { fmtTime } from "../lib/format.js";
 import { href, setRouteParams, useRoute } from "../lib/router.js";
@@ -22,18 +26,21 @@ export function Chunking({ active }) {
 
   return <section id="view-chunking" className="view-section">
     <header className="page-head">
-      <ScreenTitle>청킹</ScreenTitle>
-      <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>새 청킹</Button>
+      <div><ScreenTitle>{glossary("chunking").plain}<small>{glossary("chunking").term}</small></ScreenTitle><p>{glossary("chunking").what}</p></div>
+      <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>조각 나누기</Button>
     </header>
-    <LabCatalogSection catalog={catalog} label="청킹 버전" heading="청킹 버전" filterLabel="청킹 버전 필터"
-      placeholder="별칭, 문서명, 파싱 버전 또는 청킹 버전" loadingText="청킹 버전을 불러오는 중입니다."
-      emptyText="표시할 청킹 버전이 없습니다." pagerLabel="청킹 버전 목록 페이지"
+    <DataNav current="chunking" />
+    <FlowStrip stage="chunking" record={records.find(record=>record.record_id===params.get("version")) || records[0]}/>
+    <StageIntro name="chunking" />
+    <LabCatalogSection catalog={catalog} label="청킹 버전" heading={`${glossary('chunking').plain} 결과`} filterLabel="청킹 버전 필터"
+      placeholder="별칭, 문서명, 파싱 버전 또는 청킹 버전" loadingText="청킹 버전을 불러오는 중이에요."
+      emptyText="표시할 청킹 버전이 없어요." pagerLabel="청킹 버전 목록 페이지"
       filters={<>
         <CatalogFilter label="파서" value={filters.parser} options={catalog.list.data?.parsers || []} onChange={(value) => filter("parser", value)} />
         <CatalogFilter label="분할 방식" value={filters.method} options={catalog.list.data?.methods || []}
           onChange={(value) => filter("method", value)} />
       </>}>
-      <CatalogTable className="chunk-version-table" label="청킹 버전 목록" columns={COLUMNS} records={records}
+      <CatalogTable onRetry={setCreating} className="chunk-version-table" label="청킹 버전 목록" columns={COLUMNS} records={records}
         rowKey={(record) => `${record.kind}-${record.record_id}`} onOpen={openVersion}
         name={(record) => record.filename || "—"} row={(record, name) => {
           const sourceLink = record.source && href("pdf", { kind: record.source.kind, version: record.source.record_id });
@@ -47,7 +54,7 @@ export function Chunking({ active }) {
             <td><StatusTag status={record.status} label={VERSION_STATUS[record.status]} /></td>
             <td className="num">{record.chunk_count ?? "—"}</td>
             <td><code>{record.version || record.record_id}</code></td>
-            <td><VersionProgress record={record} label={`${record.filename || "—"} 청킹 진행`} retryLabel="다시 청킹"
+            <td><VersionProgress syncKind="chunking" record={record} label={`${record.filename || "—"} 청킹 진행`} retryLabel="조각 다시 나누기"
               onRetry={record.source && record.chunking ? setCreating : undefined} /></td>
           </>;
         }} />

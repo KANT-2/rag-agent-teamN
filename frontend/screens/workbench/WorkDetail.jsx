@@ -1,3 +1,9 @@
+import { RemoteResultTools } from "../../components/remote-sync/RemoteSync.jsx";
+import { FriendlyError } from "../../components/FriendlyError.jsx";
+import { DefaultRun } from "./DefaultRun.jsx";
+import { StageIntro } from "../../components/Glossary.jsx";
+import { WorkMap } from "./WorkMap.jsx";
+import { plain } from "../../lib/glossary.js";
 import { Field, Select, TextInput } from "../../components/form.jsx";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "../../lib/api.js";
@@ -7,7 +13,7 @@ import { STAGE_SETTING_LABELS } from "../../lib/labels.js";
 import { operators, stageSettings } from "../../lib/resources.js";
 import { navigate, readRoute } from "../../lib/router.js";
 import { useConfirm, useToast } from "../../components/feedback.jsx";
-import { LoadState, ScreenTitle, Status } from "../../components/ui.jsx";
+import { Button, LoadState, ScreenTitle, Status } from "../../components/ui.jsx";
 import { McpConnections } from "./McpConnections.jsx";
 import { LastAnswerResult, StageForm } from "./StageForm.jsx";
 import { WorkResultPanel, WORK_EVIDENCE_STAGES } from "./WorkResults.jsx";
@@ -35,6 +41,7 @@ function WorkJobStatus({ job, submitting, cancelling, cancel, error, sectionRef 
         disabled={cancelling || Boolean(job.cancel_requested)} onClick={cancel}>
         {job.cancel_requested ? "취소 중" : "실행 취소"}
       </button>}
+      {job?.status === "failed" && <FriendlyError error={job.error} />}
       <Status id="work-job-error" error={error} />
     </section>
   );
@@ -98,9 +105,9 @@ function ResultPane({ work, stage, next, current, requestedOffset, loadingWork, 
       </div>
       <WorkJobStatus {...jobStatus} />
       {detail?.empty_answer && detail.previous_answer &&
-        <p className="note">최근 실행에서 답변 본문을 받지 못했습니다. 아래에는 마지막으로 받은 답변을 표시합니다.</p>}
+        <p className="note">최근 실행에서 답변 본문을 받지 못했어요. 아래에는 마지막으로 받은 답변을 보여 줘요.</p>}
       {pdf?.page_count > 0 && <PdfNavigation pdf={pdf} move={go} documents={work?.source_files || []} />}
-      <LoadState loading={loadingResult && !loadingRows} className="work-result-loading">실행 결과를 불러오는 중입니다.</LoadState>
+      <LoadState loading={loadingResult && !loadingRows} className="work-result-loading">실행 결과를 불러오는 중이에요.</LoadState>
       <Status id="work-result-status" error={error} />
       {error && <div className="actions"><button className="btn btn-sm" type="button" onClick={retry}>다시 불러오기</button></div>}
       <div id="work-result" className={baseline ? "work-results-pair" : undefined} aria-busy={loading || undefined}>
@@ -115,7 +122,7 @@ function ResultPane({ work, stage, next, current, requestedOffset, loadingWork, 
         <span id="work-page-note" className="small faint">{offset + 1}–{Math.min(offset + WORK_PAGE_SIZE, total)} / {total}</span>
         <button id="work-next-page" className="btn btn-sm" type="button" disabled={offset + WORK_PAGE_SIZE >= total}
           onClick={() => go(pdf?.page, offset + WORK_PAGE_SIZE)}>다음</button>
-        <LoadState loading={loadingRows} className="work-result-loading">다음 결과를 불러오는 중입니다.</LoadState>
+        <LoadState loading={loadingRows} className="work-result-loading">다음 결과를 불러오는 중이에요.</LoadState>
       </div>}
       {sharing && result?.attempt_id && <SharedIndexDialog initial={[{ kind: "work", record_id: result.attempt_id,
         filename: [...work.source_files].sort().join(", "), alias: "현재 작업의 임베딩" }]}
@@ -136,13 +143,11 @@ export function WorkDetail({ workId, catalog, params, active }) {
   const compact = useCompactLayout();
   const confirm = useConfirm();
   const toast = useToast();
+  const [autoRunning, setAutoRunning] = useState(false);
   const [draftQuestion, setDraftQuestion] = useState(null);
   const [testQuestion, setTestQuestion] = useState("");
   const [formError, setFormError] = useState("");
-  const workflow = catalog ? [
-    ...catalog.workflow.filter((item) => item.key !== "generation"),
-    ...catalog.workflow.filter((item) => item.key === "generation"),
-  ] : [];
+  const workflow = catalog?.workflow || [];
   // 주소에 단계가 없으면 처음 연 때 아직 실행하지 않은 첫 단계를 고르고, 실행이 끝나도 그 단계에 머문다
   const firstOpen = work && catalog
     ? workflow.find((item) => RUN_STAGES.has(item.key) && !work.completed.includes(item.key))?.key ?? "generation" : null;
@@ -234,7 +239,7 @@ export function WorkDetail({ workId, catalog, params, active }) {
     const replaced = offline.slice(0, offline.indexOf(stage.key) + 1);
     const invalidates = sources ? work.completed.filter((key) => !replaced.includes(key)) : detail.invalidates ?? [];
     if (stage.key !== "generation" && invalidates.length && !await confirm({ title: "단계 다시 실행",
-      message: `이 설정으로 실행하면 다음 결과를 다시 계산해야 합니다. ${stageNames(invalidates)}`,
+      message: `이 설정으로 실행하면 다음 결과를 다시 계산해야 해요. ${stageNames(invalidates)}`,
       ok: "다시 실행" })) return;
     clearStageErrors();
     cancelling.reset();
@@ -267,38 +272,30 @@ export function WorkDetail({ workId, catalog, params, active }) {
 
   return (
     <>
+      {work?.completed?.length > 0 && !isJobActive(work.job) && <RemoteResultTools kind="work" recordId={work.work_id} />}
       <header className="page-head">
-        <ScreenTitle id="work-title">{work?.name || "단계별 RAG 작업"}</ScreenTitle>
+        <div><ScreenTitle id="work-title">{work?.name || "단계별로 만들기"}</ScreenTitle><p>지금 역의 결과를 보고 다음 역으로 가요. 처음이면 기본 설정으로 끝까지 실행해 보세요.</p></div>
         <div className="actions">
-          {work && <McpConnections work={work} />}
+          <Button className="btn btn-primary" disabled={!stage} onClick={()=>heading.current?.scrollIntoView({block:"start"})}>지금 역 살펴보기</Button>
+          {work && <details className="details-block"><summary>다른 도구와 연결</summary><p className="note">다른 도구에서 이 작업의 설정과 결과를 읽을 수 있게 연결해요.</p><McpConnections work={work} /></details>}
           <a id="work-back" className="btn" href="/rag-work">내 작업 목록</a>
         </div>
       </header>
       <Status id="work-status" error={loadError} />
+      {params.get("from_trace") && <p className="note">이전 실행의 설정을 복사했어요. 단계별 작업은 마지막 검색 계층을 살펴봐요. 여러 검색 계층을 그대로 다시 실행하려면 실행 기록에서 “이 질문 다시 실행”을 눌러 주세요.</p>}
       <article id="work-detail" className="form-stack" hidden={Boolean(loadError)}>
-        <nav aria-label="작업 단계">
-          <ol id="work-steps" className="work-steps">
-            {workflow.map((item) => (
-              <li key={item.key}>
-                <a href={workHref(workId, item.key)} aria-current={item.key === stage?.key ? "step" : undefined}>
-                  <span>{item.label}</span>
-                  <small>{!RUN_STAGES.has(item.key) ? work?.configured?.includes(item.key) ? "설정 완료" : "설정 전" :
-                    work?.completed.includes(item.key) ? "완료" : work?.ready.includes(item.key) ? "실행 가능" : "대기"}</small>
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
+        {work && catalog && <DefaultRun work={work} catalog={catalog} onWork={workState.set} blocked={blocked} onRunning={setAutoRunning} />}
+        <WorkMap work={work} workId={workId} stage={stage?.key} runningStage={jobActive ? job.stage === "generation" ? workflow.filter(item => !["parse","chunking","embed"].includes(item.key))[job.progress?.completed ?? 0]?.key : job.stage : null} />
         {jobActive && !currentJob && <WorkJobStatus job={job} cancelling={cancelling.busy} cancel={cancel} error={jobError} />}
         <div className={showResults ? `work-columns${visual ? " work-visual-results" : ""}` : "form-stack"}>
           <section className="block" hidden={!stage}>
-            <div><h2 id="work-stage-title" ref={heading} tabIndex={-1}>{stage?.label}</h2><p id="work-stage-note" className="note">{stage?.help}</p></div>
+            <div><h2 id="work-stage-title" ref={heading} tabIndex={-1}>{stage && plain(stage.key)}</h2>{stage && <StageIntro name={stage.key} />}</div>
             <Status id="work-settings-status" error={operatorError || settingsError} />
             {!showResults && <LoadState loading={current.loading} error={current.error} retry={current.retry}>
-              단계 설정을 불러오는 중입니다.
+              단계 설정을 불러오는 중이에요.
             </LoadState>}
             {detail && operatorCatalog && <StageForm key={`${stage.key}:${detail.revision}`} {...{ work, stage, catalog, operatorCatalog, detail, settings,
-              blocked: blocked || detail.revision !== work.revision, run, goNext, question: draftQuestion ?? work.question,
+              blocked: blocked || autoRunning || detail.revision !== work.revision, run, goNext, question: draftQuestion ?? work.question,
               onQuestionChange: setDraftQuestion, testQuestion, onTestQuestionChange: setTestQuestion, source,
               error: stageError, setError: setFormError }} />}
             {!showResults && <LastAnswerResult key={stage.key} work={work} stage={stage.key} source={source} />}

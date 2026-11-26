@@ -70,11 +70,19 @@ def result_page(record: dict | None, stage: str, outputs: dict, offset: int, lim
     if preview and stage in ("parse", "chunking"):
         record["pdf"], rows = _pdf_result(stage, record, payload, outputs, pdf_page, filename)
     elif preview and stage == "embed":
-        return {**record, **vector_preview(payload["index_version"], offset, limit)}
+        return {**record, "index_version": payload["index_version"], **vector_preview(payload["index_version"], offset, limit)}
     elif preview and stage == "query":
         record["query"] = payload["query"]
     elif preview and stage == "generation":
         record["question"] = read_output(outputs["query"], payload=True)["payload"]["query"]["raw_question"]
+        validation = db.row(select(WorkOutput.payload).where(
+            WorkOutput.work_id == record["work_id"], WorkOutput.stage == "validation",
+            WorkOutput.inputs["generation"].as_string() == record["attempt_id"])
+            .order_by(WorkOutput.completed_at.desc()).limit(1))
+        context = read_output(outputs["context"], payload=True)["payload"]["rows"]
+        by_chunk = {item["chunk_id"]: item for item in context}
+        record["citations"] = [{**by_chunk.get(item["chunk_id"], {}), **item}
+                               for item in (validation or {}).get("payload", {}).get("rows", [])]
     elif preview and stage == "context":
         record["excluded"] = payload.get("excluded", [])
     elif preview and stage == "validation" and rows:

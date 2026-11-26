@@ -20,6 +20,9 @@ from app.api.routes import (
     embedding_versions,
     experiments,
     indexes,
+    learning,
+    embedding_learning,
+    trace_learning,
     mcp,
     personal_openai,
     pipeline,
@@ -31,6 +34,10 @@ from app.api.routes import (
     submissions,
     workbench,
     version_aliases,
+    team_members,
+    imports,
+    exports,
+    remote_sync,
 )
 from app.api.web import configure_web
 from app.config import ROOT, git_commit_sha
@@ -58,9 +65,10 @@ def create_app(*, serve_web: bool = True) -> FastAPI:
 
     app.include_router(session.router, prefix="/api")
     app.include_router(submission_runner.router)  # GET /health 와 Runner 프로토콜 (로그인과 무관)
+    app.include_router(imports.router, prefix="/api")  # 항상 개인 키 인증; 이 경로에만 쓰기를 허용
     # browser_access: Google 로그인 세션 또는 개인 API 키(Authorization: Bearer)가 있어야 한다.
-    for module in (pipeline, version_aliases, documents, embedding_versions, search_versions, indexes, runs,
-                   experiments, artifacts, workbench, mcp, api_keys, personal_openai, submission_keys, submissions):
+    for module in (learning, embedding_learning, trace_learning, team_members, pipeline, version_aliases, documents, embedding_versions, search_versions, indexes, runs,
+                   experiments, artifacts, workbench, mcp, api_keys, personal_openai, submission_keys, submissions, exports, remote_sync):
         app.include_router(module.router, prefix="/api", dependencies=[Depends(browser_access)])
 
     configure_web(app, ROOT / "web", serve_web=serve_web)

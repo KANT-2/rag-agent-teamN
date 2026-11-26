@@ -52,15 +52,15 @@ export function useModels(enabled = true) {
 /** 모델 목록 상태 안내. kind: generation | embedding. 고를 모델이 있으면 빈 문자열. */
 export function catalogMessage(data, kind = "generation") {
   if (!data) return "모델 목록을 불러오는 중…";
-  if (data.status === "key_required") return "OpenAI API 키를 등록하면 모델을 고를 수 있습니다.";
-  if (data.status === "denied") return "현재 OpenAI 키로 모델 목록에 접근할 수 없습니다.";
-  if (data.status !== "ok") return "모델 목록을 불러오지 못했습니다. 모델명을 직접 입력하세요.";
+  if (data.status === "key_required") return "OpenAI API 키를 등록하면 모델을 고를 수 있어요.";
+  if (data.status === "denied") return "현재 OpenAI 키로 모델 목록에 접근할 수 없어요.";
+  if (data.status !== "ok") return "모델 목록을 불러오지 못했어요. 모델명을 직접 입력하세요.";
   const options = kind === "embedding" ? data.embedding_options : data.options;
-  return options.length ? "" : "조회된 모델이 없습니다. 모델명을 직접 입력하세요.";
+  return options.length ? "" : "조회된 모델이 없어요. 모델명을 직접 입력하세요.";
 }
 
 export function catalogFreshness(data) {
   if (data?.status !== "ok") return catalogMessage(data);
-  return data.stale ? `갱신에 실패했습니다. ${fmtTime(data.fetched_at)}에 조회한 목록을 표시합니다.`
+  return data.stale ? `갱신에 실패했어요. ${fmtTime(data.fetched_at)}에 조회한 목록을 보여 줘요.`
     : `최근 갱신 ${fmtTime(data.fetched_at)} · 만료 ${fmtTime(data.expires_at)}`;
 }

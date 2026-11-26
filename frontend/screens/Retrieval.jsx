@@ -1,3 +1,7 @@
+import { FlowStrip } from '../components/FlowStrip.jsx';
+import { DataNav } from '../components/DataNav.jsx';
+import { StageIntro } from "../components/Glossary.jsx";
+import { glossary } from "../lib/glossary.js";
 import { useState } from "react";
 import { Button, ScreenTitle, StatusTag } from "../components/ui.jsx";
 import { fmtTime } from "../lib/format.js";
@@ -39,22 +43,25 @@ export function Retrieval({ active }) {
 
   return <section id="view-retrieval" className="view-section">
     <header className="page-head">
-      <ScreenTitle>검색</ScreenTitle>
+      <div><ScreenTitle>{glossary("retrieval").plain}<small>{glossary("retrieval").term}</small></ScreenTitle><p>{glossary("retrieval").what}</p></div>
       <div className="actions">
-        <Button aria-haspopup="dialog" onClick={() => setBuilding(true)}>원본 PDF로 공유 인덱스 만들기…</Button>
-        <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>새 검색</Button>
+        <details className="page-tools"><summary>색인 만들기 도구</summary><div><Button aria-haspopup="dialog" onClick={() => setBuilding(true)}>원본 PDF로 공유 인덱스 만들기…</Button></div></details>
+        <Button className="btn btn-primary" aria-haspopup="dialog" onClick={() => setCreating({})}>찾아보기</Button>
       </div>
     </header>
+    <DataNav current="retrieval" />
+    <FlowStrip stage="retrieval" record={records.find(record=>record.record_id===params.get("version")) || records[0]}/>
+    <StageIntro name="retrieval" />
     <LabCatalogSection catalog={catalog} label="저장된 검색 기록" heading="검색 기록" filterLabel="검색 기록 필터"
-      placeholder="별칭, 질문, 입력 버전 또는 검색 버전" loadingText="검색 기록을 불러오는 중입니다."
-      emptyText="표시할 검색 기록이 없습니다." pagerLabel="검색 기록 목록 페이지"
+      placeholder="별칭, 질문, 입력 버전 또는 검색 버전" loadingText="검색 기록을 불러오는 중이에요."
+      emptyText="표시할 검색 기록이 없어요." pagerLabel="검색 기록 목록 페이지"
       filters={<>
         <CatalogFilter label="검색 방식" options={catalog.list.data?.methods || []} value={filters.method}
           onChange={(value) => filter("method", value)} />
         <CatalogFilter label="입력 유형" options={SOURCE_OPTIONS} value={filters.source_stage}
           onChange={(value) => filter("source_stage", value)} />
       </>}>
-      <CatalogTable className="retrieval-version-table" label="검색 기록 목록" columns={COLUMNS} records={records}
+      <CatalogTable onRetry={setCreating} className="retrieval-version-table" label="검색 기록 목록" columns={COLUMNS} records={records}
         rowKey={(record) => `${record.kind}-${record.record_id}`} onOpen={openResult}
         name={(record) => <span className="retrieval-version-question">{record.question || "—"}</span>}
         row={(record, question) => <>
@@ -65,7 +72,7 @@ export function Retrieval({ active }) {
           <td><StatusTag status={record.status} label={VERSION_STATUS[record.status]} /></td>
           <td className="num">{record.hit_count?.toLocaleString("ko") ?? "—"}</td>
           <td><code>{record.version || record.record_id}</code></td>
-          <td><VersionProgress record={record} label="검색 진행 상황" retryLabel="다시 검색"
+          <td><VersionProgress record={record} label="검색 진행 상황" retryLabel="다시 찾아보기"
             onRetry={Object.hasOwn(SEARCH_SOURCES, record.source?.stage) ? setCreating : undefined} /></td>
         </>} />
     </LabCatalogSection>

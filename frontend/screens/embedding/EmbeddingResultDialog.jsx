@@ -1,3 +1,5 @@
+import { VersionStory } from '../../components/VersionStory.jsx';
+import { EmbeddingLearning } from "../../components/EmbeddingLearning.jsx";
 import { useState } from "react";
 import { Modal } from "../../components/Modal.jsx";
 import { RawData } from "../../components/previews.jsx";
@@ -23,7 +25,7 @@ function VectorDetails({ row, kind, recordId }) {
     </dl>
     <p className="small">{values.data ? "전체 벡터 값" : `앞 ${row.head.length}차원`}</p>
     <pre className="code-box embedding-vector-values">{JSON.stringify(visible)}</pre>
-    <LoadState loading={values.loading} error={values.error} retry={values.reload}>벡터 값을 불러오는 중입니다.</LoadState>
+    <LoadState loading={values.loading} error={values.error} retry={values.reload}>벡터 값을 불러오는 중이에요.</LoadState>
     {row.dimension > row.head.length && <Button className="btn btn-sm" aria-expanded={showValues}
       onClick={() => setShowValues(!showValues)}>{showValues ? "전체 벡터 값 닫기" : "전체 벡터 값 보기"}</Button>}
   </div>;
@@ -58,21 +60,23 @@ export function EmbeddingResultDialog({ kind, recordId, onClose }) {
     setSelection(null);
   }
 
-  return <Modal open onClose={onClose} title="임베딩 결과" subtitle={[record?.alias, record?.filename || record?.label].filter(Boolean).join(" · ")}
+  return <Modal open onClose={onClose} title="검색용 변환 결과" subtitle={record?.documents?.length?`문서 ${record.documents.length}개를 검색할 수 있게 바꿨어요`:"글의 뜻을 숫자로 바꾼 결과예요"}
     id="embedding-result">
     <div className="form-stack">
-      <LoadState loading={result.loading} error={result.error} retry={result.reload}>저장된 임베딩을 불러오는 중입니다.</LoadState>
+      <LoadState loading={result.loading} error={result.error} retry={result.reload}>저장된 임베딩을 불러오는 중이에요.</LoadState>
       {record && <>
-        <p className="small faint version-metadata">버전 <code>{record.version}</code></p>
+        <details><summary>기술 정보</summary><code>{record.version}</code></details>
         {record.sources?.length > 0 && <div className="actions">
           {record.sources.map((source) => <VersionLink key={`${source.kind}-${source.record_id}`}
             record={{ ...source, stage: "chunking" }} label="입력 청킹 버전" />)}
         </div>}
+    <VersionStory stage="embedding" record={record || {kind,record_id:recordId}}/>
+        <EmbeddingLearning record={record} sourceKind={kind} recordId={recordId} />
         {record.embed && <RawData summary="임베딩 설정" data={{ ...record.embed, level: record.level }} />}
-        {!rows.length && <Empty>저장된 벡터가 없습니다.</Empty>}
+        {!rows.length && <Empty>저장된 벡터가 없어요.</Empty>}
         {selected && <div className="embedding-result-columns">
-          <section className="form-stack" aria-label="청크 목록">
-            <h3>청크 목록</h3>
+          <section className="form-stack" aria-label="조각 목록">
+            <h3>조각 목록</h3>
             <ul className="embedding-result-chunks">
               {rows.map((row) => <li key={row.vector_row}>
                 <button type="button" className="btn btn-sm" aria-pressed={selected.vector_row === row.vector_row}

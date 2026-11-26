@@ -1,3 +1,5 @@
+import { helpCopy } from "../../lib/help-copy.js";
+import { OPTION_COPY, BASIC_OPTIONS } from "../../lib/option-copy.js";
 import { Checkbox, Field, FieldGrid, FieldNote, Select, TextArea, TextInput } from "../form.jsx";
 /**
  * 연산자 파라미터 폼. 연산자의 JSON Schema 로 그린다:
@@ -41,9 +43,15 @@ function ParamField({ name, prop, value, stored, refs, onChange, modelKind, dims
   const [loading, setLoading] = useState(false);
   const [invalid, setInvalid] = useState(() => kind.kind === "json" && !stored && !String(value ?? prop.default ?? "").trim());
   const inputRef = useRef(null);
-  useReportInvalid(invalid, () => inputRef.current?.focus());
-  const label = prop.title && prop.title.toLowerCase() !== name.replace(/_/g, " ") ? prop.title : name;
-  const hint = prop.description ? <FieldNote id={`${id}-hint`} as="span">{prop.description}</FieldNote> : null;
+  useReportInvalid(invalid, () => {
+    for (let node=inputRef.current?.parentElement; node; node=node.parentElement) if (node.tagName === 'DETAILS') node.open=true;
+    inputRef.current?.focus();
+  });
+  const originalLabel = prop.title && prop.title.toLowerCase() !== name.replace(/_/g, " ") ? prop.title : name;
+  const label = OPTION_COPY[name]?.[0] || originalLabel;
+  const hintText = OPTION_COPY[name]?.[1] || helpCopy(prop.description);
+  const recommendation = kind.kind === "number" ? ` 추천값: ${prop.default ?? value ?? '기본값'}${kind.min != null || kind.max != null ? ` · 범위: ${kind.min ?? '제한 없음'}~${kind.max ?? '제한 없음'}` : ''}.` : '';
+  const hint = hintText || recommendation ? <FieldNote id={`${id}-hint`} as="span">{hintText}{recommendation}</FieldNote> : null;
   const describedBy = hint ? `${id}-hint` : undefined;
   const current = value ?? prop.default;
 
@@ -133,7 +141,7 @@ function ParamField({ name, prop, value, stored, refs, onChange, modelKind, dims
         저장된 입력 사용 중 · {stored.chars.toLocaleString("ko")}자. 바꾸려면 새 JSON을 붙여 넣으세요.</FieldNote>}
       <TextArea compact id={id} ref={inputRef} rows={12} className="mono" spellCheck={false} value={linesDraft ?? current ?? ""}
         required={!stored} aria-describedby={describedBy} aria-invalid={invalid || undefined}
-        placeholder={stored ? "비워 두면 저장된 입력을 그대로 씁니다." : "외부에서 분석한 JSON을 붙여 넣으세요."}
+        placeholder={stored ? "비워 두면 저장된 입력을 그대로 써요." : "외부에서 분석한 JSON을 붙여 넣으세요."}
         onChange={(event) => validateJson(event.target.value)}
         onBlur={(event) => { if (!event.target.checkValidity()) onError("올바른 JSON을 입력하세요."); }} />
       <div className="actions">
@@ -187,14 +195,12 @@ export function ParamForm({ schema, params, onChange, refs = {}, modelKind = nul
     if (key === "model" && dims && "dim" in next && dimensionSpec(schema, value)?.fixed != null) next.dim = null;
     onChange(next);
   };
-  return (
-    <FieldGrid columns={2} className="pe-params">
-      {props.map(([key, prop]) => (
-        <ParamField key={key} name={key} prop={prop} value={params[key]} stored={prop["x-stored-in"] ? params[prop["x-stored-in"]] : null}
-               refs={refs} modelKind={modelKind} dims={dims}
-               onChange={(value) => set(key, value)} onError={onError} />
-      ))}
-      {dims?.note && <FieldNote className="cfg-wide">{dims.note}</FieldNote>}
-    </FieldGrid>
-  );
+  const fields = (items) => <FieldGrid columns={2} className="pe-params">{items.map(([key, prop]) =>
+    <ParamField key={key} name={key} prop={prop} value={params[key]} stored={prop["x-stored-in"] ? params[prop["x-stored-in"]] : null}
+      refs={refs} modelKind={modelKind} dims={dims} onChange={(value) => set(key, value)} onError={onError} />
+  )}</FieldGrid>;
+  const basic = props.filter(([key]) => BASIC_OPTIONS.has(key));
+  const advanced = props.filter(([key]) => !BASIC_OPTIONS.has(key));
+  return <>{fields(basic)}{advanced.length > 0 && <details className="details-block"><summary>고급 설정</summary>{fields(advanced)}
+    {dims?.note && <FieldNote>{dims.note}</FieldNote>}</details>}</>;
 }

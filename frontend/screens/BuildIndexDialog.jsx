@@ -14,10 +14,10 @@ import { defaultConfig, indexes } from "../lib/resources.js";
 import { InvalidFieldsContext, useInvalidFields } from "../lib/validity.js";
 
 const CACHE_FIELDS = {
-  enabled: { label: "캐시 사용", help: "끄면 모든 단계를 다시 계산합니다." },
-  pdf_parsing: { label: "PDF 파싱", help: "PDF 내용과 파싱 설정이 같으면 재사용합니다." },
-  embedding: { label: "청크 임베딩", help: "텍스트와 임베딩 설정이 같은 벡터를 재사용합니다." },
-  index: { label: "인덱스 재사용", help: "같은 설정의 인덱스가 있으면 그대로 씁니다." },
+  enabled: { label: "캐시 사용", help: "끄면 모든 단계를 다시 계산해요." },
+  pdf_parsing: { label: "PDF 파싱", help: "PDF 내용과 파싱 설정이 같으면 다시 써요." },
+  embedding: { label: "청크 임베딩", help: "텍스트와 임베딩 설정이 같은 벡터를 다시 써요." },
+  index: { label: "인덱스 재사용", help: "같은 설정의 인덱스가 있으면 그대로 써요." },
   summary: { label: CACHE_STAGE_LABELS.summary },
 };
 
@@ -58,9 +58,9 @@ function matchNote(resolved, cache, all) {
   const rebuild = resolved.index_status === "ready" && (cache.enabled === false || ["write", "bypass"].includes(cache.index));
   const label = indexLabel(all.find((i) => i.index_version === resolved.index_version), all);
   if (resolved.index_status === "ready") {
-    return rebuild ? `같은 설정의 인덱스(${label})를 다시 빌드합니다.` : `같은 설정의 인덱스(${label})를 그대로 씁니다.`;
+    return rebuild ? `같은 설정의 인덱스(${label})를 다시 만들어요.` : `같은 설정의 인덱스(${label})를 그대로 써요.`;
   }
-  return resolved.index_status === "building" ? "같은 설정의 인덱스를 빌드하는 중입니다." : "새 인덱스를 빌드합니다.";
+  return resolved.index_status === "building" ? "같은 설정의 인덱스를 빌드하는 중이에요." : "새 인덱스를 만들어요.";
 }
 
 export function BuildIndexDialog({ onClose, onQueued = () => {} }) {
@@ -99,11 +99,11 @@ export function BuildIndexDialog({ onClose, onQueued = () => {} }) {
            </>}>
       {cfg && (
         <>
-          <p>현재 등록된 원본 PDF를 새로 파싱·청킹·임베딩합니다. 생성한 인덱스와 포함된 문서는 모든 사용자가 조회하고 검색할 수 있습니다.</p>
+          <p>현재 등록된 원본 PDF를 새로 파싱·청킹·검색용으로 변환해요. 생성한 인덱스와 포함된 문서는 모든 사용자가 조회하고 검색할 수 있어요.</p>
           <div className="pe-toolbar">
             <Field label="구조 프리셋"><PresetSelect onPick={(preset) => {
                 setCfg({ ...cfg, chunking: preset.config.chunking, indexes: preset.config.indexes });
-                setNote(`'${preset.label}' 구조를 적용했습니다. ${preset.description}`);
+                setNote(`'${preset.label}' 구조를 적용했어요. ${preset.description}`);
               }} />
             </Field>
           </div>

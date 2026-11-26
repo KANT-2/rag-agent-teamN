@@ -517,6 +517,7 @@ class QueryRequest:
     generate: bool = True
     gold_pages: list[tuple[str, int]] | None = None
     openai_api_key: str | None = field(default=None, repr=False)
+    shared_submission: bool = False
     include_context: bool = False
     propagate_errors: bool = False
 
@@ -532,7 +533,8 @@ def execute(req: QueryRequest) -> dict[str, Any]:
     cfg, question = req.cfg, req.question
     run_id = new_id("run")
     index_row = index_records.get_index_row(req.index_version)
-    tracer = Tracer(stage_type="online", run_id=run_id, work_id=index_row["work_id"] if index_row else None)
+    tracer = Tracer(stage_type="online", run_id=run_id,
+                    work_id=index_row["work_id"] if index_row and not req.shared_submission else None)
     run_records.create_run(run_id, trace_id=tracer.trace_id, question=question, created_by=req.created_by,
                            config_hash=cfg.config_hash(), index_version=req.index_version,
                            experiment_id=req.experiment_id, experiment_attempt=req.experiment_attempt,
