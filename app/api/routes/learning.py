@@ -62,3 +62,9 @@ def experiment_learning_history(exp_id: str, owner: Owner):
 def trace_experiment(trace_id: str, owner: Owner):
     from app.learning.experiments import from_trace
     with http_errors():return from_trace(trace_id,owner)
+
+
+@router.get('/experiments/{exp_id}/insights')
+def experiment_insights(exp_id: str, owner: Owner, comparison: str | None=None):
+    from app.learning.experiments import insights
+    with http_errors():return insights(exp_id,owner,comparison)

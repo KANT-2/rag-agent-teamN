@@ -36,3 +36,55 @@ def from_trace(trace_id,owner):
                                    '직접 입력',questions=[summary['question']],generate=True,
                                    extra_notes={'documents':documents,'trace_source':trace_id})
     return {'experiment':runner.get_experiment(exp_id)}
+
+
+def interpretation(current,previous=None):
+    a=current.get('summary') or {};b=(previous or {}).get('summary') or {}
+    n=a.get('n_retrieval_scored',a.get('n_questions'))
+    other_n=b.get('n_retrieval_scored',b.get('n_questions'))
+    same=bool(previous and current.get('dataset_version')==previous.get('dataset_version') and current.get('dataset_name')==previous.get('dataset_name')
+              and (current.get('notes') or {}).get('questions')==(previous.get('notes') or {}).get('questions'))
+    if not same or not n or n!=other_n or a.get('n_errors') or b.get('n_errors') or a.get('hit@5') is None or b.get('hit@5') is None:
+        return {'state':'unknown','quality':'같은 질문 세트의 채점 완료 결과가 있어야 개선을 판단할 수 있어요.','tradeoffs':[],'delta':None}
+    delta=round(n*a['hit@5'])-round(n*b['hit@5'])
+    tokens=lambda summary:summary.get('input_tokens_avg',0)+summary.get('output_tokens_avg',0)
+    old_tokens,new_tokens=tokens(b),tokens(a)
+    token_ratio=new_tokens/old_tokens if old_tokens else None
+    cost_delta=(a['cost_avg_usd']-b['cost_avg_usd'])*100 if a.get('cost_avg_usd') is not None and b.get('cost_avg_usd') is not None else None
+    old_time=b.get('latency_avg_ms');new_time=a.get('latency_avg_ms')
+    time_ratio=new_time/old_time if old_time and new_time is not None else None
+    increased=bool((token_ratio and token_ratio>1.05) or (cost_delta is not None and cost_delta>0) or (time_ratio and time_ratio>1.05))
+    known=cost_delta is not None or token_ratio is not None or time_ratio is not None
+    state='revert' if delta<0 else 'decide' if delta>0 and (increased or not known) else 'good' if delta>0 else 'same'
+    quality=f'정답 근거를 {delta}개 더 찾았어요.' if delta>0 else f'정답 근거를 {abs(delta)}개 덜 찾았어요. 이전 설정으로 되돌리는 것을 추천해요.' if delta<0 else '정답 근거를 찾은 질문 수가 같아요.'
+    tradeoffs=[]
+    if token_ratio is not None:tradeoffs.append(f'토큰은 이전의 {token_ratio:.2f}배를 썼어요.')
+    else:tradeoffs.append('토큰 사용량 기록이 없어 토큰 증감을 단정하지 않아요.')
+    if cost_delta is not None:tradeoffs.append(f'질문 100개당 약 ${abs(cost_delta):.4f} {"더 들어요" if cost_delta>0 else "덜 들어요" if cost_delta<0 else "차이가 없어요"}.')
+    else:tradeoffs.append('비용 기록이 없어 금액 차이는 아직 몰라요.')
+    if time_ratio is not None:tradeoffs.append(f'걸린 시간은 이전의 {time_ratio:.2f}배예요.')
+    if state=='decide':tradeoffs.append('품질과 비용·시간을 함께 보고 이 변화가 필요한지 판단해 주세요.')
+    return {'state':state,'quality':quality,'tradeoffs':tradeoffs,'delta':delta,'token_ratio':token_ratio,'cost_per_100_delta':cost_delta}
+
+
+def insights(exp_id,owner,comparison=None):
+    from app.learning.traces import view
+    current=runner.get_experiment(exp_id)
+    previous=runner.get_experiment(comparison or current['parent_experiment_id']) if comparison or current['parent_experiment_id'] else None
+    losses={};inspected=unknown=0
+    results=runner.experiment_results(exp_id)
+    for result in results[:500]:
+        if not result.get('trace_id'):unknown+=1;continue
+        try:detail=view(result['trace_id'],owner)
+        except Exception as exc:
+            from sqlalchemy.exc import NoResultFound
+            if isinstance(exc,(NoResultFound,FileNotFoundError)):unknown+=1;continue
+            raise
+        inspected+=1
+        failed=detail['diagnosis']['first_failure']
+        if not detail.get('gold'):unknown+=1
+        if failed:
+            losses.setdefault(failed,[]).append({'question':detail['question'],'trace_id':result['trace_id'],'option':detail['diagnosis']['option']})
+    return {'experiment_id':exp_id,'hypothesis':current.get('hypothesis'),'interpretation':interpretation(current,previous),
+            'losses':[{'stage':stage,'count':len(questions),'questions':questions} for stage,questions in sorted(losses.items(),key=lambda item:-len(item[1]))],
+            'inspected':inspected,'unjudged':unknown,'total':len(results),'sample_limit':500}

@@ -15,3 +15,26 @@ def test_history_keeps_question_sets_separate_and_never_scores_errors(lab_env,te
     assert {row['experiment_id'] for row in data['records']}=={a,b}
     assert data['best']==a
     assert next(row for row in data['records'] if row['experiment_id']==b)['hit5'] is None
+
+
+def test_quality_improvement_reports_tokens_cost_and_requires_judgement():
+    from app.learning.experiments import interpretation
+    base={'dataset_name':'q','dataset_version':'v','notes':{},'summary':{'n_retrieval_scored':100,'hit@5':.8,'input_tokens_avg':100,'output_tokens_avg':0,'cost_avg_usd':.001,'latency_avg_ms':100}}
+    current={**base,'summary':{**base['summary'],'hit@5':.85,'input_tokens_avg':210,'cost_avg_usd':.0022}}
+    result=interpretation(current,base)
+    assert result['delta']==5 and result['token_ratio']==2.1 and result['state']=='decide'
+    assert abs(result['cost_per_100_delta']-.12)<.000001
+    assert interpretation({**current,'summary':{**current['summary'],'hit@5':.7}},base)['state']=='revert'
+    assert interpretation({**current,'summary':{**current['summary'],'n_errors':1}},base)['state']=='unknown'
+    assert interpretation({**current,'dataset_version':'other'},base)['state']=='unknown'
+
+
+def test_loss_aggregation_links_questions_to_the_first_missing_stage(lab_env,test_cfg,monkeypatch):
+    from app.learning.experiments import insights
+    from app.learning import traces
+    experiment=runner.create_experiment('근거 확인','alice',test_cfg,'직접 입력',questions=['q'])
+    monkeypatch.setattr(runner,'experiment_results',lambda _: [{'trace_id':'t1'},{'trace_id':'t2'},{'trace_id':'t3'}])
+    monkeypatch.setattr(traces,'view',lambda trace,owner:{'question':trace,'gold':[{'pdf_page':2}], 'diagnosis':{'first_failure':'mmr' if trace!='t3' else 'context','option':'rerank'}})
+    result=insights(experiment,'alice')
+    assert result['losses'][0]['stage']=='mmr' and result['losses'][0]['count']==2
+    assert result['losses'][0]['questions'][0]['trace_id']=='t1'

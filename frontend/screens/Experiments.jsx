@@ -1,3 +1,4 @@
+import { ExperimentInsight } from '../components/ExperimentInsight.jsx';
 import { ExperimentProgress } from '../components/ExperimentProgress.jsx';
 import { ExperimentWelcome } from "./experiments/ExperimentWelcome.jsx";
 import { metricStory } from "../lib/metric-story.js";
@@ -227,6 +228,7 @@ export function Experiments({ active }) {
         {data && <>
           <SectionNav sections={[["exp-summary-grid", "요약"], b && ["exp-note-compare", "기록 비교"], ["exp-note", "결과 기록"],
             pair && ["exp-paired-answers", "답변 비교"], data.results?.length > 0 && ["exp-results-wrap", "문항별 결과"]]} />
+          <ExperimentInsight experiment={data.experiment} comparison={b?.experiment}/>
           <ExperimentProgress experiment={data.experiment} repeat={()=>setDialog({kind:'new',base:data.experiment,initial:'chunks'})}/>
           <ExperimentSummary experiment={data.experiment} comparison={b?.experiment} list={all} indexes={availableIndexes} />
           {b && <NoteComparison aId={id} bId={b.experiment.experiment_id} version={noteVersion} onSettled={comparisonSettled} />}
