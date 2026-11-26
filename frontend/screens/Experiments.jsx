@@ -1,3 +1,5 @@
+import { useSearchQuery } from '../lib/search.js';
+import { SearchInput } from '../components/SearchInput.jsx';
 import { ExperimentReflection,ExperimentTree } from '../components/ExperimentReflection.jsx';
 import { ExperimentInsight } from '../components/ExperimentInsight.jsx';
 import { ExperimentProgress } from '../components/ExperimentProgress.jsx';
@@ -65,7 +67,7 @@ export function Experiments({ active }) {
   const { finished } = useJobs();
   const [selection, select] = useState(params.get("exp"));
   const [other, setOther] = useState(comparisonParam(params));
-  const [search, setSearch] = useState("");
+  const search=useSearchQuery({active});
   const [dataset, setDataset] = useState("");
   const [tree,setTree]=useState(false);
   const [sort, setSort] = useState("recent");
@@ -81,7 +83,7 @@ export function Experiments({ active }) {
   const [dock, setDock] = useState(null);
   const noteHandle = useRef(null);
 
-  const query = search.trim().toLocaleLowerCase();
+  const query = search.query.toLocaleLowerCase();
   const filtered = all.filter((item) => (!dataset || item.dataset_name === dataset) &&
     [item.name, item.owner, item.dataset_name].some((text) => text?.toLocaleLowerCase().includes(query)));
   if (sort === "name") filtered.sort((a, b) => a.name.localeCompare(b.name, "ko"));
@@ -162,7 +164,7 @@ export function Experiments({ active }) {
     compare.reload();
   }
   function clearFilters() {
-    setSearch("");
+    search.clear();
     setDataset("");
     setLimit(PAGE_SIZE);
   }
@@ -190,8 +192,7 @@ export function Experiments({ active }) {
         <a className="small" href="/jobs">진행 상황은 작업 큐에서 봐요 →</a>
         <form className="filter keep" role="search" onSubmit={(e) => e.preventDefault()}>
           <label htmlFor="exp-search" className="sr-only">실험 찾기</label>
-          <TextInput id="exp-search" type="search" placeholder="이름·담당자·데이터셋으로 찾기" value={search}
-            onChange={(e) => { setSearch(e.target.value); setLimit(PAGE_SIZE); }} />
+          <SearchInput id="exp-search" search={search} placeholder="이름·담당자·데이터셋으로 찾기" />
           <div className="filter-row">
             <label htmlFor="exp-sort" className="sr-only">정렬</label>
             <Select id="exp-sort" value={sort} onChange={(e) => { setSort(e.target.value); setLimit(PAGE_SIZE); }}>

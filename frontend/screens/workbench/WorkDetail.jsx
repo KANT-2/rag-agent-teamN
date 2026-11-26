@@ -101,8 +101,8 @@ function ResultPane({ work, stage, next, current, requestedOffset, loadingWork, 
             disabled={blocked} onClick={() => setSharing(true)}>공유 인덱스 만들기</button>}
           <a id="work-next" className="btn btn-primary btn-sm" href={next && workHref(workId, next.key)}
             hidden={!result || !next}>다음</a>
-          <button id="work-compare" className="btn btn-primary btn-sm" type="button" disabled={blocked}
-            hidden={work?.can_edit === false || !(result && !work.comparison && !detail?.previous_answer)} onClick={()=>navigate(`/experiments?new=work&work=${encodeURIComponent(work.work_id)}`)}>비교 실험 시작하기</button>
+          <button id="work-compare" className="btn btn-primary btn-sm" type="button" disabled={!result}
+            hidden={!(result && !detail?.previous_answer)} onClick={()=>navigate(`/experiments?new=work&work=${encodeURIComponent(work.work_id)}`)}>비교 실험 시작하기</button>
         </div>
       </div>
       <WorkJobStatus {...jobStatus} />

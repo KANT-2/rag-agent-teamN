@@ -1,3 +1,5 @@
+import { useSearchQuery } from '../../lib/search.js';
+import { SearchInput } from '../../components/SearchInput.jsx';
 import { Field, FieldNote, Select, TextInput } from "../../components/form.jsx";
 /** 실험 고르기: 관련 있는 실험을 묶어 먼저 보여 주고, 실험이 많으면 이름·데이터셋으로 좁혀 고를 수 있게 한다. */
 import { useId, useState } from "react";
@@ -28,9 +30,9 @@ function groups(list, base, dataset) {
 
 export function ExperimentSelect({ id, label, value, onChange, list, base = null, dataset = null, emptyLabel = "없음",
   className = "", inline = true, grow = false, showDataset = true, alwaysSearch = false, disabled = false }) {
-  const [query, setQuery] = useState("");
+  const search=useSearchQuery({syncURL:false});
   const searchId = useId();
-  const q = query.trim().toLocaleLowerCase();
+  const q = search.query.toLocaleLowerCase();
   const hit = (item) => !q || [item.name, item.dataset_name, item.owner, item.experiment_id].some((text) => text?.toLocaleLowerCase().includes(q));
   // 이미 고른 실험은 찾기와 맞지 않아도 남겨 둔다 (select 값이 사라지지 않게). 개수에는 세지 않는다.
   const grouped = groups(list.filter((item) => hit(item) || item.experiment_id === value), base, dataset);
@@ -41,9 +43,7 @@ export function ExperimentSelect({ id, label, value, onChange, list, base = null
     <div className="exp-select-controls">
       {(alwaysSearch || list.length >= SEARCH_FROM) && <>
         <label htmlFor={searchId} className="sr-only">{label} 찾기</label>
-        <TextInput id={searchId} disabled={disabled} type="search" className="exp-select-search" placeholder="찾기" value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} />
+        <SearchInput search={search} id={searchId} disabled={disabled} className="exp-select-search" placeholder="찾기" />
       </>}
       <Select id={id} disabled={disabled} value={value || ""} onChange={(e) => onChange(e.target.value)}>
         <option value="">{emptyLabel}</option>
