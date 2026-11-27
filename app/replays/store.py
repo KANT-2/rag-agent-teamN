@@ -116,6 +116,10 @@ def sync_git(repo: Path, heads: dict[str, str]) -> dict:
                 added.append(replay_id)
             except (ValueError, KeyError, TypeError) as exc:
                 problems.append({'record_id': replay_id, 'branch': branch, 'problem': str(exc)[:1000]})
+    from sqlalchemy import update
+    for rid in known:
+        if is_replay(rid) and rid not in seen:
+            db.execute(update(ExperimentRecord).where(ExperimentRecord.record_id == rid).values(branches=[]))
     return {'added': added, 'problems': problems, 'seen': seen}
 
 

@@ -207,7 +207,7 @@ def list_records(*, dataset: str | None = None, owner: str | None = None, agent:
     # Once migrated, normal navigation shows replay references. Legacy records remain addressable.
     modern = db.scalar(select(ExperimentRecord.record_id).where(func.length(ExperimentRecord.record_id) == 64).limit(1))
     if modern and scope != 'legacy':
-        statement = statement.where(func.length(ExperimentRecord.record_id) == 64)
+        statement = statement.where(func.length(ExperimentRecord.record_id) == 64, ExperimentRecord.branches != [])
     elif scope == 'legacy':
         statement = statement.where(func.length(ExperimentRecord.record_id) != 64)
     if dataset:
@@ -247,13 +247,13 @@ def summary() -> dict[str, Any]:
     modern = db.scalar(select(ExperimentRecord.record_id).where(func.length(ExperimentRecord.record_id) == 64).limit(1))
     base = select(ExperimentRecord.reproduction, func.count().label("n")).where(ExperimentRecord.reproduction_of.is_(None))
     if modern:
-        base = base.where(func.length(ExperimentRecord.record_id) == 64)
+        base = base.where(func.length(ExperimentRecord.record_id) == 64, ExperimentRecord.branches != [])
     states = {r["reproduction"]: r["n"] for r in db.rows(base.group_by(ExperimentRecord.reproduction))}
     pinned = db.scalar(select(func.count()).select_from(ExperimentRecord).where(ExperimentRecord.pinned_at.is_not(None)))
     category = ExperimentRecord.manifest["source"]["kind"].as_string()
     cat_query = select(category.label("category"), func.count().label("n")).where(ExperimentRecord.reproduction_of.is_(None))
     if modern:
-        cat_query = cat_query.where(func.length(ExperimentRecord.record_id) == 64)
+        cat_query = cat_query.where(func.length(ExperimentRecord.record_id) == 64, ExperimentRecord.branches != [])
     categories = {r["category"] or "attachment": r["n"] for r in db.rows(cat_query.group_by(category))}
     return {"records": sum(states.values()), "states": states, "pinned": pinned,
             "categories": categories,

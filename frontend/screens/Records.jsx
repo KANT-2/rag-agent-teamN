@@ -17,7 +17,7 @@ export function ReproductionTag({state}) {
 export const isEvaluation = r => r.kind==='evaluation';
 export const resultType = r => isEvaluation(r)?'평가 실험':r.origin?.kind==='web_experiment_published'?'분석 보고서':'이전 자료';
 export function RecordResult({record:r}) {
- if(r.metrics?.['hit@5']!=null)return <div className="inline-metrics"><span><small>Hit@5</small><strong>{fmtMetric('hit@5',r.metrics['hit@5'])}</strong></span>{r.metrics['context_evidence_complete_rate']!=null&&<span><small>근거 충족</small><strong>{(r.metrics['context_evidence_complete_rate']*100).toFixed(1)}%</strong></span>}</div>;
+ if(r.metrics?.['hit@5']!=null)return <div className="inline-metrics"><span><small>Hit@5</small><strong>{(r.metrics['hit@5']*100).toFixed(1)}%</strong></span>{r.metrics['context_evidence_complete_rate']!=null&&<span><small>근거 충족</small><strong>{(r.metrics['context_evidence_complete_rate']*100).toFixed(1)}%</strong></span>}</div>;
  const cases=r.metrics?.n_cases||r.metrics?.n_questions||r.cases;
  return <div className="result-description">{cases?`${cases.toLocaleString('ko')}문항 분석`:'저장된 분석 결과'}<small>{r.kind==='attachment'?'비교표·관찰·분석 자료':'문항별 실행 결과'}</small></div>;
 }

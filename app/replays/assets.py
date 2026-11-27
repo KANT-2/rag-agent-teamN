@@ -50,6 +50,12 @@ def put(root: Path, kind: str, *, data: bytes | None = None, source: Path | None
     else:
         assert data is not None
         digest, size = hashlib.sha256(data).hexdigest(), len(data)
+    if rows is None and ext == 'jsonl':
+        if source is not None:
+            from app.records.files import count_rows
+            rows = count_rows(source)
+        else:
+            rows = sum(bool(line.strip()) for line in data.splitlines())
     ref = Ref(kind=kind, id=digest, ext=ext, bytes=size, rows=rows)
     target = root / ref.path
     if not target.exists():
