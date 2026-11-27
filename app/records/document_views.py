@@ -4,7 +4,7 @@ from __future__ import annotations
 import hashlib
 import re
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from functools import lru_cache
 from pathlib import Path
 from threading import RLock
@@ -154,9 +154,12 @@ def original_documents(record: dict) -> list[dict]:
     return [_original_document(record, name, spec)[0] for name, spec in _original_specs(record).items()]
 
 
+def _lookup_original(record: dict, name: str) -> tuple[dict, Path | None]:
+    return _original_document(record, name, _original_specs(record).get(name))
+
+
 def original_file(record_id: str, document: str) -> tuple[dict, Path]:
-    record = store.get_record(record_id)
-    metadata, path = _original_document(record, document, _original_specs(record).get(document))
+    metadata, path = _lookup_original(store.get_record(record_id), document)
     if path is None:
         raise NoResultFound(metadata['reason'])
     return metadata, path
@@ -191,7 +194,7 @@ def document_stats(record: dict) -> list[dict]:
     return list(stats.values())
 
 
-def _page_index(numbers: list[int], page: int, pdf_page: int | None) -> int:
+def _page_index(numbers: Sequence[int | None], page: int, pdf_page: int | None) -> int:
     if pdf_page is None:
         return max(0, min(page - 1, len(numbers) - 1))
     return next((i for i, number in enumerate(numbers) if number == pdf_page), -1)
@@ -200,11 +203,6 @@ def _page_index(numbers: list[int], page: int, pdf_page: int | None) -> int:
 def _check_document(document: str, names: Iterable[str | None]) -> None:
     if document and document not in names:
         raise NoResultFound("이 실험의 파싱 결과에 해당 문서가 없습니다.")
-
-
-def _original_metadata(record: dict, name: str) -> dict:
-    metadata, _ = _original_document(record, name, _original_specs(record).get(name))
-    return metadata
 
 
 def _committed_document(record: dict, replay: dict, document: str, page: int, pdf_page: int | None) -> dict:
@@ -216,7 +214,7 @@ def _committed_document(record: dict, replay: dict, document: str, page: int, pd
     numbers = [row["pdf_page"] for row in pages]
     index = _page_index(numbers, page, pdf_page)
     item = dict(pages[index]) if pages and index >= 0 else {}
-    original = _original_metadata(record, name)
+    original, _ = _lookup_original(record, name)
     if item.get("blocks"):
         from app.core.parsing.structured import render_blocks
         from app.schemas.models import ContentBlock
@@ -259,11 +257,9 @@ def documents(record: dict, payload: dict, document: str, page: int, pdf_page: i
     else:
         rows = [r for r in payload.get("rows", []) if r.get("source_file") == doc.get("source_file")]
         pages = len(rows)
-        if pdf_page is None:
-            item = rows[max(0, min(page - 1, pages - 1))] if rows else {}
-        else:
-            item = next((r for r in rows if r.get("pdf_page") == pdf_page), {})
-    original = _original_metadata(record, doc.get("source_file") or document)
+        index = _page_index([row.get("pdf_page") for row in rows], page, pdf_page)
+        item = rows[index] if rows and index >= 0 else {}
+    original, _ = _lookup_original(record, doc.get("source_file") or document)
     return {
         "documents": [{"source_file": d.get("source_file"), "title": d.get("title"),
                        "pages": d.get("page_count") or len(d.get("page_starts", {})),

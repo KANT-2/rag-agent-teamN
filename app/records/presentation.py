@@ -4,6 +4,7 @@ from __future__ import annotations
 import csv
 import json
 import re
+from collections.abc import Callable
 from functools import lru_cache
 from typing import Any
 
@@ -182,30 +183,39 @@ def _chunks(record: dict, payload: dict, offset: int, limit: int, query: str, le
     return _page(rows, offset, limit, total=len(rows), query=query)
 
 
-def _empty_page(offset: int, limit: int) -> dict:
-    return {"items": [], "total": 0, "offset": offset, "limit": limit}
+def _empty_page(**metadata: Any) -> dict:
+    return {"items": [], "total": 0, **metadata}
 
 
-def _summaries(rows: list[dict], fields: tuple[str, ...]) -> list[dict]:
-    return [{key: row.get(key) for key in fields} for row in rows]
+def _record_chunks(record: dict) -> dict | None:
+    if "index/chunks.jsonl" in record["manifest"]["files"]:
+        return _chunk_map(str(store.file_path(record["record_id"], "index/chunks.jsonl")))
+    return None
+
+
+def _finish_evidence_page(record: dict, result: dict, summary_fields: tuple[str, ...],
+                          merge_chunks: Callable[[dict, dict], None]) -> dict:
+    items = result["items"]
+    if summary_fields:
+        result["items"] = [{key: row.get(key) for key in summary_fields} for row in items]
+    elif items and (chunks := _record_chunks(record)) is not None:
+        for row in items:
+            merge_chunks(row, chunks)
+    return result
+
+
+def _merge_question_chunks(question: dict, chunks: dict) -> None:
+    question["retrieved"] = [{**chunks.get(row.get("chunk_id"), {}), **row} for row in question["retrieved"]]
 
 
 def _questions(record: dict, offset: int, limit: int, query: str, complete: bool, summary_only: bool) -> dict:
-    files = record["manifest"]["files"]
-    if "results.jsonl" in files:
-        path = store.file_path(record["record_id"], "results.jsonl")
-        result = page_jsonl(path, offset, 1 if complete else limit, query=query)
-    else:
-        result = _empty_page(offset, limit)
+    if "results.jsonl" not in record["manifest"]["files"]:
+        return _empty_page(offset=offset, limit=limit)
+    path = store.file_path(record["record_id"], "results.jsonl")
+    result = page_jsonl(path, offset, 1 if complete else limit, query=query)
     result["items"] = [_question(row, complete=complete) for row in result["items"]]
-    if summary_only and not complete:
-        fields = ("question_id", "run_id", "question", "first_gold_rank", "has_gold", "status", "error", "answerable", "repeat")
-        result["items"] = _summaries(result["items"], fields)
-    elif "index/chunks.jsonl" in files:
-        chunks = _chunk_map(str(store.file_path(record["record_id"], "index/chunks.jsonl")))
-        for question in result["items"]:
-            question["retrieved"] = [{**chunks.get(row.get("chunk_id"), {}), **row} for row in question["retrieved"]]
-    return result
+    fields = ("question_id", "run_id", "question", "first_gold_rank", "has_gold", "status", "error", "answerable", "repeat")
+    return _finish_evidence_page(record, result, fields if summary_only and not complete else (), _merge_question_chunks)
 
 
 def _is_stage_file(path: str) -> bool:
@@ -235,6 +245,12 @@ def _with_chunk_text(value: Any, chunks: dict) -> Any:
     return value
 
 
+def _merge_stage_chunks(row: dict, chunks: dict) -> None:
+    if row.get("stage") is None:
+        row["input"] = _with_chunk_text(row.get("input"), chunks)
+        row["output"] = _with_chunk_text(row.get("output"), chunks)
+
+
 def _stages(record: dict, path: str, offset: int, limit: int, query: str, complete: bool, summary_only: bool) -> dict:
     files = record["manifest"]["files"]
     choices = [name for name in files if _is_stage_file(name)]
@@ -247,26 +263,18 @@ def _stages(record: dict, path: str, offset: int, limit: int, query: str, comple
         return evidence if evidence and name == processing else record
 
     path = path if path in choices else next(iter(choices), "")
-    questions = _stage_questions(record)
-    matching = tuple(key for key, text in questions.items() if key and query and query.casefold() in (text or "").casefold())
     if complete:
         limit = 1
-    if path:
-        result = page_jsonl(store.file_path(source(path)["record_id"], path), offset, limit,
-                            query=query, extra_question_ids=matching)
-    else:
-        result = _empty_page(offset, limit)
+    if not path:
+        return _empty_page(offset=offset, limit=limit, complete=complete, path=path, choices=[])
+    questions = _stage_questions(record)
+    matching = tuple(key for key, text in questions.items() if key and query and query.casefold() in (text or "").casefold())
+    result = page_jsonl(store.file_path(source(path)["record_id"], path), offset, limit,
+                        query=query, extra_question_ids=matching)
     for row in result["items"]:
         row["question"] = questions.get(row.get("question_id")) or row.get("question")
-    if summary_only and not complete:
-        fields = ("question_id", "question", "stage", "operator", "status", "duration_ms", "error")
-        result["items"] = _summaries(result["items"], fields)
-    elif "index/chunks.jsonl" in files:
-        chunks = _chunk_map(str(store.file_path(record["record_id"], "index/chunks.jsonl")))
-        for row in result["items"]:
-            if row.get("stage") is None:
-                row["input"] = _with_chunk_text(row.get("input"), chunks)
-                row["output"] = _with_chunk_text(row.get("output"), chunks)
+    fields = ("question_id", "question", "stage", "operator", "status", "duration_ms", "error")
+    _finish_evidence_page(record, result, fields if summary_only and not complete else (), _merge_stage_chunks)
 
     catalog = []
     for name in choices:
@@ -325,7 +333,7 @@ def _reports(record: dict, path: str, offset: int, limit: int, query: str,
     if independent and not path:
         return {"kind": "study_overview", "study": study, "choices": catalog, "path": ""}
     if not catalog:
-        return {"items": [], "total": 0, "choices": []}
+        return _empty_page(choices=[])
     if not any(entry["path"] == path for entry in catalog):
         path = catalog[0]["path"]
     result = _report_data(record, path, offset, limit, query, independent, node, complete)
