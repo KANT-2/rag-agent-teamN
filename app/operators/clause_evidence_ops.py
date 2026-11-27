@@ -1,7 +1,7 @@
 """Select a source-aligned row or procedure for an underrepresented part of a question."""
 
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from functools import lru_cache
 from math import fsum, log1p
@@ -23,7 +23,7 @@ from app.operators.manual_evidence_ops import (
     _tokens,
 )
 from app.operators.retrieve_ops import BM25Params, _bm25_queries, _content_tokens
-from app.policies.brother_models import model_scope_markers
+from app.policies.brother_models import model_scope_header, model_scope_markers
 from app.schemas.models import ExcludedChunk, TableReference
 
 
@@ -41,6 +41,12 @@ class ClauseEvidenceParams(ContiguousEvidenceParams):
         title="선택된 추가 근거의 허용 검색 순위",
         description="조건 충족도가 가장 높은 원문이 지정한 순위 밖이면 기존 문맥을 사용합니다.",
         exclude_if=lambda value: value == 50,
+    )
+    compare_table_rows: bool = Field(
+        False,
+        title="같은 표에서 비교 모델의 행 보완",
+        description="두 모델을 비교할 때 같은 항목을 다룬 다른 모델의 원문 행을 한 개까지 추가합니다.",
+        exclude_if=lambda value: not value,
     )
 
 
@@ -77,6 +83,9 @@ _INSTRUCTION = re.compile(
     re.IGNORECASE,
 )
 _PARAGRAPH = re.compile(r"(?m)\n[ \t]*\n+|(?=^\s*(?:[•●]|\d{1,3}[.)])\s+)")
+_ROW_BREAK = re.compile(r"\n[ \t]*\n+")
+_FOOTNOTE = re.compile(r"(?<=[^\d\s])\s+\d{1,2}(?=\s*(?:,|$))")
+_WORDS = re.compile(r"[^\W\d_]{2,}")
 
 
 @dataclass(frozen=True)
@@ -104,8 +113,35 @@ def _clauses(query):
     return result
 
 
+def _scoped_table_rows(text, table, width):
+    if not table or " | " not in table.header:
+        return []
+    labels = {field.strip() for field in table.header.split(" | ")}
+    rows = []
+    for a, b in _spans(text, [m.end() for m in _ROW_BREAK.finditer(text)]):
+        row = text[a:b]
+        if row == table.header:
+            continue
+        cells = row.split(" | ")
+        keys = [cell.partition(": ")[0].split(" (")[0] for cell in cells[1:]]
+        if (
+            not keys
+            or any(": " not in cell for cell in cells[1:])
+            or not set(keys) <= labels
+        ):
+            # A blank line inside a cell is ambiguous. Keep the entire table intact.
+            return []
+        qualifier = re.search(r"\(([^()]*)\)\s*$", cells[0])
+        models = model_scope_header(qualifier[1] if qualifier else cells[0])
+        if models and len(table.passage(row)) <= width:
+            rows.append((a, b, frozenset(models)))
+    return rows
+
+
 @lru_cache(maxsize=4096)
-def _windows(text, table, width):
+def _windows(text, table, width, scoped_rows=False):
+    if scoped_rows:
+        return _scoped_table_rows(text, table, width), table
     if table:
         spans, caption = _table_parts(text, table.header)
         if caption != table.header:
@@ -167,7 +203,7 @@ def _novel_source(record, records):
     )
 
 
-def _pieces(hit, records, idx, width):
+def _pieces(hit, records, idx, width, scoped_rows=False):
     unit = idx.by_id.get(hit.chunk_id)
     if (
         not unit
@@ -187,7 +223,7 @@ def _pieces(hit, records, idx, width):
     ):
         return
     offset = unit.char_start + len(original) - len(original.lstrip())
-    windows, table = _windows(unit.text, unit.table, width)
+    windows, table = _windows(unit.text, unit.table, width, scoped_rows)
     record = _source_record(unit)
     for a, b, scope in windows:
         text = unit.text[a:b]
@@ -210,6 +246,68 @@ def _pieces(hit, records, idx, width):
         )
         if _novel_source(piece, records):
             yield piece, scope
+
+
+def _matched_categories(row, query):
+    for cell in row.split(" | ")[1:]:
+        label, sep, raw = cell.partition(": ")
+        value = " ".join(_FOOTNOTE.sub("", raw).casefold().split())
+        if not sep or any(ch.isdigit() for ch in value):
+            continue
+        words = {w for w in _WORDS.findall(value) if w in query}
+        if words:
+            yield (label, value), sum(map(len, words))
+
+
+def _paired_table_row(hits, records, p, ctx):
+    asked = set(ctx.query.detected_models)
+    if len(asked) != 2:
+        return None
+    query = ctx.query.normalized.casefold()
+    candidates = {}
+    for rank, hit in enumerate(hits[: p.proposal_rank_limit], 1):
+        local = [
+            r
+            for r in records
+            if r.source_file == hit.source_file and r.pdf_pages == hit.pdf_pages
+        ]
+        if not hit.table or not local:
+            continue
+        by_category = defaultdict(list)
+        for piece, scope in _pieces(hit, [], ctx.idx, p.clause_chars, scoped_rows=True):
+            models = scope & asked & set(piece.applicable_models)
+            if len(models) != 1:
+                continue
+            visible = any(
+                r.char_start is not None
+                and r.char_end is not None
+                and r.char_start <= piece.char_start
+                and piece.char_end <= r.char_end
+                and piece.text in r.text
+                for r in local
+            )
+            for category, strength in _matched_categories(piece.text, query):
+                by_category[category].append((models, visible, piece, strength))
+        for entries in by_category.values():
+            seen = {m for models, visible, _, _ in entries if visible for m in models}
+            if len(seen) != 1:
+                continue
+            for models, _, piece, strength in entries:
+                if models & seen or not _novel_source(piece, records):
+                    continue
+                key = (
+                    piece.source_file,
+                    tuple(piece.pdf_pages),
+                    piece.char_start,
+                    piece.char_end,
+                )
+                previous = candidates.get(key)
+                if previous is None or strength > previous[0]:
+                    candidates[key] = strength, rank, piece
+    best = max((entry[0] for entry in candidates.values()), default=0)
+    winners = [entry for entry in candidates.values() if entry[0] == best]
+    # Equal subject matches with different source rows can encode different conditions.
+    return winners[0][1:] if len(winners) == 1 else None
 
 
 @lru_cache(maxsize=16384)
@@ -351,6 +449,25 @@ def _replacement(records, before, scores, piece, targets, idx):
     "질문 조건을 나누고 검색 후보에서 부족한 조건을 담은 원문 행이나 절차 한 곳을 선택합니다.",
 )
 def clause_evidence(hits, p, ctx):
+    records, excluded = _clause_context(hits, p, ctx)
+    if p.compare_table_rows:
+        pair = _paired_table_row(hits, records, p, ctx)
+        if pair:
+            rank, piece = pair
+            ctx.note["comparison_table_row"] = {
+                "rank": rank,
+                "source": piece.citation_source_chunk_id,
+                "excerpt": piece.chunk_id,
+                "pdf_page": piece.pdf_pages[0],
+                "characters": len(piece.passage),
+            }
+            return [*records, piece], [
+                r for r in excluded if r.chunk_id != piece.citation_source_chunk_id
+            ]
+    return records, excluded
+
+
+def _clause_context(hits, p, ctx):
     records, excluded = contiguous_evidence(hits, p, ctx)
     clauses = _clauses(ctx.query)
     if not records or not clauses:
