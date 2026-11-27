@@ -83,6 +83,33 @@ def _context(record_id: str) -> tuple[dict, dict, dict, dict]:
     return record, metadata, config, metadata.get("payload") or {}
 
 
+def _committed_verification(record):
+    from app.records.report_views import verification
+    for path in ('files/feature_branch_reproduction.json','files/paired_report.json','files/reproduction.json'):
+        data=_read(record,path)
+        if isinstance(data,dict):
+            proof=verification(data)
+            if proof.get('commit'):
+                return {**proof,'path':path}
+    return None
+
+def _document_stats(record):
+    replay=record.get('manifest',{}).get('source',{}).get('replay',{})
+    ref=replay.get('parsed_pages')
+    if not ref:return []
+    key=next((key for key,value in replay['files'].items() if value==ref),None)
+    data=_read(record,key,{}) if key else {}
+    pages=data.get('pages',[]) if isinstance(data,dict) else data
+    stats={}
+    for page in pages:
+        name=page['source_file']
+        item=stats.setdefault(name,{'source_file':name,'pages':0,'blocks':0,'tables':0,'headings':0})
+        item['pages']+=1
+        item['blocks']+=len(page.get('blocks',[]))
+        item['tables']+=sum(b.get('kind')=='table_row' for b in page.get('blocks',[]))
+        item['headings']+=sum(b.get('kind')=='heading' for b in page.get('blocks',[]))
+    return list(stats.values())
+
 def overview(record_id: str) -> dict:
     record, meta, config, payload = _context(record_id)
     m, files = record["manifest"], record["manifest"]["files"]
@@ -121,6 +148,7 @@ def overview(record_id: str) -> dict:
                 pass
         if not notes:
             notes = [{"text": raw}]
+    document_stats=_document_stats(record)
     counts = []
     for key, label in [("documents", "문서"), ("chunks", "청크"), ("questions", "문항"), ("work", "단계 실행")]:
         view = next((v for v in views if v["key"] == key), None)
@@ -130,6 +158,11 @@ def overview(record_id: str) -> dict:
             "description": m.get("hypothesis") or meta.get("purpose") or meta.get("hypothesis") or "",
             "question": source.get("question") or meta.get("question"), "counts": counts,
             "notes": bounded(notes), "config": bounded(config), "stage": meta.get("stage"),
+            "committed_verification": _committed_verification(record),
+            "document_stats":document_stats,
+            "processing_summary":{'documents':len(m.get('documents') or document_stats),'pages':sum(d['pages'] for d in document_stats) or None,
+                'chunks':files.get('index/chunks.jsonl',{}).get('rows'),'vectors':files.get('index/vector_manifest.jsonl',{}).get('rows'),
+                'dim':(m.get('index') or {}).get('dim')},
             "original_documents": [item["name"] for item in (m.get("source", {}).get("replay", {}).get("original") or [])],
             "documents": m.get("documents") or payload.get("documents") or [],
             "submission": {k: meta.get(k) for k in ("activated_at", "finished_at", "activated_by", "finished_by", "endpoint")} if category == "web_submission" else None}
@@ -174,7 +207,8 @@ def _chunk_map(path: str) -> dict:
 
 
 def content(record_id: str, view: str, *, path: str = "", offset: int = 0, limit: int = 20,
-            query: str = "", document: str = "", page: int = 1, level: str = "") -> dict:
+            query: str = "", document: str = "", page: int = 1, pdf_page: int | None = None,
+            level: str = "", complete: bool = False) -> dict:
     record, meta, config, payload = _context(record_id)
     files = record["manifest"]["files"]
     if view == "documents":
@@ -186,35 +220,54 @@ def content(record_id: str, view: str, *, path: str = "", offset: int = 0, limit
             source = _read(record, key, {}) if key else {}
             rows = source.get('pages', []) if isinstance(source, dict) else source
             names = list(dict.fromkeys(r['source_file'] for r in rows))
+            if document and document not in names:
+                from sqlalchemy.exc import NoResultFound
+                raise NoResultFound('이 실험의 파싱 결과에 해당 문서가 없습니다.')
             selected_name = document if document in names else names[0] if names else ''
             pages_for_doc = sorted((r for r in rows if r['source_file'] == selected_name), key=lambda r:r['pdf_page'])
             selected = max(0, min(page - 1, len(pages_for_doc) - 1))
-            item = dict(pages_for_doc[selected]) if pages_for_doc else {}
+            if pdf_page is not None:
+                selected = next((i for i,r in enumerate(pages_for_doc) if r['pdf_page'] == pdf_page), -1)
+            item = dict(pages_for_doc[selected]) if pages_for_doc and selected >= 0 else {}
+            original = next((d for d in replay.get('original',[]) if d['name'] == selected_name), {})
+            last_page = original.get('page_count') or original.get('pages') or max((r['pdf_page'] for r in pages_for_doc), default=0)
             if item.get('blocks'):
                 from app.core.parsing.structured import render_blocks
                 from app.schemas.models import ContentBlock
                 item['text'] = render_blocks([ContentBlock.model_validate(b) for b in item['blocks']])
             return {'documents': [{'source_file':name, 'pages':sum(r['source_file']==name for r in rows)} for name in names],
-                    'document':selected_name, 'page': selected + 1, 'pages':len(pages_for_doc), 'item':bounded(item),
+                    'navigation':[{'page':i+1,'pdf_page':r['pdf_page'],'role':r.get('page_role') or 'body','title':(r.get('section_path') or [''])[ -1]} for i,r in enumerate(pages_for_doc)],
+                    'document':selected_name, 'page': selected + 1 if selected >= 0 else None,
+                    'pages':len(pages_for_doc), 'pdf_pages_max':last_page,
+                    'item':{k:item.get(k) for k in ('source_file','pdf_page','printed_page','page_role','section_path','text','blocks')},
                     'source':'committed_parse', 'asset_id':ref['id']}
         docs = list(_rows(record, "index/docs.jsonl")) if "index/docs.jsonl" in files else payload.get("documents", [])
+        if document and not any(d.get('source_file') == document for d in docs):
+            from sqlalchemy.exc import NoResultFound
+            raise NoResultFound('이 실험의 파싱 결과에 해당 문서가 없습니다.')
         doc = next((d for d in docs if d.get("source_file") == document), docs[0] if docs else {})
         if "index/docs.jsonl" in files:
             starts = sorted(((int(k), int(v)) for k, v in doc.get("page_starts", {1: 0}).items()))
             pages = len(starts)
             selected = max(0, min(page - 1, pages - 1))
+            if pdf_page is not None:
+                selected = next((i for i,(physical,_) in enumerate(starts) if physical == pdf_page), -1)
             text = doc.get("text", "")
-            start = starts[selected][1] if starts else 0
-            end = starts[selected + 1][1] if selected + 1 < pages else len(text)
-            item = {"text": text[start:end], "pdf_page": starts[selected][0] if starts else 1,
-                    "printed_page": doc.get("page_labels", {}).get(str(starts[selected][0])) if starts else None}
+            start = starts[selected][1] if starts and selected >= 0 else 0
+            end = starts[selected + 1][1] if selected >= 0 and selected + 1 < pages else len(text)
+            item = ({"text": text[start:end], "pdf_page": starts[selected][0],
+                     "printed_page": doc.get("page_labels", {}).get(str(starts[selected][0]))}
+                    if starts and selected >= 0 else {})
         else:
             rows = [r for r in payload.get("rows", []) if r.get("source_file") == doc.get("source_file")]
             pages = len(rows)
-            item = rows[max(0, min(page - 1, pages - 1))] if rows else {}
+            item = (next((r for r in rows if r.get('pdf_page') == pdf_page), {}) if pdf_page is not None
+                    else rows[max(0, min(page - 1, pages - 1))] if rows else {})
         return {"documents": [{"source_file": d.get("source_file"), "title": d.get("title"),
                 "pages": d.get("page_count") or len(d.get("page_starts", {})), "characters": len(d.get("text", ""))} for d in docs],
-                "document": doc.get("source_file"), "page": page, "pages": pages, "item": bounded(item)}
+                "document": doc.get("source_file"), "page": page, "pages": pages,
+                "pdf_pages_max": doc.get('page_count') or max((int(n) for n in doc.get('page_starts',{})), default=pages),
+                "item": item}
     if view == "chunks":
         rows = _rows(record, "index/chunks.jsonl") if "index/chunks.jsonl" in files else iter(payload.get("rows", []))
         total = files.get("index/chunks.jsonl", {}).get("rows") or len(payload.get("rows", []))
@@ -235,6 +288,8 @@ def content(record_id: str, view: str, *, path: str = "", offset: int = 0, limit
             latest[row["stage"]] = row
         return {"items": bounded(list(latest.values())), "total": len(latest)}
     if view == "stages":
+        if complete:
+            limit=1
         choices = [p for p in files if p.startswith("stages/") or p in {"stages.jsonl", "index/build_trace.jsonl"}]
         evidence = _build_evidence(record)
         if evidence:
@@ -243,6 +298,18 @@ def content(record_id: str, view: str, *, path: str = "", offset: int = 0, limit
         source_record = evidence if evidence and path == 'stages/document_processing.jsonl' else record
         source_files = source_record['manifest']['files']
         result = _page(_rows(source_record, path), offset, limit, total=source_files.get(path, {}).get("rows", 0), query=query)
+        if 'index/chunks.jsonl' in files:
+            chunks = _chunk_map(str(store.file_path(record_id,'index/chunks.jsonl')))
+            def hydrate(value):
+                if isinstance(value,list):return [hydrate(v) for v in value]
+                if isinstance(value,dict):
+                    resolved={k:hydrate(v) for k,v in value.items()}
+                    return {**chunks.get(value.get('chunk_id'),{}),**resolved} if value.get('chunk_id') else resolved
+                return value
+            for row in result['items']:
+                if row.get('stage') is None:
+                    row['input']=hydrate(row.get('input'))
+                    row['output']=hydrate(row.get('output'))
         if 'dataset.jsonl' in files:
             questions = {item.get('question_id'):item.get('question') for item in _rows(record,'dataset.jsonl')}
             for row in result['items']:
@@ -253,9 +320,10 @@ def content(record_id: str, view: str, *, path: str = "", offset: int = 0, limit
             entry = (evidence['manifest']['files'] if evidence and choice == 'stages/document_processing.jsonl' else files)[choice]
             if entry.get('rows') is None:
                 entry['rows'] = count_rows(store.file_path((evidence or record)['record_id'] if choice == 'stages/document_processing.jsonl' else record_id, choice))
-        return {**result, "items": bounded(result["items"]), "path": path,
+        return {**result, "items": result["items"] if complete else bounded(result["items"]), "complete":complete,"path": path,
                 "choices": [{"path": p, "rows": (evidence['manifest']['files'] if evidence and p == 'stages/document_processing.jsonl' else files)[p].get("rows") or 0} for p in choices]}
     if view == "reports":
+        from app.records.report_views import label as report_label
         choices = [p for p in files if p.startswith("files/")]
         choices.sort(key=lambda p: (not any(s in p for s in ("summary", "report", "paired_metrics", "completed_")), p))
         path = path if path in choices else choices[0] if choices else ""
@@ -264,18 +332,21 @@ def content(record_id: str, view: str, *, path: str = "", offset: int = 0, limit
         entry = files[path]
         if path.endswith(".jsonl"):
             result = _page(_rows(record, path), offset, limit, total=entry.get("rows", 0), query=query)
+            result['kind']='paired_questions' if result['items'] and all(k in result['items'][0] for k in ('previous','new','question')) else 'table'
             result["items"] = bounded(result["items"])
         elif path.endswith(".csv"):
             with store.file_path(record_id, path).open(encoding="utf-8-sig", newline="") as stream:
                 result = _page(csv.DictReader(stream), offset, limit, query=query)
         elif path.endswith(".json"):
             data = _read(record, path)
-            result = _page(iter(data), offset, limit) if isinstance(data, list) else {"data": bounded(data)}
+            from app.records.report_views import project
+            result = _page(iter(data), offset, limit) if isinstance(data, list) else project(path,data)
+            if result.get('kind') == 'generic':result['data']=bounded(result['data'])
             if "items" in result:
                 result["items"] = bounded(result["items"])
         else:
             result = {"text": store.read_text(record_id, path)["text"]}
-        return {**result, "path": path, "choices": [{"path": p, "bytes": files[p]["bytes"], "rows": files[p].get("rows")} for p in choices]}
+        return {**result, "path": path, "choices": [{"path": p, "label": report_label(p), "bytes": files[p]["bytes"], "rows": files[p].get("rows")} for p in choices]}
     if view == "config":
         return {"config": bounded(config)}
     raise ValueError("지원하지 않는 보기입니다.")

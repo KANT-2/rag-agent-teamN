@@ -1,3 +1,5 @@
+import {VerificationEvidence} from '../components/AnalysisReports.jsx';
+import {SettingsInspector} from '../components/SettingsInspector.jsx';
 import { useEffect, useRef, useState } from "react";
 import { useToast } from "../components/feedback.jsx";
 import { MetricLabel } from "../components/MetricLabel.jsx";
@@ -51,21 +53,20 @@ function Overview({record,info,onTab}) {
  </div>;
 }
 
-function Reproduction({record,info,onChange}) {
- const [reason,setReason]=useState(''),[busy,setBusy]=useState(false),[settingsOpen,setSettingsOpen]=useState(false);
- const toast=useToast();
- const m=record.manifest;
+function Reproduction({record,info,onChange,onReproduce,requesting}) {
+ const [reason,setReason]=useState(''),[busy,setBusy]=useState(false),[modal,setModal]=useState('');
+ const toast=useToast(),m=record.manifest,proof=info.committed_verification;
+ const plan=useAsync(signal=>api(`/replays/${record.record_id}/reproduction-plan`,{signal}),[record.record_id]);
  const pin=async()=>{setBusy(true);try{await api(`/replays/${record.record_id}/pin`,{method:record.pinned_at?'DELETE':'POST',body:record.pinned_at?undefined:{reason}});onChange();}catch(e){toast(e.message,true);}finally{setBusy(false);}};
- return <div className="evidence-stack">
-  <section className="panel"><div className="panel-heading"><div><h2>재현 상태</h2><p>기록의 코드·설정·데이터셋으로 다시 실행한 검증 이력입니다.</p></div><Tag className={record.reproduction==='reproduced'?'tag-ok':''}>{stateLabel(record.reproduction)}</Tag></div>
-   {record.reproductions.length?<div className="reproduction-history">{record.reproductions.map(r=><article key={r.reproduction_id}><div className="section-heading"><strong>{stateLabel(r.status)}</strong><span>{fmtTime(r.requested_at)} · {creatorLabel(r.requested_by)}</span></div>{r.error&&<p className="notice error">{r.error}</p>}{r.comparison?.reasons?.length>0&&<ul>{r.comparison.reasons.map((reason,i)=><li key={i}>{reason}</li>)}</ul>}<div className="actions">{r.job_id&&<a className="text-action" href={href('jobs',{job:r.job_id})}>작업 상세</a>}{r.result_record_id&&<a className="text-action" href={href('compare',{a:record.record_id,b:r.result_record_id})}>재현 결과와 비교</a>}</div></article>)}</div>:
-    <div className="empty-state"><strong>아직 서버 재현 결과가 없습니다.</strong><p>{m.kind==='evaluation'?'상단의 재현 요청으로 동일한 실험을 서버에서 실행할 수 있습니다.':'이 자료는 이전 실행의 결과를 보관한 기록입니다.'}</p></div>}
-  </section>
-  {Object.keys(info.config||{}).length>0&&<><div className="actions"><Button onClick={()=>setSettingsOpen(true)}>실행 설정·프롬프트 보기</Button></div><Modal id="pipeline-settings" open={settingsOpen} title="실행 설정과 프롬프트" onClose={()=>setSettingsOpen(false)}><PipelineView config={info.config}/></Modal></>}
-  <details className="panel technical-details"><summary>재현에 사용한 코드</summary><dl className="property-list"><div><dt>실행 코드 커밋</dt><dd className="mono break-all">{m.code?.commit||'당시 커밋 정보 없음'}</dd></div><div><dt>추가 코드 변경</dt><dd>{m.code?.dirty?'변경분 포함':'없음'}</dd></div><div><dt>기록 커밋</dt><dd className="mono break-all">{record.git_commit||'—'}</dd></div><div><dt>Python</dt><dd>{m.environment?.python||'—'}</dd></div></dl></details>
-  {m.kind==='evaluation'&&!record.reproduction_of&&<section className="panel"><div className="panel-heading"><div><h2>제출 후보</h2><p>제출에 사용할 실험을 고정하고 제출 설정에서 확정합니다.</p></div></div>{!record.pinned_at&&record.reproduction!=='reproduced'&&<Field label="재현 전 고정 사유"><TextArea value={reason} onChange={e=>setReason(e.target.value)} placeholder="검증을 대신한 확인 근거를 입력하세요"/></Field>}<div className="actions"><Button className="btn btn-primary" busy={busy} disabled={!record.pinned_at&&record.reproduction!=='reproduced'&&!reason.trim()} onClick={pin}>{record.pinned_at?'제출 후보 고정 해제':'제출 후보로 고정'}</Button>{record.pinned_at&&<a className="btn" href={href('submission',{record:record.record_id})}>제출 설정</a>}</div></section>}
-  <details className="panel technical-details"><summary>재현 원본 파일 {Object.keys(m.files).length}개</summary><div className="file-download-list">{Object.entries(m.files).map(([path,file])=><a key={path} href={`/api/replays/${record.record_id}/files/${path}`} download><span>{path}</span><small>{sizeLabel(file.bytes)}</small></a>)}</div></details>
- </div>;
+ const latest=record.reproductions?.[0],verified=record.reproduction==='reproduced',refs=m.source?.replay?.files||{};
+ return <div className="evidence-v3 reproduction-workspace">{m.kind==='evaluation'&&<div className="reproduction-primary-grid"><section className="panel"><div className="panel-heading"><div><span className="eyebrow">1 · 같은 조건으로 확인</span><h2>서버 재현</h2></div><Tag className={verified?'tag-ok':''}>{stateLabel(record.reproduction)}</Tag></div><p>저장한 문서·청크·벡터와 질문셋으로 다시 실행하고 결과를 비교합니다.</p><dl className="stage-facts"><div><dt>질문</dt><dd>{m.dataset?.cases?.toLocaleString('ko')||'—'}문항</dd></div><div><dt>답변 생성</dt><dd>{m.generate?'포함':'생략 · 검색 평가'}</dd></div><div><dt>기록 코드</dt><dd><code title={m.code?.commit}>{shortSha(m.code?.commit)}</code></dd></div><div><dt>서버 코드</dt><dd><code title={plan.data?.server_commit}>{shortSha(plan.data?.server_commit)}</code></dd></div></dl>
+ <LoadState loading={plan.loading} error={plan.error} retry={plan.reload}>실행 조건을 확인하는 중입니다.</LoadState>{plan.data?.issue&&<p className="readiness-note"><strong>실행 조건 확인 필요</strong><span>{plan.data.issue.code==='code'?'기록한 코드와 현재 서버 코드가 다릅니다. 기록의 코드 버전을 서버에 배포한 뒤 재현할 수 있습니다.':plan.data.issue.message}</span></p>}
+ {latest&&<div className="latest-reproduction"><strong>{stateLabel(latest.status)}</strong><span>{fmtTime(latest.requested_at)}</span>{latest.error&&<p>{latest.error}</p>}{latest.result_record_id&&<a href={href('compare',{a:record.record_id,b:latest.result_record_id})}>재현 결과 비교 →</a>}</div>}
+ <Button className="btn btn-primary" busy={requesting||record.reproduction==='reproducing'} disabled={!plan.data?.ready} onClick={onReproduce}>{record.reproduction==='reproducing'?'재현 실행 중':'서버 재현 시작'}</Button></section>
+ <section className="panel"><div className="panel-heading"><div><span className="eyebrow">2 · 사람이 제출 후보 확정</span><h2>제출 후보</h2></div>{record.pinned_at&&<Tag className="tag-ok">고정됨</Tag>}</div><p>이 실험을 후보로 고정한 다음 제출 설정에서 사용할 결과를 확정합니다.</p>{!record.pinned_at&&!verified&&<Field label="재현 전 고정 사유" note="서버 재현 전에는 커밋된 대조 자료 등 직접 확인한 근거를 남겨 주세요."><TextArea value={reason} onChange={e=>setReason(e.target.value)} placeholder="확인한 결과와 고정하려는 이유"/></Field>}<div className="actions"><Button className="btn btn-primary" busy={busy} disabled={!record.pinned_at&&!verified&&!reason.trim()} onClick={pin}>{record.pinned_at?'후보 고정 해제':'제출 후보로 고정'}</Button>{record.pinned_at&&<a className="btn" href={href('submission',{record:record.record_id})}>제출 설정으로 이동 →</a>}</div><p className="proof-caption">제출에 사용한 벡터 캐시는 평가가 끝난 뒤에도 유지합니다.</p></section></div>}
+ {proof&&<section className="panel committed-proof-summary"><div><span className="eyebrow">기록에 포함된 대조 자료</span><h2>커밋 기반 검증</h2><p>{proof.questions?.toLocaleString('ko')}문항 · {proof.chunks?.toLocaleString('ko')}청크 · {proof.checks?.length}개 항목을 대조한 자료가 있습니다.</p></div><Button onClick={()=>setModal('proof')}>대조 내용 보기</Button></section>}
+ <div className="reproduction-resources"><button type="button" onClick={()=>setModal('settings')}><strong>실행 설정·프롬프트</strong><span>단계별 조건을 읽습니다.</span></button><button type="button" onClick={()=>setModal('files')}><strong>공유한 산출물</strong><span>내용 ID와 원본 파일을 확인합니다.</span></button></div>
+ <Modal id="reproduction-proof" open={modal==='proof'} title="커밋에 포함된 재현 대조" onClose={()=>setModal('')}><VerificationEvidence proof={proof||{}} id={record.record_id}/></Modal><Modal id="pipeline-settings" open={modal==='settings'} title="실행 설정과 프롬프트" onClose={()=>setModal('')}><SettingsInspector config={info.config}/></Modal><Modal id="replay-assets" open={modal==='files'} title="공유한 산출물" onClose={()=>setModal('')}><div className="shared-asset-list">{Object.entries(refs).map(([path,ref])=><a key={path} href={`/api/replays/${record.record_id}/assets/${ref.kind}/${ref.id}.${ref.ext}`} download><div><strong>{path.split('/').at(-1)}</strong><span>experiment-data/{ref.kind}/</span><code>{ref.id.slice(0,16)}…</code></div><span>{sizeLabel(ref.bytes)} ↓</span></a>)}</div></Modal></div>;
 }
 
 export function RecordDetail({id,active,onBack}) {
@@ -80,25 +81,25 @@ export function RecordDetail({id,active,onBack}) {
  if(!record||!info)return <section className="view-section lab-page"><header className="page-head"><div><ScreenTitle>{record?.title||'실험 결과'}</ScreenTitle></div><Button onClick={onBack}>목록</Button></header><LoadState loading={detail.loading||model.loading} error={detail.error||model.error} retry={()=>{detail.reload();model.reload();}}>실험 결과를 불러오는 중입니다.</LoadState></section>;
  const m=record.manifest;
  const available=new Set(info.views.map(v=>v.key));
- const tabs=[['overview','결과 요약'],['documents','파싱'],['chunks','청킹'],['vectors','임베딩'],['questions','문항·검색 결과'],['stages','단계별 입출력'],['work','작업 결과'],['reports','분석 자료'],['reproduction','재현·제출']].filter(([key])=>['overview','reproduction'].includes(key)||available.has(key));
+ const tabs=[['overview','결과 요약'],['documents','파싱'],['chunks','청킹'],['vectors','임베딩'],['questions','문항·검색 결과'],['stages','단계별 입출력'],['work','작업 결과'],['reports','분석 자료'],['reproduction',m.kind==='evaluation'?'재현·제출':'설정·파일']].filter(([key])=>['overview','reproduction'].includes(key)||available.has(key));
  const requested={config:available.has('documents')?'documents':'reproduction',code:'reproduction'}[params.get('tab')]||params.get('tab')||'overview';
  const tab=tabs.some(([key])=>key===requested)?requested:'overview';
  const onTab=key=>setRouteParams({tab:key==='overview'?null:key});
  const canReproduce=m.kind==='evaluation'&&m.files['config.yaml']&&m.files['dataset.jsonl']&&m.code?.commit&&!record.reproduction_of;
  return <section id="view-records" className="view-section lab-page detail-page">
-  <div className="record-breadcrumb"><button className="text-action" onClick={onBack}>실험 결과</button><span>/</span><span>{info.category_label}</span></div>
-  <header className="page-head"><div><div className="title-tags"><span className="subtle-badge">{info.category_label}</span>{m.kind==='evaluation'&&<Tag className={record.reproduction==='reproduced'?'tag-ok':''}>{stateLabel(record.reproduction)}</Tag>}{record.pinned_at&&<Tag className="tag-ok">제출 후보</Tag>}</div><ScreenTitle className="experiment-title" aria-label={record.title}>{record.title.split(/\s+·\s+/).map((part,i)=><span className="title-unit" key={i}>{part}</span>)}</ScreenTitle><p>{creatorLabel(record.shared_by||record.owner)} · {fmtTime(record.created_at)}{record.dataset_name?` · ${record.dataset_name}`:''}</p></div><div className="actions">{record.parent&&<a className="btn" href={href('compare',{a:record.parent,b:id})}>기준과 비교</a>}{canReproduce&&<Button className="btn btn-primary" busy={requesting||record.reproduction==='reproducing'} onClick={reproduce}>{record.reproduction==='reproducing'?'재현 실행 중':'서버 재현 요청'}</Button>}</div></header>
+  <div className="detail-back-row"><button type="button" className="back-to-results" onClick={onBack}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>실험 목록</button></div>
+  <header className="page-head"><div><div className="title-tags"><span className="subtle-badge">{info.category_label}</span>{m.kind==='evaluation'&&<Tag className={record.reproduction==='reproduced'?'tag-ok':''}>{stateLabel(record.reproduction)}</Tag>}{record.pinned_at&&<Tag className="tag-ok">제출 후보</Tag>}</div><ScreenTitle className="experiment-title" aria-label={record.title}>{record.title.split(/\s+·\s+/).map((part,i)=><span className="title-unit" key={i}>{part}</span>)}</ScreenTitle><p>작성자 {creatorLabel(m.author||record.owner)} · {fmtTime(record.created_at)}{m.dataset?.cases?` · ${m.dataset.cases}문항`:''}</p></div><div className="actions">{record.parent&&<a className="btn" href={href('compare',{a:record.parent,b:id})}>기준과 비교</a>}{canReproduce&&tab!=='reproduction'&&<Button className="btn btn-primary" onClick={()=>onTab('reproduction')}>재현·제출</Button>}</div></header>
   <nav ref={tabsRef} className="result-tabs" aria-label="실험 결과 보기">{tabs.map(([key,label])=><button type="button" key={key} aria-current={tab===key?'page':undefined} onClick={()=>onTab(key)}>{label}</button>)}</nav>
   <div className="result-tab-panel" key={`${id}-${tab}`}>
    {tab==='overview'&&<Overview record={record} info={info} onTab={onTab}/>}
    {tab==='documents'&&<Documents id={id} info={info}/>}
    {tab==='chunks'&&<Chunks id={id} info={info} initialQuery={params.get('q')||''}/>}
-   {tab==='vectors'&&<Vectors id={id} files={m.files}/>}
+   {tab==='vectors'&&<Vectors id={id} files={m.files} info={info}/>}
    {tab==='questions'&&<Questions id={id} generated={m.generate} initialQuery={params.get('q')||''}/>}
-   {tab==='stages'&&<Stages id={id} initialQuery={params.get('q')||''}/>}
-   {tab==='reports'&&<Reports id={id}/>}
+   {tab==='stages'&&<Stages id={id} info={info} initialQuery={params.get('q')||''}/>}
+   {tab==='reports'&&<Reports id={id} info={info}/>}
    {tab==='work'&&<WorkResults id={id}/>}
-   {tab==='reproduction'&&<Reproduction record={record} info={info} onChange={detail.reload}/>}
+   {tab==='reproduction'&&<Reproduction record={record} info={info} onChange={detail.reload} onReproduce={reproduce} requesting={requesting}/>}
   </div>
  </section>;
 }

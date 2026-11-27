@@ -118,12 +118,13 @@ def record_view(record_id: str):
 
 @router.get("/{record_id}/content")
 def record_content(record_id: str, view: str, path: str = "", q: str = "", document: str = "",
-                   page: Annotated[int, Query(ge=1)] = 1, level: str = "", offset: Annotated[int, Query(ge=0)] = 0,
+                   page: Annotated[int, Query(ge=1)] = 1, pdf_page: Annotated[int | None, Query(ge=1)] = None,
+                   level: str = "", complete: bool = False, offset: Annotated[int, Query(ge=0)] = 0,
                    limit: Annotated[int, Query(ge=1, le=50)] = 20):
     from app.records import presentation
     with http_errors():
         return presentation.content(record_id, view, path=path, offset=offset, limit=limit,
-                                    query=q, document=document, page=page, level=level)
+                                    query=q, document=document, page=page, pdf_page=pdf_page, level=level, complete=complete)
 
 
 @router.get("/{record_id}/text")
@@ -199,3 +200,93 @@ def original(record_id: str, document: str):
             blob = gitrepo.text(['rev-parse', record['git_commit'] + ':' + ref.path], repo).strip()
             target = store._cache(ref.id, asset_bytes(repo, record_id, entry['asset'], blob))
         return FileResponse(target, media_type='application/pdf', filename=document, content_disposition_type='inline')
+
+
+@router.get('/{record_id}/assets/{kind}/{name}')
+def shared_asset(record_id: str, kind: str, name: str):
+    from app.replays.store import graph, asset_bytes
+    from app.replays.export import references
+    from app.replays.assets import Ref
+    from app.records import gitrepo
+    from sqlalchemy.exc import NoResultFound
+    with http_errors():
+        record=store.get_record(record_id)
+        replay=graph(record) or {}
+        ref=next((ref for ref in references(replay) if ref['kind']==kind and ref['id']+'.'+ref['ext']==name),None)
+        if ref is None:raise NoResultFound('이 replay가 참조하는 자산이 아닙니다.')
+        parsed=Ref.model_validate(ref)
+        target=store.blob_path(parsed.id)
+        if not target.exists():
+            repo=gitrepo.mirror()
+            blob=gitrepo.text(['rev-parse',record['git_commit']+':'+parsed.path],repo).strip()
+            target=store._cache(parsed.id,asset_bytes(repo,record_id,ref,blob))
+        return FileResponse(target,filename=name,media_type='application/octet-stream')
+
+
+@router.get('/{record_id}/reproduction-plan')
+def reproduction_plan(record_id: str, request: Request):
+    from app.submission.selection import code_issue
+    from app.config import PipelineConfig
+    from app.records.schema import Manifest
+    from app.replays.store import graph
+    with http_errors():
+        record=store.get_record(record_id)
+        current=getattr(request.app.state,'submission_commit_sha',None)
+        issue=None
+        manifest=Manifest.model_validate(record['manifest'])
+        if not manifest.runnable or not manifest.code.commit or record.get('reproduction_of'):
+            issue={'code':'not_runnable','message':'실행 설정과 질문셋을 갖춘 평가 실험이 아닙니다.'}
+        else:
+            try:
+                cfg=PipelineConfig.from_yaml_str(store.config_text(record_id))
+                if cfg.config_hash() != record.get('config_hash'):
+                    issue={'code':'configuration','message':'저장된 실행 설정이 기록의 설정 ID와 다릅니다.'}
+            except ValueError:
+                issue={'code':'configuration','message':'현재 서버가 기록의 연산자 설정을 읽지 못합니다. 기록의 코드 버전이 필요합니다.'}
+            replay=graph(record)
+            if not issue and replay:
+                required={'index/'+name for name in ('index_version.json','chunks.jsonl','repr.jsonl',
+                    'vector_manifest.jsonl','vectors.npy','docs.jsonl','manifest.json')}
+                if not replay.get('vector') or not replay.get('chuck') or required - record['manifest']['files'].keys():
+                    issue={'code':'cache_assets','message':'재현에 필요한 청크·벡터 캐시 파일이 기록에 없습니다.'}
+                else:issue=code_issue(record,current)
+        return {'ready':issue is None,'issue':issue,'record_commit':record['commit_sha'],'server_commit':current}
+
+
+@router.get('/{record_id}/page-image')
+def original_page_image(record_id: str, document: str, page: Annotated[int, Query(ge=1)] = 1):
+    """Render the committed PDF page verbatim for side-by-side comparisons, including mobile browsers."""
+    from app.replays.store import graph, asset_bytes
+    from app.replays.assets import Ref
+    from app.records import gitrepo
+    from sqlalchemy.exc import NoResultFound
+    import os
+    import tempfile
+    import pymupdf
+    with http_errors():
+        record=store.get_record(record_id)
+        entry=next((item for item in (graph(record) or {}).get('original',[]) if item['name']==document),None)
+        if not entry:raise NoResultFound('이 실험의 원본 문서가 아닙니다.')
+        ref=Ref.model_validate(entry['asset'])
+        pdf=store.blob_path(ref.id)
+        if not pdf.exists():
+            repo=gitrepo.mirror()
+            blob=gitrepo.text(['rev-parse',record['git_commit']+':'+ref.path],repo).strip()
+            pdf=store._cache(ref.id,asset_bytes(repo,record_id,entry['asset'],blob))
+        target=store.store_dir()/'page_previews'/ref.id/f'{page}-2x.png'
+        if not target.exists():
+            with pymupdf.open(pdf) as source:
+                if page>len(source):raise ValueError('문서의 마지막 페이지를 넘었습니다.')
+                data=source[page-1].get_pixmap(matrix=pymupdf.Matrix(2,2),alpha=False).tobytes('png')
+            target.parent.mkdir(parents=True,exist_ok=True)
+            # Multiple document comparisons can request the same page at once.
+            # Each request needs its own temporary file before the atomic replace.
+            temporary=None
+            try:
+                with tempfile.NamedTemporaryFile(dir=target.parent,prefix='.'+target.name+'.',suffix='.part',delete=False) as stream:
+                    temporary=Path(stream.name)
+                    stream.write(data)
+                os.replace(temporary,target)
+            finally:
+                if temporary is not None:temporary.unlink(missing_ok=True)
+        return FileResponse(target,media_type='image/png',headers={'Cache-Control':'private, max-age=3600'})

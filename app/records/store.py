@@ -384,8 +384,21 @@ def vector_rows(record_id: str, path: str, offset: int = 0, limit: int = 20) -> 
     array = np.load(file_path(record_id, path), mmap_mode="r", allow_pickle=False)
     if array.ndim != 2:
         raise ValueError("행·열로 이루어진 벡터 배열만 조회할 수 있습니다.")
+    metadata = []
+    record = get_record(record_id)
+    if path == 'index/vectors.npy' and 'index/vector_manifest.jsonl' in record['manifest']['files']:
+        mapping = all_rows(record_id, 'index/vector_manifest.jsonl')
+        representations = {(r.get('index'),r.get('chunk_id')):r.get('text') for r in all_rows(record_id,'index/repr.jsonl')}
+        chunks = {r.get('chunk_id'):r for r in all_rows(record_id,'index/chunks.jsonl')}
+        by_row = {r.get('vector_row'):r for r in mapping}
+        for n in range(offset,min(offset+min(limit,20),array.shape[0])):
+            row=by_row.get(n,{})
+            chunk=chunks.get(row.get('chunk_id'),{})
+            key=(row.get('index'),row.get('chunk_id'))
+            metadata.append({**chunk,**row,'vector_row':n,
+                'embedding_text':representations[key] if key in representations else row.get('search_text',chunk.get('text'))})
     return {"path": path, "shape": list(array.shape), "dtype": str(array.dtype), "rows": array.shape[0],
-            "offset": offset, "items": array[offset:offset + min(limit, 20)].tolist()}
+            "offset": offset, "items": array[offset:offset + min(limit, 20)].tolist(), 'metadata':metadata}
 
 
 def config_text(record_id: str) -> str | None:

@@ -2,6 +2,8 @@ import { Fragment, useState } from "react";
 import { creatorLabel } from "../lib/format.js";
 
 export const LABELS = {
+  collection:"벡터 저장소", vector_dim:"벡터 차원", vector_norm:"벡터 크기 (L2)", filter:"검색 조건", scope:"검색 범위", included:"포함한 근거", excluded:"제외한 근거",
+  index:"검색 인덱스", exact:"정확 검색 사용", rrf_k:"순위 결합 상수", similarity_threshold:"유사도 하한", min_results:"최소 결과 수", max_groups:"최대 근거 묶음", max_extra_chars:"추가 문자 한도", compact_level:"기본 청크 계층", group_level:"근거 묶음 계층", first_stage_floor:"초기 검색 최소 순위",
   index_version:"벡터 캐시 ID", pdfs:"입력 문서", chunks:"청크", vectors:"벡터", index_cache:"벡터 캐시 사용", rebuilt:"재생성", levels:"청크 계층", request:"검색 요청", query_vector:"질문 벡터", retrieved:"검색 근거", query:"검색 질문", filters:"검색 조건",
   question: "질문", answer: "답변", final_answer: "최종 답변", reference_answer: "참고 답변", text: "본문",
   source_file: "문서", pdf_page: "PDF 쪽", pdf_pages: "PDF 쪽", printed_page: "인쇄 쪽", printed_pages: "인쇄 쪽",
