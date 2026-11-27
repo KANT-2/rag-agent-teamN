@@ -50,12 +50,15 @@ def build_levels(stream: DocStream, chunking: ChunkingSpec) -> list[Chunk]:
         else:
             spans = [Span(0, len(stream.text))]
         for st in lv.steps:
+            if st.op == "overlap_next" and protected:
+                spans = sorted([*protected, *spans], key=lambda span: (span.start, span.end))
+                protected = []
             if protected and not spans:
                 break
             checkpoint()
             op = operators.get("chunk", st.op)
             spans = op.fn(spans, op.parse(st.params), ctx)
-            # Later size/overlap/merge steps work only on the remaining prose.
+            # Generic size and merge operators only process the remaining prose.
             protected.extend(s for s in spans if s.table is not None)
             if any(s.table is not None for s in spans):
                 spans = [s for s in spans if s.table is None]

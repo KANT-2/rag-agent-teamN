@@ -2,12 +2,18 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import replace
+from itertools import pairwise
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.core.chunking.chunkers import length_fn, recursive_unit_spans
+from app.core.chunking.chunkers import (
+    has_chunk_content,
+    length_fn,
+    recursive_unit_spans,
+)
 from app.core.chunking.stream import segment_scope, segments_for_span
 from app.operators import operator
 from app.operators._input import input_schema
@@ -89,6 +95,64 @@ def merge_scoped(spans: list[Span], p: ScopedMergeParams, ctx: ChunkContext) -> 
         else:
             out.append(span)
     return out
+
+
+class OverlapParams(BaseModel):
+    chars: int = Field(120, ge=0, le=2000, title="다음 청크에서 겹칠 최대 글자 수")
+
+
+_END_SENTENCE = re.compile(r"(?<=[.!?。])(?=\s)")
+
+
+@operator("chunk", "overlap_next", "같은 조건의 다음 원문과 겹치기", OverlapParams,
+          "같은 쪽·섹션·모델·조건 안에서 다음 원문의 완결된 구간을 덧붙입니다. 표 행과 절차는 분리하지 않습니다.")
+def overlap_next(spans: list[Span], p: OverlapParams, ctx: ChunkContext) -> list[Span]:
+    if not p.chars or len(spans) < 2:
+        return spans
+    ordered = sorted(spans, key=lambda s: (s.start, s.end))
+    result = list(ordered)
+    for i, (left, right) in enumerate(pairwise(ordered)):
+        if left.parent != right.parent or left.end != right.start:
+            continue
+        if not left.table and not has_chunk_content(ctx.text[left.start:left.end]):
+            continue
+        prior = segments_for_span(ctx.stream, left.start, left.end)
+        following = segments_for_span(ctx.stream, right.start, right.end)
+        if not prior or not following:
+            continue
+        scopes = {(s.pdf_page, segment_scope(s)) for s in [*prior, *following]}
+        if len(scopes) != 1 or (left.table and right.table and left.table != right.table):
+            continue
+        limit = min(right.end, right.start + p.chars)
+        end = right.start
+        for segment in following:
+            start, stop = max(segment.start, right.start), min(segment.end, right.end)
+            if start >= limit:
+                break
+            if (right.table or segment.kind in ATOMIC) and (start != segment.start or stop != segment.end):
+                break
+            if stop <= limit:
+                end = stop
+                continue
+            if not right.table and segment.kind == "paragraph":
+                for match in _END_SENTENCE.finditer(ctx.text, start, min(limit + 1, stop)):
+                    if match.start() <= limit:
+                        end = match.start()
+            break
+        suffix = ctx.text[right.start:end].strip()
+        if not suffix or (not right.table and not has_chunk_content(suffix)):
+            continue
+        if right.table:
+            header = right.table.header.strip()
+            # A repeated header on its own supplies no data; a row without its
+            # source column labels would be ambiguous when appended to prose.
+            if not header or header not in suffix:
+                continue
+            data = suffix.replace(header, "", 1).strip(" |:-\n\t")
+            if not data or not any(ch.isalnum() for ch in data):
+                continue
+        result[i] = replace(left, end=end)
+    return result
 
 
 class ManualChunk(BaseModel):

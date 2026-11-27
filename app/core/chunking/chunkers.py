@@ -149,7 +149,7 @@ def spans_to_units(stream: DocStream, spans: list[tuple[int, int, str | None]], 
     for s, e, parent_id in spans:
         body = stream.text[s:e]
         table = tables.get((s, e, parent_id)) if tables else None
-        if not table and not _has_content(body):
+        if not table and not has_chunk_content(body):
             continue  # 모델 헤더/그림 번호만 있는 조각 (그림 위의 라벨) 은 검색 가치가 없다
         segs = segments_for_span(stream, s, e)
         pages = sorted({g.pdf_page for g in segs})
@@ -181,7 +181,7 @@ def spans_to_units(stream: DocStream, spans: list[tuple[int, int, str | None]], 
     return chunks
 
 
-def _has_content(body: str) -> bool:
+def has_chunk_content(body: str) -> bool:
     rest = [ln for ln in body.split("\n")
             if ln.strip() and model_scope_header(ln) is None and not ln.strip().isdigit() and ln.strip() != "•"]
     return len("".join(rest).strip()) >= 5

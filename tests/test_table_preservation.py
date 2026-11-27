@@ -1,17 +1,21 @@
+from pathlib import Path
+
 import pymupdf
 import pytest
-from pathlib import Path
 
 from app import operators
 from app.config import ChunkingSpec
 from app.core.chunking.stream import build_stream
 from app.core.generation.context import assemble_context
 from app.core.generation.prompts import format_context
+from app.operators.chunk_ops import ChunkContext, Span
+from app.operators.excerpt_context_ops import format_compact_evidence
 from app.operators.parse_ops import ParseContext
+from app.operators.structured_chunk_ops import OverlapParams, overlap_next
 from app.operators.structured_parse_ops import LayoutParams, layout
 from app.pipeline.chunk_levels import build_levels
 from app.pipeline.online import to_result
-from app.schemas.models import ContentBlock, Document, DocumentPage
+from app.schemas.models import ContentBlock, Document, DocumentPage, TableReference
 
 
 def stream(blocks=(), text=""):
@@ -59,6 +63,7 @@ def test_large_markdown_table_repeats_header_in_budget_and_prompt_without_changi
     hit = to_result(oversized, 1, 1, "bm25")
     kept, _ = assemble_context([hit], {}, top_k=1, max_tokens=oversized.token_count)
     assert header in format_context(kept)[0] and kept[0].text == rows[1]
+    assert header in format_compact_evidence(kept)[0]
     assert not assemble_context([hit], {}, top_k=1, max_tokens=oversized.token_count - 1)[0]
     assert operators.get("represent", "text").fn([oversized], operators.get("represent", "text").parse({}), None)[0].endswith(oversized.passage)
 
@@ -115,6 +120,70 @@ def test_verified_pdf_retains_an_unsplit_merged_key_and_a_real_numeric_table(tmp
     table, = pages[0].tables
     assert table.rows == [["123", "45"], ["123", "67"]]
     assert [b.text for b in pages[0].blocks if b.kind == "table_row"] == ["열 1: 123\n열 2: 45", "열 1: 123\n열 2: 67"]
+
+
+def test_forward_overlap_keeps_table_and_next_instruction_while_children_remain_unique():
+    source = stream([ContentBlock(kind="table_row", group_id="t", text="용지: A4"),
+                     ContentBlock(kind="table_row", group_id="t", text="매수: 120장"),
+                     ContentBlock(kind="procedure", text="2. 용지함을 닫습니다."),
+                     ContentBlock(kind="warning", text="손을 넣지 마세요.", conditions=["전원이 켜짐"])])
+    steps = [PRESERVE, {"op": "structured", "params": {"size": 12}}]
+    before = levels(source, *steps)
+    spec = ChunkingSpec(levels=[
+        {"name": "window", "steps": [*steps, {"op": "overlap_next", "params": {"chars": 30}}]},
+        {"name": "chunk", "within": "window", "steps": [PRESERVE, {"op": "split_pages"}]},
+    ])
+    units = build_levels(source, spec)
+    windows = [u for u in units if u.level == "window"]
+    chunks = [u for u in units if u.level == "chunk"]
+    assert [(c.char_start, c.char_end, c.text, c.table) for c in chunks] == [
+        (c.char_start, c.char_end, c.text, c.table) for c in before]
+    assert windows[0].table == chunks[0].table
+    assert windows[0].text.endswith(chunks[1].text)
+    assert windows[0].char_end == chunks[1].char_end
+    assert windows[1].char_end == chunks[1].char_end
+    assert [w.child_ids for w in windows] == [[c.chunk_id] for c in chunks]
+    assert levels(source, *steps, {"op": "overlap_next", "params": {"chars": 6}})[0].text == before[0].text
+
+
+def test_overlap_accepts_complete_sentences_only_within_the_same_source_scope():
+    source = stream([ContentBlock(text="먼저 인쇄합니다."),
+                     ContentBlock(text="덮개를 엽니다. 두 번째 문장은 제한보다 깁니다."),
+                     ContentBlock(kind="procedure", text="1. 버튼을 누른 후 전원이 켜질 때까지 기다립니다."),
+                     ContentBlock(text="다른 모델의 설명입니다.", applicable_models=["Model X"])])
+    spans = [Span(s.start, s.end, "parent") for s in source.segments]
+
+    def apply(values, cap):
+        return overlap_next(values, OverlapParams(chars=cap), ChunkContext(source))
+
+    wide = apply(spans, 12)
+    assert source.text[spans[0].end:wide[0].end] == "덮개를 엽니다."
+    assert wide[1:] == spans[1:]
+    assert apply(spans, 0) == spans
+    # Earlier chunkers may already have cut an atomic instruction.
+    part = Span(spans[2].start, spans[2].start + 6, "parent")
+    assert apply([spans[1], part], 60) == [spans[1], part]
+    assert apply([spans[2], spans[3]], 100) == spans[2:]
+    other = Span(spans[1].start, spans[1].end, "other")
+    assert apply([spans[0], other], 100) == [spans[0], other]
+
+    labels = stream([ContentBlock(text="용지 지지대를 닫습니다."), ContentBlock(text="1\n2"),
+                     ContentBlock(text="다음 단계로 진행합니다.")])
+    spans = [Span(s.start, s.end) for s in labels.segments]
+    assert overlap_next(spans, OverlapParams(chars=100), ChunkContext(labels)) == spans
+
+
+def test_overlap_into_a_table_requires_the_header_and_a_complete_row_on_the_same_page():
+    src = stream([ContentBlock(text="용지 규격을 확인합니다."),
+                  ContentBlock(kind="table_row", text="종류 | 매수", group_id="paper"),
+                  ContentBlock(kind="table_row", text="A4 | 150장", group_id="paper")])
+    prose, header, row = src.segments
+    table = TableReference(group_id="paper", header="종류 | 매수")
+    spans = [Span(prose.start, prose.end), Span(header.start, row.end, table=table)]
+    assert overlap_next(spans, OverlapParams(chars=header.end - header.start + 1), ChunkContext(src)) == spans
+    assert overlap_next(spans, OverlapParams(chars=100), ChunkContext(src))[0].end == row.end
+    header.pdf_page = row.pdf_page = 2
+    assert overlap_next(spans, OverlapParams(chars=100), ChunkContext(src)) == spans
 
 
 @pytest.mark.integration
