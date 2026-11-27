@@ -403,6 +403,10 @@ def pin(record_id: str, actor: str, reason: str = "") -> dict[str, Any]:
             return {"record_id": record_id, "pinned_at": record["pinned_at"]}
         if record["reproduction"] != "reproduced" and not reason.strip():
             raise Conflict("재현되지 않은 기록을 고정하려면 사유를 남겨 주세요.")
+        from app.replays.store import graph
+        if graph(record) and graph(record).get('vector'):
+            from app.replays.cache import cache_key, pin as pin_cache
+            pin_cache(cache_key(record), 'candidate', record_id)
         now = utcnow().isoformat()
         db.execute(update(ExperimentRecord).where(ExperimentRecord.record_id == record_id)
                    .values(pinned_at=now, pinned_by=actor, pin_reason=reason.strip() or None))

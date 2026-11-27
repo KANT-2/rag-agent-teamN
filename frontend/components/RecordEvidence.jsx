@@ -21,7 +21,7 @@ function useContent(id,view,query={}) {
 function SettingsBox({title,config}) {
  const parse=config?.parse;
  const chunking=config?.chunking;
- return <details className="settings-box" open><summary><span>{title}</span><small>실험에 사용한 설정</small></summary>
+ return <details className="settings-box" open={Boolean(parse)}><summary><span>{title}</span><small>실험에 사용한 설정</small></summary>
   {parse ? <><div className="setting-highlights"><span>입력 <strong>{parse.op==='manual'?'교정된 파싱 원문':parse.op}</strong></span>{parse.params?.base_parser && <span>기본 파서 <strong>{parse.params.base_parser==='pymupdf'?'PyMuPDF':parse.params.base_parser}</strong></span>}</div>
    <StructuredData data={Object.fromEntries(Object.entries(parse.params || {}).filter(([k])=>!['content_ref','content','base_parser'].includes(k)))} /></>
    : chunking ? <><div className="setting-highlights">{chunking.stream?.op && <span>문서 구성 <strong>{chunking.stream.op}</strong></span>}<span>계층 <strong>{(chunking.levels||[]).map(l=>l.name).join(' · ')}</strong></span></div>

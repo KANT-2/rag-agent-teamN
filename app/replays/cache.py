@@ -29,7 +29,9 @@ def pin(index_version: str, kind: str, reference_id: str):
 
 
 def protected(index_version: str) -> bool:
-    return bool(db.scalar(select(VectorCachePin.index_version).where(VectorCachePin.index_version == index_version).limit(1)))
+    from app.storage.models import AgentSubmission
+    return bool(db.scalar(select(VectorCachePin.index_version).where(VectorCachePin.index_version == index_version).limit(1))
+        or db.scalar(select(AgentSubmission.submission_id).where(AgentSubmission.index_version == index_version).limit(1)))
 
 
 def ensure(record_id: str, owner: str = 'replay', progress=lambda message: None) -> str:
