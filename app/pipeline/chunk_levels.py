@@ -36,6 +36,7 @@ def build_levels(stream: DocStream, chunking: ChunkingSpec) -> list[Chunk]:
     by_level: dict[str, list[Chunk]] = {}
     for lv in chunking.levels:
         protected = []
+        table_groups = []
         if lv.within:
             parents = by_level[lv.within]
             inherited = {c.chunk_id: c.table for c in parents if c.table}
@@ -50,20 +51,24 @@ def build_levels(stream: DocStream, chunking: ChunkingSpec) -> list[Chunk]:
         else:
             spans = [Span(0, len(stream.text))]
         for st in lv.steps:
-            if st.op == "overlap_next" and protected:
+            if st.op in {"overlap_next", "group_evidence"} and protected:
                 spans = sorted([*protected, *spans], key=lambda span: (span.start, span.end))
                 protected = []
             if protected and not spans:
                 break
             checkpoint()
             op = operators.get("chunk", st.op)
-            spans = op.fn(spans, op.parse(st.params), ctx)
-            # Generic size and merge operators only process the remaining prose.
-            protected.extend(s for s in spans if s.table is not None)
-            if any(s.table is not None for s in spans):
-                spans = [s for s in spans if s.table is None]
-        if protected:
-            spans = sorted([*protected, *spans], key=lambda s: (s.start, s.end))
+            next_spans = op.fn(spans, op.parse(st.params), ctx)
+            spans = []
+            for span in next_spans:
+                if span.preserve_as_group:
+                    table_groups.append(span)
+                elif span.table is not None:
+                    protected.append(span)
+                else:
+                    spans.append(span)
+        if protected or table_groups:
+            spans = sorted([*protected, *table_groups, *spans], key=lambda s: (s.start, s.end))
         tag, method = level_tag(lv.name, lv.steps), "+".join(s.op for s in lv.steps)
         by_level[lv.name] = spans_to_units(stream, [(s.start, s.end, s.parent) for s in spans], tag, method, lv.name,
                                           tables={(s.start, s.end, s.parent): s.table for s in protected})
