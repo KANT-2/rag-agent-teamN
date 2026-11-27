@@ -113,6 +113,22 @@ class LoadedIndex:
             return []
         return units
 
+    @cached_property
+    def _source_intervals(self) -> dict[tuple[str, str, tuple[int, ...]], list[Chunk]]:
+        by_source: dict[tuple[str, str, tuple[int, ...]], list[Chunk]] = {}
+        for unit in self.units:
+            by_source.setdefault((unit.level, unit.document_id, tuple(unit.pdf_pages)), []).append(unit)
+        return by_source
+
+    def covering_unit(self, unit: Chunk, level: str) -> Chunk | None:
+        """Smallest same-page source interval at a separately chunked evidence level."""
+        if len(unit.pdf_pages) != 1:
+            return None
+        group = self._source_intervals.get((level, unit.document_id, tuple(unit.pdf_pages)), ())
+        candidates = (other for other in group
+                      if other.char_start <= unit.char_start and unit.char_end <= other.char_end)
+        return min(candidates, key=lambda v: (v.char_end - v.char_start, v.char_start, v.chunk_id), default=None)
+
     def ancestor(self, unit: Chunk, level: str) -> Chunk | None:
         cur = unit
         while cur is not None and cur.level != level:

@@ -26,6 +26,7 @@ class Span:
     end: int
     parent: str | None = None   # 부모 청크 ID (자식 계층일 때)
     table: TableReference | None = None
+    preserve_as_group: bool = False  # Keep a whole table and its adjoining prose in this level.
 
 
 @dataclass
