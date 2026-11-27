@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {Field,Select} from './form.jsx';
-import {StructuredData,DocumentText} from './ResultData.jsx';
+import {StructuredData} from './ResultData.jsx';
 const labels={parse:'문서 파싱',chunking:'청킹',indexes:'임베딩',query:'질문 처리',retrieval:'검색',post:'재정렬·후처리',context:'근거 선택',prompt:'프롬프트',generation:'답변 생성',validation:'출처 검증',cache:'캐시 정책'};
 function steps(key,value){
  if(key==='chunking')return [{name:'문서 구성',...value.stream},...(value.levels||[]).flatMap(l=>(l.steps||[]).map((s,i)=>({name:`${l.name} · ${i+1}`, ...s})))].filter(s=>s.op);

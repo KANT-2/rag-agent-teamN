@@ -1,5 +1,4 @@
 /** 실험 기록(record) 화면이 함께 쓰는 이름표와 숫자 표시. docs/agent-platform.md */
-import { api } from "./api.js";
 
 /** 목록·비교에서 먼저 보이는 지표. higher: 클수록 좋은지 (false = 작을수록 좋음) */
 export const METRICS = [
@@ -14,7 +13,6 @@ export const METRICS = [
   { key: "latency_p50_ms", label: "지연 P50", higher: false, unit: "ms" },
   { key: "cost_avg_usd", label: "문항당 비용", higher: false, unit: "$" },
 ];
-export const LEADER_METRICS = METRICS.filter((m) => m.ratio);
 const LOWER_IS_BETTER = /latency|warmup|cost|tokens|error|unsupported|mismatch|abstention|abstain/;
 const metricOf = (key) => METRICS.find((m) => m.key === key)
   || { key, label: key, higher: !LOWER_IS_BETTER.test(key), unit: /_ms(_|$)/.test(key) ? "ms" : undefined,
@@ -50,42 +48,10 @@ export function fmtDelta(key, delta) {
   return `${n > 0 ? "+" : "−"}${text}`;
 }
 
-/** 재현 상태 → [표시, 태그 클래스] */
-export const REPRODUCTION = {
-  shared: ["재현 전", "tag-idle"],
-  reproducing: ["재현 중", "tag-warn"],
-  queued: ["대기", "tag-warn"],
-  running: ["재현 중", "tag-warn"],
-  reproduced: ["재현됨", "tag-ok"],
-  diverged: ["재현 불일치", "tag-err"],
-  failed: ["재현 실패", "tag-err"],
-  cancelled: ["취소", "tag-idle"],
-  reproduction: ["재현 실행", "tag-idle"],
-};
-
-export const AGENTS = { "claude-code": "Claude Code", codex: "Codex", human: "사람", legacy: "이전 기록", server: "서버" };
-export const agentLabel = (tool) => AGENTS[tool] || tool || "-";
 export const shortSha = (sha) => (sha ? sha.slice(0, 10) : "-");
 
 export const recordHref = (id) => `/records?id=${encodeURIComponent(id)}`;
 
-export const fetchRecord = (id, signal) => api(`/records/${encodeURIComponent(id)}`, { signal });
-
-/** 기록 파일을 단계 순서로 묶는다 */
-export function groupFiles(files = {}) {
-  const groups = { results: [], stages: [], index: [], other: [] };
-  for (const [path, entry] of Object.entries(files)) {
-    const item = { path, ...entry };
-    if (["results.jsonl", "dataset.jsonl", "runs.jsonl", "outputs.jsonl"].includes(path)) groups.results.push(item);
-    else if (path.startsWith("stages/") || path === "stages.jsonl") groups.stages.push(item);
-    else if (path.startsWith("index/")) groups.index.push(item);
-    else groups.other.push(item);
-  }
-  const order = (path) => { const i = STAGE_ORDER.indexOf(stageName(path)); return i < 0 ? STAGE_ORDER.length : i; };
-  groups.stages.sort((a, b) => order(a.path) - order(b.path) || a.path.localeCompare(b.path));
-  return groups;
-}
-
-const STAGE_ORDER = ["query_processing", "query_embedding", "dense_retrieval", "bm25_retrieval", "rrf_fusion",
-  "reranking", "context_assembly", "prompt_construction", "llm_generation", "citation_validation"];
-export const stageName = (path) => path.replace(/^stages\//, "").replace(/\.jsonl$/, "");
+export const isEvaluation = record => record.kind === "evaluation";
+export const resultType = record => isEvaluation(record) ? "평가 실험"
+  : record.origin?.kind === "web_experiment_published" ? "분석 보고서" : "이전 자료";

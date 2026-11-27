@@ -64,19 +64,6 @@ export function Track({ pct }) {
   );
 }
 
-/** 1~10위 중 첫 정답 위치 */
-export function RankStrip({ rank }) {
-  const miss = rank === null || rank === undefined || rank > 10;
-  return (
-    <span className="rank-cell" data-tip={rank ? `첫 정답 ${rank}위` : "10위 안에 정답 없음"}>
-      <span className="rank-strip" aria-hidden="true">
-        {Array.from({ length: 10 }, (_, i) => <i key={i} className={miss ? "miss" : (i + 1 === rank ? "hit" : "")} />)}
-      </span>
-      <span className="mono">{rank ? `#${rank}` : "–"}</span>
-    </span>
-  );
-}
-
 export function Empty({ children }) {
   return <p className="empty">{children}</p>;
 }

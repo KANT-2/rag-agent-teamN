@@ -54,3 +54,26 @@ export function pusherLabel(record) {
   return record?.attribution?.pusher_verified && record.attribution.pusher
     ? (record.attribution.provider==='github'?`GitHub @${record.attribution.pusher}`:creatorLabel(record.attribution.pusher)) : '푸시한 사람 확인 불가';
 }
+
+export const fmtPercent = ratio => `${(ratio * 100).toFixed(1)}%`;
+export const durationLabel = ms => ms >= 1000 ? `${(ms / 1000).toFixed(1)}초` : `${Number(ms).toFixed(1)} ms`;
+
+const RESULT_IDENTITY_FIELDS = new Set(["owner", "created_by", "updated_by", "activated_by", "finished_by"]);
+const OUTCOME_LABELS = {
+  hold: "보류", adopt: "채택", reject: "기각", partial: "일부 개선",
+  ok: "완료", done: "완료", failed: "실패", inconclusive: "추가 확인",
+};
+const MISSING_PAGE_LABELS = { error: "누락되면 실행 중단", keep: "원래 결과 유지", skip: "건너뛰기" };
+const SECTION_PATH_LABELS = { source: "문서에 기록된 경로 사용", infer: "본문에서 추정" };
+
+export function formatValue(value, key = "") {
+  if (value === null || value === undefined || value === "") return "—";
+  if (RESULT_IDENTITY_FIELDS.has(key) && typeof value === "string") return creatorLabel(value);
+  if (["status", "decision", "verdict"].includes(key)) return OUTCOME_LABELS[value] || value;
+  if (["missing_pages", "unmatched_files"].includes(key)) return MISSING_PAGE_LABELS[value] || value;
+  if (key === "section_path_policy") return SECTION_PATH_LABELS[value] || value;
+  if (typeof value === "boolean") return value ? "예" : "아니오";
+  if (typeof value === "number") return value.toLocaleString("ko", { maximumFractionDigits: 5 });
+  if (Array.isArray(value) && value.every(v => typeof v !== "object")) return value.join(", ");
+  return String(value);
+}

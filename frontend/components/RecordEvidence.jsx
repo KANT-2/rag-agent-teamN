@@ -2,7 +2,7 @@ import {EmbeddingCoordinates} from './EmbeddingCoordinates.jsx';
 import {ParsedBlocks,SourceComparison,SourceDocument,useWideDocumentLayout,normalizeOriginalDocuments} from './ParsedPage.jsx';
 import {AnalysisReport,StudyOverview,MaterialReader} from './AnalysisReports.jsx';
 import {StageEvidence} from './StageEvidence.jsx';
-import {VectorHeatmap,ProcessingFlow} from './EvidenceCharts.jsx';
+import {VectorHeatmap} from './EvidenceCharts.jsx';
 import {SettingsInspector} from './SettingsInspector.jsx';
 import {Modal} from './Modal.jsx';
 import { useEffect, useRef, useState } from "react";
@@ -10,33 +10,17 @@ import { api } from "../lib/api.js";
 import { useAsync, useQueryPage, useReplayContent } from "../lib/hooks.js";
 import { useSearchQuery } from "../lib/search.js";
 import { setRouteParams } from "../lib/router.js";
-import { sizeLabel } from "../lib/format.js";
-import { Button, Empty, LoadState, Tag } from "./ui.jsx";
+import { durationLabel } from "../lib/format.js";
+import { Button, Empty, LoadState } from "./ui.jsx";
 import { Field, Select, TextInput } from "./form.jsx";
-import { DocumentText, ExpandableText, PipelineView, StructuredData, fieldLabel } from "./ResultData.jsx";
+import { Pager } from "./Pager.jsx";
+import { fieldLabel, stageLabel } from "../lib/labels.js";
+import { DocumentText, StructuredData } from "./ResultData.jsx";
 
-const durationLabel = ms=>ms>=1000?`${(ms/1000).toFixed(1)}초`:`${Number(ms).toFixed(1)} ms`;
 const PAGE = 20;
 const revealReader = selector => {if(matchMedia('(max-width:760px)').matches)requestAnimationFrame(()=>document.querySelector(selector)?.scrollIntoView({block:'start',behavior:'smooth'}));};
 const levelLabel = value => ({group:'근거 묶음',window:'겹침을 포함한 구간',chunk:'검색 청크'}[value] || value);
-const STAGES = {"context.budget":"최종 문맥 구성","post.expand_evidence_groups":"근거 묶음 확장","query.raw":"질문 전처리","fuse.rrf":"검색 결과 결합",expand_evidence_groups:"근거 묶음 확장",build_index:"문서 처리 전체",index_text:"검색용 본문 구성",vector_indexing:"벡터 DB 등록","retrieve.dense":"벡터 검색","retrieve.bm25":"키워드 검색",document_processing:"문서 전처리",query_processing:"질문 전처리",query_embedding:"질문 임베딩",dense_retrieval:"벡터 검색",bm25_retrieval:"키워드 검색",rrf_fusion:"검색 결과 결합",reranking:"리랭킹",context_assembly:"답변 근거 선택",prompt_construction:"프롬프트 구성",llm_generation:"답변 생성",citation_validation:"출처 검증",rag_pipeline:"전체 파이프라인",parse:"문서 파싱",chunking:"청킹",embedding:"임베딩",pdf_parsing:"문서 파싱"};
-export const stageLabel = path => {const name=path.replace(/^.*\//,"").replace(/\.jsonl$/,"");return STAGES[name] || (name==="build_trace"?"문서 처리 과정":name==="stages"?"단계별 실행 기록":name.replace(/_/g," "));};
 const pathOf = (id,path) => `/api/replays/${encodeURIComponent(id)}/files/${path}`;
-export function Pager({offset=0,total=0,limit=PAGE,onChange,busy=false,onPreviewNext}) {
- return total>limit && <div className="result-pagination"><span>{(offset+1).toLocaleString("ko")}–{Math.min(offset+limit,total).toLocaleString("ko")} / {total.toLocaleString("ko")}</span><div><Button className="btn btn-sm" disabled={busy||!offset} onClick={()=>onChange(Math.max(0,offset-limit))}>이전</Button><Button className="btn btn-sm" disabled={busy||offset+limit>=total} onPointerEnter={onPreviewNext} onFocus={onPreviewNext} onClick={()=>onChange(offset+limit)}>다음</Button></div></div>;
-}
-function SettingsBox({title,config}) {
- const parse=config?.parse;
- const chunking=config?.chunking;
- return <details className="settings-box" open={false}><summary><span>{title}</span><small>실험에 사용한 설정</small></summary>
-  {parse ? <><div className="setting-highlights"><span>입력 <strong>{parse.op==='manual'?'교정된 파싱 원문':parse.op}</strong></span>{parse.params?.base_parser && <span>기본 파서 <strong>{parse.params.base_parser==='pymupdf'?'PyMuPDF':parse.params.base_parser}</strong></span>}</div>
-   <StructuredData data={Object.fromEntries(Object.entries(parse.params || {}).filter(([k])=>!['content_ref','content','base_parser'].includes(k)))} /></>
-   : chunking ? <><div className="setting-highlights">{chunking.stream?.op && <span>문서 구성 <strong>{chunking.stream.op}</strong></span>}<span>계층 <strong>{(chunking.levels||[]).map(l=>l.name).join(' · ')}</strong></span></div>
-     {(chunking.levels||[]).map(level=><div className="chunk-level-setting" key={level.name}><strong>{level.name}{level.within?` · ${level.within} 안에서 분할`:''}</strong>{(level.steps||[]).map((s,i)=><div key={i}><span className="operator-label">{s.op}</span><StructuredData data={s.params || {}} /></div>)}</div>)}</>
-   : <StructuredData data={config || {}} />}
- </details>;
-}
-
 export function Documents({id,info}) {
  const originalDocs=normalizeOriginalDocuments(info.original_document_details??info.original_documents,id);
  const names=[...new Set([...(info.documents||[]).map(d=>d.file||d.source_file),...(info.document_stats||[]).map(d=>d.source_file),...originalDocs.map(d=>d.source_file)].filter(Boolean))],params=new URLSearchParams(location.search);
