@@ -47,7 +47,19 @@ def _cache(sha256: str, data: bytes) -> Path:
     if not target.exists():
         target.parent.mkdir(parents=True, exist_ok=True)
         temporary = target.with_name(f"{target.name}.{os.getpid()}.part")
-        temporary.write_bytes(data)
+        from app.config import ROOT
+        linked = False
+        for object_root in (ROOT / '.git/lfs/objects', store_dir() / 'repo.git/lfs/objects'):
+            existing = object_root / sha256[:2] / sha256[2:4] / sha256
+            if existing.is_file() and existing.stat().st_size == len(data):
+                try:
+                    os.link(existing, temporary)
+                    linked = True
+                    break
+                except OSError:
+                    pass
+        if not linked:
+            temporary.write_bytes(data)
         os.replace(temporary, target)
     return target
 

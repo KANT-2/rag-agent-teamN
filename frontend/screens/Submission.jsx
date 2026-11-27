@@ -96,7 +96,7 @@ function IndexPreparation({ candidate, onQueued }) {
   const running = job && ["queued", "running"].includes(job.status);
   return <div className="form-stack">
     <p className="note">공유 청크와 벡터를 서버의 벡터 DB 캐시에 복원합니다. 제출에 사용한 캐시는 평가가 끝난 뒤에도 유지됩니다.</p>
-    {job && <p className="small">{running ? `색인 준비 중 ${job.progress || ""}` : job.status === "failed" ? `지난 준비 실패: ${job.error || ""}` : null}
+    {job && <p className="small">{running ? `색인 준비 중 ${job.progress?.message || ""}` : job.status === "failed" ? `지난 준비 실패: ${job.error || ""}` : null}
       {job.job_id && <> <a href={href("jobs", { job: job.job_id })}>작업 보기</a></>}</p>}
     {candidate.can_build_index && <Button busy={preparing.busy} onClick={prepare}>색인 준비</Button>}
     <Status error={preparing.error} />
@@ -283,7 +283,7 @@ export function Submission({ active }) {
 
   return <section id="view-submission" className="view-section lab-page">
     <header className="page-head">
-      <div><ScreenTitle>공식 제출</ScreenTitle><p>고정한 실험 기록을 그대로 잠그고 Portal에 연결해요. 배포된 코드가 기록의 코드와 같아야 해요.</p></div>
+      <div><ScreenTitle>제출 설정</ScreenTitle><p>고정한 실험 기록을 그대로 잠그고 Portal에 연결해요. 배포된 코드가 기록의 코드와 같아야 해요.</p></div>
       <div className="actions"><Button className="btn btn-quiet" busy={catalog.loading} onClick={catalog.reload}>상태 새로고침</Button><Button className="btn btn-primary" onClick={()=>{const step=document.querySelector('#view-submission .submission-step-title[aria-expanded="true"]');step?.focus();step?.scrollIntoView({block:"start"});}}>지금 할 단계로</Button></div>
     </header>
     <LoadState loading={catalog.loading} error={catalog.error} retry={catalog.reload}>제출 상태를 불러오는 중이에요.</LoadState>
@@ -293,8 +293,8 @@ export function Submission({ active }) {
         <div className="submission-step-body" hidden={openStep!==i+1}>
           {i===0 && <RunnerBearer locked={Boolean(record)} state={runner} onIssued={()=>setTokenPending(true)} onCopied={()=>{setTokenPending(false);setOpened(null);}}/>}
           {i===1 && (record ? <p>‘{record.work_name}’ 기록을 잠갔어요. 평가 중에는 바꿀 수 없어요.</p> : <>
-            <section className="block" aria-label="제출할 기록"><h2>제출할 기록</h2>{candidates.length ? <Field label="고정한 실험 기록" htmlFor="submission-record"><Select id="submission-record" value={current?.record_id || ''} onChange={event=>setSelection(event.target.value)}><option value="">기록을 선택하세요</option>{candidates.map(({record_id,title,reproduction,metrics})=><option key={record_id} value={record_id}>{title} · {reproduction==='reproduced'?'재현됨':'재현 전'} · Hit@5 {fmtMetric('hit@5',metrics?.['hit@5'])}</option>)}</Select></Field> : <div className="empty-journey"><p>제출 후보로 고정한 기록이 없어요. 재현된 기록을 열어 고정하세요.</p><a className="btn" href={href('records')}>실험 기록 보기</a></div>}</section>
-            <section className="official-rules-inline" aria-label="공식 채점 조건"><h3 className="sub-label">공식 채점 조건</h3><OfficialRules rules={catalog.data?.rules}/></section>
+            <section className="block" aria-label="제출할 기록"><h2>제출할 기록</h2>{candidates.length ? <Field label="고정한 실험 기록" htmlFor="submission-record"><Select id="submission-record" value={current?.record_id || ''} onChange={event=>setSelection(event.target.value)}><option value="">기록을 선택하세요</option>{candidates.map(({record_id,title,reproduction,metrics})=><option key={record_id} value={record_id}>{title} · {reproduction==='reproduced'?'재현됨':'재현 전'} · Hit@5 {fmtMetric('hit@5',metrics?.['hit@5'])}</option>)}</Select></Field> : <div className="empty-journey"><p>먼저 실험 결과의 ‘재현·제출’ 탭에서 사용할 실험을 제출 후보로 고정하세요.</p><a className="btn" href={href('records')}>실험 결과에서 후보 선택</a></div>}</section>
+            <section className="official-rules-inline" aria-label="공식 채점 조건"><OfficialRules rules={catalog.data?.rules}/></section>
             <GradingKey state={key} onSaved={()=>setKeyRevision(value=>value+1)}/>
             {current && <Candidate key={current.record_id} recordId={current.record_id} keyConfigured={key.data?.configured} keyRevision={keyRevision} onChanged={()=>{setOpened(null);catalog.reload();}}/>}
           </>)}

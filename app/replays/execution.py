@@ -29,7 +29,7 @@ def run(record_id: str, owner: str, directory: Path, key, progress):
         run_experiment(exp, progress, openai_api_key=key)
         # The intermediate export is private and never committed. Its files become shared assets.
         result = export_experiment(exp, directory / 'private', author=owner,
-            code=(m.get('code', {}), ''), dataset_file=store.file_path(record_id, 'dataset.jsonl'))
+            code=({'commit':git_commit_sha(), 'dirty':False}, ''), dataset_file=store.file_path(record_id, 'dataset.jsonl'))
         return directory / 'private' / result.record_id
     finally:
         db.execute(delete(VectorCachePin).where(VectorCachePin.index_version == version,

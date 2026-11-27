@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Field, Select, TextInput } from "../components/form.jsx";
 import { Button, LoadState, ScreenTitle, Tag } from "../components/ui.jsx";
+import { MetricLabel } from "../components/MetricLabel.jsx";
 import { Pager } from "../components/RecordEvidence.jsx";
 import { useToast } from "../components/feedback.jsx";
 import { api } from "../lib/api.js";
@@ -17,7 +18,7 @@ export function ReproductionTag({state}) {
 export const isEvaluation = r => r.kind==='evaluation';
 export const resultType = r => isEvaluation(r)?'평가 실험':r.origin?.kind==='web_experiment_published'?'분석 보고서':'이전 자료';
 export function RecordResult({record:r}) {
- if(r.metrics?.['hit@5']!=null)return <div className="inline-metrics"><span><small>Hit@5</small><strong>{(r.metrics['hit@5']*100).toFixed(1)}%</strong></span>{r.metrics['context_evidence_complete_rate']!=null&&<span><small>근거 충족</small><strong>{(r.metrics['context_evidence_complete_rate']*100).toFixed(1)}%</strong></span>}</div>;
+ if(r.metrics?.['hit@5']!=null)return <div className="inline-metrics"><span><MetricLabel metric="hit@5"/><strong>{(r.metrics['hit@5']*100).toFixed(1)}%</strong></span>{r.metrics['context_evidence_complete_rate']!=null&&<span><MetricLabel metric="context_evidence_complete_rate"/><strong>{(r.metrics['context_evidence_complete_rate']*100).toFixed(1)}%</strong></span>}</div>;
  const cases=r.metrics?.n_cases||r.metrics?.n_questions||r.cases;
  return <div className="result-description">{cases?`${cases.toLocaleString('ko')}문항 분석`:'저장된 분석 결과'}<small>{r.kind==='attachment'?'비교표·관찰·분석 자료':'문항별 실행 결과'}</small></div>;
 }
@@ -54,7 +55,7 @@ function RecordList({active}) {
   {rows.length>0?<div className="table-scroll"><table className="result-table experiment-table"><thead><tr><th className="select-column"><span className="sr-only">비교 선택</span></th><th>실험</th><th>주요 결과</th><th>공유자</th><th>재현</th><th>실행 시각</th></tr></thead><tbody>{rows.map(r=><tr key={r.record_id} className={chosen.some(c=>c.record_id===r.record_id)?'selected-row':''}>
    <td><input type="checkbox" aria-label={`${r.title} 비교 선택`} checked={chosen.some(c=>c.record_id===r.record_id)} onChange={()=>choose(r)}/></td>
    <td><div className="record-type-line"><span className={`type-label ${isEvaluation(r)?'evaluation':'analysis'}`}>{resultType(r)}</span>{r.pinned_at&&<span className="text-badge">제출 후보</span>}</div><a className="record-title" href={recordHref(r.record_id)}>{r.title}</a><small className="record-dataset">{r.dataset_name||r.origin?.dataset||'분석 자료 포함'}</small></td>
-   <td><RecordResult record={r}/></td><td className="person-cell"><span className="person-initial" aria-hidden="true">{creatorLabel(r.shared_by||r.owner).slice(0,1)}</span><span title={r.shared_by?'인증된 공유자':'커밋 작성자'}>{creatorLabel(r.shared_by||r.owner)}</span></td>
+   <td><RecordResult record={r}/></td><td className="person-cell"><span className="person-initial" aria-hidden="true">{creatorLabel(r.shared_by||r.owner).slice(0,1)}</span><span title={r.shared_by?'인증된 공유자':'일반 Git push에서는 공유자를 확인할 수 없습니다.'}>{r.shared_by?creatorLabel(r.shared_by):'미확인'}</span></td>
    <td>{isEvaluation(r)?<ReproductionTag state={r.reproduction}/>:<span className="muted">분석 기록</span>}</td><td className="time-cell">{fmtTime(r.created_at)}</td>
   </tr>)}</tbody></table></div>:!list.loading&&!list.error&&<div className="empty-state"><strong>조건에 맞는 실험이 없습니다.</strong><p>검색어 또는 필터를 바꿔 주세요.</p><Button onClick={()=>{setQuery('');setDataset('');setCategory('');setStatus('');}}>필터 초기화</Button></div>}
   <Pager offset={offset} total={list.data?.total} onChange={setOffset}/>

@@ -125,3 +125,40 @@ def sync_git(repo: Path, heads: dict[str, str]) -> dict:
 
 def graph(record: dict) -> dict | None:
     return (record.get('manifest', {}).get('source') or {}).get('replay')
+
+
+def ingest_local(root: Path, replay_id: str, owner: str, *, reproduction_of: str | None = None):
+    """Keep a private server reproduction in the content cache, without publishing it to Git."""
+    from app.records import store
+    from app.records.schema import Manifest
+    from app.replays.assets import verify
+    import os
+    path = root / 'experiment-data/replay' / (replay_id + '.replay.json')
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != replay_id:
+        raise ValueError('replay SHA-256 불일치')
+    replay = json.loads(raw)
+    for ref in references(replay):
+        source = verify(root, ref)
+        target = store.blob_path(ref['id'])
+        if not target.exists():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                os.link(source, target)
+            except OSError:
+                import shutil
+                shutil.copyfile(source, target)
+    files, rows = {}, {}
+    for name, ref in replay['files'].items():
+        entry = {'sha256':ref['id'], 'bytes':ref['bytes'], 'rows':ref.get('rows')}
+        if name == 'config.yaml' and ref['ext'] == 'json':
+            data = yaml.safe_dump(json.loads(store.blob_path(ref['id']).read_text()), allow_unicode=True, sort_keys=False).encode()
+            entry = {'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data),'rows':None}
+            store._cache(entry['sha256'], data)
+        files[name] = entry
+        rows[name] = {**entry,'git_blob':None,'lfs':0}
+    metadata = replay['metadata']
+    manifest = Manifest.model_validate({**metadata,'record_id':replay_id,'parent':replay.get('parent'),
+        'files':files,'source':{**metadata.get('source',{}),'replay':replay}})
+    store._insert(manifest,owner,rows,source='server',reproduction_of=reproduction_of)
+    return manifest

@@ -1,5 +1,6 @@
 """Live HTTP integration for server computation → download → git push → committed data inspection."""
 import os
+import json
 import shutil
 import socket
 import subprocess
@@ -51,21 +52,30 @@ def test_http_server_run_then_git_publish_and_inspect(lab_env, test_cfg):
                           "generate": False})
         result = client.wait_run(job["job_id"], timeout=40, poll_seconds=0.1)
         assert not result["published"] and client.list()["total"] == 0
-        downloaded = client.download_run(job["job_id"], work / "records")
-        manifest = verify(downloaded)
-        assert "agent" not in manifest.dump()
-        git(work, "add", "records")
+        downloaded = client.download_run(job["job_id"], work)
+        replay = json.loads(downloaded.read_text())
+        rid = result['replay_id']
+        assert 'agent' not in replay['metadata']
+        from app.replays.assets import verify as verify_asset
+        from app.replays.export import references
+        for ref in references(replay): verify_asset(work,ref)
+        git(work, "add", "experiment-data")
         git(work, "commit", "-q", "-m", "Publish computed record")
         git(work, "push", "-q", "origin", "main")
-        publication = {"record_id": manifest.record_id, "branch": "main", "commit": git(work, "rev-parse", "HEAD")}
-        assert client.sync(publication)["added"] == [manifest.record_id]
-        record = client.show(manifest.record_id)
+        publication = {"record_id": rid, "branch": "main", "commit": git(work, "rev-parse", "HEAD")}
+        assert client.sync(publication)["added"] == [rid]
+        record = client.show(rid)
         assert record["shared_by"] == "local" and record["owner"] == "agent@example.com"
-        build = client.rows(manifest.record_id, "index/build_trace.jsonl")["items"]
+        build = client.rows(rid, "index/build_trace.jsonl")["items"]
         assert build and all("input" in row and "output" in row for row in build)
-        vectors = client._call("GET", f"/records/{manifest.record_id}/vectors", params={"offset": 0, "limit": 1})
+        vectors = client._call("GET", f"/records/{rid}/vectors", params={"offset": 0, "limit": 1})
         assert vectors["shape"][1] == 64 and len(vectors["items"]) == 1
         assert client.list()["total"] == 1
+        # A second whole-pipeline request reuses the saved corpus vector cache.
+        again = client.run({'config_yaml':test_cfg.to_yaml(),'dataset':'http_dev','title':'벡터 재사용',
+                           'generate':False,'replay':rid})
+        repeated = client.wait_run(again['job_id'],timeout=40,poll_seconds=0.1)
+        assert repeated['replay_id'] != rid and not repeated['published']
     finally:
         for process in processes:
             process.terminate()

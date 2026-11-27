@@ -11,16 +11,16 @@ import { savedTheme, setTheme } from "../lib/theme.js";
 
 const AGENT_STEPS = (origin) => [
   ["1. 서버 주소와 개인 키", `export RAG_LAB_URL=${origin}\nexport RAG_LAB_API_KEY=rlab_…   # 위에서 발급한 키`],
-  ["2. 서버에서 실험 실행 → 기록 받기", "python -m lab run --config configs/baseline.yaml \\\n  --dataset golden_500_dev_20261125 --title \"무엇을 바꿨는지\" \\\n  --hypothesis \"왜 좋아질 것 같은지\" --parent rec_…"],
-  ["3. 공유 (기록만 커밋하고 push, 서버 동기화)", "python -m lab push replay/ID.json"],
-  ["4. 다른 기록 보기·비교·재현 요청", "python -m lab list --dataset golden_500_dev_20261125\npython -m lab compare rec_A rec_B\npython -m lab reproduce rec_…"],
+  ["2. 서버에서 실험 실행 → 기록 받기", "python -m lab run --config configs/baseline.yaml \\\n  --dataset golden_500_dev_20261125 --title \"무엇을 바꿨는지\" \\\n  --hypothesis \"왜 좋아질 것 같은지\" --parent <기준-replay-ID>"],
+  ["3. 공유 (기록만 커밋하고 push, 서버 동기화)", "python -m lab push experiment-data/replay/<ID>.replay.json"],
+  ["4. 다른 기록 보기·비교·재현 요청", "python -m lab list --dataset golden_500_dev_20261125\npython -m lab compare <기준-ID> <비교-ID>\npython -m lab reproduce <replay-ID>"],
 ];
 
 function AgentSetup() {
   const steps = AGENT_STEPS(location.origin);
-  return <section className="block" aria-labelledby="settings-agents">
-    <h2 id="settings-agents">Claude Code · Codex 연결</h2>
-    <p className="note">설정과 데이터셋을 보내면 서버가 문서 처리·임베딩·검색·리랭킹을 실행합니다. 받은 결과를 <code>replay/</code>에 커밋·push하면 이 사이트에 나타납니다.
+  return <details className="block connection-guide"><summary>실험 도구 연결 안내 · Claude Code / Codex</summary>
+
+    <p className="note">설정과 데이터셋을 보내면 서버가 문서 처리·임베딩·검색·리랭킹을 실행합니다. 받은 결과를 <code>experiment-data/</code>에 커밋·push하면 이 사이트에 나타납니다.
       규칙은 저장소의 <code>AGENTS.md</code>(Codex)와 <code>CLAUDE.md</code>(Claude Code)에 같은 내용으로 있습니다.
       색인 파일은 Git LFS로 올리므로 <code>git lfs install</code>이 필요합니다.</p>
     {steps.map(([title, command]) => <div key={title} className="form-stack">
@@ -28,7 +28,7 @@ function AgentSetup() {
       <pre className="code-box">{command}</pre>
       <CopyText text={command} label={`${title} 명령 복사`} />
     </div>)}
-  </section>;
+  </details>;
 }
 
 export function Settings({ active, authError }) {
@@ -51,7 +51,7 @@ export function Settings({ active, authError }) {
 
   return (
     <section id="view-settings" className="view-section lab-page">
-      <header className="page-head"><div><ScreenTitle>설정</ScreenTitle><p>로그인, 닉네임, 에이전트가 쓸 개인 키를 관리해요.</p></div></header>
+      <header className="page-head"><div><ScreenTitle>설정</ScreenTitle><p>계정과 화면 표시를 설정합니다. 결과를 읽고 비교할 때에는 별도 설정이 필요하지 않습니다.</p></div></header>
       {sess.google_enabled && (
         <section className="block" aria-labelledby="settings-google">
           <h2 id="settings-google">Google 로그인</h2>

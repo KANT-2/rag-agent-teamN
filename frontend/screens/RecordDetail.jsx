@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useToast } from "../components/feedback.jsx";
+import { MetricLabel } from "../components/MetricLabel.jsx";
+import { Modal } from "../components/Modal.jsx";
 import { Field, TextArea } from "../components/form.jsx";
 import { Button, LoadState, ScreenTitle, Tag } from "../components/ui.jsx";
 import { Documents, Chunks, Questions, Stages, Reports, Vectors, WorkResults } from "../components/RecordEvidence.jsx";
@@ -18,11 +20,16 @@ function MetricCards({metrics={}}) {
  const values=known.length?known.map(m=>({key:m.key,label:METRIC_NAMES[m.key]||m.label,value:metrics[m.key]})):
   Object.entries(metrics).filter(([k,v])=>typeof v==='number' && !/cache|tokens|cost|version/.test(k)).slice(0,6).map(([key,value])=>({key,label:fieldLabel(key),value}));
  if(!values.length)return null;
- return <div className="metric-grid">{values.map(m=><article key={m.key}><span>{m.label}</span><strong>{/hit@|recall@|_rate$/.test(m.key)?`${(m.value*100).toFixed(1)}%`:fmtMetric(m.key,m.value)}</strong>{/hit@|recall@|_rate$/.test(m.key)&&<div className="metric-meter"><i style={{width:`${Math.max(0,Math.min(100,m.value*100))}%`}}/></div>}</article>)}</div>;
+ return <div className="metric-grid">{values.map(m=><article key={m.key}><MetricLabel metric={m.key} label={METRICS.find(x=>x.key===m.key)?.label || m.label}/><strong>{/hit@|recall@|_rate$/.test(m.key)?`${(m.value*100).toFixed(1)}%`:fmtMetric(m.key,m.value)}</strong>{/hit@|recall@|_rate$/.test(m.key)&&<div className="metric-meter"><i style={{width:`${Math.max(0,Math.min(100,m.value*100))}%`}}/></div>}</article>)}</div>;
 }
 
 function Notes({notes}) {
- return notes?.length>0 && <section className="panel"><div className="panel-heading"><div><h2>관찰과 판단</h2><p>실험 기록에 남긴 예상, 관찰 결과와 다음 계획입니다.</p></div></div>{notes.map((note,i)=><div className="experiment-note" key={i}>{note.content?<StructuredData data={note.content}/>:<DocumentText text={note.text}/>}</div>)}</section>;
+ const [open,setOpen]=useState(false);
+ if(!notes?.length)return null;
+ const first=notes[0],content=first.content;
+ const observation=typeof content==='object'?(content.observed_result||content.conclusion||content.decision_rationale||''):typeof content==='string'?content:first.text||'';
+ return <><section className="panel note-preview"><div><h2>관찰과 판단</h2>{observation&&<p>{String(observation).slice(0,180)}{String(observation).length>180?'…':''}</p>}</div><Button onClick={()=>setOpen(true)}>기록 읽기</Button></section>
+ <Modal id="experiment-notes" open={open} title="관찰과 판단" onClose={()=>setOpen(false)}>{notes.map((note,i)=><div className="experiment-note" key={i}>{note.content?<StructuredData data={note.content}/>:<DocumentText text={note.text}/>}</div>)}</Modal></>;
 }
 
 function Overview({record,info,onTab}) {
@@ -45,7 +52,7 @@ function Overview({record,info,onTab}) {
 }
 
 function Reproduction({record,info,onChange}) {
- const [reason,setReason]=useState(''),[busy,setBusy]=useState(false);
+ const [reason,setReason]=useState(''),[busy,setBusy]=useState(false),[settingsOpen,setSettingsOpen]=useState(false);
  const toast=useToast();
  const m=record.manifest;
  const pin=async()=>{setBusy(true);try{await api(`/replays/${record.record_id}/pin`,{method:record.pinned_at?'DELETE':'POST',body:record.pinned_at?undefined:{reason}});onChange();}catch(e){toast(e.message,true);}finally{setBusy(false);}};
@@ -54,8 +61,8 @@ function Reproduction({record,info,onChange}) {
    {record.reproductions.length?<div className="reproduction-history">{record.reproductions.map(r=><article key={r.reproduction_id}><div className="section-heading"><strong>{stateLabel(r.status)}</strong><span>{fmtTime(r.requested_at)} · {creatorLabel(r.requested_by)}</span></div>{r.error&&<p className="notice error">{r.error}</p>}{r.comparison?.reasons?.length>0&&<ul>{r.comparison.reasons.map((reason,i)=><li key={i}>{reason}</li>)}</ul>}<div className="actions">{r.job_id&&<a className="text-action" href={href('jobs',{job:r.job_id})}>작업 상세</a>}{r.result_record_id&&<a className="text-action" href={href('compare',{a:record.record_id,b:r.result_record_id})}>재현 결과와 비교</a>}</div></article>)}</div>:
     <div className="empty-state"><strong>아직 서버 재현 결과가 없습니다.</strong><p>{m.kind==='evaluation'?'상단의 재현 요청으로 동일한 실험을 서버에서 실행할 수 있습니다.':'이 자료는 이전 실행의 결과를 보관한 기록입니다.'}</p></div>}
   </section>
-  {Object.keys(info.config||{}).length>0&&<section className="panel"><div className="panel-heading"><h2>실행 파이프라인</h2></div><PipelineView config={info.config}/></section>}
-  <section className="panel"><div className="panel-heading"><h2>재현에 사용한 코드</h2></div><dl className="property-list"><div><dt>실행 코드 커밋</dt><dd className="mono break-all">{m.code?.commit||'당시 커밋 정보 없음'}</dd></div><div><dt>추가 코드 변경</dt><dd>{m.code?.dirty?'변경분 포함':'없음'}</dd></div><div><dt>기록 커밋</dt><dd className="mono break-all">{record.git_commit||'—'}</dd></div><div><dt>Python</dt><dd>{m.environment?.python||'—'}</dd></div></dl></section>
+  {Object.keys(info.config||{}).length>0&&<><div className="actions"><Button onClick={()=>setSettingsOpen(true)}>실행 설정·프롬프트 보기</Button></div><Modal id="pipeline-settings" open={settingsOpen} title="실행 설정과 프롬프트" onClose={()=>setSettingsOpen(false)}><PipelineView config={info.config}/></Modal></>}
+  <details className="panel technical-details"><summary>재현에 사용한 코드</summary><dl className="property-list"><div><dt>실행 코드 커밋</dt><dd className="mono break-all">{m.code?.commit||'당시 커밋 정보 없음'}</dd></div><div><dt>추가 코드 변경</dt><dd>{m.code?.dirty?'변경분 포함':'없음'}</dd></div><div><dt>기록 커밋</dt><dd className="mono break-all">{record.git_commit||'—'}</dd></div><div><dt>Python</dt><dd>{m.environment?.python||'—'}</dd></div></dl></details>
   {m.kind==='evaluation'&&!record.reproduction_of&&<section className="panel"><div className="panel-heading"><div><h2>제출 후보</h2><p>제출에 사용할 실험을 고정하고 제출 설정에서 확정합니다.</p></div></div>{!record.pinned_at&&record.reproduction!=='reproduced'&&<Field label="재현 전 고정 사유"><TextArea value={reason} onChange={e=>setReason(e.target.value)} placeholder="검증을 대신한 확인 근거를 입력하세요"/></Field>}<div className="actions"><Button className="btn btn-primary" busy={busy} disabled={!record.pinned_at&&record.reproduction!=='reproduced'&&!reason.trim()} onClick={pin}>{record.pinned_at?'제출 후보 고정 해제':'제출 후보로 고정'}</Button>{record.pinned_at&&<a className="btn" href={href('submission',{record:record.record_id})}>제출 설정</a>}</div></section>}
   <details className="panel technical-details"><summary>재현 원본 파일 {Object.keys(m.files).length}개</summary><div className="file-download-list">{Object.entries(m.files).map(([path,file])=><a key={path} href={`/api/replays/${record.record_id}/files/${path}`} download><span>{path}</span><small>{sizeLabel(file.bytes)}</small></a>)}</div></details>
  </div>;
@@ -86,7 +93,7 @@ export function RecordDetail({id,active,onBack}) {
    {tab==='chunks'&&<Chunks id={id} info={info} initialQuery={params.get('q')||''}/>}
    {tab==='vectors'&&<Vectors id={id} files={m.files}/>}
    {tab==='questions'&&<Questions id={id} generated={m.generate}/>}
-   {tab==='stages'&&<Stages id={id}/>}
+   {tab==='stages'&&<Stages id={id} initialQuery={params.get('q')||''}/>}
    {tab==='reports'&&<Reports id={id}/>}
    {tab==='work'&&<WorkResults id={id}/>}
    {tab==='reproduction'&&<Reproduction record={record} info={info} onChange={detail.reload}/>}

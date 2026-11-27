@@ -173,7 +173,13 @@ def execute(job: dict[str, Any], key: str | None, progress) -> dict[str, Any]:
             progress("기록 설정·데이터셋으로 다시 실행")
             replay = run_replay(code, materialize(record_id, work / "input"), work, key, progress)
         progress("결과 비교")
-        replay_manifest = store.ingest_directory(replay, job["owner"], reproduction_of=record_id)
+        if graph(record):
+            from app.replays.export import from_record
+            from app.replays.store import ingest_local
+            converted = from_record(replay, work / 'assets', parent=record_id)
+            replay_manifest = ingest_local(work / 'assets', converted['id'], job['owner'], reproduction_of=record_id)
+        else:
+            replay_manifest = store.ingest_directory(replay, job["owner"], reproduction_of=record_id)
         verdict = reproduction_verdict(manifest.metrics, replay_manifest.metrics,
                                        store.all_rows(record_id, "results.jsonl"),
                                        read_jsonl_page(replay / "results.jsonl", 0, 10**9),

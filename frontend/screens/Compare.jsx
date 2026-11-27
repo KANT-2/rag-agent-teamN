@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Field, Select } from "../components/form.jsx";
 import { Button, LoadState, ScreenTitle, Tag } from "../components/ui.jsx";
+import { MetricLabel } from "../components/MetricLabel.jsx";
 import { StructuredData, fieldLabel } from "../components/ResultData.jsx";
 import { Pager } from "../components/RecordEvidence.jsx";
 import { api } from "../lib/api.js";
@@ -11,11 +12,11 @@ import { href, setRouteParams, useRoute } from "../lib/router.js";
 function Picker({a,b,records}) {
  const [left,setLeft]=useState(a||''),[right,setRight]=useState(b||'');
  const input=(value,onChange,label)=> <Field label={label}><Select value={value} onChange={e=>onChange(e.target.value)}><option value="">실험을 선택하세요</option>{value&&!records.some(r=>r.record_id===value)&&<option value={value}>선택한 실험</option>}{records.map(r=><option value={r.record_id} key={r.record_id}>{r.title}</option>)}</Select></Field>;
- return <form className="panel compare-picker" onSubmit={e=>{e.preventDefault();setRouteParams({a:left,b:right});}}>{input(left,setLeft,'A · 기준 실험')}<div className="compare-versus">VS</div>{input(right,setRight,'B · 비교할 실험')}<Button type="submit" className="btn btn-primary" disabled={!left||!right||left===right}>결과 비교</Button></form>;
+ return <form className="panel compare-picker" onSubmit={e=>{e.preventDefault();setRouteParams({a:left,b:right});}}>{input(left,setLeft,'A · 기준 실험')}<div className="compare-versus">VS</div>{input(right,setRight,'B · 비교할 실험')}<Button type="submit" className="btn btn-primary" disabled={!left||!right||left===right}>결과 비교</Button>{left&&right&&left===right&&<p className="comparison-hint" role="status">서로 다른 실험 두 개를 선택하세요.</p>}</form>;
 }
 function MetricComparison({metrics}) {
  const keys=[...METRICS.map(m=>m.key).filter(k=>metrics[k]),...Object.keys(metrics).filter(k=>!METRICS.some(m=>m.key===k)&&metrics[k].delta!==null&&!volatileMetric(k))];
- return <section className="panel"><div className="panel-heading"><div><h2>결과 지표</h2><p>A와 B의 측정값과 차이를 비교합니다.</p></div></div>{keys.length?<div className="table-scroll"><table className="result-table metric-comparison-table"><thead><tr><th>지표</th><th>A · 기준</th><th>B · 비교</th><th>변화</th></tr></thead><tbody>{keys.map(key=>{const d=metrics[key],direction=deltaDirection(key,d.delta);return <tr key={key}><th>{METRICS.find(m=>m.key===key)?.label||fieldLabel(key)}</th><td>{fmtMetric(key,d.a)}</td><td>{fmtMetric(key,d.b)}</td><td className={direction?`delta-${direction}`:''}>{d.delta==null?'비교 불가':fmtDelta(key,d.delta)}</td></tr>;})}</tbody></table></div>:<div className="empty-state"><strong>함께 비교할 수 있는 측정 지표가 없습니다.</strong><p>아래 설정 차이와 첨부된 분석 자료를 확인하세요.</p></div>}</section>;
+ return <section className="panel"><div className="panel-heading"><div><h2>결과 지표</h2><p>A와 B의 측정값과 차이를 비교합니다.</p></div></div>{keys.length?<div className="table-scroll"><table className="result-table metric-comparison-table"><thead><tr><th>지표</th><th>A · 기준</th><th>B · 비교</th><th>변화</th></tr></thead><tbody>{keys.map(key=>{const d=metrics[key],direction=deltaDirection(key,d.delta);return <tr key={key}><th><MetricLabel metric={key} label={METRICS.find(m=>m.key===key)?.label||fieldLabel(key)}/></th><td>{fmtMetric(key,d.a)}</td><td>{fmtMetric(key,d.b)}</td><td className={direction?`delta-${direction}`:''}>{d.delta==null?'비교 불가':fmtDelta(key,d.delta)}</td></tr>;})}</tbody></table></div>:<div className="empty-state"><strong>함께 비교할 수 있는 측정 지표가 없습니다.</strong><p>아래 설정 차이와 첨부된 분석 자료를 확인하세요.</p></div>}</section>;
 }
 function SettingsComparison({diff}) {
  const rows=Object.entries(diff||{}).filter(([path])=>!path.includes('content_ref'));

@@ -2,6 +2,7 @@ import { Fragment, useState } from "react";
 import { creatorLabel } from "../lib/format.js";
 
 export const LABELS = {
+  index_version:"벡터 캐시 ID", pdfs:"입력 문서", chunks:"청크", vectors:"벡터", index_cache:"벡터 캐시 사용", rebuilt:"재생성", levels:"청크 계층", request:"검색 요청", query_vector:"질문 벡터", retrieved:"검색 근거", query:"검색 질문", filters:"검색 조건",
   question: "질문", answer: "답변", final_answer: "최종 답변", reference_answer: "참고 답변", text: "본문",
   source_file: "문서", pdf_page: "PDF 쪽", pdf_pages: "PDF 쪽", printed_page: "인쇄 쪽", printed_pages: "인쇄 쪽",
   section_title: "섹션", section_path: "문서 경로", chunk_id: "청크", document_id: "문서 ID", rank: "순위", score: "점수",
@@ -29,6 +30,8 @@ export function formatValue(value, key = "") {
   if (value === null || value === undefined || value === "") return "—";
   if (identities.has(key) && typeof value === "string") return creatorLabel(value);
   if (['status','decision','verdict'].includes(key)) return ({hold:'보류',adopt:'채택',reject:'기각',partial:'일부 개선',ok:'완료',done:'완료',failed:'실패',inconclusive:'추가 확인'}[value]||value);
+  if (['missing_pages','unmatched_files'].includes(key)) return ({error:'누락되면 실행 중단',keep:'원래 결과 유지',skip:'건너뛰기'}[value]||value);
+  if (key==='section_path_policy') return ({source:'문서에 기록된 경로 사용',infer:'본문에서 추정'}[value]||value);
   if (typeof value === "boolean") return value ? "예" : "아니오";
   if (typeof value === "number") return value.toLocaleString("ko", { maximumFractionDigits: 5 });
   if (Array.isArray(value) && value.every(v => typeof v !== "object")) return value.join(", ");
@@ -57,7 +60,7 @@ export function DataTable({ rows = [], columns }) {
     {objectRows.length > shown && <button className="btn btn-sm" onClick={() => setShown(shown + 20)}>항목 더 보기 ({objectRows.length - shown})</button>}</>;
 }
 
-export function StructuredData({ data, depth = 0 }) {
+export function StructuredData({ data, depth = 0, primary = false }) {
   if (data === null || data === undefined) return <span className="muted">저장된 값 없음</span>;
   if (typeof data !== "object") return <ExpandableText text={formatValue(data)} />;
   if (Array.isArray(data)) {
@@ -70,7 +73,7 @@ export function StructuredData({ data, depth = 0 }) {
   const complex = entries.filter(([, value]) => typeof value === "object");
   return <div className="structured-data">
     {scalar.length > 0 && <dl className="property-list">{scalar.map(([key, value]) => <div key={key}><dt>{fieldLabel(key)}</dt><dd><ExpandableText text={formatValue(value, key)} length={500} /></dd></div>)}</dl>}
-    {complex.map(([key, value]) => <details className="data-group" key={key} open={depth < 1 && complex.length < 5}>
+    {complex.map(([key, value]) => <details className="data-group" key={key} open={primary && depth===0 && ['results','rows','candidates','query','answer','retrieved'].includes(key)}>
       <summary>{fieldLabel(key)}{Array.isArray(value) && <span className="count-badge">{value.length}</span>}</summary>
       <StructuredData data={value} depth={depth + 1} />
     </details>)}
@@ -78,7 +81,13 @@ export function StructuredData({ data, depth = 0 }) {
 }
 
 function Inline({ text }) {
-  return String(text).split(/(\*\*[^*]+\*\*)/g).map((part, i) => part.startsWith("**") ? <strong key={i}>{part.slice(2, -2)}</strong> : part);
+  return String(text).split(/(\[[^\]]+\]\(https?:\/\/[^\s)]+\)|\*\*[^*]+\*\*|`[^`]+`)/g).map((part,i)=>{
+    const link=part.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);
+    if(link)return <a key={i} href={link[2]} target="_blank" rel="noreferrer">{link[1]}</a>;
+    if(part.startsWith('**'))return <strong key={i}>{part.slice(2,-2)}</strong>;
+    if(part.startsWith('`'))return <code key={i}>{part.slice(1,-1)}</code>;
+    return part;
+  });
 }
 export function DocumentText({ text = "" }) {
   const lines = String(text).split("\n");

@@ -7,7 +7,7 @@ export function Tooltip() {
   const [tip, setTip] = useState(null);
 
   useEffect(() => {
-    let focused=null, hovered=null, pointer={x:0,y:0};
+    let focused=null, hovered=null, pinned=null, pointer={x:0,y:0};
     const target = (event) => event.target.closest?.("[data-tip]");
     const show = () => {
       const t=focused || hovered;
@@ -24,10 +24,17 @@ export function Tooltip() {
     const onFocus = (event) => {
       focused=target(event);hovered=null;show();
     };
-    const hide = () => { focused=null;hovered=null;setTip(null); };
+    const hide = () => { focused=null;hovered=null;pinned=null;setTip(null); };
+    const onClick = event => {
+      const t=target(event);
+      if(!t){hide();return;}
+      if(pinned===t){hide();return;}
+      pinned=t;focused=t;hovered=null;show();
+    };
     const onScroll = () => { if(focused)show();else hide(); };
     const onKey = event => { if (event.key === "Escape") hide(); };
     document.addEventListener("keydown",onKey);
+    document.addEventListener("click",onClick);
     document.addEventListener("pointerover", onOver);
     document.addEventListener("pointermove", onMove);
     document.addEventListener("focusin", onFocus);
@@ -36,6 +43,7 @@ export function Tooltip() {
     window.addEventListener("resize", onScroll);
     return () => {
       document.removeEventListener("keydown",onKey);
+      document.removeEventListener("click",onClick);
       document.removeEventListener("pointerover", onOver);
       document.removeEventListener("pointermove", onMove);
       document.removeEventListener("focusin", onFocus);

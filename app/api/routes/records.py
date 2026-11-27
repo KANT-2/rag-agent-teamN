@@ -118,12 +118,12 @@ def record_view(record_id: str):
 
 @router.get("/{record_id}/content")
 def record_content(record_id: str, view: str, path: str = "", q: str = "", document: str = "",
-                   page: Annotated[int, Query(ge=1)] = 1, offset: Annotated[int, Query(ge=0)] = 0,
+                   page: Annotated[int, Query(ge=1)] = 1, level: str = "", offset: Annotated[int, Query(ge=0)] = 0,
                    limit: Annotated[int, Query(ge=1, le=50)] = 20):
     from app.records import presentation
     with http_errors():
         return presentation.content(record_id, view, path=path, offset=offset, limit=limit,
-                                    query=q, document=document, page=page)
+                                    query=q, document=document, page=page, level=level)
 
 
 @router.get("/{record_id}/text")
@@ -177,3 +177,25 @@ def pin(record_id: str, body: PinRequest, owner: Owner):
 def unpin(record_id: str, owner: Owner):
     with http_errors():
         return store.unpin(record_id, owner)
+
+
+@router.get('/{record_id}/original')
+def original(record_id: str, document: str):
+    import json
+    from app.replays.store import graph, asset_bytes
+    from app.replays.assets import Ref
+    from app.records import gitrepo
+    from sqlalchemy.exc import NoResultFound
+    with http_errors():
+        record = store.get_record(record_id)
+        replay = graph(record) or {}
+        entry = next((item for item in replay.get('original', []) if item['name'] == document), None)
+        if not entry:
+            raise NoResultFound('이 실험에 저장된 원본 문서가 없습니다.')
+        ref = Ref.model_validate(entry['asset'])
+        target = store.blob_path(ref.id)
+        if not target.exists():
+            repo = gitrepo.mirror()
+            blob = gitrepo.text(['rev-parse', record['git_commit'] + ':' + ref.path], repo).strip()
+            target = store._cache(ref.id, asset_bytes(repo, record_id, entry['asset'], blob))
+        return FileResponse(target, media_type='application/pdf', filename=document, content_disposition_type='inline')

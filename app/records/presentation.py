@@ -130,6 +130,7 @@ def overview(record_id: str) -> dict:
             "description": m.get("hypothesis") or meta.get("purpose") or meta.get("hypothesis") or "",
             "question": source.get("question") or meta.get("question"), "counts": counts,
             "notes": bounded(notes), "config": bounded(config), "stage": meta.get("stage"),
+            "original_documents": [item["name"] for item in (m.get("source", {}).get("replay", {}).get("original") or [])],
             "documents": m.get("documents") or payload.get("documents") or [],
             "submission": {k: meta.get(k) for k in ("activated_at", "finished_at", "activated_by", "finished_by", "endpoint")} if category == "web_submission" else None}
 
@@ -166,8 +167,14 @@ def _question(row: dict) -> dict:
             "answerable": row.get("answerable"), "repeat": row.get("repeat", 0)}
 
 
+@lru_cache(maxsize=4)
+def _chunk_map(path: str) -> dict:
+    with open(path, encoding='utf-8') as stream:
+        return {row['chunk_id']: row for row in (json.loads(line) for line in stream if line.strip())}
+
+
 def content(record_id: str, view: str, *, path: str = "", offset: int = 0, limit: int = 20,
-            query: str = "", document: str = "", page: int = 1) -> dict:
+            query: str = "", document: str = "", page: int = 1, level: str = "") -> dict:
     record, meta, config, payload = _context(record_id)
     files = record["manifest"]["files"]
     if view == "documents":
@@ -211,10 +218,17 @@ def content(record_id: str, view: str, *, path: str = "", offset: int = 0, limit
     if view == "chunks":
         rows = _rows(record, "index/chunks.jsonl") if "index/chunks.jsonl" in files else iter(payload.get("rows", []))
         total = files.get("index/chunks.jsonl", {}).get("rows") or len(payload.get("rows", []))
-        return _page(rows, offset, limit, total=total, query=query)
+        if level:
+            rows = (row for row in rows if row.get('level') == level)
+        return _page(rows, offset, limit, total=None if level else total, query=query)
     if view == "questions":
-        return _page((_question(r) for r in _rows(record, "results.jsonl")), offset, limit,
-                     total=files.get("results.jsonl", {}).get("rows", 0), query=query)
+        result = _page((_question(r) for r in _rows(record, "results.jsonl")), offset, limit,
+                       total=files.get("results.jsonl", {}).get("rows", 0), query=query)
+        if 'index/chunks.jsonl' in files:
+            chunks = _chunk_map(str(store.file_path(record_id, 'index/chunks.jsonl')))
+            for question in result['items']:
+                question['retrieved'] = [{**chunks.get(row.get('chunk_id'), {}), **row} for row in question['retrieved']]
+        return result
     if view == "work":
         latest = {}
         for row in _rows(record, "outputs.jsonl"):
@@ -229,6 +243,16 @@ def content(record_id: str, view: str, *, path: str = "", offset: int = 0, limit
         source_record = evidence if evidence and path == 'stages/document_processing.jsonl' else record
         source_files = source_record['manifest']['files']
         result = _page(_rows(source_record, path), offset, limit, total=source_files.get(path, {}).get("rows", 0), query=query)
+        if 'dataset.jsonl' in files:
+            questions = {item.get('question_id'):item.get('question') for item in _rows(record,'dataset.jsonl')}
+            for row in result['items']:
+                if row.get('question_id') in questions:
+                    row['question'] = questions[row['question_id']]
+        from app.records.files import count_rows
+        for choice in choices:
+            entry = (evidence['manifest']['files'] if evidence and choice == 'stages/document_processing.jsonl' else files)[choice]
+            if entry.get('rows') is None:
+                entry['rows'] = count_rows(store.file_path((evidence or record)['record_id'] if choice == 'stages/document_processing.jsonl' else record_id, choice))
         return {**result, "items": bounded(result["items"]), "path": path,
                 "choices": [{"path": p, "rows": (evidence['manifest']['files'] if evidence and p == 'stages/document_processing.jsonl' else files)[p].get("rows") or 0} for p in choices]}
     if view == "reports":
