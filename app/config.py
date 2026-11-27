@@ -64,7 +64,6 @@ class Settings(BaseModel):
     openai_base_url: str = Field(default_factory=lambda: _env("OPENAI_BASE_URL", OPENAI_API_BASE_URL))
     submission_base_url: str = Field(default_factory=lambda: _env("RAG_SUBMISSION_BASE_URL"))
     # 개인 API 키의 만료 기간
-    api_key_ttl_days: int = Field(default_factory=lambda: max(1, int(_env("RAG_API_KEY_TTL_DAYS", "30"))))
 
     @property
     def pdf_dir(self) -> Path:

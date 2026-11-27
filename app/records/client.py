@@ -1,4 +1,4 @@
-"""HTTP client the `lab` CLI uses to read the shared lab server (RAG_LAB_URL + RAG_LAB_API_KEY).
+"""HTTP client using the existing Google browser session (RAG_LAB_SESSION_FILE).
 Records themselves are shared through git; the server only indexes what was pushed."""
 from __future__ import annotations
 
@@ -15,18 +15,28 @@ class LabError(RuntimeError):
 
 
 class LabClient:
-    def __init__(self, url: str | None = None, key: str | None = None, *, timeout: float = 600):
+    def __init__(self, url: str | None = None, *, session_file: str | None = None, timeout: float = 600,
+                 transport: httpx.BaseTransport | None = None):
         url = (url or os.getenv("RAG_LAB_URL", "")).rstrip("/")
-        key = key or os.getenv("RAG_LAB_API_KEY", "")
         if not url:
             raise LabError("RAG_LAB_URL 에 실험실 주소를 지정하세요 (예: https://lab.example.com).")
         parts = secure_url(url)
         if parts is None or parts.path not in {"", "/"}:
             raise LabError("RAG_LAB_URL 은 경로 없는 HTTPS 주소여야 합니다 (내 컴퓨터는 http://localhost:포트).")
-        headers = {"Authorization": f"Bearer {key}"} if key else {}
+        session_file = os.getenv("RAG_LAB_SESSION_FILE", "") if session_file is None else session_file
+        headers = {"Origin": url}
+        if session_file:
+            from app.records.browser_session import load
+            try:
+                headers["Cookie"] = load(session_file, url)
+            except ValueError as exc:
+                raise LabError(str(exc)) from None
+        def same_server(request):
+            if request.url.scheme != parts.scheme or request.url.netloc.decode() != parts.netloc:
+                raise LabError("로그인 세션은 지정한 실험실 서버에만 보낼 수 있습니다.")
         self.url = url
         self.http = httpx.Client(base_url=url + "/api", headers=headers, timeout=timeout,
-                                 follow_redirects=False, trust_env=False)
+                                 follow_redirects=False, trust_env=False, transport=transport, event_hooks={"request": [same_server]})
 
     def _call(self, method: str, path: str, **kwargs: Any) -> Any:
         response = self.http.request(method, path, **kwargs)
@@ -35,6 +45,8 @@ class LabClient:
                 detail = response.json().get("detail")
             except ValueError:
                 detail = response.text[:300]
+            if response.status_code == 401:
+                detail = str(detail) + " 브라우저에 로그인한 뒤 python -m lab login으로 만료 전 세션을 연결하세요."
             raise LabError(f"{response.status_code} {detail}")
         return None if response.status_code == 204 else response.json()
 

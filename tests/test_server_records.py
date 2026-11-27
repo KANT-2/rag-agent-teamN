@@ -127,10 +127,16 @@ def test_publisher_identity_is_authenticated_and_separate_from_commit_author(lab
     publication = {"record_id": ids[0], "branch": "main", "commit": git(work, "rev-parse", "HEAD")}
     store.sync("alice@example.com", publication=publication)
     record = store.get_record(ids[0])
-    assert record["shared_by"] == "alice@example.com" and record["owner"] == "agent@example.com"
+    assert record["shared_by"] is None and record["owner"] == "agent@example.com"
+    assert record["attribution"]["pusher"] is None and not record["attribution"]["pusher_verified"]
     assert record["shared_commit"] == publication["commit"]
+    # A newer remote tip still contains the original publication commit.
+    git(work, "commit", "--allow-empty", "-q", "-m", "Later source change")
+    git(work, "push", "-q", "origin", "main")
+    store.sync("bob@example.com", publication=publication)
+    assert store.get_record(ids[0])["shared_commit"] == publication["commit"]
     store.sync("worker")
-    assert store.get_record(ids[0])["shared_by"] == "alice@example.com"
+    assert store.get_record(ids[0])["shared_by"] is None
     with pytest.raises(Conflict):
         store.sync("bob@example.com", publication={**publication, "commit": "b" * 40})
-    assert store.get_record(ids[0])["shared_by"] == "alice@example.com"
+    assert store.get_record(ids[0])["shared_by"] is None

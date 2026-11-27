@@ -9,11 +9,11 @@ import { Button, LoadState, ScreenTitle, Tag } from "../components/ui.jsx";
 import { Documents, Chunks, Questions, Stages, Reports, Vectors, WorkResults } from "../components/RecordEvidence.jsx";
 import { DocumentText, fieldLabel, formatValue, PipelineView, StructuredData } from "../components/ResultData.jsx";
 import { api } from "../lib/api.js";
-import { creatorLabel, fmtTime, sizeLabel } from "../lib/format.js";
+import { creatorLabel, pusherLabel, fmtTime, sizeLabel } from "../lib/format.js";
 import { useAsync } from "../lib/hooks.js";
 import { useJobs } from "../lib/jobs.js";
 import { METRICS, fmtMetric, recordHref, shortSha } from "../lib/records.js";
-import { href, setRouteParams, useRoute } from "../lib/router.js";
+import { href, setRouteParams, useRoute, useScreenParams } from "../lib/router.js";
 
 const METRIC_NAMES = {"hit@5":"상위 5개 검색 적중률","mrr@10":"첫 정답의 검색 순위 · MRR","recall@10":"상위 10개 근거 재현율","context_evidence_complete_rate":"최종 근거 충족률","citation_valid_rate":"인용 유효율","latency_p50_ms":"응답 시간 중앙값"};
 const stateLabel = value => ({shared:"재현 전",reproducing:"재현 중",reproduced:"재현 확인",diverged:"결과 차이 있음",failed:"재현 실패",reproduction:"재현 실행"}[value]||value);
@@ -45,7 +45,7 @@ function Overview({record,info,onTab}) {
    {info.counts.map(c=><div key={c.label}><dt>{c.label}</dt><dd>{c.value.toLocaleString('ko')}개</dd></div>)}
    {record.dataset_name && <div><dt>데이터셋</dt><dd>{record.dataset_name}</dd></div>}
    {m.kind==='evaluation' && <><div><dt>답변 생성</dt><dd>{m.generate?'포함':'검색 평가만 실행'}</dd></div><div><dt>반복</dt><dd>{m.repeats}회</dd></div></>}
-   <div><dt>실행 시각</dt><dd>{fmtTime(record.created_at)}</dd></div><div><dt>공유자</dt><dd>{record.shared_by?creatorLabel(record.shared_by):'인증된 공유 정보 없음'}</dd></div><div><dt>커밋 작성자</dt><dd>{creatorLabel(record.owner)}</dd></div>
+   <div><dt>실행 시각</dt><dd>{fmtTime(record.created_at)}</dd></div><div><dt>푸시한 사람</dt><dd>{pusherLabel(record)}</dd></div><div><dt>커밋 작성자</dt><dd>{creatorLabel(record.owner)}</dd></div>
    {m.kind==='evaluation' && <div><dt>재현 상태</dt><dd>{stateLabel(record.reproduction)}</dd></div>}
   </dl>{info.submission && <div className="submission-history-summary"><h3>당시 제출 정보</h3><StructuredData data={info.submission}/></div>}</aside></div>
   <Notes notes={info.notes}/>
@@ -70,7 +70,7 @@ function Reproduction({record,info,onChange,onReproduce,requesting}) {
 }
 
 export function RecordDetail({id,active,onBack}) {
- const {params}=useRoute(),{finished}=useJobs(),toast=useToast();
+ const params=useScreenParams(active),{finished}=useJobs(),toast=useToast();
  const tabsRef=useRef(null);
  const detail=useAsync(signal=>api(`/replays/${id}`,{signal}),[id,finished],{enabled:active,keep:false});
  const model=useAsync(signal=>api(`/replays/${id}/view`,{signal}),[id],{enabled:active,keep:false});
@@ -88,7 +88,7 @@ export function RecordDetail({id,active,onBack}) {
  const canReproduce=m.kind==='evaluation'&&m.files['config.yaml']&&m.files['dataset.jsonl']&&m.code?.commit&&!record.reproduction_of;
  return <section id="view-records" className="view-section lab-page detail-page">
   <div className="detail-back-row"><button type="button" className="back-to-results" onClick={onBack}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>실험 목록</button></div>
-  <header className="page-head"><div><div className="title-tags"><span className="subtle-badge">{info.category_label}</span>{m.kind==='evaluation'&&<Tag className={record.reproduction==='reproduced'?'tag-ok':''}>{stateLabel(record.reproduction)}</Tag>}{record.pinned_at&&<Tag className="tag-ok">제출 후보</Tag>}</div><ScreenTitle className="experiment-title" aria-label={record.title}>{record.title.split(/\s+·\s+/).map((part,i)=><span className="title-unit" key={i}>{part}</span>)}</ScreenTitle><p>작성자 {creatorLabel(m.author||record.owner)} · {fmtTime(record.created_at)}{m.dataset?.cases?` · ${m.dataset.cases}문항`:''}</p></div><div className="actions">{record.parent&&<a className="btn" href={href('compare',{a:record.parent,b:id})}>기준과 비교</a>}{canReproduce&&tab!=='reproduction'&&<Button className="btn btn-primary" onClick={()=>onTab('reproduction')}>재현·제출</Button>}</div></header>
+  <header className="page-head"><div><div className="title-tags"><span className="subtle-badge">{info.category_label}</span>{m.kind==='evaluation'&&<Tag className={record.reproduction==='reproduced'?'tag-ok':''}>{stateLabel(record.reproduction)}</Tag>}{record.pinned_at&&<Tag className="tag-ok">제출 후보</Tag>}</div><ScreenTitle className="experiment-title" aria-label={record.title}>{record.title.split(/\s+·\s+/).map((part,i)=><span className="title-unit" key={i}>{part}</span>)}</ScreenTitle><p>Git 작성자 {creatorLabel(record.owner)} · {fmtTime(record.created_at)}{m.dataset?.cases?` · ${m.dataset.cases}문항`:''}</p></div><div className="actions">{record.parent&&<a className="btn" href={href('compare',{a:record.parent,b:id})}>기준과 비교</a>}{canReproduce&&tab!=='reproduction'&&<Button className="btn btn-primary" onClick={()=>onTab('reproduction')}>재현·제출</Button>}</div></header>
   <nav ref={tabsRef} className="result-tabs" aria-label="실험 결과 보기">{tabs.map(([key,label])=><button type="button" key={key} aria-current={tab===key?'page':undefined} onClick={()=>onTab(key)}>{label}</button>)}</nav>
   <div className="result-tab-panel" key={`${id}-${tab}`}>
    {tab==='overview'&&<Overview record={record} info={info} onTab={onTab}/>}

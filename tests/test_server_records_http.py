@@ -65,7 +65,7 @@ def test_http_server_run_then_git_publish_and_inspect(lab_env, test_cfg):
         publication = {"record_id": rid, "branch": "main", "commit": git(work, "rev-parse", "HEAD")}
         assert client.sync(publication)["added"] == [rid]
         record = client.show(rid)
-        assert record["shared_by"] == "local" and record["owner"] == "agent@example.com"
+        assert record["shared_by"] is None and record["owner"] == "agent@example.com"
         build = client.rows(rid, "index/build_trace.jsonl")["items"]
         assert build and all("input" in row and "output" in row for row in build)
         vectors = client._call("GET", f"/records/{rid}/vectors", params={"offset": 0, "limit": 1})

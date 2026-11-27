@@ -27,11 +27,13 @@ git lfs install
 git lfs pull
 ```
 
-사이트의 **설정 → 개인 API 키**에서 키를 발급합니다. 로컬에서 새 문서를 처리하는 경우에는 `bash scripts/download_pdfs.sh`로 예제 PDF를 받습니다. 서버에서 실행할 때에는 서버의 원본 또는 공유 replay를 사용합니다.
+사이트는 Google로 로그인합니다. 결과 공유는 Git 커밋·push를 기준으로 처리하며 개인 실험실 API 키를 사용하지 않습니다. 로컬에서 새 문서를 처리하는 경우에는 `bash scripts/download_pdfs.sh`로 예제 PDF를 받습니다. 서버에서 실행할 때에는 서버의 원본 또는 공유 replay를 사용합니다.
 
 ```bash
 export RAG_LAB_URL=https://<실험실 주소>
-export RAG_LAB_API_KEY=rlab_...
+# 보호된 서버 API를 CLI로 쓸 때만 기존 브라우저 세션을 연결합니다.
+python -m lab login
+export RAG_LAB_SESSION_FILE=./artifacts/lab-browser-session.json
 
 python -m lab list
 python -m lab show <기준-replay-ID>
@@ -47,6 +49,10 @@ python -m lab verify experiment-data/replay/<새-ID>.replay.json
 python -m lab push experiment-data/replay/<새-ID>.replay.json
 python -m lab compare <기준-ID> <새-ID>
 ```
+
+`lab login`은 기존 Google 로그인 브라우저에서 터미널의 연결 코드를 확인하고 한 번 승인하는 방식입니다. 쿠키를 복사하거나 새 API 키를 발급하지 않습니다. 서버별로 제한된 0600 파일을 `artifacts/`에 저장하며, 기존 세션이 만료되면 다시 로그인해야 합니다. 쿠키를 명령줄 인자나 환경변수 값으로 넣지 마세요. 서버는 Google 세션과 같은 출처를 검사하고, 공개된 커밋 SHA로 API 권한을 주지 않습니다.
+
+`lab push`는 서버 로그인 없이도 Git 공유를 끝냅니다. 즉시 동기화를 요청하지 못하면 Worker가 원격 저장소를 주기적으로 확인합니다. 서버는 실제 원격 브랜치에 포함된 커밋과 결과 내용을 확인합니다. Git 작성자와 동기화 요청자를 실제 푸시한 사람으로 추정하지 않으며, 검증된 이벤트가 없으면 푸시한 사람은 확인 불가로 표시합니다.
 
 `RAG_LAB_URL`을 설정하면 서버 실행이 기본입니다. `--local`로 로컬 실행을 선택할 수 있습니다. 생성이나 OpenAI 임베딩이 필요한 실험은 요청에 사용할 `OPENAI_API_KEY`를 설정합니다. 검색만 평가하는 실험은 `--no-generate`를 사용합니다.
 

@@ -13,7 +13,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import JSON, case, func, select, update
 from sqlalchemy.exc import NoResultFound
 
 from app.config import get_settings
@@ -111,6 +111,25 @@ def _insert(manifest: Manifest, owner: str, files: dict[str, dict], *, source: s
             db.add(ExperimentRecordFile(record_id=manifest.record_id, path=path, **row))
 
 
+def _publication_blob(repo: Path, heads: dict[str, str], publication: dict) -> str:
+    """An authenticated sync hint proves a reachable origin commit, never who pushed it."""
+    import re
+    branch, commit, rid = (publication.get(key, '') for key in ('branch', 'commit', 'record_id'))
+    if (branch not in heads or not re.fullmatch(r'[0-9a-f]{40}', commit)
+            or not gitrepo.has_commit(repo, commit)
+            or gitrepo.run(['merge-base', '--is-ancestor', commit, heads[branch]], repo, check=False).returncode):
+        raise Conflict('공유한 커밋이 원격 브랜치의 이력에 없습니다. Git push 상태를 확인하세요.')
+    from app.replays.store import is_replay
+    path = f'experiment-data/replay/{rid}.replay.json' if is_replay(rid) else f'records/{rid}/{MANIFEST}'
+    entries = gitrepo.run(['ls-tree', '-z', commit, '--', path], repo).stdout.decode().split('\0')
+    for entry in filter(None, entries):
+        metadata, actual_path = entry.split('\t', 1)
+        mode, kind, blob = metadata.split()
+        if actual_path == path and kind == 'blob' and mode != '120000':
+            return blob
+    raise Conflict('공유한 원격 커밋에서 기록 파일을 확인하지 못했습니다.')
+
+
 def sync(requested_by: str | None = None, *, publication: dict | None = None) -> dict[str, Any]:
     """Fetch all remote branches and index records not seen before. Safe to call repeatedly."""
     with db.operation_lock("records", "sync") as acquired:
@@ -122,8 +141,7 @@ def sync(requested_by: str | None = None, *, publication: dict | None = None) ->
         try:
             repo = gitrepo.fetch()
             heads = gitrepo.branches(repo)
-            if publication and heads.get(publication["branch"]) != publication["commit"]:
-                raise Conflict("공유한 커밋이 현재 브랜치와 다릅니다. push 상태를 확인하고 다시 동기화하세요.")
+            published_blob = _publication_blob(repo, heads, publication) if publication else None
             known = {r["record_id"]: r for r in db.rows(select(ExperimentRecord.record_id, ExperimentRecord.manifest_blob,
                                                                 ExperimentRecord.branches)
                                                          .where(ExperimentRecord.source == "git"))}
@@ -161,14 +179,23 @@ def sync(requested_by: str | None = None, *, publication: dict | None = None) ->
                     rid = publication["record_id"]
                     if publication["branch"] not in seen.get(rid, set()):
                         raise Conflict("공유한 커밋에서 기록을 확인하지 못했습니다.")
-                    db.execute(update(ExperimentRecord).where(ExperimentRecord.record_id == rid).values(
-                        shared_by=requested_by, shared_at=utcnow().isoformat(), shared_commit=publication["commit"]))
+                    current = db.row(select(ExperimentRecord.manifest_blob).where(ExperimentRecord.record_id == rid))
+                    if current is None or current['manifest_blob'] != published_blob:
+                        raise Conflict('공유한 커밋의 기록 내용과 서버가 확인한 기록이 다릅니다.')
+                    # A requester is not evidence of the Git pusher. Preserve any
+                    # prior attribution and the first confirmed publication.
+                    db.execute(update(ExperimentRecord).where(ExperimentRecord.record_id == rid,
+                        ExperimentRecord.shared_commit.is_(None)).values(
+                            shared_at=utcnow().isoformat(), shared_commit=publication["commit"]))
                 for record_id, names in seen.items():
                     db.execute(update(ExperimentRecord).where(ExperimentRecord.record_id == record_id)
                                .values(branches=sorted(names)))
                 db.execute(update(RecordSync).where(RecordSync.sync_id == sync_id).values(
                     finished_at=utcnow().isoformat(), added=len(added), branches=len(heads), problems=problems))
-            return {"sync_id": sync_id, "added": added, "branches": len(heads), "records": len(known), "problems": problems}
+            from app.records import pushers
+            push_status = pushers.refresh(repo, heads)
+            return {"sync_id": sync_id, "added": added, "branches": len(heads), "records": len(known),
+                    "problems": problems, "push_attribution":push_status}
         except Exception as exc:
             db.execute(update(RecordSync).where(RecordSync.sync_id == sync_id).values(
                 finished_at=utcnow().isoformat(), error=f"{type(exc).__name__}: {exc}"[:2000]))
@@ -200,9 +227,17 @@ def ingest_directory(directory: Path, owner: str, *, reproduction_of: str | None
 
 # ---- reading ----------------------------------------------------------------------------------------------------
 
+def attribution(record: dict, evidence: dict | None = None) -> dict:
+    """Only a matching provider event establishes an authenticated pusher."""
+    return {'git_author':record.get('owner'), 'git_commit':record.get('git_commit'),
+        'pusher':evidence['actor'] if evidence else None, 'pusher_verified':bool(evidence),
+        'provider':evidence['provider'] if evidence else None, 'push_evidence':evidence,
+        'sharing_confirmed_by':record.get('shared_by')}
+
+
 LIST_COLUMNS = (ExperimentRecord.record_id, ExperimentRecord.owner, ExperimentRecord.title, ExperimentRecord.kind,
                 ExperimentRecord.created_at, ExperimentRecord.uploaded_at,
-                ExperimentRecord.parent, ExperimentRecord.commit_sha, ExperimentRecord.dirty,
+                ExperimentRecord.parent, ExperimentRecord.commit_sha, ExperimentRecord.git_commit, ExperimentRecord.dirty,
                 ExperimentRecord.config_hash, ExperimentRecord.dataset_name, ExperimentRecord.dataset_version,
                 ExperimentRecord.metrics, ExperimentRecord.reproduction, ExperimentRecord.reproduction_of,
                 ExperimentRecord.pinned_at, ExperimentRecord.pinned_by, ExperimentRecord.branches,
@@ -214,8 +249,18 @@ LIST_COLUMNS = (ExperimentRecord.record_id, ExperimentRecord.owner, ExperimentRe
 def list_records(*, dataset: str | None = None, owner: str | None = None, agent: str | None = None,
                  reproduction: str | None = None, pinned: bool | None = None, query: str = "",
                  branch: str | None = None, include_reproductions: bool = False, limit: int = 50,
-                 offset: int = 0, category: str | None = None, sort: str = "recent", scope: str = "all") -> dict[str, Any]:
-    statement = select(*LIST_COLUMNS)
+                 offset: int = 0, category: str | None = None, sort: str = "recent", scope: str = "all",
+                 compact: bool = False) -> dict[str, Any]:
+    columns = LIST_COLUMNS
+    if compact:
+        origin = func.json_object('kind', ExperimentRecord.manifest['source']['kind'].as_string(),
+                                  'dataset', ExperimentRecord.manifest['source']['dataset'].as_string(),
+                                  type_=JSON).label('origin')
+        metric_names=('hit@5','context_evidence_complete_rate','n_cases','n_questions','latency_p50_ms','cost_avg_usd')
+        fields=[part for name in metric_names for part in (name,ExperimentRecord.metrics[name].as_float())]
+        metrics=func.json_object(*fields,type_=JSON).label('metrics')
+        columns = tuple(column for column in LIST_COLUMNS if column.key not in {'origin','metrics'}) + (origin,metrics)
+    statement = select(*columns)
     # Once migrated, normal navigation shows replay references. Legacy records remain addressable.
     modern = db.scalar(select(ExperimentRecord.record_id).where(func.length(ExperimentRecord.record_id) == 64).limit(1))
     if modern and scope != 'legacy':
@@ -245,14 +290,28 @@ def list_records(*, dataset: str | None = None, owner: str | None = None, agent:
         statement = statement.where(ExperimentRecord.kind == "evaluation")
     elif category:
         statement = statement.where(ExperimentRecord.manifest["source"]["kind"].as_string() == category)
-    rows = db.rows(statement.order_by(ExperimentRecord.created_at.desc(), ExperimentRecord.record_id.desc()))
-    if branch:
-        rows = [r for r in rows if branch in (r["branches"] or [])]
-    if sort != "recent":
-        reverse = sort not in {"latency_p50_ms", "cost_avg_usd"}
-        rows.sort(key=lambda r: (r["metrics"] or {}).get(sort) if isinstance((r["metrics"] or {}).get(sort), (int, float))
-                  else float('-inf') if reverse else float('inf'), reverse=reverse)
-    return {"total": len(rows), "records": rows[offset:offset + min(limit, LIST_LIMIT)], "last_sync": last_sync()}
+    ordering = [ExperimentRecord.created_at.desc(), ExperimentRecord.record_id.desc()]
+    if sort != 'recent':
+        import json
+        numeric = func.json_type(ExperimentRecord.metrics, '$.' + json.dumps(sort)).in_(('integer','real'))
+        value = case((numeric, ExperimentRecord.metrics[sort].as_float()), else_=None)
+        ordering.insert(0, (value.asc() if sort in {'latency_p50_ms','cost_avg_usd'} else value.desc()).nulls_last())
+    if not branch:
+        # One SQL snapshot supplies the exact count and only the visible page, with a stable tie breaker.
+        visible = db.rows(statement.add_columns(func.count().over().label('_total')).order_by(*ordering)
+                          .offset(offset).limit(min(limit, LIST_LIMIT)))
+        total = visible[0]['_total'] if visible else db.scalar(select(func.count()).select_from(statement.subquery()))
+        for row in visible:
+            row.pop('_total',None)
+    else:
+        # Branch names are stored as JSON arrays. Preserve the compatibility filter for this small catalog.
+        rows = [row for row in db.rows(statement.order_by(*ordering)) if branch in (row['branches'] or [])]
+        total, visible = len(rows), rows[offset:offset + min(limit, LIST_LIMIT)]
+    from app.records import pushers
+    evidence = pushers.for_records([record['record_id'] for record in visible])
+    for record in visible:
+        record['attribution'] = attribution(record, evidence.get(record['record_id']))
+    return {"total": total, "offset": offset, "limit": min(limit,LIST_LIMIT), "records": visible, "last_sync": last_sync()}
 
 
 def summary() -> dict[str, Any]:
@@ -314,6 +373,8 @@ def get_record(record_id: str) -> dict[str, Any]:
                                  .where(ExperimentRecord.parent == record_id).order_by(ExperimentRecord.created_at))
     record["reproductions"] = db.rows(select(RecordReproduction).where(RecordReproduction.record_id == record_id)
                                       .order_by(RecordReproduction.requested_at.desc()))
+    from app.records import pushers
+    record['attribution'] = attribution(record, pushers.for_records([record_id]).get(record_id))
     return record
 
 
@@ -408,17 +469,33 @@ def config_text(record_id: str) -> str | None:
         return None
 
 
-def compare(a: str, b: str) -> dict[str, Any]:
+def compare(a: str, b: str, *, offset: int = 0, limit: int | None = None, query: str = '', summary_only: bool = False, questions_only: bool = False) -> dict[str, Any]:
     ra, rb = get_record(a), get_record(b)
     keys = ("record_id", "title", "owner", "dataset_name", "config_hash", "commit_sha")
     from app.replays.store import graph
     qa, qb = (graph(ra) or {}).get('question'), (graph(rb) or {}).get('question')
     same_dataset = qa['id'] == qb['id'] if qa and qb else ra['dataset_version'] == rb['dataset_version']
+    def results_path(record):
+        try:return str(file_path(record['record_id'],'results.jsonl'))
+        except NoResultFound:return None
+    snapshot=comparing.file_question_changes(results_path(ra),results_path(rb))
+    changes=snapshot['changes']
+    if query:
+        lowered=query.casefold()
+        changes=[row for row in changes if lowered in (row['question_id']+' '+(row.get('question') or '')).casefold()]
+    selected=[] if summary_only else changes[offset:offset+limit] if limit is not None else changes[offset:]
+    questions={**snapshot,'changes':selected,'total':len(changes),'all_changes':snapshot['total'],
+               'offset':offset,'limit':limit,'truncated':False}
+    if questions_only:
+        return {'a':{'record_id':a},'b':{'record_id':b},'questions':questions}
+    settings_a,settings_b=config_text(a),config_text(b)
     return {"a": {k: ra[k] for k in keys}, "b": {k: rb[k] for k in keys},
             "same_dataset": same_dataset,
-            "config": comparing.config_diff(config_text(a), config_text(b)),
+            "dataset_comparison":('same' if same_dataset else 'different') if ((qa and qb) or (ra['dataset_version'] and rb['dataset_version'])) else 'unknown',
+            "config": comparing.config_diff(settings_a,settings_b),
+            "config_available":{"a":bool(settings_a and settings_a.strip()),"b":bool(settings_b and settings_b.strip())},
             "metrics": comparing.metric_deltas(ra["metrics"] or {}, rb["metrics"] or {}),
-            "questions": comparing.question_changes(all_rows(a, "results.jsonl"), all_rows(b, "results.jsonl"))}
+            "questions":questions}
 
 
 # ---- pin ----------------------------------------------------------------------------------------------------------

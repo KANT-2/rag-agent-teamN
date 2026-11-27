@@ -237,16 +237,51 @@ def _client():
 
 
 def cmd_push(args: argparse.Namespace) -> None:
-    """git commit records/<id>/ → git push → ask the server to index it (when RAG_LAB_URL is set)."""
+    """Publish through Git; the worker also discovers it without CLI authentication."""
     from app.records.share import share
     result = share(Path(args.path), remote=args.remote, push=not args.no_push, allow_no_lfs=args.allow_no_lfs)
     if result["pushed"] and os.getenv("RAG_LAB_URL") and not args.no_sync:
-        client = _client()
-        synced = client.sync({key: result[key] for key in ("record_id", "branch", "commit")})
-        result["server"] = {"added": result["record_id"] in synced["added"], "problems": [
-            p for p in synced["problems"] if p["record_id"] == result["record_id"]],
-            "url": f"{client.url}/records?id={result['record_id']}"}
+        from app.records.client import LabError
+        import httpx
+        result['server'] = {'status':'pending', 'commit':result['commit']}
+        try:
+            client = _client()
+            result['server']['url'] = f"{client.url}/records?id={result['record_id']}"
+            synced = client.sync({key: result[key] for key in ("record_id", "branch", "commit")})
+            result['server'].update(status='synced', added=result['record_id'] in synced['added'],
+                problems=[p for p in synced['problems'] if p['record_id']==result['record_id']])
+        except (LabError, httpx.HTTPError) as exc:
+            result['server']['message'] = 'Git push 완료. 서버 Worker가 원격 커밋을 주기적으로 확인합니다.'
+            progress(f'즉시 동기화 대기: {exc}')
     emit(result)
+
+
+def cmd_login(args: argparse.Namespace) -> None:
+    import time
+    import webbrowser
+    from app.config import ROOT
+    from app.records.browser_session import save
+    from app.records.client import LabClient
+    client = LabClient(session_file="")
+    session = client._call('GET','/session')
+    if not session.get('google_enabled'):
+        emit({'connected':True,'authentication_required':False})
+        return
+    pending = client._call('POST','/auth/cli/start',json={})
+    progress(f"브라우저에서 코드 {pending['user_code']}를 확인하고 CLI 연결을 승인하세요.")
+    progress(pending['verification_url'])
+    webbrowser.open(pending['verification_url'])
+    deadline = time.monotonic()+min(pending['expires_in'],300)
+    while time.monotonic()<deadline:
+        result = client._call('POST','/auth/cli/poll',json={'device_secret':pending['device_secret']})
+        if result['status']=='approved':
+            path = save(ROOT/'artifacts'/'lab-browser-session.json',client.url,result['cookie_value'])
+            emit({'session_file':str(path),'connected_as':result['owner'],
+                'next':f'export RAG_LAB_SESSION_FILE={path}',
+                'expires':'기존 Google 브라우저 세션 만료 시 함께 만료됩니다.'})
+            return
+        time.sleep(max(1,min(pending.get('interval',2),5)))
+    raise ValueError('브라우저 연결 승인이 만료되었습니다. python -m lab login으로 다시 연결하세요.')
 
 
 def cmd_sync(args: argparse.Namespace) -> None:
@@ -324,6 +359,9 @@ def parser() -> argparse.ArgumentParser:
     push.add_argument("--no-sync", action="store_true", help="서버 동기화 요청을 하지 않음")
     push.add_argument("--allow-no-lfs", action="store_true", help="git-lfs 없이 색인 파일을 일반 파일로 커밋")
     push.set_defaults(func=cmd_push)
+
+    login = sub.add_parser("login", help="로그인한 브라우저의 짧은 Google 세션을 CLI에 연결")
+    login.set_defaults(func=cmd_login)
 
     sync = sub.add_parser("sync", help="서버가 저장소의 새 기록을 읽게 한다")
     sync.set_defaults(func=cmd_sync)

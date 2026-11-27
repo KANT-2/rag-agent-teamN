@@ -1,15 +1,16 @@
 import { ExperimentTitle } from "../components/ExperimentTitle.jsx";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Field, Select, TextInput } from "../components/form.jsx";
 import { Button, LoadState, ScreenTitle, Tag } from "../components/ui.jsx";
 import { MetricLabel } from "../components/MetricLabel.jsx";
 import { Pager } from "../components/RecordEvidence.jsx";
 import { useToast } from "../components/feedback.jsx";
-import { api } from "../lib/api.js";
-import { creatorLabel, fmtTime } from "../lib/format.js";
-import { useAsync } from "../lib/hooks.js";
+import { api, useSession, sessionIdentity } from "../lib/api.js";
+import { creatorLabel, pusherLabel, fmtTime } from "../lib/format.js";
+import { useAsync, useQueryPage } from "../lib/hooks.js";
+import { useSearchQuery } from "../lib/search.js";
 import { fmtMetric, recordHref } from "../lib/records.js";
-import { href, navigate, setRouteParams, useRoute } from "../lib/router.js";
+import { href, navigate, setRouteParams, useRoute, useScreenParams } from "../lib/router.js";
 import { RecordDetail } from "./RecordDetail.jsx";
 
 export function ReproductionTag({state}) {
@@ -31,35 +32,51 @@ export function SyncStatus({last,onSync}) {
 }
 
 function RecordList({active}) {
- const route=useRoute();
- const [query,setQuery]=useState(''),[dataset,setDataset]=useState(''),[category,setCategory]=useState(route.params.get('category')||''),[status,setStatus]=useState(''),[sort,setSort]=useState('recent'),[offset,setOffset]=useState(0),[chosen,setChosen]=useState([]),[archive,setArchive]=useState(false);
+ const route=useRoute(),session=useSession();
+ const search=useSearchQuery(''),query=search.query;
+ const [dataset,setDataset]=useState(''),[category,setCategory]=useState(route.params.get('category')||''),[status,setStatus]=useState(''),[sort,setSort]=useState('recent'),[chosen,setChosen]=useState([]),[archive,setArchive]=useState(false);
+ const filterKey=JSON.stringify([sessionIdentity(session.google_user),query,dataset,category,archive,sort,status]);
+ const [offset,setOffset]=useQueryPage(filterKey);
  const summary=useAsync(signal=>api('/replays/summary',{signal}),[],{enabled:active});
  const datasets=useAsync(signal=>api('/replays/datasets',{signal}),[],{enabled:active});
- const list=useAsync(signal=>api('/replays',{signal,query:{q:query,dataset,category,scope:archive?'all':'experiments',sort,offset,limit:20,
-  ...(status==='reproduced'?{reproduction:'reproduced'}:{}),...(status==='pinned'?{pinned:true}:{})}}),[query,dataset,category,archive,sort,offset,status],{enabled:active});
- useEffect(()=>setOffset(0),[query,dataset,category,archive,sort,status]);
- const rows=list.data?.records||[];
+ const listQuery={q:query,dataset,category,scope:archive?'all':'experiments',sort,limit:20,compact:true,
+  ...(status==='reproduced'?{reproduction:'reproduced'}:{}),...(status==='pinned'?{pinned:true}:{})};
+ const list=useAsync(signal=>api('/replays',{signal,query:{...listQuery,offset}}).then(result=>({...result,_filterKey:filterKey})),[filterKey,offset],{enabled:active});
+ const currentData=list.data?._filterKey===filterKey?list.data:undefined;
+ const rows=currentData?.records||[];
+ const ahead=useMemo(()=>new AbortController(),[filterKey,active]);
+ useEffect(()=>()=>ahead.abort(),[ahead]);
+ const previewNext=()=>{
+  if(!active||list.loading||!currentData||offset+20>=currentData.total||ahead.signal.aborted)return;
+  api('/replays',{signal:ahead.signal,query:{...listQuery,offset:offset+20}}).catch(()=>{});
+ };
+ // Only one inexpensive page ahead while reading the unfiltered list; filtered lists preload on intent.
+ useEffect(()=>{
+  if(query||dataset||category||archive||status||sort!=='recent'||!active||list.loading)return;
+  const timer=setTimeout(previewNext,250);return()=>clearTimeout(timer);
+ },[currentData,list.loading,offset,filterKey,active]);
+
  const choose=r=>setChosen(previous=>previous.some(v=>v.record_id===r.record_id)?previous.filter(v=>v.record_id!==r.record_id):[...previous.slice(-1),r]);
  const compare=()=>navigate(href('compare',{a:chosen[0].record_id,b:chosen[1].record_id}));
  const reload=()=>{list.reload();summary.reload();};
  return <section id="view-records" className="view-section lab-page results-page">
-  <header className="page-head"><div><p className="eyebrow">EXPERIMENTS</p><ScreenTitle>실험 결과</ScreenTitle><p>무엇을 바꿨고, 어떤 결과를 얻었는지 확인합니다.</p></div><SyncStatus last={list.data?.last_sync||summary.data?.last_sync} onSync={reload}/></header>
+  <header className="page-head"><div><p className="eyebrow">EXPERIMENTS</p><ScreenTitle>실험 결과</ScreenTitle><p>무엇을 바꿨고, 어떤 결과를 얻었는지 확인합니다.</p></div><SyncStatus last={currentData?.last_sync||summary.data?.last_sync} onSync={reload}/></header>
   <div className="result-category-tabs" aria-label="결과 종류">{[['','전체 실험',summary.data?.experiments],['evaluation','평가 실험',(summary.data?.categories?.web_experiment||0)+(summary.data?.categories?.server_experiment||0)],['web_experiment_published','분석 보고서',summary.data?.categories?.web_experiment_published]].map(([value,label,count])=><button type="button" key={value} aria-pressed={category===value} onClick={()=>{setCategory(value);setArchive(false);}}>{label}<span>{count??'—'}</span></button>)}</div>
-  <section className="panel record-list-panel"><div className="lab-toolbar">
-   <div className="search-control"><span aria-hidden="true">⌕</span><TextInput type="search" aria-label="실험 검색" value={query} onChange={e=>setQuery(e.target.value)} placeholder="실험 제목이나 기록 ID 검색"/></div>
+  <section className="panel record-list-panel" aria-busy={list.loading}><div className="lab-toolbar">
+   <div className="search-control"><span aria-hidden="true">⌕</span><TextInput type="search" aria-label="실험 검색" {...search.bind} placeholder="실험 제목이나 기록 ID 검색"/></div>
    <Field label="데이터셋"><Select value={dataset} onChange={e=>setDataset(e.target.value)}><option value="">전체 데이터셋</option>{(datasets.data||[]).map(d=><option key={d.dataset_name} value={d.dataset_name}>{d.dataset_name}</option>)}</Select></Field>
    <Field label="정렬"><Select value={sort} onChange={e=>setSort(e.target.value)}><option value="recent">최근 실험순</option><option value="hit@5">검색 적중률 높은 순</option><option value="context_evidence_complete_rate">근거 충족률 높은 순</option><option value="latency_p50_ms">응답 시간 빠른 순</option></Select></Field>
    <Field label="검증 상태"><Select value={status} onChange={e=>setStatus(e.target.value)}><option value="">전체 상태</option><option value="reproduced">재현 확인</option><option value="pinned">제출 후보</option></Select></Field>
   </div>
-  <div className="table-heading"><span>{(list.data?.total||0).toLocaleString('ko')}개 실험{archive?' · 이전 자료 포함':''}</span><span className="muted">두 실험을 선택해 비교할 수 있습니다.</span></div>
-  <LoadState loading={list.loading&&!list.data} error={list.error} retry={list.reload}>실험 결과를 불러오는 중입니다.</LoadState>
-  {rows.length>0?<div className="table-scroll"><table className="result-table experiment-table"><thead><tr><th className="select-column"><span className="sr-only">비교 선택</span></th><th>실험</th><th>주요 결과</th><th>공유자</th><th>재현</th><th>실행 시각</th></tr></thead><tbody>{rows.map(r=><tr key={r.record_id} className={chosen.some(c=>c.record_id===r.record_id)?'selected-row':''}>
+  <div className="table-heading"><span>{list.loading&&!currentData?'목록을 불러오는 중입니다.':`${(currentData?.total||0).toLocaleString('ko')}개 실험${archive?' · 이전 자료 포함':''}`}</span><span className="muted" role={list.loading&&currentData?"status":undefined}>{list.loading&&currentData?"목록을 불러오는 중입니다.":"두 실험을 선택해 비교할 수 있습니다."}</span></div>
+  <LoadState loading={list.loading&&!currentData} error={list.error} retry={list.reload}>실험 결과를 불러오는 중입니다.</LoadState>
+  {rows.length>0?<div className="table-scroll"><table className="result-table experiment-table"><thead><tr><th className="select-column"><span className="sr-only">비교 선택</span></th><th>실험</th><th>주요 결과</th><th>푸시한 사람</th><th>재현</th><th>실행 시각</th></tr></thead><tbody>{rows.map(r=><tr key={r.record_id} className={chosen.some(c=>c.record_id===r.record_id)?'selected-row':''}>
    <td className="select-cell"><label className="compare-checkbox"><input type="checkbox" aria-label={`${r.title} 비교 선택`} checked={chosen.some(c=>c.record_id===r.record_id)} onChange={()=>choose(r)}/></label></td>
    <td><div className="record-type-line"><span className={`type-label ${isEvaluation(r)?'evaluation':'analysis'}`}>{resultType(r)}</span>{r.pinned_at&&<span className="text-badge">제출 후보</span>}</div><a className="record-title" aria-label={r.title} href={recordHref(r.record_id)}><ExperimentTitle title={r.title}/></a><small className="record-dataset">{r.dataset_name||r.origin?.dataset||'분석 자료 포함'}</small></td>
-   <td><RecordResult record={r}/></td><td className="person-cell"><span className="person-initial" aria-hidden="true">{creatorLabel(r.shared_by||r.owner).slice(0,1)}</span><span title={r.shared_by?'인증된 공유자':'일반 Git push에서는 공유자를 확인할 수 없습니다.'}>{r.shared_by?creatorLabel(r.shared_by):'미확인'}</span></td>
+   <td><RecordResult record={r}/></td><td className="person-cell"><span title="Git 작성자와 동기화 요청자는 실제 푸시한 사람과 다를 수 있습니다.">{pusherLabel(r)}</span></td>
    <td>{isEvaluation(r)?<ReproductionTag state={r.reproduction}/>:<span className="muted">분석 기록</span>}</td><td className="time-cell">{fmtTime(r.created_at)}</td>
-  </tr>)}</tbody></table></div>:!list.loading&&!list.error&&<div className="empty-state"><strong>조건에 맞는 실험이 없습니다.</strong><p>검색어 또는 필터를 바꿔 주세요.</p><Button onClick={()=>{setQuery('');setDataset('');setCategory('');setStatus('');}}>필터 초기화</Button></div>}
-  <Pager offset={offset} total={list.data?.total} onChange={setOffset}/>
+  </tr>)}</tbody></table></div>:!list.loading&&!list.error&&<div className="empty-state"><strong>조건에 맞는 실험이 없습니다.</strong><p>검색어 또는 필터를 바꿔 주세요.</p><Button onClick={()=>{search.clear();setDataset('');setCategory('');setStatus('');}}>필터 초기화</Button></div>}
+  <Pager offset={currentData?.offset??offset} total={currentData?.total} onChange={setOffset} busy={list.loading} onPreviewNext={previewNext}/>
   </section>
   {chosen.length>0&&<div className="comparison-tray"><div><strong>비교할 실험 {chosen.length}/2</strong><span>{chosen.map(r=>r.title).join(' · ')}</span></div><Button className="btn" onClick={()=>setChosen([])}>선택 해제</Button><Button className="btn btn-primary" disabled={chosen.length!==2} onClick={compare}>선택한 실험 비교</Button></div>}
   <details className="archive-access"><summary>이전 이관 자료</summary><p>개별 질의, 단계별 작업, 데이터 버전은 보관 자료로 유지합니다. 기본 목록은 실험 결과만 표시합니다.</p><label><input type="checkbox" checked={archive} onChange={e=>{setArchive(e.target.checked);setCategory('');}}/> 이전 자료까지 목록에 포함</label></details>
@@ -67,6 +84,6 @@ function RecordList({active}) {
 }
 
 export function Records({active}) {
- const {params}=useRoute(),id=params.get('id');
+ const params=useScreenParams(active),id=params.get('id');
  return id?<RecordDetail key={id} id={id} active={active} onBack={()=>setRouteParams({id:null,tab:null,q:null})}/>:<RecordList active={active}/>;
 }

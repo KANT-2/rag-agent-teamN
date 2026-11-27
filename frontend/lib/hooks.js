@@ -1,7 +1,7 @@
 /** 데이터 불러오기 훅. 화면이 바뀌거나 다시 요청하면 이전 요청을 취소해, 늦게 온 응답이 화면을 덮지 않는다. */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { isAbort } from "./api.js";
+import { isAbort, invalidateSignalRequests } from "./api.js";
 
 /**
  * const { data, error, loading, reload } = useAsync((signal) => api("/records", { signal }), [deps…])
@@ -35,7 +35,7 @@ export function useAsync(load, deps, { enabled = true, keep = true } = {}) {
     return () => controller.abort();
   }, [request, enabled, keep]);
 
-  const reload = useCallback(() => setNonce((n) => n + 1), []);
+  const reload = useCallback(() => {invalidateSignalRequests(controllerRef.current?.signal);setNonce((n) => n + 1);}, []);
   /**
    * 받아 둔 데이터를 직접 고친다 (서버가 돌려준 최신 값으로 바꿀 때).
    * 진행 중인 불러오기는 취소한다: 그보다 먼저 읽기 시작한 응답이 늦게 와서 이 값을 덮으면 안 된다.
@@ -87,4 +87,13 @@ export function useAction(action) {
   }, []);
   const reset = useCallback(() => setState((s) => (s.error ? { ...s, error: null } : s)), []);
   return [run, { ...state, reset }];
+}
+
+/** A new filter starts on page one in the same render, before any request can use the old offset. */
+export function useQueryPage(key){
+ const [page,setPage]=useState(()=>({key,offset:0}));
+ const offset=page.key===key?page.offset:0;
+ useEffect(()=>{if(page.key!==key)setPage({key,offset:0});},[key,page.key]);
+ const setOffset=useCallback(next=>setPage(current=>({key,offset:typeof next==='function'?next(current.key===key?current.offset:0):next})),[key]);
+ return [offset,setOffset];
 }

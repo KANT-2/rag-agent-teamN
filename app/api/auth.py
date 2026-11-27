@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass, field
 
 import httpx
@@ -73,7 +74,6 @@ def google_subject(request: Request) -> str | None:
 
 
 LOCAL_OWNER = "local"  # 로그인을 끈 로컬 실행에서의 주인 이름
-API_KEY_OWNER = "api_key_owner"  # browser_access 가 개인 API 키를 확인하면 request.state 에 남기는 이름
 
 
 def bearer_token(request: Request) -> str | None:
@@ -83,14 +83,9 @@ def bearer_token(request: Request) -> str | None:
     return token if scheme.lower() == "bearer" and token else None
 
 
-def api_key_user(request: Request | None) -> str | None:
-    """개인 API 키(Bearer)로 들어온 요청이면 키를 발급한 계정 이메일."""
-    return getattr(request.state, API_KEY_OWNER, None) if request is not None else None
-
-
 def current_owner(request: Request) -> str:
-    """요청한 사람: API 키를 발급한 계정 또는 로그인한 Google 계정 이메일, 로그인을 껐으면 LOCAL_OWNER."""
-    return api_key_user(request) or (google_user(request) or {}).get("email", LOCAL_OWNER)
+    """로그인한 Google 계정 이메일. 로그인을 끈 로컬 실행에서는 LOCAL_OWNER."""
+    return (google_user(request) or {}).get("email", LOCAL_OWNER)
 
 
 def require_same_origin(request: Request, settings: GoogleAuth) -> None:
@@ -116,6 +111,9 @@ def configure_google(app: FastAPI, settings: GoogleAuth | None) -> None:
 
     @app.get("/api/auth/google/login", include_in_schema=False)
     async def google_login(request: Request):
+        destination = request.query_params.get('next','')
+        if re.fullmatch(r'/api/auth/cli/approve\?code=[A-F0-9]{8}',destination):
+            request.session['after_login'] = destination
         try:
             response = await google.authorize_redirect(request, settings.redirect_uri)
         except (OAuthError, httpx.HTTPError, ValueError):
@@ -132,9 +130,12 @@ def configure_google(app: FastAPI, settings: GoogleAuth | None) -> None:
         claims = token.get("userinfo")
         if not token.get("id_token") or not claims or not claims.get("sub") or not settings.admits(claims):
             return RedirectResponse("/?auth=denied", status_code=303, headers=REDIRECT_HEADERS)
+        destination = request.session.get('after_login','/')
+        if not re.fullmatch(r'/api/auth/cli/approve\?code=[A-F0-9]{8}',destination):
+            destination = '/'
         request.session.clear()
         request.session[SESSION_USER] = {key: claims[key] for key in ("sub", "email", "email_verified", "hd") if key in claims}
-        return RedirectResponse("/", status_code=303, headers=REDIRECT_HEADERS)
+        return RedirectResponse(destination, status_code=303, headers=REDIRECT_HEADERS)
 
     @app.post("/api/auth/logout")
     def google_logout(request: Request) -> Response:

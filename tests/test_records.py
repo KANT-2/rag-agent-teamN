@@ -86,7 +86,7 @@ def client_for(app_url="http://localhost:8000"):
 
     from app.api.main import app
     from app.records.client import LabClient
-    client = LabClient(app_url, "")
+    client = LabClient(app_url)
     client.http = TestClient(app, base_url=app_url + "/api")
     return client
 

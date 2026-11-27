@@ -1,7 +1,10 @@
 import {useState} from 'react';
+import {api} from '../lib/api.js';
+import {useAsync} from '../lib/hooks.js';
+import {LoadState} from './ui.jsx';
 import {ComparisonBars,ChangeDistribution,TokenComparison} from './EvidenceCharts.jsx';
 import {SettingsInspector} from './SettingsInspector.jsx';
-import {DocumentText,StructuredData,fieldLabel} from './ResultData.jsx';
+import {DocumentText,StructuredData,fieldLabel,ExpandableText} from './ResultData.jsx';
 import {MetricLabel} from './MetricLabel.jsx';
 import {METRICS,fmtMetric} from '../lib/records.js';
 const GROUP_LABELS={general:'일반 개발',reasoning:'추론 개발',reason_dev:'추론 개발',reason_holdout:'추론 최종 확인',general_holdout:'일반 최종 확인',official:'공식 문항',development:'개발 질문셋',holdout:'최종 확인'};
@@ -59,4 +62,43 @@ export function AnalysisReport({result,id,info={}}){
  if(result.kind==='evaluation')return <EvaluationMetrics data={result} id={id}/>;
  if(result.text)return <DocumentText text={result.text}/>;
  return <GenericReport data={result.data||result.items||[]}/>;
+}
+
+function StoredValue({value,complete=false}){
+ if(value==null)return <span className="muted">기록 없음</span>;
+ if(typeof value==='boolean')return <span>{value?'예':'아니오'}</span>;
+ if(typeof value==='number')return <span>{value.toLocaleString('ko',{maximumFractionDigits:7})}</span>;
+ return <div className="material-text">{String(value).length>1600?(complete?<div className="material-long-text">{String(value)}</div>:<ExpandableText text={String(value)} length={1600}/>):<DocumentText text={String(value)}/>}</div>;
+}
+function MaterialObject({entries=[],node=[],onNode}){
+ const [identifiers,setIdentifiers]=useState(false);
+ const technical=entry=>/(^id$|_id$|sha|hash|commit|^work$|^index$|^run$|^trace$|experiment)/i.test(entry.key);
+ const values=entries.filter(e=>e.type==='value'&&!technical(e)),proof=entries.filter(e=>e.type==='value'&&technical(e)),branches=entries.filter(e=>e.type!=='value');
+ return <div>{values.length>0&&<dl className="material-facts">{values.map(entry=><div key={entry.key}><dt>{fieldLabel(entry.key)===entry.key.replace(/_/g,' ')?entry.label:fieldLabel(entry.key)}</dt><dd><StoredValue value={entry.value}/></dd></div>)}</dl>}{branches.length>0&&<div className="material-branches" aria-label="분석 세부 항목">{branches.map(entry=><button type="button" key={entry.key} onClick={()=>onNode([...node,entry.key])}><strong>{entry.label}</strong><span>{entry.count?.toLocaleString('ko')}{entry.type==='text'?'자 · 본문 열기':'개 항목'}</span></button>)}</div>}{proof.length>0&&<div className="material-provenance"><button type="button" className="text-action" aria-expanded={identifiers} onClick={()=>setIdentifiers(!identifiers)}>출처 식별자 {proof.length}개 {identifiers?'접기':'보기'}</button>{identifiers&&<dl className="material-facts">{proof.map(entry=><div key={entry.key}><dt>{entry.label}</dt><dd><StoredValue value={entry.value}/></dd></div>)}</dl>}</div>}</div>;
+}
+function LocalMaterial({value}){
+ const [node,setNode]=useState([]);let current=value;for(const part of node)current=current?.[part];
+ if(current&&typeof current==='object'){
+  const entries=Object.entries(current).map(([key,item])=>({key:Array.isArray(current)?Number(key):key,label:Array.isArray(current)?`항목 ${Number(key)+1}`:fieldLabel(key),type:item&&typeof item==='object'?'object':'value',count:item&&typeof item==='object'?Object.keys(item).length:null,value:item}));
+  return <div>{node.length>0&&<button type="button" className="btn btn-sm" onClick={()=>setNode(node.slice(0,-1))}>상위 항목</button>}<MaterialObject entries={entries} node={node} onNode={setNode}/></div>;
+ }
+ return <StoredValue value={current}/>;
+}
+export function MaterialReader({result,onNode,onExpand,recordId,path,query=''}){
+ const [selected,setSelected]=useState(0);
+ const detail=useAsync(signal=>api(`/replays/${recordId}/content`,{signal,query:{view:'reports',path,node:result.node?.length?JSON.stringify(result.node):undefined,q:query,offset:(result.offset||0)+selected,limit:1,include_catalog:false,complete:true}}),[recordId,path,JSON.stringify(result.node),query,result.offset,selected],{enabled:!!(result.summary_only&&result.items?.length),keep:false});
+ if(result.kind==='material_object'&&!result.entries?.length)return <p className="empty">조건에 맞는 항목이 없습니다.</p>;
+ if(result.kind==='material_object')return <MaterialObject entries={result.entries} node={result.node} onNode={onNode}/>;
+ if(result.kind==='material_scalar')return <div><StoredValue value={result.value} complete={result.complete}/>{result.complete===false&&<div className="material-text-preview"><p>전체 {result.text_length.toLocaleString('ko')}자 중 앞부분을 보여줍니다.</p><button type="button" className="btn" onClick={onExpand}>전체 본문 불러오기</button></div>}</div>;
+ const rows=result.items||[],row=rows[Math.min(selected,rows.length-1)];
+ if(!rows.length)return <p className="empty">조건에 맞는 항목이 없습니다.</p>;
+ const title=(r,i)=>r&&typeof r==='object'?(r.question||r.q||r.source_file||r.file||r.question_id||r.id||`항목 ${(result.offset||0)+i+1}`):`항목 ${(result.offset||0)+i+1}`;
+ return <div className="content-split material-row-reader"><div className="item-list" aria-label="분석 항목 선택">{rows.map((r,i)=><button className="item-option" type="button" key={i} aria-pressed={selected===i} onClick={()=>setSelected(i)}><small>{GROUP_LABELS[r?.group||r?.cohort]||`항목 ${(result.offset||0)+i+1}`}</small><strong>{title(r,i)}</strong>{(r?.pdf_page||r?.page)&&<span>PDF {r.pdf_page||r.page}쪽</span>}</button>)}</div><article className="selected-content" key={selected}><h3>{title(row,selected)}</h3><LoadState loading={detail.loading} error={detail.error} retry={detail.reload}>선택한 항목의 전체 내용을 읽는 중입니다.</LoadState>{!detail.loading&&!detail.error&&<LocalMaterial value={result.summary_only?detail.data?.items?.[0]:row}/>}</article></div>;
+}
+export function StudyOverview({study,info,onOpenMaterial}){
+ const [view,setView]=useState('reading'),[allComparisons,setAllComparisons]=useState(false);
+ const comparisons=study.comparisons||[],max=Math.max(1,...comparisons.flatMap(r=>[r.before,r.after]));
+ return <div className="study-reading"><section className="study-purpose"><span className="eyebrow">기록된 검증 목적</span><h3>{info.description||'이 보고서에는 검증 목적이 별도로 기록되어 있지 않습니다.'}</h3></section><div className="study-highlights">{(study.highlights||[]).map(metric=><div key={metric.key}><span>{metric.label}</span><strong>{metric.value.toLocaleString('ko',{maximumFractionDigits:5})}{metric.denominator!=null&&<span className="study-denominator"> / {metric.denominator.toLocaleString('ko')}</span>}<small>{metric.unit}</small></strong></div>)}</div><p className="proof-caption">아래 수치는 커밋된 보고서의 요약 값입니다. 실험마다 대상과 판정 방법이 다르므로 서로 다른 보고서의 값을 같은 정답률로 해석하지 마세요.</p><div className="reader-tabs"><button type="button" aria-pressed={view==='reading'} onClick={()=>setView('reading')}>결과 읽기</button><button type="button" aria-pressed={view==='measurements'} onClick={()=>setView('measurements')}>기록된 전체 수치</button><button type="button" aria-pressed={view==='scope'} onClick={()=>setView('scope')}>확인 범위·한계</button></div>
+ {view==='reading'?<>{comparisons.length>0?<div className="study-comparison-chart"><div className="chart-legend"><span><i className="before"/>이전</span><span><i className="after"/>이후</span><small>같은 항목의 저장된 전후 수치</small></div>{comparisons.slice(0,allComparisons?comparisons.length:8).map((row,i)=><div className="study-comparison-row" key={i}><strong>{row.label}{row.n?<small>{row.n}문항 대상</small>:null}</strong><div className="bar-pair">{[['before','이전'],['after','이후']].map(([key,label])=><div className="bar-with-value" key={key} aria-label={`${label} ${row[key]}${row.unit}`}><div className="chart-track"><i className={key==='before'?'before':'after'} style={{width:`${row[key]/max*100}%`}}/></div><span className="chart-value">{row[key].toLocaleString('ko')}</span></div>)}</div><span>{row.unit}</span></div>)}{comparisons.length>8&&<button type="button" className="btn btn-sm" onClick={()=>setAllComparisons(!allComparisons)}>{allComparisons?'대표 비교만 보기':`비교 전체 ${comparisons.length}개 보기`}</button>}</div>:<div className="study-reading-next"><h3>실제 비교 자료로 이어서 확인하세요</h3><p>요약에 없는 판단을 덧붙이지 않았습니다. 문항별 답변·검색 근거와 상세 비교 결과를 열어 관찰 내용을 확인할 수 있습니다.</p></div>}{(study.facts||[]).length>0&&<ul className="study-scope-list">{study.facts.map((fact,i)=><li key={i}>{fact}</li>)}</ul>}{study.primary_path&&<button className="btn" type="button" onClick={()=>onOpenMaterial(study.primary_path)}>결과 요약의 세부 근거 보기</button>}</>:view==='measurements'?<dl className="material-facts">{(study.measurements||[]).map(metric=><div key={metric.key}><dt>{metric.label}</dt><dd>{metric.value.toLocaleString('ko',{maximumFractionDigits:7})} {metric.unit}</dd></div>)}</dl>:<div>{(study.limits||[]).length?study.limits.map((item,i)=>typeof item==='string'?<p className="study-scope-note" key={i}>{item}</p>:<section className="study-limit" key={i}><h4>{item.label}</h4><DocumentText text={item.text}/><button className="text-action" type="button" onClick={()=>onOpenMaterial(item.source)}>이 설명의 자료 열기</button></section>):<p>판정 방법이나 한계에 대한 별도 요약이 없습니다. 상세 자료의 실험 계획·검증 항목을 확인하세요.</p>}<p className="proof-caption">이 화면은 저장된 분석 내용을 읽기 위한 화면입니다. 이 서버에서의 재현 성공 여부는 재현 이력에서 확인합니다.</p></div>}
+ </div>;
 }

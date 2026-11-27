@@ -39,8 +39,16 @@
 python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 bash scripts/download_pdfs.sh
 export OPENAI_API_KEY=...              # 생성·OpenAI 임베딩을 쓰는 실험
-export RAG_LAB_URL=https://<실험실 주소> RAG_LAB_API_KEY=rlab_...   # 사이트 설정에서 발급
+export RAG_LAB_URL=https://<실험실 주소>
+# 보호된 서버 API를 CLI에서 쓸 때: 기존 Google 브라우저 세션 연결
+python -m lab login
+export RAG_LAB_SESSION_FILE=./artifacts/lab-browser-session.json
 ```
+
+개인 실험실 API 키는 사용하지 않는다. `lab push`의 Git 커밋·push와 서버의 주기 동기화에는 별도 키가 필요 없다.
+서버 API는 Google 로그인 세션을 검사하며, 커밋 SHA 자체는 인증 수단이 아니다.
+CLI 세션은 기존 브라우저 세션이 만료되면 함께 만료되고, `artifacts/`의 0600 파일로만 보관한다.
+제출 Runner 인증·채점 키와 개인 OpenAI 키는 별도다.
 
 `lab run`과 `lab push`는 서버 없이도 동작한다. `RAG_LAB_URL`이 없으면 push 후 동기화 요청만 건너뛴다
 (서버 Worker가 5분마다 저장소를 읽는다).

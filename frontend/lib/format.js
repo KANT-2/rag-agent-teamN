@@ -48,3 +48,9 @@ function hasFinalConsonant(word) {
 }
 
 export const subjectParticle = (word) => `${word}${hasFinalConsonant(word) ? "이" : "가"}`;
+
+/** A commit author or sync requester does not prove who authenticated the push. */
+export function pusherLabel(record) {
+  return record?.attribution?.pusher_verified && record.attribution.pusher
+    ? (record.attribution.provider==='github'?`GitHub @${record.attribution.pusher}`:creatorLabel(record.attribution.pusher)) : '푸시한 사람 확인 불가';
+}

@@ -86,13 +86,13 @@ def test_grading_key_requires_the_browser_session_when_login_is_enabled(lab_env,
     assert client.put(KEY_PATH, json=body, headers={"Origin": origin}).json() == {"configured": True}
     assert client.post(RUNNER_PATH, headers={"Origin": origin}).is_success
 
-    personal_key = client.post("/api/api-key", headers={"Origin": origin}).json()["key"]
+    assert client.post("/api/api-key", headers={"Origin": origin}).status_code == 404
     client.cookies.clear()
-    bearer = {"Authorization": f"Bearer {personal_key}"}
-    assert client.get(KEY_PATH, headers=bearer).status_code == 403
-    assert client.put(KEY_PATH, headers=bearer, json=body).status_code == 403
-    assert client.get(RUNNER_PATH, headers=bearer).status_code == 403
-    assert client.post(RUNNER_PATH, headers=bearer).status_code == 403
+    bearer = {"Authorization": "Bearer rlab_retired-key"}
+    assert client.get(KEY_PATH, headers=bearer).status_code == 401
+    assert client.put(KEY_PATH, headers=bearer, json=body).status_code == 401
+    assert client.get(RUNNER_PATH, headers=bearer).status_code == 401
+    assert client.post(RUNNER_PATH, headers=bearer).status_code == 401
 
 
 def test_team_runner_bearer_lifecycle(lab_env, set_env, monkeypatch):

@@ -1,11 +1,15 @@
 /** 서버 API 호출. 모든 요청은 /api 아래로 가고, 실패하면 서버가 준 문장을 담은 ApiError 를 던진다. */
 import { createStore, useStore } from "./store.js";
+import {readRequest,canonicalRequestKey,clearRequestCache,invalidateSignalRequests,invalidateRequestKey} from "./request-cache.js";
+export {invalidateSignalRequests};
+export const invalidateApiCache=clearRequestCache;
 
 /** 접속 정보 (GET /session). 로그인이 끊기면 google_user 가 null 이 된다. */
 export const session = createStore({ loaded: false, authentication_required: false, google_enabled: false,
   google_user: null });
 
 export const useSession = () => useStore(session);
+export const sessionIdentity = googleUser => typeof googleUser==='string'?googleUser:(googleUser?.email||'local');
 
 /** 서버 오류. 409 충돌처럼 본문에 detail 말고 다른 값이 있으면 그대로 붙인다 (예: error.current). */
 class ApiError extends Error {
@@ -42,21 +46,29 @@ export const apiUrl = (path, query = {}) => `/api${path}${qs(query)}`;
  * api("/records", { query: { limit: 10 } })
  * options: method, body(JSON), query, signal, as: "json"|"none"
  */
-export async function api(path, { method = "GET", body, query, signal, as = "json" } = {}) {
-  const headers = new Headers();
-  if (body !== undefined) headers.set("Content-Type", "application/json");
-  const response = await fetch(apiUrl(path, query), {
-    method, headers, signal, cache: "no-store", body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  if (!response.ok) {
-    const payload = await response.json().catch(() => ({}));
-    if (response.status === 401 && session.get().google_enabled) {
-      session.set((s) => ({ ...s, google_user: null }));
-    }
-    throw new ApiError(errorMessage(payload, response.status), response.status, payload);
+function readLifetime(path){
+ if(/^\/(?:replays|records)\/[^/]+\/(?:content|vectors|rows|text|view)$/.test(path))return 5*60*1000;
+ if(/^\/(?:replays|records)(?:\/(?:summary|datasets|compare))?$/.test(path))return 15*1000;
+ return 0;
+}
+export async function api(path, { method = "GET", body, query, signal, as = "json", fresh = false } = {}) {
+ const url=apiUrl(path,query),read=method==='GET'&&as==='json';
+ if(method!=='GET'&&method!=='HEAD')clearRequestCache();
+ const load=async requestSignal=>{
+  const headers=new Headers();if(body!==undefined)headers.set('Content-Type','application/json');
+  const response=await fetch(url,{method,headers,signal:requestSignal,cache:'no-store',body:body===undefined?undefined:JSON.stringify(body)});
+  if(!response.ok){
+   const payload=await response.json().catch(()=>({}));
+   if(response.status===401){clearRequestCache();if(session.get().google_enabled)session.set(s=>({...s,google_user:null}));}
+   throw new ApiError(errorMessage(payload,response.status),response.status,payload);
   }
-  if (as === "none" || response.status === 204) return null;
+  if(as==='none'||response.status===204)return null;
   return response.json();
+ };
+ const identity=sessionIdentity(session.get().google_user);
+ const key=identity+' '+canonicalRequestKey(url);
+ if(read&&fresh)invalidateRequestKey(key);
+ return readRequest(key,load,{signal,ttl:read?readLifetime(path):0});
 }
 
 export const isAbort = (error) => error?.name === "AbortError";

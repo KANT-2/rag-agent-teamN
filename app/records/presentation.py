@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import re
 from functools import lru_cache
 from pathlib import Path
+from threading import RLock
 from typing import Any
+from urllib.parse import urlencode
 
 import yaml
 
@@ -18,6 +21,157 @@ CATEGORIES = {
     "web_lab_run": "문서 처리", "web_submission": "제출 이력",
     "web_run": "질의 실행", "research_catalog": "연구 자료",
 }
+
+_original_lock = RLock()
+
+
+@lru_cache(maxsize=32)
+def _parsed_source_claims(path: str) -> tuple:
+    data = _json(path)
+    pages = data.get('pages', []) if isinstance(data, dict) else data
+    claims = {(page.get('source_file'), (page.get('provenance') or {}).get('source_sha256'))
+              for page in pages if page.get('source_file')}
+    return tuple(sorted(claims, key=lambda pair: (pair[0], pair[1] or '')))
+
+
+@lru_cache(maxsize=64)
+def _trace_source_claims(path: str) -> tuple:
+    documents = []
+    with open(path, encoding='utf-8-sig') as stream:
+        for line in stream:
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            document = (row.get('output') or {}).get('document')
+            if row.get('stage') == 'pdf_parsing' and isinstance(document, dict):
+                documents.append((document.get('source_file'), document.get('sha256')))
+    return tuple(documents)
+
+
+def _original_specs(record: dict) -> dict:
+    """Original identity must come from this record's immutable source evidence, never its filename alone."""
+    manifest = record['manifest']
+    replay = manifest.get('source', {}).get('replay') or {}
+    specs = {}
+    def claim(name, digest=None, proof=None):
+        if not name:
+            return
+        spec = specs.setdefault(name, {'hashes': set(), 'proofs': set(), 'reference': None})
+        if re.fullmatch(r'[0-9a-f]{64}', digest or ''):
+            spec['hashes'].add(digest)
+            if proof:
+                spec['proofs'].add(proof)
+    for document in manifest.get('documents') or []:
+        claim(document['file'], document.get('sha256'), 'record_manifest')
+    for original in replay.get('original') or []:
+        claim(original['name'], original['asset']['id'], 'record_reference')
+        specs[original['name']]['reference'] = original['asset']
+    ref = replay.get('parsed_pages')
+    if ref:
+        key = next((key for key, value in replay.get('files', {}).items() if value == ref), None)
+        if key:
+            path = str(store.file_path(record['record_id'], key))
+            for name, digest in _parsed_source_claims(path):
+                claim(name, digest, 'parse_provenance')
+    if 'index/build_trace.jsonl' in manifest['files']:
+        for name, digest in _trace_source_claims(str(store.file_path(record['record_id'], 'index/build_trace.jsonl'))):
+            claim(name, digest, 'index_trace')
+    if 'index/manifest.json' in manifest['files']:
+        for document in (_read(record, 'index/manifest.json', {}) or {}).get('documents', []):
+            if isinstance(document, str):
+                claim(document)
+            elif isinstance(document, dict):
+                claim(document.get('source_file') or document.get('file'), document.get('sha256'), 'index_manifest')
+    return specs
+
+
+@lru_cache(maxsize=256)
+def _original_git_asset(repo_path: str, commit: str, digest: str) -> tuple[dict, str] | None:
+    from app.records import gitrepo
+    repo = Path(repo_path)
+    path = f'experiment-data/original/{digest}.pdf'
+    listing = gitrepo.text(['ls-tree', commit, '--', path], repo).strip()
+    if not listing:
+        return None
+    meta, listed_path = listing.split('\t', 1)
+    mode, kind, blob = meta.split()
+    if kind != 'blob' or mode not in ('100644', '100755') or listed_path != path:
+        return None
+    content = gitrepo.read_blob(repo, blob)
+    pointer = gitrepo.lfs_pointer(content)
+    actual, size = pointer or (hashlib.sha256(content).hexdigest(), len(content))
+    if actual != digest:
+        return None
+    return {'kind': 'original', 'id': digest, 'ext': 'pdf', 'bytes': size}, blob
+
+
+@lru_cache(maxsize=16)
+def _original_pdf_pages(path: str, digest: str) -> int:
+    import pymupdf
+    with open(path, 'rb') as stream:
+        if hashlib.file_digest(stream, 'sha256').hexdigest() != digest:
+            raise ValueError('원본 PDF의 내용이 기록된 SHA-256과 다릅니다.')
+    with pymupdf.open(path) as document:
+        return len(document)
+
+
+def _original_document(record: dict, name: str, spec: dict | None) -> tuple[dict, Path | None]:
+    from app.records import gitrepo
+    from app.replays.store import asset_bytes
+    metadata = {'source_file': name, 'available': False, 'pages': None, 'asset_id': None,
+                'bytes': None, 'url': None, 'page_image_url': None, 'verified_by': [],
+                'reason': '이 기록에는 원본 PDF를 확인할 출처 정보가 없습니다.'}
+    if not spec or not spec['hashes']:
+        return metadata, None
+    if len(spec['hashes']) != 1:
+        metadata['reason'] = '기록에 저장된 원본 PDF의 SHA-256 정보가 서로 다릅니다.'
+        return metadata, None
+    digest = next(iter(spec['hashes']))
+    ref, blob = spec['reference'], None
+    try:
+        commit = record.get('git_commit')
+        if commit:
+            repo = gitrepo.mirror()
+            committed = _original_git_asset(str(repo), commit, digest)
+            if not committed:
+                metadata['reason'] = '이 기록의 커밋에 해당 SHA-256의 원본 PDF가 없습니다.'
+                return metadata, None
+            ref, blob = committed
+        elif not ref:
+            metadata['reason'] = '원본 PDF를 확인할 공유 커밋이 없습니다.'
+            return metadata, None
+        with _original_lock:
+            path = store.blob_path(digest)
+            if not path.exists():
+                if blob is None:
+                    metadata['reason'] = '기록이 참조하는 원본 PDF를 읽을 수 없습니다.'
+                    return metadata, None
+                path = store._cache(digest, asset_bytes(repo, record['record_id'], ref, blob))
+            pages = _original_pdf_pages(str(path), digest)
+        if path.stat().st_size != ref['bytes']:
+            raise ValueError('원본 PDF 크기가 공유 자산 정보와 다릅니다.')
+    except (gitrepo.GitError, OSError, ValueError) as exc:
+        metadata['reason'] = f'기록의 원본 PDF를 확인하지 못했습니다: {str(exc)[:300]}'
+        return metadata, None
+    query = urlencode({'document': name})
+    metadata.update(available=True, pages=pages, asset_id=digest, bytes=ref['bytes'],
+                    url=f'/api/replays/{record["record_id"]}/original?{query}',
+                    page_image_url=f'/api/replays/{record["record_id"]}/page-image?{query}',
+                    verified_by=sorted(spec['proofs']), reason=None)
+    return metadata, path
+
+
+def original_documents(record: dict) -> list[dict]:
+    return [_original_document(record, name, spec)[0] for name, spec in _original_specs(record).items()]
+
+
+def original_file(record_id: str, document: str) -> tuple[dict, Path]:
+    from sqlalchemy.exc import NoResultFound
+    record = store.get_record(record_id)
+    metadata, path = _original_document(record, document, _original_specs(record).get(document))
+    if path is None:
+        raise NoResultFound(metadata['reason'])
+    return metadata, path
 
 
 def _build_evidence(record: dict) -> dict | None:
@@ -164,6 +318,7 @@ def overview(record_id: str) -> dict:
                 'chunks':files.get('index/chunks.jsonl',{}).get('rows'),'vectors':files.get('index/vector_manifest.jsonl',{}).get('rows'),
                 'dim':(m.get('index') or {}).get('dim')},
             "original_documents": [item["name"] for item in (m.get("source", {}).get("replay", {}).get("original") or [])],
+            "original_document_details": original_documents(record),
             "documents": m.get("documents") or payload.get("documents") or [],
             "submission": {k: meta.get(k) for k in ("activated_at", "finished_at", "activated_by", "finished_by", "endpoint")} if category == "web_submission" else None}
 
@@ -183,7 +338,7 @@ def _page(rows, offset: int, limit: int, *, total: int | None = None, query: str
     return {"items": items, "total": count, "offset": offset, "limit": limit}
 
 
-def _question(row: dict) -> dict:
+def _question(row: dict, *, complete: bool = False) -> dict:
     out = row.get("output") or {}
     if not isinstance(out, dict):
         out = {}
@@ -195,8 +350,8 @@ def _question(row: dict) -> dict:
             "answer": answer, "reference_answer": row.get("reference_answer"), "first_gold_rank": row.get("first_gold_rank"),
             "has_gold": row.get("has_gold", False), "status": row.get("status", "error" if row.get("error") else "ok"),
             "error": row.get("error"), "latency_ms": row.get("latency_ms") or out.get("total_ms"),
-            "validation_status": row.get("validation_status"), "retrieved": bounded(retrieved),
-            "context": bounded(out.get("context") or []), "timings": out.get("stage_timings_ms") or {},
+            "validation_status": row.get("validation_status"), "retrieved": retrieved if complete else bounded(retrieved),
+            "context": (out.get("context") or []) if complete else bounded(out.get("context") or []), "timings": out.get("stage_timings_ms") or {},
             "answerable": row.get("answerable"), "repeat": row.get("repeat", 0)}
 
 
@@ -206,9 +361,16 @@ def _chunk_map(path: str) -> dict:
         return {row['chunk_id']: row for row in (json.loads(line) for line in stream if line.strip())}
 
 
+@lru_cache(maxsize=16)
+def _question_texts(path: str) -> dict:
+    with open(path, encoding='utf-8-sig') as stream:
+        return {row.get('question_id'): row.get('question')
+                for row in (json.loads(line) for line in stream if line.strip())}
+
+
 def content(record_id: str, view: str, *, path: str = "", offset: int = 0, limit: int = 20,
             query: str = "", document: str = "", page: int = 1, pdf_page: int | None = None,
-            level: str = "", complete: bool = False) -> dict:
+            level: str = "", complete: bool = False, summary_only: bool = False, node: str = "", include_catalog: bool = True) -> dict:
     record, meta, config, payload = _context(record_id)
     files = record["manifest"]["files"]
     if view == "documents":
@@ -229,8 +391,8 @@ def content(record_id: str, view: str, *, path: str = "", offset: int = 0, limit
             if pdf_page is not None:
                 selected = next((i for i,r in enumerate(pages_for_doc) if r['pdf_page'] == pdf_page), -1)
             item = dict(pages_for_doc[selected]) if pages_for_doc and selected >= 0 else {}
-            original = next((d for d in replay.get('original',[]) if d['name'] == selected_name), {})
-            last_page = original.get('page_count') or original.get('pages') or max((r['pdf_page'] for r in pages_for_doc), default=0)
+            original, _ = _original_document(record, selected_name, _original_specs(record).get(selected_name))
+            last_page = original.get('pages') or max((r['pdf_page'] for r in pages_for_doc), default=0)
             if item.get('blocks'):
                 from app.core.parsing.structured import render_blocks
                 from app.schemas.models import ContentBlock
@@ -239,6 +401,7 @@ def content(record_id: str, view: str, *, path: str = "", offset: int = 0, limit
                     'navigation':[{'page':i+1,'pdf_page':r['pdf_page'],'role':r.get('page_role') or 'body','title':(r.get('section_path') or [''])[ -1]} for i,r in enumerate(pages_for_doc)],
                     'document':selected_name, 'page': selected + 1 if selected >= 0 else None,
                     'pages':len(pages_for_doc), 'pdf_pages_max':last_page,
+                    'original':original,
                     'item':{k:item.get(k) for k in ('source_file','pdf_page','printed_page','page_role','section_path','text','blocks')},
                     'source':'committed_parse', 'asset_id':ref['id']}
         docs = list(_rows(record, "index/docs.jsonl")) if "index/docs.jsonl" in files else payload.get("documents", [])
@@ -263,21 +426,31 @@ def content(record_id: str, view: str, *, path: str = "", offset: int = 0, limit
             pages = len(rows)
             item = (next((r for r in rows if r.get('pdf_page') == pdf_page), {}) if pdf_page is not None
                     else rows[max(0, min(page - 1, pages - 1))] if rows else {})
+        original, _ = _original_document(record, doc.get('source_file') or document, _original_specs(record).get(doc.get('source_file') or document))
         return {"documents": [{"source_file": d.get("source_file"), "title": d.get("title"),
                 "pages": d.get("page_count") or len(d.get("page_starts", {})), "characters": len(d.get("text", ""))} for d in docs],
                 "document": doc.get("source_file"), "page": page, "pages": pages,
-                "pdf_pages_max": doc.get('page_count') or max((int(n) for n in doc.get('page_starts',{})), default=pages),
+                "pdf_pages_max": original.get('pages') or doc.get('page_count') or max((int(n) for n in doc.get('page_starts',{})), default=pages),
+                "original":original,
                 "item": item}
     if view == "chunks":
+        if 'index/chunks.jsonl' in files:
+            from app.records.paging import page_jsonl
+            return page_jsonl(store.file_path(record_id,'index/chunks.jsonl'),offset,limit,query=query,level=level)
         rows = _rows(record, "index/chunks.jsonl") if "index/chunks.jsonl" in files else iter(payload.get("rows", []))
         total = files.get("index/chunks.jsonl", {}).get("rows") or len(payload.get("rows", []))
         if level:
             rows = (row for row in rows if row.get('level') == level)
         return _page(rows, offset, limit, total=None if level else total, query=query)
     if view == "questions":
-        result = _page((_question(r) for r in _rows(record, "results.jsonl")), offset, limit,
-                       total=files.get("results.jsonl", {}).get("rows", 0), query=query)
-        if 'index/chunks.jsonl' in files:
+        from app.records.paging import page_jsonl
+        result = (page_jsonl(store.file_path(record_id,'results.jsonl'),offset,1 if complete else limit,query=query)
+                  if 'results.jsonl' in files else {'items':[],'total':0,'offset':offset,'limit':limit})
+        result['items']=[_question(row,complete=complete) for row in result['items']]
+        if summary_only and not complete:
+            fields=('question_id','run_id','question','first_gold_rank','has_gold','status','error','answerable','repeat')
+            result['items']=[{key:row.get(key) for key in fields} for row in result['items']]
+        elif 'index/chunks.jsonl' in files:
             chunks = _chunk_map(str(store.file_path(record_id, 'index/chunks.jsonl')))
             for question in result['items']:
                 question['retrieved'] = [{**chunks.get(row.get('chunk_id'), {}), **row} for row in question['retrieved']]
@@ -297,8 +470,24 @@ def content(record_id: str, view: str, *, path: str = "", offset: int = 0, limit
         path = path if path in choices else choices[0] if choices else ''
         source_record = evidence if evidence and path == 'stages/document_processing.jsonl' else record
         source_files = source_record['manifest']['files']
-        result = _page(_rows(source_record, path), offset, limit, total=source_files.get(path, {}).get("rows", 0), query=query)
-        if 'index/chunks.jsonl' in files:
+        questions = (_question_texts(str(store.file_path(record_id,'dataset.jsonl')))
+                     if 'dataset.jsonl' in files else {})
+        if 'results.jsonl' in files:
+            # Some migrated question sets used q1… while the committed run retained its original IDs.
+            recorded = _question_texts(str(store.file_path(record_id,'results.jsonl')))
+            questions = {**questions, **{key:text for key,text in recorded.items() if key and text}}
+        from app.records.paging import page_jsonl
+        matching_questions = tuple(key for key,text in questions.items()
+                                   if key and query and query.casefold() in (text or '').casefold())
+        result = (page_jsonl(store.file_path(source_record['record_id'],path),offset,limit,query=query,
+                             extra_question_ids=matching_questions) if path else
+                  {'items':[],'total':0,'offset':offset,'limit':limit})
+        for row in result['items']:
+            row['question']=questions.get(row.get('question_id')) or row.get('question')
+        if summary_only and not complete:
+            fields=('question_id','question','stage','operator','status','duration_ms','error')
+            result['items']=[{key: row.get(key) for key in fields} for row in result['items']]
+        elif 'index/chunks.jsonl' in files:
             chunks = _chunk_map(str(store.file_path(record_id,'index/chunks.jsonl')))
             def hydrate(value):
                 if isinstance(value,list):return [hydrate(v) for v in value]
@@ -310,11 +499,6 @@ def content(record_id: str, view: str, *, path: str = "", offset: int = 0, limit
                 if row.get('stage') is None:
                     row['input']=hydrate(row.get('input'))
                     row['output']=hydrate(row.get('output'))
-        if 'dataset.jsonl' in files:
-            questions = {item.get('question_id'):item.get('question') for item in _rows(record,'dataset.jsonl')}
-            for row in result['items']:
-                if row.get('question_id') in questions:
-                    row['question'] = questions[row['question_id']]
         from app.records.files import count_rows
         for choice in choices:
             entry = (evidence['manifest']['files'] if evidence and choice == 'stages/document_processing.jsonl' else files)[choice]
@@ -323,30 +507,39 @@ def content(record_id: str, view: str, *, path: str = "", offset: int = 0, limit
         return {**result, "items": result["items"] if complete else bounded(result["items"]), "complete":complete,"path": path,
                 "choices": [{"path": p, "rows": (evidence['manifest']['files'] if evidence and p == 'stages/document_processing.jsonl' else files)[p].get("rows") or 0} for p in choices]}
     if view == "reports":
-        from app.records.report_views import label as report_label
+        from app.records.report_views import material_label, material_category, SECTIONS, study_overview, material_view, row_summary
+        independent = record['manifest'].get('source',{}).get('kind') == 'web_experiment_published'
+        study = study_overview(record) if independent else None
         choices = [p for p in files if p.startswith("files/")]
         choices.sort(key=lambda p: (not any(s in p for s in ("summary", "report", "paired_metrics", "completed_")), p))
+        catalog=[{"path":p,"label":material_label(p),"category":material_category(p),"category_label":SECTIONS[material_category(p)],"bytes":files[p]["bytes"],"rows":files[p].get("rows")} for p in choices]
+        if independent and not path:
+            return {'kind':'study_overview','study':study,'choices':catalog,'path':''}
         path = path if path in choices else choices[0] if choices else ""
         if not path:
             return {"items": [], "total": 0, "choices": []}
         entry = files[path]
         if path.endswith(".jsonl"):
-            result = _page(_rows(record, path), offset, limit, total=entry.get("rows", 0), query=query)
+            from app.records.paging import page_jsonl
+            result = page_jsonl(store.file_path(record_id,path),offset,limit,query=query)
             result['kind']='paired_questions' if result['items'] and all(k in result['items'][0] for k in ('previous','new','question')) else 'table'
-            result["items"] = bounded(result["items"])
+            result["items"] = result["items"] if independent else bounded(result["items"])
         elif path.endswith(".csv"):
             with store.file_path(record_id, path).open(encoding="utf-8-sig", newline="") as stream:
                 result = _page(csv.DictReader(stream), offset, limit, query=query)
         elif path.endswith(".json"):
-            data = _read(record, path)
+            data = None if independent else _read(record,path)
             from app.records.report_views import project
-            result = _page(iter(data), offset, limit) if isinstance(data, list) else project(path,data)
+            result = material_view(str(store.file_path(record_id,path)),node,offset,limit,query,complete=complete) if independent else _page(iter(data), offset, limit) if isinstance(data, list) else project(path,data)
             if result.get('kind') == 'generic':result['data']=bounded(result['data'])
             if "items" in result:
-                result["items"] = bounded(result["items"])
+                result["items"] = result["items"] if independent else bounded(result["items"])
         else:
             result = {"text": store.read_text(record_id, path)["text"]}
-        return {**result, "path": path, "choices": [{"path": p, "label": report_label(p), "bytes": files[p]["bytes"], "rows": files[p].get("rows")} for p in choices]}
+        if independent and summary_only and 'items' in result:
+            result['items']=[row_summary(row,offset+i) for i,row in enumerate(result['items'])]
+            result['summary_only']=True
+        return {**result,"path":path,**({"choices":catalog,"study":study} if include_catalog else {})}
     if view == "config":
         return {"config": bounded(config)}
     raise ValueError("지원하지 않는 보기입니다.")

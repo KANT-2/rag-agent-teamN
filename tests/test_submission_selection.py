@@ -18,7 +18,6 @@ from app.api.routes import records as record_routes
 from app.api.routes import submissions
 from app.config import OPENAI_API_BASE_URL, get_settings
 from app.pipeline import offline
-from app.storage import api_keys
 from app.submission import grading_key, selection
 from app.workers import queue, worker
 from tests.conftest import TEST_CONFIG, make_sample_pdf
@@ -110,8 +109,7 @@ def test_pinned_record_is_submitted_with_its_own_index_and_code(control, team, m
     path = f"/api/submissions/candidates/{record}"
     assert control.get(path).status_code == 409  # not pinned yet
     assert control.post(f"/api/records/{record}/pin", json={"reason": "Portal 일정"}).status_code == 200
-    token = api_keys.issue(MEMBER)["key"]
-    assert control.get("/api/submissions", headers={"Authorization": f"Bearer {token}"}).status_code == 403
+    assert control.get("/api/submissions", headers={"Authorization": "Bearer rlab_retired-key"}).status_code == 401
 
     listed = control.get("/api/submissions").json()
     assert [item["record_id"] for item in listed["candidates"]] == [record] and listed["active"] is None

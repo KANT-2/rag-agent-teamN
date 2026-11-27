@@ -174,20 +174,6 @@ class WorkTrace(Base):
     work_id: Mapped[str] = mapped_column(Text, nullable=False)
 
 
-class ApiKey(Base):
-    __tablename__ = "api_keys"
-
-    owner: Mapped[str] = mapped_column(Text, primary_key=True, nullable=False)
-    digest: Mapped[str] = mapped_column(Text, nullable=False)
-    fingerprint: Mapped[str] = mapped_column(Text, nullable=False)
-    hosted_domain: Mapped[str | None] = mapped_column(Text, nullable=True)
-    created_at: Mapped[str] = mapped_column(Text, nullable=False)
-    expires_at: Mapped[str] = mapped_column(Text, nullable=False)
-    last_used_at: Mapped[str | None] = mapped_column(Text, nullable=True)
-    window_start: Mapped[str | None] = mapped_column(Text, nullable=True)
-    window_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default='0')
-
-
 class LabRun(Base):
     __tablename__ = "lab_runs"
 
@@ -339,7 +325,6 @@ _check(LabRun, LabRun.stage.in_(("pdf", "chunking", "embedding", "retrieval")), 
 _check(Job, or_(Job.credential.is_(None), Job.status.in_(ACTIVE)), "ck_job_credential")
 _check(Job, (Job.kind == "work_step") == Job.work_id.is_not(None), "ck_job_work")
 ExperimentNote.__table__.append_constraint(UniqueConstraint("experiment_id", name="uq_note_experiment"))
-ApiKey.__table__.append_constraint(UniqueConstraint("digest", name="uq_api_digest"))
 
 Index("ix_rag_work_owner_updated", RagWork.owner, RagWork.updated_at.desc())
 Index("ix_lab_runs_history", LabRun.owner, LabRun.stage, LabRun.created_at.desc())
@@ -390,6 +375,20 @@ class ExperimentRecord(Base):
     shared_by: Mapped[str | None] = mapped_column(Text)
     shared_at: Mapped[str | None] = mapped_column(Text)
     shared_commit: Mapped[str | None] = mapped_column(Text)
+
+
+class RecordPushEvidence(Base):
+    """One verified provider PushEvent matching a record's original Git commit and ref."""
+    __tablename__ = "record_push_evidence"
+    record_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    provider: Mapped[str] = mapped_column(Text, nullable=False)
+    repository: Mapped[str] = mapped_column(Text, nullable=False)
+    actor: Mapped[str] = mapped_column(Text, nullable=False)
+    commit_sha: Mapped[str] = mapped_column(Text, nullable=False)
+    ref: Mapped[str] = mapped_column(Text, nullable=False)
+    event_id: Mapped[str] = mapped_column(Text, nullable=False)
+    occurred_at: Mapped[str] = mapped_column(Text, nullable=False)
+    verified_at: Mapped[str] = mapped_column(Text, nullable=False)
 
 
 class ExperimentRecordFile(Base):

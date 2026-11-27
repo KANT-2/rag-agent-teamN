@@ -14,7 +14,6 @@ from fastapi.responses import JSONResponse
 from app.api.auth import GoogleAuth, configure_google
 from app.api.deps import ErrorResponse, browser_access
 from app.api.routes import (
-    api_keys,
     jobs,
     records,
     session,
@@ -43,7 +42,11 @@ async def _lifespan(app: FastAPI):
 def create_app(*, serve_web: bool = True) -> FastAPI:
     app = FastAPI(title="Brother RAG Research Lab API", lifespan=_lifespan)
     app.add_exception_handler(ErrorResponse, _error_response)
+    from app.api.compression import ApiReadCompression
+    app.add_middleware(ApiReadCompression)
     configure_google(app, GoogleAuth.from_env())
+    from app.api.cli_sessions import configure as configure_cli_sessions
+    configure_cli_sessions(app)
     deployed_sha = os.getenv("GIT_COMMIT_SHA", "").strip() or git_commit_sha()
     app.state.submission_commit_sha = deployed_sha if deployed_sha and re.fullmatch(r"[0-9a-f]{40}", deployed_sha) else None
 
@@ -52,9 +55,8 @@ def create_app(*, serve_web: bool = True) -> FastAPI:
     app.include_router(records.router, prefix="/api")
     from app.api.routes.replays import router as replay_router
     app.include_router(replay_router, prefix="/api")
-  # 에이전트가 개인 키로 기록을 올린다 (record_access)
-    # browser_access: Google 로그인 세션 또는 개인 API 키(Authorization: Bearer)가 있어야 한다.
-    for module in (team_members, jobs, api_keys, submission_keys, submissions):
+    # 관리 API는 Google 로그인 세션으로 접근한다.
+    for module in (team_members, jobs, submission_keys, submissions):
         app.include_router(module.router, prefix="/api", dependencies=[Depends(browser_access)])
 
     configure_web(app, ROOT / "web", serve_web=serve_web)

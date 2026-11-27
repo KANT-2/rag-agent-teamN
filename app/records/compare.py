@@ -3,6 +3,8 @@ with a verdict: retrieval must match exactly, generated-answer metrics within a 
 from __future__ import annotations
 
 from typing import Any, Iterable
+from functools import lru_cache
+import json
 
 import yaml
 
@@ -97,3 +99,19 @@ def reproduction_verdict(original: dict[str, Any], replay: dict[str, Any], a_row
         reasons.append(f"한쪽에만 있는 문항: 원본 {questions['counts']['only_a']}개, 재현 {questions['counts']['only_b']}개")
     return {"status": "diverged" if reasons else "reproduced", "reasons": reasons, "tolerance": tolerance,
             "metrics": {k: v for k, v in deltas.items() if not volatile(k)}, "questions": questions}
+
+
+@lru_cache(maxsize=16)
+def file_question_changes(a_path: str | None, b_path: str | None) -> dict[str, Any]:
+    """Compute a stable, small change snapshot once per pair of immutable artifact blobs."""
+    def read(path):
+        if path is None:return []
+        with open(path,encoding='utf-8-sig') as stream:
+            return [json.loads(line) for line in stream if line.strip()]
+    a_rows,b_rows=read(a_path),read(b_path)
+    result=question_changes(a_rows,b_rows,limit=max(len(a_rows),len(b_rows)))
+    a,b={_key(row):row for row in a_rows},{_key(row):row for row in b_rows}
+    for change in result['changes']:
+        key=(change['question_id'],change['repeat'])
+        change['has_gold']=[bool(a[key].get('has_gold')),bool(b[key].get('has_gold'))]
+    return {**result,'total':len(result['changes']),'common':len(set(a)&set(b))}

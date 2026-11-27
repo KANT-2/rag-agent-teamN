@@ -1,4 +1,4 @@
-"""Small additive SQLite upgrades, run under the same schema lock as create_all."""
+"""Small SQLite upgrades and removal of retired credentials, run under the same schema lock as create_all."""
 from sqlalchemy import inspect
 
 
@@ -39,3 +39,9 @@ def migrate(engine):
             for name, definition in definitions.items():
                 if name not in columns:
                     connection.exec_driver_sql(f'ALTER TABLE {table} ADD COLUMN {name} {definition}')
+
+    # Personal lab Bearer keys have been retired. Their hashes and account
+    # metadata must not remain usable or be recreated by ORM schema setup.
+    # RunnerAuth and encrypted grading/personal OpenAI keys are separate.
+    with engine.begin() as connection:
+        connection.exec_driver_sql('DROP TABLE IF EXISTS api_keys')

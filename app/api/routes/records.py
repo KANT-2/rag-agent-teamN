@@ -9,21 +9,14 @@ from fastapi.responses import FileResponse
 from pathlib import Path
 from pydantic import BaseModel, Field
 
-from app.api.auth import bearer_token, google_settings
-from app.api.deps import OpenAIKey, Owner, _check_api_key, browser_access, browser_session_only, http_errors
+from app.api.deps import OpenAIKey, Owner, browser_access, browser_session_only, http_errors
 from app.records import store
 from app.records.execution import RunRequest
-from app.storage import api_keys
 
 
 def record_access(request: Request) -> None:
-    """Personal keys may write here (agents push records and ask for reproduction). Browsers as usual."""
-    token = bearer_token(request)
-    if token is not None and token.startswith(api_keys.PREFIX):
-        _check_api_key(request, token, google_settings(request), allow_writes=True)
-        return
+    """실험 기록은 브라우저 세션으로 읽고 변경한다."""
     browser_access(request)
-
 
 router = APIRouter(prefix="/records", dependencies=[Depends(record_access)])
 
@@ -54,12 +47,12 @@ def run_file(job_id: str, path: str, owner: Owner):
 def list_records(dataset: str | None = None, owner: str | None = None, agent: str | None = None,
                  reproduction: str | None = None, pinned: bool | None = None, q: str = "",
                  branch: str | None = None, include_reproductions: bool = False,
-                 category: str | None = None, sort: str = "recent", scope: str = "all",
+                 category: str | None = None, sort: str = "recent", scope: str = "all", compact: bool = False,
                  limit: Annotated[int, Query(ge=1, le=store.LIST_LIMIT)] = 50,
                  offset: Annotated[int, Query(ge=0)] = 0):
     return store.list_records(dataset=dataset, owner=owner, agent=agent, reproduction=reproduction, pinned=pinned,
                               query=q, branch=branch, include_reproductions=include_reproductions,
-                              limit=limit, offset=offset, category=category, sort=sort, scope=scope)
+                              limit=limit, offset=offset, category=category, sort=sort, scope=scope, compact=compact)
 
 
 @router.get("/summary")
@@ -73,9 +66,11 @@ def datasets():
 
 
 @router.get("/compare")
-def compare(a: str, b: str):
+def compare(a: str, b: str, offset: Annotated[int, Query(ge=0)] = 0,
+            limit: Annotated[int | None, Query(ge=1,le=100)] = None, q: str = '',
+            summary_only: bool = False, questions_only: bool = False):
     with http_errors():
-        return store.compare(a, b)
+        return store.compare(a,b,offset=offset,limit=limit,query=q,summary_only=summary_only,questions_only=questions_only)
 
 
 class Publication(BaseModel):
@@ -117,14 +112,16 @@ def record_view(record_id: str):
 
 
 @router.get("/{record_id}/content")
-def record_content(record_id: str, view: str, path: str = "", q: str = "", document: str = "",
+def record_content(record_id: str, view: str, path: str = "", q: str = "", document: str = "", node: str = "",
                    page: Annotated[int, Query(ge=1)] = 1, pdf_page: Annotated[int | None, Query(ge=1)] = None,
-                   level: str = "", complete: bool = False, offset: Annotated[int, Query(ge=0)] = 0,
+                   level: str = "", complete: bool = False, summary_only: bool = False, include_catalog: bool = True,
+                   offset: Annotated[int, Query(ge=0)] = 0,
                    limit: Annotated[int, Query(ge=1, le=50)] = 20):
     from app.records import presentation
     with http_errors():
         return presentation.content(record_id, view, path=path, offset=offset, limit=limit,
-                                    query=q, document=document, page=page, pdf_page=pdf_page, level=level, complete=complete)
+                                    query=q, document=document, page=page, pdf_page=pdf_page, level=level, complete=complete,
+                                    summary_only=summary_only, node=node, include_catalog=include_catalog)
 
 
 @router.get("/{record_id}/text")
@@ -138,6 +135,13 @@ def vectors(record_id: str, path: str = "index/vectors.npy",
             offset: Annotated[int, Query(ge=0)] = 0, limit: Annotated[int, Query(ge=1, le=20)] = 20):
     with http_errors():
         return store.vector_rows(record_id, path, offset, limit)
+
+
+@router.get("/{record_id}/vector-projection")
+def vector_projection(record_id: str, path: str = "index/vectors.npy", compact: bool = False):
+    from app.records.vector_projection import project
+    with http_errors():
+        return project(record_id, path, compact=compact)
 
 
 @router.get("/{record_id}/record.json")
@@ -182,24 +186,11 @@ def unpin(record_id: str, owner: Owner):
 
 @router.get('/{record_id}/original')
 def original(record_id: str, document: str):
-    import json
-    from app.replays.store import graph, asset_bytes
-    from app.replays.assets import Ref
-    from app.records import gitrepo
-    from sqlalchemy.exc import NoResultFound
+    from app.records import presentation
     with http_errors():
-        record = store.get_record(record_id)
-        replay = graph(record) or {}
-        entry = next((item for item in replay.get('original', []) if item['name'] == document), None)
-        if not entry:
-            raise NoResultFound('이 실험에 저장된 원본 문서가 없습니다.')
-        ref = Ref.model_validate(entry['asset'])
-        target = store.blob_path(ref.id)
-        if not target.exists():
-            repo = gitrepo.mirror()
-            blob = gitrepo.text(['rev-parse', record['git_commit'] + ':' + ref.path], repo).strip()
-            target = store._cache(ref.id, asset_bytes(repo, record_id, entry['asset'], blob))
-        return FileResponse(target, media_type='application/pdf', filename=document, content_disposition_type='inline')
+        _, target = presentation.original_file(record_id, document)
+        return FileResponse(target, media_type='application/pdf', filename=document, content_disposition_type='inline',
+                            headers={'Cache-Control':'private, max-age=3600'})
 
 
 @router.get('/{record_id}/assets/{kind}/{name}')
@@ -256,24 +247,14 @@ def reproduction_plan(record_id: str, request: Request):
 @router.get('/{record_id}/page-image')
 def original_page_image(record_id: str, document: str, page: Annotated[int, Query(ge=1)] = 1):
     """Render the committed PDF page verbatim for side-by-side comparisons, including mobile browsers."""
-    from app.replays.store import graph, asset_bytes
-    from app.replays.assets import Ref
-    from app.records import gitrepo
-    from sqlalchemy.exc import NoResultFound
+    from app.records import presentation
     import os
     import tempfile
     import pymupdf
     with http_errors():
-        record=store.get_record(record_id)
-        entry=next((item for item in (graph(record) or {}).get('original',[]) if item['name']==document),None)
-        if not entry:raise NoResultFound('이 실험의 원본 문서가 아닙니다.')
-        ref=Ref.model_validate(entry['asset'])
-        pdf=store.blob_path(ref.id)
-        if not pdf.exists():
-            repo=gitrepo.mirror()
-            blob=gitrepo.text(['rev-parse',record['git_commit']+':'+ref.path],repo).strip()
-            pdf=store._cache(ref.id,asset_bytes(repo,record_id,entry['asset'],blob))
-        target=store.store_dir()/'page_previews'/ref.id/f'{page}-2x.png'
+        metadata, pdf=presentation.original_file(record_id, document)
+        if page>metadata['pages']:raise ValueError('문서의 마지막 페이지를 넘었습니다.')
+        target=store.store_dir()/'page_previews'/metadata['asset_id']/f'{page}-2x.png'
         if not target.exists():
             with pymupdf.open(pdf) as source:
                 if page>len(source):raise ValueError('문서의 마지막 페이지를 넘었습니다.')
