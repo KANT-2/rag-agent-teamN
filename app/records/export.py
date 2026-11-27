@@ -168,6 +168,21 @@ def documents(index: dict[str, Any] | None, writer: RecordWriter) -> list[dict[s
     return out
 
 
+def _write_inputs(writer: RecordWriter, config_yaml: str, allow_incomplete: bool) -> list[str]:
+    """Include manual inputs so a record can run independently of the server's DB."""
+    from app.storage import input_blobs
+
+    missing = []
+    for ref in input_blobs.content_refs(yaml.safe_load(config_yaml)):
+        try:
+            writer.write_text(f"inputs/{ref['sha256']}.json", input_blobs.get(ref))
+        except ValueError:
+            if not allow_incomplete:
+                raise
+            missing.append(ref["sha256"])
+    return missing
+
+
 def export_experiment(exp_id: str, root: Path, *, agent: dict[str, Any] | None = None, title: str | None = None,
                       hypothesis: str | None = None, conclusion: str = "", parent: str | None = None,
                       code: tuple[dict[str, Any], str] | None = None, author: str | None = None,
@@ -186,26 +201,7 @@ def export_experiment(exp_id: str, root: Path, *, agent: dict[str, Any] | None =
             raise
         config_hash, config_error = experiment.get("pipeline_config_hash"), str(exc).splitlines()[-1][:500]
     writer.write_text("config.yaml", experiment["config_yaml"])
-    # Manual operator inputs must travel with the record, rather than depend on the server's DB.
-    from app.storage import input_blobs
-    raw_config = yaml.safe_load(experiment["config_yaml"])
-    missing_inputs = []
-    def write_inputs(value):
-        if isinstance(value, dict):
-            if isinstance(value.get("content_ref"), dict):
-                ref = value["content_ref"]
-                try:
-                    writer.write_text(f"inputs/{ref['sha256']}.json", input_blobs.get(ref))
-                except ValueError:
-                    if not allow_incomplete:
-                        raise
-                    missing_inputs.append(ref["sha256"])
-            for child in value.values():
-                write_inputs(child)
-        elif isinstance(value, list):
-            for child in value:
-                write_inputs(child)
-    write_inputs(raw_config)
+    missing_inputs = _write_inputs(writer, experiment["config_yaml"], allow_incomplete)
     if include_legacy_artifacts:
         writer.write_json("experiment.json", experiment)
         prefix = f"experiments/{exp_id}/"

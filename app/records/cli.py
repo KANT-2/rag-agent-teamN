@@ -12,13 +12,13 @@ See docs/agent-platform.md and AGENTS.md.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sys
 from pathlib import Path
 from typing import Any
 
-DEFAULT_OUT = None  # <repo>/records
 HEADLINE = ("hit@1", "hit@5", "hit@10", "mrr@10", "recall@10", "page_ndcg@10", "context_page_hit_rate",
             "context_evidence_complete_rate", "citation_valid_rate", "unsupported_answer_rate",
             "abstention_on_answerable_rate", "latency_p50_ms", "cost_avg_usd", "n_questions", "n_errors")
@@ -56,29 +56,40 @@ def dataset_path(value: str) -> Path:
     from app.config import ROOT
     from app.evaluation.dataset import eval_dir
     candidate = Path(value)
-    if candidate.is_file():return candidate
-    legacy = eval_dir() / f'{value}.jsonl'
-    if legacy.is_file():return legacy
-    direct = ROOT / 'experiment-data/question' / f'{value}.jsonl'
-    if direct.is_file():return direct
+    if candidate.is_file():
+        return candidate
+    for candidate in (eval_dir() / f"{value}.jsonl", ROOT / "experiment-data/question" / f"{value}.jsonl"):
+        if candidate.is_file():
+            return candidate
+    from app.replays.assets import ref_path
+
     matches = []
-    for path in (ROOT / 'experiment-data/replay').glob('*.replay.json'):
+    for path in (ROOT / "experiment-data/replay").glob("*.replay.json"):
         try:
             replay = json.loads(path.read_text())
-            meta = replay['metadata']
-            if (meta.get('dataset') or {}).get('name') == value and replay.get('question'):
-                from app.replays.assets import ref_path
-                matches.append((meta.get('created_at',''),ref_path(ROOT,replay['question'])))
-        except (ValueError,KeyError):
+            meta = replay["metadata"]
+            if (meta.get("dataset") or {}).get("name") == value and replay.get("question"):
+                matches.append((meta.get("created_at", ""), ref_path(ROOT, replay["question"])))
+        except (ValueError, KeyError):
             continue
     if matches:
-        result = max(matches,key=lambda pair:pair[0])[1]
-        if result.is_file():return result
-    raise ValueError(f'질문셋을 찾을 수 없습니다: {value}. experiment-data/question/ 파일 경로 또는 ID를 지정하세요.')
+        result = max(matches, key=lambda pair: pair[0])[1]
+        if result.is_file():
+            return result
+    raise ValueError(f"질문셋을 찾을 수 없습니다: {value}. experiment-data/question/ 파일 경로 또는 ID를 지정하세요.")
+
+
+def _record_config(directory: Path):
+    from app.config import PipelineConfig
+    from app.storage import input_blobs
+
+    for file in (directory / "inputs").glob("*.json"):
+        input_blobs.put(file.read_text(encoding="utf-8"))
+    return PipelineConfig.from_yaml(directory / "config.yaml")
+
 
 def cmd_run(args: argparse.Namespace) -> None:
-    from app.config import PipelineConfig
-    from app.evaluation.dataset import eval_dir
+    from app.config import ROOT
     from app.experiments.runner import create_experiment, run_experiment
     from app.records.export import code_state, export_experiment
     from app.records.files import load_manifest
@@ -92,10 +103,7 @@ def cmd_run(args: argparse.Namespace) -> None:
         manifest = load_manifest(original)
         if not manifest.runnable:
             raise SystemExit("이 기록에는 config.yaml 과 dataset.jsonl 이 없어 다시 실행할 수 없습니다.")
-        from app.storage import input_blobs
-        for file in (original / "inputs").glob("*.json"):
-            input_blobs.put(file.read_text(encoding="utf-8"))
-        cfg = PipelineConfig.from_yaml(original / "config.yaml")
+        cfg = _record_config(original)
         if cfg.config_hash() != manifest.config_hash:
             raise SystemExit(f"config.yaml 의 해시가 기록과 다릅니다 ({cfg.config_hash()} ≠ {manifest.config_hash}).")
         dataset_name, dataset_file = manifest.dataset.name, original / "dataset.jsonl"
@@ -113,9 +121,8 @@ def cmd_run(args: argparse.Namespace) -> None:
         dataset_name = dataset_file.stem
         title, generate, repeats = args.title, not args.no_generate, args.repeats
         parent, hypothesis = args.parent, args.hypothesis
-    from app.config import ROOT
     modern = not args.replay and (not args.out or Path(args.out).name != 'records')
-    out = (ROOT / 'artifacts' / 'executions') if modern else Path(args.out) if args.out else ROOT / 'artifacts' / 'executions'
+    out = Path(args.out) if args.out and not modern else ROOT / "artifacts" / "executions"
     code = code_state()
     if code[0]["dirty"] and args.require_clean:
         raise SystemExit("커밋하지 않은 코드 변경이 있습니다 (--require-clean).")
@@ -132,8 +139,9 @@ def cmd_run(args: argparse.Namespace) -> None:
     path = out / manifest.record_id
     if modern:
         from app.replays.export import from_record
-        shared = from_record(path, Path(args.out) if args.out else ROOT, parent=parent)
-        shared_path = (Path(args.out) if args.out else ROOT) / shared['path']
+        root = Path(args.out) if args.out else ROOT
+        shared = from_record(path, root, parent=parent)
+        shared_path = root / shared['path']
         emit({'replay_id':shared['id'], 'path':str(shared_path), 'metrics':headline(manifest.metrics),
               'next':f'python -m lab push {shared_path}'})
         return
@@ -145,18 +153,16 @@ def cmd_run(args: argparse.Namespace) -> None:
 
 def cmd_run_server(args: argparse.Namespace) -> None:
     from app.config import ROOT, PipelineConfig
-    from app.evaluation.dataset import eval_dir
     from app.records.files import load_manifest
     from app.storage import input_blobs
     base_replay = None
     if args.replay and str(args.replay).endswith('.replay.json'):
         from app.replays.assets import ref_path, verify
-        from app.replays.export import references
         original = Path(args.replay).resolve()
         root = original.parents[2]
         replay = json.loads(original.read_text())
-        import hashlib
-        if hashlib.sha256(original.read_bytes()).hexdigest() != original.name.removesuffix('.replay.json'):
+        base_replay = original.name.removesuffix(".replay.json")
+        if hashlib.sha256(original.read_bytes()).hexdigest() != base_replay:
             raise ValueError('replay ID와 내용이 다릅니다.')
         for name, ref in replay['files'].items():
             if name in ('config.yaml','dataset.jsonl') or name.startswith('inputs/'):
@@ -164,9 +170,8 @@ def cmd_run_server(args: argparse.Namespace) -> None:
         meta = replay['metadata']
         cfg = PipelineConfig.model_validate(json.loads(ref_path(root,replay['files']['config.yaml']).read_text()))
         dataset, name = ref_path(root,replay['question']), meta['dataset']['name']
-        title, parent = args.title or '재현: ' + meta['title'], original.name.removesuffix('.replay.json')
+        title, parent = args.title or '재현: ' + meta['title'], base_replay
         generate, repeats, hypothesis = meta.get('generate',True), meta.get('repeats',1), meta.get('hypothesis','')
-        base_replay = parent
         for file, ref in replay['files'].items():
             if file.startswith('inputs/'):
                 input_blobs.put(ref_path(root,ref).read_text())
@@ -175,9 +180,7 @@ def cmd_run_server(args: argparse.Namespace) -> None:
         manifest = load_manifest(original)
         if not manifest.runnable:
             raise ValueError("설정과 데이터셋이 있는 평가 기록만 다시 실행할 수 있습니다.")
-        for file in (original / "inputs").glob("*.json"):
-            input_blobs.put(file.read_text(encoding="utf-8"))
-        cfg = PipelineConfig.from_yaml(original / "config.yaml")
+        cfg = _record_config(original)
         dataset, name = original / "dataset.jsonl", manifest.dataset.name
         title, parent = args.title or f"재현: {manifest.title}", manifest.parent
         generate, repeats, hypothesis = manifest.generate, manifest.repeats, manifest.hypothesis
@@ -188,18 +191,7 @@ def cmd_run_server(args: argparse.Namespace) -> None:
         dataset = dataset_path(args.dataset)
         name, title, parent = dataset.stem, args.title, args.parent
         generate, repeats, hypothesis = not args.no_generate, args.repeats, args.hypothesis
-    inputs = {}
-    def collect(value):
-        if isinstance(value, dict):
-            if isinstance(value.get("content_ref"), dict):
-                ref = value["content_ref"]
-                inputs[ref["sha256"]] = input_blobs.get(ref)
-            for item in value.values():
-                collect(item)
-        elif isinstance(value, list):
-            for item in value:
-                collect(item)
-    collect(cfg.model_dump())
+    inputs = {ref["sha256"]: input_blobs.get(ref) for ref in input_blobs.content_refs(cfg.model_dump())}
     body = {"config_yaml": cfg.to_yaml(), "dataset": name, "dataset_jsonl": dataset.read_text(encoding="utf-8"),
             "title": title, "hypothesis": hypothesis or "", "parent": parent, "generate": generate,
             "repeats": repeats, "require_clean": args.require_clean, "input_blobs": inputs,
@@ -221,11 +213,13 @@ def cmd_verify(args: argparse.Namespace) -> None:
         from app.replays.export import references
         path = Path(args.path).resolve()
         replay = json.loads(path.read_text())
-        for ref in references(replay): verify_asset(path.parents[2], ref)
-        import hashlib
+        assets = references(replay)
+        for ref in assets:
+            verify_asset(path.parents[2], ref)
         rid = path.name.removesuffix('.replay.json')
-        if hashlib.sha256(path.read_bytes()).hexdigest() != rid: raise ValueError('replay SHA-256 불일치')
-        emit({'replay_id':rid,'ok':True,'assets':len(references(replay))})
+        if hashlib.sha256(path.read_bytes()).hexdigest() != rid:
+            raise ValueError('replay SHA-256 불일치')
+        emit({'replay_id':rid,'ok':True,'assets':len(assets)})
         return
     manifest = verify(Path(args.path))
     emit({"record_id": manifest.record_id, "ok": True, "files": len(manifest.files), "runnable": manifest.runnable})
@@ -342,7 +336,7 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--notes", help="기록에 넣을 notes.md 파일")
     run.add_argument("--replay", help="이 기록의 설정·데이터셋으로 다시 실행")
     run.add_argument("--require-clean", action="store_true", help="커밋하지 않은 코드 변경이 있으면 중단")
-    run.add_argument("--out", default=DEFAULT_OUT)
+    run.add_argument("--out")
     location = run.add_mutually_exclusive_group()
     location.add_argument("--server", action="store_true", help="서버 API 로 전체 실험 실행 (RAG_LAB_URL 설정 시 기본)")
     location.add_argument("--local", action="store_true", help="현재 환경에서 실행")

@@ -7,6 +7,7 @@ manual 파서·청커의 JSON 원문은 문서 전체 분량(수 MB)이다. 설�
 """
 from __future__ import annotations
 
+from collections.abc import Iterator
 from functools import lru_cache
 from hashlib import sha256
 from typing import Any
@@ -26,6 +27,19 @@ class InputRef(BaseModel):
     model_config = ConfigDict(extra="forbid")
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     chars: int = Field(ge=0)
+
+
+def content_refs(value: Any) -> Iterator[dict]:
+    """Yield each manual input reference in the configuration's traversal order."""
+    if isinstance(value, dict):
+        ref = value.get("content_ref")
+        if isinstance(ref, dict):
+            yield ref
+        for child in value.values():
+            yield from content_refs(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from content_refs(child)
 
 
 def put(text: str) -> dict[str, Any]:

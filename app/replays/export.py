@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import yaml
-from app.replays.assets import encode, json_asset, put, Ref
+from app.replays.assets import json_asset, put, Ref
 
 # These are runtime adapter names; the repository contains only the seven shared directories.
 def kind_for(name: str) -> str:
@@ -23,6 +23,7 @@ def kind_for(name: str) -> str:
 def from_record(directory: Path, root: Path, *, pdfs: dict[str, Path] | None = None,
                 parent: str | None = None) -> dict:
     old = json.loads((directory / 'record.json').read_text())
+    config = {}
     files, settings, originals = {}, {}, []
     for name, entry in sorted(old['files'].items()):
         source = directory / name
@@ -50,7 +51,7 @@ def from_record(directory: Path, root: Path, *, pdfs: dict[str, Path] | None = N
               'chuck': files.get('index/chunks.jsonl'), 'vector': files.get('index/vectors.npy'),
               'settings': settings, 'question': files.get('dataset.jsonl'), 'files': files}
     # Manual parse output keeps its original structured blocks, not the post-chunking text stream.
-    content_ref = ((locals().get('config') or {}).get('parse', {}).get('params') or {}).get('content_ref')
+    content_ref = (config.get('parse', {}).get('params') or {}).get('content_ref')
     if content_ref:
         replay['parsed_pages'] = files.get(f"inputs/{content_ref['sha256']}.json")
     ref = json_asset(root, 'replay', replay)
