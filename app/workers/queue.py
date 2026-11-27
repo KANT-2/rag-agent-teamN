@@ -2,6 +2,7 @@
 from __future__ import annotations
 import logging
 import os
+import traceback
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import ExitStack, contextmanager
 from time import monotonic
@@ -214,9 +215,13 @@ def finish(job_id: str, result: Any = None, *, invalidated: list[str] | None = N
 
 
 def fail(job_id: str, exc: BaseException, key: str | None = None) -> None:
+    from app.core.http import ProviderAuthenticationError
     message = str(exc).replace(key, "***") if key else str(exc)
     message = message or "실행에 실패했습니다."
-    info = get(job_id).get('execution') or {}
+    job = get(job_id)
+    if isinstance(exc, ProviderAuthenticationError) and job['kind'] in (RUN_RECORD, REPRODUCE_RECORD):
+        message += " 설정에서 본인의 개인 OpenAI API 키를 확인하세요."
+    info = job.get('execution') or {}
     if info.get('active_operation') == 'encoder':
         message = f"엔코더 실패 ({info.get('last_operation', 'encoder')}): {message} · 자동 재시작하지 않습니다."
     db.execute(update(Job).where(Job.job_id == job_id, Job.status == JobStatus.RUNNING).values(
@@ -257,7 +262,11 @@ def run(job: dict[str, Any], handler: Handler | None) -> None:
     except JobCancelled as exc:
         fail(job_id, exc, key)
     except Exception as exc:
-        logger.exception("작업 %s (%s) 실행에 실패했습니다", job_id, job["kind"])
+        # Provider errors may echo a request credential. Redact before logging as well
+        # as before storing the public job error; logging exc_info would retain it.
+        detail = traceback.format_exc()
+        logger.error("작업 %s (%s) 실행에 실패했습니다\n%s", job_id, job["kind"],
+                     detail.replace(key, "***") if key else detail)
         fail(job_id, exc, key)
 
 

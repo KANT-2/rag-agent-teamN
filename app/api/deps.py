@@ -49,12 +49,15 @@ def openai_key(request: Request, x_openai_api_key: str | None = Header(None),
     if x_openai_api_key or x_use_saved_openai_key != "1":
         return x_openai_api_key
     subject = google_subject(request)
-    if subject:
-        try:
-            return personal_openai.read(subject)
-        except ValueError as exc:
-            raise HTTPException(422, str(exc)) from None
-    return None
+    if not subject:
+        raise HTTPException(401, "저장한 개인 OpenAI 키를 쓰려면 Google 로그인이 필요합니다.")
+    try:
+        key = personal_openai.read(subject)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    if not key:
+        raise HTTPException(422, "설정에서 본인의 개인 OpenAI API 키를 연결한 뒤 다시 실행하세요.")
+    return key
 
 
 async def read_openai_key_body(request: Request, detail: str) -> str:

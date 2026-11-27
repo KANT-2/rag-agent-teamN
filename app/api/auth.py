@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import re
 from dataclasses import dataclass, field
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import httpx
 from authlib.integrations.base_client import OAuthError
@@ -93,6 +94,35 @@ def require_same_origin(request: Request, settings: GoogleAuth) -> None:
         raise HTTPException(403, "로그인 세션을 사용하는 변경 요청은 앱과 같은 출처에서 보내야 합니다.")
 
 
+def post_login_destination(value: str) -> str:
+    """Only restore the CLI approval or the personal-key/record screens this app uses."""
+    if not isinstance(value,str) or len(value)>2048 or value!=value.strip() or any(ord(char)<32 or ord(char)==127 for char in value):
+        return '/'
+    if re.fullmatch(r'/api/auth/cli/approve\?code=[A-F0-9]{8}',value):
+        return value
+    try:
+        url=urlsplit(value)
+        if url.scheme or url.netloc or url.fragment or url.path not in {'/settings','/records'}:return '/'
+        values=parse_qs(url.query,keep_blank_values=True,strict_parsing=True)
+    except ValueError:
+        return '/'
+    if any(len(items)!=1 for items in values.values()):return '/'
+    params={key:items[0] for key,items in values.items()}
+    if url.path=='/records':
+        if set(params)-{'id','tab','purpose','return_record'} or not re.fullmatch(r'(?:[a-f0-9]{64}|rec_\d{8}T\d{6}_[a-f0-9]{8})',params.get('id','')):return '/'
+        if 'tab' in params and params['tab'] not in {'overview','documents','chunks','vectors','questions','stages','reports','reproduction'}:return '/'
+        if 'purpose' in params and params['purpose']!='submission':return '/'
+        if 'return_record' in params and (params.get('purpose')!='submission' or not re.fullmatch(r'(?:[a-f0-9]{64}|rec_\d{8}T\d{6}_[a-f0-9]{8})',params['return_record'])):return '/'
+        return '/records?'+urlencode(params)
+    if set(params)-{'section','return_to'} or params.get('section')!='openai':return '/'
+    if 'return_to' in params:
+        if not params['return_to'].startswith('/records?'):return '/'
+        target=post_login_destination(params['return_to'])
+        if not target.startswith('/records?'):return '/'
+        params['return_to']=target
+    return '/settings?'+urlencode(params)
+
+
 def configure_google(app: FastAPI, settings: GoogleAuth | None) -> None:
     if settings is None:
         return
@@ -111,9 +141,7 @@ def configure_google(app: FastAPI, settings: GoogleAuth | None) -> None:
 
     @app.get("/api/auth/google/login", include_in_schema=False)
     async def google_login(request: Request):
-        destination = request.query_params.get('next','')
-        if re.fullmatch(r'/api/auth/cli/approve\?code=[A-F0-9]{8}',destination):
-            request.session['after_login'] = destination
+        request.session['after_login'] = post_login_destination(request.query_params.get('next',''))
         try:
             response = await google.authorize_redirect(request, settings.redirect_uri)
         except (OAuthError, httpx.HTTPError, ValueError):
@@ -130,9 +158,7 @@ def configure_google(app: FastAPI, settings: GoogleAuth | None) -> None:
         claims = token.get("userinfo")
         if not token.get("id_token") or not claims or not claims.get("sub") or not settings.admits(claims):
             return RedirectResponse("/?auth=denied", status_code=303, headers=REDIRECT_HEADERS)
-        destination = request.session.get('after_login','/')
-        if not re.fullmatch(r'/api/auth/cli/approve\?code=[A-F0-9]{8}',destination):
-            destination = '/'
+        destination = post_login_destination(request.session.get('after_login','/'))
         request.session.clear()
         request.session[SESSION_USER] = {key: claims[key] for key in ("sub", "email", "email_verified", "hd") if key in claims}
         return RedirectResponse(destination, status_code=303, headers=REDIRECT_HEADERS)

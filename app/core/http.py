@@ -21,6 +21,12 @@ from app.cancellation import (
 )
 
 RETRY_STATUSES = frozenset({429, 500, 502, 503})
+
+
+class ProviderAuthenticationError(RuntimeError):
+    """A rejected execution credential cannot be repaired by evaluating more questions."""
+
+
 _client: httpx.Client | None = None
 _client_pid: int | None = None
 _client_lock = Lock()

@@ -129,3 +129,29 @@ def test_google_requires_allowlist_when_enabled(monkeypatch):
     monkeypatch.delenv("GOOGLE_OAUTH_HOSTED_DOMAINS", raising=False)
     with pytest.raises(RuntimeError, match="allowed"):
         GoogleAuth.from_env()
+
+
+@pytest.mark.parametrize("destination", [
+    "/records?id=" + "a" * 64 + "&tab=reproduction",
+    "/settings?section=openai&return_to=%2Frecords%3Fid%3D" + "a" * 64 + "%26tab%3Dreproduction",
+    "/api/auth/cli/approve?code=ABC123EF",
+    "/records?id=" + "a" * 64 + "&tab=reproduction&purpose=submission&return_record=" + "b" * 64,
+    "https://outside.example.test/records",
+    "/settings?section=openai&return_to=%252F%252Foutside.example.test",
+])
+def test_login_restores_only_the_requested_internal_screen(oauth_client, destination):
+    from app.api.auth import post_login_destination
+    client, claims, calls = oauth_client
+    started = client.get("/api/auth/google/login", params={"next": destination})
+    args = {key: values[0] for key, values in parse_qs(urlsplit(started.headers["location"]).query).items()}
+    claims["nonce"] = args["nonce"]
+    result = client.get(CALLBACK_PATH, params={"state": args["state"], "code": "test-code"})
+    assert result.status_code == 303
+    assert result.headers["location"] == post_login_destination(destination)
+    assert client.get("/api/session").json()["google_user"] == ALLOWED
+    assert "test-code" not in result.headers["location"]
+    assert "ignored-by-app" not in result.headers["location"]
+    # A later login without next must not reuse an earlier destination.
+    args = start_login(client)
+    claims["nonce"] = args["nonce"]
+    assert client.get(CALLBACK_PATH, params={"state": args["state"], "code": "next-code"}).headers["location"] == "/"

@@ -51,15 +51,15 @@ function readLifetime(path){
  if(/^\/(?:replays|records)(?:\/(?:summary|datasets|compare))?$/.test(path))return 15*1000;
  return 0;
 }
-export async function api(path, { method = "GET", body, query, signal, as = "json", fresh = false } = {}) {
+export async function api(path, { method = "GET", body, query, signal, as = "json", fresh = false, headers: suppliedHeaders } = {}) {
  const url=apiUrl(path,query),read=method==='GET'&&as==='json';
  if(method!=='GET'&&method!=='HEAD')clearRequestCache();
  const load=async requestSignal=>{
-  const headers=new Headers();if(body!==undefined)headers.set('Content-Type','application/json');
+  const headers=new Headers(suppliedHeaders);if(body!==undefined)headers.set('Content-Type','application/json');
   const response=await fetch(url,{method,headers,signal:requestSignal,cache:'no-store',body:body===undefined?undefined:JSON.stringify(body)});
   if(!response.ok){
    const payload=await response.json().catch(()=>({}));
-   if(response.status===401){clearRequestCache();if(session.get().google_enabled)session.set(s=>({...s,google_user:null}));}
+   if(response.status===401){clearRequestCache();if(session.get().google_enabled)session.set(s=>({...s,google_user:null,personal_openai:false}));}
    throw new ApiError(errorMessage(payload,response.status),response.status,payload);
   }
   if(as==='none'||response.status===204)return null;

@@ -1,8 +1,8 @@
 import { SettledContent } from "../components/SettledContent.jsx";
-import { href, useRoute } from "../lib/router.js";
+import { href, setRouteParams, useScreenParams } from "../lib/router.js";
 import { creatorLabel } from "../lib/format.js";
 import { Field, FieldNote, FieldSet, OptionCard, OptionList, Select, TextArea, TextInput } from "../components/form.jsx";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useConfirm, useToast } from "../components/feedback.jsx";
 import { PipelineView } from "../components/ResultData.jsx";
 import { Button, KvList, LoadState, ScreenTitle, Status, Tag } from "../components/ui.jsx";
@@ -43,7 +43,7 @@ function GradingKey({ state, onSaved }) {
     if (result.configured) toast("채점용 API 키를 저장했어요.");
   });
 
-  return <section className="block" aria-label="채점용 OpenAI 키">
+  return <section id="submission-grading-key" tabIndex={-1} className="block" aria-label="채점용 OpenAI 키">
     <div className="block-head"><h2>채점용 OpenAI 키</h2>
       {state.data && <Tag className={state.data?.configured ? "tag-ok" : "tag-warn"}>
         {state.data?.configured ? "키 저장됨" : "키 필요"}
@@ -107,6 +107,7 @@ function Candidate({ recordId, keyConfigured, keyRevision, onChanged }) {
   const confirm = useConfirm();
   const toast = useToast();
   const { finished } = useJobs();
+  const submitTrigger = useRef(null), restoreSubmitFocus = useRef(false);
   const [index, selectIndex] = useState("");
   const details = useAsync((signal) => api(`${PATH}/candidates/${encodeURIComponent(recordId)}`, { signal }), [recordId, keyRevision, finished]);
   const candidate = details.data;
@@ -124,17 +125,25 @@ function Candidate({ recordId, keyConfigured, keyRevision, onChanged }) {
   const warnings = [...(candidate?.warnings || []), ...(selected?.warnings || [])];
   const [submit, submitting] = useAction(async () => {
     if (!await confirm({ title: "제출 잠금 확인", ok: "제출 확정",
-      message: `‘${candidate.title}’ 기록의 설정, 그 기록이 평가한 색인과 현재 배포 버전을 평가 종료까지 고정해요. Portal 제출은 화면에 표시되는 값으로 직접 진행해 주세요.` })) return;
+      message: `‘${candidate.title}’ 기록의 설정, 그 기록이 평가한 색인과 현재 배포 버전을 평가 종료까지 고정해요. Portal 제출은 화면에 표시되는 값으로 직접 진행해 주세요.` })) {
+      restoreSubmitFocus.current = true;
+      return;
+    }
     await api(`${PATH}/activate`, { method: "POST",
       body: { record_id: recordId, index_version: indexVersion } }).catch(refreshOnConflict);
     onChanged();
   });
+  useEffect(()=>{
+    if(submitting.busy||!restoreSubmitFocus.current)return;
+    restoreSubmitFocus.current=false;
+    const frame=requestAnimationFrame(()=>{if(document.activeElement===document.body)submitTrigger.current?.focus({preventScroll:true});});
+    return()=>cancelAnimationFrame(frame);
+  },[submitting.busy]);
   const blocked = details.loading || Boolean(details.error) || submitting.busy;
 
   return <div className="form-stack">
     <LoadState loading={details.loading && !candidate} error={details.error} retry={details.reload}>고른 기록의 제출 준비 상태를 확인하는 중이에요.</LoadState>
     {candidate && <div className="submission-columns">
-      <RecordSummary candidate={candidate} />
       <section className="block" aria-label="제출 준비 상태">
         <div className="block-head"><h2>제출 준비</h2>
           <Tag className={candidate.eligible && keyConfigured ? "tag-ok" : "tag-warn"}>
@@ -152,11 +161,13 @@ function Candidate({ recordId, keyConfigured, keyRevision, onChanged }) {
           : <IndexPreparation candidate={candidate} onQueued={details.reload} />}
         <Status error={submitting.error} />
         <div className="actions">
-          <Button className="btn btn-primary" aria-haspopup="dialog" busy={submitting.busy}
+          <Button ref={submitTrigger} className="btn btn-primary" aria-haspopup="dialog" busy={submitting.busy}
             disabled={blocked || !candidate.eligible || !indexVersion || !keyConfigured} onClick={submit}>제출</Button>
+          {!keyConfigured && <a className="btn" href="#submission-grading-key">채점용 키 연결</a>}
           {(!candidate.eligible || !indexVersion || !keyConfigured) && <p className="note">{!keyConfigured?'채점용 키를 먼저 저장해 주세요.':!indexVersion?'색인을 먼저 준비해 주세요.':'위의 준비 필요 항목을 먼저 해결해 주세요.'}</p>}
         </div>
       </section>
+      <RecordSummary candidate={candidate} />
     </div>}
   </div>;
 }
@@ -268,8 +279,10 @@ function ActiveSubmission({ record, onChanged, finishOnly=false }) {
 
 export function Submission({ active }) {
   const [opened,setOpened]=useState(null),[tokenPending,setTokenPending]=useState(false),[portalReady,setPortalReady]=useState(false);
-  const { params } = useRoute();
-  const [selection, setSelection] = useState(params.get("record") || "");
+  const params = useScreenParams(active);
+  const selection = params.get("record") || "";
+  const selectedSection = useRef(null);
+  const focusOnArrival = useRef(true);
   const [keyRevision, setKeyRevision] = useState(0);
   const catalog = useAsync((signal) => api(PATH, { signal }), [], { enabled: active, keep: false });
   const record = catalog.data?.active;
@@ -280,6 +293,24 @@ export function Submission({ active }) {
     { enabled: active && Boolean(catalog.data) && !record, keep: false });
   const candidates = catalog.data?.candidates || [];
   const current = candidates.find((candidate) => candidate.record_id === selection);
+  const returning = active && !record && (Boolean(selection) || params.get('step') === '2');
+  useEffect(() => { if (returning) setOpened(2); }, [active, selection, params.get('step')]);
+  useEffect(() => { if (!active) focusOnArrival.current = true; }, [active]);
+  useEffect(() => {
+    if (!active || catalog.loading || openStep !== 2 || !selectedSection.current || !focusOnArrival.current) return;
+    if (!returning) {focusOnArrival.current = false;return;}
+    let frame;
+    const focus = () => {
+      const section=selectedSection.current;
+      if(!section)return;
+      if(section.closest('[inert]')) {frame=requestAnimationFrame(focus);return;}
+      focusOnArrival.current = false;
+      section.focus({preventScroll:true});
+      section.scrollIntoView({block:'start'});
+    };
+    frame=requestAnimationFrame(focus);
+    return()=>cancelAnimationFrame(frame);
+  }, [active, selection, Boolean(current), catalog.loading, Boolean(key.data), Boolean(runner.data), openStep]);
 
   return <section id="view-submission" className="view-section lab-page">
     <header className="page-head">
@@ -293,10 +324,14 @@ export function Submission({ active }) {
         <div className="submission-step-body" hidden={openStep!==i+1}>
           {i===0 && <RunnerBearer locked={Boolean(record)} state={runner} onIssued={()=>setTokenPending(true)} onCopied={()=>{setTokenPending(false);setOpened(null);}}/>}
           {i===1 && (record ? <p>‘{record.work_name}’ 기록을 잠갔어요. 평가 중에는 바꿀 수 없어요.</p> : <>
-            <section className="block" aria-label="제출할 기록"><h2>제출할 기록</h2>{candidates.length ? <Field label="고정한 실험 기록" htmlFor="submission-record"><Select id="submission-record" value={current?.record_id || ''} onChange={event=>setSelection(event.target.value)}><option value="">기록을 선택하세요</option>{candidates.map(({record_id,title,reproduction,metrics})=><option key={record_id} value={record_id}>{title} · {reproduction==='reproduced'?'재현됨':'재현 전'} · Hit@5 {fmtMetric('hit@5',metrics?.['hit@5'])}</option>)}</Select></Field> : <div className="empty-journey"><p>먼저 실험 결과의 ‘재현·제출’ 탭에서 사용할 실험을 제출 후보로 고정하세요.</p><a className="btn" href={href('records')}>실험 결과에서 후보 선택</a></div>}</section>
-            <section className="official-rules-inline" aria-label="공식 채점 조건"><OfficialRules rules={catalog.data?.rules}/></section>
-            <GradingKey state={key} onSaved={()=>setKeyRevision(value=>value+1)}/>
+            <section ref={selectedSection} tabIndex={-1} className="block submission-record-selection" aria-label="제출할 기록"><h2>제출할 기록</h2>{candidates.length ? <Field label="고정한 실험 기록" htmlFor="submission-record"><Select id="submission-record" value={current?.record_id || ''} onChange={event=>setRouteParams({record:event.target.value||null,step:2})}><option value="">기록을 선택하세요</option>{candidates.map(({record_id,title,reproduction,metrics})=><option key={record_id} value={record_id}>{title} · {reproduction==='reproduced'?'재현됨':'재현 전'} · Hit@5 {fmtMetric('hit@5',metrics?.['hit@5'])}</option>)}</Select></Field> : <p>실험 결과와 재현 상태를 확인한 뒤, 사용할 실험을 제출 후보로 고정하세요.</p>}
+              {current && <p className="candidate-selection-confirmation" role="status"><strong>‘{current.title}’ 후보를 선택했습니다.</strong><span>준비 상태를 확인하고 ‘제출’에서 최종 확정하세요.</span></p>}
+              {selection && !current && !catalog.loading && <p className="status-text" role="status">이 기록은 현재 제출 후보에 없습니다. 실험 결과에서 고정 상태를 확인하거나 다른 후보를 선택하세요.</p>}
+              <a className="btn" href={href('records',{purpose:'submission',return_record:current?.record_id})}>{candidates.length?'실험 결과에서 다른 후보 찾기':'실험 결과에서 후보 선택'}</a>
+            </section>
             {current && <Candidate key={current.record_id} recordId={current.record_id} keyConfigured={key.data?.configured} keyRevision={keyRevision} onChanged={()=>{setOpened(null);catalog.reload();}}/>}
+            <GradingKey state={key} onSaved={()=>setKeyRevision(value=>value+1)}/>
+            <details className="official-rules-inline"><summary>공식 채점 조건 보기</summary><OfficialRules rules={catalog.data?.rules}/></details>
           </>)}
           {i===2 && (record ? <><ActiveSubmission record={record} onChanged={catalog.reload}/><Button className="btn btn-primary submission-portal-ready" onClick={()=>{setPortalReady(true);setOpened(null);}}>Portal에 값을 붙여 넣었어요</Button></> : <p>②에서 제출할 작업을 먼저 잠가 주세요.</p>)}
           {i===3 && (record ? <ActiveSubmission record={record} onChanged={()=>{setPortalReady(false);setOpened(null);catalog.reload();}} finishOnly/> : <p>Portal 평가가 끝나면 여기서 잠금을 풀어요.</p>)}

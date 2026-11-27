@@ -65,12 +65,24 @@ class LabClient:
     def rows(self, record_id: str, path: str, offset: int = 0, limit: int = 50) -> dict[str, Any]:
         return self._call("GET", f"/records/{record_id}/rows", params={"path": path, "offset": offset, "limit": limit})
 
-    def reproduce(self, record_id: str, tolerance: float | None = None) -> dict[str, Any]:
+    def reproduce(self, record_id: str, tolerance: float | None = None,
+                  openai_api_key: str | None = None) -> dict[str, Any]:
         body = {} if tolerance is None else {"tolerance": tolerance}
-        return self._call("POST", f"/records/{record_id}/reproduce", json=body)
+        headers = {"X-OpenAI-API-Key": openai_api_key} if openai_api_key else {}
+        if not headers:
+            plan = self._call("GET", f"/records/{record_id}/reproduction-plan")
+            if plan.get("requires_openai"):
+                headers["X-Use-Saved-OpenAI-Key"] = "1"
+        return self._call("POST", f"/records/{record_id}/reproduce", json=body, headers=headers)
 
     def run(self, body: dict[str, Any], openai_api_key: str | None = None) -> dict[str, Any]:
         headers = {"X-OpenAI-API-Key": openai_api_key} if openai_api_key else {}
+        if not headers:
+            from app.config import PipelineConfig
+            from app.records.execution_keys import requires_openai
+            if requires_openai(PipelineConfig.from_yaml_str(body["config_yaml"]), body.get("generate", True),
+                               prebuilt=bool(body.get("replay"))):
+                headers["X-Use-Saved-OpenAI-Key"] = "1"
         return self._call("POST", "/records/run", json=body, headers=headers)
 
     def wait_run(self, job_id: str, progress=lambda message: None, *, timeout: float = 21600,

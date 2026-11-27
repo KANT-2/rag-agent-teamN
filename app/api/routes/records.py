@@ -162,10 +162,10 @@ class ReproduceRequest(BaseModel):
 
 
 @router.post("/{record_id}/reproduce", status_code=202)
-def reproduce(record_id: str, owner: Owner, body: ReproduceRequest | None = None):
+def reproduce(record_id: str, owner: Owner, key: OpenAIKey, body: ReproduceRequest | None = None):
     from app.records import reproduce as reproducing
     with http_errors():
-        return reproducing.request(record_id, owner, body.tolerance if body else None)
+        return reproducing.request(record_id, owner, body.tolerance if body else None, key=key)
 
 
 class PinRequest(BaseModel):
@@ -224,12 +224,15 @@ def reproduction_plan(record_id: str, request: Request):
         record=store.get_record(record_id)
         current=getattr(request.app.state,'submission_commit_sha',None)
         issue=None
+        requires_openai=None
         manifest=Manifest.model_validate(record['manifest'])
         if not manifest.runnable or not manifest.code.commit or record.get('reproduction_of'):
             issue={'code':'not_runnable','message':'실행 설정과 질문셋을 갖춘 평가 실험이 아닙니다.'}
         else:
             try:
                 cfg=PipelineConfig.from_yaml_str(store.config_text(record_id))
+                from app.records.execution_keys import requires_openai as needs_openai
+                requires_openai=needs_openai(cfg, manifest.generate, prebuilt=bool(graph(record)))
                 if cfg.config_hash() != record.get('config_hash'):
                     issue={'code':'configuration','message':'저장된 실행 설정이 기록의 설정 ID와 다릅니다.'}
             except ValueError:
@@ -241,7 +244,8 @@ def reproduction_plan(record_id: str, request: Request):
                 if not replay.get('vector') or not replay.get('chuck') or required - record['manifest']['files'].keys():
                     issue={'code':'cache_assets','message':'재현에 필요한 청크·벡터 캐시 파일이 기록에 없습니다.'}
                 else:issue=code_issue(record,current)
-        return {'ready':issue is None,'issue':issue,'record_commit':record['commit_sha'],'server_commit':current}
+        return {'ready':issue is None,'issue':issue,'record_commit':record['commit_sha'],'server_commit':current,
+                'requires_openai':requires_openai}
 
 
 @router.get('/{record_id}/page-image')

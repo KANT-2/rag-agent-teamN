@@ -15,6 +15,7 @@ from app.api.auth import GoogleAuth, configure_google
 from app.api.deps import ErrorResponse, browser_access
 from app.api.routes import (
     jobs,
+    personal_openai,
     records,
     session,
     submission_keys,
@@ -51,6 +52,7 @@ def create_app(*, serve_web: bool = True) -> FastAPI:
     app.state.submission_commit_sha = deployed_sha if deployed_sha and re.fullmatch(r"[0-9a-f]{40}", deployed_sha) else None
 
     app.include_router(session.router, prefix="/api")
+    app.include_router(personal_openai.router, prefix="/api")
     app.include_router(submission_runner.router)  # GET /health 와 Runner 프로토콜 (로그인과 무관)
     app.include_router(records.router, prefix="/api")
     from app.api.routes.replays import router as replay_router

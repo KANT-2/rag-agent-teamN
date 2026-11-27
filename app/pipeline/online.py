@@ -549,7 +549,8 @@ def execute(req: QueryRequest) -> dict[str, Any]:
         failure, status, err = e, "error", f"{type(e).__name__}: {e}"
         out["error"] = err
     _finish_run(run_id, tracer, cfg, out, time.perf_counter() - t0, status, err)
-    if isinstance(failure, (JobCancelled, DeadlineExceeded)) or (req.propagate_errors and failure is not None):
+    from app.core.http import ProviderAuthenticationError
+    if isinstance(failure, (JobCancelled, DeadlineExceeded, ProviderAuthenticationError)) or (req.propagate_errors and failure is not None):
         raise failure
     return out
 

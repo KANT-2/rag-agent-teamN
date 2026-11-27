@@ -319,7 +319,7 @@ def cmd_rows(args: argparse.Namespace) -> None:
 
 
 def cmd_reproduce(args: argparse.Namespace) -> None:
-    emit(_client().reproduce(args.record_id, args.tolerance))
+    emit(_client().reproduce(args.record_id, args.tolerance, os.getenv("OPENAI_API_KEY") or None))
 
 
 def parser() -> argparse.ArgumentParser:

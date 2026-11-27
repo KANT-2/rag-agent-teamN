@@ -3,7 +3,7 @@
 1. Fetch the record's commit into a bare mirror (artifacts/record_store/repo.git) and check it out as a
    detached worktree. Apply code.diff.
 2. In that worktree run `python -m lab run --replay <record>` with an isolated DB and artifact directory,
-   the server's PDFs and the server's OpenAI key. Nothing from the shared lab DB is reused.
+   the server's PDFs and the requester's personal OpenAI key. Nothing from the shared lab DB is reused.
 3. Store the replay as a reproduction record and compare (app/records/compare.py).
 """
 from __future__ import annotations
@@ -21,7 +21,7 @@ from typing import Any
 from sqlalchemy import select, update
 from sqlalchemy.exc import NoResultFound
 
-from app.config import get_settings
+from app.config import OPENAI_API_BASE_URL, PipelineConfig, get_settings
 from app.errors import Conflict
 from app.observability.tracer import new_id
 from app.records import gitrepo, store
@@ -39,7 +39,7 @@ CLI_PATH = "lab/__main__.py"
 RUN_TIMEOUT_S = 6 * 3600
 
 
-def request(record_id: str, owner: str, tolerance: float | None = None) -> dict[str, Any]:
+def request(record_id: str, owner: str, tolerance: float | None = None, *, key: str | None = None) -> dict[str, Any]:
     with db.transaction():
         record = store.get_record(record_id)
         manifest = Manifest.model_validate(record["manifest"])
@@ -49,12 +49,18 @@ def request(record_id: str, owner: str, tolerance: float | None = None) -> dict[
             raise Conflict("설정·데이터셋·커밋이 모두 있는 평가 기록만 재현할 수 있습니다.")
         active = db.row(select(RecordReproduction.reproduction_id, RecordReproduction.job_id)
                         .where(RecordReproduction.record_id == record_id,
+                               RecordReproduction.requested_by == owner,
                                RecordReproduction.status.in_(("queued", "running"))))
         if active:
-            return {**active, "record_id": record_id, "status": "queued", "existing": True}
+            return {"reproduction_id": active['reproduction_id'], "job_id": active['job_id'],
+                    "record_id": record_id, "status": "queued", "existing": True}
+        from app.records.execution_keys import require_personal_key
+        from app.replays.store import graph
+        require_personal_key(PipelineConfig.from_yaml_str(store.config_text(record_id)), manifest.generate,
+                             key, prebuilt=bool(graph(record)))
         reproduction_id = new_id("repro")
         job = queue.enqueue(KIND, {"record_id": record_id, "reproduction_id": reproduction_id,
-                                   "tolerance": DEFAULT_TOLERANCE if tolerance is None else tolerance}, owner)
+                                   "tolerance": DEFAULT_TOLERANCE if tolerance is None else tolerance}, owner, key=key)
         db.add(RecordReproduction(reproduction_id=reproduction_id, record_id=record_id, requested_by=owner,
                                   requested_at=utcnow().isoformat(), job_id=job["job_id"], status="queued"))
         db.execute(update(ExperimentRecord).where(ExperimentRecord.record_id == record_id)
@@ -105,12 +111,13 @@ def materialize(record_id: str, destination: Path) -> Path:
 def run_replay(code: Path, record_dir: Path, work: Path, openai_api_key: str | None,
                progress=lambda message: None) -> Path:
     settings = get_settings()
-    env = {key: value for key, value in os.environ.items() if not key.startswith(("RAG_", "QDRANT_", "LAB_"))}
+    env = {name: value for name, value in os.environ.items()
+           if not name.startswith(("RAG_", "QDRANT_", "LAB_", "OPENAI_"))}
     env.update({"RAG_SKIP_DOTENV": "1", "RAG_DATA_DIR": str(settings.data_dir),
                 "RAG_ARTIFACT_DIR": str(work / "artifacts"), "RAG_DB_PATH": str(work / "artifacts" / "lab.sqlite3"),
                 "LAB_AGENT": "human", "LAB_OWNER": "lab-server", "PYTHONDONTWRITEBYTECODE": "1"})
-    if openai_api_key or settings.openai_api_key:
-        env["OPENAI_API_KEY"] = openai_api_key or settings.openai_api_key
+    if openai_api_key:
+        env.update(OPENAI_API_KEY=openai_api_key, OPENAI_BASE_URL=OPENAI_API_BASE_URL)
     env.pop("PYTHONPATH", None)
     log = work / "replay.log"
     with log.open("w", encoding="utf-8") as stderr:
@@ -139,8 +146,10 @@ def _finish(reproduction_id: str, record_id: str, status: str, record_state: str
     with db.transaction():
         db.execute(update(RecordReproduction).where(RecordReproduction.reproduction_id == reproduction_id)
                    .values(finished_at=utcnow().isoformat(), status=status, **values))
+        active = db.scalar(select(RecordReproduction.reproduction_id).where(
+            RecordReproduction.record_id == record_id, RecordReproduction.status.in_(("queued", "running"))).limit(1))
         db.execute(update(ExperimentRecord).where(ExperimentRecord.record_id == record_id)
-                   .values(reproduction=record_state))
+                   .values(reproduction="reproducing" if active else record_state))
 
 
 def _previous_state(record_id: str, reproduction_id: str) -> str:
@@ -163,6 +172,9 @@ def execute(job: dict[str, Any], key: str | None, progress) -> dict[str, Any]:
         record = store.get_record(record_id)
         manifest = Manifest.model_validate(record["manifest"])
         from app.replays.store import graph
+        from app.records.execution_keys import require_personal_key
+        require_personal_key(PipelineConfig.from_yaml_str(store.config_text(record_id)), manifest.generate,
+                             key, prebuilt=bool(graph(record)))
         if graph(record):
             from app.replays.execution import run
             replay = run(record_id, job['owner'], work, key, progress)
@@ -192,7 +204,7 @@ def execute(job: dict[str, Any], key: str | None, progress) -> dict[str, Any]:
         cancelled = type(exc).__name__ == "JobCancelled"
         _finish(reproduction_id, record_id, "cancelled" if cancelled else "failed",
                 _previous_state(record_id, reproduction_id) if cancelled else "failed",
-                error=f"{type(exc).__name__}: {exc}"[:4000])
+                error=(f"{type(exc).__name__}: {exc}".replace(key, "***") if key else f"{type(exc).__name__}: {exc}")[:4000])
         raise
     finally:
         remove_worktree(code)

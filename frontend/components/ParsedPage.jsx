@@ -36,7 +36,7 @@ export function useWideDocumentLayout(){
  return wide;
 }
 
-export function SourceDocument({id,sourceFile,pages=[],highlight='',initialMode='pdf',originalDocuments,selectedPage,onPageChange,active=true,showModeTabs=true,forcedMode}) {
+export function SourceDocument({id,sourceFile,pages=[],highlight='',initialMode='pdf',originalDocuments,selectedPage,onPageChange,active=true,showModeTabs=true,showPageControls=true,forcedMode}) {
  const candidates=[...new Set(pages.filter(n=>Number.isInteger(n)&&n>0))].sort((a,b)=>a-b);
  const [localPage,setLocalPage]=useState(candidates[0]||1),[localMode,setLocalMode]=useState(initialMode),[imageFailed,setImageFailed]=useState(false),[imageLoading,setImageLoading]=useState(true),[retry,setRetry]=useState(0),[zoom,setZoom]=useState(100);
  const page=selectedPage??localPage,mode=forcedMode||localMode;
@@ -50,7 +50,7 @@ export function SourceDocument({id,sourceFile,pages=[],highlight='',initialMode=
  useEffect(()=>{setImageFailed(false);setImageLoading(true);},[id,sourceFile,page,retry]);
  const imageUrl=original?.page_image_url?`${original.page_image_url}&page=${page}&retry=${retry}`:null;
  const openUrl=original?.url?`${original.url}#page=${page}`:null;
- return <section className="source-document original-pdf-reader"><header><div><span className="eyebrow">원본 PDF</span><strong>{sourceFile}</strong></div><div className="source-page-controls"><Button className="btn btn-sm" disabled={page<=1} onClick={()=>choosePage(page-1)} aria-label="원문 이전 페이지">이전</Button><label>PDF <input aria-label="대조 원문 PDF 페이지" type="number" min="1" max={maxPage} value={page} onChange={e=>choosePage(e.target.value)}/> <span>/ {original?.pages||maxPage}쪽</span></label><Button className="btn btn-sm" disabled={page>=maxPage} onClick={()=>choosePage(page+1)} aria-label="원문 다음 페이지">다음</Button></div></header>
+ return <section className="source-document original-pdf-reader"><header><div><span className="eyebrow">원본 PDF</span><strong>{sourceFile}</strong></div>{showPageControls&&<div className="source-page-controls"><Button className="btn btn-sm" disabled={page<=1} onClick={()=>choosePage(page-1)} aria-label="원문 이전 페이지">이전</Button><label>PDF <input aria-label="대조 원문 PDF 페이지" type="number" min="1" max={maxPage} value={page} onChange={e=>choosePage(e.target.value)}/> <span>/ {original?.pages||maxPage}쪽</span></label><Button className="btn btn-sm" disabled={page>=maxPage} onClick={()=>choosePage(page+1)} aria-label="원문 다음 페이지">다음</Button></div>}</header>
  {candidates.length>1&&<div className="original-page-shortcuts" aria-label="이 청크의 원본 페이지"><span>청크에 포함된 쪽</span>{candidates.map(n=><button type="button" key={n} aria-pressed={page===n} onClick={()=>choosePage(n)}>{n}쪽</button>)}</div>}
  {showModeTabs&&<div className="reader-tabs"><button type="button" aria-pressed={mode==='pdf'} onClick={()=>setLocalMode('pdf')}>원본 PDF</button><button type="button" aria-pressed={mode==='parsed'} onClick={()=>setLocalMode('parsed')}>파싱 원문</button></div>}
  {mode==='parsed'?<><LoadState loading={parsed.loading} error={parsed.error} retry={parsed.reload}>파싱 원문을 읽는 중입니다.</LoadState>{parsed.data&&<div className="source-page reader-scroll">{parsed.data.item?.pdf_page?<ParsedBlocks item={parsed.data.item} highlight={highlight}/>:<p className="proof-caption">PDF {page}쪽의 파싱 결과는 이 기록에 없습니다. 원본 PDF에서 실제 내용을 확인할 수 있습니다.</p>}</div>}</>:<>

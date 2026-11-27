@@ -22,7 +22,7 @@ from typing import Any, Protocol
 import httpx
 
 from app.core.generation.prompts import INSUFFICIENT_MARKER, context_blocks
-from app.core.http import collect_http_attempts, http_attempts_snapshot, post_with_retry
+from app.core.http import ProviderAuthenticationError, collect_http_attempts, http_attempts_snapshot, post_with_retry
 from app.observability.provider_usage import record_generation
 
 
@@ -66,8 +66,10 @@ class OpenAIProvider:
             body.pop("temperature")
             notes.append("model rejected temperature; retried without it")
             r = self._post(body)
-        if r.status_code in (401, 403):
-            raise RuntimeError(f"OpenAI API error {r.status_code}: 인증 또는 접근 권한을 확인하세요.")
+        if r.status_code == 401:
+            raise ProviderAuthenticationError("OpenAI API error 401: API 키 인증을 확인하세요.")
+        if r.status_code == 403:
+            raise RuntimeError("OpenAI API error 403: 인증 또는 접근 권한을 확인하세요.")
         if r.status_code >= 400:
             detail = r.text.replace(self.api_key, "***")[:500]
             raise RuntimeError(f"OpenAI API error {r.status_code}: {detail}")

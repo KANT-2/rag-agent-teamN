@@ -361,6 +361,10 @@ def settle_stale(record_id: str) -> None:
             RecordReproduction.status.in_(("reproduced", "diverged", "failed", "queued", "running")))
             .order_by(RecordReproduction.requested_at.desc()))
         state = {"queued": "reproducing", "running": "reproducing"}.get(last["status"], last["status"]) if last else "shared"
+        if db.scalar(select(RecordReproduction.reproduction_id).where(
+                RecordReproduction.record_id == record_id,
+                RecordReproduction.status.in_(("queued", "running"))).limit(1)):
+            state = "reproducing"
         db.execute(update(ExperimentRecord).where(ExperimentRecord.record_id == record_id).values(reproduction=state))
 
 

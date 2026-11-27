@@ -22,7 +22,7 @@ import numpy as np
 
 from app.cancellation import checkpoint
 from app.workers.execution import encoder_operation
-from app.core.http import post_with_retry
+from app.core.http import ProviderAuthenticationError, post_with_retry
 from app.observability.provider_usage import record_embedding
 
 OPENAI_EMBEDDING_DIMENSIONS = {
@@ -131,6 +131,10 @@ class OpenAIEmbedder:
         if self._requested_dim:
             body["dimensions"] = self._requested_dim
         response = post_with_retry(self._url, json=body, headers=self._headers, timeout=60, attempts=5)
+        if response.status_code == 401:
+            raise ProviderAuthenticationError("OpenAI API error 401: API 키 인증을 확인하세요.")
+        if response.status_code == 403:
+            raise RuntimeError("OpenAI API error 403: 인증 또는 접근 권한을 확인하세요.")
         response.raise_for_status()
         data = response.json()
         record_embedding(self.name, data.get("model"))
