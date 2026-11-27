@@ -1,6 +1,7 @@
 """Server computation returns records to the requesting agent; git sync publishes them on the site."""
 from __future__ import annotations
 
+import hashlib
 import re
 from pathlib import Path
 
@@ -35,21 +36,27 @@ def directory(job_id: str) -> Path:
     return store.store_dir() / "staging" / "runs" / job_id
 
 
+def _validated_config(body: RunRequest, key: str | None) -> PipelineConfig:
+    cfg = PipelineConfig.from_yaml_str(body.config_yaml)
+    from app.records.execution_keys import require_personal_key
+
+    require_personal_key(cfg, body.generate, key, prebuilt=bool(body.replay))
+    return cfg
+
+
 def request(body: RunRequest, owner: str, key: str | None = None) -> dict:
     from app.evaluation.dataset import eval_dir, load_dataset_path
     from app.evaluation.annotations import AnnotatedEvaluationCase
     from app.records.export import code_state
     from app.storage import input_blobs
-    import hashlib
+
     for digest, content in body.input_blobs.items():
         if hashlib.sha256(content.encode()).hexdigest() != digest:
             raise ValueError("직접 입력 원문의 SHA-256 이 맞지 않습니다.")
         input_blobs.put(content)
-    cfg = PipelineConfig.from_yaml_str(body.config_yaml)
-    from app.records.execution_keys import require_personal_key
-    require_personal_key(cfg, body.generate, key, prebuilt=bool(body.replay))
+    cfg = _validated_config(body, key)
     if body.replay:
-        source = store.get_record(body.replay)
+        store.get_record(body.replay)
         original_cfg = PipelineConfig.from_yaml_str(store.config_text(body.replay))
         if cfg.index_part() != original_cfg.index_part():
             raise ValueError('공유 벡터의 파싱·청킹·임베딩 설정과 다릅니다.')
@@ -83,9 +90,7 @@ def execute(job: dict, key: str | None, progress) -> dict:
     work.mkdir(parents=True, exist_ok=True)
     dataset = work / "dataset.jsonl"
     dataset.write_text(body.dataset_jsonl, encoding="utf-8")
-    cfg = PipelineConfig.from_yaml_str(body.config_yaml)
-    from app.records.execution_keys import require_personal_key
-    require_personal_key(cfg, body.generate, key, prebuilt=bool(body.replay))
+    cfg = _validated_config(body, key)
     progress("서버에서 문서 처리·임베딩·검색·리랭킹 실행")
     exp_id = create_experiment(body.title, job["owner"], cfg, body.dataset, hypothesis=body.hypothesis,
         repeats=body.repeats, generate=body.generate, dataset_path=dataset,
