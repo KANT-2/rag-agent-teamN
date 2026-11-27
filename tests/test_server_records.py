@@ -65,6 +65,27 @@ def test_server_rejects_invalid_requests_before_enqueuing(lab_env, test_cfg):
     assert queue.list_team() == []
 
 
+def test_replay_only_job_downloads_match_the_exported_attempt(lab_env, monkeypatch):
+    from app.records import execution
+    from app.records.files import RecordWriter
+    from app.replays.export import from_record
+    from app.workers import queue
+
+    job_id = "job_retried"
+    work = execution.directory(job_id)
+    for attempt in ("first", "retry"):
+        writer = RecordWriter(work / "out")
+        writer.write_text("notes.md", attempt)
+        manifest = writer.finish(kind="attachment", title="서버 실험", author="alice",
+                                 created_at="2026-11-27T00:00:00Z",
+                                 source={"job_id": job_id, "experiment_id": attempt})
+    replay = from_record(writer.dir, work / "assets")
+    monkeypatch.setattr(queue, "get", lambda *args, **kwargs: {"status": "done", "result": {"replay_id": replay["id"]}})
+    assert execution.result_file(job_id, "alice", "record.json").parent.name == manifest.record_id
+    assert execution.result_file(job_id, "alice", "notes.md").read_text() == "retry"
+    assert execution.result_file(job_id, "alice", replay["path"]) == work / "assets" / replay["path"]
+
+
 def test_cli_sends_experiment_to_server_without_running_local_pipeline(lab_env, test_cfg, monkeypatch):
     from app.records import cli
     from app.experiments import runner
