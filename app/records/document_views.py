@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 from collections import Counter
 from collections.abc import Iterable
@@ -15,6 +14,7 @@ from sqlalchemy.exc import NoResultFound
 
 from app.core.files import sha256_file
 from app.records import store
+from app.records.files import iter_jsonl
 from app.replays.store import graph
 
 _original_lock = RLock()
@@ -31,14 +31,10 @@ def _parsed_source_claims(path: str) -> tuple:
 @lru_cache(maxsize=64)
 def _trace_source_claims(path: str) -> tuple:
     documents = []
-    with open(path, encoding='utf-8-sig') as stream:
-        for line in stream:
-            if not line.strip():
-                continue
-            row = json.loads(line)
-            document = (row.get('output') or {}).get('document')
-            if row.get('stage') == 'pdf_parsing' and isinstance(document, dict):
-                documents.append((document.get('source_file'), document.get('sha256')))
+    for row in iter_jsonl(path):
+        document = (row.get('output') or {}).get('document')
+        if row.get('stage') == 'pdf_parsing' and isinstance(document, dict):
+            documents.append((document.get('source_file'), document.get('sha256')))
     return tuple(documents)
 
 

@@ -24,7 +24,7 @@ from app.errors import Conflict
 from app.observability.tracer import new_id
 from app.records import compare as comparing
 from app.records import gitrepo
-from app.records.files import read_jsonl_page, verify
+from app.records.files import iter_jsonl, read_jsonl_page, verify
 from app.records.schema import MANIFEST, TEXT_SUFFIXES, Manifest
 from app.schemas.models import utcnow
 from app.storage import db
@@ -432,12 +432,8 @@ def read_json(record: dict, name: str, default: Any = None) -> Any:
 
 
 def iter_rows(record: dict, name: str) -> Iterator[dict]:
-    if name not in record["manifest"]["files"]:
-        return
-    with file_path(record["record_id"], name).open(encoding="utf-8-sig") as stream:
-        for line in stream:
-            if line.strip():
-                yield json.loads(line)
+    if name in record["manifest"]["files"]:
+        yield from iter_jsonl(file_path(record["record_id"], name))
 
 
 def read_rows(record_id: str, path: str, offset: int = 0, limit: int = 50) -> dict[str, Any]:
@@ -463,7 +459,7 @@ def all_rows(record_id: str, path: str) -> list[dict[str, Any]]:
         blob = file_path(record_id, path)
     except NoResultFound:
         return []
-    return read_jsonl_page(blob, 0, 10**9)
+    return list(iter_jsonl(blob))
 
 
 def vector_rows(record_id: str, path: str, offset: int = 0, limit: int = 20) -> dict[str, Any]:

@@ -1,6 +1,11 @@
 """Human-facing projections of committed analysis artifacts; never infer a successful server replay."""
 from __future__ import annotations
+import json
+from functools import lru_cache
 from typing import Any
+
+from app.records import store
+
 GROUPS={'general':'일반 개발','reason_dev':'추론 개발','reason_holdout':'추론 최종 확인','general_holdout':'일반 최종 확인','official':'공식 문항','all':'전체','heldout':'최종 확인 전체','fixed30':'고정 30문항'}
 
 
@@ -225,7 +230,6 @@ def _study_overview(record, read):
 
 
 def object_view(data,node,offset,limit,query=""):
-    import json
     parts=json.loads(node) if node else []
     if not isinstance(parts,list) or len(parts)>24 or not all(isinstance(p,(str,int)) and not isinstance(p,bool) for p in parts):raise ValueError('분석 항목 경로가 올바르지 않습니다.')
     value=data
@@ -245,29 +249,18 @@ def object_view(data,node,offset,limit,query=""):
 
 
 def study_overview(record):
-    import json
     return _cached_study_overview(record['record_id'],json.dumps(record['manifest'],sort_keys=True))
 
-from functools import lru_cache
 @lru_cache(maxsize=32)
 def _cached_study_overview(record_id,manifest_json):
-    import json
-    from app.records import store
     record={'record_id':record_id,'manifest':json.loads(manifest_json)}
     def read(path):
-        return _cached_material_json(str(store.file_path(record_id,path)))
+        return store.read_blob_json(str(store.file_path(record_id,path)))
     return _study_overview(record,read)
-
-@lru_cache(maxsize=32)
-def _cached_material_json(path):
-    import json
-    from pathlib import Path
-    return json.loads(Path(path).read_text(encoding='utf-8-sig'))
-
 
 @lru_cache(maxsize=16)
 def _material_node_snapshot(path,node,query):
-    return object_view(_cached_material_json(path),node,0,10**9,query)
+    return object_view(store.read_blob_json(path),node,0,10**9,query)
 
 
 def material_view(path,node,offset,limit,query='',complete=False):

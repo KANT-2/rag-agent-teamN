@@ -10,7 +10,7 @@ from typing import Any
 import yaml
 
 from app.records import document_views, report_views, store
-from app.records.files import count_rows
+from app.records.files import count_rows, iter_jsonl
 from app.records.paging import page_jsonl
 
 CATEGORIES = {
@@ -164,15 +164,12 @@ def _question(row: dict, *, complete: bool = False) -> dict:
 
 @lru_cache(maxsize=4)
 def _chunk_map(path: str) -> dict:
-    with open(path, encoding='utf-8') as stream:
-        return {row['chunk_id']: row for row in (json.loads(line) for line in stream if line.strip())}
+    return {row["chunk_id"]: row for row in iter_jsonl(path)}
 
 
 @lru_cache(maxsize=16)
 def _question_texts(path: str) -> dict:
-    with open(path, encoding='utf-8-sig') as stream:
-        return {row.get('question_id'): row.get('question')
-                for row in (json.loads(line) for line in stream if line.strip())}
+    return {row.get("question_id"): row.get("question") for row in iter_jsonl(path)}
 
 
 def _chunks(record: dict, payload: dict, offset: int, limit: int, query: str, level: str) -> dict:

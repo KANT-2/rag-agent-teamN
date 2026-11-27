@@ -3,6 +3,18 @@ from unittest.mock import patch
 from app.records.paging import page_jsonl
 
 
+def test_sequential_readers_share_bom_and_blank_line_handling(tmp_path, monkeypatch):
+    from app.records import store
+    from app.records.files import read_jsonl_page
+
+    path = tmp_path / "rows.jsonl"
+    path.write_text('\ufeff\n{"n": 1}\n\u3000\n\ufeff{"n": 2}\n', encoding="utf-8")
+    record = {"record_id": "test", "manifest": {"files": {path.name: {}}}}
+    monkeypatch.setattr(store, "file_path", lambda record_id, name: path)
+    assert list(store.iter_rows(record, path.name)) == store.all_rows("test", path.name) == [{"n": 1}, {"n": 2}]
+    assert read_jsonl_page(path, 1, 1) == [{"n": 2}]
+
+
 def test_random_pages_only_parse_requested_rows_and_keep_unicode(tmp_path):
     path=tmp_path/'immutable.jsonl'
     path.write_text('\n'.join(json.dumps({'question_id':f'q{i:03}','text':f'한글 근거 {i}'}) for i in range(73)),encoding='utf-8')
