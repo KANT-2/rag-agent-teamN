@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
-import { useAsync } from '../lib/hooks.js';
+import { useAsync, useReplayContent } from '../lib/hooks.js';
 import { Button, LoadState } from './ui.jsx';
 import { DocumentText } from './ResultData.jsx';
 
@@ -44,7 +44,9 @@ export function SourceDocument({id,sourceFile,pages=[],highlight='',initialMode=
  const values=originalDocuments??fallback.data?.original_document_details??fallback.data?.original_documents;
  const originals=values?normalizeOriginalDocuments(values,id):undefined;
  const original=originals?.find?.(item=>item.source_file===sourceFile);
- const parsed=useAsync(signal=>api(`/replays/${id}/content`,{signal,query:{view:'documents',document:sourceFile,pdf_page:page}}),[id,sourceFile,page,mode],{enabled:active&&(mode==='parsed'||(original?.available&&!original.pages)),keep:false});
+ const parsed = useReplayContent(id, 'documents', { document: sourceFile, pdf_page: page }, {
+   deps: [sourceFile, page, mode], enabled: active && (mode === 'parsed' || (original?.available && !original.pages)),
+ });
  const maxPage=original?.pages||parsed.data?.pdf_pages_max||Math.max(...candidates,1);
  const choosePage=value=>{const next=Math.max(1,Math.min(maxPage,Math.trunc(Number(value)||1)));if(onPageChange)onPageChange(next);else setLocalPage(next);};
  useEffect(()=>{setImageFailed(false);setImageLoading(true);},[id,sourceFile,page,retry]);

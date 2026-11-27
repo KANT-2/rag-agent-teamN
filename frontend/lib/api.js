@@ -1,8 +1,8 @@
 /** 서버 API 호출. 모든 요청은 /api 아래로 가고, 실패하면 서버가 준 문장을 담은 ApiError 를 던진다. */
 import { createStore, useStore } from "./store.js";
-import {readRequest,canonicalRequestKey,clearRequestCache,invalidateSignalRequests,invalidateRequestKey} from "./request-cache.js";
-export {invalidateSignalRequests};
-export const invalidateApiCache=clearRequestCache;
+import { canonicalRequestKey, clearRequestCache, invalidateRequestKey, invalidateSignalRequests, readRequest } from "./request-cache.js";
+export { invalidateSignalRequests };
+export const invalidateApiCache = clearRequestCache;
 
 /** 접속 정보 (GET /session). 로그인이 끊기면 google_user 가 null 이 된다. */
 export const session = createStore({ loaded: false, authentication_required: false, google_enabled: false,
@@ -42,33 +42,40 @@ function errorMessage(payload, status) {
 /** 서버 주소: apiUrl("/auth/google/login") → "/api/auth/google/login" (링크, 이미지 src 용) */
 export const apiUrl = (path, query = {}) => `/api${path}${qs(query)}`;
 
-/**
- * api("/records", { query: { limit: 10 } })
- * options: method, body(JSON), query, signal, as: "json"|"none"
- */
-function readLifetime(path){
- if(/^\/(?:replays|records)\/[^/]+\/(?:content|vectors|rows|text|view)$/.test(path))return 5*60*1000;
- if(/^\/(?:replays|records)(?:\/(?:summary|datasets|compare))?$/.test(path))return 15*1000;
- return 0;
+function readLifetime(path) {
+  if (/^\/(?:replays|records)\/[^/]+\/(?:content|vectors|rows|text|view)$/.test(path)) return 5 * 60 * 1000;
+  if (/^\/(?:replays|records)(?:\/(?:summary|datasets|compare))?$/.test(path)) return 15 * 1000;
+  return 0;
 }
+
+/** api("/records", { query: { limit: 10 } }) */
 export async function api(path, { method = "GET", body, query, signal, as = "json", fresh = false, headers: suppliedHeaders } = {}) {
- const url=apiUrl(path,query),read=method==='GET'&&as==='json';
- if(method!=='GET'&&method!=='HEAD')clearRequestCache();
- const load=async requestSignal=>{
-  const headers=new Headers(suppliedHeaders);if(body!==undefined)headers.set('Content-Type','application/json');
-  const response=await fetch(url,{method,headers,signal:requestSignal,cache:'no-store',body:body===undefined?undefined:JSON.stringify(body)});
-  if(!response.ok){
-   const payload=await response.json().catch(()=>({}));
-   if(response.status===401){clearRequestCache();if(session.get().google_enabled)session.set(s=>({...s,google_user:null,personal_openai:false}));}
-   throw new ApiError(errorMessage(payload,response.status),response.status,payload);
+  const url = apiUrl(path, query);
+  const read = method === "GET" && as === "json";
+  if (method !== "GET" && method !== "HEAD") clearRequestCache();
+
+  async function load(requestSignal) {
+    const headers = new Headers(suppliedHeaders);
+    if (body !== undefined) headers.set("Content-Type", "application/json");
+    const response = await fetch(url, {
+      method, headers, signal: requestSignal, cache: "no-store",
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({}));
+      if (response.status === 401) {
+        clearRequestCache();
+        if (session.get().google_enabled) session.set(s => ({ ...s, google_user: null, personal_openai: false }));
+      }
+      throw new ApiError(errorMessage(payload, response.status), response.status, payload);
+    }
+    if (as === "none" || response.status === 204) return null;
+    return response.json();
   }
-  if(as==='none'||response.status===204)return null;
-  return response.json();
- };
- const identity=sessionIdentity(session.get().google_user);
- const key=identity+' '+canonicalRequestKey(url);
- if(read&&fresh)invalidateRequestKey(key);
- return readRequest(key,load,{signal,ttl:read?readLifetime(path):0});
+
+  const key = sessionIdentity(session.get().google_user) + " " + canonicalRequestKey(url);
+  if (read && fresh) invalidateRequestKey(key);
+  return readRequest(key, load, { signal, ttl: read ? readLifetime(path) : 0 });
 }
 
 export const isAbort = (error) => error?.name === "AbortError";

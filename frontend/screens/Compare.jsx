@@ -7,7 +7,7 @@ import { Pager } from "../components/RecordEvidence.jsx";
 import { Modal } from "../components/Modal.jsx";
 import { useSearchQuery } from "../lib/search.js";
 import { api } from "../lib/api.js";
-import { useAsync } from "../lib/hooks.js";
+import { useAsync, useReplayContent } from "../lib/hooks.js";
 import { METRICS, deltaDirection, fmtDelta, fmtMetric, recordHref, volatileMetric } from "../lib/records.js";
 import { href, setRouteParams, useRoute } from "../lib/router.js";
 
@@ -46,7 +46,7 @@ function SettingsComparison({diff,available,a,b}) {
 }
 function QuestionEvidence({recordId,change,label}){
  const [source,setSource]=useState(0);
- const query=useAsync(signal=>api(`/replays/${recordId}/content`,{signal,query:{view:'questions',q:change.question_id,offset:0,limit:50}}),[recordId,change.question_id],{keep:false});
+ const query = useReplayContent(recordId, 'questions', { q: change.question_id, offset: 0, limit: 50 });
  const row=query.data?.items?.find(item=>item.question_id===change.question_id&&Number(item.repeat||0)===change.repeat),evidence=row?.retrieved||[],chosen=evidence[Math.min(source,evidence.length-1)];
  return <section><h3>{label}</h3><LoadState loading={query.loading} error={query.error} retry={query.reload}>이 문항의 실제 근거를 읽는 중입니다.</LoadState>{row&&<><p className="comparison-source-rank">첫 정답 근거 {row.has_gold?(row.first_gold_rank?`${row.first_gold_rank}위`:'찾지 못함'):'평가 라벨 없음'}</p>{evidence.length>0?<><Field label={`${label} 검색 근거`}><Select value={source} onChange={e=>setSource(Number(e.target.value))}>{evidence.map((item,i)=><option value={i} key={i}>{item.rank||i+1}위 · {item.source_file||'문서 정보 없음'} · PDF {(item.pdf_pages||[item.pdf_page]).filter(Boolean).join(', ')}쪽</option>)}</Select></Field><div className="comparison-source-body reader-scroll"><DocumentText text={chosen?.text||'이 근거에는 본문이 저장되어 있지 않습니다.'}/></div></>:<p className="muted">저장된 검색 근거가 없습니다.</p>}{row.answer&&<div className="comparison-source-answer"><h4>생성 답변</h4><DocumentText text={row.answer}/></div>}<a className="btn btn-sm" href={recordHref(recordId)+'&tab=questions&q='+encodeURIComponent(change.question_id)}>실제 근거·답변 보기</a></>}{!row&&!query.loading&&!query.error&&<p>해당 문항의 상세 결과가 없습니다.</p>}</section>;
 }

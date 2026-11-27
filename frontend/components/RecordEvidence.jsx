@@ -7,7 +7,7 @@ import {SettingsInspector} from './SettingsInspector.jsx';
 import {Modal} from './Modal.jsx';
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api.js";
-import { useAsync, useQueryPage } from "../lib/hooks.js";
+import { useAsync, useQueryPage, useReplayContent } from "../lib/hooks.js";
 import { useSearchQuery } from "../lib/search.js";
 import { setRouteParams } from "../lib/router.js";
 import { sizeLabel } from "../lib/format.js";
@@ -24,10 +24,6 @@ export const stageLabel = path => {const name=path.replace(/^.*\//,"").replace(/
 const pathOf = (id,path) => `/api/replays/${encodeURIComponent(id)}/files/${path}`;
 export function Pager({offset=0,total=0,limit=PAGE,onChange,busy=false,onPreviewNext}) {
  return total>limit && <div className="result-pagination"><span>{(offset+1).toLocaleString("ko")}–{Math.min(offset+limit,total).toLocaleString("ko")} / {total.toLocaleString("ko")}</span><div><Button className="btn btn-sm" disabled={busy||!offset} onClick={()=>onChange(Math.max(0,offset-limit))}>이전</Button><Button className="btn btn-sm" disabled={busy||offset+limit>=total} onPointerEnter={onPreviewNext} onFocus={onPreviewNext} onClick={()=>onChange(offset+limit)}>다음</Button></div></div>;
-}
-function useContent(id,view,query={},options={}) {
- const key=JSON.stringify(query);
- return useAsync(signal=>api(`/replays/${id}/content`,{signal,query:{view,...query}}),[id,view,key],{keep:false,...options});
 }
 function SettingsBox({title,config}) {
  const parse=config?.parse;
@@ -46,7 +42,7 @@ export function Documents({id,info}) {
  const names=[...new Set([...(info.documents||[]).map(d=>d.file||d.source_file),...(info.document_stats||[]).map(d=>d.source_file),...originalDocs.map(d=>d.source_file)].filter(Boolean))],params=new URLSearchParams(location.search);
  const [document,setDocument]=useState(params.get('document')||names.find(n=>!/qsg/i.test(n))||names[0]||''),[page,setPage]=useState(Number(params.get('page'))||1),[mode,setMode]=useState('parsed'),[settings,setSettings]=useState(false);
  const find=useSearchQuery(''),wide=useWideDocumentLayout();
- const data=useContent(id,'documents',{document,pdf_page:page}),result=data.data;
+ const data=useReplayContent(id,'documents',{document,pdf_page:page}),result=data.data;
  const original=originalDocs.find(d=>d.source_file===(result?.document||document)),maxPage=original?.pages||result?.pdf_pages_max||1;
  const choosePage=n=>{const next=Math.max(1,Math.min(maxPage,Math.trunc(Number(n)||1)));setPage(next);setRouteParams({page:next,document:result?.document||document});};
  const changeDocument=value=>{setDocument(value);setPage(1);find.clear();setRouteParams({document:value,page:1});};
@@ -68,7 +64,7 @@ export function Chunks({id,info,initialQuery=''}) {
  const [selected,setSelected]=useState(0),[settings,setSettings]=useState(false);
  const [level,setLevel]=useState(initialQuery?'':info.config?.indexes?.[0]?.level||'');
  const [offset,setOffset]=useQueryPage(JSON.stringify([query,level]));
- const data=useContent(id,'chunks',{q:query,offset,limit:PAGE,level});
+ const data=useReplayContent(id,'chunks',{q:query,offset,limit:PAGE,level});
  useEffect(()=>setSelected(0),[query,level]);
  const rows=data.data?.items||[],chunk=rows[Math.min(selected,rows.length-1)];
  const highlight=(chunk?.text||'').split('\n').find(t=>t.length>35&&!/^[#|>]/.test(t))?.slice(0,35)||'';
@@ -90,10 +86,10 @@ export function Questions({id,generated,initialQuery=''}) {
  const search=useSearchQuery(initialQuery),query=search.query;
  const [selected,setSelected]=useState(0),[tab,setTab]=useState('sources');
  const [offset,setOffset]=useQueryPage(query);
- const data=useContent(id,'questions',{q:query,offset,limit:10,summary_only:true});
+ const data=useReplayContent(id,'questions',{q:query,offset,limit:10,summary_only:true});
  useEffect(()=>setSelected(0),[query]);
  const rows=data.data?.items||[],summary=rows[Math.min(selected,rows.length-1)];
- const full=useContent(id,'questions',{q:query,offset:offset+Math.max(0,Math.min(selected,rows.length-1)),limit:1,complete:true},{enabled:rows.length>0});
+ const full=useReplayContent(id,'questions',{q:query,offset:offset+Math.max(0,Math.min(selected,rows.length-1)),limit:1,complete:true},{enabled:rows.length>0});
  const question=full.data?.items?.[0]||(summary?{...summary,retrieved:[]}:null);
  return <section className="panel"><div className="panel-heading"><div><h2>문항별 결과</h2><p>{generated?'질문을 고르면 검색 근거와 답변을 확인할 수 있습니다.':'답변 생성을 생략한 검색 평가입니다. 문항을 골라 검색 근거를 확인하세요.'}</p></div><span className="subtle-badge">{(data.data?.total||0).toLocaleString('ko')}문항</span></div>
   <div className="search-control"><TextInput type="search" aria-label="문항 검색" {...search.bind} placeholder="질문 또는 문항 ID 검색"/></div>
@@ -113,9 +109,9 @@ export function Stages({id,info={},initialQuery=''}) {
  const search=useSearchQuery(initialQuery),query=search.query;
  const [path,setPath]=useState(initialQuery?'stages/dense_retrieval.jsonl':''),[selected,setSelected]=useState(0),[tab,setTab]=useState('input');
  const [offset,setOffset]=useQueryPage(JSON.stringify([path,query]));
- const data=useContent(id,'stages',{path,offset,limit:10,q:query,summary_only:true});
+ const data=useReplayContent(id,'stages',{path,offset,limit:10,q:query,summary_only:true});
  const result=data.data,rows=result?.items||[],summaryRow=rows[Math.min(selected,rows.length-1)];
- const full=useContent(id,'stages',{path:result?.path||path,offset:offset+Math.max(0,Math.min(selected,rows.length-1)),limit:1,q:query,complete:true},{enabled:!!result?.path&&rows.length>0});
+ const full=useReplayContent(id,'stages',{path:result?.path||path,offset:offset+Math.max(0,Math.min(selected,rows.length-1)),limit:1,q:query,complete:true},{enabled:!!result?.path&&rows.length>0});
  useEffect(()=>setSelected(0),[query,path]);
  const row=full.data?.items?.[0]||summaryRow;
  const choosePath=value=>{setPath(value);setOffset(0);setSelected(0);};
@@ -142,8 +138,14 @@ export function Reports({id,info={}}) {
  const independent=info.category==='web_experiment_published';
  const navigation=useRef({id,catalog:[],study:null});
  if(navigation.current.id!==id)navigation.current={id,catalog:[],study:null};
- const query={summary_only:independent&&path?true:undefined,include_catalog:independent&&path?false:undefined,view:'reports',path,offset,limit:20,q:rowSearch.query,node:node.length?JSON.stringify(node):'',complete:fullText||undefined};
- const data=useAsync(signal=>api(`/replays/${id}/content`,{signal,query}),[id,path,offset,rowSearch.query,JSON.stringify(node),fullText],{keep:true}),result=data.data;
+ const query = {
+   summary_only: independent && path ? true : undefined, include_catalog: independent && path ? false : undefined,
+   path, offset, limit: 20, q: rowSearch.query, node: node.length ? JSON.stringify(node) : '', complete: fullText || undefined,
+ };
+ const data = useReplayContent(id, 'reports', query, {
+   keep: true, deps: [path, offset, rowSearch.query, JSON.stringify(node), fullText],
+ });
+ const result = data.data;
  if(result?.choices)navigation.current.catalog=result.choices;
  if(result?.study)navigation.current.study=result.study;
  const catalog=navigation.current.catalog,study=navigation.current.study;
@@ -173,6 +175,6 @@ export function Vectors({id,files,info={}}) {
 }
 
 export function WorkResults({id}) {
- const data=useContent(id,'work');
+ const data=useReplayContent(id,'work');
  return <section className="panel"><div className="panel-heading"><h2>저장된 단계별 결과</h2></div><LoadState loading={data.loading} error={data.error} retry={data.reload}>작업 결과를 불러오는 중입니다.</LoadState>{(data.data?.items||[]).map((row,i)=><details key={i} className="data-group"><summary>{stageLabel(row.stage)}<span className="subtle-badge">완료</span></summary><StructuredData data={row.summary}/><StructuredData data={row.payload}/></details>)}</section>;
 }

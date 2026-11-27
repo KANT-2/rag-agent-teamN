@@ -1,7 +1,16 @@
 /** 데이터 불러오기 훅. 화면이 바뀌거나 다시 요청하면 이전 요청을 취소해, 늦게 온 응답이 화면을 덮지 않는다. */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { isAbort, invalidateSignalRequests } from "./api.js";
+import { api, isAbort, invalidateSignalRequests } from "./api.js";
+
+/** Read a replay view when its query or the caller's refresh dependencies change. */
+export function useReplayContent(id, view, query = {}, { deps = [JSON.stringify(query)], ...options } = {}) {
+  return useAsync(
+    signal => api(`/replays/${id}/content`, { signal, query: { view, ...query } }),
+    [id, view, ...deps],
+    { keep: false, ...options },
+  );
+}
 
 /**
  * const { data, error, loading, reload } = useAsync((signal) => api("/records", { signal }), [deps…])

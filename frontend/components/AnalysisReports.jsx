@@ -1,6 +1,5 @@
 import {useState} from 'react';
-import {api} from '../lib/api.js';
-import {useAsync} from '../lib/hooks.js';
+import { useReplayContent } from '../lib/hooks.js';
 import {LoadState} from './ui.jsx';
 import {ComparisonBars,ChangeDistribution,TokenComparison} from './EvidenceCharts.jsx';
 import {SettingsInspector} from './SettingsInspector.jsx';
@@ -86,7 +85,13 @@ function LocalMaterial({value}){
 }
 export function MaterialReader({result,onNode,onExpand,recordId,path,query=''}){
  const [selected,setSelected]=useState(0);
- const detail=useAsync(signal=>api(`/replays/${recordId}/content`,{signal,query:{view:'reports',path,node:result.node?.length?JSON.stringify(result.node):undefined,q:query,offset:(result.offset||0)+selected,limit:1,include_catalog:false,complete:true}}),[recordId,path,JSON.stringify(result.node),query,result.offset,selected],{enabled:!!(result.summary_only&&result.items?.length),keep:false});
+ const detail = useReplayContent(recordId, 'reports', {
+   path, node: result.node?.length ? JSON.stringify(result.node) : undefined, q: query,
+   offset: (result.offset || 0) + selected, limit: 1, include_catalog: false, complete: true,
+ }, {
+   enabled: !!(result.summary_only && result.items?.length),
+   deps: [path, JSON.stringify(result.node), query, result.offset, selected],
+ });
  if(result.kind==='material_object'&&!result.entries?.length)return <p className="empty">조건에 맞는 항목이 없습니다.</p>;
  if(result.kind==='material_object')return <MaterialObject entries={result.entries} node={result.node} onNode={onNode}/>;
  if(result.kind==='material_scalar')return <div><StoredValue value={result.value} complete={result.complete}/>{result.complete===false&&<div className="material-text-preview"><p>전체 {result.text_length.toLocaleString('ko')}자 중 앞부분을 보여줍니다.</p><button type="button" className="btn" onClick={onExpand}>전체 본문 불러오기</button></div>}</div>;
