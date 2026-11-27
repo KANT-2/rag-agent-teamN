@@ -80,8 +80,8 @@ function QuestionSources({question,id}) {
  </div>:<Empty>저장된 검색 근거가 없습니다.</Empty>;
 }
 
-export function Questions({id,generated}) {
- const [query,setQuery]=useState(''),[offset,setOffset]=useState(0),[selected,setSelected]=useState(0),[tab,setTab]=useState('sources');
+export function Questions({id,generated,initialQuery=''}) {
+ const [query,setQuery]=useState(initialQuery),[offset,setOffset]=useState(0),[selected,setSelected]=useState(0),[tab,setTab]=useState('sources');
  const data=useContent(id,'questions',{q:query,offset,limit:10});
  useEffect(()=>{setOffset(0);setSelected(0);},[query]);
  const rows=data.data?.items||[],question=rows[Math.min(selected,rows.length-1)];
@@ -105,13 +105,15 @@ export function Stages({id,initialQuery=''}) {
  const result=data.data,rows=result?.items||[],row=rows[Math.min(selected,rows.length-1)];
  const choosePath=value=>{setPath(value);setOffset(0);setSelected(0);};
  const name=row=>row.question||row.input?.question||stageLabel(row.stage||row.operator||path||result?.path||'');
+ const stageName=(row?.stage||row?.operator||result?.path||'').toLowerCase();
+ const fullTarget=/pars/.test(stageName)?['documents','전체 파싱 페이지 보기']:/embedd|vector_index/.test(stageName)?['vectors','저장된 전체 벡터 보기']:/chunk|index_text/.test(stageName)?['chunks','생성된 전체 청크 보기']:row?.question_id?['questions','이 문항의 검색 근거 보기']:null;
  return <section className="panel stage-reader-panel"><div className="panel-heading"><div><h2>단계별 입출력</h2><p>실행 단계와 항목을 선택하고, 입력·출력·설정을 나눠 확인합니다.</p></div></div>
   <div className="evidence-toolbar"><Field label="실행 단계"><Select value={result?.path||path} onChange={e=>choosePath(e.target.value)}>{(result?.choices||[]).map(c=><option key={c.path} value={c.path}>{stageLabel(c.path)} · {c.rows.toLocaleString('ko')}건</option>)}</Select></Field><Field label="문항 찾기"><TextInput type="search" value={query} onChange={e=>{setQuery(e.target.value);setOffset(0);setSelected(0);}} placeholder="문항 ID 또는 내용"/></Field></div>
   <LoadState loading={data.loading} error={data.error} retry={data.reload}>실행 과정을 불러오는 중입니다.</LoadState>
   {row?<div className="content-split stage-reader"><div className="item-list" aria-label="단계 실행 목록">{rows.map((r,i)=><button type="button" key={offset+i} className="item-option" aria-pressed={selected===i} onClick={()=>{setSelected(i);revealReader('.stage-reader .selected-content');}}><span className="item-eyebrow">{r.question_id||`실행 ${offset+i+1}`} · {r.status==='ok'?'완료':r.status}</span><strong>{name(r)}</strong><small>{r.duration_ms!=null?`${Number(r.duration_ms).toFixed(1)} ms`:stageLabel(r.operator||'')}</small></button>)}</div>
    <article className="selected-content"><div className="selected-content-heading"><h3>{name(row)}</h3><span className="subtle-badge">{row.duration_ms!=null?`${Number(row.duration_ms).toFixed(1)} ms`:row.status}</span></div>{row.error&&<p className="notice error">{row.error}</p>}
     <div className="reader-tabs" aria-label="단계 데이터 종류">{[['input','입력'],['output','출력'],['config','설정']].map(([key,label])=><button type="button" key={key} aria-pressed={tab===key} onClick={()=>setTab(key)}>{label}</button>)}</div>
-    <section className="stage-data reader-scroll" aria-label={{input:'실제 입력',output:'실제 출력',config:'실행 설정'}[tab]} key={`${offset}-${selected}-${tab}`}><h4 className="sr-only">{{input:'입력',output:'출력',config:'설정'}[tab]}</h4><StructuredData data={row[tab]} primary/></section>
+    <section className="stage-data reader-scroll" aria-label={{input:'실제 입력',output:'실제 출력',config:'실행 설정'}[tab]} key={`${offset}-${selected}-${tab}`}><h4 className="sr-only">{{input:'입력',output:'출력',config:'설정'}[tab]}</h4><StructuredData data={row[tab]} primary/></section>{fullTarget&&<a className="text-action question-stage-link" href={`/records?id=${id}&tab=${fullTarget[0]}${row.question_id?`&q=${encodeURIComponent(row.question_id)}`:''}`}>{fullTarget[1]} →</a>}
    </article></div>:!data.loading&&!data.error&&<Empty>선택한 조건의 단계 실행이 없습니다.</Empty>}
   <Pager offset={offset} total={result?.total} limit={10} onChange={v=>{setOffset(v);setSelected(0);}}/>
  </section>;

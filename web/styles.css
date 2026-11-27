@@ -708,7 +708,7 @@ body { overflow-x: clip; }
 .data-table th.num, .data-table td.num { text-align: right; }
 
 /* Result readers: shared assets, replay evidence and submission controls. */
-.lab-v2{font-size:16px;line-height:1.6;--r:10px;--page:#f5f7fa;--surface:#fff;--sunken:#f1f4f8;--ink:#17243b;--ink-2:#4a5970;--ink-3:#637189;--rule:#e1e7ef;--s1:#245cce;background:var(--page);color:var(--ink);min-height:100vh}
+.lab-v2{font-size:16px;line-height:1.6;--r:10px;--page:#f5f7fa;--surface:#fff;--sunken:#f1f4f8;--ink:#17243b;--ink-2:#4a5970;--ink-3:#5f6d83;--rule:#e1e7ef;--s1:#245cce;background:var(--page);color:var(--ink);min-height:100vh}
 .lab-v2 .top-bar{background:var(--surface);border-bottom:1px solid var(--rule);padding:16px 32px;gap:28px;min-height:84px}
 .lab-v2 .transit-brand strong{font-size:19px;letter-spacing:-.5px}.lab-v2 .transit-brand small{font-size:13px;color:var(--ink-3)}
 .lab-v2 .top-nav a{font-size:15px;padding:10px 14px;border-radius:8px}.lab-v2 .top-nav a[aria-current=page]{background:#eaf0ff;color:var(--s1);font-weight:650}

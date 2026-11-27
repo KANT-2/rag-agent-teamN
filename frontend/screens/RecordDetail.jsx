@@ -92,7 +92,7 @@ export function RecordDetail({id,active,onBack}) {
    {tab==='documents'&&<Documents id={id} info={info}/>}
    {tab==='chunks'&&<Chunks id={id} info={info} initialQuery={params.get('q')||''}/>}
    {tab==='vectors'&&<Vectors id={id} files={m.files}/>}
-   {tab==='questions'&&<Questions id={id} generated={m.generate}/>}
+   {tab==='questions'&&<Questions id={id} generated={m.generate} initialQuery={params.get('q')||''}/>}
    {tab==='stages'&&<Stages id={id} initialQuery={params.get('q')||''}/>}
    {tab==='reports'&&<Reports id={id}/>}
    {tab==='work'&&<WorkResults id={id}/>}
