@@ -42,6 +42,12 @@ def test_server_runs_full_pipeline_keeps_outputs_private_and_exports_build_trace
     store.ingest_directory(root, "alice")  # Simulate an indexed copy to check vector inspection.
     vectors = store.vector_rows(manifest.record_id, "index/vectors.npy", 1, 1)
     assert vectors["shape"][1] == 64 and len(vectors["items"]) == 1 and len(vectors["items"][0]) == 64
+    # Jobs finished before replays existed only carry record_id; their downloads must still resolve.
+    legacy = {**done, "result": {"record_id": root.name}}
+    monkeypatch.setattr(queue, "get", lambda *args, **kwargs: legacy)
+    assert execution.result_file(job["job_id"], "alice", "record.json") == root / "record.json"
+    with pytest.raises(NoResultFound):
+        execution.result_file(job["job_id"], "alice", "../../.env")
 
 
 def test_server_rejects_invalid_requests_before_enqueuing(lab_env, test_cfg):

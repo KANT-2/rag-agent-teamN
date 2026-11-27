@@ -121,7 +121,6 @@ def result_file(job_id: str, owner: str, path: str) -> Path:
         allowed = {Ref.model_validate(ref).path for ref in references(replay)} | {replay_path}
         # Older clients may still download the private compatibility export.
         if not path.startswith('experiment-data/'):
-            from app.records.files import load_manifest
             old = next((directory(job_id) / 'out').glob('*/record.json'), None)
             if old:
                 m = load_manifest(old.parent)
