@@ -6,7 +6,6 @@ from app.core.chunking.chunkers import approx_token_count
 from app.operators import operator
 from app.operators.conditional_evidence_ops import (
     ConditionalEvidenceParams,
-    _origin,
     conditional_evidence,
 )
 from app.operators.manual_evidence_ops import (
@@ -141,10 +140,10 @@ def _joined(a, ar, b, br, idx):
 def _coalesce(records, idx, budget, trace):
     used = set()
     for _ in range(2):
-        positions = {_origin(r): i for i, r in enumerate(records)}
+        positions = {r.source_chunk_id: i for i, r in enumerate(records)}
         choices = []
         for i, record in enumerate(records):
-            key = _origin(record)
+            key = record.source_chunk_id
             if (
                 key in used
                 or key not in idx.by_id
@@ -182,55 +181,39 @@ def _coalesce(records, idx, budget, trace):
     return budget
 
 
+def _reference_excerpts(unit, record, ctx, terms, seen, budget):
+    table = _table_after_intro(unit, ctx.idx) if TABLE_INTRO.search(record.text) else None
+    procedure = _linked_section(record, terms, ctx, seen)
+    for kind, target in (("table_reference", table), ("procedure_reference", procedure)):
+        if not target or target.chunk_id in seen or len(target.pdf_pages) != 1:
+            continue
+        if kind == "procedure_reference" and not terms.intersection(_tokens(target.section_title)):
+            continue
+        excerpt = _excerpt(_source_record(target), terms, budget, budget, True)
+        if excerpt:
+            yield kind, target.chunk_id, excerpt
+
+
 def _restore(original, records, hits, p, ctx, budget, trace):
     if not budget or not (p.restore_reference or p.restore_neighbor):
         return
     idx = ctx.idx
     terms = _tokens(ctx.query.normalized) - set(ctx.query.detected_models)
-    seen = {_origin(r) for r in original} | {
+    seen = {r.source_chunk_id for r in original} | {
         c for r in records for c in r.expanded_from
     }
-    positions = {_origin(r): i for i, r in enumerate(records)}
+    positions = {r.source_chunk_id: i for i, r in enumerate(records)}
     ranks = {hit.chunk_id: i for i, hit in enumerate(hits, 1)}
     choices = []
     for i, record in enumerate(original):
-        key = _origin(record)
+        key = record.source_chunk_id
         unit = idx.by_id.get(key)
         if unit is None or len(unit.pdf_pages) != 1:
             continue
         if p.restore_reference:
-            table = (
-                _table_after_intro(unit, idx)
-                if TABLE_INTRO.search(record.text)
-                else None
-            )
-            procedure = _linked_section(record, terms, ctx, seen)
-            for kind, target in (
-                ("table_reference", table),
-                ("procedure_reference", procedure),
-            ):
-                if (
-                    not target
-                    or target.chunk_id in seen
-                    or len(target.pdf_pages) != 1
-                    or (
-                        kind == "procedure_reference"
-                        and not terms.intersection(_tokens(target.section_title))
-                    )
-                ):
-                    continue
-                excerpt = _excerpt(_source_record(target), terms, budget, budget, True)
-                if excerpt:
-                    choices.append(
-                        (
-                            (0, i, -len(terms.intersection(_tokens(excerpt.text)))),
-                            None,
-                            excerpt,
-                            kind,
-                            [key, target.chunk_id],
-                            len(excerpt.passage),
-                        )
-                    )
+            for kind, target_id, excerpt in _reference_excerpts(unit, record, ctx, terms, seen, budget):
+                priority = (0, i, -len(terms.intersection(_tokens(excerpt.text))))
+                choices.append((priority, None, excerpt, kind, [key, target_id], len(excerpt.passage)))
         if not p.restore_neighbor or key not in positions:
             continue
         for target in idx.page_neighbors(key):

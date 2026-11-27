@@ -250,6 +250,11 @@ class ContextRecord(BaseModel, _TablePassage):
     # A citation slice keeps the identity of the merged/expanded search context.
     citation_source_chunk_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
 
+    @property
+    def source_chunk_id(self) -> str:
+        """The source of this citation, including an unsliced context's own chunk."""
+        return self.citation_source_chunk_id or self.chunk_id
+
 
 class ExcludedChunk(BaseModel):
     chunk_id: str

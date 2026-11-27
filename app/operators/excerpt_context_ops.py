@@ -10,6 +10,7 @@ from math import log, log2
 from pydantic import BaseModel, Field
 
 from app.core.chunking.chunkers import approx_token_count
+from app.core.generation.context import context_provenance
 from app.core.generation.prompts import CONTENT_MARKER, CONTEXT_SEPARATOR, build_messages
 from app.operators import operator
 from app.operators.answer_ops import CustomPromptParams
@@ -54,12 +55,10 @@ def _record(hit, left, right):
     start = hit.char_start + left if hit.char_start is not None else None
     clipped = passage != hit.text
     cid = f"{hit.chunk_id}#excerpt-{left}-{left+len(passage)}" if clipped else hit.chunk_id
-    return ContextRecord(chunk_id=cid, source_file=hit.source_file, pdf_pages=hit.pdf_pages or [hit.pdf_page],
-        printed_pages=hit.printed_pages, section_title=hit.section_title, applicable_models=hit.applicable_models,
-        text=passage, token_count=approx_token_count(passage), char_start=start,
-        char_end=start + len(passage) if start is not None else None, vector_row=hit.vector_row,
-        model_scope_basis=hit.model_scope_basis, level=hit.level, expanded_from=hit.expanded_from,
-        citation_source_chunk_id=hit.chunk_id if clipped else None)
+    return ContextRecord(**context_provenance(hit), chunk_id=cid, pdf_pages=hit.pdf_pages or [hit.pdf_page],
+                         text=passage, token_count=approx_token_count(passage), char_start=start,
+                         char_end=start + len(passage) if start is not None else None,
+                         citation_source_chunk_id=hit.chunk_id if clipped else None)
 
 
 @operator("context", "ranked_excerpts", "검색된 부분을 중심으로 근거 발췌", ExcerptParams,

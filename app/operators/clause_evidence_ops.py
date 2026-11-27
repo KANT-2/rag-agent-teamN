@@ -400,7 +400,7 @@ def _source_scope(record, idx):
     key = (
         record.expanded_from[0]
         if record.expanded_from
-        else record.citation_source_chunk_id or record.chunk_id
+        else record.source_chunk_id
     )
     unit = idx.by_id.get(key)
     if unit is not None:
@@ -494,13 +494,13 @@ def _clause_context(hits, p, ctx):
         out.append(piece)
     else:
         out[position] = piece
-    used = {r.citation_source_chunk_id or r.chunk_id for r in out}
+    used = {r.source_chunk_id for r in out}
     used.update(cid for r in out for cid in r.expanded_from)
     excluded = [r for r in excluded if r.chunk_id not in used]
     displaced = None
     if position is not None:
         old = records[position]
-        displaced = old.citation_source_chunk_id or old.chunk_id
+        displaced = old.source_chunk_id
         if displaced not in used and not any(r.chunk_id == displaced for r in excluded):
             excluded.append(ExcludedChunk(chunk_id=displaced, reason="clause_coverage"))
     ctx.note["clause_evidence"] = {
