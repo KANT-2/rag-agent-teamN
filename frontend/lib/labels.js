@@ -6,7 +6,8 @@ import { fmtTime, shortModel } from "./format.js";
 const STAGE_LABELS = {
   rag_pipeline: "전체 흐름", workbench_step: "단계 실행", index_text: "검색에 쓸 글",
   expand_parent: "큰 조각까지 함께 보기", expand_section: "같은 절까지 함께 보기", expand_neighbors: "앞뒤 조각 함께 보기",
-  mmr: "비슷한 조각 줄이기", limit: "앞의 조각만 남기기", min_score: "점수가 낮은 조각 빼기",
+  mmr: "비슷한 조각 줄이기", rerank_rrf: "크로스 인코더와 1차 검색 순위 결합",
+  limit: "앞의 조각만 남기기", min_score: "점수가 낮은 조각 빼기",
 };
 
 const STATUS_LABELS = {

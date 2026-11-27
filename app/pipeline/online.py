@@ -268,6 +268,8 @@ def _post_audit(before: list[SearchResult], after: list[SearchResult], step: Ste
                 "rank_change": old[h.chunk_id].rank - h.rank} for h in after if h.chunk_id in old]
     if step.op == "min_score":
         reason = f"below_min_score({step.params.get('min_score', 0)})"
+    elif step.op == "rerank_rrf":
+        reason = f"beyond_rerank_rrf_top_k({len(after)})"
     elif step.op in {"mmr", "rerank", "limit"}:
         reason = f"beyond_{step.op}_top_k({step.params.get('top_k')})"
     else:

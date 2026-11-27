@@ -302,7 +302,7 @@ def list_view(owner,limit=50,offset=0,category='questions',search='',wrong=False
 
 def snapshot_configs(config):
     from app.config import PipelineConfig
-    from app.pipeline.stages import templates
+    from app.pipeline.stages import BY_KEY, templates
     cfg=PipelineConfig.model_validate(config)
     values={row['key']:row['config'] for row in templates(cfg)}
     values['embed']=(config['indexes'][-1].get('embedder') or values['embed'])
@@ -315,7 +315,7 @@ def snapshot_configs(config):
         retriever=next((row for row in search['retrievers'] if row['op']==key),None)
         values[key]={'step':{'op':key,'params':{k:v for k,v in retriever.get('params',{}).items() if k!='index'}} if retriever else None}
     values['fusion']={'step':search.get('fuse') or {'op':'rrf'},'top_k':search['top_k']}
-    values['rerank']={'step':next((row for row in config.get('post',[]) if row['op'] in {'rerank','mmr'}),None)}
+    values['rerank']={'step':next((row for row in config.get('post',[]) if row['op'] in BY_KEY['rerank'].choices),None)}
     return values
 
 

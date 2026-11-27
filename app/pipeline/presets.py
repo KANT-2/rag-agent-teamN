@@ -17,6 +17,7 @@ from app.pipeline.validation import is_reference_mismatch
 CANDIDATES = 30      # 합치거나 재정렬하기 전에 검색기마다 가져오는 후보 수
 RRF_K = 60           # RRF 순위 완만도 (Cormack et al. 2009 기본값)
 RERANK_POOL = 20     # 재정렬을 켤 때 1차 검색이 넘기는 최소 후보 수
+CROSS_ENCODER_OPS = ("rerank", "rerank_rrf")
 FINAL_TOP_K = 10     # 마지막 검색 단계의 기본 결과 수
 COARSE_TOP_K = 3     # 2단계 검색에서 먼저 고르는 섹션 수
 
@@ -160,21 +161,22 @@ def apply_quick(cfg: PipelineConfig, *, method: str | None = None, top_k: int | 
             for r in (dense, bm25):
                 r["params"]["top_k"] = r["params"].get("top_k") or n
             stage["retrievers"], stage["fuse"] = [dense, bm25], stage.get("fuse") or _rrf()
+    rr = next((s for s in d["post"] if s["op"] in CROSS_ENCODER_OPS), None)
     if top_k:
-        rr = next((s for s in d["post"] if s["op"] == "rerank"), None)
         if rr is not None:
             rr["params"]["top_k"] = top_k
+            if rr["op"] == "rerank_rrf" and rr["params"].get("first_stage_floor") is not None:
+                rr["params"]["min_results"] = min(rr["params"]["min_results"], top_k)
             stage["top_k"] = max(stage["top_k"], top_k)
         else:
             stage["top_k"] = top_k
     if rerank is not None:
-        has = any(s["op"] == "rerank" for s in d["post"])
-        if rerank and not has:
+        if rerank and rr is None:
             want = top_k or stage["top_k"]
             stage["top_k"] = max(stage["top_k"], RERANK_POOL)
             d["post"].insert(0, {"op": "rerank", "params": {"top_k": want}})
-        elif not rerank and has:
-            d["post"] = [s for s in d["post"] if s["op"] != "rerank"]
+        elif not rerank and rr is not None:
+            d["post"] = [s for s in d["post"] if s["op"] not in CROSS_ENCODER_OPS]
     if model_filter is not None:
         stage["use_model_filter"] = model_filter
     return PipelineConfig.model_validate(d)

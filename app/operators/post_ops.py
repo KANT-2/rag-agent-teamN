@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.config import stable_hash
 from app.core.fusion.normalize import minmax
@@ -56,6 +56,57 @@ def rerank(hits: list[SearchResult], p: RerankParams, ctx) -> list[SearchResult]
         "details": {**orig[x.chunk_id].details, "original_rank": x.original_rank, "rank_change": x.rank_change,
                     "first_stage_score": orig[x.chunk_id].score}}) for x in rr]
     return out[:p.top_k] if p.top_k else out
+
+
+class RerankFusionParams(RerankParams):
+    rerank_weight: float = Field(0.4, ge=0, le=1, title="크로스 인코더 순위 비중")
+    k: int = Field(10, ge=1, le=1000, title="RRF 순위 상수")
+    first_stage_floor: float | None = Field(
+        None, title="전달 개수를 정할 1차 점수 하한",
+        description="하한 이상인 1차 후보 수로 전달 개수를 정합니다. 비우면 ‘남길 개수’만 적용합니다.",
+    )
+    min_results: int = Field(7, ge=1, le=500, title="점수 하한을 쓸 때 최소 개수")
+
+    @model_validator(mode="after")
+    def ordered_limits(self):
+        if self.first_stage_floor is not None and self.top_k is not None and self.min_results > self.top_k:
+            raise ValueError("최소 개수는 최대 개수 이하여야 합니다.")
+        return self
+
+
+def _fuse_rerank_scores(hits: list[SearchResult], p: RerankFusionParams, ctx) -> list[SearchResult]:
+    ranked = []
+    above_floor = 0
+    for hit in hits:
+        original_rank = hit.details["original_rank"]
+        original_score = hit.details["first_stage_score"]
+        score = (1 - p.rerank_weight) / (p.k + original_rank) + p.rerank_weight / (p.k + hit.rank)
+        ranked.append((score, original_rank, hit))
+        if p.first_stage_floor is not None and original_score >= p.first_stage_floor:
+            above_floor += 1
+
+    ranked.sort(key=lambda item: (-item[0], item[1], item[2].chunk_id))
+    limit = p.top_k if p.top_k is not None else len(ranked)
+    if p.first_stage_floor is not None:
+        limit = min(limit, max(p.min_results, above_floor))
+    ranked = ranked[:limit]
+    ctx.note["rerank_fusion"] = {
+        "candidates": len(hits), "returned": len(ranked),
+        "above_first_stage_floor": above_floor if p.first_stage_floor is not None else None,
+    }
+    return [hit.model_copy(update={
+        "rank": rank, "score": score, "retrieval_method": "rerank_rrf",
+        "details": {**hit.details, "rank_change": original_rank - rank,
+                    "cross_encoder_rank": hit.rank, "cross_encoder_score": hit.score},
+    }) for rank, (score, original_rank, hit) in enumerate(ranked, 1)]
+
+
+@operator("post", "rerank_rrf", "크로스 인코더와 1차 검색 순위 결합", RerankFusionParams,
+          "앞 단계에서 받은 후보 전체를 크로스 인코더로 채점합니다. 두 순위를 가중 RRF로 결합한 뒤 전달 개수를 적용합니다.",
+          cache="reranking", trace_name="reranking", warmup=_load_reranker)
+def rerank_rrf(hits: list[SearchResult], p: RerankFusionParams, ctx) -> list[SearchResult]:
+    scored = rerank(hits, p.model_copy(update={"top_k": None}), ctx)
+    return _fuse_rerank_scores(scored, p, ctx)
 
 
 # ---------------------------------------------------------------------------

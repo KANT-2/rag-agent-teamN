@@ -21,7 +21,7 @@ export function SearchFields({ prefix, value, onChange, disabled = false, dense 
 export function quickSearch(config) {
   const last = config.retrieval.at(-1);
   const names = last?.retrievers.map((step) => step.op).sort().join("+");
-  const rerank = config.post.find((step) => step.op === "rerank");
+  const rerank = config.post.find((step) => ["rerank", "rerank_rrf"].includes(step.op));
   return {
     method: { dense: "dense", bm25: "bm25", "bm25+dense": "hybrid" }[names] || "custom",
     top_k: rerank?.params?.top_k || last?.top_k || 10,

@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app import operators
 from app.config import ChunkingSpec, PipelineConfig, QueryEmbeddingConfig, Step
-from app.pipeline.presets import CANDIDATES, default_online
+from app.pipeline.presets import CANDIDATES, CROSS_ENCODER_OPS, default_online
 
 StageKind = Literal["step", "list", "optional", "fusion", "fields", "chunking"]
 OnlineStage = Literal["query", "query_embedding", "dense", "bm25", "fusion", "rerank",
@@ -53,7 +53,7 @@ WORKFLOW = (
     Stage("fusion", "결과 합치기", "두 검색 결과를 받아 하나의 순위로 합칩니다.", slot="fuse", kind="fusion",
           after=("dense", "bm25")),
     Stage("rerank", "재정렬", "합친 결과의 순서를 다시 정합니다.", slot="post", kind="optional", after=("fusion",),
-          choices=("rerank", "mmr")),
+          choices=(*CROSS_ENCODER_OPS, "mmr")),
     Stage("context", "문맥 구성", "재정렬한 결과 중 답변에 전달할 근거를 고릅니다.", slot="context", after=("rerank",)),
     Stage("prompt", "프롬프트 작성", "질문과 근거를 모델에 전달할 메시지로 만듭니다.", slot="prompt", after=("context",)),
     Stage("generation", "답변 생성", "저장한 단계 설정으로 질문 처리부터 인용 검증까지 실행합니다.",
