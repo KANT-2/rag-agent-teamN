@@ -106,7 +106,7 @@ class Manifest(Strict):
     @classmethod
     def _record_id(cls, value: str | None) -> str | None:
         if value is not None and not (RECORD_ID.fullmatch(value) or re.fullmatch(SHA256, value)):
-            raise ValueError("record_id 형식은 rec_YYYYMMDDTHHMMSS_xxxxxxxx 입니다.")
+            raise ValueError("replay ID는 64자리 SHA-256입니다. 기존 rec_YYYYMMDDTHHMMSS_xxxxxxxx ID도 읽을 수 있습니다.")
         return value
 
     @field_validator("files")

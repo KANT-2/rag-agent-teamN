@@ -219,7 +219,8 @@ def list_records(*, dataset: str | None = None, owner: str | None = None, agent:
     # Once migrated, normal navigation shows replay references. Legacy records remain addressable.
     modern = db.scalar(select(ExperimentRecord.record_id).where(func.length(ExperimentRecord.record_id) == 64).limit(1))
     if modern and scope != 'legacy':
-        statement = statement.where(func.length(ExperimentRecord.record_id) == 64, ExperimentRecord.branches != [])
+        statement = statement.where(func.length(ExperimentRecord.record_id) == 64,
+                                    (ExperimentRecord.branches != []) | (ExperimentRecord.source == "server"))
     elif scope == 'legacy':
         statement = statement.where(func.length(ExperimentRecord.record_id) != 64)
     if dataset:
@@ -397,8 +398,11 @@ def config_text(record_id: str) -> str | None:
 def compare(a: str, b: str) -> dict[str, Any]:
     ra, rb = get_record(a), get_record(b)
     keys = ("record_id", "title", "owner", "dataset_name", "config_hash", "commit_sha")
+    from app.replays.store import graph
+    qa, qb = (graph(ra) or {}).get('question'), (graph(rb) or {}).get('question')
+    same_dataset = qa['id'] == qb['id'] if qa and qb else ra['dataset_version'] == rb['dataset_version']
     return {"a": {k: ra[k] for k in keys}, "b": {k: rb[k] for k in keys},
-            "same_dataset": (ra["dataset_name"], ra["dataset_version"]) == (rb["dataset_name"], rb["dataset_version"]),
+            "same_dataset": same_dataset,
             "config": comparing.config_diff(config_text(a), config_text(b)),
             "metrics": comparing.metric_deltas(ra["metrics"] or {}, rb["metrics"] or {}),
             "questions": comparing.question_changes(all_rows(a, "results.jsonl"), all_rows(b, "results.jsonl"))}
@@ -428,6 +432,9 @@ def pin(record_id: str, actor: str, reason: str = "") -> dict[str, Any]:
 def unpin(record_id: str, actor: str) -> dict[str, Any]:
     with db.transaction():
         get_record(record_id)
+        from sqlalchemy import delete
+        from app.storage.models import VectorCachePin
+        db.execute(delete(VectorCachePin).where(VectorCachePin.kind == 'candidate', VectorCachePin.reference_id == record_id))
         db.execute(update(ExperimentRecord).where(ExperimentRecord.record_id == record_id)
                    .values(pinned_at=None, pinned_by=None, pin_reason=None))
     return {"record_id": record_id, "pinned_at": None}

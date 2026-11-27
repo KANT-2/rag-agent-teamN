@@ -51,6 +51,31 @@ def _config(args: argparse.Namespace):
     return cfg
 
 
+def dataset_path(value: str) -> Path:
+    """Accept a path, a shared question asset ID, or a dataset name in a committed replay."""
+    from app.config import ROOT
+    from app.evaluation.dataset import eval_dir
+    candidate = Path(value)
+    if candidate.is_file():return candidate
+    legacy = eval_dir() / f'{value}.jsonl'
+    if legacy.is_file():return legacy
+    direct = ROOT / 'experiment-data/question' / f'{value}.jsonl'
+    if direct.is_file():return direct
+    matches = []
+    for path in (ROOT / 'experiment-data/replay').glob('*.replay.json'):
+        try:
+            replay = json.loads(path.read_text())
+            meta = replay['metadata']
+            if (meta.get('dataset') or {}).get('name') == value and replay.get('question'):
+                from app.replays.assets import ref_path
+                matches.append((meta.get('created_at',''),ref_path(ROOT,replay['question'])))
+        except (ValueError,KeyError):
+            continue
+    if matches:
+        result = max(matches,key=lambda pair:pair[0])[1]
+        if result.is_file():return result
+    raise ValueError(f'질문셋을 찾을 수 없습니다: {value}. experiment-data/question/ 파일 경로 또는 ID를 지정하세요.')
+
 def cmd_run(args: argparse.Namespace) -> None:
     from app.config import PipelineConfig
     from app.evaluation.dataset import eval_dir
@@ -82,8 +107,7 @@ def cmd_run(args: argparse.Namespace) -> None:
         if not (args.config and args.dataset and args.title):
             raise SystemExit("--config, --dataset, --title 이 필요합니다 (또는 --replay 기록경로).")
         cfg = _config(args)
-        candidate = Path(args.dataset)
-        dataset_file = candidate if candidate.suffix == ".jsonl" and candidate.exists() else eval_dir() / f"{args.dataset}.jsonl"
+        dataset_file = dataset_path(args.dataset)
         if not dataset_file.exists():
             raise SystemExit(f"데이터셋을 찾을 수 없습니다: {args.dataset}")
         dataset_name = dataset_file.stem
@@ -131,7 +155,12 @@ def cmd_run_server(args: argparse.Namespace) -> None:
         original = Path(args.replay).resolve()
         root = original.parents[2]
         replay = json.loads(original.read_text())
-        for ref in references(replay): verify(root, ref)
+        import hashlib
+        if hashlib.sha256(original.read_bytes()).hexdigest() != original.name.removesuffix('.replay.json'):
+            raise ValueError('replay ID와 내용이 다릅니다.')
+        for name, ref in replay['files'].items():
+            if name in ('config.yaml','dataset.jsonl') or name.startswith('inputs/'):
+                verify(root,ref)
         meta = replay['metadata']
         cfg = PipelineConfig.model_validate(json.loads(ref_path(root,replay['files']['config.yaml']).read_text()))
         dataset, name = ref_path(root,replay['question']), meta['dataset']['name']
@@ -156,8 +185,7 @@ def cmd_run_server(args: argparse.Namespace) -> None:
         if not (args.config and args.dataset and args.title):
             raise ValueError("--config, --dataset, --title 이 필요합니다.")
         cfg = _config(args)
-        candidate = Path(args.dataset)
-        dataset = candidate if candidate.suffix == ".jsonl" and candidate.exists() else eval_dir() / f"{args.dataset}.jsonl"
+        dataset = dataset_path(args.dataset)
         name, title, parent = dataset.stem, args.title, args.parent
         generate, repeats, hypothesis = not args.no_generate, args.repeats, args.hypothesis
     inputs = {}

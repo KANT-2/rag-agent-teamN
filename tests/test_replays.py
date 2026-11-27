@@ -68,6 +68,11 @@ def test_git_catalog_restores_shared_vectors_once_and_submission_pin_blocks_drop
     assert index.units and index.vectors().shape[1] == 64
     hits, _ = vector_store.search(version, index.vectors()[0], 2)
     assert hits
+    from app.replays.cache import protected
+    store.pin(result['id'], 'alice', 'checked independently')
+    assert protected(version)
+    store.unpin(result['id'], 'alice')
+    assert not protected(version)
     pin(version, 'submission', 'submitted-once')
     assert db.scalar(select(VectorCachePin.reference_id)) == 'submitted-once'
     from app.errors import Conflict
@@ -77,3 +82,18 @@ def test_git_catalog_restores_shared_vectors_once_and_submission_pin_blocks_drop
     db._engine.cache_clear()
     with pytest.raises(Conflict):
         vector_store.drop(version)
+
+
+def test_cli_resolves_shared_question_assets_and_dataset_names(lab_env,test_cfg,monkeypatch):
+    from app.replays.assets import Ref
+    from app.records.cli import dataset_path
+    from app import config
+    root=lab_env/'team'
+    result=exported(lab_env,test_cfg,root)
+    question=result['manifest']['question']
+    monkeypatch.setattr(config,'ROOT',root)
+    (lab_env/'data/eval/shared_dev.jsonl').unlink()
+    expected=root/Ref.model_validate(question).path
+    assert dataset_path(question['id']) == expected
+    assert dataset_path('shared_dev') == expected
+    assert 'q1' in expected.read_text()
