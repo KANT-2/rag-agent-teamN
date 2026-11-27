@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useToast } from "../components/feedback.jsx";
 import { MetricLabel } from "../components/MetricLabel.jsx";
 import { Modal } from "../components/Modal.jsx";
@@ -70,10 +70,12 @@ function Reproduction({record,info,onChange}) {
 
 export function RecordDetail({id,active,onBack}) {
  const {params}=useRoute(),{finished}=useJobs(),toast=useToast();
+ const tabsRef=useRef(null);
  const detail=useAsync(signal=>api(`/replays/${id}`,{signal}),[id,finished],{enabled:active,keep:false});
  const model=useAsync(signal=>api(`/replays/${id}/view`,{signal}),[id],{enabled:active,keep:false});
  const record=detail.data,info=model.data;
  const [requesting,setRequesting]=useState(false);
+ useEffect(()=>{const nav=tabsRef.current,target=nav?.querySelector('[aria-current="page"]');if(nav&&target)nav.scrollTo({left:target.offsetLeft-(nav.clientWidth-target.offsetWidth)/2});},[id,params.get('tab'),info]);
  const reproduce=async()=>{setRequesting(true);try{await api(`/replays/${id}/reproduce`,{method:'POST',body:{}});detail.reload();toast('서버에 재현을 요청했습니다.');}catch(e){toast(e.message,true);}finally{setRequesting(false);}};
  if(!record||!info)return <section className="view-section lab-page"><header className="page-head"><div><ScreenTitle>{record?.title||'실험 결과'}</ScreenTitle></div><Button onClick={onBack}>목록</Button></header><LoadState loading={detail.loading||model.loading} error={detail.error||model.error} retry={()=>{detail.reload();model.reload();}}>실험 결과를 불러오는 중입니다.</LoadState></section>;
  const m=record.manifest;
@@ -85,8 +87,8 @@ export function RecordDetail({id,active,onBack}) {
  const canReproduce=m.kind==='evaluation'&&m.files['config.yaml']&&m.files['dataset.jsonl']&&m.code?.commit&&!record.reproduction_of;
  return <section id="view-records" className="view-section lab-page detail-page">
   <div className="record-breadcrumb"><button className="text-action" onClick={onBack}>실험 결과</button><span>/</span><span>{info.category_label}</span></div>
-  <header className="page-head"><div><div className="title-tags"><span className="subtle-badge">{info.category_label}</span>{m.kind==='evaluation'&&<Tag className={record.reproduction==='reproduced'?'tag-ok':''}>{stateLabel(record.reproduction)}</Tag>}{record.pinned_at&&<Tag className="tag-ok">제출 후보</Tag>}</div><ScreenTitle>{record.title}</ScreenTitle><p>{creatorLabel(record.shared_by||record.owner)} · {fmtTime(record.created_at)}{record.dataset_name?` · ${record.dataset_name}`:''}</p></div><div className="actions">{record.parent&&<a className="btn" href={href('compare',{a:record.parent,b:id})}>기준과 비교</a>}{canReproduce&&<Button className="btn btn-primary" busy={requesting||record.reproduction==='reproducing'} onClick={reproduce}>{record.reproduction==='reproducing'?'재현 실행 중':'서버 재현 요청'}</Button>}</div></header>
-  <nav className="result-tabs" aria-label="실험 결과 보기">{tabs.map(([key,label])=><button type="button" key={key} aria-current={tab===key?'page':undefined} onClick={()=>onTab(key)}>{label}</button>)}</nav>
+  <header className="page-head"><div><div className="title-tags"><span className="subtle-badge">{info.category_label}</span>{m.kind==='evaluation'&&<Tag className={record.reproduction==='reproduced'?'tag-ok':''}>{stateLabel(record.reproduction)}</Tag>}{record.pinned_at&&<Tag className="tag-ok">제출 후보</Tag>}</div><ScreenTitle className="experiment-title" aria-label={record.title}>{record.title.split(/\s+·\s+/).map((part,i)=><span className="title-unit" key={i}>{part}</span>)}</ScreenTitle><p>{creatorLabel(record.shared_by||record.owner)} · {fmtTime(record.created_at)}{record.dataset_name?` · ${record.dataset_name}`:''}</p></div><div className="actions">{record.parent&&<a className="btn" href={href('compare',{a:record.parent,b:id})}>기준과 비교</a>}{canReproduce&&<Button className="btn btn-primary" busy={requesting||record.reproduction==='reproducing'} onClick={reproduce}>{record.reproduction==='reproducing'?'재현 실행 중':'서버 재현 요청'}</Button>}</div></header>
+  <nav ref={tabsRef} className="result-tabs" aria-label="실험 결과 보기">{tabs.map(([key,label])=><button type="button" key={key} aria-current={tab===key?'page':undefined} onClick={()=>onTab(key)}>{label}</button>)}</nav>
   <div className="result-tab-panel" key={`${id}-${tab}`}>
    {tab==='overview'&&<Overview record={record} info={info} onTab={onTab}/>}
    {tab==='documents'&&<Documents id={id} info={info}/>}

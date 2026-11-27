@@ -1,3 +1,4 @@
+import { ExperimentTitle } from "../components/ExperimentTitle.jsx";
 import { useEffect, useState } from "react";
 import { Field, Select, TextInput } from "../components/form.jsx";
 import { Button, LoadState, ScreenTitle, Tag } from "../components/ui.jsx";
@@ -53,8 +54,8 @@ function RecordList({active}) {
   <div className="table-heading"><span>{(list.data?.total||0).toLocaleString('ko')}개 실험{archive?' · 이전 자료 포함':''}</span><span className="muted">두 실험을 선택해 비교할 수 있습니다.</span></div>
   <LoadState loading={list.loading&&!list.data} error={list.error} retry={list.reload}>실험 결과를 불러오는 중입니다.</LoadState>
   {rows.length>0?<div className="table-scroll"><table className="result-table experiment-table"><thead><tr><th className="select-column"><span className="sr-only">비교 선택</span></th><th>실험</th><th>주요 결과</th><th>공유자</th><th>재현</th><th>실행 시각</th></tr></thead><tbody>{rows.map(r=><tr key={r.record_id} className={chosen.some(c=>c.record_id===r.record_id)?'selected-row':''}>
-   <td><input type="checkbox" aria-label={`${r.title} 비교 선택`} checked={chosen.some(c=>c.record_id===r.record_id)} onChange={()=>choose(r)}/></td>
-   <td><div className="record-type-line"><span className={`type-label ${isEvaluation(r)?'evaluation':'analysis'}`}>{resultType(r)}</span>{r.pinned_at&&<span className="text-badge">제출 후보</span>}</div><a className="record-title" href={recordHref(r.record_id)}>{r.title}</a><small className="record-dataset">{r.dataset_name||r.origin?.dataset||'분석 자료 포함'}</small></td>
+   <td className="select-cell"><label className="compare-checkbox"><input type="checkbox" aria-label={`${r.title} 비교 선택`} checked={chosen.some(c=>c.record_id===r.record_id)} onChange={()=>choose(r)}/></label></td>
+   <td><div className="record-type-line"><span className={`type-label ${isEvaluation(r)?'evaluation':'analysis'}`}>{resultType(r)}</span>{r.pinned_at&&<span className="text-badge">제출 후보</span>}</div><a className="record-title" aria-label={r.title} href={recordHref(r.record_id)}><ExperimentTitle title={r.title}/></a><small className="record-dataset">{r.dataset_name||r.origin?.dataset||'분석 자료 포함'}</small></td>
    <td><RecordResult record={r}/></td><td className="person-cell"><span className="person-initial" aria-hidden="true">{creatorLabel(r.shared_by||r.owner).slice(0,1)}</span><span title={r.shared_by?'인증된 공유자':'일반 Git push에서는 공유자를 확인할 수 없습니다.'}>{r.shared_by?creatorLabel(r.shared_by):'미확인'}</span></td>
    <td>{isEvaluation(r)?<ReproductionTag state={r.reproduction}/>:<span className="muted">분석 기록</span>}</td><td className="time-cell">{fmtTime(r.created_at)}</td>
   </tr>)}</tbody></table></div>:!list.loading&&!list.error&&<div className="empty-state"><strong>조건에 맞는 실험이 없습니다.</strong><p>검색어 또는 필터를 바꿔 주세요.</p><Button onClick={()=>{setQuery('');setDataset('');setCategory('');setStatus('');}}>필터 초기화</Button></div>}
