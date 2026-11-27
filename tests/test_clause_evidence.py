@@ -135,6 +135,11 @@ def test_comparison_matches_a_complete_cell_group_and_repeated_footnotes():
     assert "compare_table_rows" not in ClauseEvidenceParams().model_dump()
     rank, peer = _paired_table_row([hit], [first], params, ctx)
     assert rank == 1 and peer.text == expected and peer.table == hit.table
+    assert (
+        peer.applicable_models == ["DCP-T830DW"]
+        and peer.model_scope_basis == "explicit"
+    )
+    assert hit.applicable_models == ["DCP-T730DW", "DCP-T830DW"]
     assert ctx.idx.docs["doc"][peer.char_start : peer.char_end] == expected
     assert (
         validate(

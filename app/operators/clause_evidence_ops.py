@@ -244,6 +244,9 @@ def _pieces(hit, records, idx, width, scoped_rows=False):
                 "token_count": approx_token_count(passage),
             }
         )
+        if scoped_rows:
+            piece.applicable_models = [m for m in unit.applicable_models if m in scope]
+            piece.model_scope_basis = "explicit"
         if _novel_source(piece, records):
             yield piece, scope
 
