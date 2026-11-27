@@ -1,4 +1,4 @@
-import { fieldLabel, reproductionLabel } from "../lib/labels.js";
+import { fieldLabel, METRICS, reproductionLabel } from "../lib/labels.js";
 import {PersonalOpenAIUsage} from '../components/PersonalOpenAI.jsx';
 import {savedPersonalKeyHeaders} from '../lib/personal-openai.js';
 import {VerificationEvidence} from '../components/AnalysisReports.jsx';
@@ -12,19 +12,29 @@ import { Button, LoadState, ScreenTitle, Tag } from "../components/ui.jsx";
 import { Documents, Chunks, Questions, Stages, Reports, Vectors, WorkResults } from "../components/RecordEvidence.jsx";
 import { DocumentText, StructuredData } from "../components/ResultData.jsx";
 import { api, session, useSession } from "../lib/api.js";
-import { creatorLabel, pusherLabel, fmtTime, sizeLabel, fmtPercent } from "../lib/format.js";
+import { creatorLabel, fmtMetric, fmtPercent, fmtTime, pusherLabel, shortSha, sizeLabel } from "../lib/format.js";
 import { useAsync } from "../lib/hooks.js";
 import { useJobs } from "../lib/jobs.js";
-import { METRICS, fmtMetric, recordHref, shortSha } from "../lib/records.js";
+import { recordHref } from "../lib/records.js";
 import { href, setRouteParams, useScreenParams } from "../lib/router.js";
 
-const METRIC_NAMES = {"hit@5":"상위 5개 검색 적중률","mrr@10":"첫 정답의 검색 순위 · MRR","recall@10":"상위 10개 근거 재현율","context_evidence_complete_rate":"최종 근거 충족률","citation_valid_rate":"인용 유효율","latency_p50_ms":"응답 시간 중앙값"};
-function MetricCards({metrics={}}) {
- const known=METRICS.filter(m=>metrics[m.key]!=null).slice(0,6);
- const values=known.length?known.map(m=>({key:m.key,label:METRIC_NAMES[m.key]||m.label,value:metrics[m.key]})):
-  Object.entries(metrics).filter(([k,v])=>typeof v==='number' && !/cache|tokens|cost|version/.test(k)).slice(0,6).map(([key,value])=>({key,label:fieldLabel(key),value}));
- if(!values.length)return null;
- return <div className="metric-grid">{values.map(m=><article key={m.key}><MetricLabel metric={m.key} label={METRICS.find(x=>x.key===m.key)?.label || m.label}/><strong>{/hit@|recall@|_rate$/.test(m.key)?fmtPercent(m.value):fmtMetric(m.key,m.value)}</strong>{/hit@|recall@|_rate$/.test(m.key)&&<div className="metric-meter"><i style={{width:`${Math.max(0,Math.min(100,m.value*100))}%`}}/></div>}</article>)}</div>;
+function MetricCards({ metrics = {} }) {
+  const primary = METRICS.filter(metric => metrics[metric.key] != null).slice(0, 6);
+  const values = primary.length
+    ? primary.map(({ key, label }) => ({ key, label, value: metrics[key] }))
+    : Object.entries(metrics)
+      .filter(([key, value]) => typeof value === "number" && !/cache|tokens|cost|version/.test(key))
+      .slice(0, 6)
+      .map(([key, value]) => ({ key, label: fieldLabel(key), value }));
+  if (!values.length) return null;
+  return <div className="metric-grid">{values.map(({ key, label, value }) => {
+    const percentage = /hit@|recall@|_rate$/.test(key);
+    return <article key={key}>
+      <MetricLabel metric={key} label={label}/>
+      <strong>{percentage ? fmtPercent(value) : fmtMetric(key, value)}</strong>
+      {percentage && <div className="metric-meter"><i style={{ width: `${Math.max(0, Math.min(100, value * 100))}%` }}/></div>}
+    </article>;
+  })}</div>;
 }
 
 function Notes({notes}) {

@@ -75,3 +75,35 @@ export function stageLabel(path) {
   const name = path.replace(/^.*\//, "").replace(/\.jsonl$/, "");
   return STAGES[name] || name.replace(/_/g, " ");
 }
+
+/** 목록과 비교 화면에 사용하는 지표의 표시 순서와 단위. */
+export const METRICS = [
+  { key: "hit@5", label: "Hit@5", higher: true, ratio: true,
+    help: "상위 5개 검색 결과 안에 정답 근거가 있는 질문의 비율입니다. 높을수록 좋습니다." },
+  { key: "mrr@10", label: "MRR@10", higher: true, ratio: true,
+    help: "첫 정답 근거가 얼마나 앞에 나오는지 나타냅니다. 1위는 1, 2위는 0.5, 10위 밖은 0으로 평균을 냅니다. 높을수록 좋습니다." },
+  { key: "recall@10", label: "Recall@10", higher: true, ratio: true,
+    help: "필요한 정답 근거 중 상위 10개 검색 결과에서 찾은 비율입니다. 높을수록 좋습니다." },
+  { key: "page_ndcg@10", label: "Page nDCG@10", higher: true, ratio: true,
+    help: "정답 페이지를 검색 결과의 앞쪽에 배치했는지 평가한 점수입니다. 0~1 사이이며 높을수록 좋습니다." },
+  { key: "context_evidence_complete_rate", label: "근거 완비", tooltipLabel: "근거 충족률", higher: true, ratio: true,
+    help: "답변에 전달한 최종 근거가 질문에 필요한 근거를 모두 포함한 비율입니다. 높을수록 좋습니다." },
+  { key: "citation_valid_rate", label: "인용 유효", tooltipLabel: "인용 유효율", higher: true, ratio: true,
+    help: "답변이 인용한 문서와 페이지가 유효한 비율입니다. 높을수록 좋습니다." },
+  { key: "unsupported_answer_rate", label: "근거 없는 답", tooltipLabel: "근거 없는 답변", higher: false, ratio: true,
+    help: "제공한 근거로 뒷받침하지 못하는 답변의 비율입니다. 낮을수록 좋습니다." },
+  { key: "abstention_on_answerable_rate", label: "답할 수 있는데 거절", tooltipLabel: "불필요한 답변 거절", higher: false, ratio: true,
+    help: "답할 수 있는 질문에서 답변을 거절한 비율입니다. 낮을수록 좋습니다." },
+  { key: "latency_p50_ms", label: "지연 P50", tooltipLabel: "응답 시간 P50", higher: false, unit: "ms",
+    help: "응답 시간의 중앙값입니다. 전체 질문의 절반은 이 시간 안에 처리됐습니다. 낮을수록 빠릅니다." },
+  { key: "cost_avg_usd", label: "문항당 비용", higher: false, unit: "$",
+    help: "질문 하나를 처리하는 데 든 평균 API 비용입니다. 미국 달러 기준입니다." },
+];
+
+const METRIC_HELP = {
+  ...Object.fromEntries(METRICS.map(metric => [metric.key, metric])),
+  "hit@1": { label: "Hit@1", help: "첫 번째 검색 결과에 정답 근거가 있는 질문의 비율입니다. 높을수록 좋습니다." },
+  "hit@10": { label: "Hit@10", help: "상위 10개 검색 결과 안에 정답 근거가 있는 질문의 비율입니다. 높을수록 좋습니다." },
+};
+
+export const metricHelp = key => METRIC_HELP[key];

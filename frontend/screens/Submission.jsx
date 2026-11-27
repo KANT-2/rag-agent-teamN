@@ -5,9 +5,9 @@ import { useConfirm, useToast } from "../components/feedback.jsx";
 import { Field, FieldNote, Select, TextArea, TextInput } from "../components/form.jsx";
 import { Button, KvList, LoadState, ScreenTitle, Status, Tag } from "../components/ui.jsx";
 import { api } from "../lib/api.js";
-import { creatorLabel, fmtTime } from "../lib/format.js";
+import { creatorLabel, fmtMetric, fmtTime } from "../lib/format.js";
 import { useAction, useAsync } from "../lib/hooks.js";
-import { fmtMetric, recordHref } from "../lib/records.js";
+import { recordHref } from "../lib/records.js";
 import { href, setRouteParams, useScreenParams } from "../lib/router.js";
 
 const PATH = "/submissions";

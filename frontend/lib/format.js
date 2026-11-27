@@ -1,4 +1,5 @@
-/** 시간, 크기, 사람 이름을 화면 문자열로. */
+/** 시간, 크기, 지표와 사람 이름을 화면에 표시한다. */
+import { METRICS } from "./labels.js";
 
 /** 11/20 06:44 */
 export function fmtTime(iso) {
@@ -77,3 +78,38 @@ export function formatValue(value, key = "") {
   if (Array.isArray(value) && value.every(v => typeof v !== "object")) return value.join(", ");
   return String(value);
 }
+
+const LOWER_IS_BETTER = /latency|warmup|cost|tokens|error|unsupported|mismatch|abstention|abstain/;
+const metricOf = (key) => METRICS.find((m) => m.key === key)
+  || { key, label: key, higher: !LOWER_IS_BETTER.test(key), unit: /_ms(_|$)/.test(key) ? "ms" : undefined,
+    ratio: /(rate|hit|recall|mrr|ndcg|accuracy|coverage)/.test(key) && !key.startsWith("n_") };
+
+export function fmtMetric(key, value) {
+  if (value === null || value === undefined || value === "") return "–";
+  const meta = metricOf(key);
+  const n = Number(value);
+  if (!Number.isFinite(n)) return String(value);
+  if (meta.unit === "ms") return `${Math.round(n).toLocaleString("ko")} ms`;
+  if (meta.unit === "$") return `$${n.toFixed(4)}`;
+  if (meta.ratio) return n.toFixed(3);
+  return n.toLocaleString("ko", { maximumFractionDigits: 3 });
+}
+
+/** 개선이면 "up", 악화면 "down", 같거나 비교 불가면 "" */
+export function deltaDirection(key, delta) {
+  if (!Number.isFinite(Number(delta)) || Number(delta) === 0) return "";
+  const better = metricOf(key).higher ? delta > 0 : delta < 0;
+  return better ? "up" : "down";
+}
+
+export function fmtDelta(key, delta) {
+  if (delta === null || delta === undefined) return "";
+  const n = Number(delta);
+  if (!Number.isFinite(n) || n === 0) return "±0";
+  const meta = metricOf(key);
+  const text = meta.unit === "ms" ? `${Math.round(Math.abs(n))} ms` : meta.unit === "$" ? `$${Math.abs(n).toFixed(4)}`
+    : Math.abs(n) < 1 ? Math.abs(n).toFixed(3) : Math.abs(n).toLocaleString("ko");
+  return `${n > 0 ? "+" : "−"}${text}`;
+}
+
+export const shortSha = (sha) => (sha ? sha.slice(0, 10) : "-");

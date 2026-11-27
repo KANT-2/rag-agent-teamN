@@ -1,4 +1,4 @@
-import { fieldLabel } from "../lib/labels.js";
+import { fieldLabel, METRICS } from "../lib/labels.js";
 import {useState} from 'react';
 import { useReplayContent } from '../lib/hooks.js';
 import {LoadState} from './ui.jsx';
@@ -6,7 +6,7 @@ import {ComparisonBars,ChangeDistribution,TokenComparison} from './EvidenceChart
 import {SettingsInspector} from './SettingsInspector.jsx';
 import {DocumentText,StructuredData,ExpandableText} from './ResultData.jsx';
 import {MetricLabel} from './MetricLabel.jsx';
-import {METRICS,fmtMetric} from '../lib/records.js';
+import { fmtMetric } from "../lib/format.js";
 const GROUP_LABELS={general:'일반 개발',reasoning:'추론 개발',reason_dev:'추론 개발',reason_holdout:'추론 최종 확인',general_holdout:'일반 최종 확인',official:'공식 문항',development:'개발 질문셋',holdout:'최종 확인'};
 const number=value=>typeof value==='number'?value.toLocaleString('ko'):'—';
 const coverage=value=>value===true?'근거 충족':value===false?'근거 부족':'미평가';
