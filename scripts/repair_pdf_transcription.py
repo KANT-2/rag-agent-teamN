@@ -10,7 +10,8 @@ from pathlib import Path
 
 import pymupdf
 
-from app.core.parsing.pymupdf_parser import file_sha256, table_extraction_lock
+from app.core.files import sha256_file
+from app.core.parsing.pymupdf_parser import table_extraction_lock
 from app.operators._external_corrections import apply_verified_corrections
 
 
@@ -134,7 +135,7 @@ def repair(content: str, pdf_dir: Path, manifests=()):
         if filename != Path(filename).name:
             raise ValueError("Expected PDF filename")
         path = pdf_dir/filename
-        hashes[filename] = file_sha256(path)
+        hashes[filename] = sha256_file(path)
         with pymupdf.open(path) as doc:
             font_cache = {}
             for n, entry in sorted(rows.items()):

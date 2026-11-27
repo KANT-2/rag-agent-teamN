@@ -6,9 +6,9 @@ Usage: python scripts/reflow_pdf_lines.py reviewed-pages.json pdf-directory outp
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import re
+import sys
 import unicodedata
 from collections import Counter, defaultdict
 from dataclasses import dataclass
@@ -16,6 +16,11 @@ from itertools import pairwise
 from pathlib import Path
 
 import pymupdf
+
+if not __package__:  # Support python scripts/reflow_pdf_lines.py.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from app.core.files import sha256_file
 
 WORD = re.compile(r"[가-힣A-Za-z0-9]+")
 BOUNDARY = re.compile(r"^(?:열\s*\d+\s*[:：]|[•●▪▶]|\d+[.)]\s|[a-z][.)]\s|[-–]\s|\|)")
@@ -395,7 +400,7 @@ def apply(source, pdfs, *, additional_only=False):
         if Path(filename).name != filename:
             raise ValueError("Expected a PDF filename")
         path = pdfs / filename
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        digest = sha256_file(path)
         group = [p for p in pages if p["source_file"] == filename]
         with pymupdf.open(path) as pdf:
             for p in group:

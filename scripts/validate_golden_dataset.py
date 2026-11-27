@@ -26,6 +26,7 @@ if str(REPOSITORY_ROOT) not in sys.path:
     sys.path.insert(0, str(REPOSITORY_ROOT))
 
 import pymupdf
+from app.core.files import sha256_file
 from app.evaluation.annotations import AnnotatedEvaluationCase
 from app.evaluation.dataset import load_dataset_path, verify_source_fingerprints
 from app.evaluation.evidence import normalize_anchor_text
@@ -219,7 +220,7 @@ def validate(dataset: Path, pdf_dir: Path) -> dict[str, Any]:
         for name in sorted(expected):
             path = pdf_dir / name
             try:
-                actual = hashlib.sha256(path.read_bytes()).hexdigest()
+                actual = sha256_file(path)
                 report["source_hashes"][name] = actual
                 matched = expected[name] == {actual}
                 report["source_hash_checks"].append({"source_file": name, "expected_sha256": sorted(expected[name]), "actual_sha256": actual, "matches": matched})

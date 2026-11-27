@@ -10,7 +10,6 @@ from typing import Any
 import yaml
 
 from app.records import document_views, report_views, store
-from app.records.document_views import original_documents, original_file as original_file
 from app.records.files import count_rows
 from app.records.paging import page_jsonl
 
@@ -126,7 +125,7 @@ def overview(record_id: str) -> dict:
                 'chunks':files.get('index/chunks.jsonl',{}).get('rows'),'vectors':files.get('index/vector_manifest.jsonl',{}).get('rows'),
                 'dim':(m.get('index') or {}).get('dim')},
             "original_documents": [item["name"] for item in (m.get("source", {}).get("replay", {}).get("original") or [])],
-            "original_document_details": original_documents(record),
+            "original_document_details": document_views.original_documents(record),
             "documents": m.get("documents") or payload.get("documents") or [],
             "submission": {k: meta.get(k) for k in ("activated_at", "finished_at", "activated_by", "finished_by", "endpoint")} if category == "web_submission" else None}
 

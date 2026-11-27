@@ -32,8 +32,7 @@ from app.pipeline.operator_io import (
     SlotIO,
     dump_hits,
     fusion_exclusions,
-    generation_view as generation_view,
-    post_audit as _post_audit,
+    post_audit,
 )
 from app.schemas.models import (
     Chunk,
@@ -245,7 +244,7 @@ def call_op(ctx: QueryContext, slot: str, step: Step, args: tuple, *, name: str,
         value = io.decode(stored["v"])
         view = io.output(value, stored["note"], hit)
         if slot == "post":
-            view = {**view, **_post_audit(args[0], value, step)}
+            view = {**view, **post_audit(args[0], value, step)}
         elif slot == "fuse" and "excluded" not in view:
             view["excluded"] = fusion_exclusions(args[0], value, ctx.top_k)
         if slot in {"fuse", "post"}:

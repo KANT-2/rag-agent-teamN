@@ -31,7 +31,7 @@ from typing import Any, Callable
 import pymupdf
 
 from app.cancellation import checkpoint
-from app.core.files import sha256_file as file_sha256
+from app.core.files import sha256_file
 from app.core.parsing.models_detect import find_models
 from app.schemas.models import Document, DocumentPage, TableData
 
@@ -229,7 +229,7 @@ def parse_pdf(path: Path, parser: str = "pymupdf", *, strip_breadcrumb: bool = T
         section_map = toc_section_map(doc)
         document = Document(
             document_id=document_id, source_file=path.name, title=title, page_count=doc.page_count,
-            sha256=file_sha256(path), document_models=cover_models,
+            sha256=sha256_file(path), document_models=cover_models,
         )
         rng = [p for p in (pages if pages is not None else range(doc.page_count)) if 0 <= p < doc.page_count]
         extractor = EXTRACTORS[parser](path, doc, rng)
