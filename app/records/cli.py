@@ -12,12 +12,13 @@ See docs/agent-platform.md and AGENTS.md.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import sys
 from pathlib import Path
 from typing import Any
+
+from app.core.files import sha256_file
 
 HEADLINE = ("hit@1", "hit@5", "hit@10", "mrr@10", "recall@10", "page_ndcg@10", "context_page_hit_rate",
             "context_evidence_complete_rate", "citation_valid_rate", "unsupported_answer_rate",
@@ -162,7 +163,7 @@ def cmd_run_server(args: argparse.Namespace) -> None:
         root = original.parents[2]
         replay = json.loads(original.read_text())
         base_replay = original.name.removesuffix(".replay.json")
-        if hashlib.sha256(original.read_bytes()).hexdigest() != base_replay:
+        if sha256_file(original) != base_replay:
             raise ValueError('replay ID와 내용이 다릅니다.')
         for name, ref in replay['files'].items():
             if name in ('config.yaml','dataset.jsonl') or name.startswith('inputs/'):
@@ -217,7 +218,7 @@ def cmd_verify(args: argparse.Namespace) -> None:
         for ref in assets:
             verify_asset(path.parents[2], ref)
         rid = path.name.removesuffix('.replay.json')
-        if hashlib.sha256(path.read_bytes()).hexdigest() != rid:
+        if sha256_file(path) != rid:
             raise ValueError('replay SHA-256 불일치')
         emit({'replay_id':rid,'ok':True,'assets':len(assets)})
         return

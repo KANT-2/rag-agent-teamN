@@ -35,7 +35,7 @@ from app.config import (
 from app.core.chunking.chunkers import chunk_stats
 from app.core.chunking.stream import DocStream
 from app.core.parsing.pdf_assets import parsed_pdf_rows
-from app.core.parsing.pymupdf_parser import file_sha256
+from app.core.files import sha256_file
 from sqlalchemy.exc import NoResultFound
 from app.observability.tracer import EXAMPLE_CHARS, EXAMPLE_COUNT, StageHandle, Tracer, new_id
 from app.operators._scope import provider_scope
@@ -75,7 +75,7 @@ def dataset_version(pdfs: list[Path]) -> str:
 
 @lru_cache(maxsize=32)
 def _dataset_version_of(files: tuple[tuple[Path, int, int, int], ...]) -> str:
-    return "ds_" + stable_hash({path.name: file_sha256(path) for path, *_ in files}, 10)
+    return "ds_" + stable_hash({path.name: sha256_file(path) for path, *_ in files}, 10)
 
 
 class BuildContext:
@@ -112,7 +112,7 @@ def parse_pdf_cached(pdf: Path, cfg: PipelineConfig, st: StageHandle) -> tuple[D
     # 직접 입력은 JSON의 source_file로 내용을 고른다. 파일 내용이 같아도 이름별 교정 내용은 다를 수 있다.
     file_scope = (pdf.name,) if cfg.parse.op == "manual" else ()
     found = cache.cached(
-        "pdf_parsing", cfg.cache.mode_for("pdf_parsing"), (file_sha256(pdf), cfg.parse.model_dump(), *file_scope),
+        "pdf_parsing", cfg.cache.mode_for("pdf_parsing"), (sha256_file(pdf), cfg.parse.model_dump(), *file_scope),
         lambda: op.fn(pdf, op.parse(cfg.parse.params), None),
         encode=lambda v: {"document": v[0].model_dump(mode="json"), "pages": [p.model_dump(mode="json") for p in v[1]]},
         decode=lambda v: (Document.model_validate(v["document"]), [DocumentPage.model_validate(p) for p in v["pages"]]))

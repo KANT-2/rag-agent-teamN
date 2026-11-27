@@ -24,6 +24,7 @@ from app.config import (
     stable_hash,
 )
 from sqlalchemy.exc import NoResultFound
+from app.core.files import sha256_file
 from app.errors import Conflict
 from app.observability.tracer import new_id
 from app.pipeline.offline import Progress, build_index
@@ -158,8 +159,7 @@ def _require_config(cfg: PipelineConfig) -> None:
 
 @lru_cache(maxsize=16)
 def _pdf_digest(path: Path, size: int, mtime_ns: int, ctime_ns: int) -> str:
-    with path.open("rb") as file:
-        return hashlib.file_digest(file, "sha256").hexdigest()
+    return sha256_file(path)
 
 
 def _official_pdf_paths() -> list[Path]:
@@ -289,9 +289,8 @@ def install_record_index(record_id: str, owner: str, *, progress: Progress,
 
 def _rebuild_record_index(record: dict, cfg: PipelineConfig, expected: str, owner: str, progress: Progress,
                           openai_api_key: str | None) -> IndexVersion:
-    from app.core.parsing.pymupdf_parser import file_sha256
     from app.pipeline.offline import list_pdfs
-    by_hash = {file_sha256(path): path for path in list_pdfs()}
+    by_hash = {sha256_file(path): path for path in list_pdfs()}
     pdfs = []
     for document in record["manifest"].get("documents", []):
         path = by_hash.get(document.get("sha256"))

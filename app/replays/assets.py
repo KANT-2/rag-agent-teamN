@@ -6,11 +6,13 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import re
 import shutil
 from pathlib import Path
 from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
+
+from app.core.files import sha256_file
 
 DATA_ROOT = 'experiment-data'
 KINDS = ('original', 'parse', 'chuck', 'vector', 'settings', 'question', 'replay')
@@ -45,7 +47,6 @@ def ref_path(root: Path, ref: Ref | dict) -> Path:
 def put(root: Path, kind: str, *, data: bytes | None = None, source: Path | None = None,
         ext: str = 'json', rows: int | None = None) -> dict:
     if source is not None:
-        from app.records.files import sha256_file
         digest, size = sha256_file(source), source.stat().st_size
     else:
         assert data is not None
@@ -77,7 +78,6 @@ def json_asset(root: Path, kind: str, value) -> dict:
 
 
 def verify(root: Path, ref: dict) -> Path:
-    from app.records.files import sha256_file
     parsed = Ref.model_validate(ref)
     path = root / parsed.path
     if not path.is_file() or path.is_symlink() or path.stat().st_size != parsed.bytes or sha256_file(path) != parsed.id:

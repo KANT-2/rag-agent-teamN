@@ -15,6 +15,7 @@ from typing import Any, Iterator
 from sqlalchemy import select
 
 from app.config import ROOT, PipelineConfig
+from app.core.files import sha256_file
 from app.evaluation.dataset import eval_dir
 from app.experiments.runner import experiment_results, get_experiment
 from app.records.files import RecordWriter, dumps, environment
@@ -157,14 +158,13 @@ def dataset_bytes(experiment: dict[str, Any], dataset_file: Path | None = None) 
 
 
 def documents(index: dict[str, Any] | None, writer: RecordWriter) -> list[dict[str, Any]]:
-    from app.core.parsing.pymupdf_parser import file_sha256
     from app.pipeline.offline import find_pdf
     manifest_path = writer.dir / "index" / "manifest.json"
     names = json.loads(manifest_path.read_text(encoding="utf-8")).get("documents", []) if manifest_path.exists() else []
     out = []
     for name in names:
         pdf = find_pdf(name)
-        out.append({"file": name, **({"sha256": file_sha256(pdf)} if pdf else {})})
+        out.append({"file": name, **({"sha256": sha256_file(pdf)} if pdf else {})})
     return out
 
 

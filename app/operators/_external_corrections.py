@@ -9,6 +9,7 @@ import hashlib
 from pathlib import Path
 from typing import Any
 
+from app.core.files import sha256_file
 from app.operators.structured_parse_ops import ManualPages
 
 
@@ -22,7 +23,7 @@ def apply_verified_corrections(content: str, manifest: dict[str, Any], pdf_dir: 
     filename = manifest["source_file"]
     if Path(filename).name != filename:
         raise ValueError("source_file must be a PDF filename")
-    pdf_hash = hashlib.sha256((pdf_dir / filename).read_bytes()).hexdigest()
+    pdf_hash = sha256_file(pdf_dir / filename)
     if pdf_hash != manifest["source_sha256"]:
         raise ValueError("Correction source PDF SHA256 does not match")
     supplied = ManualPages.model_validate_json(content)

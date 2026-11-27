@@ -5,6 +5,7 @@ import hashlib
 from pathlib import Path
 
 from app.config import get_settings
+from app.core.files import sha256_file
 from app.evaluation.annotations import AnnotatedEvaluationCase
 
 
@@ -44,7 +45,7 @@ def verify_source_fingerprints(cases: list[AnnotatedEvaluationCase], pdf_dir: st
     if not expected:
         return {}
     directory = Path(pdf_dir) if pdf_dir is not None else get_settings().data_dir / "pdfs"
-    actual = {name: hashlib.sha256((directory / name).read_bytes()).hexdigest() for name in expected}
+    actual = {name: sha256_file(directory / name) for name in expected}
     changed = [name for name in expected if actual[name] != expected[name]]
     if changed:
         raise ValueError("Audited source changed; re-review gold evidence before evaluation: " + ", ".join(changed))

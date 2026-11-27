@@ -13,6 +13,7 @@ from urllib.parse import urlencode
 
 from sqlalchemy.exc import NoResultFound
 
+from app.core.files import sha256_file
 from app.records import store
 from app.replays.store import graph
 
@@ -101,9 +102,8 @@ def _original_git_asset(repo_path: str, commit: str, digest: str) -> tuple[dict,
 @lru_cache(maxsize=16)
 def _original_pdf_pages(path: str, digest: str) -> int:
     import pymupdf
-    with open(path, 'rb') as stream:
-        if hashlib.file_digest(stream, 'sha256').hexdigest() != digest:
-            raise ValueError('원본 PDF의 내용이 기록된 SHA-256과 다릅니다.')
+    if sha256_file(path) != digest:
+        raise ValueError('원본 PDF의 내용이 기록된 SHA-256과 다릅니다.')
     with pymupdf.open(path) as document:
         return len(document)
 

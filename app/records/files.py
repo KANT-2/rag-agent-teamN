@@ -1,7 +1,6 @@
 """Write, verify and pack record directories. No database access here, so the CLI and the server share it."""
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import secrets
@@ -10,22 +9,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
+from app.core.files import sha256_file
 from app.records.schema import MANIFEST, MAX_MANIFEST, FileEntry, Manifest
-
-CHUNK = 1 << 20
 
 
 def new_record_id(now: datetime | None = None) -> str:
     now = now or datetime.now(timezone.utc)
     return f"rec_{now:%Y%m%dT%H%M%S}_{secrets.token_hex(4)}"
-
-
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        while block := stream.read(CHUNK):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def count_rows(path: Path) -> int:
