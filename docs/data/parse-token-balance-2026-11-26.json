@@ -1,0 +1,774 @@
+{
+  "study": "문서 파싱, 생성 답변 정답률과 30문항 토큰 예산",
+  "date": "2026-11-26",
+  "target_accuracy": 0.95,
+  "working_budget_per_30": 100000,
+  "budget_basis": "사용자 제공 근삿값. 공식 감점식 미제공. 생성 API 입력과 출력(추론 포함)을 합산하며, 별도 평가 요청의 토큰은 제외함.",
+  "primary_measure": "고정된 골든 채점표로 별도 모델 요청에서 평가한 생성 답변 정답 수 / 전체 시도 수",
+  "pilot": "일반 24개와 추론 개발 6개. 동일한 30개에서 여러 설정을 비교한 개발 표본이며, 새 설정의 독립 검증 자료는 아님.",
+  "runs": {
+    "excerpt-3000-direct": {
+      "input_total": 769698,
+      "output_total": 111375,
+      "mean_tokens": 2202.68,
+      "thirty_mean": 66080,
+      "thirty_p95": 68152,
+      "thirty_max_possible": 81421,
+      "thirty_over_fraction": 0.0,
+      "n_budget_samples": 4000,
+      "n_tokens": 400,
+      "correct": 286,
+      "errors": 0,
+      "experiment_id": "exp_20261126080739_a78a2c64",
+      "cohort": "direct",
+      "arm": "excerpt-3000",
+      "n": 400,
+      "grade_categories": {
+        "correct": 286,
+        "incomplete": 78,
+        "wrong_action": 20,
+        "wrong_fact": 16
+      },
+      "identical_pilot_responses": 24,
+      "unknown_failed_usage": 0,
+      "paired": {
+        "comparison": "exp_20261126072313_965df7dd",
+        "before": 358,
+        "after": 286,
+        "gains": [
+          "gold500-inkjet-011",
+          "gold500-inkjet-039",
+          "gold500-inkjet-065",
+          "gold500-inkjet-133",
+          "gold500-inkjet-141",
+          "gold500-inkjet-151",
+          "gold500-inkjet-152",
+          "gold500-inkjet-191",
+          "gold500-laser-053",
+          "gold500-laser-055",
+          "gold500-laser-150",
+          "gold500-laser-165",
+          "gold500-laser-167",
+          "gold500-laser-206",
+          "gold500-laser-222",
+          "gold500-laser-242"
+        ],
+        "losses": [
+          "gold500-inkjet-007",
+          "gold500-inkjet-009",
+          "gold500-inkjet-020",
+          "gold500-inkjet-021",
+          "gold500-inkjet-022",
+          "gold500-inkjet-024",
+          "gold500-inkjet-033",
+          "gold500-inkjet-036",
+          "gold500-inkjet-038",
+          "gold500-inkjet-042",
+          "gold500-inkjet-050",
+          "gold500-inkjet-054",
+          "gold500-inkjet-070",
+          "gold500-inkjet-079",
+          "gold500-inkjet-098",
+          "gold500-inkjet-101",
+          "gold500-inkjet-103",
+          "gold500-inkjet-107",
+          "gold500-inkjet-112",
+          "gold500-inkjet-114",
+          "gold500-inkjet-122",
+          "gold500-inkjet-124",
+          "gold500-inkjet-128",
+          "gold500-inkjet-134",
+          "gold500-inkjet-135",
+          "gold500-inkjet-136",
+          "gold500-inkjet-154",
+          "gold500-inkjet-155",
+          "gold500-inkjet-166",
+          "gold500-inkjet-168",
+          "gold500-inkjet-177",
+          "gold500-inkjet-180",
+          "gold500-inkjet-181",
+          "gold500-inkjet-182",
+          "gold500-inkjet-183",
+          "gold500-inkjet-186",
+          "gold500-inkjet-187",
+          "gold500-inkjet-195",
+          "gold500-inkjet-197",
+          "gold500-inkjet-216",
+          "gold500-inkjet-218",
+          "gold500-laser-010",
+          "gold500-laser-019",
+          "gold500-laser-022",
+          "gold500-laser-026",
+          "gold500-laser-054",
+          "gold500-laser-073",
+          "gold500-laser-089",
+          "gold500-laser-092",
+          "gold500-laser-093",
+          "gold500-laser-095",
+          "gold500-laser-096",
+          "gold500-laser-098",
+          "gold500-laser-105",
+          "gold500-laser-106",
+          "gold500-laser-110",
+          "gold500-laser-113",
+          "gold500-laser-117",
+          "gold500-laser-122",
+          "gold500-laser-124",
+          "gold500-laser-127",
+          "gold500-laser-128",
+          "gold500-laser-132",
+          "gold500-laser-133",
+          "gold500-laser-134",
+          "gold500-laser-137",
+          "gold500-laser-141",
+          "gold500-laser-149",
+          "gold500-laser-166",
+          "gold500-laser-174",
+          "gold500-laser-178",
+          "gold500-laser-195",
+          "gold500-laser-198",
+          "gold500-laser-199",
+          "gold500-laser-201",
+          "gold500-laser-208",
+          "gold500-laser-217",
+          "gold500-laser-223",
+          "gold500-laser-231",
+          "gold500-laser-234",
+          "gold500-laser-239",
+          "gold500-laser-244",
+          "gold500-laser-245",
+          "gold500-laser-246",
+          "gold500-qsg-009",
+          "gold500-qsg-016",
+          "gold500-qsg-022",
+          "gold500-qsg-030"
+        ]
+      },
+      "experiment_url": "https://brother-rag-lab.dev.crasnec.com/experiments?exp=exp_20261126080739_a78a2c64"
+    },
+    "excerpt-3000-pilot": {
+      "input_total": 59418,
+      "output_total": 10853,
+      "mean_tokens": 2342.37,
+      "thirty_mean": 70271,
+      "thirty_p95": 70271,
+      "thirty_max_possible": 70271,
+      "thirty_over_fraction": 0.0,
+      "n_budget_samples": 1,
+      "n_tokens": 30,
+      "correct": 21,
+      "errors": 1,
+      "experiment_id": "exp_20261126080555_d9cf63c2",
+      "cohort": "pilot",
+      "arm": "excerpt-3000",
+      "n": 30,
+      "grade_categories": {
+        "correct": 21,
+        "wrong_action": 2,
+        "incomplete": 4,
+        "wrong_fact": 2,
+        "ungraded": 1
+      },
+      "identical_pilot_responses": 0,
+      "unknown_failed_usage": 0,
+      "breakdown": {
+        "direct": {
+          "n": 24,
+          "correct": 19,
+          "input_output_tokens": 52942
+        },
+        "reasoning": {
+          "n": 6,
+          "correct": 2,
+          "input_output_tokens": 17329
+        }
+      },
+      "experiment_url": "https://brother-rag-lab.dev.crasnec.com/experiments?exp=exp_20261126080555_d9cf63c2"
+    },
+    "excerpt-3000-reason_dev": {
+      "input_total": 82138,
+      "output_total": 32254,
+      "mean_tokens": 2859.8,
+      "thirty_mean": 85794,
+      "thirty_p95": 87733,
+      "thirty_max_possible": 90507,
+      "thirty_over_fraction": 0.0,
+      "n_budget_samples": 4000,
+      "n_tokens": 40,
+      "correct": 21,
+      "errors": 0,
+      "experiment_id": "exp_20261126080634_92210f9b",
+      "cohort": "reason_dev",
+      "arm": "excerpt-3000",
+      "n": 40,
+      "grade_categories": {
+        "wrong_action": 9,
+        "correct": 21,
+        "wrong_fact": 5,
+        "incomplete": 5
+      },
+      "identical_pilot_responses": 5,
+      "unknown_failed_usage": 0,
+      "paired": {
+        "comparison": "exp_20261126072127_7cd2a350",
+        "before": 30,
+        "after": 21,
+        "gains": [
+          "reason-inkjet-dev-16",
+          "reason-laser-017"
+        ],
+        "losses": [
+          "reason-inkjet-dev-01",
+          "reason-inkjet-dev-04r",
+          "reason-inkjet-dev-05",
+          "reason-inkjet-dev-06",
+          "reason-inkjet-dev-11",
+          "reason-inkjet-dev-12",
+          "reason-laser-004",
+          "reason-laser-005",
+          "reason-laser-008",
+          "reason-laser-011",
+          "reason-laser-018"
+        ]
+      },
+      "experiment_url": "https://brother-rag-lab.dev.crasnec.com/experiments?exp=exp_20261126080634_92210f9b"
+    },
+    "excerpt-3000-reason_test": {
+      "input_total": 36279,
+      "output_total": 12350,
+      "mean_tokens": 2431.45,
+      "thirty_mean": 72944,
+      "thirty_p95": null,
+      "thirty_max_possible": null,
+      "thirty_over_fraction": null,
+      "n_budget_samples": 0,
+      "n_tokens": 20,
+      "correct": 12,
+      "errors": 0,
+      "experiment_id": "exp_20261126081322_82a93e3b",
+      "cohort": "reason_test",
+      "arm": "excerpt-3000",
+      "n": 20,
+      "grade_categories": {
+        "wrong_fact": 1,
+        "correct": 12,
+        "wrong_action": 1,
+        "incomplete": 6
+      },
+      "identical_pilot_responses": 0,
+      "unknown_failed_usage": 0,
+      "experiment_url": "https://brother-rag-lab.dev.crasnec.com/experiments?exp=exp_20261126081322_82a93e3b"
+    },
+    "pages-850-pilot": {
+      "input_total": 50458,
+      "output_total": 10223,
+      "mean_tokens": 2022.7,
+      "thirty_mean": 60681,
+      "thirty_p95": 60681,
+      "thirty_max_possible": 60681,
+      "thirty_over_fraction": 0.0,
+      "n_budget_samples": 1,
+      "n_tokens": 30,
+      "correct": 18,
+      "errors": 0,
+      "experiment_id": "exp_20261126080457_9cc17d6b",
+      "cohort": "pilot",
+      "arm": "pages-850",
+      "n": 30,
+      "grade_categories": {
+        "correct": 18,
+        "wrong_action": 4,
+        "incomplete": 6,
+        "wrong_fact": 2
+      },
+      "identical_pilot_responses": 0,
+      "unknown_failed_usage": 0,
+      "breakdown": {
+        "direct": {
+          "n": 24,
+          "correct": 15,
+          "input_output_tokens": 46850
+        },
+        "reasoning": {
+          "n": 6,
+          "correct": 3,
+          "input_output_tokens": 13831
+        }
+      },
+      "paired": {
+        "comparison": "exp_20261126080555_d9cf63c2",
+        "before": 21,
+        "after": 18,
+        "gains": [
+          "reason-laser-004"
+        ],
+        "losses": [
+          "gold500-inkjet-056",
+          "gold500-laser-034",
+          "gold500-laser-112",
+          "gold500-qsg-026"
+        ]
+      },
+      "experiment_url": "https://brother-rag-lab.dev.crasnec.com/experiments?exp=exp_20261126080457_9cc17d6b"
+    },
+    "ranked-4200-pilot": {
+      "input_total": 78860,
+      "output_total": 24931,
+      "mean_tokens": 3459.7,
+      "thirty_mean": 103791,
+      "thirty_p95": 103791,
+      "thirty_max_possible": 103791,
+      "thirty_over_fraction": 1.0,
+      "n_budget_samples": 1,
+      "n_tokens": 30,
+      "correct": 22,
+      "errors": 0,
+      "experiment_id": "exp_20261126081958_8e1d1266",
+      "cohort": "pilot",
+      "arm": "ranked-4200",
+      "n": 30,
+      "grade_categories": {
+        "correct": 22,
+        "incomplete": 3,
+        "wrong_action": 4,
+        "wrong_fact": 1
+      },
+      "identical_pilot_responses": 0,
+      "unknown_failed_usage": 0,
+      "breakdown": {
+        "direct": {
+          "n": 24,
+          "correct": 21,
+          "input_output_tokens": 78515
+        },
+        "reasoning": {
+          "n": 6,
+          "correct": 1,
+          "input_output_tokens": 25276
+        }
+      },
+      "paired": {
+        "comparison": "exp_20261126080555_d9cf63c2",
+        "before": 21,
+        "after": 22,
+        "gains": [
+          "gold500-inkjet-103",
+          "gold500-inkjet-135",
+          "gold500-inkjet-182",
+          "gold500-qsg-009"
+        ],
+        "losses": [
+          "gold500-inkjet-056",
+          "gold500-laser-053",
+          "reason-laser-020"
+        ]
+      },
+      "experiment_url": "https://brother-rag-lab.dev.crasnec.com/experiments?exp=exp_20261126081958_8e1d1266"
+    },
+    "section-3700-pilot": {
+      "input_total": 70540,
+      "output_total": 18012,
+      "mean_tokens": 2951.73,
+      "thirty_mean": 88552,
+      "thirty_p95": 88552,
+      "thirty_max_possible": 88552,
+      "thirty_over_fraction": 0.0,
+      "n_budget_samples": 1,
+      "n_tokens": 30,
+      "correct": 24,
+      "errors": 0,
+      "experiment_id": "exp_20261126083337_44d69f73",
+      "cohort": "pilot",
+      "arm": "section-3700",
+      "n": 30,
+      "grade_categories": {
+        "correct": 24,
+        "incomplete": 2,
+        "wrong_action": 1,
+        "wrong_fact": 3
+      },
+      "identical_pilot_responses": 0,
+      "unknown_failed_usage": 0,
+      "breakdown": {
+        "direct": {
+          "n": 24,
+          "correct": 21,
+          "input_output_tokens": 68058
+        },
+        "reasoning": {
+          "n": 6,
+          "correct": 3,
+          "input_output_tokens": 20494
+        }
+      },
+      "paired": {
+        "comparison": "exp_20261126080555_d9cf63c2",
+        "before": 21,
+        "after": 24,
+        "gains": [
+          "gold500-inkjet-135",
+          "gold500-inkjet-182",
+          "gold500-qsg-009",
+          "reason-laser-004"
+        ],
+        "losses": [
+          "gold500-laser-053"
+        ]
+      },
+      "experiment_url": "https://brother-rag-lab.dev.crasnec.com/experiments?exp=exp_20261126083337_44d69f73"
+    }
+  },
+  "prior": {
+    "direct": {
+      "experiment_id": "exp_20261126072313_965df7dd",
+      "n": 400,
+      "input_total": 4950779,
+      "output_total": 318918,
+      "mean_tokens": 13174.24,
+      "thirty_mean": 395227,
+      "thirty_p95": 418517,
+      "thirty_max_possible": 555384,
+      "thirty_over_fraction": 1.0,
+      "n_budget_samples": 4000,
+      "n_tokens": 400,
+      "correct": 358,
+      "errors": 0
+    },
+    "reason_dev": {
+      "experiment_id": "exp_20261126072127_7cd2a350",
+      "n": 40,
+      "input_total": 550690,
+      "output_total": 68983,
+      "mean_tokens": 15491.83,
+      "thirty_mean": 464755,
+      "thirty_p95": 472373,
+      "thirty_max_possible": 487474,
+      "thirty_over_fraction": 1.0,
+      "n_budget_samples": 4000,
+      "n_tokens": 40,
+      "correct": 30,
+      "errors": 0
+    }
+  },
+  "prior_same_pilot": {
+    "input_total": 393537,
+    "output_total": 29002,
+    "mean_tokens": 14084.63,
+    "thirty_mean": 422539,
+    "thirty_p95": 422539,
+    "thirty_max_possible": 422539,
+    "thirty_over_fraction": 1.0,
+    "n_budget_samples": 1,
+    "n_tokens": 30,
+    "correct": 28,
+    "errors": 0,
+    "breakdown": {
+      "direct": {
+        "n": 24,
+        "correct": 23,
+        "input_output_tokens": 332161
+      },
+      "reasoning": {
+        "n": 6,
+        "correct": 5,
+        "input_output_tokens": 90378
+      }
+    }
+  },
+  "preprocessing": {
+    "before_index": "idx_025726847d",
+    "after_index": "idx_2dcd0c1b72",
+    "source_ref": {
+      "sha256": "c628e72961faca8487ce3b279e7e087674cff9a916a8a4f41ee161688d1399ed",
+      "chars": 2771134
+    },
+    "output_ref": {
+      "sha256": "03c1224039a30fba4a581a227a856ab75bd5e710465d6c3f572ba2f958dc126b",
+      "chars": 2863864
+    },
+    "pdf_files_sha256": {
+      "laser_dcpl2508dw.pdf": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+      "inkjet_dcpt830dw.pdf": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+      "QSG-LASER-CVL2480.pdf": "46ae3f930e39901434c11ebaf7dd18d31102f2bff567b783cf2aa074eb1ee43b",
+      "QSG-INKJET-CVT830.pdf": "9c48b9b77861f38384c260dc3156bbc616ab35d113d21de8aad74b7b90891c10"
+    },
+    "pages": 1108,
+    "pages_changed": 498,
+    "counts": {
+      "bold": 511,
+      "inline_code": 2937,
+      "glyphs": 1987,
+      "wrapped_identifiers": 59
+    },
+    "continued_rows": [
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "pages": [
+          458,
+          459
+        ],
+        "label": "자동 문서 공급장치(ADF)",
+        "condition": "용지: 80gsm"
+      }
+    ],
+    "figure_pages": {
+      "laser_dcpl2508dw.pdf": [
+        {
+          "pdf_page": 623,
+          "before_text_sha256": "7d854b2c28edd0526b042ab3f16e9d832399a12bdde828330cce2ec660ed5dd8",
+          "after_text_sha256": "c9f99a74b3e303d9a4866238050e3573746c79a684b70eae8724bfdbceb77d82"
+        }
+      ],
+      "inkjet_dcpt830dw.pdf": [
+        {
+          "pdf_page": 394,
+          "before_text_sha256": "85cfaeaedb47be7f630101069f7a9249b3bff2eec6a5a4b5ca027edfa04e122f",
+          "after_text_sha256": "458e7c7ff3467c471c0e2ed59af002f8a4c7ca4d301a3cf77ee2ae23a7b17c65"
+        }
+      ]
+    },
+    "chunks": 3431,
+    "font_equivalence_policy": "Physical-page-bound variants reflect only unambiguous renderings in SHA-verified native PDF fonts. Golden rubric, literal production metric, semantic judgements and answers are unchanged. Matched anchors check coverage, not the correctness of model/row or step binding."
+  },
+  "source_and_visible_context": {
+    "direct": {
+      "n": 400,
+      "prior_incorrect": 42,
+      "old_source_literal": 398,
+      "old_source_font_equivalent": 398,
+      "old_context_literal": 392,
+      "old_context_font_equivalent": 392,
+      "new_source_literal": 388,
+      "new_source_font_equivalent": 400,
+      "new_context_literal": 327,
+      "new_context_font_equivalent": 337,
+      "old_miss_with_old_source_font_equivalent": 42,
+      "old_miss_with_old_context_font_equivalent": 41,
+      "old_miss_with_old_context_literal": 41,
+      "old_miss_with_new_source_font_equivalent": 42,
+      "old_miss_with_new_context_font_equivalent": 32,
+      "old_miss_with_new_context_literal": 29,
+      "section_window": {
+        "n": 400,
+        "literal_complete": 342,
+        "physical_font_equivalent_complete": 352,
+        "matched_font_equivalent": 385,
+        "units": 435
+      }
+    },
+    "reason_dev": {
+      "n": 40,
+      "prior_incorrect": 10,
+      "old_source_literal": 39,
+      "old_source_font_equivalent": 40,
+      "old_context_literal": 35,
+      "old_context_font_equivalent": 36,
+      "new_source_literal": 37,
+      "new_source_font_equivalent": 40,
+      "new_context_literal": 22,
+      "new_context_font_equivalent": 22,
+      "old_miss_with_old_source_font_equivalent": 10,
+      "old_miss_with_old_context_font_equivalent": 7,
+      "old_miss_with_old_context_literal": 7,
+      "old_miss_with_new_source_font_equivalent": 10,
+      "old_miss_with_new_context_font_equivalent": 5,
+      "old_miss_with_new_context_literal": 5,
+      "section_window": {
+        "n": 40,
+        "literal_complete": 23,
+        "physical_font_equivalent_complete": 23,
+        "matched_font_equivalent": 65,
+        "units": 85
+      }
+    }
+  },
+  "retrieval": {
+    "direct": {
+      "previous": {
+        "n": 400,
+        "complete": 392,
+        "index_complete": 398,
+        "hit5": 383,
+        "matched": 427,
+        "units": 435,
+        "mean_prompt_chars": 22710,
+        "max_prompt_chars": 38134
+      },
+      "layout": {
+        "n": 400,
+        "complete": 381,
+        "index_complete": 388,
+        "hit5": 384,
+        "matched": 415,
+        "units": 435,
+        "mean_prompt_chars": 22509,
+        "max_prompt_chars": 37784
+      }
+    },
+    "reason_dev": {
+      "previous": {
+        "n": 40,
+        "complete": 35,
+        "index_complete": 39,
+        "hit5": 35,
+        "matched": 80,
+        "units": 85,
+        "mean_prompt_chars": 24724,
+        "max_prompt_chars": 31958
+      },
+      "layout": {
+        "n": 40,
+        "complete": 34,
+        "index_complete": 37,
+        "hit5": 36,
+        "matched": 79,
+        "units": 85,
+        "mean_prompt_chars": 24731,
+        "max_prompt_chars": 31859
+      }
+    }
+  },
+  "routing_replay": {
+    "type": "Counterfactual replay from two complete logs, without additional API requests. No deployable score or measured routed endpoint.",
+    "threshold": 100000,
+    "internal_preflight_target": 96000,
+    "policy": "Use the compact route by default. Rank observable comparison/multi-model wording, retrieval score margin and question length. Spend remaining predicted batch allowance on broad contexts; tokenize the stored input prompts and reserve output headroom. No judge outputs or golden data used for routing.",
+    "oracle": "Upper bound for these two recorded responses only. Start from the cheapest actual outcome for each question and buy the cheapest actual wrong-to-correct upgrades within 100000. This bound uses outcomes and is unavailable to the router.",
+    "pilot": {
+      "routed_actual": 90092,
+      "routed_correct": 22,
+      "compact_correct": 21,
+      "wide_count": 2,
+      "best_possible_at_budget": 24,
+      "wide_ids": [
+        "gold500-inkjet-014",
+        "gold500-inkjet-182"
+      ]
+    },
+    "pilot_ids": [
+      "gold500-laser-108",
+      "gold500-laser-021",
+      "gold500-laser-131",
+      "gold500-laser-053",
+      "gold500-laser-239",
+      "gold500-laser-043",
+      "gold500-laser-035",
+      "gold500-laser-138",
+      "gold500-laser-112",
+      "gold500-laser-107",
+      "gold500-laser-034",
+      "gold500-laser-099",
+      "gold500-inkjet-189",
+      "gold500-inkjet-089",
+      "gold500-inkjet-058",
+      "gold500-inkjet-135",
+      "gold500-inkjet-182",
+      "gold500-inkjet-121",
+      "gold500-inkjet-014",
+      "gold500-inkjet-103",
+      "gold500-inkjet-056",
+      "gold500-inkjet-219",
+      "gold500-qsg-026",
+      "gold500-qsg-009",
+      "reason-laser-004",
+      "reason-laser-005",
+      "reason-laser-020",
+      "reason-inkjet-dev-14",
+      "reason-inkjet-dev-12",
+      "reason-inkjet-dev-20"
+    ],
+    "batches": {
+      "general": {
+        "num_batches": 4000,
+        "mean_correct": 21.93,
+        "mean_compact_correct": 21.48,
+        "mean_wide_count": 2.14,
+        "observed_mean_tokens": 87672,
+        "observed_p95_tokens": 91340,
+        "observed_over_fraction": 0.0,
+        "mean_perfect_information_upper_bound_correct": 24.63
+      },
+      "reasoning": {
+        "num_batches": 4000,
+        "mean_correct": 15.72,
+        "mean_compact_correct": 15.72,
+        "mean_wide_count": 1,
+        "observed_mean_tokens": 94035,
+        "observed_p95_tokens": 96039,
+        "observed_over_fraction": 0.001,
+        "mean_perfect_information_upper_bound_correct": 16.72
+      },
+      "mixed": {
+        "num_batches": 4000,
+        "mean_correct": 20.72,
+        "mean_compact_correct": 20.4,
+        "mean_wide_count": 1.98,
+        "observed_mean_tokens": 90102,
+        "observed_p95_tokens": 94160,
+        "observed_over_fraction": 0.0,
+        "mean_perfect_information_upper_bound_correct": 23.14
+      }
+    }
+  },
+  "additional_pilot_provider_requests": {
+    "generation": 30,
+    "judge": 30
+  },
+  "global_artifact": "experiments/exp_20261126083337_44d69f73/parse_token_study.json",
+  "decision": "원본 단위 보존 설정은 개발 30개 범위에서만 유료 평가. 생성 95%와 토큰 기준을 모두 충족한 설정이 없어 실험 후보로 보류.",
+  "section_pilot_budget_by_question_type": {
+    "note": "동일 표본 내 하위집단 단순 환산. 추론은 6개이므로 30개 추론 세트의 실측치가 아님.",
+    "cohorts": {
+      "direct": {
+        "n": 24,
+        "correct": 21,
+        "input_output_tokens": 68058,
+        "extrapolated_tokens_30": 85072
+      },
+      "reasoning": {
+        "n": 6,
+        "correct": 3,
+        "input_output_tokens": 20494,
+        "extrapolated_tokens_30": 102470
+      }
+    },
+    "actual_mixed_30": 88552,
+    "actual_n": 30,
+    "user_guideline": 100000,
+    "independent_holdout_evaluated": false,
+    "additional_requests": {
+      "generation": 30,
+      "judge": 30
+    }
+  },
+  "verified_checked_in_parser_replay": "experiments/exp_20261126083337_44d69f73/verified_parser_replay.json",
+  "section_pilot_reasoning_errors": [
+    {
+      "question_id": "reason-inkjet-dev-12",
+      "run_id": "run_20261126083435_6a4b15d8",
+      "trace_id": "tr_20261126083435_6f35e74a",
+      "required_evidence_units": 2,
+      "matched_evidence_units": 1,
+      "verdict": "incomplete",
+      "judge_reason": "정렬·매수 2와 다음 쪽 ▲·마지막 ▼는 맞지만, 유리에 책을 올리기 전에 ADF를 비우고 지지대를 닫으라는 준비가 빠졌으며 커버를 억지로 누르지 말라는 예외도 누락했습니다."
+    },
+    {
+      "question_id": "reason-inkjet-dev-20",
+      "run_id": "run_20261126083435_17f147bb",
+      "trace_id": "tr_20261126083435_c3af04eb",
+      "required_evidence_units": 3,
+      "matched_evidence_units": 2,
+      "verdict": "wrong_fact",
+      "judge_reason": "무게와 철침·클립 여부는 확인하지만 ADF 최대 적재량이 20매인데도 매수가 기재되어 있지 않다고 잘못 말하고 원고 매수를 확인하지 않습니다."
+    },
+    {
+      "question_id": "reason-laser-005",
+      "run_id": "run_20261126083430_82c527cd",
+      "trace_id": "tr_20261126083430_34c9d839",
+      "required_evidence_units": 2,
+      "matched_evidence_units": 1,
+      "verdict": "wrong_fact",
+      "judge_reason": "MFC-L2820DW의 표준 메모리는 128 MB로 200 MB 기준에 미달하므로, 자료가 없어 확정할 수 없다는 답변은 틀렸고 두 모델 모두 탈락합니다."
+    }
+  ]
+}

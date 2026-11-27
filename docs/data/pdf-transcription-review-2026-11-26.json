@@ -1,0 +1,42 @@
+[
+  {
+    "schema": "verified_pdf_data_corrections_v1",
+    "source_file": "laser_dcpl2508dw.pdf",
+    "source_sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+    "visual_verification": "앞면과 옆면의 치수선 방향 및 오른쪽 모델별 범례를 PDF 그림에서 확인함.",
+    "corrections": [
+      {
+        "id": "dimension-legend",
+        "type": "replace_exact_span",
+        "pdf_page": 623,
+        "text_sha256": "7d854b2c28edd0526b042ab3f16e9d832399a12bdde828330cce2ec660ed5dd8",
+        "exact_old_span": "크기 단위: mm",
+        "replacement": "크기 단위: mm\n[외형도 치수선] 모든 모델 그림에서 별표 한 개(*)는 앞면의 좌우 폭, 두 개(**)는 바닥에서 윗면까지의 높이, 세 개(***)는 옆면의 앞뒤 깊이입니다. 오른쪽 표에서 해당 모델 그룹의 같은 기호에 대응하는 치수를 읽습니다."
+      }
+    ]
+  },
+  {
+    "schema": "verified_pdf_data_corrections_v1",
+    "source_file": "inkjet_dcpt830dw.pdf",
+    "source_sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+    "visual_verification": "절차 5의 공통 청소 본문 아래 서로 다른 모델 그룹의 롤러 그림 두 개를 PDF 레이아웃에서 확인함.",
+    "corrections": [
+      {
+        "id": "roller-first-illustration",
+        "type": "replace_exact_span",
+        "pdf_page": 394,
+        "text_sha256": "85cfaeaedb47be7f630101069f7a9249b3bff2eec6a5a4b5ca027edfa04e122f",
+        "exact_old_span": "전체 표면이 청소되도록 롤러를 서서히 돌립니다. 청소 후 부드럽고 보풀이 없는 마른 천으로 롤러를 닦아서 습기를 모두 제거합니다. (DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW)",
+        "replacement": "전체 표면이 청소되도록 롤러를 서서히 돌립니다. 청소 후 부드럽고 보풀이 없는 마른 천으로 롤러를 닦아서 습기를 모두 제거합니다.\n\n[5단계 첫 번째 그림의 모델] (DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW)"
+      },
+      {
+        "id": "roller-second-illustration",
+        "type": "replace_exact_span",
+        "pdf_page": 394,
+        "text_sha256": "85cfaeaedb47be7f630101069f7a9249b3bff2eec6a5a4b5ca027edfa04e122f",
+        "exact_old_span": "\n\n(DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW)\n\n1\n\n6.",
+        "replacement": "\n\n[5단계 두 번째 그림의 모델] (DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW)\n\n1\n\n6."
+      }
+    ]
+  }
+]

@@ -1,0 +1,97 @@
+# 하이브리드 + 재정렬: 벡터·BM25 결과를 RRF 로 합친 뒤 Cross-encoder 로 다시 정렬합니다.
+# 웹의 '구조 프리셋'과 같은 구성입니다 (scripts/export_presets.py 로 만든 파일 — 직접 고치지 마세요).
+#   python -m scripts.run_experiment --config configs/examples/hybrid_rerank.yaml --dataset smoke --name …
+name: hybrid_rerank
+parse:
+  op: pymupdf
+  params:
+    extract_tables: false
+    strip_breadcrumb: true
+    extract_links: true
+    extract_images: true
+chunking:
+  levels:
+  - steps:
+    - op: split_sections
+      params:
+        depth: 0
+    - op: split_model_blocks
+    - op: recursive
+      params:
+        size: 600
+        overlap: 100
+        unit: chars
+        separators:
+        - "\n\n"
+        - "\n"
+        - ". "
+        - " "
+        - ''
+        regex: false
+indexes:
+- represent:
+    op: text
+    params:
+      section_path: true
+      path_tail: 0
+      models: false
+      max_chars: 0
+  embedder:
+    op: sentence_transformers
+    params:
+      batch_size: 32
+      normalize: true
+      model: intfloat/multilingual-e5-small
+      query_prefix: "query: "
+      passage_prefix: "passage: "
+query:
+- op: normalize
+  params:
+    lowercase: false
+- op: detect_models
+retrieval:
+- retrievers:
+  - op: dense
+    params:
+      index: chunk
+      top_k: 30
+      weight: 1.0
+      exact: false
+  - op: bm25
+    params:
+      index: chunk
+      top_k: 30
+      weight: 1.0
+      k1: 1.5
+      b: 0.75
+      tokenizer: kiwi
+      idf: lucene
+  fuse:
+    op: rrf
+    params:
+      k: 60
+  top_k: 20
+post:
+- op: rerank
+  params:
+    model: cross-encoder/mmarco-mMiniLMv2-L12-H384-v1
+    top_k: 10
+    text: index
+context:
+  op: budget
+  params:
+    top_k: 5
+    max_tokens: 3000
+    order: relevance
+    dedupe: true
+prompt:
+  op: manual_qa
+  params:
+    version: v1
+generation:
+  op: openai
+  params:
+    model: gpt-6-luna
+    temperature: 0.0
+    max_output_tokens: 800
+    retry_without_reasoning: true

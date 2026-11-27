@@ -1,0 +1,899 @@
+{
+  "review_id": "golden_500_20261125_inkjet_independent_cross_review",
+  "reviewer": "/root/golden_laser",
+  "review_date": "2026-11-25",
+  "review_status": "AI-assisted independent original-PDF cross-review; not official or human-approved",
+  "candidate_file": "artifacts/.deployments/20261125-luna-refine/golden-500/inkjet-candidates.jsonl",
+  "candidate_sha256_reviewed": "ac9b97a3778270c698f28babd092142907d0cad2443adc256217a42a6544527c",
+  "candidate_dataset_version": "dv_ac9b97a377",
+  "source_documents": [
+    {
+      "source_file": "inkjet_dcpt830dw.pdf",
+      "sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+      "pdf_pages": 466
+    }
+  ],
+  "selection": {
+    "count": 20,
+    "method": "Purposive independent sample emphasizing model differences, numeric table entries, units, restrictions, and multi-page condition/provenance. Not a random statistical quality estimate.",
+    "indices": [
+      26,
+      27,
+      44,
+      66,
+      70,
+      79,
+      84,
+      97,
+      98,
+      137,
+      174,
+      182,
+      193,
+      202,
+      203,
+      205,
+      211,
+      212,
+      218,
+      220
+    ],
+    "question_ids": [
+      "gold500-inkjet-026",
+      "gold500-inkjet-027",
+      "gold500-inkjet-044",
+      "gold500-inkjet-066",
+      "gold500-inkjet-070",
+      "gold500-inkjet-079",
+      "gold500-inkjet-084",
+      "gold500-inkjet-097",
+      "gold500-inkjet-098",
+      "gold500-inkjet-137",
+      "gold500-inkjet-174",
+      "gold500-inkjet-182",
+      "gold500-inkjet-193",
+      "gold500-inkjet-202",
+      "gold500-inkjet-203",
+      "gold500-inkjet-205",
+      "gold500-inkjet-211",
+      "gold500-inkjet-212",
+      "gold500-inkjet-218",
+      "gold500-inkjet-220"
+    ]
+  },
+  "summary": {
+    "pass": 16,
+    "pass_after_revision": 4,
+    "required_condition_completions": 1,
+    "provenance_completions": 3,
+    "unresolved_substantive_errors_in_sample": 0,
+    "reviewed_anchor_count": 82,
+    "missing_anchors": 0,
+    "source_page_count": 25,
+    "physical_pages": [
+      64,
+      99,
+      146,
+      149,
+      150,
+      151,
+      157,
+      158,
+      166,
+      192,
+      195,
+      285,
+      356,
+      379,
+      380,
+      397,
+      398,
+      399,
+      413,
+      416,
+      421,
+      456,
+      459,
+      461,
+      464
+    ],
+    "rendered_pages": [
+      64,
+      397,
+      399,
+      456,
+      461,
+      464
+    ],
+    "native_text_only_pages": [
+      99,
+      146,
+      149,
+      150,
+      151,
+      157,
+      158,
+      166,
+      192,
+      195,
+      285,
+      356,
+      379,
+      380,
+      398,
+      413,
+      416,
+      421,
+      459
+    ],
+    "question_categories": {
+      "comparison": 10,
+      "numeric": 10
+    }
+  },
+  "method": {
+    "answer_authority": "Original inkjet_dcpt830dw.pdf only. Neither Luna/refined Markdown nor model-generated answers were answer authority.",
+    "text_review": "Each selected answer was compared with original native text for number/unit/condition/exception/model-scope. Literal anchor checks were performed separately and are not a semantic correctness test.",
+    "visual_review": "Original PDF pages 64,397,399,456,461,464 rendered with PyMuPDF at 1.1 or 1.2 scale and visually inspected by this independent reviewer. JPEG compression only transported original page images.",
+    "page_number_contract": "PDF physical pages are one-based. Each printed page was read from original footer and equals physical page minus 6 for this sample.",
+    "changes": "Reviewer did not directly modify inkjet candidates. Concrete changes were sent to root and original author, applied by original author, and checked in final candidate file.",
+    "scope_limit": "Only these 20 cases were independently reviewed; this report does not certify all 220 cases or represent a human/official approval. No new 500-case data was used for operational diagnostic tuning."
+  },
+  "validation": {
+    "AnnotatedEvaluationCase": "20/20 selected cases passed",
+    "load_dataset_path": "220 cases loaded successfully",
+    "verify_source_fingerprints": {
+      "inkjet_dcpt830dw.pdf": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287"
+    },
+    "single_page_evidence_units": true,
+    "source_pdf_sha_verified": true,
+    "printed_page_footers_verified": true
+  },
+  "cases": [
+    {
+      "question_id": "gold500-inkjet-026",
+      "question": "DCP-T730DW와 DCP-T830DW의 ADF가 받는 문서 길이 범위는 어떻게 다른가요?",
+      "question_category": "comparison",
+      "target_model": null,
+      "reference_answer_reviewed": "DCP-T730DW는 210~355.6mm, DCP-T830DW는 148~355.6mm입니다. 두 모델 모두 길이가 297mm를 넘는 문서는 한 번에 한 페이지만 급지해야 합니다.",
+      "verdict": "pass",
+      "semantic_checks": [
+        "DCP-T730DW의 ADF 길이 210~355.6mm와 DCP-T830DW의 148~355.6mm를 서로 다른 모델 행으로 대조했다.",
+        "두 모델 모두 297mm 초과 문서는 한 번에 한 장이라는 공통 각주를 확인했다."
+      ],
+      "source_evidence": [
+        {
+          "pdf_page": 64,
+          "printed_page": 58,
+          "required_models": [
+            "DCP-T730DW",
+            "DCP-T830DW"
+          ],
+          "review_method": "rendered_page",
+          "anchors_checked": [
+            "210 - 355.6mm",
+            "148 - 355.6mm",
+            "297mm보다 큰 문서는 한 번에 한 페이지만"
+          ],
+          "evidence_quote": "210 - 355.6mm\n[…]\n148 - 355.6mm\n[…]\n297mm보다 큰 문서는 한 번에 한 페이지만 급지해야 합니다."
+        }
+      ],
+      "unresolved_findings": []
+    },
+    {
+      "question_id": "gold500-inkjet-027",
+      "question": "DCP-T830DW의 ADF에 넣을 문서의 너비와 종이 무게 범위는 얼마인가요?",
+      "question_category": "numeric",
+      "target_model": "DCP-T830DW",
+      "reference_answer_reviewed": "너비는 139.7~215.9mm, 용지 무게는 64~90gsm 범위여야 합니다.",
+      "verdict": "pass",
+      "semantic_checks": [
+        "DCP-T830DW가 관련 모델 목록에 속함을 확인했다.",
+        "너비 139.7~215.9mm 및 용지 무게 64~90gsm의 열과 단위를 확인했다."
+      ],
+      "source_evidence": [
+        {
+          "pdf_page": 64,
+          "printed_page": 58,
+          "required_models": [
+            "DCP-T830DW"
+          ],
+          "review_method": "rendered_page",
+          "anchors_checked": [
+            "너비:",
+            "139.7 - 215.9mm",
+            "용지 무게:",
+            "64 - 90gsm"
+          ],
+          "evidence_quote": "너비:\n[…]\n139.7 - 215.9mm\n[…]\n용지 무게:\n[…]\n64 - 90gsm"
+        }
+      ],
+      "unresolved_findings": []
+    },
+    {
+      "question_id": "gold500-inkjet-044",
+      "question": "MFC-T930DW가 USB 플래시 드라이브에서 읽을 수 있는 파일 수는 얼마나 되며 폴더도 계산하나요?",
+      "question_category": "numeric",
+      "target_model": "MFC-T930DW",
+      "reference_answer_reviewed": "최대 999개까지 읽을 수 있으며, USB 플래시 드라이브 안의 폴더도 이 계산에 포함됩니다.",
+      "verdict": "pass",
+      "semantic_checks": [
+        "관련 모델 MFC-T930DW/MFC-T935DW에서 USB 읽기 최대 999개를 확인했다.",
+        "각주의 폴더 포함 조건을 별도로 확인했다."
+      ],
+      "source_evidence": [
+        {
+          "pdf_page": 99,
+          "printed_page": 93,
+          "required_models": [
+            "MFC-T930DW"
+          ],
+          "review_method": "native_text",
+          "anchors_checked": [
+            "최대 999개까지 읽을 수 있습니다",
+            "USB 플래시 드라이브 내의 폴더도 계산에 포함됩니다"
+          ],
+          "evidence_quote": "제품에서는 USB 플래시 드라이브에 저장된 1 파일을 최대 999개까지 읽을 수 있습니다.\n[…]\nUSB 플래시 드라이브 내의 폴더도 계산에 포함됩니다."
+        }
+      ],
+      "unresolved_findings": []
+    },
+    {
+      "question_id": "gold500-inkjet-066",
+      "question": "DCP-T830DW에서 복사 배율을 직접 입력할 수 있는 범위와 선택 항목은 무엇인가요?",
+      "question_category": "numeric",
+      "target_model": "DCP-T830DW",
+      "reference_answer_reviewed": "확대/축소에서 Custom(25-400%)(사용자(25-400%))를 선택하고 25%부터 400%까지의 배율을 입력한 뒤 OK를 누릅니다.",
+      "verdict": "pass",
+      "semantic_checks": [
+        "DCP-T830DW가 포함된 DCP 그룹의 사용자 복사 배율 항목임을 확인했다.",
+        "Custom(25-400%) 항목, 허용 입력 25%~400% 및 OK 확정 절차를 확인했다."
+      ],
+      "source_evidence": [
+        {
+          "pdf_page": 146,
+          "printed_page": 140,
+          "required_models": [
+            "DCP-T830DW"
+          ],
+          "review_method": "native_text",
+          "anchors_checked": [
+            "[Custom(25-400%) (사용자(25-400%))]",
+            "[25%] ~ [400%]"
+          ],
+          "evidence_quote": "[Custom(25-400%) (사용자(25-400%))] 옵션을 선택한 경우 [25%] ~ [400%] 사이에서 확장률 또"
+        }
+      ],
+      "unresolved_findings": []
+    },
+    {
+      "question_id": "gold500-inkjet-070",
+      "question": "DCP-T830DW와 MFC-T930DW의 포스터 복사 레이아웃 선택지는 어떻게 다른가요?",
+      "question_category": "comparison",
+      "target_model": null,
+      "reference_answer_reviewed": "DCP-T830DW의 포스터 선택지는 Poster(3x3)(포스터(3x3))입니다. MFC-T930DW에는 포스터(2x1), 포스터(2x2), 포스터(3x3)가 있습니다. 포스터에는 스캐너 유리를 사용합니다.",
+      "verdict": "pass_after_revision",
+      "semantic_checks": [
+        "p149 DCP 모델 그룹 헤더와 p150의 Poster(3x3) 옵션을 연결했다.",
+        "p150 MFC 헤더 뒤 p151의 2x1/2x2/3x3 옵션을 확인했다.",
+        "포스터는 스캐너 유리 사용이라는 조건을 확인했다."
+      ],
+      "source_evidence": [
+        {
+          "pdf_page": 149,
+          "printed_page": 143,
+          "required_models": [
+            "DCP-T830DW"
+          ],
+          "review_method": "native_text",
+          "anchors_checked": [
+            "DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/\nDCP-T830DW/DCP-T835DW",
+            "[Layout(2in1 ID) (배치(2in1 ID))]"
+          ],
+          "evidence_quote": ">> DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T830DW/\nDCP-T835DW\n[…]\n3. 복사 / 스캔 옵션 및 a 또는 b를 눌러 [Layout(2in1 ID) (배치(2in1 ID))]을 선택합니다. OK을 누릅"
+        },
+        {
+          "pdf_page": 150,
+          "printed_page": 144,
+          "required_models": [
+            "DCP-T830DW"
+          ],
+          "review_method": "native_text",
+          "anchors_checked": [
+            "[Poster(3x3) (포스터(3x3))]",
+            "(스캐너 유리 사용)"
+          ],
+          "evidence_quote": "[Poster(3x3) (포스터(3x3))]\n[…]\n(스캐너 유리 사용)"
+        },
+        {
+          "pdf_page": 151,
+          "printed_page": 145,
+          "required_models": [
+            "MFC-T930DW"
+          ],
+          "review_method": "native_text",
+          "anchors_checked": [
+            "[포스터(2x1)]",
+            "[포스터(2x2)]",
+            "[포스터(3x3)]"
+          ],
+          "evidence_quote": "[포스터(2x1)]\n[…]\n[포스터(2x2)]\n[…]\n[포스터(3x3)]"
+        }
+      ],
+      "unresolved_findings": [],
+      "revision_history": {
+        "issue_kind": "provenance_completion",
+        "finding": "DCP 포스터 옵션의 시작 모델 헤더가 이전 쪽에 있었다.",
+        "before_pdf_pages": [
+          150,
+          151
+        ],
+        "after_pdf_pages": [
+          149,
+          150,
+          151
+        ],
+        "change": "p149 DCP 모델 헤더를 별도 evidence unit 및 source로 추가했다. 답의 선택지는 변경하지 않았다."
+      }
+    },
+    {
+      "question_id": "gold500-inkjet-079",
+      "question": "DCP-T830DW의 자동 디스큐 복사 보정은 어느 정도 기울어진 문서에서 사용할 수 있나요?",
+      "question_category": "numeric",
+      "target_model": "DCP-T830DW",
+      "reference_answer_reviewed": "문서가 3도 미만으로 기울어진 경우에만 사용할 수 있습니다. 자동 디스큐는 기울어진 복사본을 수정하는 기능입니다.",
+      "verdict": "pass_after_revision",
+      "semantic_checks": [
+        "p157의 DCP 모델 범위가 p158 자동 디스큐 옵션에 이어짐을 확인했다.",
+        "3도 미만을 3도 이하로 바꾸지 않았고 기울어진 복사본 보정이라는 기능 설명을 확인했다."
+      ],
+      "source_evidence": [
+        {
+          "pdf_page": 157,
+          "printed_page": 151,
+          "required_models": [
+            "DCP-T830DW"
+          ],
+          "review_method": "native_text",
+          "anchors_checked": [
+            "DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/\nDCP-T830DW/DCP-T835DW",
+            "복사 설정을 변경하려면 복사 / 스캔 옵션을 누릅니다"
+          ],
+          "evidence_quote": ">> DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T830DW/\nDCP-T835DW\n[…]\n복사 설정을 변경하려면 복사 / 스캔 옵션을 누릅니다."
+        },
+        {
+          "pdf_page": 158,
+          "printed_page": 152,
+          "required_models": [
+            "DCP-T830DW"
+          ],
+          "review_method": "native_text",
+          "anchors_checked": [
+            "[Auto Deskew (자동 디스큐)]",
+            "문서가 3도 미만으로 기울어진 경우에만"
+          ],
+          "evidence_quote": "[Auto Deskew (자동 디\n스큐)]\n[…]\n문서가 3도 미만으로 기울어진 경우에만 사용할 수 있습니다."
+        }
+      ],
+      "unresolved_findings": [],
+      "revision_history": {
+        "issue_kind": "provenance_completion",
+        "finding": "DCP 자동 디스큐 옵션의 모델 헤더가 이전 쪽에 있었다.",
+        "before_pdf_pages": [
+          158
+        ],
+        "after_pdf_pages": [
+          157,
+          158
+        ],
+        "change": "p157 DCP 모델 헤더를 별도 evidence unit 및 source로 추가했다. 3도 미만 값은 변경하지 않았다."
+      }
+    },
+    {
+      "question_id": "gold500-inkjet-084",
+      "question": "MFC-T930DW 동보 전송에서 수동으로 입력할 수 있는 번호 수와 최대 수신처 수는 얼마인가요?",
+      "question_category": "numeric",
+      "target_model": "MFC-T930DW",
+      "reference_answer_reviewed": "수동 입력 번호는 최대 50개를 포함할 수 있습니다. 그룹에 사용할 주소록 번호를 모두 쓰지 않은 조건에서 최대 90개 번호로 동보 전송할 수 있습니다. 주소록·그룹 번호를 쓰려면 미리 메모리에 저장해야 하며 흑백 팩스만 지원합니다.",
+      "verdict": "pass",
+      "semantic_checks": [
+        "수동 번호 최대 50개와 전체 최대 90개의 서로 다른 한도를 확인했다.",
+        "최대 90개는 그룹용 주소록 번호를 모두 쓰지 않았을 때라는 전제와 주소록/그룹 사전 저장 및 흑백 팩스 한정을 확인했다."
+      ],
+      "source_evidence": [
+        {
+          "pdf_page": 166,
+          "printed_page": 160,
+          "required_models": [
+            "MFC-T930DW"
+          ],
+          "review_method": "native_text",
+          "anchors_checked": [
+            "최대 50개의 수동으로 전화를 건 번호",
+            "그룹에 사용할 주소록 번호를 다 쓰지 않은 경우",
+            "90개나 되는 번호",
+            "이 기능은 흑백 팩스에서만"
+          ],
+          "evidence_quote": "그룹, 주소록 번호 및 최대 50개의 수동으로 전화를 건 번호를 동일한 동보 전송에 포함할 수 있습니다.\n[…]\n그룹에 사용할 주소록 번호를 다 쓰지 않은 경우 팩스를 무려 90개나 되는 번호로 동보 전송할 수 있습니다.\n[…]\n이 기능은 흑백 팩스에서만 사용할 수 있습니다."
+        }
+      ],
+      "unresolved_findings": []
+    },
+    {
+      "question_id": "gold500-inkjet-097",
+      "question": "MFC-T930DW 주소록에 저장 가능한 번호 개수와 각 이름·전화번호의 길이 제한은 무엇인가요?",
+      "question_category": "numeric",
+      "target_model": "MFC-T930DW",
+      "reference_answer_reviewed": "최대 40개 번호를 두 자리 단축 다이얼 번호로 저장할 수 있습니다. 이름은 최대 16자, 팩스 또는 전화번호는 최대 20자입니다.",
+      "verdict": "pass",
+      "semantic_checks": [
+        "주소록 최대 40개, 두 자리 단축 다이얼, 이름 최대 16자, 팩스/전화번호 최대 20자를 각각 확인했다.",
+        "모델 범위 MFC-T930DW/MFC-T935DW를 확인했다."
+      ],
+      "source_evidence": [
+        {
+          "pdf_page": 192,
+          "printed_page": 186,
+          "required_models": [
+            "MFC-T930DW"
+          ],
+          "review_method": "native_text",
+          "anchors_checked": [
+            "최대 40개의 주소록 번호를 두 자리",
+            "이름(최대 16자)",
+            "팩스 또는 전화 번호(최대 20자)"
+          ],
+          "evidence_quote": "최대 40개의 주소록 번호를 두 자리 단축 다이얼 번호로 저장하고 각 번호에 이름을 지정할 수 있습니다.\n[…]\n다이얼 패드를 사용하여 이름(최대 16자)을 입력합니다.OK를 누릅니다.\n[…]\ne. 팩스 또는 전화 번호(최대 20자)를 입력합니다.OK를 누릅니다."
+        }
+      ],
+      "unresolved_findings": []
+    },
+    {
+      "question_id": "gold500-inkjet-098",
+      "question": "MFC-T930DW 동보 전송 그룹을 만들기 전에 무엇을 저장해야 하며 그룹 수와 한 큰 그룹의 번호 수 한도는 얼마인가요?",
+      "question_category": "numeric",
+      "target_model": "MFC-T930DW",
+      "reference_answer_reviewed": "각 팩스 번호를 먼저 주소록에 저장해야 합니다. 최대 6개 그룹을 저장할 수 있고, 큰 그룹 하나에는 최대 39개 번호를 할당할 수 있습니다. 각 그룹은 단축 다이얼 번호를 사용합니다.",
+      "verdict": "pass",
+      "semantic_checks": [
+        "그룹 작성 전에 각 팩스 번호를 주소록에 저장해야 한다는 선행 조건을 확인했다.",
+        "최대 6개 그룹 및 큰 그룹 하나에 최대 39개 번호라는 별개 한도와 그룹의 단축 다이얼 사용을 확인했다."
+      ],
+      "source_evidence": [
+        {
+          "pdf_page": 195,
+          "printed_page": 189,
+          "required_models": [
+            "MFC-T930DW"
+          ],
+          "review_method": "native_text",
+          "anchors_checked": [
+            "먼저 주소록에 각 팩스 번호를 저장해야",
+            "최대 6개의 그룹",
+            "최대 39개의 번호"
+          ],
+          "evidence_quote": "먼저 주소록에 각 팩스 번호를 저장해야 합니다. 그런 다음 그룹에 있는 번호로 포함할 수 있습니다. 각 그룹\n[…]\n마다 단축 다이얼 번호를 다 씁니다. 최대 6개의 그룹을 저장하거나 큰 그룹에 최대 39개의 번호를 할당할 수"
+        }
+      ],
+      "unresolved_findings": []
+    },
+    {
+      "question_id": "gold500-inkjet-137",
+      "question": "MFC-T930DW Web Connect에서 JPEG·검색 가능한 PDF와 Microsoft Office 파일을 스캔 업로드할 때 색상 제한은 무엇인가요?",
+      "question_category": "comparison",
+      "target_model": "MFC-T930DW",
+      "reference_answer_reviewed": "JPEG 또는 검색 가능한 PDF 업로드에는 흑백 스캔을 사용할 수 없습니다. Microsoft Office 파일 업로드에는 흑백 스캔과 회색 스캔을 모두 사용할 수 없습니다.",
+      "verdict": "pass",
+      "semantic_checks": [
+        "JPEG/검색 가능한 PDF는 흑백 스캔 불가라는 조건을 확인했다.",
+        "Microsoft Office는 흑백 및 회색 스캔 모두 불가라는 더 강한 제한을 확인했다."
+      ],
+      "source_evidence": [
+        {
+          "pdf_page": 285,
+          "printed_page": 279,
+          "required_models": [
+            "MFC-T930DW"
+          ],
+          "review_method": "native_text",
+          "anchors_checked": [
+            "JPEG 파일이나 검색 가능한 PDF를 스캔 및 업로드할 경우 흑백 스캔은 불가능",
+            "Microsoft Office 파일을 스캔 및 업로드할 경우 흑백 스캔 및 회색 스캔은 불가능"
+          ],
+          "evidence_quote": "JPEG 파일이나 검색 가능한 PDF를 스캔 및 업로드할 경우 흑백 스캔은 불가능합니다.\n[…]\nMicrosoft Office 파일을 스캔 및 업로드할 경우 흑백 스캔 및 회색 스캔은 불가능합니다."
+        }
+      ],
+      "unresolved_findings": []
+    },
+    {
+      "question_id": "gold500-inkjet-174",
+      "question": "MFC-T930DW 호환성의 '표준'과 '기본(VoIP 경우)'는 모뎀 속도와 ECM이 어떻게 다른가요?",
+      "question_category": "comparison",
+      "target_model": "MFC-T930DW",
+      "reference_answer_reviewed": "표준은 모뎀 속도를 14,400bps로 설정합니다. 기본(VoIP 경우)은 9,600bps로 낮추고 ECM(오류 정정 모드)을 해제합니다. 설정 > 초기 설정 > 호환성에서 선택합니다.",
+      "verdict": "pass",
+      "semantic_checks": [
+        "표준 14,400bps와 기본(VoIP 경우) 9,600bps를 정확히 대조했다.",
+        "기본 모드에서 ECM 해제라는 조건과 설정 > 초기 설정 > 호환성 경로를 확인했다. 표준 모드의 ECM 상태를 추가로 추측하지 않았다."
+      ],
+      "source_evidence": [
+        {
+          "pdf_page": 356,
+          "printed_page": 350,
+          "required_models": [
+            "MFC-T930DW"
+          ],
+          "review_method": "native_text",
+          "anchors_checked": [
+            "모뎀 속도가 9,600bps로 줄고 ECM(오류 정정 모드)이 해제",
+            "[표준]는 모뎀 속도를 14,400 bps",
+            "[호환성]"
+          ],
+          "evidence_quote": "[기본(VoIP 경우)]을 선택하면 모뎀 속도가 9,600bps로 줄고 ECM(오류 정정 모드)이 해제됩니다.\n[…]\n[표준]는 모뎀 속도를 14,400 bps로 설정합니다.\n[…]\nb. [호환성]를 선택합니다. OK를 누릅니다."
+        }
+      ],
+      "unresolved_findings": []
+    },
+    {
+      "question_id": "gold500-inkjet-182",
+      "question": "잉크를 절반 이상 채우고 일반 청소로 해결되지 않아 특수 청소를 할 때, DCP-T830DW와 MFC-T930DW에서 동시에 누르는 버튼은 어떻게 다른가요?",
+      "question_category": "comparison",
+      "target_model": null,
+      "reference_answer_reviewed": "프린트 헤드를 여러 번 청소해도 인쇄 품질이 개선되지 않고, 모든 잉크 탱크가 절반 이상 채워졌을 때만 특수 청소를 진행합니다. DCP-T830DW는 메뉴 > Maintenance > Cleaning으로 들어가 메뉴와 OK를 동시에 누릅니다. MFC-T930DW는 잉크 > 프린트 헤드 세척으로 들어가 설정과 OK를 동시에 누릅니다.",
+      "verdict": "pass_after_revision",
+      "semantic_checks": [
+        "DCP는 메뉴+OK, MFC는 설정+OK 동시 누름임을 확인했다.",
+        "각 모델 페이지 p379/p380에서 반복적인 헤드 청소에도 품질 개선 없음 및 모든 잉크 탱크 절반 이상이라는 두 전제를 확인했다.",
+        "원저자가 답안과 rubric, 각 페이지의 독립 all_of에 두 전제를 추가한 뒤 다시 대조했다."
+      ],
+      "source_evidence": [
+        {
+          "pdf_page": 379,
+          "printed_page": 373,
+          "required_models": [
+            "DCP-T830DW"
+          ],
+          "review_method": "native_text",
+          "anchors_checked": [
+            "[Maintenance (유지 관리)] > [Cleaning (청소 중)]",
+            "메뉴 및 OK를 동시에",
+            "프린트 헤드를 여러 번 청소해도 인쇄 품질이 개선되지 않으면",
+            "모든 잉크 탱크가 절반 이상 채워져있는지 확인"
+          ],
+          "evidence_quote": "3. a 또는 b를 눌러 [Maintenance (유지 관리)] > [Cleaning (청소 중)]을 선택한 다음 OK를 누릅\n[…]\n4. 메뉴 및 OK를 동시에 누릅니다.\n[…]\n프린트 헤드를 여러 번 청소해도 인쇄 품질이 개선되지 않으면 특수 청소 방법을 시도하여 프린트 헤드를 더\n[…]\n1. 이 방법은 많은 양의 잉크를 소모하므로 모든 잉크 탱크가 절반 이상 채워져있는지 확인하십시오."
+        },
+        {
+          "pdf_page": 380,
+          "printed_page": 374,
+          "required_models": [
+            "MFC-T930DW"
+          ],
+          "review_method": "native_text",
+          "anchors_checked": [
+            "[프린트 헤드 세척]",
+            "설정 및 OK를 동시에",
+            "프린트 헤드를 여러 번 청소해도 인쇄 품질이 개선되지 않으면",
+            "모든 잉크 탱크가 절반 이상 채워져있는지 확인"
+          ],
+          "evidence_quote": "a. [프린트 헤드 세척]를 선택합니다. OK를 누릅니다.\n[…]\n4. 설정 및 OK를 동시에 누릅니다.\n[…]\n프린트 헤드를 여러 번 청소해도 인쇄 품질이 개선되지 않으면 특수 청소 방법을 시도하십시오.\n[…]\n1. 이 방법은 많은 양의 잉크를 소모하므로 모든 잉크 탱크가 절반 이상 채워져있는지 확인하십시오."
+        }
+      ],
+      "unresolved_findings": [],
+      "revision_history": {
+        "issue_kind": "required_condition_completion",
+        "finding": "초안 질문에는 일반 청소 실패 및 잉크 절반이 있었으나 답안에는 모든 탱크/여러 번의 필수 조건이 명시되지 않았다.",
+        "before_reference_answer": "DCP-T830DW는 메뉴 > Maintenance > Cleaning으로 들어가 메뉴와 OK를 동시에 누릅니다. MFC-T930DW는 잉크 > 프린트 헤드 세척으로 들어가 설정과 OK를 동시에 누릅니다.",
+        "after_reference_answer": "프린트 헤드를 여러 번 청소해도 인쇄 품질이 개선되지 않고, 모든 잉크 탱크가 절반 이상 채워졌을 때만 특수 청소를 진행합니다. DCP-T830DW는 메뉴 > Maintenance > Cleaning으로 들어가 메뉴와 OK를 동시에 누릅니다. MFC-T930DW는 잉크 > 프린트 헤드 세척으로 들어가 설정과 OK를 동시에 누릅니다.",
+        "before_pdf_pages": [
+          379,
+          380
+        ],
+        "after_pdf_pages": [
+          379,
+          380
+        ],
+        "change": "답안 첫 문장 및 rubric에 반복 청소 실패와 모든 잉크 탱크 절반 이상을 추가하고, p379/p380 각각 두 조건의 all_of를 추가했다.",
+        "proposed_by": "/root/golden_laser",
+        "approved_by": "/root",
+        "applied_by": "/root/golden_inkjet",
+        "verification": "최종 답안/rubric/각 페이지 원문 anchor를 독립 재대조함."
+      }
+    },
+    {
+      "question_id": "gold500-inkjet-193",
+      "question": "인쇄 품질 점검 시트의 선이 모두 선명할 때 DCP-T830DW와 MFC-T930DW는 LCD에서 어떤 응답을 선택하라고 하나요?",
+      "question_category": "comparison",
+      "target_model": null,
+      "reference_answer_reviewed": "DCP-T830DW는 ▲를 눌러 Yes(예)를 선택하고 중지/나가기로 마칩니다. MFC-T930DW는 ◀를 눌러 아니요를 선택하고 중지/나가기로 마칩니다.",
+      "verdict": "pass_after_revision",
+      "semantic_checks": [
+        "원본 p397 렌더에서 DCP의 모든 선이 선명할 때 ▲/Yes(예)를 직접 확인했다.",
+        "p398 MFC 모델 헤더와 p399 렌더에서 모든 선이 선명할 때 ◀/아니요를 확인했다.",
+        "모델에 따라 실제 질문 흐름이 다르므로 Yes/No를 통일하지 않았다. 원문 glyph a/d와 표시 화살표를 구분했다."
+      ],
+      "source_evidence": [
+        {
+          "pdf_page": 397,
+          "printed_page": 391,
+          "required_models": [
+            "DCP-T830DW"
+          ],
+          "review_method": "rendered_page",
+          "anchors_checked": [
+            "모든 선이 선명하게 표시되면 a를 눌러 [Yes (예)]"
+          ],
+          "evidence_quote": "모든 선이 선명하게 표시되면 a를 눌러 [Yes (예)]를 선택합니다."
+        },
+        {
+          "pdf_page": 398,
+          "printed_page": 392,
+          "required_models": [
+            "MFC-T930DW"
+          ],
+          "review_method": "native_text",
+          "anchors_checked": [
+            "MFC-T930DW/MFC-T935DW",
+            "[인쇄 품질 향상]를 다시 선택합니다"
+          ],
+          "evidence_quote": "MFC-T930DW/MFC-T935DW\n[…]\nb. [인쇄 품질 향상]를 다시 선택합니다. OK를 누릅니다."
+        },
+        {
+          "pdf_page": 399,
+          "printed_page": 393,
+          "required_models": [
+            "MFC-T930DW"
+          ],
+          "review_method": "rendered_page",
+          "anchors_checked": [
+            "모든 선이 선명하게 표시되면 d를 눌러 [아니요]"
+          ],
+          "evidence_quote": "모든 선이 선명하게 표시되면 d를 눌러 [아니요]를 선택합니다."
+        }
+      ],
+      "unresolved_findings": [],
+      "revision_history": {
+        "issue_kind": "provenance_completion",
+        "finding": "MFC의 응답 문장이 이전 쪽 모델 헤더의 계속이었다.",
+        "before_pdf_pages": [
+          397,
+          399
+        ],
+        "after_pdf_pages": [
+          397,
+          398,
+          399
+        ],
+        "change": "p398 MFC 모델 헤더를 별도 evidence unit 및 source로 추가했다. 원저자가 별도로 수행한 버튼 glyph 교정을 독립 렌더로 확인했다."
+      }
+    },
+    {
+      "question_id": "gold500-inkjet-202",
+      "question": "정전 시 DCP-T830DW와 MFC-T930DW의 날짜·시간 보존은 어떻게 다른가요?",
+      "question_category": "comparison",
+      "target_model": null,
+      "reference_answer_reviewed": "DCP-T830DW는 날짜와 시간을 다시 입력해야 합니다. MFC-T930DW는 날짜와 시간이 약 24시간 유지됩니다.",
+      "verdict": "pass",
+      "semantic_checks": [
+        "DCP 모델 그룹은 정전 후 날짜/시간 재입력, MFC 그룹은 약 24시간 유지임을 확인했다.",
+        "영구 메뉴 설정 유지와 날짜/시간 유지 조건을 혼동하지 않았다."
+      ],
+      "source_evidence": [
+        {
+          "pdf_page": 413,
+          "printed_page": 407,
+          "required_models": [
+            "DCP-T830DW",
+            "MFC-T930DW"
+          ],
+          "review_method": "native_text",
+          "anchors_checked": [
+            "날짜 및 시간을 다시 입력해야",
+            "날짜 및 시간은 약 24시간 동안 유지"
+          ],
+          "evidence_quote": "DCP-T835DW) 날짜 및 시간을 다시 입력해야 합니다.\n[…]\n(MFC-T930DW/MFC-T935DW) 날짜 및 시간은 약 24시간 동안 유지됩니다."
+        }
+      ],
+      "unresolved_findings": []
+    },
+    {
+      "question_id": "gold500-inkjet-203",
+      "question": "DCP-T830DW 절전 진입 대기시간의 기본값과 설정 범위는 얼마이며 어디에서 바꾸나요?",
+      "question_category": "numeric",
+      "target_model": "DCP-T830DW",
+      "reference_answer_reviewed": "기본값은 1분이고 1~60분 범위에서 고릅니다. 메뉴 > General Setup(일반 설정) > Ecology(환경보호) > Sleep Time(절전 시간)에서 설정합니다. 인쇄 작업 등 작업을 받으면 타이머가 다시 시작됩니다.",
+      "verdict": "pass",
+      "semantic_checks": [
+        "DCP 절전 대기시간 기본 1분과 입력 범위 1~60분을 구분해 확인했다.",
+        "General Setup > Ecology > Sleep Time 경로와 작업 수신 때 타이머 재시작 조건을 확인했다."
+      ],
+      "source_evidence": [
+        {
+          "pdf_page": 416,
+          "printed_page": 410,
+          "required_models": [
+            "DCP-T830DW"
+          ],
+          "review_method": "native_text",
+          "anchors_checked": [
+            "기본 설정은 1분",
+            "[Sleep Time (절전 시간)]",
+            "시간(분)(1-60)",
+            "타이머가 재시작"
+          ],
+          "evidence_quote": "기본 설정은 1분입니다.\n[…]\n[Sleep Time (절전 시간)]를 선택합니다. OK를 누릅니다.\n[…]\nd. 설정할 시간(분)(1-60)을 선택합니다. OK를 누릅니다.\n[…]\n제품이 팩스 또는 인쇄 작업 수신 등의 작업을 수행하면 타이머가 재시작됩니다."
+        }
+      ],
+      "unresolved_findings": []
+    },
+    {
+      "question_id": "gold500-inkjet-205",
+      "question": "DCP-T830DW와 MFC-T930DW의 LCD 명암·밝기 조절 항목과 선택 값은 어떻게 다른가요?",
+      "question_category": "comparison",
+      "target_model": null,
+      "reference_answer_reviewed": "DCP-T830DW는 메뉴 > General Setup > LCD Contrast에서 Light(흐리게) 또는 Dark(진하게)를 선택합니다. MFC-T930DW는 설정 > 일반 설정 > LCD 설정 > 조명에서 밝게·중간·진하게 중 선택합니다.",
+      "verdict": "pass",
+      "semantic_checks": [
+        "DCP LCD Contrast의 Light/Dark와 MFC 조명의 밝게/중간/진하게를 서로 다른 UI 옵션으로 확인했다.",
+        "DCP 메뉴 경로와 MFC 설정 경로를 각각 확인했다."
+      ],
+      "source_evidence": [
+        {
+          "pdf_page": 421,
+          "printed_page": 415,
+          "required_models": [
+            "DCP-T830DW",
+            "MFC-T930DW"
+          ],
+          "review_method": "native_text",
+          "anchors_checked": [
+            "[LCD Contrast (LCD 명암)]",
+            "[Light (흐리게)] 또는 [Dark (진하게)]",
+            "[조명]",
+            "[밝게], [중간] 또는 [진하게]"
+          ],
+          "evidence_quote": "b. [LCD Contrast (LCD 명암)]를 선택합니다. OK를 누릅니다.\n[…]\n[Light (흐리게)] 또는 [Dark (진하게)]를 선택합니다. OK를 누릅니다.\n[…]\n[조명]를 선택합니다. OK를 누릅니다.\n[…]\nd. [밝게], [중간] 또는 [진하게]를 선택합니다. OK를 누릅니다."
+        }
+      ],
+      "unresolved_findings": []
+    },
+    {
+      "question_id": "gold500-inkjet-211",
+      "question": "DCP-T530DW와 DCP-T830DW의 컬러 프린트 헤드 노즐 구성은 어떻게 다른가요?",
+      "question_category": "comparison",
+      "target_model": null,
+      "reference_answer_reviewed": "DCP-T530DW 컬러 헤드는 피에조 70노즐 × 3이고, DCP-T830DW는 피에조 210노즐 × 3입니다. 두 모델의 흑백 헤드는 피에조 210노즐 × 1입니다.",
+      "verdict": "pass",
+      "semantic_checks": [
+        "원본 p456 표에서 DCP-T530DW 컬러 70노즐×3과 DCP-T830DW 컬러 210노즐×3의 모델 구분을 시각 확인했다.",
+        "공통 흑백 피에조 210노즐×1을 확인했다."
+      ],
+      "source_evidence": [
+        {
+          "pdf_page": 456,
+          "printed_page": 450,
+          "required_models": [
+            "DCP-T530DW",
+            "DCP-T830DW"
+          ],
+          "review_method": "rendered_page",
+          "anchors_checked": [
+            "피에조, 70 노즐 x 3",
+            "피에조, 210 노즐 x 3",
+            "피에조, 210 노즐 x 1"
+          ],
+          "evidence_quote": "피에조, 70 노즐 x 3 포함 (DCP-T530DW/DCP-T535DW/\n[…]\n피에조, 210 노즐 x 3 포함 (DCP-T730DW/DCP-T735DW/\n[…]\n피에조, 210 노즐 x 1 포함"
+        }
+      ],
+      "unresolved_findings": []
+    },
+    {
+      "question_id": "gold500-inkjet-212",
+      "question": "DCP-T830DW의 복사·대기·절전·전원 Off 소비 전력 사양과 측정 연결 조건은 무엇인가요?",
+      "question_category": "numeric",
+      "target_model": "DCP-T830DW",
+      "reference_answer_reviewed": "복사 약 16W, 대기 약 3.0W, 절전 약 0.8W, 전원 Off 약 0.10W입니다. USB 인터페이스에 연결해 측정한 값이며 사용 환경이나 부품 마모에 따라 달라질 수 있습니다. 복사는 ADF·단면·표준 해상도에서 ISO/IEC 24712 인쇄 패턴을 사용한 조건입니다.",
+      "verdict": "pass",
+      "semantic_checks": [
+        "원본 p456 DCP-T830DW 그룹의 복사 약16W, 대기 약3.0W, 절전 약0.8W, Off 약0.10W를 시각 확인했다.",
+        "p459 각주에서 USB 연결 측정, 사용 환경/부품 마모에 따른 차이, ADF/단면/표준 해상도/ISO24712 복사 측정 조건을 확인했다."
+      ],
+      "source_evidence": [
+        {
+          "pdf_page": 456,
+          "printed_page": 450,
+          "required_models": [
+            "DCP-T830DW"
+          ],
+          "review_method": "rendered_page",
+          "anchors_checked": [
+            "DCP-T830DW/DCP-T835DW",
+            "복사 3: 약 16W",
+            "대기 4: 약 3.0W",
+            "절전 4: 약 0.8W",
+            "전원 Off 4 5: 약 0.10W"
+          ],
+          "evidence_quote": "DCP-T830DW/DCP-T835DW/MFC-T930DW/\n[…]\n복사 3: 약 16W\n[…]\n대기 4: 약 3.0W\n[…]\n절전 4: 약 0.8W\n[…]\n전원 Off 4 5: 약 0.10W"
+        },
+        {
+          "pdf_page": 459,
+          "printed_page": 453,
+          "required_models": [
+            "DCP-T830DW"
+          ],
+          "review_method": "native_text",
+          "anchors_checked": [
+            "제품을 USB 인터페이스에 연결한 상태로 측정",
+            "ADF, 단면 인쇄, 해상도: 표준",
+            "ISO/IEC 24712"
+          ],
+          "evidence_quote": "제품을 USB 인터페이스에 연결한 상태로 측정한 것입니다. 소비 전력은 사용 환경이나 부품 마모에 따라 약간씩 다릅니다.\n[…]\n(DCP-T730DW/DCP-T735DW/DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW) ADF, 단면 인쇄, 해상도: 표준 / 문서:\n[…]\n(DCP-T530DW/DCP-T535DW/DCP-T536DW) 단면 인쇄, 해상도: 표준 / 문서: ISO/IEC 24712 인쇄 패턴을 사용하는 경우입니다."
+        }
+      ],
+      "unresolved_findings": []
+    },
+    {
+      "question_id": "gold500-inkjet-218",
+      "question": "DCP-T830DW 스캐너 유리와 ADF의 광학 스캔 해상도는 어떻게 다르며 WIA의 최대 해상도는 얼마인가요?",
+      "question_category": "comparison",
+      "target_model": "DCP-T830DW",
+      "reference_answer_reviewed": "스캐너 유리는 최대 1200 × 2400dpi, ADF는 최대 1200 × 600dpi의 광학 해상도입니다. Windows 10/11 WIA 드라이버에서는 최대 1200 × 1200dpi로 스캔합니다. 높은 보간 해상도 수치는 TWAIN 드라이버에 해당합니다.",
+      "verdict": "pass",
+      "semantic_checks": [
+        "p461 표에서 유리 광학1200×2400dpi와 ADF 광학1200×600dpi를 구분해 시각 확인했다.",
+        "WIA Windows10/11 최대1200×1200dpi 및 더 높은 보간 해상도의 TWAIN 각주를 확인했다."
+      ],
+      "source_evidence": [
+        {
+          "pdf_page": 461,
+          "printed_page": 455,
+          "required_models": [
+            "DCP-T830DW"
+          ],
+          "review_method": "rendered_page",
+          "anchors_checked": [
+            "최대 1200 × 2400dpi(광학)",
+            "최대 1200 × 600dpi(광학)",
+            "WIA 드라이버를 사용하여 최대 1200 × 1200dpi",
+            "TWAIN 드라이버만 해당"
+          ],
+          "evidence_quote": "최대 1200 × 2400dpi(광학)\n[…]\n최대 1200 × 600dpi(광학)\n[…]\nTWAIN 드라이버만 해당(Windows 10 및 Windows 11에서 WIA 드라이버를 사용하여 최대 1200 × 1200dpi 스캔.)"
+        }
+      ],
+      "unresolved_findings": []
+    },
+    {
+      "question_id": "gold500-inkjet-220",
+      "question": "DCP-T830DW 교체 잉크병의 색상별 품목 코드와 공시된 대략 출력량·산출 기준은 무엇인가요?",
+      "question_category": "numeric",
+      "target_model": "DCP-T830DW",
+      "reference_answer_reviewed": "검정은 BTD100BK, 노랑 BTD100Y, 청색 BTD100C, 적색 BTD100M입니다. 대략 출력량은 검정 7,500페이지, 노랑·청색·적색 5,000페이지입니다. ISO/IEC 24712 테스트 패턴을 쓴 Brother 자체 방법론의 추정치이며 ISO/IEC 24711에 근거한 수치는 아닙니다.",
+      "verdict": "pass",
+      "semantic_checks": [
+        "p464 표에서 검정 BTD100BK, 노랑 BTD100Y, 청색 BTD100C, 적색 BTD100M을 확인했다.",
+        "검정 약7500쪽, 컬러 약5000쪽과 ISO24712 테스트 패턴/Brother 자체 추정 방식/ISO24711 미사용 각주를 시각 확인했다."
+      ],
+      "source_evidence": [
+        {
+          "pdf_page": 464,
+          "printed_page": 458,
+          "required_models": [
+            "DCP-T830DW"
+          ],
+          "review_method": "rendered_page",
+          "anchors_checked": [
+            "BTD100BK",
+            "BTD100Y",
+            "BTD100C",
+            "BTD100M",
+            "약 7500페이지",
+            "약 5000페이지",
+            "ISO/IEC 24712",
+            "ISO/IEC 24711에 근거하지"
+          ],
+          "evidence_quote": "<검정 잉크병> BTD100BK\n[…]\n<노랑 잉크병> BTD100Y\n[…]\n<청색 잉크병> BTD100C\n[…]\n<적색 잉크병> BTD100M\n[…]\n검정 - 약 7500페이지 1\n[…]\n노랑, 청색 및 적색 - 약 5000페이지 1\n[…]\n제시된 대략 산출량은 테스트 패턴 ISO/IEC 24712를 사용한 Brother 최초 방법론에 근거하여 추정했습니다.\n[…]\n제시된 대략 산출량은 ISO/IEC 24711에 근거하지 않습니다."
+        }
+      ],
+      "unresolved_findings": []
+    }
+  ]
+}

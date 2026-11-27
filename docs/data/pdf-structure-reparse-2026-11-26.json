@@ -1,0 +1,850 @@
+{
+  "scope": "PDF 파싱 · 기존 교정 전사를 네 원본 PDF와 대조한 별도 버전",
+  "experiment": "exp_20261126083337_44d69f73",
+  "source_index_of_prior_transcription": "idx_2dcd0c1b72",
+  "parent_input_sha256": "03c1224039a30fba4a581a227a856ab75bd5e710465d6c3f572ba2f958dc126b",
+  "structured_input_sha256": "c7a7e9cece4b527d24141ac83e7eeb1fe1b448d3839b97bbadb1ec6c19eda499",
+  "visual_readings_sha256": "427ad454218402e8e7cf1a33e750ae8304196a326d04cf5cf5f262e113a1fd87",
+  "combined_parse_step": {
+    "op": "manual",
+    "params": {
+      "content_ref": {
+        "sha256": "c7a7e9cece4b527d24141ac83e7eeb1fe1b448d3839b97bbadb1ec6c19eda499",
+        "chars": 6350543
+      },
+      "base_parser": "pymupdf",
+      "missing_pages": "error",
+      "unmatched_files": "error",
+      "section_path_policy": "source",
+      "extract_tables": false,
+      "extract_links": true,
+      "extract_images": true
+    }
+  },
+  "documents": {
+    "QSG-INKJET-CVT830.pdf": {
+      "pdf_sha256": "9c48b9b77861f38384c260dc3156bbc616ab35d113d21de8aad74b7b90891c10",
+      "checks": {
+        "source_checked_text_corrections": 0,
+        "pages": 7,
+        "blocks": 151,
+        "retained_pages": 7,
+        "eligible_native_lines": 212,
+        "native_lines_before": 212,
+        "native_lines_after": 212,
+        "located_blocks": 33,
+        "reviewed_chars": 12395,
+        "output_chars": 12420
+      },
+      "blocks": {
+        "heading": 41,
+        "paragraph": 57,
+        "table_row": 10,
+        "figure": 10,
+        "procedure": 33
+      },
+      "origins": {
+        "reviewed_text": 118,
+        "reviewed_and_pdf_text": 33
+      },
+      "physical_tables": 0,
+      "source": {
+        "version": "job_20261126091345_af1df770",
+        "name": "PDF 원본 좌표 파싱 · 대조본 · QSG-INKJET-CVT830",
+        "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126091345_af1df770&doc=QSG-INKJET-CVT830.pdf&page=1",
+        "counts": {
+          "pages": 7,
+          "standard_tables": 3,
+          "images": 0,
+          "links": 5
+        },
+        "errors": {},
+        "warnings": {}
+      },
+      "structured": {
+        "version": "job_20261126100350_484ef7e5",
+        "name": "원본 대조 구조 파싱 · 표·절차·그림 · QSG-INKJET-CVT830",
+        "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100350_484ef7e5&doc=QSG-INKJET-CVT830.pdf&page=1",
+        "counts": {
+          "pages": 7,
+          "standard_tables": 0,
+          "images": 5,
+          "links": 5,
+          "pages_verified_against_input": 7
+        },
+        "errors": {},
+        "warnings": {}
+      }
+    },
+    "QSG-LASER-CVL2480.pdf": {
+      "pdf_sha256": "46ae3f930e39901434c11ebaf7dd18d31102f2bff567b783cf2aa074eb1ee43b",
+      "checks": {
+        "source_checked_text_corrections": 0,
+        "pages": 2,
+        "blocks": 80,
+        "retained_pages": 2,
+        "eligible_native_lines": 129,
+        "native_lines_before": 129,
+        "native_lines_after": 129,
+        "located_blocks": 35,
+        "geometric_rows_total": 2,
+        "visually_transcribed_cells": 2,
+        "geometric_cells_without_text": 2,
+        "cells_without_detected_marks": 2,
+        "physical_rows": 2,
+        "nonempty_source_cells": 2,
+        "cells_exact_box_text": 2,
+        "reviewed_chars": 6963,
+        "output_chars": 7051
+      },
+      "blocks": {
+        "heading": 20,
+        "paragraph": 32,
+        "figure": 6,
+        "procedure": 19,
+        "table_row": 3
+      },
+      "origins": {
+        "reviewed_text": 45,
+        "reviewed_and_pdf_text": 33,
+        "reviewed_and_pdf_grid": 2
+      },
+      "physical_tables": 1,
+      "source": {
+        "version": "job_20261126091347_3c141dae",
+        "name": "PDF 원본 좌표 파싱 · 대조본 · QSG-LASER-CVL2480",
+        "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126091347_3c141dae&doc=QSG-LASER-CVL2480.pdf&page=1",
+        "counts": {
+          "pages": 2,
+          "standard_tables": 1,
+          "images": 0,
+          "links": 0
+        },
+        "errors": {},
+        "warnings": {}
+      },
+      "structured": {
+        "version": "job_20261126100352_4a59021a",
+        "name": "원본 대조 구조 파싱 · 표·절차·그림 · QSG-LASER-CVL2480",
+        "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100352_4a59021a&doc=QSG-LASER-CVL2480.pdf&page=1",
+        "counts": {
+          "pages": 2,
+          "standard_tables": 0,
+          "images": 6,
+          "links": 0,
+          "pages_verified_against_input": 2
+        },
+        "errors": {},
+        "warnings": {}
+      }
+    },
+    "inkjet_dcpt830dw.pdf": {
+      "pdf_sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+      "checks": {
+        "source_checked_text_corrections": 1,
+        "pages": 466,
+        "blocks": 7925,
+        "retained_pages": 466,
+        "eligible_native_lines": 8927,
+        "native_lines_before": 8225,
+        "native_lines_after": 8927,
+        "located_blocks": 6003,
+        "geometric_rows_total": 1019,
+        "physical_rows": 1018,
+        "nonempty_source_cells": 2448,
+        "cells_exact_box_text": 2448,
+        "visually_transcribed_cells": 48,
+        "geometric_cells_without_text": 82,
+        "nontext_cells_with_graphics": 47,
+        "graphic_cells_with_visual_transcription": 47,
+        "cells_without_detected_marks": 35,
+        "inherited_cells": 433,
+        "external_header_not_used": 4,
+        "filled_headers_and_paired_horizontal_rules": 22,
+        "reviewed_delimiters_repaired": 2,
+        "cell_glyph_centers": 8,
+        "verified_straight_rules": 1,
+        "linked_pages": 2,
+        "reviewed_chars": 320884,
+        "output_chars": 380039
+      },
+      "blocks": {
+        "heading": 797,
+        "paragraph": 3766,
+        "table_row": 1660,
+        "warning": 42,
+        "figure": 9,
+        "procedure": 1651
+      },
+      "origins": {
+        "reviewed_and_pdf_text": 4417,
+        "reviewed_text": 1920,
+        "pdf_text": 566,
+        "reviewed_and_pdf_grid": 733,
+        "pdf_grid": 285,
+        "visually_corrected_text": 1,
+        "reviewed_pdf_figure": 1,
+        "linked_pdf_rows": 2
+      },
+      "physical_tables": 149,
+      "source": {
+        "version": "job_20261126091347_888cab91",
+        "name": "PDF 원본 좌표 파싱 · 대조본 · inkjet_dcpt830dw",
+        "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126091347_888cab91&doc=inkjet_dcpt830dw.pdf&page=1",
+        "counts": {
+          "pages": 466,
+          "standard_tables": 166,
+          "images": 0,
+          "links": 2416
+        },
+        "errors": {},
+        "warnings": {}
+      },
+      "structured": {
+        "version": "job_20261126100352_0a649cb7",
+        "name": "원본 대조 구조 파싱 · 표·절차·그림 · inkjet_dcpt830dw",
+        "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100352_0a649cb7&doc=inkjet_dcpt830dw.pdf&page=1",
+        "counts": {
+          "pages": 466,
+          "standard_tables": 0,
+          "images": 1813,
+          "links": 2416,
+          "pages_verified_against_input": 466
+        },
+        "errors": {},
+        "warnings": {}
+      }
+    },
+    "laser_dcpl2508dw.pdf": {
+      "pdf_sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+      "checks": {
+        "source_checked_text_corrections": 0,
+        "pages": 633,
+        "blocks": 10833,
+        "retained_pages": 633,
+        "eligible_native_lines": 12955,
+        "native_lines_before": 12238,
+        "native_lines_after": 12955,
+        "located_blocks": 8463,
+        "geometric_rows_total": 1956,
+        "physical_rows": 1951,
+        "nonempty_source_cells": 5411,
+        "cells_exact_box_text": 5408,
+        "visually_transcribed_cells": 19,
+        "geometric_cells_without_text": 151,
+        "nontext_cells_with_graphics": 18,
+        "graphic_cells_with_visual_transcription": 18,
+        "cell_glyph_centers": 13,
+        "external_header_not_used": 4,
+        "inherited_cells": 1264,
+        "filled_headers_and_paired_horizontal_rules": 33,
+        "cells_without_detected_marks": 133,
+        "reviewed_chars": 499994,
+        "output_chars": 572409
+      },
+      "blocks": {
+        "heading": 1215,
+        "paragraph": 4405,
+        "table_row": 2565,
+        "warning": 18,
+        "procedure": 2620,
+        "figure": 10
+      },
+      "origins": {
+        "reviewed_and_pdf_text": 6003,
+        "reviewed_text": 2370,
+        "pdf_text": 508,
+        "reviewed_and_pdf_grid": 1481,
+        "pdf_grid": 470,
+        "reviewed_pdf_figure": 1
+      },
+      "physical_tables": 243,
+      "source": {
+        "version": "job_20261126091531_03492341",
+        "name": "PDF 원본 좌표 파싱 · 대조본 · laser_dcpl2508dw",
+        "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126091531_03492341&doc=laser_dcpl2508dw.pdf&page=1",
+        "counts": {
+          "pages": 633,
+          "standard_tables": 312,
+          "images": 0,
+          "links": 3185
+        },
+        "errors": {},
+        "warnings": {}
+      },
+      "structured": {
+        "version": "job_20261126100520_a17ae81b",
+        "name": "원본 대조 구조 파싱 · 표·절차·그림 · laser_dcpl2508dw",
+        "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100520_a17ae81b&doc=laser_dcpl2508dw.pdf&page=1",
+        "counts": {
+          "pages": 633,
+          "standard_tables": 0,
+          "images": 2706,
+          "links": 3185,
+          "pages_verified_against_input": 633
+        },
+        "errors": {},
+        "warnings": {}
+      }
+    }
+  },
+  "total": {
+    "source_checked_text_corrections": 1,
+    "pages": 1108,
+    "blocks": 18989,
+    "retained_pages": 1108,
+    "eligible_native_lines": 22223,
+    "native_lines_before": 20804,
+    "native_lines_after": 22223,
+    "located_blocks": 14534,
+    "reviewed_chars": 840236,
+    "output_chars": 971919,
+    "geometric_rows_total": 2977,
+    "visually_transcribed_cells": 69,
+    "geometric_cells_without_text": 235,
+    "cells_without_detected_marks": 170,
+    "physical_rows": 2971,
+    "nonempty_source_cells": 7861,
+    "cells_exact_box_text": 7858,
+    "nontext_cells_with_graphics": 65,
+    "graphic_cells_with_visual_transcription": 65,
+    "inherited_cells": 1697,
+    "external_header_not_used": 8,
+    "filled_headers_and_paired_horizontal_rules": 55,
+    "reviewed_delimiters_repaired": 2,
+    "cell_glyph_centers": 21,
+    "verified_straight_rules": 1,
+    "linked_pages": 2
+  },
+  "block_kinds": {
+    "heading": 2073,
+    "paragraph": 8260,
+    "table_row": 4238,
+    "figure": 35,
+    "procedure": 4323,
+    "warning": 60
+  },
+  "physical_grids": {
+    "table_grids": 393,
+    "unconfirmed_grids": 89
+  },
+  "persisted_page_errors": {},
+  "golden_source_page_checks": {
+    "general_400": {
+      "before_literal": 388,
+      "before_font_checked": 400,
+      "after_literal": 388,
+      "after_font_checked": 400,
+      "n": 400
+    },
+    "reasoning_dev_40": {
+      "before_literal": 37,
+      "before_font_checked": 40,
+      "after_literal": 37,
+      "after_font_checked": 40,
+      "n": 40
+    }
+  },
+  "criteria": {
+    "native_lines": "NFKC, case folding and whitespace normalization. At least five alphanumeric characters or a quantity with a unit. Printed breadcrumbs omitted. Prior transcription verified block by block ignoring whitespace, with old/new records for source-confirmed text or Markdown delimiter corrections.",
+    "cell_comparison": "Nonempty source cells only. Merged-cell replicas excluded. The source textbox is normalized with the original verified symbol font. Alternative glyph-center readings and visually transcribed cells retain their source boxes.",
+    "coverage": "Gold evidence is checked on the annotated physical pages ahead of retrieval. Font equivalents are allowed only when validated by the source symbol font. The reasoning holdout is excluded.",
+    "visual_limits": "For textless cells, image and vector geometry plus an inset raster check identify visible marks. The raster check discards the border and requires at least seven contrasting inner pixels. Excluded grid candidates include document layouts, drawings and uncertain geometric reconstructions. The full-page artwork is not exhaustively semantically transcribed."
+  },
+  "review_counts": {
+    "graphic_cells_without_visual_transcription": 0,
+    "excluded_grid_candidates": 89,
+    "unconfirmed_external_headers": 8,
+    "cells_requiring_visual_review": 0,
+    "adjudicated_cell_readings": 21,
+    "visually_transcribed_cells": 69
+  },
+  "source_box_comparison": {
+    "cell_box_reader_difference": 3
+  },
+  "continuations": [
+    {
+      "source_file": "inkjet_dcpt830dw.pdf",
+      "pages": [
+        458,
+        459
+      ],
+      "source_bboxes": [
+        [
+          52.73,
+          783.27,
+          552.78,
+          798.09
+        ],
+        [
+          52.64,
+          42.44,
+          552.8,
+          71.57
+        ]
+      ],
+      "source_blocks": [
+        17,
+        25
+      ],
+      "group_id": "continued-table-458-459",
+      "text": "[표 계속, PDF 458쪽] 자동 문서 공급장치(ADF) | 최대 20매\n[PDF 459쪽] (DCP-T730DW/DCP-T735DW/DCP-T830DW/ DCP-T835DW/MFC-T930DW/MFC-T935DW) | 용지: 80gsm"
+    }
+  ],
+  "checked_examples": [
+    {
+      "pdf": "inkjet_dcpt830dw.pdf",
+      "page": 183,
+      "block_index": 6,
+      "kind": "procedure",
+      "bbox": [
+        52.52,
+        212.26,
+        197.45,
+        223.42
+      ],
+      "check": "3\\.◀[을를]눌러",
+      "source_excerpt": "3. ◀ 을 눌러 팩스를 수신합니다.",
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100352_0a649cb7&doc=inkjet_dcpt830dw.pdf&page=183"
+    },
+    {
+      "pdf": "inkjet_dcpt830dw.pdf",
+      "page": 394,
+      "block_index": 8,
+      "kind": "procedure",
+      "bbox": [
+        52.52,
+        391.25,
+        541.79,
+        413.71
+      ],
+      "check": "5\\..*롤러.*마른천",
+      "source_excerpt": "5. 물을 적신 부드럽고 보풀이 없는 천으로 용지 픽업 롤러 (1)을 청소합니다. 전체 표면이 청소되도록 롤러를 서서히 돌립니다. 청소 후 부드럽고 보풀이 없는 마른 천으로 롤러를 닦아서 습기를 모두 제거합니다.",
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100352_0a649cb7&doc=inkjet_dcpt830dw.pdf&page=394"
+    },
+    {
+      "pdf": "inkjet_dcpt830dw.pdf",
+      "page": 394,
+      "block_index": 9,
+      "kind": "figure",
+      "bbox": null,
+      "check": "첫번째그림의모델.*dcp-t530dw",
+      "source_excerpt": "[5단계 첫 번째 그림의 모델] (DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW)",
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100352_0a649cb7&doc=inkjet_dcpt830dw.pdf&page=394"
+    },
+    {
+      "pdf": "inkjet_dcpt830dw.pdf",
+      "page": 394,
+      "block_index": 11,
+      "kind": "figure",
+      "bbox": null,
+      "check": "두번째그림의모델.*mfc-t930dw",
+      "source_excerpt": "[5단계 두 번째 그림의 모델] (DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW)",
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100352_0a649cb7&doc=inkjet_dcpt830dw.pdf&page=394"
+    },
+    {
+      "pdf": "inkjet_dcpt830dw.pdf",
+      "page": 458,
+      "block_index": 18,
+      "kind": "table_row",
+      "bbox": null,
+      "check": "458쪽.*adf.*최대20매.*459쪽.*80gsm",
+      "source_excerpt": "[표 계속, PDF 458쪽] 자동 문서 공급장치(ADF) | 최대 20매\n[PDF 459쪽] (DCP-T730DW/DCP-T735DW/DCP-T830DW/ DCP-T835DW/MFC-T930DW/MFC-T935DW) | 용지: 80gsm",
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100352_0a649cb7&doc=inkjet_dcpt830dw.pdf&page=458"
+    },
+    {
+      "pdf": "inkjet_dcpt830dw.pdf",
+      "page": 459,
+      "block_index": 26,
+      "kind": "table_row",
+      "bbox": null,
+      "check": "458쪽.*adf.*최대20매.*459쪽.*80gsm",
+      "source_excerpt": "[표 계속, PDF 458쪽] 자동 문서 공급장치(ADF) | 최대 20매\n[PDF 459쪽] (DCP-T730DW/DCP-T735DW/DCP-T830DW/ DCP-T835DW/MFC-T930DW/MFC-T935DW) | 용지: 80gsm",
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100352_0a649cb7&doc=inkjet_dcpt830dw.pdf&page=459"
+    },
+    {
+      "pdf": "laser_dcpl2508dw.pdf",
+      "page": 622,
+      "block_index": 14,
+      "kind": "table_row",
+      "bbox": [
+        52.73,
+        285.18,
+        552.78,
+        381.36
+      ],
+      "check": "메모리용량.*mfc-l2820dw\\)128mb.*mfc-l2920dw\\)256mb",
+      "source_excerpt": "| 메모리 용량 | 표준 | • (HL-L2464DW/MFC-L2800DW/MFC-L2820DW) 128 MB • (DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2805DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW) 256 MB |",
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100520_a17ae81b&doc=laser_dcpl2508dw.pdf&page=622"
+    },
+    {
+      "pdf": "laser_dcpl2508dw.pdf",
+      "page": 623,
+      "block_index": 1,
+      "kind": "figure",
+      "bbox": null,
+      "check": "좌우폭.*높이.*깊이",
+      "source_excerpt": "[외형도 치수선] 모든 모델 그림에서 별표 한 개(*)는 앞면의 좌우 폭, 두 개(**)는 바닥에서 윗면까지의 높이, 세 개(***)는 옆면의 앞뒤 깊이입니다. 오른쪽 표에서 해당 모델 그룹의 같은 기호에 대응하는 치수를 읽습니다.",
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100520_a17ae81b&doc=laser_dcpl2508dw.pdf&page=623"
+    },
+    {
+      "pdf": "laser_dcpl2508dw.pdf",
+      "page": 623,
+      "block_index": 9,
+      "kind": "table_row",
+      "bbox": [
+        52.71,
+        258.13,
+        552.78,
+        637.96
+      ],
+      "check": "mfc-l2820dw.*\\*:410\\*\\*:319\\*\\*\\*:399",
+      "source_excerpt": "크기\n(일반적인 개요 보기)\n(HL-L2464DW/DCP-L2605DW/HL-L2480DW/\nDCP-L2680DW)\n**\n* ***\n(DCP-L2640DW/MFC-L2800DW/MFC-L2805DW/\nMFC-L2820DW/MFC-L2885DW)\n**\n* ***\n(MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)\n**\n* *** | 단위: mm\n• (HL-L2464DW/DCP-L2605DW/HL-L2480DW/\nDCP-L2680DW)\n* : 410\n** : 272\n*** : 399\n• (DCP-L2640DW/MFC-L2800DW/MFC-L2805DW/\nMFC-L2820DW/MFC-L2885DW)\n* : 410\n** : 319\n*** : 399\n• (MFC-L2880DW/MFC-L2880DWXL/\nMFC-L2920DW)\n* :",
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100520_a17ae81b&doc=laser_dcpl2508dw.pdf&page=623"
+    },
+    {
+      "pdf": "laser_dcpl2508dw.pdf",
+      "page": 101,
+      "block_index": 1,
+      "kind": "table_row",
+      "bbox": [
+        68.82,
+        60.09,
+        552.77,
+        100.46
+      ],
+      "check": "brother/abc",
+      "source_excerpt": "| Store Directory (저장 디렉토리) | 스캔한 데이터를 전송할 FTP 서버의 폴더 경로(최대 60자)를 입력합니다. 경로 시작에 슬래시 기호를 입력하지 마십시오(올바른 예: brother/abc). |",
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100520_a17ae81b&doc=laser_dcpl2508dw.pdf&page=101"
+    },
+    {
+      "pdf": "QSG-INKJET-CVT830.pdf",
+      "page": 1,
+      "block_index": 5,
+      "kind": "heading",
+      "bbox": null,
+      "check": "1\\.",
+      "source_excerpt": "## 1. 제품 포장 풀기 및 구성품 점검",
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100350_484ef7e5&doc=QSG-INKJET-CVT830.pdf&page=1"
+    },
+    {
+      "pdf": "QSG-LASER-CVL2480.pdf",
+      "page": 1,
+      "block_index": 11,
+      "kind": "heading",
+      "bbox": null,
+      "check": "1\\.",
+      "source_excerpt": "## 1. 포장재를 제거하고 토너 카트리지와 드럼 유니트 어셈블리를 설치합니다",
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100352_4a59021a&doc=QSG-LASER-CVL2480.pdf&page=1"
+    },
+    {
+      "pdf": "inkjet_dcpt830dw.pdf",
+      "page": 150,
+      "block_index": 21,
+      "kind": "table_row",
+      "bbox": [
+        68.59,
+        196.8,
+        477.93,
+        242.9
+      ],
+      "check": "4in1\\(p\\).*윗줄.*1,2.*아랫줄.*3,4",
+      "source_excerpt": "옵션: [4in1(P)]\n[원본 시각 전사] 세로 원고 네 페이지를 한 장에 배치합니다. 윗줄은 왼쪽부터 1, 2이고 아랫줄은 3, 4입니다.",
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100352_0a649cb7&doc=inkjet_dcpt830dw.pdf&page=150"
+    },
+    {
+      "pdf": "inkjet_dcpt830dw.pdf",
+      "page": 150,
+      "block_index": 22,
+      "kind": "table_row",
+      "bbox": [
+        68.59,
+        242.9,
+        477.93,
+        280.1
+      ],
+      "check": "4in1\\(l\\).*윗줄.*1,3.*아랫줄.*2,4",
+      "source_excerpt": "옵션: [4in1(L)]\n[원본 시각 전사] 가로 원고 네 페이지를 한 장에 배치합니다. 윗줄은 왼쪽부터 1, 3이고 아랫줄은 2, 4입니다.",
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100352_0a649cb7&doc=inkjet_dcpt830dw.pdf&page=150"
+    },
+    {
+      "pdf": "inkjet_dcpt830dw.pdf",
+      "page": 320,
+      "block_index": 0,
+      "kind": "procedure",
+      "bbox": [
+        52.52,
+        43.05,
+        501.9,
+        54.21
+      ],
+      "check": "12\\.용지지지대를제품에다시단단히끼워넣습니다",
+      "source_excerpt": "12. 용지 지지대를 제품에 다시 단단히 끼워 넣습니다. 용지 지지대가 채널에 맞춰졌는지 확인합니다.",
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100352_0a649cb7&doc=inkjet_dcpt830dw.pdf&page=320"
+    },
+    {
+      "pdf": "laser_dcpl2508dw.pdf",
+      "page": 30,
+      "block_index": 3,
+      "kind": "table_row",
+      "bbox": [
+        68.78,
+        232.05,
+        552.86,
+        249.62
+      ],
+      "check": "원화기호.*u\\+005c",
+      "source_excerpt": "| # 누름 | : ; < = > ? @ [ ] ^ _ \\ ~ ‘ \\| { } |\n[원본 시각 전사] 밑줄 다음에 인쇄된 글리프는 원화 기호(₩)입니다. 해당 위치의 PDF 문자 코드는 역슬래시(U+005C)입니다.",
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100520_a17ae81b&doc=laser_dcpl2508dw.pdf&page=30"
+    },
+    {
+      "pdf": "laser_dcpl2508dw.pdf",
+      "page": 447,
+      "block_index": 10,
+      "kind": "figure",
+      "bbox": [
+        386.09,
+        60.09,
+        552.81,
+        157.6
+      ],
+      "check": "탭.*삼각표시.*드럼의삼각표시",
+      "source_excerpt": "드럼 유니트 위의 탭을 좌우로 움직이는 경로가 파란 화살표로 표시되어 있습니다. 확대도는 탭의 삼각 표시를 드럼의 삼각 표시에 맞추는 위치를 보여 줍니다.",
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100520_a17ae81b&doc=laser_dcpl2508dw.pdf&page=447"
+    },
+    {
+      "pdf": "inkjet_dcpt830dw.pdf",
+      "page": 398,
+      "block_index": 28,
+      "kind": "table_row",
+      "bbox": [
+        76.68,
+        181.65,
+        552.83,
+        253.16
+      ],
+      "check": "dcp-t830dw.*abouthalf",
+      "source_excerpt": "패턴\n[원본 시각 전사] DCP-T730DW/DCP-T735DW/DCP-T830DW/DCP-T835DW 인쇄 품질 예시. 짧은 선이 빠짐없이 있습니다. 원본 아래쪽에서 같은 열에 표시한 선택지는 None(없음)입니다.\n[원본 시각 전사] DCP-T730DW/DCP-T735DW/DCP-T830DW/DCP-T835DW 인쇄 품질 예시. 짧은 선이 일부 빠져 있습니다. 원본 아래쪽에서 같은 열에 표시한 선택지는 A Few(조금)입니다.\n[원본 시각 전사] DCP-T730DW/DCP-T735DW/DCP-T830DW/DCP-T835DW 인쇄 품질 예시. 짧은 선의 약 절반이 빠져 있습니다. 원본 아래쪽에서 같은 열에 표시한 선택지는 About Half(약 절반)입니다.\n[원본 시각 전사] DCP-T730DW/DCP-T735DW/DCP-T830DW/DC",
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100352_0a649cb7&doc=inkjet_dcpt830dw.pdf&page=398"
+    },
+    {
+      "pdf": "inkjet_dcpt830dw.pdf",
+      "page": 158,
+      "block_index": 15,
+      "kind": "figure",
+      "bbox": [
+        175.59,
+        60.09,
+        552.78,
+        179.65
+      ],
+      "check": "녹색배경.*흰색배경",
+      "source_excerpt": "녹색 배경에 검은 글씨가 있는 원고에서 흰색 배경에 검은 글씨가 있는 복사본으로 향하는 화살표입니다.",
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100352_0a649cb7&doc=inkjet_dcpt830dw.pdf&page=158"
+    },
+    {
+      "pdf": "inkjet_dcpt830dw.pdf",
+      "page": 372,
+      "block_index": 11,
+      "kind": "table_row",
+      "bbox": [
+        80.18,
+        502.8,
+        275.08,
+        537.32
+      ],
+      "check": "체크표시.*사용가능잉크병은btd100bk와btd100cmy",
+      "source_excerpt": "BTD100BK\nBTD100CMY\n[원본 시각 전사] 두 행에 걸친 잉크병 그림입니다.\n[원본 시각 전사] 체크 표시(✓)가 붙은 사용 가능 잉크병은 BTD100BK와 BTD100CMY입니다.",
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100352_0a649cb7&doc=inkjet_dcpt830dw.pdf&page=372"
+    },
+    {
+      "pdf": "inkjet_dcpt830dw.pdf",
+      "page": 372,
+      "block_index": 12,
+      "kind": "table_row",
+      "bbox": [
+        80.18,
+        537.32,
+        275.08,
+        643.71
+      ],
+      "check": "금지표시.*사용불가잉크병은bt6000bk.*bt5009cmy",
+      "source_excerpt": "BT6000BK\nBT6001BK\nBT6009BK\nBTD60BK\nBT5000CMY\nBT5001CMY\nBT5009CMY\n[원본 시각 전사] 두 행에 걸친 잉크병 그림입니다.\n[원본 시각 전사] 금지 표시(⊘)가 붙은 사용 불가 잉크병은 BT6000BK, BT6001BK, BT6009BK, BTD60BK, BT5000CMY, BT5001CMY, BT5009CMY입니다.",
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100352_0a649cb7&doc=inkjet_dcpt830dw.pdf&page=372"
+    },
+    {
+      "pdf": "inkjet_dcpt830dw.pdf",
+      "page": 120,
+      "block_index": 5,
+      "kind": "table_row",
+      "bbox": [
+        52.69,
+        250.53,
+        552.79,
+        300.65
+      ],
+      "check": "usb플래시드라이브",
+      "source_excerpt": "| USB 플래시 드라이브 |  |\n[원본 시각 전사] USB 플래시 드라이브의 그림입니다.",
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100352_0a649cb7&doc=inkjet_dcpt830dw.pdf&page=120"
+    },
+    {
+      "pdf": "laser_dcpl2508dw.pdf",
+      "page": 41,
+      "block_index": 24,
+      "kind": "table_row",
+      "bbox": [
+        52.64,
+        339.7,
+        552.82,
+        438.75
+      ],
+      "check": "자동양면.*인쇄면을위로.*아래쪽가장자리",
+      "source_excerpt": "자동 양면 인쇄의 경우(세로 바인딩)\n• 인쇄면을 위로\n• 아래쪽 가장자리를 용지함의 전면 쪽으로\n[원본 시각 전사] 세로 바인딩 자동 양면 인쇄 시 인쇄면이 위로 가고 아래쪽 가장자리가 용지함의 앞쪽을 향합니다.",
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100520_a17ae81b&doc=laser_dcpl2508dw.pdf&page=41"
+    }
+  ],
+  "prior_chunk_settings": {
+    "cohort": "section-3700-pilot",
+    "experiment": "exp_20261126083337_44d69f73",
+    "active_submissions": 0,
+    "indexes": {
+      "idx_2dcd0c1b72": {
+        "settings": {
+          "skip_front_matter": true,
+          "stream": {
+            "op": "document_v1",
+            "params": {
+              "scope_policy": "brother_models_v1",
+              "scope_pattern": null,
+              "exclude_roles": [
+                "cover",
+                "toc",
+                "navigation"
+              ]
+            }
+          },
+          "levels": [
+            {
+              "name": "page",
+              "within": null,
+              "steps": [
+                {
+                  "op": "split_pages",
+                  "params": {}
+                }
+              ]
+            },
+            {
+              "name": "chunk",
+              "within": "page",
+              "steps": [
+                {
+                  "op": "structured",
+                  "params": {
+                    "size": 650,
+                    "unit": "chars",
+                    "oversize": "keep"
+                  }
+                },
+                {
+                  "op": "merge_scoped",
+                  "params": {
+                    "min_size": 80,
+                    "max_size": 1100,
+                    "unit": "chars",
+                    "same_page": true,
+                    "protect_blocks": true
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "source_pages": 1108,
+        "with_blocks": 0,
+        "page_parents": 1069,
+        "retrieval_chunks": 2362,
+        "content_kinds": {
+          "paragraph": 2362
+        },
+        "median_chars": 349.0,
+        "p95_chars": 643,
+        "max_chars": 723,
+        "overlapping_child_pairs": 0
+      },
+      "idx_4495f37954": {
+        "settings": {
+          "skip_front_matter": true,
+          "stream": {
+            "op": "document_v1",
+            "params": {
+              "scope_policy": "brother_models_v1",
+              "scope_pattern": null,
+              "exclude_roles": [
+                "cover",
+                "toc",
+                "navigation"
+              ]
+            }
+          },
+          "levels": [
+            {
+              "name": "page",
+              "within": null,
+              "steps": [
+                {
+                  "op": "split_pages",
+                  "params": {}
+                }
+              ]
+            },
+            {
+              "name": "chunk",
+              "within": "page",
+              "steps": [
+                {
+                  "op": "structured",
+                  "params": {
+                    "size": 900,
+                    "unit": "chars",
+                    "oversize": "keep"
+                  }
+                },
+                {
+                  "op": "merge_scoped",
+                  "params": {
+                    "min_size": 80,
+                    "max_size": 1600,
+                    "unit": "chars",
+                    "same_page": true,
+                    "protect_blocks": true
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "source_pages": 1108,
+        "with_blocks": 0,
+        "page_parents": 1069,
+        "retrieval_chunks": 2027,
+        "content_kinds": {
+          "paragraph": 2027
+        },
+        "median_chars": 308,
+        "p95_chars": 873,
+        "max_chars": 967,
+        "overlapping_child_pairs": 0
+      }
+    }
+  },
+  "new_chunks_built": 0,
+  "model_api_calls": 0,
+  "new_generated_answer_accuracy": null,
+  "operational_artifacts": {
+    "pdf_structure_reparse.json": "experiments/exp_20261126083337_44d69f73/pdf_structure_reparse.json",
+    "pdf_structure_review_queue.json": "experiments/exp_20261126083337_44d69f73/pdf_structure_review_queue.json",
+    "pdf_structure_verification.json": "experiments/exp_20261126083337_44d69f73/pdf_structure_verification.json",
+    "pdf_structure_parser_source.json": "experiments/exp_20261126083337_44d69f73/pdf_structure_parser_source.json"
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "experiment": "exp_20261126132355_bd05d4c6",
+  "work": "work_20261126113318_3e857ab5",
+  "official_diagnosis": "exp_20261126132056_d915e447",
+  "tool_release": "eaba0ab4e09f7d19af5b0b4195b354e55ea753ae",
+  "baseline": "idx_35dbf3da762077da",
+  "candidate": "idx_69efce270ff3a780",
+  "active_at_verification": {
+    "submission": "sub_20261126125108_5991d253",
+    "index": "idx_35dbf3da762077da",
+    "commit": "f3418e96484a63605c8195d470c5ad9d47b885fe"
+  },
+  "verified": {
+    "pages": 1108,
+    "indexable_pages": 1069,
+    "pages_changed": 248,
+    "counts": {
+      "chunks": 2285,
+      "table_chunks": 394,
+      "rows": 2925,
+      "before": 11047,
+      "after": 10376,
+      "pdf_cell": 420,
+      "hanging_indent": 251
+    },
+    "identical_rebuild": true,
+    "additional_joins_on_repeat": 0,
+    "source_pages": {
+      "QSG-INKJET-CVT830.pdf": "9c48b9b77861f38384c260dc3156bbc616ab35d113d21de8aad74b7b90891c10",
+      "QSG-LASER-CVL2480.pdf": "46ae3f930e39901434c11ebaf7dd18d31102f2bff567b783cf2aa074eb1ee43b",
+      "inkjet_dcpt830dw.pdf": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+      "laser_dcpl2508dw.pdf": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280"
+    },
+    "candidate_index": "idx_69efce270ff3a780",
+    "active_before": "idx_35dbf3da762077da"
+  },
+  "paired_retrieval": {
+    "work": "work_20261126113318_3e857ab5",
+    "old_index": "idx_35dbf3da762077da",
+    "index": "idx_69efce270ff3a780",
+    "questions": 70,
+    "historical_baseline_metric_differences": 0,
+    "cohorts": {
+      "general": {
+        "before": {
+          "n": 30,
+          "dense_5_hit": 23,
+          "dense_5_complete_pages": 19,
+          "bm25_5_hit": 26,
+          "bm25_5_complete_pages": 23,
+          "hybrid_5_hit": 24,
+          "hybrid_5_complete_pages": 21,
+          "context_hit": 24,
+          "context_complete_pages": 21,
+          "complete_evidence": 17
+        },
+        "after": {
+          "n": 30,
+          "dense_5_hit": 23,
+          "dense_5_complete_pages": 19,
+          "bm25_5_hit": 26,
+          "bm25_5_complete_pages": 23,
+          "hybrid_5_hit": 24,
+          "hybrid_5_complete_pages": 21,
+          "context_hit": 24,
+          "context_complete_pages": 21,
+          "complete_evidence": 16
+        }
+      },
+      "reasoning": {
+        "before": {
+          "n": 10,
+          "dense_5_hit": 6,
+          "dense_5_complete_pages": 2,
+          "bm25_5_hit": 9,
+          "bm25_5_complete_pages": 6,
+          "hybrid_5_hit": 7,
+          "hybrid_5_complete_pages": 5,
+          "context_hit": 8,
+          "context_complete_pages": 6,
+          "complete_evidence": 4
+        },
+        "after": {
+          "n": 10,
+          "dense_5_hit": 6,
+          "dense_5_complete_pages": 2,
+          "bm25_5_hit": 9,
+          "bm25_5_complete_pages": 6,
+          "hybrid_5_hit": 8,
+          "hybrid_5_complete_pages": 6,
+          "context_hit": 8,
+          "context_complete_pages": 6,
+          "complete_evidence": 4
+        }
+      },
+      "recent": {
+        "before": {
+          "n": 30,
+          "dense_5_hit": 19,
+          "dense_5_complete_pages": 9,
+          "bm25_5_hit": 27,
+          "bm25_5_complete_pages": 21,
+          "hybrid_5_hit": 21,
+          "hybrid_5_complete_pages": 12,
+          "context_hit": 22,
+          "context_complete_pages": 13,
+          "diagnostic_fact_in_context": 5
+        },
+        "after": {
+          "n": 30,
+          "dense_5_hit": 19,
+          "dense_5_complete_pages": 9,
+          "bm25_5_hit": 27,
+          "bm25_5_complete_pages": 21,
+          "hybrid_5_hit": 21,
+          "hybrid_5_complete_pages": 12,
+          "context_hit": 22,
+          "context_complete_pages": 13,
+          "diagnostic_fact_in_context": 5
+        }
+      }
+    },
+    "changed_prompts": 43,
+    "official_source_batch": "sub_20261126113208_cfd11581",
+    "generation_calls": 0,
+    "paired_vectors_model": "text-embedding-3-small"
+  },
+  "scope": "같은 70문항의 검색·최종 문맥 결과. 생성 및 공식 채점은 실행하지 않았습니다."
+}

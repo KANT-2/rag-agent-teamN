@@ -1,0 +1,624 @@
+{
+  "기준": "운영 DB의 구조 파싱 버전 4개. 원본 PDF 실물 쪽 번호(1부터), 블록 번호(0부터).",
+  "experiment": "exp_20261126083337_44d69f73",
+  "version_ids": {
+    "QSG-INKJET-CVT830.pdf": "job_20261126100350_484ef7e5",
+    "QSG-LASER-CVL2480.pdf": "job_20261126100352_4a59021a",
+    "inkjet_dcpt830dw.pdf": "job_20261126100352_0a649cb7",
+    "laser_dcpl2508dw.pdf": "job_20261126100520_a17ae81b"
+  },
+  "pdf_sha256": {
+    "QSG-INKJET-CVT830.pdf": "9c48b9b77861f38384c260dc3156bbc616ab35d113d21de8aad74b7b90891c10",
+    "QSG-LASER-CVL2480.pdf": "46ae3f930e39901434c11ebaf7dd18d31102f2bff567b783cf2aa074eb1ee43b",
+    "inkjet_dcpt830dw.pdf": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+    "laser_dcpl2508dw.pdf": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280"
+  },
+  "snapshot_input_sha256": "c7a7e9cece4b527d24141ac83e7eeb1fe1b448d3839b97bbadb1ec6c19eda499",
+  "pages": 1108,
+  "blocks": 18989,
+  "input_pages_by_existing_policy": 1069,
+  "diagnostic_rules": {
+    "숫자": "ASCII 숫자 1~4자리와 공백·개행만으로 된 블록을 검사했다. 모든 가능한 원본 숫자 위치가 저장된 그림에 포함되는지, 앞 문장의 괄호 번호와 일치하는지 확인했다. 그림·각주가 경합한 세 문단과 가짜 표 네 곳은 원본 렌더링을 직접 대조했다.",
+    "중복": "같은 PDF 쪽에서 공백을 뺀 문자 15자 이상이 일치하고 원본 위치 사각형 네 좌표가 같은 추가 블록을 센다. 첫 블록은 제외했다. 원본에서 그 문구가 한 번만 나오는지, 해당 글자의 사각형이 1pt 이내인지 검증했다. 위첨자 각주 한 곳에는 유니코드 호환 정규화를 사용했다.",
+    "모델": "마지막 실험과 동일한 document_v1 / brother_models_v1 문서 스트림에서 동일 원문 복사본의 적용 모델 집합을 비교했다. 저장된 네 버전에 대한 청킹 직전의 읽기 전용 검사다.",
+    "표": "옆 셀과 8자 이상 같은 설명이 반복되고 원본의 단 하나의 물리적 행에만 대조되며 실제 셀 개수가 더 적은 경우만 집계했다.",
+    "교차참조": "블록 안의 개행·띄어쓰기를 허용해 추가 정보, uu 및 ➤➤ 등의 화살표, 관련 정보를 찾았다. 실제 절차와 링크 제목을 보존하기 위해 표지 문구의 앞뒤 문맥을 따로 확인했다. 콜론 뒤 텍스트는 참조 제목이며, 실제 링크 주소가 확인된 경우에만 대상 쪽을 연결한다.",
+    "골든": "해당 페이지가 정답의 대체 출처 중 하나인 개발 문항 수. 답변 오답 수 또는 점수 하락량으로 해석할 수 없다."
+  },
+  "counts": {
+    "numeric_only_lines": 324,
+    "numeric_only_lines_in_mixed_block": 102,
+    "additional_same_text_blocks": 884,
+    "pages": 1108,
+    "blocks": 18989,
+    "full_text_chars": 971919,
+    "source_checked_duplicate_blocks": 639,
+    "same_source_duplicate_chars": 29305,
+    "placeholder_occurrences": 55,
+    "candidate_numeric_paragraphs": 150
+  },
+  "categories": {
+    "editorial_heading": {
+      "cases": 459,
+      "pages": 459,
+      "included_pages": 459,
+      "by_document": {
+        "QSG-INKJET-CVT830.pdf": {
+          "cases": 7,
+          "pages": 7
+        },
+        "QSG-LASER-CVL2480.pdf": {
+          "cases": 2,
+          "pages": 2
+        },
+        "inkjet_dcpt830dw.pdf": {
+          "cases": 190,
+          "pages": 190
+        },
+        "laser_dcpl2508dw.pdf": {
+          "cases": 260,
+          "pages": 260
+        }
+      },
+      "questions_with_a_gold_alternative_on_affected_pages": {
+        "general": 229,
+        "reasoning_dev": 14
+      }
+    },
+    "folio_line_candidate": {
+      "cases": 5,
+      "pages": 5,
+      "included_pages": 5,
+      "by_document": {
+        "QSG-INKJET-CVT830.pdf": {
+          "cases": 5,
+          "pages": 5
+        },
+        "QSG-LASER-CVL2480.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "inkjet_dcpt830dw.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "laser_dcpl2508dw.pdf": {
+          "cases": 0,
+          "pages": 0
+        }
+      },
+      "questions_with_a_gold_alternative_on_affected_pages": {
+        "general": 15
+      }
+    },
+    "invalid_or_private_character": {
+      "cases": 4,
+      "pages": 3,
+      "included_pages": 3,
+      "by_document": {
+        "QSG-INKJET-CVT830.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "QSG-LASER-CVL2480.pdf": {
+          "cases": 2,
+          "pages": 1
+        },
+        "inkjet_dcpt830dw.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "laser_dcpl2508dw.pdf": {
+          "cases": 2,
+          "pages": 2
+        }
+      },
+      "questions_with_a_gold_alternative_on_affected_pages": {
+        "general": 6
+      }
+    },
+    "same_source_block_copy": {
+      "cases": 640,
+      "pages": 226,
+      "included_pages": 226,
+      "by_document": {
+        "QSG-INKJET-CVT830.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "QSG-LASER-CVL2480.pdf": {
+          "cases": 4,
+          "pages": 1
+        },
+        "inkjet_dcpt830dw.pdf": {
+          "cases": 229,
+          "pages": 95
+        },
+        "laser_dcpl2508dw.pdf": {
+          "cases": 407,
+          "pages": 130
+        }
+      },
+      "questions_with_a_gold_alternative_on_affected_pages": {
+        "general": 115,
+        "reasoning_dev": 11
+      }
+    },
+    "number_only_block": {
+      "cases": 154,
+      "pages": 83,
+      "included_pages": 83,
+      "by_document": {
+        "QSG-INKJET-CVT830.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "QSG-LASER-CVL2480.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "inkjet_dcpt830dw.pdf": {
+          "cases": 119,
+          "pages": 59
+        },
+        "laser_dcpl2508dw.pdf": {
+          "cases": 35,
+          "pages": 24
+        }
+      },
+      "questions_with_a_gold_alternative_on_affected_pages": {
+        "general": 34,
+        "reasoning_dev": 8
+      }
+    },
+    "duplicate_conflicting_models": {
+      "cases": 322,
+      "pages": 109,
+      "included_pages": 109,
+      "by_document": {
+        "QSG-INKJET-CVT830.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "QSG-LASER-CVL2480.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "inkjet_dcpt830dw.pdf": {
+          "cases": 39,
+          "pages": 25
+        },
+        "laser_dcpl2508dw.pdf": {
+          "cases": 283,
+          "pages": 84
+        }
+      },
+      "questions_with_a_gold_alternative_on_affected_pages": {
+        "general": 51,
+        "reasoning_dev": 7
+      }
+    },
+    "duplicate_table_cell": {
+      "cases": 47,
+      "pages": 17,
+      "included_pages": 17,
+      "by_document": {
+        "QSG-INKJET-CVT830.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "QSG-LASER-CVL2480.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "inkjet_dcpt830dw.pdf": {
+          "cases": 26,
+          "pages": 9
+        },
+        "laser_dcpl2508dw.pdf": {
+          "cases": 21,
+          "pages": 8
+        }
+      },
+      "questions_with_a_gold_alternative_on_affected_pages": {
+        "reasoning_dev": 20,
+        "general": 31
+      }
+    },
+    "symbol_placeholder": {
+      "cases": 18,
+      "pages": 7,
+      "included_pages": 7,
+      "by_document": {
+        "QSG-INKJET-CVT830.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "QSG-LASER-CVL2480.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "inkjet_dcpt830dw.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "laser_dcpl2508dw.pdf": {
+          "cases": 18,
+          "pages": 7
+        }
+      },
+      "questions_with_a_gold_alternative_on_affected_pages": {
+        "general": 2
+      }
+    },
+    "guide_layout_label": {
+      "cases": 6,
+      "pages": 6,
+      "included_pages": 6,
+      "by_document": {
+        "QSG-INKJET-CVT830.pdf": {
+          "cases": 6,
+          "pages": 6
+        },
+        "QSG-LASER-CVL2480.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "inkjet_dcpt830dw.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "laser_dcpl2508dw.pdf": {
+          "cases": 0,
+          "pages": 0
+        }
+      },
+      "questions_with_a_gold_alternative_on_affected_pages": {
+        "general": 18
+      }
+    },
+    "additional_standalone_mention": {
+      "cases": 2,
+      "pages": 1,
+      "included_pages": 1,
+      "by_document": {
+        "QSG-INKJET-CVT830.pdf": {
+          "cases": 2,
+          "pages": 1
+        },
+        "QSG-LASER-CVL2480.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "inkjet_dcpt830dw.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "laser_dcpl2508dw.pdf": {
+          "cases": 0,
+          "pages": 0
+        }
+      },
+      "questions_with_a_gold_alternative_on_affected_pages": {
+        "general": 1
+      }
+    },
+    "trailing_number_after_reference": {
+      "cases": 1,
+      "pages": 1,
+      "included_pages": 1,
+      "by_document": {
+        "QSG-INKJET-CVT830.pdf": {
+          "cases": 1,
+          "pages": 1
+        },
+        "QSG-LASER-CVL2480.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "inkjet_dcpt830dw.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "laser_dcpl2508dw.pdf": {
+          "cases": 0,
+          "pages": 0
+        }
+      },
+      "questions_with_a_gold_alternative_on_affected_pages": {
+        "general": 3
+      }
+    },
+    "reference_label": {
+      "cases": 277,
+      "pages": 104,
+      "included_pages": 80,
+      "by_document": {
+        "QSG-INKJET-CVT830.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "QSG-LASER-CVL2480.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "inkjet_dcpt830dw.pdf": {
+          "cases": 204,
+          "pages": 51
+        },
+        "laser_dcpl2508dw.pdf": {
+          "cases": 73,
+          "pages": 53
+        }
+      },
+      "questions_with_a_gold_alternative_on_affected_pages": {
+        "general": 42,
+        "reasoning_dev": 2
+      }
+    },
+    "general_related_mention": {
+      "cases": 2,
+      "pages": 2,
+      "included_pages": 2,
+      "by_document": {
+        "QSG-INKJET-CVT830.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "QSG-LASER-CVL2480.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "inkjet_dcpt830dw.pdf": {
+          "cases": 1,
+          "pages": 1
+        },
+        "laser_dcpl2508dw.pdf": {
+          "cases": 1,
+          "pages": 1
+        }
+      },
+      "questions_with_a_gold_alternative_on_affected_pages": {
+        "general": 1
+      }
+    },
+    "numeric_illustration_as_grid": {
+      "cases": 4,
+      "pages": 1,
+      "included_pages": 1,
+      "by_document": {
+        "QSG-INKJET-CVT830.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "QSG-LASER-CVL2480.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "inkjet_dcpt830dw.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "laser_dcpl2508dw.pdf": {
+          "cases": 4,
+          "pages": 1
+        }
+      },
+      "questions_with_a_gold_alternative_on_affected_pages": {
+        "reasoning_dev": 2,
+        "general": 1
+      }
+    },
+    "model_order": {
+      "cases": 6,
+      "pages": 1,
+      "included_pages": 1,
+      "by_document": {
+        "QSG-INKJET-CVT830.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "QSG-LASER-CVL2480.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "inkjet_dcpt830dw.pdf": {
+          "cases": 0,
+          "pages": 0
+        },
+        "laser_dcpl2508dw.pdf": {
+          "cases": 6,
+          "pages": 1
+        }
+      },
+      "questions_with_a_gold_alternative_on_affected_pages": {}
+    }
+  },
+  "duplicate_checks": {
+    "dup_source_unique_rechecked": 640,
+    "copy_chars_including_whitespace": 29305,
+    "same_scope_copy_chars": 14834,
+    "copy_share_of_entire_search_text_chars": 0.030151689595532136
+  },
+  "number_only_by_review": {
+    "figure_with_body_reference": 113,
+    "figure_only_location": 34,
+    "figure_visually_verified": 3,
+    "figure_number_misread_as_table": 4
+  },
+  "figure_number_matching_immediately_preceding_block": {
+    "blocks": 101,
+    "pages": 53,
+    "preceding_block_kind": {
+      "procedure": 84,
+      "paragraph": 14,
+      "warning": 3
+    }
+  },
+  "numeric_run_at_end_of_text_bearing_blocks": {
+    "candidates": 12,
+    "including_table_and_diagram_values": true
+  },
+  "navigation": {
+    "raw_text_ascii_uu": {
+      "occurrences": 223,
+      "pages": 88
+    },
+    "parsed_text_ascii_uu": {
+      "occurrences": 0,
+      "pages": 0
+    },
+    "관련_정보_전체": {
+      "occurrences": 279,
+      "pages": 105
+    },
+    "화살표_관련_정보": {
+      "occurrences": 250,
+      "pages": 77
+    },
+    "추가_정보_화살표_관련_정보": {
+      "occurrences": 22,
+      "pages": 16
+    },
+    "reference_contexts": {
+      "본문 옆 안내와 참조 제목": 169,
+      "안내와 참조 제목": 59,
+      "본문에 붙은 안내": 17,
+      "안내만 있는 줄": 31,
+      "뒤 문맥이 있는 안내": 1
+    },
+    "normal_additional_information_mentions": 2
+  },
+  "control_characters": {
+    "U+0084": 8,
+    "U+0002": 2,
+    "U+0014": 1
+  },
+  "codes_checked": {
+    "모델·소모품 코드 내부 공백": 0,
+    "원본에 완전한 대상 코드가 나온 대조 쪽 수": 568
+  },
+  "user_example": [
+    {
+      "file": "inkjet_dcpt830dw.pdf",
+      "pdf_page": 31,
+      "instruction_block": 4,
+      "orphan_block": 5,
+      "following_block": 6,
+      "search_display_preview": [
+        "1. 용지 지지 플랩(1)이 열려 있으면 닫고 용지 지지대(2)를 닫습니다.",
+        "2. 용지함을 제품에서 완전히 빼냅니다."
+      ],
+      "original_figure_regions": [
+        [
+          68.5877914428711,
+          235.28424072265625,
+          228.2777862548828,
+          333.834228515625
+        ],
+        [
+          68.5877914428711,
+          600.4515380859375,
+          327.747802734375,
+          770.2515869140625
+        ]
+      ],
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100352_0a649cb7&doc=inkjet_dcpt830dw.pdf&page=31"
+    },
+    {
+      "file": "inkjet_dcpt830dw.pdf",
+      "pdf_page": 34,
+      "instruction_block": 4,
+      "orphan_block": 5,
+      "following_block": 6,
+      "search_display_preview": [
+        "1. 용지 지지 플랩(1)이 열려 있으면 닫고 용지 지지대(2)를 닫습니다.",
+        "2. 용지함을 제품에서 완전히 빼냅니다."
+      ],
+      "original_figure_regions": [
+        [
+          68.5877914428711,
+          234.02276611328125,
+          228.2777862548828,
+          332.5727844238281
+        ]
+      ],
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100352_0a649cb7&doc=inkjet_dcpt830dw.pdf&page=34"
+    },
+    {
+      "file": "inkjet_dcpt830dw.pdf",
+      "pdf_page": 38,
+      "instruction_block": 4,
+      "orphan_block": 5,
+      "following_block": 6,
+      "search_display_preview": [
+        "1. 용지 지지 플랩(1)이 열려 있으면 닫고 용지 지지대(2)를 닫습니다.",
+        "2. 용지함을 제품에서 완전히 빼냅니다."
+      ],
+      "original_figure_regions": [
+        [
+          68.5877914428711,
+          222.6842041015625,
+          228.2777862548828,
+          321.23419189453125
+        ],
+        [
+          68.5877914428711,
+          599.8515625,
+          330.3277893066406,
+          770.0615844726562
+        ]
+      ],
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100352_0a649cb7&doc=inkjet_dcpt830dw.pdf&page=38"
+    },
+    {
+      "file": "inkjet_dcpt830dw.pdf",
+      "pdf_page": 41,
+      "instruction_block": 5,
+      "orphan_block": 6,
+      "following_block": 7,
+      "search_display_preview": [
+        "1. 용지 지지 플랩(1)이 열려 있으면 닫고 용지 지지대(2)를 닫습니다.",
+        "2. 용지함을 제품에서 완전히 빼냅니다."
+      ],
+      "original_figure_regions": [
+        [
+          68.5877914428711,
+          298.45538330078125,
+          228.2777862548828,
+          397.00537109375
+        ]
+      ],
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100352_0a649cb7&doc=inkjet_dcpt830dw.pdf&page=41"
+    }
+  ],
+  "notes": [
+    "중복 문구와 모형 범위 충돌 등 여러 항목이 같은 블록에 겹칠 수 있다.",
+    "표·그림의 수치와 단위, 절차에 있는 (1)·(2), 의미 있는 참조 문서 제목은 정리 시 보존한다."
+  ],
+  "safe_display_examples": [
+    {
+      "file": "inkjet_dcpt830dw.pdf",
+      "page": 398,
+      "before": "프린트 헤드를 여러 번 청소해도 인쇄 품질이 개선되지 않으면 특수 청소 방법을 시도하십시오. ➤➤ 관련 정보",
+      "body": "프린트 헤드를 여러 번 청소해도 인쇄 품질이 개선되지 않으면 특수 청소 방법을 시도하십시오.",
+      "reference": "대상 제목이 명시되지 않은 참조 표지",
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100352_0a649cb7&doc=inkjet_dcpt830dw.pdf&page=398"
+    },
+    {
+      "file": "inkjet_dcpt830dw.pdf",
+      "page": 85,
+      "before": "기본 인쇄 설정을 변경하려면 프린터 드라이버 속성을 구성해야 합니다. 추가 정보 ➤➤ 관련 정보: 기본 인쇄 설정 변경(Windows)",
+      "body": "기본 인쇄 설정을 변경하려면 프린터 드라이버 속성을 구성해야 합니다.",
+      "reference": "기본 인쇄 설정 변경(Windows)",
+      "url": "https://brother-rag-lab.dev.crasnec.com/pdf?kind=version&version=job_20261126100352_0a649cb7&doc=inkjet_dcpt830dw.pdf&page=85"
+    }
+  ],
+  "actions_applied": {
+    "changed_parse_versions": 0,
+    "new_indexes": 0,
+    "model_api_calls": 0
+  },
+  "case_file": "pdf-parsing-cleanliness-cases-2026-11-26.csv",
+  "operational_artifact": "experiments/exp_20261126083337_44d69f73/pdf_parsing_cleanliness.json"
+}

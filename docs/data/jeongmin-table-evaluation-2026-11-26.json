@@ -1,0 +1,293 @@
+{
+  "work": "work_20261126113318_3e857ab5",
+  "deployed_commit": "b294a5ca47a9ec6d8f0245d6bc8667b8be6aaa32",
+  "reviewed_page_snapshot": {
+    "pages": 1108,
+    "indexed_pages": 1069,
+    "source_text_lines": 34906,
+    "source_documents": {
+      "QSG-INKJET-CVT830.pdf": {
+        "pages": 7,
+        "chunks": 28,
+        "table_chunks": 2,
+        "before_chunks": 65
+      },
+      "QSG-LASER-CVL2480.pdf": {
+        "pages": 2,
+        "chunks": 8,
+        "table_chunks": 1,
+        "before_chunks": 31
+      },
+      "inkjet_dcpt830dw.pdf": {
+        "pages": 466,
+        "chunks": 881,
+        "table_chunks": 152,
+        "before_chunks": 3085
+      },
+      "laser_dcpl2508dw.pdf": {
+        "pages": 633,
+        "chunks": 1370,
+        "table_chunks": 239,
+        "before_chunks": 4190
+      }
+    },
+    "changes": {
+      "reviewed_quickstart_page": 9,
+      "verified_captions": 89,
+      "same_physical_duplicate": 4,
+      "verified_grids": 27,
+      "navigation_labels": 808,
+      "isolated_labels": 245,
+      "decoded_source_glyphs": 2063,
+      "wrapped_breadcrumbs": 165,
+      "cross_reference_markers": 66,
+      "restored_source_grid": 9,
+      "restored_reference_target": 2,
+      "table_reference_markers": 139,
+      "dimension_drawing_misread_as_table": 1,
+      "cross_page_adf": 2
+    },
+    "all_table_blocks_before_stream_filter": 2925,
+    "unconfirmed_table_candidates_reviewed": 98,
+    "native_line_dispositions": {
+      "verified_body_and_restored_link": 1,
+      "source_breadcrumb": 48,
+      "source_line_spans_three_preserved_cells": 1
+    },
+    "counts": {
+      "before_chunks": 7371,
+      "chunks": 2287,
+      "table_chunks": 394,
+      "preserved_row_segments": 2925,
+      "visual_cells": 69
+    },
+    "length_chars": {
+      "median": 215,
+      "p95": 1083,
+      "maximum": 2992
+    },
+    "per_page_csv": "docs/data/jeongmin-page-review-2026-11-26.csv",
+    "page_audit_csv_sha256": "94c71f99d320cb2f33c4da56b36650d059643404987f68c6703fb6fcf19fbfed",
+    "baseline_config": {
+      "skip_front_matter": true,
+      "stream": {
+        "op": "document_v1",
+        "params": {
+          "scope_policy": "brother_models_v1",
+          "scope_pattern": null,
+          "exclude_roles": [
+            "cover",
+            "toc",
+            "navigation"
+          ]
+        }
+      },
+      "levels": [
+        {
+          "name": "page",
+          "within": null,
+          "steps": [
+            {
+              "op": "split_pages",
+              "params": {}
+            }
+          ]
+        },
+        {
+          "name": "chunk",
+          "within": "page",
+          "steps": [
+            {
+              "op": "preserve_tables",
+              "params": {
+                "max_size": 0,
+                "unit": "chars"
+              }
+            },
+            {
+              "op": "structured",
+              "params": {
+                "size": 650,
+                "unit": "chars",
+                "oversize": "keep"
+              }
+            },
+            {
+              "op": "merge_scoped",
+              "params": {
+                "min_size": 80,
+                "max_size": 1100,
+                "unit": "chars",
+                "same_page": true,
+                "protect_blocks": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "selected_config": {
+      "skip_front_matter": true,
+      "stream": {
+        "op": "document_v1",
+        "params": {
+          "scope_policy": "brother_models_v1",
+          "scope_pattern": null,
+          "exclude_roles": [
+            "cover",
+            "toc",
+            "navigation"
+          ]
+        }
+      },
+      "levels": [
+        {
+          "name": "page",
+          "within": null,
+          "steps": [
+            {
+              "op": "split_pages",
+              "params": {}
+            }
+          ]
+        },
+        {
+          "name": "chunk",
+          "within": "page",
+          "steps": [
+            {
+              "op": "preserve_tables",
+              "params": {
+                "max_size": 0,
+                "unit": "chars"
+              }
+            },
+            {
+              "op": "structured",
+              "params": {
+                "size": 1150,
+                "unit": "chars",
+                "oversize": "keep"
+              }
+            },
+            {
+              "op": "merge_scoped",
+              "params": {
+                "min_size": 1150,
+                "max_size": 1600,
+                "unit": "chars",
+                "same_page": true,
+                "protect_blocks": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "method": "Every physical page was compared against native PDF lines and a raster layout overview. All 98 uncertain native table candidates were individually reviewed as cropped images. The audit does not assert a human line-by-line rereading of every page."
+  },
+  "golden40": {
+    "experiment": "exp_20261126121831_34b431cc",
+    "attempt": "eval_20261126121832_2ff72708",
+    "work": "work_20261126113318_3e857ab5",
+    "index": "idx_041d20d52ab6da2f",
+    "config": "e925d42efafe",
+    "dataset_version": "dv_a38ad9c993",
+    "dataset_sha256": "a38ad9c99365bd499321f33f3a14d4a93b2d7e6635c9d951b3b094599b4f2f10",
+    "judge_sha256": "6a7b597d78cfeaf3e88d033bfaa4e6c81db25cc6fca4eba6047f9813b4aa1fcc",
+    "all": {
+      "n": 40,
+      "correct": 20,
+      "input": 94954,
+      "output": 12562,
+      "tokens": 107516,
+      "normalized_30_tokens": 80637,
+      "page_hits_5": 31,
+      "complete_context": 21,
+      "cited_gold": 31,
+      "grade_categories": {
+        "correct": 20,
+        "incomplete": 11,
+        "wrong_action": 9
+      }
+    },
+    "general": {
+      "n": 30,
+      "correct": 14,
+      "input": 69888,
+      "output": 8537,
+      "tokens": 78425,
+      "normalized_30_tokens": 78425,
+      "page_hits_5": 23,
+      "complete_context": 16,
+      "cited_gold": 22,
+      "grade_categories": {
+        "correct": 14,
+        "incomplete": 9,
+        "wrong_action": 7
+      }
+    },
+    "reasoning": {
+      "n": 10,
+      "correct": 6,
+      "input": 25066,
+      "output": 4025,
+      "tokens": 29091,
+      "normalized_30_tokens": 87273,
+      "page_hits_5": 8,
+      "complete_context": 5,
+      "cited_gold": 9,
+      "grade_categories": {
+        "correct": 6,
+        "incomplete": 2,
+        "wrong_action": 2
+      }
+    },
+    "worst_possible_30": 87070,
+    "judge_input": 27565,
+    "judge_output": 6730,
+    "target_correct": 38
+  },
+  "errors_without_complete_context": 15,
+  "recent30": {
+    "experiment": "exp_20261126122204_ade9a646",
+    "attempt": "eval_20261126122204_b7e91da7",
+    "source_submission": "sub_20261126113208_cfd11581",
+    "source_name": "제출 · Luna 교정 데이터 v2 · 기존 검색",
+    "old_index": "idx_8ce62a97d69a35ce",
+    "old_config": "d4a928aebcf6",
+    "work": "work_20261126113318_3e857ab5",
+    "index": "idx_041d20d52ab6da2f",
+    "config": "e925d42efafe",
+    "first_source_run": "run_20261126114950_a86883ee",
+    "last_source_run": "run_20261126115209_f635fe66",
+    "question_hash": "35f2eb93aa36379dc6a3d12b50ff9a0f69e4c45386734bdfc54eddd888232b2a",
+    "n": 30,
+    "generated": 30,
+    "input_tokens": 71459,
+    "output_tokens": 12194,
+    "prior_input": 100824,
+    "prior_output": 11198,
+    "declared_insufficient": 24,
+    "validation_counts": {
+      "insufficient_evidence": 22,
+      "page_mismatch": 2,
+      "valid": 6
+    },
+    "with_verified_page_citation": 29,
+    "total_tokens": 83653,
+    "previous_total_tokens": 112022,
+    "source_review_counts": {
+      "일부 누락": 11,
+      "원문 표현상 판정 유보": 1,
+      "주요 답 원문 일치": 4,
+      "답을 찾지 못함": 9,
+      "원문과 불일치": 1,
+      "수치 보류 타당": 4
+    },
+    "source_review_basis": "제공된 네 PDF의 해당 모델과 물리 페이지에서 요청한 결론·조건을 확인했습니다. 리그 정답표 및 공식 점수는 제공되지 않았습니다."
+  },
+  "recent30_answer_csv": "docs/data/jeongmin-submission-replay-2026-11-26.csv",
+  "recent30_answer_csv_sha256": "9aebe66b79ca71384e335f274841215193a2bc6e0b7e8cccda6efa256a9f4c34",
+  "phase": "before_soft_line_wrap_repair"
+}

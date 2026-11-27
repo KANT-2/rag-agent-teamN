@@ -1,0 +1,167 @@
+"""개인 API 키: 로그인한 사람이 발급하고, 키(Authorization: Bearer rlab_…)로 /api 를 부른다.
+
+지켜야 할 것:
+- 키 발급·재발급·폐기는 로그인한 브라우저에서만 (같은 출처). API 키로는 키를 다룰 수 없다.
+- 키로 들어온 요청은 발급한 사람의 요청이다 (owner 가 그 계정).
+- 키로는 조회만 할 수 있다.
+- 재발급·폐기·만료하면 예전 키는 바로 401. 틀린 키도 401. rlab_ 가 아닌 Bearer 는 키로 보지 않는다.
+- DB 에는 키 원문이 남지 않는다. 허용 목록에서 빠진 계정의 키는 더 쓰지 못한다.
+"""
+from __future__ import annotations
+
+from sqlalchemy import select
+from app.storage.models import ApiKey
+
+import dataclasses
+from datetime import datetime, timedelta
+
+import pytest
+from fastapi import Depends, FastAPI, Request
+from fastapi.testclient import TestClient
+
+from app.accounts import AccountPolicy
+from app.api.auth import SESSION_USER, GoogleAuth, configure_google, current_owner
+from app.api.deps import browser_access
+from app.api.routes import api_keys as api_key_routes
+from app.storage import api_keys, db
+
+ORIGIN = "https://lab.example.test"
+MEMBER = "member@example.test"
+
+
+@pytest.fixture
+def lab(lab_env):
+    """Google 로그인을 켠 작은 앱. /test/login 이 로그인 세션을 만든다 (Google 왕복 없이)."""
+    app = FastAPI()
+    configure_google(app, GoogleAuth("client-id", "client-secret", "s" * 48, ORIGIN + "/api/auth/google/callback",
+                                     ORIGIN, AccountPolicy(True, frozenset({MEMBER}), frozenset())))
+    app.include_router(api_key_routes.router, prefix="/api", dependencies=[Depends(browser_access)])
+
+    @app.get("/test/login")
+    def test_login(request: Request):
+        request.session[SESSION_USER] = {"sub": "google-account", "email": MEMBER, "email_verified": True}
+        return {"ok": True}
+
+    @app.api_route("/api/whoami", methods=["GET", "POST"], dependencies=[Depends(browser_access)])
+    def whoami(request: Request):
+        return {"owner": current_owner(request)}
+
+    with TestClient(app, base_url=ORIGIN) as client:
+        def login():
+            client.get("/test/login")
+            assert client.get("/api/whoami").status_code == 200
+
+        def issue() -> str:
+            login()
+            key = client.post("/api/api-key", headers={"Origin": ORIGIN}).json()["key"]
+            client.cookies.clear()  # 이제 로그인 없이 키만으로 부른다 (튜터님·스크립트)
+            return key
+
+        yield client, login, issue
+
+
+def bearer(key: str) -> dict:
+    return {"Authorization": f"Bearer {key}"}
+
+
+def test_issue_use_reissue_and_revoke(lab):
+    client, login, _ = lab
+    login()
+    assert client.get("/api/api-key").json()["exists"] is False
+    assert client.post("/api/api-key").status_code == 403  # 로그인 세션의 변경 요청은 같은 출처에서만
+    issued = client.post("/api/api-key", headers={"Origin": ORIGIN})
+    assert issued.status_code == 200 and issued.headers["cache-control"] == "no-store"
+    key = issued.json()["key"]
+    assert key.startswith("rlab_")
+    shown = client.get("/api/api-key").json()
+    assert shown["exists"] and shown["fingerprint"] == issued.json()["fingerprint"] and "key" not in shown
+    assert shown["expires_at"] > shown["created_at"] and shown["expired"] is False
+
+    client.cookies.clear()
+    assert client.get("/api/whoami").status_code == 401
+    me = client.get("/api/whoami", headers=bearer(key))
+    assert me.status_code == 200 and me.json() == {"owner": MEMBER}
+    wrong = client.get("/api/whoami", headers=bearer("rlab_wrong-key"))
+    assert wrong.status_code == 401 and wrong.headers["www-authenticate"] == "Bearer"
+    assert client.get("/api/whoami", headers={"Authorization": f"Basic {key}"}).status_code == 401
+
+    # 키로는 키를 다룰 수 없다 (키가 새도 키를 바꾸거나 지울 수 없게)
+    assert client.get("/api/api-key", headers=bearer(key)).status_code == 403
+    assert client.post("/api/api-key", headers=bearer(key)).status_code == 403
+    assert client.delete("/api/api-key", headers=bearer(key)).status_code == 403
+
+    login()
+    new_key = client.post("/api/api-key", headers={"Origin": ORIGIN}).json()["key"]
+    client.cookies.clear()
+    assert client.get("/api/whoami", headers=bearer(key)).status_code == 401  # 재발급 → 예전 키 무효
+    assert client.get("/api/whoami", headers=bearer(new_key)).status_code == 200
+
+    login()
+    assert client.delete("/api/api-key", headers={"Origin": ORIGIN}).status_code == 204
+    client.cookies.clear()
+    assert client.get("/api/whoami", headers=bearer(new_key)).status_code == 401  # 폐기 → 무효
+
+
+def test_key_can_only_read(lab):
+    client, _, issue = lab
+    key = issue()
+    assert client.get("/api/whoami", headers=bearer(key)).status_code == 200  # 조회는 된다
+    denied = client.post("/api/whoami", headers=bearer(key))
+    assert denied.status_code == 403 and "조회만" in denied.json()["detail"]
+
+
+def test_key_expires_and_records_last_use(lab, monkeypatch):
+    client, login, issue = lab
+    key = issue()
+    assert client.get("/api/whoami", headers=bearer(key)).status_code == 200
+    login()
+    shown = client.get("/api/api-key").json()
+    assert shown["last_used_at"] is not None  # 마지막 사용 시각이 남는다
+    expired = datetime.fromisoformat(shown["expires_at"]) + timedelta(seconds=1)
+    monkeypatch.setattr(api_keys, "utcnow", lambda: expired)
+    assert client.get("/api/api-key").json()["expired"] is True
+    client.cookies.clear()
+    assert client.get("/api/whoami", headers=bearer(key)).status_code == 401  # 만료 → 무효
+
+
+def test_other_bearer_uses_login_session(lab):
+    # rlab_ 가 아닌 Bearer(프록시가 붙인 값 등)는 키로 보지 않고 로그인 세션을 본다.
+    client, login, _ = lab
+    login()
+    me = client.get("/api/whoami", headers=bearer("proxy-token"))
+    assert me.status_code == 200 and me.json()["owner"] == MEMBER
+    client.cookies.clear()
+    assert client.get("/api/whoami", headers=bearer("proxy-token")).status_code == 401  # 세션이 없으면 그대로 401
+
+
+def test_database_keeps_only_a_hash(lab):
+    _, _, issue = lab
+    key = issue()
+    rows = db.rows(select(ApiKey))
+    assert len(rows) == 1 and rows[0]["owner"] == MEMBER
+    assert all(key not in str(value) for value in rows[0].values())
+
+
+def test_key_stops_when_account_is_no_longer_allowed(lab):
+    client, _, issue = lab
+    key = issue()
+    assert client.get("/api/whoami", headers=bearer(key)).status_code == 200
+    app = client.app
+    app.state.google_auth = dataclasses.replace(
+        app.state.google_auth, policy=AccountPolicy(True, frozenset({"other@example.test"}), frozenset()))
+    assert client.get("/api/whoami", headers=bearer(key)).status_code == 401
+
+
+def test_main_app_serves_api_key_routes(lab_env, set_env):
+    # 실제 앱의 개인 키로 기록과 작업 큐를 조회할 수 있다.
+    from app.api.main import create_app
+
+    set_env(GOOGLE_OAUTH_ENABLED=None)
+    with TestClient(create_app(serve_web=False)) as client:
+        key = client.post("/api/api-key").json()["key"]
+        assert client.get("/api/records", headers=bearer(key)).status_code == 200
+        assert client.get("/api/jobs", headers=bearer(key)).status_code == 200
+        assert client.get("/api/jobs", headers=bearer("rlab_wrong")).status_code == 401
+        assert client.get("/api/api-key", headers=bearer(key)).status_code == 403
+        assert client.post("/api/query", headers=bearer(key), json={}).status_code == 404
+        assert client.post("/api/jobs/job_x/acknowledge", headers=bearer(key)).status_code == 403  # 키로는 조회만

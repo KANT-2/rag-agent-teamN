@@ -1,0 +1,22 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+artifacts/
+# 원본 PDF 는 용량이 커서 제외 (scripts/download_pdfs.sh 로 받기)
+data/pdfs/*.pdf
+.bin/
+/.agents/
+/.aws/
+/.codex/
+/.uitest/
+/core
+/core.[0-9]*
+/node_modules/
+/web/react-app.js
+/.ruff_cache/
+# Deprecated per-execution exports; shared assets live in experiment-data/.
+/records/

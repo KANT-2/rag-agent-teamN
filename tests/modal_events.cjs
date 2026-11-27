@@ -1,0 +1,28 @@
+/* DOM-free event contracts: a reflowed form click must not close its modal. */
+const assert=require('node:assert/strict');
+const {buildSync}=require('esbuild');
+const React=require('react');
+React.useEffect=()=>{};
+React.useMemo=fn=>fn();
+React.useSyncExternalStore=(_subscribe,snapshot)=>snapshot();
+global.location=new URL('http://localhost/records');
+React.useRef=value=>({current:value});
+React.useId=()=> 'test-id';
+let stateChanges=[];
+React.useState=value=>[typeof value==='function'?value():value,next=>stateChanges.push(next)];
+const built=buildSync({stdin:{contents:'export {Modal} from "./frontend/components/Modal.jsx";',resolveDir:process.cwd()},bundle:true,platform:'node',format:'cjs',jsx:'automatic',write:false,external:['react','react/jsx-runtime','react-dom']});
+const mod={exports:{}};
+new Function('require','module','exports',built.outputFiles[0].text)(require,mod,mod.exports);
+let closed=0;
+const modal=mod.exports.Modal({open:true,onClose:()=>closed++,title:'Form'});
+const dialog={getBoundingClientRect:()=>({left:0,top:0,right:100,bottom:100})},input={};
+modal.props.onPointerDown({target:input,currentTarget:dialog});
+modal.props.onClick({target:dialog,currentTarget:dialog});
+assert.equal(closed,0,'click retargeted after a form reflow must not dismiss the dialog');
+modal.props.onPointerDown({target:dialog,currentTarget:dialog,clientX:50,clientY:50});
+modal.props.onClick({target:dialog,currentTarget:dialog});
+assert.equal(closed,0,'the dialog padding is not its backdrop');
+modal.props.onPointerDown({target:dialog,currentTarget:dialog,clientX:200,clientY:200});
+modal.props.onClick({target:dialog,currentTarget:dialog});
+assert.equal(closed,1,'a press beginning and ending on the backdrop dismisses the dialog');
+console.log('modal event contracts: passed');

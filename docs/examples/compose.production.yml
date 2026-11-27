@@ -1,0 +1,15 @@
+# 저장소 루트에서 docker-compose.yml 뒤에 -f 로 지정한다.
+# RAG_RELEASE_ID: 새 저장소 디렉터리 이름 (예: prod20261123)
+# RAG_RELEASE_SHA: 이 이미지의 소스 커밋 전체 SHA
+x-release-environment: &release-environment
+  RAG_ARTIFACT_DIR: /lab/artifacts/${RAG_RELEASE_ID:?Set RAG_RELEASE_ID}
+  RAG_DB_PATH: /lab/artifacts/${RAG_RELEASE_ID:?Set RAG_RELEASE_ID}/lab.sqlite3
+  GIT_COMMIT_SHA: ${RAG_RELEASE_SHA:?Set RAG_RELEASE_SHA}
+
+services:
+  api:
+    environment: *release-environment
+  worker:
+    environment: *release-environment
+  mcp:
+    environment: *release-environment

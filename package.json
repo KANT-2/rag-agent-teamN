@@ -1,0 +1,20 @@
+{
+  "name": "brother-rag-lab",
+  "private": true,
+  "scripts": {
+    "build": "node frontend/build.mjs",
+    "dev": "node frontend/build.mjs --watch",
+    "test": ".venv/bin/pytest -q tests/test_queue.py tests/test_records.py tests/test_submission_selection.py",
+    "test:full": ".venv/bin/pytest",
+    "test:recovery": ".venv/bin/pytest -q tests/test_worker_recovery.py"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@babel/parser": "7.29.8",
+    "esbuild": "0.28.2",
+    "playwright": "1.64.1"
+  }
+}

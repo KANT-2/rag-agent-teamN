@@ -1,0 +1,54 @@
+# docker compose up -d --build            → API http://<서버>:8000/docs
+# docker compose --profile https up -d    → Caddy 가 LAB_DOMAIN 으로 HTTPS 자동 발급 (외부 공개 시)
+x-lab: &lab
+  build: .
+  env_file: .env
+  environment:
+    QDRANT_URL: http://qdrant:6333
+    RAG_DATA_DIR: /lab/data
+    RAG_ARTIFACT_DIR: /lab/artifacts
+    RAG_DB_PATH: /lab/artifacts/lab.sqlite3
+  volumes:
+    - ./data:/lab/data
+    - ./artifacts:/lab/artifacts        # SQLite + 실험 Artifact (영구 저장)
+    - ./configs:/lab/configs
+    - ./scripts:/lab/scripts
+    - hf-models:/models/hf              # HuggingFace 모델 캐시
+  depends_on: [qdrant]
+  restart: unless-stopped
+
+services:
+  qdrant:
+    # qdrant-client(requirements.txt) 와 마이너 버전을 맞추는 것을 권장
+    image: ${QDRANT_IMAGE:-qdrant/qdrant:v1.20.0}
+    volumes:
+      - qdrant-data:/qdrant/storage
+    ports: ["127.0.0.1:6333:6333"]      # 외부에 직접 노출하지 않음
+    restart: unless-stopped
+
+  api:
+    <<: *lab
+    command: uvicorn app.api.main:app --host 0.0.0.0 --port 8000 --no-access-log
+    ports: ["8000:8000"]
+
+  worker:
+    <<: *lab
+    command: python -m app.workers.worker
+    init: true
+    stop_grace_period: 20s
+
+  caddy:
+    image: caddy:2
+    profiles: ["https"]
+    ports: ["80:80", "443:443"]
+    environment:
+      LAB_DOMAIN: ${LAB_DOMAIN:-localhost}
+    volumes:
+      - ./scripts/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on: [api]
+
+volumes:
+  qdrant-data:
+  hf-models:
+  caddy-data:

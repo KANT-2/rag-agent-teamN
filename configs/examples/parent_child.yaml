@@ -1,0 +1,117 @@
+# 부모-자식 (작게 찾고 크게 넘기기): 섹션 안 3000자 부모와 400자 자식을 만들고, 자식으로 찾은 뒤 부모를 문맥으로 넘깁니다.
+# 웹의 '구조 프리셋'과 같은 구성입니다 (scripts/export_presets.py 로 만든 파일 — 직접 고치지 마세요).
+#   python -m scripts.run_experiment --config configs/examples/parent_child.yaml --dataset smoke --name …
+name: parent_child
+parse:
+  op: pymupdf
+  params:
+    extract_tables: false
+    strip_breadcrumb: true
+    extract_links: true
+    extract_images: true
+chunking:
+  levels:
+  - name: parent
+    steps:
+    - op: split_sections
+      params:
+        depth: 0
+    - op: recursive
+      params:
+        size: 3000
+        overlap: 0
+        unit: chars
+        separators:
+        - "\n\n"
+        - "\n"
+        - ". "
+        - " "
+        - ''
+        regex: false
+  - name: child
+    within: parent
+    steps:
+    - op: split_model_blocks
+    - op: recursive
+      params:
+        size: 400
+        overlap: 80
+        unit: chars
+        separators:
+        - "\n\n"
+        - "\n"
+        - ". "
+        - " "
+        - ''
+        regex: false
+    - op: merge_small
+      params:
+        min_size: 80
+        max_size: 0
+        unit: chars
+indexes:
+- name: child
+  level: child
+  represent:
+    op: text
+    params:
+      section_path: true
+      path_tail: 0
+      models: false
+      max_chars: 0
+  embedder:
+    op: sentence_transformers
+    params:
+      batch_size: 32
+      normalize: true
+      model: intfloat/multilingual-e5-small
+      query_prefix: "query: "
+      passage_prefix: "passage: "
+query:
+- op: normalize
+  params:
+    lowercase: false
+- op: detect_models
+retrieval:
+- retrievers:
+  - op: dense
+    params:
+      index: child
+      top_k: 30
+      weight: 1.0
+      exact: false
+  - op: bm25
+    params:
+      index: child
+      top_k: 30
+      weight: 1.0
+      k1: 1.5
+      b: 0.75
+      tokenizer: kiwi
+      idf: lucene
+  fuse:
+    op: rrf
+    params:
+      k: 60
+post:
+- op: expand_parent
+  params:
+    level: null
+context:
+  op: budget
+  params:
+    top_k: 4
+    max_tokens: 6000
+    order: relevance
+    dedupe: true
+prompt:
+  op: manual_qa
+  params:
+    version: v1
+generation:
+  op: openai
+  params:
+    model: gpt-6-luna
+    temperature: 0.0
+    max_output_tokens: 800
+    retry_without_reasoning: true

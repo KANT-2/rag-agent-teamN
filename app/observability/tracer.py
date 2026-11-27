@@ -1,0 +1,156 @@
+"""단계별 Trace 기록기.
+
+사용법
+    tracer = Tracer(stage_type="online", run_id=run_id)
+    with tracer.stage("dense_retrieval", input={"query": q}, config=cfg.retrieval) as st:
+        results = retrieve(...)
+        st.output = {"results": results}          # 크면 SQLite 산출물로 저장
+        st.summary = {"n": len(results)}          # DB에 직접 저장할 짧은 요약
+
+규칙
+- 모든 단계는 trace_id 로 묶이고, 중첩된 stage는 parent_stage_id 로 연결된다.
+- 입력/출력 JSON이 INLINE_LIMIT 바이트보다 크면 SQLite 산출물에 저장하고
+  단계 기록에는 {"artifact": 저장 키, "summary": ...}를 남긴다.
+- 예외가 발생해도 status=error 와 error_message 를 남긴 뒤 예외를 다시 던진다 (실패도 보존).
+- API 키 등 민감 정보는 redact() 를 거쳐 저장한다.
+- after=[단계 이름…] 로 '이 단계가 어느 단계의 결과를 받는지'를 남기면 Trace 그래프가 그 순서대로 그려진다
+  (생략하면 같은 부모 아래 바로 앞 단계). operator="칸.연산자" 는 화면이 단계 내용을 어떻게 보여 줄지 고르는 데 쓴다.
+"""
+from __future__ import annotations
+
+import json
+import re
+import time
+import traceback
+import uuid
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from typing import Any, Iterator
+
+from pydantic import BaseModel
+
+from app.cancellation import JobCancelled
+from app.storage import db, trace_records
+from app.storage.artifacts import write_json
+
+INLINE_LIMIT = 4_000
+
+# Trace·실행 결과에 남기는 미리보기 크기 (전체는 산출물에 있다)
+SNIPPET_CHARS = 300        # 검색 결과 본문 앞부분
+EXAMPLE_CHARS = 600        # 인덱스 표현 예시 텍스트
+EXAMPLE_COUNT = 3          # 청킹·인덱스 표현 단계에 남기는 예시 개수
+VECTOR_HEAD = 8            # 벡터 앞부분 값 개수
+_SECRET_KEYS = re.compile(r"(api[_-]?key|authorization|secret|token(?!s|_count|_usage))", re.I)
+
+
+def new_id(prefix: str) -> str:
+    return f"{prefix}_{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}_{uuid.uuid4().hex[:8]}"
+
+
+def redact(obj: Any) -> Any:
+    if isinstance(obj, BaseModel):
+        obj = obj.model_dump(mode="json")
+    if isinstance(obj, dict):
+        return {k: ("***" if isinstance(k, str) and _SECRET_KEYS.search(k) and isinstance(v, str) else redact(v))
+                for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [redact(v) for v in obj]
+    return obj
+
+
+class StageHandle:
+    def __init__(self, stage_id: str):
+        self.stage_id = stage_id
+        self.output: Any = None
+        self.summary: dict[str, Any] = {}
+        self.artifacts: list[str] = []
+        self.cache_hit: bool | None = None      # None: 캐시를 쓰지 않음(bypass)
+        self.cache_key: str | None = None
+        self.cache_saved_ms: float | None = None
+        self.cache_saved_cost: float | None = None
+        self.cache_marked = False               # 캐시 대상 단계인지 (bypass 도 '캐시 안 씀'으로 기록)
+        self.after: list[str] = []              # 이 단계가 결과를 받는 앞 단계들 (실행 중에 더할 수 있음)
+
+    def mark_cache(self, hit: bool | None, key: str | None, saved_ms: float | None = None,
+                   saved_cost: float | None = None) -> None:
+        self.cache_marked = True
+        self.cache_hit, self.cache_key = hit, key
+        self.cache_saved_ms = saved_ms if hit else None
+        self.cache_saved_cost = saved_cost if hit else None
+
+
+class Tracer:
+    def __init__(self, stage_type: str = "online", run_id: str | None = None, trace_id: str | None = None,
+                 *, record: bool = True):
+        self.trace_id = trace_id or new_id("tr")
+        self.run_id = run_id
+        self.stage_type = stage_type
+        self._stack: list[str] = []
+        self._seq = 0
+        self.timings: dict[str, float] = {}
+        self.cache: dict[str, dict[str, Any]] = {}  # 단계 이름 → {hit, key, saved_ms, saved_cost}
+        self._last: dict[str | None, str] = {}      # 부모 단계 → 그 아래에서 마지막으로 끝난 단계 이름
+        self.record = record
+
+    def _store(self, seq: int, stage_name: str, kind: str, payload: Any,
+               summary: dict | None = None) -> tuple[dict, list[str]]:
+        if payload is None:
+            return (summary or {}), []
+        payload = redact(payload)
+        size = len(json.dumps(payload, ensure_ascii=False, default=str).encode())
+        if size <= INLINE_LIMIT:
+            ref = {"inline": payload}
+            if summary:
+                ref["summary"] = summary
+            return ref, []
+        path = f"traces/{self.trace_id}/{seq:02d}_{stage_name}.{kind}.json"
+        byte_count = write_json(path, payload)
+        return {"artifact": path, "bytes": byte_count, "summary": summary or {}}, [path]
+
+    @contextmanager
+    def stage(self, name: str, input: Any = None, config: Any = None, after: list[str] | None = None,
+              operator: str | None = None) -> Iterator[StageHandle]:
+        if not self.record:
+            yield StageHandle("")
+            return
+        self._seq += 1
+        seq = self._seq
+        stage_id = f"st_{uuid.uuid4().hex[:12]}"
+        parent = self._stack[-1] if self._stack else None
+        start = datetime.now(timezone.utc)
+        t0 = time.perf_counter()
+        cfg = redact(config) if config is not None else {}
+        with db.transaction():
+            input_ref, in_art = self._store(seq, name, "input", input)
+            trace_records.start_stage(stage_id=stage_id, trace_id=self.trace_id, run_id=self.run_id,
+                                      parent_stage_id=parent, name=name, stage_type=self.stage_type, seq=seq,
+                                      input_reference=input_ref, config=cfg, start_time=start.isoformat())
+        handle = StageHandle(stage_id)
+        handle.after = list(after) if after is not None else ([self._last[parent]] if parent in self._last else [])
+        self._stack.append(stage_id)
+        status, err = "ok", None
+        try:
+            yield handle
+        except JobCancelled:
+            status = "cancelled"
+            raise
+        except BaseException as e:  # noqa: BLE001 - 기록 후 다시 던짐
+            status = "error"
+            err = f"{type(e).__name__}: {e}\n{traceback.format_exc(limit=5)}"
+            raise
+        finally:
+            self._stack.pop()
+            self._last[parent] = name
+            dur = (time.perf_counter() - t0) * 1000
+            self.timings[name] = self.timings.get(name, 0.0) + dur
+            if handle.cache_marked:
+                self.cache[name] = {"hit": handle.cache_hit, "key": handle.cache_key,
+                                    "saved_ms": handle.cache_saved_ms, "saved_cost": handle.cache_saved_cost}
+            with db.transaction():
+                out_ref, out_art = self._store(seq, name, "output", handle.output, handle.summary)
+                trace_records.finish_stage(
+                    stage_id, output_reference=out_ref, end_time=datetime.now(timezone.utc).isoformat(),
+                    duration_ms=dur, status=status, error=err, artifacts=in_art + out_art + handle.artifacts,
+                    cache_hit=handle.cache_hit, cache_key=handle.cache_key, cache_saved_ms=handle.cache_saved_ms,
+                    cache_saved_cost=handle.cache_saved_cost, depends_on=list(dict.fromkeys(handle.after)),
+                    operator=operator)

@@ -1,0 +1,29 @@
+# CPU 전용 torch (GPU 서버라면 이 줄을 지우고 CUDA 빌드를 설치)
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+# Core
+pydantic==2.14.4
+PyYAML==6.0.3
+numpy==2.5.5
+httpx==0.28.1
+SQLAlchemy==2.0.58
+
+# Parsing / Search
+pymupdf==2.1
+pymupdf4llm==2.1        # Markdown 파서 (parse.op: pymupdf4llm)
+pdfplumber==0.11.10     # 글자 배치 기반 파서 (parse.op: pdfplumber). 함께 오는 pdfminer.six 로 삽화 위치도 읽는다
+kiwipiepy==0.24.1
+qdrant-client==1.20.0
+portalocker==4.4.2
+
+# Models (embedding / reranker)
+torch==2.15.0
+sentence-transformers==6.3.0
+
+# Serving
+fastapi==0.165.0
+uvicorn==0.54.0
+Authlib==1.9.9
+joserfc==1.8.0          # Google 로그인 토큰 오류 처리 (app/api/auth.py 가 직접 import)
+cryptography==50.0.2    # 단계 실행 대기 중인 개인 API 키 암호화 (app/storage/credentials.py)
+itsdangerous==2.2.0

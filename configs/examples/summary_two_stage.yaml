@@ -1,0 +1,136 @@
+# 2단계 + LLM 요약 인덱스: 2단계와 같지만 섹션을 LLM 요약으로 색인합니다. 빌드 때 섹션 수만큼 LLM 을 부릅니다 (비용).
+# 웹의 '구조 프리셋'과 같은 구성입니다 (scripts/export_presets.py 로 만든 파일 — 직접 고치지 마세요).
+#   python -m scripts.run_experiment --config configs/examples/summary_two_stage.yaml --dataset smoke --name …
+name: summary_two_stage
+parse:
+  op: pymupdf
+  params:
+    extract_tables: false
+    strip_breadcrumb: true
+    extract_links: true
+    extract_images: true
+chunking:
+  levels:
+  - name: section
+    steps:
+    - op: split_sections
+      params:
+        depth: 0
+  - within: section
+    steps:
+    - op: split_model_blocks
+    - op: recursive
+      params:
+        size: 500
+        overlap: 80
+        unit: chars
+        separators:
+        - "\n\n"
+        - "\n"
+        - ". "
+        - " "
+        - ''
+        regex: false
+indexes:
+- name: toc
+  level: section
+  represent:
+    op: llm_summary
+    params:
+      provider: openai
+      model: gpt-6-luna
+      prompt: 다음은 프린터 매뉴얼의 한 부분입니다. 검색에 쓸 수 있게 3문장 이내로 요약하세요. 다루는 기능·절차·오류 코드와 적용 모델명을 빠뜨리지 마세요.
+      max_input_chars: 6000
+      max_output_tokens: 200
+      section_path: true
+  embedder:
+    op: sentence_transformers
+    params:
+      batch_size: 32
+      normalize: true
+      model: intfloat/multilingual-e5-small
+      query_prefix: "query: "
+      passage_prefix: "passage: "
+- represent:
+    op: text
+    params:
+      section_path: true
+      path_tail: 0
+      models: false
+      max_chars: 0
+  embedder:
+    op: sentence_transformers
+    params:
+      batch_size: 32
+      normalize: true
+      model: intfloat/multilingual-e5-small
+      query_prefix: "query: "
+      passage_prefix: "passage: "
+query:
+- op: normalize
+  params:
+    lowercase: false
+- op: detect_models
+retrieval:
+- name: coarse
+  retrievers:
+  - op: dense
+    params:
+      index: toc
+      top_k: 10
+      weight: 1.0
+      exact: false
+  - op: bm25
+    params:
+      index: toc
+      top_k: 10
+      weight: 1.0
+      k1: 1.5
+      b: 0.75
+      tokenizer: kiwi
+      idf: lucene
+  fuse:
+    op: rrf
+    params:
+      k: 60
+  top_k: 3
+- name: fine
+  retrievers:
+  - op: dense
+    params:
+      index: chunk
+      top_k: 30
+      weight: 1.0
+      exact: false
+  - op: bm25
+    params:
+      index: chunk
+      top_k: 30
+      weight: 1.0
+      k1: 1.5
+      b: 0.75
+      tokenizer: kiwi
+      idf: lucene
+  fuse:
+    op: rrf
+    params:
+      k: 60
+  scope: coarse
+context:
+  op: budget
+  params:
+    top_k: 5
+    max_tokens: 3000
+    order: relevance
+    dedupe: true
+prompt:
+  op: manual_qa
+  params:
+    version: v1
+generation:
+  op: openai
+  params:
+    model: gpt-6-luna
+    temperature: 0.0
+    max_output_tokens: 800
+    retry_without_reasoning: true

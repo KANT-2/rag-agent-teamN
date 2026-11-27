@@ -1,0 +1,591 @@
+﻿cohort,question_id,question,distinct_chunks,contains_all_evidence,before_all_evidence,without_overlap_all_evidence,actual_prompt_tokens,prior_output_tokens,projected_total,sources_with_overlap,whole_table_cores,same_text_at_different_location,contained_passages,trace_id,run_id
+general,gold500-inkjet-001,MFC-T930DW가 컴퓨터 문서를 인쇄하는 동안 팩스를 송신하거나 복사하면 인쇄는 어떻게 처리되나요?,7,True,False,True,1418,307,1725,0,0,0,0,tr_20261127010043_75351775,run_20261127010043_cef1dc82
+general,gold500-inkjet-002,DCP-T830DW를 전원 버튼으로 껐어도 콘센트에 연결해 두라고 하는 이유는 무엇인가요?,7,True,False,True,1872,227,2099,0,0,0,0,tr_20261127010043_d7b7c7b4,run_20261127010043_1804ec22
+general,gold500-inkjet-003,DCP-T735DW의 경고 LED가 주황색으로 깜박이면 무엇을 확인해야 하나요?,7,True,True,True,1528,387,1915,0,0,0,0,tr_20261127010043_eb356e5a,run_20261127010043_f2b33f47
+general,gold500-inkjet-004,DCP-T830DW에서 텍스트를 입력하다 틀린 문자를 수정하려면 어떤 버튼을 사용하나요?,8,True,True,True,1817,108,1925,0,0,0,0,tr_20261127010043_f345dee8,run_20261127010043_1812c31f
+general,gold500-inkjet-005,Windows 11에서 Brother Utilities를 열어 DCP-T830DW 작업을 선택하는 순서는 무엇인가요?,7,True,True,True,1932,148,2080,0,2,0,0,tr_20261127010044_2fcf9571,run_20261127010044_de94dcfb
+general,gold500-inkjet-006,Windows에서 DCP-T530DW의 Brother 소프트웨어와 드라이버를 제거하려면 Brother Utilities에서 어디로 들어가나요?,7,True,True,True,1273,55,1328,1,1,0,0,tr_20261127010044_fa8b2d95,run_20261127010044_e23341b7
+general,gold500-inkjet-007,Brother iPrint&Scan의 Windows용과 Mac용은 각각 어디에서 내려받나요?,7,True,True,True,1232,96,1328,0,0,0,0,tr_20261127010044_1674dd85,run_20261127010044_a5468639
+general,gold500-inkjet-008,DCP-T530DW와 DCP-T830DW의 USB 포트는 각각 제품의 어디에 있나요?,7,False,False,False,1313,179,1492,0,0,0,0,tr_20261127010044_b0dd38a5,run_20261127010044_08346ad6
+general,gold500-inkjet-009,DCP-T830DW 내부 USB 포트에 케이블을 연결할 때 케이블을 어디로 빼내고 커버는 어떻게 닫나요?,7,True,True,True,1737,128,1865,0,1,0,0,tr_20261127010044_35facb80,run_20261127010044_955c2393
+general,gold500-inkjet-011,DCP-T830DW 용지함에 아직 종이가 남아 있는데 새 종이를 추가하려면 어떻게 해야 하나요?,7,True,False,True,2132,351,2483,0,1,0,0,tr_20261127010044_09d31f34,run_20261127010044_98692cac
+general,gold500-inkjet-012,DCP-T830DW 일반 용지함에 낱장을 넣을 때 인쇄면의 방향과 깊이는 어떻게 맞추나요?,7,False,False,False,1326,252,1578,0,0,0,0,tr_20261127010044_580c605d,run_20261127010044_003fcc6c
+general,gold500-inkjet-014,"DCP-T730DW 수동 공급 슬롯에는 특수 용지를 몇 장씩 넣으며, 넣으면 급지 모드는 어떻게 되나요?",7,True,True,True,1643,121,1764,0,0,0,0,tr_20261127010044_3a660f51,run_20261127010044_0423dd3d
+general,gold500-inkjet-015,DCP-T830DW 다용도 용지함에 Legal 또는 Folio 용지를 여러 장 넣어도 되나요?,8,True,False,True,3493,284,3777,0,2,0,0,tr_20261127010045_8490c7db,run_20261127010045_b0214269
+general,gold500-inkjet-016,DCP-T830DW의 다용도 용지함에 봉투를 넣을 때 인쇄면과 봉합부 방향은 어떻게 해야 하나요?,7,True,False,True,2142,239,2381,0,0,0,0,tr_20261127010045_5cd05b41,run_20261127010045_50cb59e1
+general,gold500-inkjet-017,MFC-T930DW 다용도 용지함에 종이가 잘 들어가지 않거나 가운데 놓이지 않을 때 어떻게 조정하나요?,7,True,False,True,1788,320,2108,0,0,0,0,tr_20261127010045_747b3430,run_20261127010045_afb29e22
+general,gold500-inkjet-018,DCP-T835DW에서 다용도 용지함을 닫아도 되는 시점은 언제인가요?,7,False,False,False,1442,127,1569,0,0,0,2,tr_20261127010045_eeea54d4,run_20261127010045_6d9262ff
+general,gold500-inkjet-019,DCP-T830DW에서 여백 없이 인쇄를 사용할 수 없는 두 가지 경우는 무엇인가요?,7,True,False,True,1466,101,1567,1,2,0,0,tr_20261127010045_05ac3812,run_20261127010045_59c73aec
+general,gold500-inkjet-020,DCP-T830DW에서 특정 용지함의 용지 종류와 크기를 바꾸는 제어판 경로는 무엇인가요?,8,False,True,False,2746,444,3190,0,1,0,0,tr_20261127010045_6793a42e,run_20261127010045_40f6bbc9
+general,gold500-inkjet-021,DCP-T830DW에서 인화지로 인쇄할 때 급지와 출력물 취급은 어떻게 해야 하나요?,7,False,False,False,2101,925,3026,1,1,0,0,tr_20261127010045_20dd4b79,run_20261127010045_1593ae1d
+general,gold500-inkjet-022,DCP-T830DW용 종이를 보관할 때 피해야 할 환경과 권장 포장 상태는 무엇인가요?,7,False,False,False,2092,96,2188,0,1,0,0,tr_20261127010046_a5955fe7,run_20261127010046_00b5699f
+general,gold500-inkjet-023,DCP-T830DW에서 쓰지 말아야 할 봉투의 예에는 어떤 것들이 있나요?,7,True,False,True,2639,193,2832,1,1,0,0,tr_20261127010046_3418c22d,run_20261127010046_6038f81c
+general,gold500-inkjet-024,DCP-T530DW에서 말린 용지를 사용할 때 설명서가 제시하는 용지 걸림 위험 기준은 얼마인가요?,7,False,False,False,1235,336,1571,0,0,0,0,tr_20261127010046_5eb91ddf,run_20261127010046_f5a15fcc
+general,gold500-inkjet-025,"DCP-T830DW ADF에 원고를 넣을 때 어느 면과 어느 가장자리부터 넣으며, 준비 상태는 무엇으로 확인하나요?",7,True,True,True,1807,115,1922,0,0,0,0,tr_20261127010046_92b6c07e,run_20261127010046_a249aa0c
+general,gold500-inkjet-026,DCP-T730DW와 DCP-T830DW의 ADF가 받는 문서 길이 범위는 어떻게 다른가요?,8,True,False,False,1387,255,1642,2,4,0,1,tr_20261127010046_cd519777,run_20261127010046_5c64bc51
+general,gold500-inkjet-027,DCP-T830DW의 ADF에 넣을 문서의 너비와 종이 무게 범위는 얼마인가요?,7,True,True,True,1071,43,1114,2,3,0,1,tr_20261127010046_ee26fe5d,run_20261127010046_080c40ae
+general,gold500-inkjet-028,DCP-T830DW에서 ADF 원고 걸림을 예방하려면 넣기 전에 무엇을 점검하나요?,7,False,False,False,1111,485,1596,0,0,0,1,tr_20261127010046_02d46db1,run_20261127010046_72a6fb1d
+general,gold500-inkjet-032,Windows 드라이버에서 DCP-T830DW 한 면에 여러 페이지를 모아 인쇄하려면 어떤 옵션을 고르나요?,7,False,False,False,2623,236,2859,1,1,0,0,tr_20261127010046_67e324f5,run_20261127010046_5e386029
+general,gold500-inkjet-033,DCP-T530DW에서 한 페이지를 큰 포스터처럼 여러 장으로 나누어 인쇄하려면 Windows 드라이버에서 무엇을 선택하나요?,7,True,True,True,2185,359,2544,2,2,0,0,tr_20261127010047_78397792,run_20261127010047_ccc0d150
+general,gold500-inkjet-034,DCP-T830DW의 자동 양면 인쇄 전에 확인할 커버 상태와 용지 조건은 무엇인가요?,7,True,False,True,2275,305,2580,0,0,0,0,tr_20261127010047_aa9ab2f6,run_20261127010047_bb2b86b2
+general,gold500-inkjet-035,Windows에서 DCP-T830DW 자동 양면 인쇄와 제본 여백을 설정하는 방법은 무엇인가요?,7,False,False,False,722,977,1699,1,1,0,1,tr_20261127010047_1497da6b,run_20261127010047_9f0f1920
+general,gold500-inkjet-036,Windows 소책자 인쇄의 '동시에 모든 페이지'와 '세트로 나누기'는 어떻게 다른가요?,7,True,True,True,1101,354,1455,3,3,0,2,tr_20261127010047_60d92163,run_20261127010047_404b4bda
+general,gold500-inkjet-037,DCP-T830DW Windows 드라이버에서 회색조로 인쇄하면 컬러 문서는 어떻게 처리되고 어디에서 설정하나요?,7,True,True,True,2545,210,2755,0,1,0,0,tr_20261127010047_c9d6294b,run_20261127010047_220f92d5
+general,gold500-inkjet-038,Windows에서 DCP-T830DW 봉투 인쇄를 준비할 때 응용 프로그램과 드라이버의 크기는 어떻게 정해야 하나요?,7,True,False,True,2250,368,2618,0,0,0,0,tr_20261127010047_01f884c1,run_20261127010047_c670ccdf
+general,gold500-inkjet-039,"Windows로 인쇄한 DCP-T830DW 출력물이 번질 때 드라이버에서 어떤 기능을 조정하며, 높이면 어떤 변화가 있나요?",8,True,False,True,1767,238,2005,1,1,0,0,tr_20261127010047_5d92e2ac,run_20261127010047_e83bddf6
+general,gold500-inkjet-040,DCP-T830DW Windows 인쇄 설정을 사용자 프로파일로 저장할 수 있는 최대 개수와 저장 절차는 무엇인가요?,7,True,False,True,2120,252,2372,0,1,0,0,tr_20261127010048_1e041e8d,run_20261127010048_b286f2d6
+general,gold500-inkjet-041,Brother iPrint&Scan에서 DCP-T830DW 한 장에 여러 문서 페이지를 인쇄하려면 어느 항목을 바꾸나요?,7,True,True,True,1797,185,1982,1,1,0,0,tr_20261127010048_df5e5bd6,run_20261127010048_2ac3f36a
+general,gold500-inkjet-042,MFC-T930DW에서 USB 플래시 드라이브의 사진을 전부 인쇄하는 방법은 무엇인가요?,7,False,True,False,638,624,1262,0,0,0,4,tr_20261127010048_00e98dab,run_20261127010048_065c9ed0
+general,gold500-inkjet-045,MFC-T930DW의 USB 사진 색인 시트에서 파일 이름이 잘리거나 문자가 제대로 안 찍히면 무엇을 확인하나요?,7,True,True,True,2142,385,2527,0,1,0,2,tr_20261127010048_ebc43227,run_20261127010048_ea192e21
+general,gold500-inkjet-047,MFC-T930DW USB 사진 인쇄에서 사진 일부가 잘리지 않게 전체 이미지를 출력하려면 어떻게 설정하나요?,8,True,True,True,1918,372,2290,0,0,0,2,tr_20261127010048_a6721e7a,run_20261127010048_83ff89e3
+general,gold500-inkjet-050,DCP-T830DW에서 여러 개의 인쇄 작업을 한꺼번에 취소하려면 어떤 버튼을 얼마나 누르나요?,7,True,True,True,1402,48,1450,0,0,0,0,tr_20261127010048_234a88fb,run_20261127010048_842b9a7a
+general,gold500-inkjet-053,DCP-T830DW 제어판에서 여러 원고를 하나의 PDF로 스캔하려면 어떤 대상과 파일 유형을 선택해야 하나요?,7,False,False,False,1876,333,2209,0,0,0,0,tr_20261127010048_45194f27,run_20261127010048_98ef86dd
+general,gold500-inkjet-054,MFC-T930DW에서 컴퓨터 없이 원고를 USB 플래시 드라이브에 저장하려면 어떻게 하나요?,7,False,False,False,754,545,1299,1,1,2,4,tr_20261127010048_8e98dd8a,run_20261127010048_27c109df
+general,gold500-inkjet-055,MFC-T930DW USB 스캔에서 파일 이름 자체와 날짜·카운터가 붙는 순서는 각각 어느 설정으로 바꾸나요?,7,True,False,True,1594,334,1928,1,1,0,1,tr_20261127010049_957943b4,run_20261127010049_a59498a9
+general,gold500-inkjet-056,종이 문서를 스캔한 뒤 글자를 편집하려면 DCP-T830DW에서 어떤 스캔 기능을 선택하나요?,7,False,False,False,1928,419,2347,0,0,0,0,tr_20261127010049_712c6e04,run_20261127010049_9edd1d9a
+general,gold500-inkjet-057,DCP-T830DW의 스캔 버튼으로 이메일 첨부 파일을 만들 때 지원 메일 프로그램과 웹메일 사용 방법은 무엇인가요?,7,True,True,True,2264,516,2780,1,1,0,0,tr_20261127010049_2eafcde0,run_20261127010049_8dfa12c3
+general,gold500-inkjet-058,DCP-T830DW에서 Windows 웹 서비스 스캔 중 메모리 부족 메시지가 뜨면 어떤 설정을 낮추나요?,7,True,True,True,1887,425,2312,0,0,0,0,tr_20261127010049_1b02d8d4,run_20261127010049_dce807d3
+general,gold500-inkjet-059,DCP-T830DW 웹 서비스 스캔 화면에서 일부 문자가 빈칸으로 보일 수 있는 조건은 무엇인가요?,7,True,True,True,1635,146,1781,1,1,0,0,tr_20261127010049_5f48efdc,run_20261127010049_720ed2f7
+general,gold500-inkjet-060,Windows 웹 서비스 스캔에서 DCP-T830DW의 해상도와 밝기를 기본 프로필로 저장하려면 어디에서 바꾸나요?,7,True,False,True,1745,299,2044,0,0,0,0,tr_20261127010049_a2d1264e,run_20261127010049_7b9105c8
+general,gold500-inkjet-061,Brother iPrint&Scan에서 DCP-T830DW 본체 스캔 버튼의 문서 크기·색상·해상도를 바꾸려면 어떤 버튼을 사용하나요?,7,True,False,True,1855,227,2082,0,0,0,0,tr_20261127010049_b689e7f8,run_20261127010049_32c97cc1
+general,gold500-inkjet-063,Windows 팩스 및 스캔에서 DCP-T830DW로 원고 일부를 잘라내려면 ADF와 스캐너 유리 중 어디에 놓아야 하나요?,7,True,False,True,1633,320,1953,1,2,0,0,tr_20261127010050_a381cfcb,run_20261127010050_0ff2cfd8
+general,gold500-inkjet-064,DCP-T830DW WIA 스캔 결과가 너무 밝거나 너무 어두우면 밝기 값을 각각 어떻게 조정하나요?,7,True,True,True,1269,137,1406,0,0,0,1,tr_20261127010050_794644d2,run_20261127010050_39cce221
+general,gold500-inkjet-065,DCP-T830DW 보안 스캔 기능은 무엇을 제한하며 어느 장치에서의 스캔을 지원하나요?,7,True,False,True,1803,158,1961,0,1,0,0,tr_20261127010050_512c29d6,run_20261127010050_a579929e
+general,gold500-inkjet-066,DCP-T830DW에서 복사 배율을 직접 입력할 수 있는 범위와 선택 항목은 무엇인가요?,7,False,True,False,1443,486,1929,0,0,0,0,tr_20261127010050_3da526dd,run_20261127010050_eb24a661
+general,gold500-inkjet-067,DCP-T830DW의 '페이지에 맞춤' 복사가 제대로 작동하지 않는 원고 조건은 무엇인가요?,8,True,True,True,2149,186,2335,2,3,0,0,tr_20261127010050_f04a5774,run_20261127010050_9bc65099
+general,gold500-inkjet-068,DCP-T830DW 스캐너 유리에서 여러 장을 순서대로 한 부씩 정렬 복사하려면 어떤 설정과 버튼을 사용하나요?,7,True,True,True,1606,293,1899,1,2,0,0,tr_20261127010050_b4d60ee1,run_20261127010050_f7b21d87
+general,gold500-inkjet-069,DCP-T830DW 포스터 복사는 ADF로 할 수 있나요? 용지 크기와 한 번에 복사할 수 있는 포스터 수는 어떻게 되나요?,8,True,True,True,2095,460,2555,1,1,0,0,tr_20261127010051_16ffd4b0,run_20261127010051_f3ab93e9
+general,gold500-inkjet-070,DCP-T830DW와 MFC-T930DW의 포스터 복사 레이아웃 선택지는 어떻게 다른가요?,7,False,False,False,1349,497,1846,2,1,0,0,tr_20261127010051_3badd270,run_20261127010051_1f169fd1
+general,gold500-inkjet-077,DCP-T830DW 복사본의 글자를 더 진하게 하거나 밝게 하려면 무엇을 조절하나요?,8,True,True,True,1729,279,2008,1,2,0,0,tr_20261127010051_3edde01b,run_20261127010051_7e697e6a
+general,gold500-inkjet-078,DCP-T830DW에서 색 배경이 있는 원고를 더 읽기 쉽게 복사하고 잉크도 줄이려면 어떤 설정을 쓰나요?,7,True,False,True,2722,386,3108,1,3,0,0,tr_20261127010051_13047f79,run_20261127010051_22f21815
+general,gold500-inkjet-079,DCP-T830DW의 자동 디스큐 복사 보정은 어느 정도 기울어진 문서에서 사용할 수 있나요?,7,False,False,False,1391,41,1432,1,2,0,1,tr_20261127010051_bfa593ba,run_20261127010051_304d4047
+general,gold500-inkjet-080,MFC-T930DW에서 자주 쓰는 복사 설정을 저장하는 항목과 출고 설정으로 되돌리는 항목은 각각 무엇인가요?,7,True,False,True,1379,296,1675,1,1,0,0,tr_20261127010051_385ba9ba,run_20261127010051_9fcb5353
+general,gold500-inkjet-081,MFC-T930DW 본체에서 팩스를 보낼 때 컬러 팩스도 보낼 수 있으며 어느 시작 버튼을 사용하나요?,8,False,False,False,1476,633,2109,0,0,0,0,tr_20261127010051_0302c1e5,run_20261127010051_59dbc022
+general,gold500-inkjet-082,MFC-T930DW 스캐너 유리에서 여러 페이지를 팩스로 보낼 때 다음 페이지 추가와 최종 송신은 어떻게 하나요?,8,False,False,False,2357,327,2684,0,0,0,0,tr_20261127010052_00717049,run_20261127010052_4e53c211
+general,gold500-inkjet-083,MFC-T930DW에서 상대 기기의 팩스 수신음을 듣고 수동으로 송신하려면 어떻게 하나요?,7,True,True,True,1586,249,1835,0,0,0,2,tr_20261127010052_c528ce65,run_20261127010052_36e01029
+general,gold500-inkjet-085,MFC-T930DW 동보 전송 중 한 수신처만 취소하는 것과 전체를 취소하는 것은 어떻게 구분하나요?,8,True,True,True,1298,269,1567,0,0,0,1,tr_20261127010052_ed120c63,run_20261127010052_8d25999f
+general,gold500-inkjet-086,"MFC-T930DW의 실시간 팩스 전송을 켜면 무엇이 달라지며, 스캐너 유리를 사용할 때의 제한은 무엇인가요?",7,True,True,True,1457,291,1748,1,2,0,1,tr_20261127010052_1fd2288f,run_20261127010052_4b19e99e
+general,gold500-inkjet-087,MFC-T930DW 자동 팩스 송신에서 상대 회선이 통화 중이면 기본적으로 몇 분마다 몇 번 다시 거나요?,8,True,True,True,1981,256,2237,0,1,0,0,tr_20261127010052_c3ff42d8,run_20261127010052_193664b4
+general,gold500-inkjet-089,MFC-T930DW가 국외로 팩스를 보내기 어려울 때 팩스 옵션에서 무엇을 켜 보라고 하나요?,7,True,False,True,1367,168,1535,1,1,0,0,tr_20261127010052_22cf08c7,run_20261127010052_713d1889
+general,gold500-inkjet-090,"MFC-T930DW의 팩스만, 팩스전화, 외부 TAD 모드는 음성 전화를 어떻게 다르게 처리하나요?",8,True,True,True,1390,682,2072,0,0,0,4,tr_20261127010052_cbcfd232,run_20261127010052_117504a5
+general,gold500-inkjet-091,MFC-T930DW가 팩스전화 모드에서 이중 벨을 울릴 때 내선 전화도 같이 울리나요? 상대가 끊으면 즉시 멈추나요?,8,True,False,True,2398,308,2706,0,0,0,0,tr_20261127010053_0bef3eaa,run_20261127010053_a58ecee3
+general,gold500-inkjet-092,같은 전화선의 컴퓨터가 팩스를 보낼 때 MFC-T930DW가 방해하면 어떤 수신 설정을 바꾸나요?,7,True,True,True,2278,173,2451,0,0,0,0,tr_20261127010053_6515edcb,run_20261127010053_d9b5fb20
+general,gold500-inkjet-093,MFC-T930DW로 받은 팩스가 용지보다 클 때 자동으로 줄이려면 무엇을 설정하며 축소율은 무엇으로 계산하나요?,7,True,True,True,1181,223,1404,1,1,0,4,tr_20261127010053_c862fbf8,run_20261127010053_00e5088a
+general,gold500-inkjet-094,MFC-T930DW 수신 팩스마다 받은 날짜와 시간을 표시하려면 어떤 기능을 사용하며 사전 조건은 무엇인가요?,8,True,True,True,2098,227,2325,1,1,0,0,tr_20261127010053_da7af58a,run_20261127010053_88ce0d39
+general,gold500-inkjet-095,MFC-T930DW에 연결된 전화로 통화하다가 상대방에게 팩스를 받으려면 어떻게 하나요?,8,True,True,True,1475,223,1698,0,0,0,1,tr_20261127010053_83627764,run_20261127010053_0be08e5b
+general,gold500-inkjet-097,MFC-T930DW 주소록에 저장 가능한 번호 개수와 각 이름·전화번호의 길이 제한은 무엇인가요?,8,True,True,True,1492,256,1748,0,0,0,5,tr_20261127010053_36409a6d,run_20261127010053_6a69941b
+general,gold500-inkjet-098,MFC-T930DW 동보 전송 그룹을 만들기 전에 무엇을 저장해야 하며 그룹 수와 한 큰 그룹의 번호 수 한도는 얼마인가요?,7,True,True,True,943,425,1368,0,0,0,5,tr_20261127010053_990e9aea,run_20261127010053_f5ccee5f
+general,gold500-inkjet-099,MFC-T930DW를 VoIP 회선에 연결했는데 팩스 송수신이 불안정하면 무엇을 확인하고 어떤 호환성 설정을 권장하나요?,7,True,True,True,3667,381,4048,1,3,0,1,tr_20261127010053_abba4656,run_20261127010053_cbc3c9ee
+general,gold500-inkjet-101,MFC-T930DW와 연결한 외부 자동 응답기의 안내 메시지는 처음 무음 시간과 음성 길이를 어떻게 녹음해야 하나요?,7,True,True,True,1470,203,1673,0,0,0,2,tr_20261127010054_162a77a8,run_20261127010054_b4a04581
+general,gold500-inkjet-102,MFC-T930DW 송신 확인 보고서를 '+이미지'로 설정했는데 첫 페이지 그림이 없는 이유와 송신 결과 확인 표시는 무엇인가요?,7,True,False,True,1371,211,1582,1,2,0,1,tr_20261127010054_db6cf18c,run_20261127010054_5c7d3e58
+general,gold500-inkjet-103,MFC-T930DW 팩스 저널을 시간 간격으로 출력하도록 했는데 예정 시간 전에 200개 작업이 쌓이면 어떻게 되나요?,7,True,True,True,2590,316,2906,1,1,0,2,tr_20261127010054_7d9ffa9f,run_20261127010054_10d9024c
+general,gold500-inkjet-104,MFC-T930DW Windows PC-FAX에서 외부 회선 접속 번호와 팩스 머리글 포함 여부는 어디에서 설정하나요?,7,True,True,True,938,171,1109,0,0,0,0,tr_20261127010054_dbaac990,run_20261127010054_4891c3ca
+general,gold500-inkjet-105,MFC-T930DW의 Windows PC-FAX 수신 설정에서 일반 사용자가 설정을 바꾸지 못하게 하는 옵션과 사용 권한은 무엇인가요?,8,True,True,True,1296,229,1525,0,0,0,0,tr_20261127010054_3c3f66a3,run_20261127010054_fae39fec
+general,gold500-inkjet-106,DCP-T830DW에서 유선 LAN과 무선 LAN을 동시에 쓸 수 있나요? Wi-Fi Direct는 함께 사용할 수 있나요?,7,True,False,True,2853,164,3017,0,2,0,0,tr_20261127010054_0b2b7e43,run_20261127010054_8b41f89a
+general,gold500-inkjet-107,DCP-T830DW의 무선 인쇄가 큰 그래픽 문서에서 느릴 때 배치와 연결 방식에 대해 설명서는 무엇을 권장하나요?,7,True,False,True,2588,716,3304,1,2,0,0,tr_20261127010055_0350883a,run_20261127010055_051398de
+general,gold500-inkjet-112,DCP-T830DW를 WPS PIN 방식으로 연결할 때 PIN은 몇 자리이며 어디에 입력하나요?,7,True,True,True,2589,106,2695,1,1,0,0,tr_20261127010055_1feb2ae7,run_20261127010055_4d6f9131
+general,gold500-inkjet-113,DCP-T830DW WPS PIN 설정에서 Windows 10 또는 11 컴퓨터를 등록자로 쓰려면 어떤 사전 조건과 추가 작업이 필요한가요?,7,True,True,True,2289,549,2838,0,0,0,0,tr_20261127010055_1e63e730,run_20261127010055_3fca4729
+general,gold500-inkjet-114,SSID를 숨긴 라우터에 DCP-T830DW를 연결하려면 제어판에서 어떻게 추가하나요?,7,False,False,False,940,740,1680,0,0,0,0,tr_20261127010055_4de2ae0b,run_20261127010055_1a68db34
+general,gold500-inkjet-116,"DCP-T830DW가 Wi-Fi Direct 연결 요청을 받았을 때 승인 버튼은 무엇이며, 휴대폰이 Wi-Fi Direct를 지원하지 않으면 제품에서 무엇을 켜나요?",7,True,True,True,2025,204,2229,1,1,0,0,tr_20261127010055_60ff2a9e,run_20261127010055_71fdc136
+general,gold500-inkjet-117,DCP-T830DW Wi-Fi Direct 연결 후 휴대폰이 모바일 데이터로 바뀌거나 계속 프린터에 자동 연결되면 어떻게 하나요?,8,True,False,True,2555,485,3040,1,1,0,0,tr_20261127010055_76564b58,run_20261127010055_e1716af4
+general,gold500-inkjet-118,MFC-T930DW에서 Wi-Fi Direct를 QR 코드로 연결할 수 있는 모바일 환경과 코드가 안 읽힐 때의 방법은 무엇인가요?,8,True,True,True,2098,339,2437,1,1,0,0,tr_20261127010055_1a147877,run_20261127010055_ff818a07
+general,gold500-inkjet-119,DCP-T830DW 무선 연결 실패의 오류 코드를 보려면 어떤 보고서를 어떻게 인쇄하나요?,7,False,False,False,2176,275,2451,1,2,0,0,tr_20261127010056_708ea8b1,run_20261127010056_c3ced7d5
+general,gold500-inkjet-120,DCP-T830DW에서 WLAN 보고서가 인쇄되지 않는데 눈에 보이는 오류도 없으면 어떻게 하나요?,7,True,True,True,1288,121,1409,0,0,0,0,tr_20261127010056_62de2736,run_20261127010056_c5858db4
+general,gold500-inkjet-121,DCP-T830DW WLAN 보고서의 TS-01은 무엇을 뜻하고 무엇을 확인하나요?,7,True,True,True,1826,305,2131,0,1,0,0,tr_20261127010056_2a7990fb,run_20261127010056_5ee8000e
+general,gold500-inkjet-122,DCP-T830DW WLAN 보고서에서 TS-02가 나오면 공유기와 MAC 주소 설정을 어떻게 점검하나요?,7,True,True,True,2046,710,2756,1,2,0,0,tr_20261127010056_36598836,run_20261127010056_1fbce3a2
+general,gold500-inkjet-123,DCP-T830DW에서 TS-04 오류가 발생했을 때 WPA3-개인으로 연결하려면 어떤 암호화 모드를 써야 하나요?,7,True,False,True,2227,229,2456,2,4,0,0,tr_20261127010056_5421a9cf,run_20261127010056_5e8977f2
+general,gold500-inkjet-124,DCP-T830DW WLAN 보고서의 TS-06에서 암호만 다시 입력하는 것 외에 무엇을 확인해야 하나요?,7,True,True,True,2992,345,3337,1,2,0,0,tr_20261127010056_9f4aa4e9,run_20261127010056_d4255d1c
+general,gold500-inkjet-125,DCP-T830DW WLAN 보고서의 TS-07과 TS-08은 WPS 감지 상태가 어떻게 다른가요?,7,True,False,True,3544,270,3814,2,3,0,0,tr_20261127010056_4f758afe,run_20261127010056_6fffbb16
+general,gold500-inkjet-126,DCP-T830DW의 IP 주소와 MAC 주소를 보려면 어떤 보고서를 인쇄하며 IP가 0.0.0.0이면 어떻게 하나요?,7,False,False,False,2900,195,3095,0,3,0,0,tr_20261127010056_84c40b8c,run_20261127010056_1272d4ed
+general,gold500-inkjet-127,DCP-T830DW 네트워크 보고서의 기본 노드 이름에서 유선과 무선은 어떻게 구별하나요?,7,True,True,True,2433,275,2708,0,2,0,0,tr_20261127010057_7594344d,run_20261127010057_eecdcff8
+general,gold500-inkjet-128,DCP-T830DW 웹 기반 관리에서 프록시를 설정하려면 어떤 정보와 메뉴가 필요한가요?,7,True,False,True,1288,497,1785,0,0,0,1,tr_20261127010057_694b764e,run_20261127010057_d1e76f53
+general,gold500-inkjet-129,DCP-T830DW의 네트워크 초기화를 하면 관리자 암호도 초기화되나요?,7,True,True,True,1610,250,1860,1,1,0,0,tr_20261127010057_cdfa7b8e,run_20261127010057_7fb30bc5
+general,gold500-inkjet-130,MFC-T930DW 제어판에서 네트워크 설정을 초기화하고 재시작하는 순서는 무엇인가요?,7,False,False,False,1185,186,1371,0,0,0,0,tr_20261127010057_79a1f735,run_20261127010057_e5e65b0d
+general,gold500-inkjet-131,MFC-T930DW의 Brother Web Connect를 쓰기 위한 네트워크 조건과 실행 버튼은 무엇인가요?,7,True,True,True,1157,190,1347,0,0,0,2,tr_20261127010057_04b1a78a,run_20261127010057_8b695316
+general,gold500-inkjet-132,한국에서 MFC-T930DW Brother Web Connect를 사용할 때 한글 파일 이름이 있는 파일의 제한은 무엇인가요?,8,True,True,True,1761,152,1913,1,1,0,0,tr_20261127010057_d369ff7a,run_20261127010057_0863de25
+general,gold500-inkjet-133,MFC-T930DW Brother Web Connect를 처음 설정하는 큰 단계 세 가지는 무엇인가요?,7,True,True,True,925,232,1157,0,0,0,3,tr_20261127010057_1834c0f2,run_20261127010057_1d8e2b50
+general,gold500-inkjet-134,온라인 서비스 계정만 새로 만든 뒤 MFC-T930DW Web Connect에서 접근이 안 되면 사용 전에 해야 할 절차는 무엇인가요?,8,True,True,True,1274,536,1810,0,0,0,2,tr_20261127010058_de4812e4,run_20261127010058_bb10815d
+general,gold500-inkjet-135,MFC-T930DW Brother Web Connect 액세스 신청 사이트와 발급받은 임시 ID의 유효 시간은 무엇인가요?,8,False,False,False,1882,136,2018,0,1,0,1,tr_20261127010058_c830a3a5,run_20261127010058_21d391f6
+general,gold500-inkjet-136,MFC-T930DW에서 Web Connect 계정 등록 중 임시 ID 오류가 나면 무엇을 확인해야 하나요?,7,True,False,True,1902,265,2167,1,2,0,1,tr_20261127010058_c36888f6,run_20261127010058_9251bdfb
+general,gold500-inkjet-137,MFC-T930DW Web Connect에서 JPEG·검색 가능한 PDF와 Microsoft Office 파일을 스캔 업로드할 때 색상 제한은 무엇인가요?,7,True,True,True,1462,137,1599,0,2,0,1,tr_20261127010058_a4e2d3f6,run_20261127010058_14c721ff
+general,gold500-inkjet-138,MFC-T930DW Web Connect로 여러 페이지를 JPEG로 올리면 파일은 어떻게 나뉘며 어느 앨범에 저장되나요?,8,True,True,True,1571,90,1661,0,1,0,0,tr_20261127010058_525f3854,run_20261127010058_90d41ac1
+general,gold500-inkjet-139,AirPrint를 쓰면 DCP-T830DW와 MFC-T930DW가 Mac에서 할 수 있는 작업은 어떻게 다른가요?,7,True,True,True,1064,417,1481,0,0,0,0,tr_20261127010058_a5c19954,run_20261127010058_7f89cafc
+general,gold500-inkjet-141,iPhone Safari의 AirPrint 화면에서 DCP-T830DW 대신 다른 프린터가 선택되어 있으면 어떻게 바꾸나요?,8,True,True,True,1765,134,1899,0,0,0,0,tr_20261127010059_7881e6e3,run_20261127010059_64b498a3
+general,gold500-inkjet-144,Android에서 Mopria로 DCP-T830DW를 인쇄·스캔하기 위한 앱과 네트워크 조건은 무엇인가요?,7,True,True,True,1616,256,1872,0,0,0,0,tr_20261127010059_e985b712,run_20261127010059_40be7be1
+general,gold500-inkjet-145,DCP-T830DW를 휴대폰에서 인쇄·스캔하는 Brother 앱의 이름과 Android·iOS별 설치 경로는 무엇인가요?,7,True,True,True,1620,186,1806,0,0,0,0,tr_20261127010059_894b7e94,run_20261127010059_ce4debc8
+general,gold500-inkjet-146,DCP-T830DW에 글로벌 IP가 할당됐을 때 경고를 표시하게 하려면 어느 기능을 켜나요?,7,False,False,False,2659,209,2868,1,2,0,0,tr_20261127010059_8ed85ebd,run_20261127010059_48b66822
+general,gold500-inkjet-151,DCP-T830DW에 'B&W Print Only(흑백 인쇄만)'가 떠도 Windows 인쇄와 복사를 계속할 수 있는 조건은 무엇인가요?,8,True,False,True,3019,331,3350,0,3,0,0,tr_20261127010059_60c818a5,run_20261127010059_fa4d8936
+general,gold500-inkjet-152,MFC-T930DW에서 잉크가 부족하거나 리필이 필요한 상태이면 스캔도 할 수 없나요?,7,True,False,True,4149,199,4348,0,2,0,0,tr_20261127010059_888cb378,run_20261127010059_6ae2dcb9
+general,gold500-inkjet-153,DCP-T830DW에 Data Remaining(데이터 잔류)이 표시되면 어떻게 처리하나요?,7,True,False,True,2427,61,2488,1,3,0,0,tr_20261127010059_9c147a44,run_20261127010059_683f2834
+general,gold500-inkjet-154,DCP-T830DW의 스캐너 커버를 닫았는데 Cover is Open 오류가 지속되면 케이블에서 무엇을 확인하나요?,7,True,False,True,3164,187,3351,0,2,0,0,tr_20261127010100_22324da2,run_20261127010100_d32c185f
+general,gold500-inkjet-155,MFC-T930DW에 '잉크 흡수재 꽉 참'이 표시되면 사용자가 어떤 조치를 해야 하나요?,7,True,False,True,4059,140,4199,1,4,0,0,tr_20261127010100_8d8a277a,run_20261127010100_0d7b8da8
+general,gold500-inkjet-156,MFC-T930DW USB 포트에 '허브 사용 불가'가 표시되면 어떤 장치가 문제이고 어떻게 하나요?,7,True,False,True,2155,119,2274,0,1,1,1,tr_20261127010100_380a33f4,run_20261127010100_d17f825d
+general,gold500-inkjet-157,MFC-T930DW 팩스에 '통신 오류'가 발생하면 어떻게 점검하나요?,7,False,False,False,1692,478,2170,1,2,0,0,tr_20261127010100_f839634d,run_20261127010100_cc23e444
+general,gold500-inkjet-158,MFC-T930DW의 청소 불가·시작 불가·인쇄 불량 오류 때문에 전원을 분리하기 전에 수신 팩스는 어떻게 해야 하나요?,7,True,False,True,2538,345,2883,1,2,0,0,tr_20261127010100_e7937604,run_20261127010100_042d507d
+general,gold500-inkjet-159,오류가 난 MFC-T930DW 메모리의 팩스를 다른 팩스 기기로 옮기려면 어떤 사전 설정과 메뉴를 사용하나요?,8,True,True,True,1514,346,1860,0,0,0,2,tr_20261127010100_a4b2a9ef,run_20261127010100_e810a928
+general,gold500-inkjet-160,MFC-T930DW Web Connect의 '연결 오류 07'은 무엇을 확인해야 하나요?,8,True,False,True,949,272,1221,1,1,0,3,tr_20261127010100_94e929d7,run_20261127010100_7d779426
+general,gold500-inkjet-161,MFC-T930DW Web Connect 계정 등록에서 '인증 오류 03'이 나오면 어떤 값을 바꿔야 하나요?,8,True,True,True,1901,220,2121,2,3,0,2,tr_20261127010101_cc100b3a,run_20261127010101_d669f50b
+general,gold500-inkjet-162,MFC-T930DW Web Connect 업로드에서 '서버 오류 03'이 나오면 파일에 대해 무엇을 점검하나요?,7,True,True,True,1281,333,1614,1,1,0,2,tr_20261127010101_48d55acf,run_20261127010101_a2232199
+general,gold500-inkjet-163,MFC-T930DW Web Connect에 '서버 오류 13'이 계속 표시되면 어떻게 확인하나요?,8,True,True,True,860,212,1072,1,1,0,2,tr_20261127010101_c7882e90,run_20261127010101_68ad7e5d
+general,gold500-inkjet-164,DCP-T830DW 원고가 ADF 위쪽에 걸렸을 때와 내부에 걸렸을 때 꺼내는 방향은 어떻게 다른가요?,7,True,True,True,1012,229,1241,0,0,0,2,tr_20261127010101_16a77888,run_20261127010101_b1411fda
+general,gold500-inkjet-165,DCP-T830DW ADF 안에 작은 종이 조각이 남아 있으면 어떻게 제거하나요?,7,True,True,True,2238,171,2409,0,1,0,1,tr_20261127010101_0879a1cf,run_20261127010101_9650384d
+general,gold500-inkjet-166,DCP-T830DW에서 한 번에 여러 장이 급지될 때 용지 외에 확인할 커버와 부품은 무엇인가요?,7,False,False,False,1748,508,2256,0,0,0,0,tr_20261127010101_814a4085,run_20261127010101_f2c5dc2a
+general,gold500-inkjet-167,DCP-T830DW에서 양면 인쇄 중 용지가 자주 걸리면 어떤 롤러를 청소하라고 하나요?,7,True,False,True,2105,370,2475,1,1,0,0,tr_20261127010101_91b3a422,run_20261127010101_47dabe76
+general,gold500-inkjet-168,Windows에서 DCP-T830DW가 오프라인이라 인쇄되지 않을 때 어느 항목을 확인하나요?,7,True,False,True,1577,263,1840,1,2,0,0,tr_20261127010102_98578300,run_20261127010102_e86e9367
+general,gold500-inkjet-169,DCP-T830DW 문서 머리글·꼬리글은 화면에 보이는데 출력물에서 사라지면 무엇을 조정하나요?,7,True,False,True,2071,244,2315,2,2,0,0,tr_20261127010102_77f8dcea,run_20261127010102_06180ff2
+general,gold500-inkjet-170,Windows에서 DCP-T830DW의 인쇄 속도가 너무 느릴 때 설명서가 제시하는 설정 점검은 무엇인가요?,7,True,False,True,1656,653,2309,1,1,0,0,tr_20261127010102_1c94b129,run_20261127010102_92322734
+general,gold500-inkjet-172,DCP-T830DW 인쇄물 뒷면이나 하단에 얼룩이 생기면 어떤 부품과 지지대를 확인하나요?,7,True,False,True,2688,64,2752,1,1,0,0,tr_20261127010102_2048f91a,run_20261127010102_a9a931b8
+general,gold500-inkjet-173,MFC-T930DW 수신 팩스에 가로 줄무늬나 문장 잘림이 있을 때 전화선 문제인지 어떻게 가려 보나요?,7,True,False,True,2411,183,2594,1,1,0,0,tr_20261127010102_7941f1c3,run_20261127010102_37d82331
+general,gold500-inkjet-175,DCP-T830DW로 Windows 스캔을 시작할 때 TWAIN 또는 WIA 오류가 나오면 어떤 소스를 선택해야 하나요?,7,True,True,True,1712,171,1883,0,1,0,0,tr_20261127010102_2d5f817b,run_20261127010102_25dba97e
+general,gold500-inkjet-176,DCP-T830DW 스캐너 유리와 ADF를 청소할 때 어떤 도구와 부위를 사용하며 먼저 무엇을 해야 하나요?,7,True,True,True,1871,294,2165,1,3,0,0,tr_20261127010102_c94c5ad7,run_20261127010102_c4bc4327
+general,gold500-inkjet-177,DCP-T830DW 스캐너 유리를 한 번 닦아도 세로줄이 남으면 청소 완료를 어떻게 확인하나요?,8,True,True,True,2121,251,2372,2,2,0,0,tr_20261127010102_216a2c50,run_20261127010102_22118c12
+general,gold500-inkjet-178,DCP-T830DW 프린트 헤드를 청소할 때 선택 가능한 색상 범위는 무엇인가요?,7,True,True,True,1670,58,1728,1,1,0,0,tr_20261127010103_87be2b1b,run_20261127010103_b3291993
+general,gold500-inkjet-179,DCP-T830DW 프린트 헤드를 자주 청소하거나 손으로 만지는 것을 피해야 하는 이유는 무엇인가요?,7,True,True,True,1972,310,2282,0,0,0,0,tr_20261127010103_225dfe67,run_20261127010103_03578158
+general,gold500-inkjet-180,DCP-T830DW 본체에서 일반 프린트 헤드 청소를 시작하는 메뉴 순서는 무엇인가요?,8,True,True,True,2246,199,2445,1,1,0,0,tr_20261127010103_32574901,run_20261127010103_fd2d1213
+general,gold500-inkjet-181,DCP-T830DW에서 프린트 헤드 특수 청소는 언제 시도하며 잉크는 얼마나 있어야 하나요?,7,True,True,True,2099,399,2498,0,0,0,0,tr_20261127010103_5eb46077,run_20261127010103_105bc3db
+general,gold500-inkjet-182,"잉크를 절반 이상 채우고 일반 청소로 해결되지 않아 특수 청소를 할 때, DCP-T830DW와 MFC-T930DW에서 동시에 누르는 버튼은 어떻게 다른가요?",7,True,True,True,2857,410,3267,0,0,0,0,tr_20261127010103_31b3e51a,run_20261127010103_dfae4e06
+general,gold500-inkjet-183,DCP-T830DW 웹 기반 관리에서 프린트 헤드 청소를 시작하려면 어디로 들어가나요?,7,True,True,True,2071,315,2386,0,0,0,0,tr_20261127010103_3660d07b,run_20261127010103_28958940
+general,gold500-inkjet-185,DCP-T830DW LCD를 닦을 때 물티슈나 에탄올 세척액을 사용해도 되나요?,8,True,False,True,1702,423,2125,0,0,0,0,tr_20261127010103_f7d19daa,run_20261127010103_b8a9b54f
+general,gold500-inkjet-186,DCP-T830DW 외장과 제어판 청소에서 피해야 할 세정제는 무엇인가요?,8,False,True,False,1608,193,1801,0,0,0,0,tr_20261127010104_4090797d,run_20261127010104_e93501d2
+general,gold500-inkjet-187,DCP-T830DW 프린터 플래튼을 청소할 때 어떤 천을 쓰며 내부의 어느 띠를 만지면 안 되나요?,7,True,True,True,1980,172,2152,0,0,0,0,tr_20261127010104_f7e5210c,run_20261127010104_45dc1f3e
+general,gold500-inkjet-189,DCP-T830DW 용지 공급 롤러 청소 후 바로 인쇄를 시작해도 되나요?,7,True,True,True,1389,279,1668,0,0,0,0,tr_20261127010104_abe469b2,run_20261127010104_80adcdf7
+general,gold500-inkjet-190,DCP-T830DW 용지함에 종이가 얼마 안 남았을 때 여러 장이 함께 급지되는 것을 예방하려면 무엇을 청소하나요?,7,True,False,True,3263,200,3463,1,2,0,0,tr_20261127010104_0696f475,run_20261127010104_b834de3e
+general,gold500-inkjet-191,DCP-T830DW 용지 픽업 롤러를 빠짐없이 청소하는 방법은 무엇인가요?,7,True,True,True,1283,512,1795,0,0,0,0,tr_20261127010104_e3d18076,run_20261127010104_63982ff7
+general,gold500-inkjet-192,DCP-T830DW 인쇄물의 색이 흐리거나 글자가 누락될 때 노즐 상태를 확인하는 점검 시트는 어떻게 인쇄하나요?,7,False,False,False,2496,393,2889,1,1,0,0,tr_20261127010104_0ba81285,run_20261127010104_d0a45dda
+general,gold500-inkjet-193,인쇄 품질 점검 시트의 선이 모두 선명할 때 DCP-T830DW와 MFC-T930DW는 LCD에서 어떤 응답을 선택하라고 하나요?,7,False,False,False,1997,122,2119,1,0,0,0,tr_20261127010104_be218a32,run_20261127010104_40d746a7
+general,gold500-inkjet-194,DCP-T830DW 인쇄 품질 점검 중 헤드 청소를 마친 후 품질은 어떻게 다시 확인하나요?,8,True,True,True,1643,321,1964,1,1,0,0,tr_20261127010105_dff86d44,run_20261127010105_a63a1c20
+general,gold500-inkjet-195,MFC-T930DW에서 인쇄 정렬을 조정하기 전에 먼저 완료해야 할 검사는 무엇인가요?,7,True,True,True,1527,350,1877,0,0,0,0,tr_20261127010105_5deffffd,run_20261127010105_9fb6dc2e
+general,gold500-inkjet-196,Brother iPrint&Scan의 DCP-T830DW 상태 아이콘에서 녹색·노란색·빨간색·회색은 각각 무엇을 뜻하나요?,7,True,True,True,1603,81,1684,1,2,0,0,tr_20261127010105_27a280b5,run_20261127010105_94482c65
+general,gold500-inkjet-197,DCP-T830DW에서 용지 급지를 조정해 세로선을 줄이려면 어떤 유지 관리 항목을 사용하나요?,7,True,True,True,1742,186,1928,0,1,0,0,tr_20261127010105_ee2087fd,run_20261127010105_3e6ee9d5
+general,gold500-inkjet-204,MFC-T930DW에서 버튼을 누르거나 팩스를 송수신할 때 나는 소리만 조절하려면 어느 볼륨 항목을 바꾸나요?,7,True,False,False,1178,163,1341,1,1,0,1,tr_20261127010105_aa661184,run_20261127010105_62162eb1
+general,gold500-inkjet-205,DCP-T830DW와 MFC-T930DW의 LCD 명암·밝기 조절 항목과 선택 값은 어떻게 다른가요?,7,False,False,False,1448,355,1803,2,4,1,1,tr_20261127010105_378b9337,run_20261127010105_d3665676
+general,gold500-inkjet-207,DCP-T830DW LCD 표시 언어를 바꾸는 메뉴는 무엇이며 모든 국가에서 가능한가요?,8,False,False,False,1407,186,1593,1,1,0,0,tr_20261127010106_26f292c5,run_20261127010106_1442e579
+general,gold500-inkjet-208,MFC-T930DW 팩스 저널 보고서는 최근 몇 건을 보여 주고 TX와 RX는 각각 무엇을 뜻하나요?,7,True,False,True,1401,123,1524,1,2,0,1,tr_20261127010106_7b3cbb8b,run_20261127010106_1815d7bf
+general,gold500-inkjet-209,MFC-T930DW에서 컴퓨터 없이 본체 메뉴로 펌웨어 업데이트를 시작하려면 어디로 들어가나요?,7,True,True,True,1769,67,1836,2,2,0,0,tr_20261127010106_7ad26584,run_20261127010106_f6ece71f
+general,gold500-inkjet-211,DCP-T530DW와 DCP-T830DW의 컬러 프린트 헤드 노즐 구성은 어떻게 다른가요?,7,True,True,True,2606,266,2872,0,1,0,0,tr_20261127010106_73ef389e,run_20261127010106_d4ad487b
+general,gold500-inkjet-212,DCP-T830DW의 복사·대기·절전·전원 Off 소비 전력 사양과 측정 연결 조건은 무엇인가요?,7,True,True,True,1673,464,2137,0,2,0,0,tr_20261127010106_ce4b9435,run_20261127010106_d926976a
+general,gold500-inkjet-213,"DCP-T530DW, DCP-T730DW, DCP-T830DW, MFC-T930DW의 무게는 각각 얼마인가요?",7,False,True,False,769,132,901,1,1,0,0,tr_20261127010106_97685667,run_20261127010106_a90566c4
+general,gold500-inkjet-214,"DCP-T830DW의 작동 온도, 최상 인쇄 품질 온도, 습도 범위는 각각 얼마인가요?",7,True,True,True,2177,181,2358,1,2,0,0,tr_20261127010106_2afd903e,run_20261127010106_c891dd16
+general,gold500-inkjet-215,DCP-T830DW ADF의 최대 적재 매수와 그 기준 종이 무게는 얼마인가요?,7,True,True,True,2445,256,2701,3,6,0,1,tr_20261127010106_0c36b1bf,run_20261127010106_146897b7
+general,gold500-inkjet-216,DCP-T830DW 프린터 사양에 명시된 자동 양면 인쇄용 용지 종류와 크기는 무엇인가요?,7,True,False,True,1913,352,2265,0,1,0,0,tr_20261127010107_660059d3,run_20261127010107_429a369e
+general,gold500-inkjet-217,DCP-T830DW를 USB 또는 유선 LAN으로 연결할 때 케이블 규격과 USB 길이 제한은 무엇인가요?,7,True,True,True,2501,594,3095,0,3,0,0,tr_20261127010107_56f3f2fa,run_20261127010107_0454b885
+general,gold500-inkjet-218,DCP-T830DW 스캐너 유리와 ADF의 광학 스캔 해상도는 어떻게 다르며 WIA의 최대 해상도는 얼마인가요?,8,False,False,False,1975,300,2275,0,5,0,0,tr_20261127010107_168cd8a1,run_20261127010107_7db4e93c
+general,gold500-inkjet-219,DCP-T830DW를 처음 채운 잉크병이 교체용 잉크병보다 적게 출력될 수 있는 이유는 무엇인가요?,7,True,False,True,2483,274,2757,2,2,0,0,tr_20261127010107_b6ea0eab,run_20261127010107_7cb3a105
+general,gold500-inkjet-220,DCP-T830DW 교체 잉크병의 색상별 품목 코드와 공시된 대략 출력량·산출 기준은 무엇인가요?,7,True,False,False,2077,209,2286,2,2,0,1,tr_20261127010107_8079477a,run_20261127010107_79888422
+general,gold500-laser-002,MFC-L2885DW 터치스크린을 스타일러스로 누르거나 전원을 켠 직후 만져도 되나요?,7,True,False,True,1947,369,2316,2,2,0,0,tr_20261127010107_d8eb331d,run_20261127010107_a813ece1
+general,gold500-laser-003,MFC-L2885DW에서 대기 상태로 돌아왔을 때 표시할 홈 화면을 바꾸는 메뉴는 어디인가요?,7,True,True,True,2030,325,2355,1,1,0,0,tr_20261127010107_54616449,run_20261127010107_90a4d828
+general,gold500-laser-004,DCP-L2640DW에서 화살표로 문자를 입력할 때 한 글자를 확정하고 잘못 입력한 글자를 지우는 버튼은 무엇인가요?,7,True,True,True,2375,38,2413,1,0,0,0,tr_20261127010108_24c8bfea,run_20261127010108_37ceb332
+general,gold500-laser-005,레이저 제품 용지함에 Legal이나 Folio 용지를 넣으려면 용지함 길이를 어떻게 늘리나요?,7,True,True,True,1435,214,1649,0,0,0,0,tr_20261127010108_fe9b79a3,run_20261127010108_c8790778
+general,gold500-laser-006,레이저 제품의 일반 용지함에는 종이의 어느 면이 아래로 가도록 넣고 용지 조정대는 어떻게 맞추나요?,7,True,True,True,2003,228,2231,0,0,0,0,tr_20261127010108_939f812b,run_20261127010108_ef36c457
+general,gold500-laser-010,수동 공급 슬롯에서 두꺼운 용지나 라벨을 인쇄할 때 뒤쪽 커버와 인쇄면은 어떻게 준비하나요?,8,True,True,True,1873,262,2135,0,0,1,1,tr_20261127010108_53b65e77,run_20261127010108_ad435afa
+general,gold500-laser-011,수동 공급 슬롯의 라벨을 다시 넣으려면 어떻게 해야 하며 한 번에 두 장을 넣어도 되나요?,7,True,True,True,1817,339,2156,0,0,1,1,tr_20261127010108_47bf08d2,run_20261127010108_38386cc0
+general,gold500-laser-012,수동 급지 슬롯으로 봉투를 인쇄하기 전에 봉투와 후면의 녹색 레버는 어떻게 준비하나요?,8,True,True,True,1857,303,2160,2,2,2,2,tr_20261127010108_bf5c5a04,run_20261127010108_d42cbf5a
+general,gold500-laser-014,레이저 제품의 용지 확인 기능은 기본적으로 켜져 있나요? 켜져 있을 때 어떤 동작을 하면 질문이 표시되나요?,7,False,False,False,3123,339,3462,1,3,0,0,tr_20261127010108_54906b7a,run_20261127010108_759475ea
+general,gold500-laser-018,레이저 설명서에서 스캐너 유리에 올릴 수 있는 문서의 최대 길이·너비·무게는 얼마인가요?,7,True,True,True,1388,172,1560,5,7,0,0,tr_20261127010108_e397f96a,run_20261127010108_6167b7ec
+general,gold500-laser-019,DCP-L2640DW로 파손되기 쉬운 원고를 복사할 때 어디에 놓고 어느 모서리에 맞춰야 하나요?,8,True,False,True,1791,399,2190,0,0,0,0,tr_20261127010108_db6b9604,run_20261127010108_8a5bdf3f
+general,gold500-laser-020,레이저 제품에 잉크젯용 용지를 넣어도 되나요? 금지된 용지 사용으로 손상되면 보증 대상인가요?,7,True,True,True,3034,165,3199,1,1,0,0,tr_20261127010109_ec7262fe,run_20261127010109_f4e13e0a
+general,gold500-laser-021,사용 전 용지를 어떻게 보관해야 레이저 제품에서 안정적으로 사용할 수 있나요?,7,True,True,True,1517,174,1691,0,0,0,0,tr_20261127010109_9754696a,run_20261127010109_c68ef58f
+general,gold500-laser-022,Windows에서 레이저 제품의 자동 양면 인쇄를 할 때 용지 크기·종류와 후면 커버 조건은 무엇인가요?,7,False,False,False,1545,277,1822,0,0,0,0,tr_20261127010109_e7c11163,run_20261127010109_397222e3
+general,gold500-laser-023,Windows 드라이버에서 수동 양면 인쇄를 선택하면 홀수와 짝수 중 어느 쪽을 먼저 인쇄하나요?,8,True,True,True,1590,78,1668,2,3,0,1,tr_20261127010109_ff5842a1,run_20261127010109_1a37a9ed
+general,gold500-laser-024,Windows에서 한 프로그램의 인쇄 설정만 바꾸는 것과 모든 프로그램의 기본 설정을 바꾸는 것은 어떻게 다른가요?,8,False,True,False,2851,423,3274,0,0,0,0,tr_20261127010109_b3db2953,run_20261127010109_de7b887d
+general,gold500-laser-025,Windows 프린터 드라이버의 복사 필드에 입력할 수 있는 인쇄 매수 범위는 얼마인가요?,7,True,False,True,2706,114,2820,0,0,0,0,tr_20261127010109_917e8bdb,run_20261127010109_62ef0f7e
+general,gold500-laser-026,Windows 인쇄에서 한 장에 여러 페이지를 배치하거나 한 페이지를 여러 장으로 나누려면 어떤 옵션을 쓰나요?,7,False,False,False,2096,510,2606,4,6,0,0,tr_20261127010109_a4ff104a,run_20261127010109_8f62e438
+general,gold500-laser-027,Windows 드라이버의 페이지 정렬을 켰을 때와 껐을 때 여러 부의 출력 순서는 어떻게 다른가요?,7,True,False,True,1906,191,2097,1,1,0,0,tr_20261127010109_0c92965c,run_20261127010109_f01fbaa0
+general,gold500-laser-028,레이저 인쇄 해상도를 높이면 인쇄 시간에는 어떤 영향이 있나요?,7,False,True,False,1831,90,1921,2,3,0,1,tr_20261127010109_1f8be0f7,run_20261127010109_e112995b
+general,gold500-laser-029,Windows 드라이버에서 가는 선이 흐릿하거나 채우기 패턴이 화면과 다르게 인쇄될 때 각각 어떤 설정을 사용할 수 있나요?,7,True,True,True,1904,237,2141,0,0,0,0,tr_20261127010110_c036aee0,run_20261127010110_b3723088
+general,gold500-laser-032,Windows 드라이버의 토너 절약 모드를 켜면 출력은 어떻게 달라지나요?,7,True,True,True,2255,71,2326,1,2,0,0,tr_20261127010110_0a650a46,run_20261127010110_0e000cf5
+general,gold500-laser-033,인쇄한 데이터를 컴퓨터에 PDF로 같이 남기려면 Windows 드라이버의 어느 기능을 쓰나요?,7,True,False,True,1596,143,1739,0,0,0,0,tr_20261127010110_1dd3760c,run_20261127010110_04793117
+general,gold500-laser-034,인쇄 문서에 빈 페이지가 섞여 있을 때 드라이버가 자동으로 제외하도록 하려면 무엇을 켜나요?,8,True,False,True,1587,197,1784,1,2,1,1,tr_20261127010110_0c24a7f4,run_20261127010110_af866006
+general,gold500-laser-035,레이저 제품에 이메일로 인쇄할 파일을 보낼 때 첨부 개수와 총 용량 제한은 얼마인가요?,7,True,True,True,2066,28,2094,0,0,0,0,tr_20261127010110_1f198a20,run_20261127010110_17421afb
+general,gold500-laser-036,이메일 첨부 인쇄는 기본적으로 본문도 출력하나요? 지원되는 문서 형식은 무엇인가요?,7,True,True,True,2347,275,2622,0,1,0,0,tr_20261127010110_2b989c53,run_20261127010110_28c708a5
+general,gold500-laser-038,MFC-L2820DW와 MFC-L2885DW의 시험 인쇄 메뉴 경로에는 어떤 차이가 있나요?,7,False,False,False,1114,333,1447,0,0,0,1,tr_20261127010110_47028f03,run_20261127010110_e5b5c2af
+general,gold500-laser-039,MFC-L2920DW의 범용 인쇄는 어떤 서비스이며 어떤 사용자 및 Windows 버전을 전제로 하나요?,7,True,True,True,1768,227,1995,0,0,0,0,tr_20261127010110_e61594f7,run_20261127010110_e2a73ff3
+general,gold500-laser-040,MFC-L2920DW를 범용 인쇄에 등록하기 전에 시간과 네트워크에서 점검할 두 가지는 무엇인가요?,8,True,True,True,1596,99,1695,0,0,0,2,tr_20261127010110_12cd7086,run_20261127010110_4b79468a
+general,gold500-laser-041,MFC-L2920DW의 범용 인쇄 등록을 완전히 취소하려면 어느 두 곳에서 어떤 순서로 삭제하나요?,8,True,True,True,1743,206,1949,0,0,0,1,tr_20261127010111_c3db5505,run_20261127010111_baa225cc
+general,gold500-laser-043,레이저 제품에서 양면 복사를 할 때 어떤 용지 크기를 선택하며 양면 원본을 수동으로 처리할 때는 어디에 놓나요?,7,True,True,True,2657,164,2821,0,1,0,0,tr_20261127010111_67477a94,run_20261127010111_6624afef
+general,gold500-laser-044,DCP-L2640DW에서 양면 원고를 양면으로 복사할 때 ADF를 사용할 수 있나요?,7,True,True,True,1929,457,2386,0,0,0,0,tr_20261127010111_0770149d,run_20261127010111_67446430
+general,gold500-laser-045,DCP-L2640DW에서 복사 배율을 숫자로 직접 정할 때 입력 가능한 범위와 선택 항목은 무엇인가요?,8,True,True,True,2179,543,2722,1,1,0,0,tr_20261127010111_63010d31,run_20261127010111_51290690
+general,gold500-laser-046,DCP-L2640DW로 두 페이지나 네 페이지를 한 장에 복사하려면 어느 메뉴와 배치 옵션을 선택하나요?,7,True,True,True,1859,642,2501,0,1,0,0,tr_20261127010111_0cd73914,run_20261127010111_cc489ee2
+general,gold500-laser-047,DCP-L2640DW로 ID 카드를 복사할 때 유리의 위쪽과 왼쪽 가장자리에서 얼마 이상 띄워 놓아야 하나요?,7,True,True,True,1050,398,1448,0,1,0,0,tr_20261127010111_10d94b1a,run_20261127010111_d93c06ff
+general,gold500-laser-053,DCP-L2640DW의 FTP 스캔 프로파일 이름과 호스트 주소에는 각각 몇 자까지 입력할 수 있나요?,7,True,True,True,3028,161,3189,1,2,0,0,tr_20261127010111_b0535458,run_20261127010111_8b08b87e
+general,gold500-laser-054,MFC-L2805DW FTP 스캔의 기본 포트와 FTP 사용자에게 필요한 권한은 무엇인가요?,7,True,False,True,1611,126,1737,0,1,0,3,tr_20261127010112_2a4ff5e9,run_20261127010112_3baf064a
+general,gold500-laser-055,DCP-L2640DW FTP 스캔의 저장 디렉토리 경로 길이 제한과 첫 문자 작성 규칙은 무엇인가요?,7,False,True,False,1456,259,1715,0,0,0,3,tr_20261127010112_ca920de4,run_20261127010112_bbd1459b
+general,gold500-laser-056,MFC-L2805DW가 FTP 스캔 파일을 저장할 때 선택한 접두어 뒤에는 어떤 식별자가 붙나요?,7,True,True,True,2651,65,2716,1,1,0,0,tr_20261127010112_aeb1da65,run_20261127010112_fce9fc7d
+general,gold500-laser-057,DCP-L2640DW FTP 스캔에서 Passive Mode의 기본값은 무엇이며 무엇에 맞춰 변경하나요?,7,True,False,True,2260,265,2525,1,1,0,2,tr_20261127010112_8e9d3e23,run_20261127010112_995c19b5
+general,gold500-laser-060,Windows 10/11에서 웹 서비스 스캐너 드라이버를 설치하기 전에 네트워크에서 확인할 조건은 무엇인가요?,7,True,True,True,1704,144,1848,0,0,0,0,tr_20261127010112_1412cd4d,run_20261127010112_5c3f4c60
+general,gold500-laser-061,스캔 결과를 서명된 PDF로 만들려면 인증서를 어디에 설치하고 웹 관리의 어느 메뉴에서 고르나요?,7,True,True,True,1281,247,1528,0,0,0,0,tr_20261127010112_c2a8329a,run_20261127010112_04ed288d
+general,gold500-laser-063,Windows TWAIN의 사진·웹·텍스트 프리셋은 해상도와 컬러 방식이 어떻게 다른가요?,8,True,True,True,1350,211,1561,2,3,0,0,tr_20261127010112_2e452e86,run_20261127010112_5b32e61d
+general,gold500-laser-064,TWAIN의 순회색과 24비트 색은 표현 가능한 색 수와 자원 사용 면에서 어떻게 다른가요?,8,True,False,True,2801,356,3157,2,4,0,0,tr_20261127010112_fcc418de,run_20261127010112_c65678ee
+general,gold500-laser-065,TWAIN 드라이버의 노이즈 줄이기는 어떤 컬러 설정과 해상도에서 사용할 수 있나요?,7,True,True,True,1640,173,1813,0,0,0,0,tr_20261127010113_b1c4867d,run_20261127010113_6915c1fc
+general,gold500-laser-066,Windows WIA 스캔에서 용지 크기 옵션이 활성화되는 원본 선택 조건은 무엇인가요?,8,True,True,True,2084,174,2258,1,1,0,0,tr_20261127010113_33e72fe4,run_20261127010113_f8714f05
+general,gold500-laser-067,웹 관리의 스캔 파일 이름에서 시간을 넣는 방법과 카운터를 작업마다 초기화할 때의 주의점은 무엇인가요?,7,True,True,True,2140,220,2360,1,3,0,0,tr_20261127010113_e77e58bc,run_20261127010113_160b3983
+general,gold500-laser-069,MFC-L2805DW의 메모리가 가득 찼을 때 ADF와 스캐너 유리에서 팩스 송신 동작이 어떻게 달라지나요?,7,True,True,True,1639,341,1980,1,1,0,0,tr_20261127010113_5e9b1a80,run_20261127010113_11fa436d
+general,gold500-laser-070,MFC-L2885DW에서 실시간 팩스 전송을 켜면 양면 스캔과 스캐너 유리 자동 재다이얼에 어떤 제한이 생기나요?,7,True,True,True,1953,115,2068,1,2,0,0,tr_20261127010113_b44a3825,run_20261127010113_bc5c491a
+general,gold500-laser-073,MFC-L2805DW에서 수신음을 직접 들으며 수동으로 팩스를 보내려면 언제 시작 버튼을 누르나요?,8,False,True,False,2061,130,2191,0,0,0,0,tr_20261127010113_5190af50,run_20261127010113_fb23c44f
+general,gold500-laser-074,MFC-L2885DW의 팩스만 모드와 팩스/전화 모드는 음성 전화가 오면 어떻게 다르게 처리하나요?,8,True,True,True,1791,394,2185,1,1,0,1,tr_20261127010113_c587a529,run_20261127010113_abb4e9b0
+general,gold500-laser-075,MFC-L2805DW에 외부 자동 응답기를 연결해 외부 TAD 모드를 쓰면 팩스와 음성 메시지는 각각 어디로 가나요?,8,True,True,True,1534,267,1801,0,0,0,4,tr_20261127010113_6581b345,run_20261127010113_272ce56f
+general,gold500-laser-079,같은 전화선의 컴퓨터가 팩스를 보낼 때 MFC-L2805DW가 송신을 방해하면 어떤 감지 설정을 바꾸나요?,7,False,False,False,1845,92,1937,0,0,0,0,tr_20261127010114_48e0006c,run_20261127010114_3b5ac728
+general,gold500-laser-081,MFC-L2805DW로 수신 팩스를 양면 인쇄할 때 필요한 용지 사양과 자동 축소 동작은 무엇인가요?,7,True,True,True,1530,645,2175,1,3,0,0,tr_20261127010114_85040cd9,run_20261127010114_a221e365
+general,gold500-laser-082,MFC-L2885DW의 팩스 수신 스탬프는 무엇을 어디에 인쇄하며 인터넷 팩스에도 표시되나요?,7,True,False,True,1654,425,2079,0,0,0,1,tr_20261127010114_19e42270,run_20261127010114_d3d83474
+general,gold500-laser-083,MFC-L2885DW의 허용 목록과 차단 목록은 어떻게 다르며 사용 전에 어떤 전화 서비스가 필요한가요?,7,True,False,True,1678,303,1981,0,0,0,0,tr_20261127010114_ead24509,run_20261127010114_6cf4d3e4
+general,gold500-laser-084,MFC-L2885DW의 팩스 허용 목록에 번호를 추가하는 네 가지 방법은 무엇이며 음성 전화에도 영향이 있나요?,7,False,False,False,1130,422,1552,1,1,0,3,tr_20261127010114_44a73dcd,run_20261127010114_10d50f48
+general,gold500-laser-085,MFC-L2805DW의 차단 목록에 등록할 번호는 어디에 저장되어 있어야 하고 호출자 ID 메모리의 최대 번호 수는 얼마인가요?,7,True,True,True,1314,161,1475,0,0,0,2,tr_20261127010114_324607d5,run_20261127010114_e6ad00d5
+general,gold500-laser-086,MFC-L2885DW에서 PC-FAX 수신을 켠 상태로 컴퓨터를 꺼 두면 팩스를 잃어버리나요?,7,True,True,True,1888,466,2354,1,1,0,0,tr_20261127010114_208725e8,run_20261127010114_7097e8c4
+general,gold500-laser-087,MFC-L2805DW의 PC-FAX 수신은 macOS에서도 쓸 수 있나요? 종이 사본도 함께 남기려면 어떻게 하나요?,7,False,False,False,1868,433,2301,0,0,0,0,tr_20261127010114_d18a14bf,run_20261127010114_3ab73c80
+general,gold500-laser-088,MFC-L2885DW에서 수신 팩스를 다른 번호로 자동 전달하고 종이 사본도 보관하려면 무엇을 설정하나요?,7,True,True,True,1671,964,2635,0,0,1,2,tr_20261127010115_127f0f89,run_20261127010115_b71ed7a9
+general,gold500-laser-089,MFC-L2805DW에서 수신 팩스를 보관해 나중에 원격으로 검색하려면 어떤 메모리 수신 기능을 쓰나요?,7,False,False,False,695,335,1030,0,0,0,3,tr_20261127010115_5c29063f,run_20261127010115_c4f3499b
+general,gold500-laser-090,MFC-L2885DW에서 메모리 수신 설정 변경 중 모든 문서를 삭제하겠냐는 질문에 아니요를 누르면 무엇이 유지되나요?,8,True,True,True,2174,161,2335,0,0,0,0,tr_20261127010115_8044cee7,run_20261127010115_5f4fef50
+general,gold500-laser-091,MFC-L2805DW 원격 팩스 액세스 코드의 초기 상태와 설정 가능한 문자 구성은 무엇인가요?,7,False,False,False,1316,606,1922,0,0,0,2,tr_20261127010115_3a131c39,run_20261127010115_dac926ec
+general,gold500-laser-092,MFC-L2885DW에 원격 접속했을 때 긴 비프음과 비프음 없음은 각각 무엇을 뜻하나요?,7,True,False,True,2735,46,2781,1,1,0,0,tr_20261127010115_6cb1d878,run_20261127010115_2beb1aba
+general,gold500-laser-093,MFC-L2805DW 원격 팩스 검색에서 명령을 오래 입력하지 않거나 잘못 입력하면 어떻게 되며 종료 코드는 무엇인가요?,7,True,True,True,1232,132,1364,0,0,0,3,tr_20261127010115_4d4dc4b9,run_20261127010115_da253144
+general,gold500-laser-095,MFC-L2805DW의 팩스 전달 번호를 원격에서 바꾸는 명령과 번호 입력 종료 표시는 무엇인가요?,7,True,False,True,2233,919,3152,1,1,0,3,tr_20261127010115_38e97ddb,run_20261127010115_b5287b9f
+general,gold500-laser-096,MFC-L2805DW와 연결한 자동 응답기의 안내 메시지는 첫 무음 구간과 말하는 부분을 각각 얼마로 녹음하나요?,7,True,True,True,2463,203,2666,1,1,0,0,tr_20261127010115_e3de0218,run_20261127010115_f5bb817c
+general,gold500-laser-097,MFC-L2885DW에서 이미지 포함 송신 확인 리포트를 골랐는데 이미지가 없으면 어떤 송신 설정을 확인하나요?,7,True,True,True,1406,771,2177,1,1,0,2,tr_20261127010116_ef81601e,run_20261127010116_8d9df86d
+general,gold500-laser-098,MFC-L2805DW의 팩스 저널을 시간 간격으로 설정했는데 예정 시각 전에 인쇄되는 조건은 무엇인가요?,7,True,True,True,1763,159,1922,1,1,0,1,tr_20261127010116_9b2e971b,run_20261127010116_1872acce
+general,gold500-laser-099,MFC-L2885DW용 Windows PC-FAX 주소록을 내보낼 수 있는 형식과 내보낼 수 없는 정보는 무엇인가요?,8,True,True,True,1402,229,1631,0,0,0,3,tr_20261127010116_2cbefb8b,run_20261127010116_3f0c713f
+general,gold500-laser-100,MFC-L2805DW의 Windows PC-FAX 주소록에 CSV를 가져올 때 필드 순서와 구분 문자는 어떻게 지정하나요?,7,True,True,True,2214,219,2433,0,0,0,1,tr_20261127010116_ee7fd5fe,run_20261127010116_76fd161f
+general,gold500-laser-101,DCP-L2640DW 무선 설정 마법사를 시작하기 전에 준비할 정보와 여러 WEP 키 중 지원되는 키는 무엇인가요?,7,True,True,True,2748,284,3032,2,2,0,0,tr_20261127010116_d50ae91c,run_20261127010116_309ce526
+general,gold500-laser-102,HL-L2464DW의 WPS PIN 방식에서 제품에 표시되는 PIN은 몇 자리이고 어디에 입력하나요?,7,True,True,True,2827,181,3008,0,0,0,0,tr_20261127010116_7fc00ca0,run_20261127010116_8d3392bc
+general,gold500-laser-103,레이저 제품의 Wi-Fi Direct는 공유기가 없어도 연결할 수 있나요? 기존 유선 또는 무선 연결과 동시에 사용할 수 있나요?,7,True,True,True,2202,338,2540,1,1,0,0,tr_20261127010116_4b09a97a,run_20261127010116_31f47765
+general,gold500-laser-104,Wi-Fi Direct 네트워크에서 그룹 소유자는 어떤 역할을 하나요?,7,True,True,True,2926,81,3007,1,2,0,1,tr_20261127010117_d329c558,run_20261127010117_dc54de39
+general,gold500-laser-105,레이저 제품의 WLAN 보고서에 TS-01이 나오면 무엇을 켜고 어떤 케이블을 확인하나요?,7,False,True,False,2087,162,2249,1,2,0,0,tr_20261127010117_50f8b162,run_20261127010117_434c037d
+general,gold500-laser-106,WLAN 보고서의 TS-02가 뜨고 공유기에 MAC 주소 필터가 설정되어 있으면 무엇을 확인하나요?,7,True,True,True,2794,327,3121,0,2,0,0,tr_20261127010117_ef8c9288,run_20261127010117_87eb32af
+general,gold500-laser-107,WLAN 보고서의 TS-03은 어떤 설정 문제이며 기업 무선망에서 어떤 항목을 다시 확인하나요?,8,True,True,True,2081,242,2323,0,1,0,1,tr_20261127010117_b930b728,run_20261127010117_cbf0298c
+general,gold500-laser-108,WLAN 보고서에 TS-04가 표시되는 이유는 무엇이며 WPA3-개인에서 설명서가 지원한다고 한 암호화는 무엇인가요?,7,True,False,True,2966,229,3195,2,4,1,1,tr_20261127010117_2b3c3288,run_20261127010117_ecea3364
+general,gold500-laser-109,TS-06에서 네트워크 키·인증 방법·암호화 모드를 확인했는데도 연결되지 않으면 어떤 재시작과 숨김 설정을 점검하나요?,8,True,False,True,3818,140,3958,6,8,0,2,tr_20261127010117_6930338e,run_20261127010117_c026e2e8
+general,gold500-laser-110,WPS 연결 중 TS-07이 나오면 장치 두 곳에서 무엇을 확인해야 하나요?,7,True,False,True,4025,197,4222,2,4,0,1,tr_20261127010117_e880d710,run_20261127010117_179db2c0
+general,gold500-laser-111,WPS 연결 중 TS-08은 무엇을 뜻하며 어떻게 다시 시도하나요?,7,True,False,True,3238,225,3463,4,4,0,1,tr_20261127010118_64f473a2,run_20261127010118_0b243453
+general,gold500-laser-112,무선 공유기가 SSID를 브로드캐스트하지 않으면 레이저 제품이 이름을 자동 검색할 수 있나요?,8,False,False,False,2514,386,2900,0,0,3,4,tr_20261127010118_6609f9f6,run_20261127010118_bd96cbca
+general,gold500-laser-113,MFC-L2885DW가 프록시 서버를 통해 연결되는 네트워크라면 웹 관리에서 어떤 정보를 구성해야 하나요?,7,True,True,True,1550,289,1839,0,0,0,2,tr_20261127010118_e0b5449b,run_20261127010118_e2c8b193
+general,gold500-laser-117,MFC-L2885DW에서 I-Fax를 사용하기 전에 어떤 네트워크·메일 계정 정보를 설정해야 하나요?,7,False,True,False,1192,360,1552,0,0,1,3,tr_20261127010118_3540b205,run_20261127010118_c1295b38
+general,gold500-laser-118,웹 관리에서 제품 시간을 SNTP 서버와 동기화할 때 시간대는 어떤 기준으로 고르나요?,7,True,True,True,1812,331,2143,1,1,0,1,tr_20261127010118_632b790f,run_20261127010118_ff82ed95
+general,gold500-laser-119,MFC-L2885DW에서 네트워크초기화를 하면 관리자 암호도 지워지나요? 확인 조작은 무엇인가요?,7,False,False,False,1593,207,1800,1,1,0,0,tr_20261127010118_76ae89d7,run_20261127010118_34718c5d
+general,gold500-laser-121,웹 관리에서 사용하지 않는 네트워크 프로토콜을 끈 뒤 변경 내용을 활성화하려면 무엇까지 해야 하나요?,7,False,False,False,1466,238,1704,1,1,0,1,tr_20261127010118_ac783766,run_20261127010118_43a4aef2
+general,gold500-laser-122,인쇄 서버를 공장 초기화하면서 기존 인증서와 개인 키를 보존하려면 어떤 순서로 처리하나요?,7,True,False,True,2280,676,2956,1,1,0,0,tr_20261127010119_31099b8e,run_20261127010119_e6ee0169
+general,gold500-laser-123,레이저 제품에서 SSL/TLS를 처음 사용하려면 반드시 새 인증서를 만들어야 하나요?,8,True,True,True,1995,432,2427,0,0,0,0,tr_20261127010119_0b89c967,run_20261127010119_2580b97b
+general,gold500-laser-124,자체 서명 인증서의 Common Name 길이 제한과 HTTPS 접속 시 이름이 다를 때의 동작은 무엇인가요?,8,True,False,True,3279,246,3525,2,1,0,0,tr_20261127010119_33e0c58e,run_20261127010119_0ba5a9f2
+general,gold500-laser-125,레이저 제품에서 자체 서명 인증서를 만들 때 기본 공개 키 알고리즘과 다이제스트 알고리즘은 무엇인가요?,8,True,False,True,2519,38,2557,2,1,0,0,tr_20261127010119_24acb1ba,run_20261127010119_7f28b89f
+general,gold500-laser-126,CSR을 만들 때 Common Name과 국가/지역 값은 각각 어떤 형식 조건을 지켜야 하나요?,8,True,False,True,3027,147,3174,1,0,0,0,tr_20261127010119_d1e1ee67,run_20261127010119_bb9492f1
+general,gold500-laser-127,CA 인증서를 아직 설치하지 않은 상태에서 제품에 새 CSR을 만들면 기존 요청은 어떻게 되나요?,8,True,True,True,2582,240,2822,1,0,0,0,tr_20261127010119_2bf6f317,run_20261127010119_c89eee26
+general,gold500-laser-128,암호화된 인증서·개인 키 파일을 제품에 가져오는 웹 관리 메뉴와 필요한 추가 입력은 무엇인가요?,7,True,True,True,2650,249,2899,0,0,0,0,tr_20261127010119_b735ef3c,run_20261127010119_390c7dca
+general,gold500-laser-129,제품이 저장할 수 있는 장치 인증서와 CA Certificate의 최대 개수 및 교체를 위한 권장 방식은 무엇인가요?,8,False,False,False,1168,244,1412,1,1,0,0,tr_20261127010119_67fdd9a2,run_20261127010119_bdddddd6
+general,gold500-laser-130,HTTPS/IPPS·서명 PDF와 SMTP/POP3/IMAP4용 SSL은 사용할 인증서를 고르는 방식이 어떻게 다른가요?,7,True,True,True,3163,219,3382,1,1,0,0,tr_20261127010120_afe1a73e,run_20261127010120_eb9987fa
+general,gold500-laser-131,HTTPS로 웹 기반 관리에 접속할 때 주소의 이름은 무엇과 맞춰야 하며 HTTPS 기본 활성 상태는 어떤가요?,7,True,True,True,3434,206,3640,2,0,0,0,tr_20261127010120_5f63200d,run_20261127010120_5a149251
+general,gold500-laser-132,SNMPv1/v2c 읽기·쓰기 모드와 SNMPv3는 보안 제공 면에서 어떻게 다른가요?,8,False,False,False,1814,260,2074,2,2,0,2,tr_20261127010120_e3931475,run_20261127010120_b5ab75f9
+general,gold500-laser-133,SNMPv1/v2c를 Disabled로 두면 이를 사용하는 관리 프로그램은 어떻게 되며 프로토콜 변경 뒤 무엇을 해야 하나요?,7,False,False,False,1689,758,2447,2,2,0,2,tr_20261127010120_5819dc40,run_20261127010120_35e184ec
+general,gold500-laser-134,IEEE 802.1x에서 EAP-TLS를 설정하기 전에 어떤 인증서를 설치해야 하나요? 서버 인증서를 확인할 때는 무엇이 더 필요한가요?,8,True,True,True,2629,514,3143,1,1,0,0,tr_20261127010120_b4bc9290,run_20261127010120_ba701e0b
+general,gold500-laser-136,MFC-L2920DW에서 Active Directory 인증을 켜면 제어판과 수신 팩스 인쇄는 어떻게 바뀌나요?,7,True,True,True,961,305,1266,0,1,0,4,tr_20261127010120_96b42868,run_20261127010120_dbc9e3ac
+general,gold500-laser-137,MFC-L2920DW에서 로그인한 사용자의 이메일 주소를 Active Directory에서 얻으려면 어떤 옵션과 인증 방법이 필요한가요?,8,True,True,True,1511,213,1724,1,2,0,2,tr_20261127010120_2a1064e7,run_20261127010120_813eb778
+general,gold500-laser-138,MFC-L2920DW Active Directory 인증을 구성할 때 지원 인증 방식과 필요한 서버 설정은 무엇인가요?,7,True,True,True,954,195,1149,0,0,0,4,tr_20261127010120_cf7a9a46,run_20261127010120_a253365a
+general,gold500-laser-139,MFC-L2920DW의 LDAP 로그인 사용자 홈 폴더를 네트워크 스캔 대상으로 얻으려면 어느 옵션을 선택하나요?,7,True,False,True,2064,464,2528,2,3,0,0,tr_20261127010121_0be22864,run_20261127010121_584df787
+general,gold500-laser-141,MFC-L2885DW에서 Secure Function Lock으로 사용자 최대 인쇄 페이지 수를 설정하려면 무엇을 입력하나요?,8,True,False,True,2634,309,2943,0,0,0,1,tr_20261127010121_745ec9ab,run_20261127010121_1ad5a7cc
+general,gold500-laser-142,Secure Function Lock으로 제한된 사용자가 MFC-L2885DW를 PC에서 스캔하려면 제품 앞에서 먼저 무엇을 해야 하나요?,7,True,True,True,1665,139,1804,0,0,0,3,tr_20261127010121_91c04dbc,run_20261127010121_b4fb56bc
+general,gold500-laser-143,MFC-L2885DW의 일반 사용자 모드에서는 허용된 기능을 쓰기 위해 암호가 필요한가요? 허용 범위는 어디서 조절하나요?,7,True,True,True,1334,284,1618,0,0,0,3,tr_20261127010121_3610bc21,run_20261127010121_5bd1a52c
+general,gold500-laser-144,MFC-L2885DW의 Secure Function Lock 사용량을 CSV로 내보내면 어떤 정보가 포함되나요?,7,True,True,True,855,182,1037,0,0,0,5,tr_20261127010121_ab72a9b7,run_20261127010121_e4be03cf
+general,gold500-laser-146,이메일 SSL/TLS 설정에서 SSL이나 TLS를 고르면 인증서 확인과 포트 값은 어떻게 바뀌나요?,8,True,True,True,1185,225,1410,1,1,0,1,tr_20261127010122_bed77389,run_20261127010122_0eaf7663
+general,gold500-laser-147,MFC-L2920DW의 네트워크 인쇄 로그는 어떤 프로토콜과 파일 형식을 쓰며 시간 설정은 왜 필요한가요?,7,True,True,True,1725,309,2034,0,1,0,1,tr_20261127010122_f42bc81a,run_20261127010122_8dec68e9
+general,gold500-laser-149,MFC-L2805DW에서 무단 설정 변경을 막는 설정 잠금의 암호는 몇 자리이며 어디서 처음 만드나요?,7,True,True,True,1753,301,2054,0,0,0,0,tr_20261127010122_3ae7627a,run_20261127010122_bede1636
+general,gold500-laser-150,MFC-L2885DW에서 글로벌 IP를 가진 외부 장치로부터 받는 작업을 제한하는 메뉴는 무엇인가요?,8,False,False,False,1210,455,1665,0,0,0,1,tr_20261127010122_074becdd,run_20261127010122_946df561
+general,gold500-laser-151,MFC-L2885DW에서 Brother Web Connect를 쓰려면 어떤 인터넷 연결 조건이 필요하고 프록시망에서는 무엇을 추가하나요?,8,True,True,True,1298,312,1610,0,0,0,7,tr_20261127010122_cea71518,run_20261127010122_2e4db8c5
+general,gold500-laser-152,MFC-L2885DW에서 Web Connect용 온라인 서비스 계정을 새로 만들었다면 제품에 등록하기 전 컴퓨터에서 무엇을 해봐야 하나요?,7,True,True,True,1383,269,1652,0,0,0,2,tr_20261127010122_c1289e0e,run_20261127010122_886087cc
+general,gold500-laser-153,MFC-L2885DW의 Brother Web Connect 액세스를 신청해서 받은 임시 ID는 얼마 동안 유효하며 언제 쓰나요?,8,True,True,True,2293,163,2456,1,2,0,0,tr_20261127010122_1ff38f22,run_20261127010122_f10bfdef
+general,gold500-laser-154,MFC-L2885DW에서 Web Connect로 스캔 업로드한 문서는 어느 앨범에 저장되며 보안 기능 잠금이 업로드를 막을 수 있나요?,7,True,True,True,1725,226,1951,0,0,0,1,tr_20261127010123_306941b9,run_20261127010123_0f4ab9f6
+general,gold500-laser-155,한국에서 MFC-L2885DW의 Web Connect 다운로드를 쓸 때 파일 이름에 어떤 제한이 있나요?,8,True,True,True,2053,105,2158,0,0,0,3,tr_20261127010123_801a9ab2,run_20261127010123_96859899
+general,gold500-laser-156,MFC-L2885DW의 Web Connect로 다른 사용자가 공유한 문서를 인쇄할 수 있나요? 사용자 페이지 제한도 적용되나요?,7,True,True,True,2610,349,2959,0,0,0,0,tr_20261127010123_c230f5bb,run_20261127010123_82a08d4d
+general,gold500-laser-157,DCP-L2640DW에서 AirPrint는 프린터 드라이버를 별도로 설치해야 하며 Mac 스캔도 지원하나요?,7,True,True,True,1377,287,1664,0,0,0,0,tr_20261127010123_c86edeed,run_20261127010123_659d0f84
+general,gold500-laser-159,Android에서 Mopria로 이 레이저 제품에 인쇄하거나 스캔하려면 어떤 네트워크 조건과 앱 준비가 필요한가요?,7,True,True,True,1657,177,1834,0,0,2,2,tr_20261127010123_84022acc,run_20261127010123_85f9db84
+general,gold500-laser-160,Brother Mobile Connect는 어떤 작업을 지원하며 Android와 iOS에서는 각각 어디서 설치하나요?,7,True,True,True,1341,109,1450,0,0,1,2,tr_20261127010123_ae446aba,run_20261127010123_29a94e5f
+general,gold500-laser-161,DCP-L2640DW에 냉각 중 메시지가 뜨면 어떻게 해야 하며 팬이 돌지 않을 때는 어떻게 하나요?,7,True,False,True,2074,192,2266,0,1,0,0,tr_20261127010123_40dca3fa,run_20261127010123_a17460b4
+general,gold500-laser-162,MFC-L2805DW로 인쇄 중 메모리 부족이 표시되면 설명서는 어떤 두 가지 조치를 제시하나요?,7,False,False,False,2030,102,2132,1,1,0,0,tr_20261127010123_dfd7af78,run_20261127010123_43cde4ce
+general,gold500-laser-163,MFC-L2805DW에서 양면 비활성화가 표시되면 점검할 두 부분은 어디인가요?,7,False,False,False,1826,164,1990,1,1,0,0,tr_20261127010124_c0c3d060,run_20261127010123_c9d2dadd
+general,gold500-laser-164,MFC-L2805DW에 자가 진단 후 15분 대기 안내가 나오면 전원과 팩스 데이터는 어떻게 처리하나요?,7,False,False,False,3228,309,3537,1,3,0,0,tr_20261127010124_81a9ced4,run_20261127010124_19b35f81
+general,gold500-laser-165,MFC-L2805DW의 토너 부족과 토너 교체 메시지는 인쇄 가능 여부와 팩스 보관에서 어떻게 다른가요?,7,False,False,False,2547,885,3432,0,1,0,0,tr_20261127010124_d7459811,run_20261127010124_b0a7026a
+general,gold500-laser-166,MFC-L2805DW에 인쇄 불가와 두 자리 오류 번호가 표시될 때 전원을 끄기 전에 수신 팩스 보호를 위해 무엇을 하나요?,7,True,False,True,3102,366,3468,0,1,0,0,tr_20261127010124_1b94184e,run_20261127010124_0f47863a
+general,gold500-laser-167,MFC-L2885DW Web Connect의 연결 오류 07은 무엇을 고쳐야 하나요?,7,False,False,False,820,301,1121,0,0,0,3,tr_20261127010124_d26da6be,run_20261127010124_6087027e
+general,gold500-laser-168,MFC-L2885DW Web Connect의 Server Error 13이 반복되면 어떻게 서비스 장애 여부를 확인하나요?,7,False,False,False,1502,227,1729,1,1,0,2,tr_20261127010124_797a92ff,run_20261127010124_8e5ca75d
+general,gold500-laser-169,DCP-L2640DW의 ADF 안에 남은 작은 종이 조각은 어떤 도구로 어떻게 제거하나요?,7,True,True,True,1409,248,1657,0,0,0,1,tr_20261127010124_2b423e7d,run_20261127010124_d3a81479
+general,gold500-laser-170,레이저 제품이 여러 장을 동시에 끌어들이거나 용지가 자주 걸릴 때 청소와 설정에서 무엇을 점검하나요?,7,True,False,True,2542,328,2870,1,1,0,0,tr_20261127010125_ce8f249b,run_20261127010125_bbfe29cb
+general,gold500-laser-172,제품 내부 용지 걸림을 제거하기 전에 전원을 켜 둔 채 얼마나 기다리며 왜 기다리나요?,8,True,True,True,3018,249,3267,0,1,0,0,tr_20261127010125_bf3a4c6b,run_20261127010125_458e720a
+general,gold500-laser-174,레이저 출력 품질이 나쁠 때 테스트 페이지가 정상이라면 다음에 무엇을 점검하나요?,7,True,True,True,958,208,1166,1,2,0,0,tr_20261127010125_63689923,run_20261127010125_da2ee46a
+general,gold500-laser-176,MFC-L2885DW에서 전화선 호환성을 기본(VoIP 경우)으로 바꾸면 속도와 ECM은 어떻게 바뀌나요?,7,True,True,True,1316,382,1698,0,2,0,1,tr_20261127010125_d29e401e,run_20261127010125_70c23dc2
+general,gold500-laser-177,고정 IP를 쓰는 레이저 제품에서 Status Monitor의 네트워크 연결 복구 도구 자동 사용을 켜도 되나요?,7,True,True,True,1798,218,2016,1,1,0,0,tr_20261127010125_b08cc5fa,run_20261127010125_4b3e9ccc
+general,gold500-laser-178,Windows 방화벽이 레이저 제품의 네트워크 스캔과 PC-FAX 수신을 막을 때 각각 허용할 포트와 프로토콜은 무엇인가요?,8,True,False,True,3426,507,3933,0,3,0,0,tr_20261127010125_6a40686b,run_20261127010125_13c3a74b
+general,gold500-laser-179,iOS에서 AirPrint로 여러 페이지를 보냈는데 첫 페이지만 인쇄되면 설명서가 먼저 확인하라고 하는 것은 무엇인가요?,8,True,True,True,1976,66,2042,1,1,1,1,tr_20261127010125_79278a78,run_20261127010125_f8d64ce6
+general,gold500-laser-181,토너 카트리지를 교체한 직후 제품을 끄거나 전면 커버를 다시 열어도 되나요?,8,True,True,True,5123,94,5217,1,4,0,0,tr_20261127010125_b4f65e75,run_20261127010125_6d817741
+general,gold500-laser-182,새 토너 카트리지는 미리 포장을 뜯어 놓아도 되나요?,7,True,True,True,3605,114,3719,1,2,0,0,tr_20261127010126_4d513b58,run_20261127010126_533b79c3
+general,gold500-laser-183,새 토너를 드럼에 장착하기 직전에 어떻게 흔들며 제대로 고정하지 않으면 무엇이 생길 수 있나요?,8,True,True,True,3171,146,3317,0,2,0,0,tr_20261127010126_a3ed1a75,run_20261127010126_421b5ff5
+general,gold500-laser-187,드럼 청소만 하고 새 드럼으로 바꾸지 않았을 때도 드럼 카운터를 초기화해야 하나요?,7,True,True,True,1443,502,1945,0,0,0,0,tr_20261127010126_43a790c1,run_20261127010126_93d6f5b0
+general,gold500-laser-188,레이저 제품 내부·외부 일반 청소에 알코올이나 스프레이를 써도 되나요?,8,True,True,True,1661,292,1953,0,0,0,0,tr_20261127010126_08fc7736,run_20261127010126_e3251626
+general,gold500-laser-189,IC 칩이 있는 토너 카트리지의 칩 표면을 만지지 말라는 이유는 무엇인가요?,7,True,True,True,2135,41,2176,0,0,0,0,tr_20261127010126_aeb185c2,run_20261127010126_dad855ed
+general,gold500-laser-192,MFC-L2885DW 터치스크린은 에탄올 세제로 닦아도 되나요?,7,True,False,True,1120,74,1194,0,0,0,0,tr_20261127010126_879e4c75,run_20261127010126_d1e682ea
+general,gold500-laser-193,코로나 와이어를 청소한 뒤 녹색 탭은 어디로 돌려놓아야 하며 그대로 두면 어떤 인쇄 결함이 생길 수 있나요?,7,True,True,True,2794,124,2918,2,4,0,0,tr_20261127010126_41fa6306,run_20261127010126_48008742
+general,gold500-laser-194,레이저 출력물에 94 mm 간격으로 점이 반복되면 어떤 부품의 무엇을 의심하나요?,7,False,False,False,1630,156,1786,2,3,0,0,tr_20261127010126_2e80ac7d,run_20261127010126_9acb32de
+general,gold500-laser-195,DCP-L2640DW에서 드럼 오염 위치 확인용 종이를 인쇄하는 메뉴는 무엇이며 인쇄 후 청소 전에 전원은 어떻게 하나요?,7,True,True,True,2773,343,3116,0,3,0,0,tr_20261127010126_3643a4e0,run_20261127010126_9fc09421
+general,gold500-laser-196,DCP-L2640DW의 드럼 도트 확인 용지에서 2열에 점이 있으면 드럼의 어느 위치를 확인하나요?,7,True,True,True,2542,258,2800,1,3,0,0,tr_20261127010127_2b510017,run_20261127010127_d7dbf63b
+general,gold500-laser-197,DCP-L2640DW 감광 드럼에 붙은 이물질은 무엇으로 닦으며 어떤 청소 방법을 피해야 하나요?,7,True,True,True,1956,213,2169,0,1,0,0,tr_20261127010127_38a1b96c,run_20261127010127_8911ba2e
+general,gold500-laser-198,용지 픽업 롤러를 청소할 때 천은 어떻게 준비하며 용지함과 내부의 어느 부품을 닦나요?,8,True,True,True,2164,363,2527,0,0,0,0,tr_20261127010127_cfa2d5cf,run_20261127010127_d2035c91
+general,gold500-laser-199,레이저 제품을 포장해 배송하기 전에 전원을 끈 뒤 최소 얼마나 식혀야 하며 전원 코드가 분리되지 않는 모델은 어떻게 하나요?,7,True,True,True,2532,145,2677,0,0,0,0,tr_20261127010127_46e79460,run_20261127010127_2de7aca9
+general,gold500-laser-200,레이저 제품을 배송할 때 어떤 포장재를 사용하고 무엇을 함께 넣으라고 안내하나요?,8,True,True,True,1805,291,2096,1,1,0,0,tr_20261127010127_bcdffad8,run_20261127010127_7325766a
+general,gold500-laser-201,레이저 제품의 기본 관리 암호는 어디에서 찾으며 암호를 잊었을 때 설명서가 제시하는 복구 방법은 무엇인가요?,7,True,True,True,1858,221,2079,0,0,0,0,tr_20261127010127_28040826,run_20261127010127_cc89cd66
+general,gold500-laser-204,MFC-L2805DW에서 버튼을 누르거나 팩스를 송수신할 때 나는 소리만 줄이려면 어떤 볼륨을 조정하나요?,8,False,False,False,1445,194,1639,1,1,0,0,tr_20261127010127_db57125b,run_20261127010127_e8cd1e0f
+general,gold500-laser-206,DCP-L2640DW에서 절전 진입 대기 시간은 최대 얼마이며 인쇄 작업을 받으면 타이머는 어떻게 되나요?,8,False,False,False,1506,202,1708,1,1,0,1,tr_20261127010127_18668384,run_20261127010127_1d6b650a
+general,gold500-laser-208,MFC-L2885DW의 자동 전원 끄기가 설정되어 있어도 전원이 꺼지지 않는 연결·메모리 조건은 무엇인가요?,7,True,True,True,2204,469,2673,1,1,0,0,tr_20261127010128_2fd396d0,run_20261127010128_c18c8cc1
+general,gold500-laser-209,DCP-L2640DW의 자동 전원 끄기는 어떤 시간들 중에서 선택하고 어느 절전 상태를 기준으로 동작하나요?,8,False,False,False,2347,347,2694,2,2,0,0,tr_20261127010128_5aacbb1c,run_20261127010128_d228268a
+general,gold500-laser-211,MFC-L2885DW에서 LCD 조명타이머로 선택할 수 있는 시간과 메뉴 경로는 무엇인가요?,7,False,True,False,1616,437,2053,0,0,0,0,tr_20261127010128_126a362e,run_20261127010128_3c627d9d
+general,gold500-laser-212,레이저 제품으로 사진이나 회색조 이미지를 인쇄할 때 토너 절약 기능을 사용하는 것이 권장되나요?,7,True,True,True,1483,587,2070,0,1,0,1,tr_20261127010128_597c7522,run_20261127010128_d5b33802
+general,gold500-laser-215,MFC-L2805DW에서 외부 회선을 잡는 9를 팩스 번호 앞에 자동으로 붙이려면 어떤 기능을 쓰고 접두 번호는 몇 자리까지 가능한가요?,7,True,True,True,2056,214,2270,0,0,0,0,tr_20261127010128_7f2108de,run_20261127010128_5a736d0f
+general,gold500-laser-216,MFC-L2805DW의 다이얼 제한을 번호 두 번 입력으로 설정해도 재입력 안내가 나오지 않는 경우와 동보 전송 제한은 무엇인가요?,8,True,False,True,1621,454,2075,1,1,0,0,tr_20261127010128_43e76d60,run_20261127010128_b6726ce0
+general,gold500-laser-217,레이저 제품의 저소음 모드를 켜면 인쇄 속도는 어떻게 바뀌며 출고 기본값은 무엇인가요?,8,True,True,True,1846,105,1951,1,1,0,0,tr_20261127010128_9afdfce8,run_20261127010128_bbb93ba1
+general,gold500-laser-218,MFC-L2885DW의 화면 언어는 어디에서 바꾸고 지역 제한은 있나요?,7,False,False,False,1759,440,2199,0,0,0,0,tr_20261127010128_8b3fd7d4,run_20261127010128_2540983d
+general,gold500-laser-219,MFC-L2885DW에 자주 쓰는 복사 설정을 바로 가기로 저장하려면 설정을 고른 뒤 무엇을 확인하고 입력하나요?,7,True,True,True,1299,129,1428,0,0,0,4,tr_20261127010129_cc5929ae,run_20261127010129_cd544d48
+general,gold500-laser-220,MFC-L2885DW의 Web Connect나 앱 바로 가기를 수정하려면 기존 항목을 바로 편집할 수 있나요?,7,True,True,True,2488,271,2759,2,3,0,0,tr_20261127010129_8739c28f,run_20261127010129_77f659ca
+general,gold500-laser-221,레이저 팩스 제품의 팩스 저널과 발신자 ID 내역 리포트는 각각 최근 몇 건을 다루나요?,7,True,True,True,1125,187,1312,0,0,0,1,tr_20261127010129_b2a41644,run_20261127010129_24ba4f1b
+general,gold500-laser-222,MFC-L2885DW에서 마지막 송신 확인 리포트를 종이에 인쇄하지 않고 화면에서 보려면 무엇을 고르나요?,7,True,True,True,1490,222,1712,0,0,0,1,tr_20261127010129_677296ea,run_20261127010129_2c6be29b
+general,gold500-laser-223,제품 웹 관리 화면을 쓸 때 브라우저의 어떤 두 기능이 켜져 있어야 하며 자동 로그아웃 설정은 어디에서 바꾸나요?,8,True,False,True,3125,305,3430,2,0,1,1,tr_20261127010129_c4e6b287,run_20261127010129_259348e9
+general,gold500-laser-224,제품의 웹 관리 로그인 암호를 변경할 때 메뉴와 암호 입력 순서는 무엇인가요?,7,True,False,True,2286,257,2543,0,0,0,0,tr_20261127010129_1ae9aab1,run_20261127010129_f92d4f12
+general,gold500-laser-225,MFC-L2885DW의 주소록 번호 정보를 웹 브라우저에서 수정하려면 어떤 메뉴와 저장 버튼을 사용하나요?,7,True,False,True,1397,346,1743,0,0,0,1,tr_20261127010129_a683c036,run_20261127010129_54a48578
+general,gold500-laser-226,HL-L2464DW와 MFC-L2885DW의 표준 메모리 용량은 각각 얼마인가요?,7,True,True,True,2379,30,2409,2,3,0,0,tr_20261127010130_8655ceb4,run_20261127010130_ce56a2fa
+general,gold500-laser-227,한국용 MFC-L2805DW의 문자 LCD는 2바이트 문자와 1바이트 문자를 각각 한 줄에 몇 자씩 몇 줄 표시하나요?,7,True,True,True,1855,165,2020,0,2,0,1,tr_20261127010130_b9645217,run_20261127010130_0890543a
+general,gold500-laser-228,이 레이저 시리즈 사양에 표시된 교류 전원 전압과 주파수 범위는 무엇인가요?,7,False,True,False,575,67,642,0,0,0,1,tr_20261127010130_e95bfac0,run_20261127010130_332009b7
+general,gold500-laser-229,MFC-L2885DW의 일반 인쇄 평균 소비전력은 어느 온도에서 얼마로 제시되며 측정 네트워크 조건은 무엇인가요?,8,True,False,True,2874,254,3128,0,2,0,0,tr_20261127010130_3fdb02f5,run_20261127010130_2db66b23
+general,gold500-laser-230,MFC-L2885DW의 일반적인 외형 크기를 폭·깊이·높이 순서로 쓰고 비품 포함 중량도 알려 주세요.,7,True,False,True,1860,455,2315,1,2,0,0,tr_20261127010130_36f4782c,run_20261127010130_f3a39fc8
+general,gold500-laser-231,MFC-L2885DW 인쇄 시 음압 수준은 일반 모드와 저소음 모드에서 각각 얼마인가요?,7,False,False,False,2101,179,2280,1,1,0,0,tr_20261127010130_f727b840,run_20261127010130_d420bac1
+general,gold500-laser-232,레이저 제품의 작동·보관 온도와 습도 범위는 각각 얼마인가요?,7,True,False,True,2252,230,2482,1,2,0,0,tr_20261127010130_5ee23558,run_20261127010130_296671df
+general,gold500-laser-233,DCP-L2640DW의 ADF에서 최상의 결과를 얻기 위해 권장하는 온도·습도·용지 무게는 무엇인가요?,8,True,False,True,3189,175,3364,2,3,0,0,tr_20261127010130_622e30b7,run_20261127010130_21c5c4e9
+general,gold500-laser-234,표준 용지함의 지원 용지 무게와 최대 적재량은 얼마이며 105 g/m² 이상 용지는 어떤 출력 경로를 쓰나요?,7,True,False,False,3016,842,3858,2,4,0,0,tr_20261127010131_83886ad3,run_20261127010131_3b7a8147
+general,gold500-laser-235,수동 급지 슬롯에서 사용할 수 있는 종이 너비·길이·무게 범위와 한 번에 넣는 매수는 얼마인가요?,7,True,True,True,2161,210,2371,1,1,1,1,tr_20261127010131_cfa407c1,run_20261127010131_e57aeacd
+general,gold500-laser-236,페이스다운과 페이스업 출력함의 용량은 어떻게 다르며 페이스다운 용량은 어떤 종이를 기준으로 하나요?,7,False,False,False,1025,168,1193,1,2,0,2,tr_20261127010131_3ebb96f7,run_20261127010131_fdfdfbd9
+general,gold500-laser-237,라벨 인쇄물이 배출되면 왜 바로 출력함에서 꺼내는 것이 권장되나요?,7,True,False,True,1232,108,1340,0,1,0,0,tr_20261127010131_5929beb2,run_20261127010131_440e5cae
+general,gold500-laser-238,MFC-L2885DW 팩스의 가로 해상도와 표준·정밀·초정밀·사진의 세로 해상도는 얼마인가요?,7,True,True,True,1433,118,1551,2,3,0,0,tr_20261127010131_72a1ee2a,run_20261127010131_9438bddd
+general,gold500-laser-239,MFC-L2805DW의 팩스 자동 재다이얼은 몇 분 간격으로 몇 번 수행하나요?,8,False,False,False,2284,274,2558,1,1,0,0,tr_20261127010131_9e5611ec,run_20261127010131_b7092db2
+general,gold500-laser-240,MFC-L2805DW와 MFC-L2885DW의 용지 부족 팩스 수신 메모리 용량은 얼마이며 페이지 수는 어떤 시험 문서를 기준으로 하나요?,7,True,False,False,1480,178,1658,1,1,0,0,tr_20261127010131_be029202,run_20261127010131_a7610d1d
+general,gold500-laser-241,레이저 시리즈의 최대 복사 해상도와 첫 복사본 출력 시간은 얼마이며 시간 측정 조건은 무엇인가요?,7,False,False,False,1312,132,1444,1,3,0,0,tr_20261127010131_bcfebcdc,run_20261127010131_255567cc
+general,gold500-laser-242,MFC-L2885DW의 스캐너 유리·ADF·보간 해상도는 각각 얼마이며 Windows WIA의 기본 최대 해상도는 얼마인가요?,7,False,False,False,1515,408,1923,1,2,0,0,tr_20261127010132_cb3d9a2d,run_20261127010132_ff2149a9
+general,gold500-laser-243,레이저 스캐너의 컬러와 그레이스케일 입력·출력 비트 심도는 어떻게 제시되어 있나요?,7,True,True,True,1981,108,2089,2,4,0,0,tr_20261127010132_f151ce50,run_20261127010132_8ecdf0c1
+general,gold500-laser-244,MFC-L2885DW의 단면 인쇄 속도는 A4와 Letter에서 각각 얼마이며 어떤 주의 조건이 있나요?,7,False,False,False,1622,145,1767,2,3,0,1,tr_20261127010132_77986107,run_20261127010132_b6ffa9e8
+general,gold500-laser-245,MFC-L2885DW의 A4 자동 양면 인쇄 속도를 분당 인쇄면 수와 종이 매수로 각각 알려 주세요.,7,True,False,False,2104,399,2503,1,2,0,0,tr_20261127010132_8240b25f,run_20261127010132_112ba89f
+general,gold500-laser-246,"이 레이저 제품의 USB 커넥터 종류와 권장 케이블 최대 길이, 타사 USB 허브 지원 여부는 무엇인가요?",7,False,False,False,1295,494,1789,0,1,1,1,tr_20261127010132_877fdc4a,run_20261127010132_6b65803c
+general,gold500-laser-247,레이저 설명서 인터페이스 사양에서 NFC 지원 모델로 명시된 두 모델은 무엇인가요?,7,False,False,False,1146,73,1219,0,0,0,0,tr_20261127010132_9da16d8b,run_20261127010132_6573932b
+general,gold500-laser-248,DCP-L2640DW의 유선 LAN 연결에 설명서가 요구하는 이더넷 케이블 종류는 무엇인가요?,7,False,False,False,3520,259,3779,0,3,0,0,tr_20261127010132_5b79f2b7,run_20261127010132_ea641f86
+general,gold500-laser-249,한국용 MFC-L2805DW에 동봉된 토너의 대략적 출력량은 표준 교체 토너 TN2560과 어떻게 다른가요?,7,False,False,False,2069,334,2403,2,3,0,0,tr_20261127010132_45ca97b4,run_20261127010132_39465c89
+general,gold500-laser-250,"이 레이저 시리즈 드럼 유니트의 제품 코드는 호주·뉴질랜드, 인도, 기타 국가에서 각각 무엇인가요?",8,True,True,True,2040,37,2077,1,2,0,0,tr_20261127010133_e39684cf,run_20261127010133_e9108514
+general,gold500-qsg-001,DCP-T830DW를 처음 설치하기 전에 제품 안전 가이드와 빠른 설정 가이드 중 무엇을 먼저 읽어야 하나요?,8,True,True,True,2863,77,2940,1,0,0,0,tr_20261127010133_e5372c5e,run_20261127010133_54cf836e
+general,gold500-qsg-002,DCP-T730DW의 포장을 푼 뒤 빈 상자와 포장재를 버려도 되나요? 설치 가이드의 권장 사항을 알려 주세요.,7,True,True,True,2540,173,2713,1,0,0,0,tr_20261127010133_8e0e4e2f,run_20261127010133_d34e1add
+general,gold500-qsg-003,"DCP-T535DW를 USB로 연결하려고 케이블을 사려는데, 초기 설정 가이드는 어떤 규격과 길이를 권장하나요?",7,True,False,True,2239,252,2491,1,1,0,0,tr_20261127010133_9ba46d5f,run_20261127010133_334a8ae8
+general,gold500-qsg-004,MFC-T935DW의 유선 LAN 연결용 케이블은 어떤 종류를 사용하고 기본 구성품에 포함되나요?,7,True,False,True,4062,250,4312,1,2,0,0,tr_20261127010133_71e97a43,run_20261127010133_7da2e101
+general,gold500-qsg-005,MFC-T930DW의 초기 설치에서 전화선 연결은 언제 필요하고 어느 단자에 꽂나요?,8,True,False,True,2215,252,2467,0,0,0,0,tr_20261127010133_780b6aaa,run_20261127010133_b4ffb5d0
+general,gold500-qsg-006,DCP-T830DW 빠른 설정 가이드의 앱을 이용한 간편 설정은 macOS에서도 사용할 수 있나요?,7,False,False,False,2234,431,2665,1,0,0,0,tr_20261127010133_cde53cdb,run_20261127010133_7ab549fe
+general,gold500-qsg-007,DCP-T735DW를 여러 컴퓨터나 모바일 장치에서 쓰려면 첫 장치에만 제품 소프트웨어를 설치하면 되나요?,7,False,False,False,1950,716,2666,1,1,0,0,tr_20261127010134_90cc9644,run_20261127010134_4892a230
+general,gold500-qsg-008,DCP-T830DW의 초기 잉크 주입을 위해 탱크 캡을 뺐을 때 캡은 어디에 두나요?,7,False,False,False,2627,88,2715,1,1,0,0,tr_20261127010134_e6852dd7,run_20261127010134_fc5680eb
+general,gold500-qsg-009,DCP-T830DW를 처음 설치하면서 잉크병을 끼웠는데 잉크가 자동으로 들어가지 않거나 너무 느리면 어떻게 하나요?,7,True,True,True,3117,418,3535,1,2,0,0,tr_20261127010134_f66560cc,run_20261127010134_71041b4f
+general,gold500-qsg-010,MFC-T935DW의 첫 잉크 주입이 끝나면 병을 어떻게 빼고 탱크를 마무리하나요?,7,False,False,False,2262,482,2744,1,1,0,0,tr_20261127010134_47cc9d45,run_20261127010134_491c601f
+general,gold500-qsg-011,DCP-T730DW의 최초 잉크 시스템 청소는 얼마나 걸리며 그동안 다음 설치 단계를 진행해도 되나요?,8,True,True,True,3549,213,3762,1,1,0,0,tr_20261127010134_1a230f9a,run_20261127010134_82073084
+general,gold500-qsg-012,MFC-T935DW의 빠른 설정 가이드에서 최초 날짜와 시간은 어떤 안내를 따라 설정하나요?,8,True,True,True,2359,240,2599,1,0,0,0,tr_20261127010134_294616b8,run_20261127010134_80c16a42
+general,gold500-qsg-013,잉크젯 빠른 설정 가이드의 펌웨어 업데이트 알림 설정 단계는 어느 모델에 해당하고 언제 구성하나요?,7,True,False,True,2611,50,2661,1,0,0,0,tr_20261127010134_2aad2bfd,run_20261127010134_5a55ae54
+general,gold500-qsg-014,DCP-T830DW의 초기 인쇄 품질 확인 시트에 빠진 선이 보이면 무엇을 기준으로 LCD에서 선택하나요?,7,False,False,False,2414,395,2809,1,1,0,0,tr_20261127010134_3495c499,run_20261127010134_57ef0a6e
+general,gold500-qsg-015,MFC-T930DW의 인쇄 정렬 조정 시트는 스캐너에 어떤 면과 방향으로 놓고 끝난 뒤 어떻게 하나요?,8,True,False,True,2529,344,2873,0,0,0,0,tr_20261127010135_4845e1a6,run_20261127010135_e89e1d22
+general,gold500-qsg-016,DCP-T730DW와 DCP-T830DW의 USB 포트를 찾는 위치는 어떻게 다른가요?,7,True,False,True,1314,236,1550,0,0,0,0,tr_20261127010135_449988bc,run_20261127010135_f6c58b0e
+general,gold500-qsg-017,MFC-T935DW의 설정 관리에 쓰는 출고 암호는 어디서 확인하고 최초 설정 후 어떻게 하는 것이 좋나요?,7,False,False,False,2314,696,3010,1,0,0,0,tr_20261127010135_a162130a,run_20261127010135_dcd8ac94
+general,gold500-qsg-018,"DCP-T535DW를 수동 무선 설정하기 전에 어떤 정보를 준비하고, 찾지 못하면 누구에게 문의하나요?",8,False,False,False,3093,413,3506,0,1,0,0,tr_20261127010135_8f586025,run_20261127010135_c0c6c7bb
+general,gold500-qsg-019,DCP-T735DW의 수동 무선 설정이 성공했는지는 무엇으로 확인하고 그 다음 무엇을 하나요?,8,False,False,False,1934,198,2132,0,0,0,0,tr_20261127010135_5730816d,run_20261127010135_980c99c9
+general,gold500-qsg-020,MFC-T930DW에서 수동 무선 설정을 해도 계속 연결되지 않으면 빠른 설정 가이드는 어디를 확인하라고 하나요?,7,False,False,False,2415,117,2532,1,0,0,0,tr_20261127010135_c41144dc,run_20261127010135_7e6b0119
+general,gold500-qsg-021,DCP-L2605DW용 빠른 설정 가이드의 화면과 제품 그림이 실제 기기와 다르면 어떤 모델을 예시로 그린 것인가요?,8,True,True,True,2864,99,2963,0,0,0,0,tr_20261127010135_c67f4703,run_20261127010135_44eed9de
+general,gold500-qsg-022,레이저 제품의 새 토너 카트리지와 드럼 유니트 어셈블리를 초기 설치하기 전에 어떤 색의 포장 부품을 제거하나요?,7,False,False,False,1720,398,2118,0,0,0,0,tr_20261127010136_556dd1ba,run_20261127010136_1ab1d9f4
+general,gold500-qsg-023,레이저 제품의 첫 용지 적재에서 용지 조정대와 최대 적재 표시는 어떻게 맞춰야 하나요?,7,False,False,False,1608,286,1894,0,0,0,0,tr_20261127010136_65378f5b,run_20261127010136_95417502
+general,gold500-qsg-024,레이저 제품의 전원을 처음 켰을 때 국가나 언어를 선택하라는 화면이 나오면 어떻게 하나요? 모든 제품에 반드시 표시되나요?,8,True,False,True,3147,277,3424,0,1,0,0,tr_20261127010136_35b28596,run_20261127010136_8aa0834c
+general,gold500-qsg-025,DCP-L2605DW처럼 LCD를 쓰는 레이저 모델에서 표시 언어를 바꾸는 버튼 순서는 무엇인가요?,7,False,False,False,2540,203,2743,1,2,0,0,tr_20261127010136_56a76d94,run_20261127010136_34c5285c
+general,gold500-qsg-026,MFC-L2885DW처럼 터치스크린을 쓰는 레이저 모델은 표시 언어 설정에 어떤 메뉴 경로로 들어가나요?,8,False,False,False,1773,152,1925,0,0,0,0,tr_20261127010136_fc92e511,run_20261127010136_8e6752a5
+general,gold500-qsg-027,MFC 레이저 제품을 인쇄와 스캔에만 사용할 때도 초기 설치의 전화선 연결 단계를 해야 하나요?,7,True,False,True,3011,177,3188,0,0,0,0,tr_20261127010136_10b4b312,run_20261127010136_3e049c11
+general,gold500-qsg-028,레이저 제품을 유선 네트워크나 USB로 설치했는데 연결되지 않을 때 가이드가 제시하는 재시도 순서는 무엇인가요?,7,False,False,False,2222,193,2415,0,0,0,0,tr_20261127010136_c9522d97,run_20261127010136_86bcc938
+general,gold500-qsg-029,LCD를 사용하는 무선 지원 레이저 모델에서 수동으로 무선 네트워크를 찾는 메뉴 경로는 무엇인가요?,7,True,True,True,3547,262,3809,1,2,0,0,tr_20261127010136_1949fe06,run_20261127010136_d3f20a02
+general,gold500-qsg-030,LCD 방식 DCP 레이저 모델에서 수동 무선 설정의 암호 문자는 어떻게 고르나요?,7,True,False,True,2296,328,2624,1,0,0,0,tr_20261127010137_d472aed8,run_20261127010137_89da6511
+reason_dev,reason-inkjet-dev-01,"폭 150 mm·길이 180 mm·80 gsm의 낱장 원고 22장을 ADF로 스캔하려고 합니다. DCP-T730DW와 DCP-T830DW 중 사용할 수 있는 모델은 어느 것이며, 최소 몇 묶음으로 넣어야 하나요?",7,True,True,True,3349,899,4248,4,7,0,1,tr_20261127010137_44b9e1cf,run_20261127010137_17b7f4a8
+reason_dev,reason-inkjet-dev-02,"DCP-T830DW에서 폭 210 mm·길이 330 mm·80 gsm 원고 5장을 원본 크기 그대로 스캔합니다. ADF에 5장을 한꺼번에 넣는 방법과 스캐너 유리를 쓰는 방법 중 어느 쪽이 맞으며, 올바른 급지 방법은 무엇인가요?",7,False,False,False,3513,988,4501,3,7,0,0,tr_20261127010137_86784a54,run_20261127010137_3f877c19
+reason_dev,reason-inkjet-dev-03,"DCP-T830DW에서 A4를 일반 스캔한 뒤 같은 A4에 테두리 있는 일반 단면 인쇄를 한다고 가정합니다. 설명서의 일반적인 여백 수치만 적용하면 스캔 가능 영역과 인쇄 가능 영역은 각각 몇 mm이며, 스캔 영역을 100%로 놓았을 때 인쇄 영역은 가로·세로에서 각각 얼마나 더 좁나요?",7,False,False,False,1320,679,1999,2,2,0,2,tr_20261127010137_3e870ec5,run_20261127010137_9d30843b
+reason_dev,reason-inkjet-dev-04r,"DCP-T830DW에서 80 gsm A5 일반 용지(A4보다 작은 크기) 230매를 단면으로 출력합니다. 주 용지함과 다용도 용지함을 사양 최대로 채워 시작하고 용지함 전환은 허용한다고 할 때, 중간 입력 용지 보충 없이 수량을 충족하나요? 출력함은 꽉 찰 때마다 비우며 마지막 출력물 회수는 제외하면 최소 몇 번 비워야 하나요?",8,False,False,False,3396,1410,4806,0,4,0,0,tr_20261127010137_515e5e84,run_20261127010137_e38a8fb0
+reason_dev,reason-inkjet-dev-05,"DCP-T830DW에 80 gsm A4/Letter보다 큰 Legal 일반 용지 200매를 인쇄할 준비를 합니다. 주 용지함과 다용도 용지함에 처음부터 넣을 수 있는 최대 합계와, 그 이후 별도로 더 공급해야 하는 매수는 얼마인가요?",7,True,False,True,3037,1710,4747,1,5,0,1,tr_20261127010137_1197d709,run_20261127010137_7b9a85b0
+reason_dev,reason-inkjet-dev-06,Brother BP71이 아닌 250 gsm·두께 0.28 mm의 A4 광택지를 한 장 인쇄하려고 합니다. DCP-T730DW와 DCP-T830DW 중 설명서상 규격에 맞는 급지 경로가 있는 쪽은 어느 쪽인가요?,8,False,False,False,2929,756,3685,4,6,0,1,tr_20261127010137_12044115,run_20261127010137_5010b04d
+reason_dev,reason-inkjet-dev-07,"DCP-T530DW에서 DCP-T830DW로 바꾸면 흑백과 컬러를 합친 프린트 헤드 전체 노즐 수는 몇 개에서 몇 개로, 몇 배가 되나요? 컬러 노즐의 증가 배수를 전체 증가 배수와 혼동하지 말아 주세요.",8,True,True,True,2739,199,2938,0,2,0,0,tr_20261127010137_9c86aa0f,run_20261127010137_a81fefde
+reason_dev,reason-inkjet-dev-08,DCP-T730DW와 DCP-T830DW를 각각 하루 8시간 대기·16시간 절전 상태로만 둔다고 가정합니다. 설명서의 대략 소비 전력으로 계산한 하루 에너지는 각각 얼마이며 T830DW가 얼마 더 쓰나요? 인쇄·자동 청소·전환 손실은 이번 계산에서 제외합니다.,8,True,False,True,2901,373,3274,1,3,0,0,tr_20261127010138_3b82c09a,run_20261127010138_87686851
+reason_dev,reason-inkjet-dev-09,DCP-T830DW와 MFC-T930DW 본체 한 대씩을 합포장하려고 합니다. 설명서상 두 본체 합계와 20 kg 총중량 한도에서 포장재·부속품에 남는 무게 여유는 얼마인가요? 실제 포장 무게를 안다는 뜻은 아닙니다.,8,True,True,True,3440,326,3766,2,4,0,0,tr_20261127010138_46074d8e,run_20261127010138_c18712af
+reason_dev,reason-inkjet-dev-10,"Windows 11에서 DCP-T830DW의 ADF와 WIA 드라이버를 사용 중입니다. 1200×2400 dpi를 보간 없이 광학으로 스캔하려는데, 원고를 유리로 옮기거나 WIA를 다른 드라이버로 바꾸는 것 중 한 가지만 변경하면 목표를 달성할 수 있나요?",8,True,False,True,1973,1206,3179,0,4,0,0,tr_20261127010138_885456ec,run_20261127010138_0237a1c5
+reason_dev,reason-inkjet-dev-11,DCP-T830DW에 Executive 일반 용지가 있습니다. 이 용지로 컴퓨터의 자동 양면 인쇄와 본체 양면 복사를 모두 하려는 계획은 설명서상 가능한가요? 둘 중 어느 작업에서 조건을 바꿔야 하나요?,7,True,False,True,1114,1028,2142,2,3,0,2,tr_20261127010138_5643237a,run_20261127010138_71adbaf3
+reason_dev,reason-inkjet-dev-12,DCP-T830DW의 ADF에 다른 원고가 남아 있는 상태에서 두꺼운 책의 3쪽을 각 부마다 1→2→3 순서로 2부 복사하려고 합니다. 책을 올리기 전 준비와 여러 쪽 스캔을 끝내는 순서를 연결해서 알려 주세요.,7,False,False,False,2191,1607,3798,2,4,0,0,tr_20261127010138_ad383bdb,run_20261127010138_7098e915
+reason_dev,reason-inkjet-dev-13,DCP-T830DW의 Windows 소책자 기능으로 80페이지 문서를 각 세트 10매짜리 소책자로 만듭니다. 10매 설정은 허용 범위인가요? 빈 페이지 추가 없이 세트 수와 한 세트의 문서 페이지 수는 얼마인가요?,7,True,False,True,1555,834,2389,3,3,0,2,tr_20261127010138_7dd77a90,run_20261127010138_09b6aa6e
+reason_dev,reason-inkjet-dev-14,"MFC-T930DW를 옮긴 뒤 글자가 흐릿해서 맞춤 조정을 하려는데, 먼저 인쇄한 품질 점검 시트에 누락된 선이 보입니다. 맞춤으로 바로 넘어가도 되나요? 지금 LCD에서 어느 응답을 하고 어떤 검사를 다시 거쳐야 하나요?",7,True,False,True,2009,361,2370,1,0,0,0,tr_20261127010138_55ae27dc,run_20261127010138_994232f8
+reason_dev,reason-inkjet-dev-15,"DCP-T830DW용 교체 잉크 재고를 공시된 대략 출력량 기준으로 맞춥니다. 검정병 2개분의 공시 페이지 수와 같은 페이지 수에 대응시키려면 노랑·청색·적색을 각 1병씩 묶은 컬러 세트는 몇 세트, 컬러병은 총 몇 개 필요한가요? 초기병과 실제 사진 수명은 계산 대상에서 제외합니다.",7,True,True,True,3362,342,3704,2,3,0,0,tr_20261127010139_e7daf88c,run_20261127010139_3736b6d3
+reason_dev,reason-inkjet-dev-16,"DCP-T830DW에서 단면 원고 8페이지를 순서가 섞이지 않는 양면 복사 3부로 만듭니다. 어떤 두 설정을 함께 써야 하며, 빈 페이지 없이 각 부와 전체에 필요한 출력 용지는 몇 매인가요?",7,False,False,False,2227,781,3008,1,2,0,0,tr_20261127010139_aca146ed,run_20261127010139_e9f8a453
+reason_dev,reason-inkjet-dev-17,DCP-T830DW 새 제품의 처음 잉크병으로 매일 같은 컬러 사진 20장씩 인쇄할 겁니다. 설명서만 보고 정확히 며칠 후 잉크를 사야 하는지 확정해 주세요.,7,True,False,False,2848,1216,4064,1,2,0,0,tr_20261127010139_00d4f778,run_20261127010139_7e984862
+reason_dev,reason-inkjet-dev-18,DCP-T530DW와 DCP-T830DW 중 PDF 60페이지를 인쇄하는 데 정확히 몇 초 차이가 나는지 이 설명서만으로 계산해 주세요.,7,False,False,False,1537,780,2317,1,1,0,0,tr_20261127010139_1a48159c,run_20261127010139_5793f53a
+reason_dev,reason-inkjet-dev-19,Brother 복합기에 USB 메모리를 꽂아 사진을 바로 인쇄하려고 합니다. 기기 모델은 아직 모르고 파일은 확장자가 .jpg입니다. 이 정보만으로 지원한다고 확정할 수 있나요? 무엇을 먼저 확인해야 하나요?,7,False,False,False,1615,523,2138,0,0,0,1,tr_20261127010139_c5270e5c,run_20261127010139_98b4eb79
+reason_dev,reason-inkjet-dev-20,DCP-T830DW로 A4 서류 한 묶음을 ADF에 넣어 스캔해도 되나요? 서류 재질·무게와 철침 여부는 아직 확인하지 않았습니다.,7,False,False,False,2898,796,3694,1,3,0,0,tr_20261127010139_3bd9e9b7,run_20261127010139_ca43d35a
+reason_dev,reason-laser-001,"DCP-L2640DW로 ADF 스캔을 하려는데 실내가 18°C, 습도 40%이고 결로는 없습니다. 일반 작동 범위에 드는 것과 ADF의 최상 결과 권장 범위를 모두 만족하는 것은 같은 판단인가요?",7,True,False,True,2128,304,2432,1,1,0,0,tr_20261127010139_4b560d39,run_20261127010139_17bd6922
+reason_dev,reason-laser-002,"MFC-L2885DW에 A4 180 g/m² 용지를 넣어 자동 양면 인쇄하려 합니다. 표준 용지함과 수동 급지 슬롯 중 무게 기준으로 쓸 수 있는 급지 경로는 어디이고, 그 경로를 쓰면 자동 양면도 가능한가요?",7,True,False,True,3073,716,3789,2,2,1,1,tr_20261127010140_44faffbf,run_20261127010140_6ffa0a61
+reason_dev,reason-laser-003,MFC-L2885DW에서 봉투 인쇄를 마친 뒤 A4 120 g/m² 용지를 표준 용지함에서 단면 인쇄하려 합니다. 두 녹색 레버와 후면 커버는 다음 작업을 시작할 때 각각 어떤 상태여야 하나요?,8,False,False,False,2025,639,2664,1,1,1,1,tr_20261127010140_10fee1bb,run_20261127010140_5a41b036
+reason_dev,reason-laser-004,"DCP-L2640DW의 표준 용지함을 80 g/m² 일반 용지로 설명서상 최대치까지 채워 모두 단면 인쇄합니다. 페이스다운 출력함도 표의 최대량까지만 쌓고 비운다고 가정하면, 마지막 인쇄가 끝나기 전에 최소 몇 번 출력물을 회수해야 하나요? 환경에 따른 변동은 계산에서 제외하세요.",7,False,False,False,1621,688,2309,1,1,0,0,tr_20261127010140_e0801076,run_20261127010140_ffcd156a
+reason_dev,reason-laser-005,표준 메모리 200 MB 이상이면서 A4 단면 사양 속도가 31페이지/분 이상인 모델을 고르려 합니다. DCP-L2605DW와 MFC-L2820DW 중 두 요구를 모두 충족하는 모델이 있나요? 없다면 각 모델을 탈락시키는 조건을 알려 주세요.,7,False,True,False,1971,612,2583,1,2,0,0,tr_20261127010140_425795c6,run_20261127010140_503c19f3
+reason_dev,reason-laser-006,"MFC-L2885DW가 일반 인쇄 상태 또는 대기 상태를 각각 정확히 30분 유지한다고 단순화하면, 설명서의 25°C 평균 소비전력으로 계산한 에너지 차이는 몇 kWh인가요?",7,True,True,True,3461,449,3910,2,4,0,0,tr_20261127010140_09b5d008,run_20261127010140_fd332d3d
+reason_dev,reason-laser-007,"한국용 MFC-L2805DW로 A4 단면 6,000페이지 분량의 교체 토너를 준비하려 합니다. 인박스 토너는 이미 없고, 표의 공칭 수명만으로 계산하면 TN2560과 TN2560XL은 각각 최소 몇 개이며 개수 차이는 얼마인가요?",7,True,True,True,3709,442,4151,1,3,0,0,tr_20261127010140_50e87afb,run_20261127010140_a0ecde8c
+reason_dev,reason-laser-008,"MFC-L2885DW에서 폭 210 mm, 길이 320 mm의 파손되기 쉬운 원본을 복사하려 합니다. 원본을 자르거나 나누지 않고 전체 길이를 한 번에 스캔하려면 유리와 ADF 중 설명서의 문서 취급 조건까지 지키는 경로가 있나요?",7,True,False,True,1706,1492,3198,6,6,0,0,tr_20261127010140_80a6c26c,run_20261127010140_9a85dc00
+reason_dev,reason-laser-009,"80 g/m² 양면 원본 75장을 손으로 뒤집지 않고 스캔하려 합니다. MFC-L2805DW와 MFC-L2885DW 중 설명서에 자동 양면 ADF 스캔이 명시된 모델을 고르고, 적재 매수 기준 최소 몇 번으로 나눠야 하는지 알려 주세요.",8,True,True,True,2718,514,3232,3,3,0,0,tr_20261127010141_b09c78d9,run_20261127010141_9244b66c
+reason_dev,reason-laser-010,"DCP-L2640DW의 Windows TWAIN에서 웹 프리셋을 그대로 선택했더니 노이즈 줄이기를 쓰려 합니다. 웹 프리셋의 색상은 유지하고 해상도만 조정한다면, 그대로 가능한지와 설명서가 허용한 가장 낮은 해상도를 알려 주세요.",8,True,True,True,2232,420,2652,2,2,0,0,tr_20261127010141_b5c9eb00,run_20261127010141_5d3fa653
+reason_dev,reason-laser-011,"MFC-L2885DW에서 같은 면적을 스캐너 유리와 ADF의 각 최대 비보간 해상도로 스캔한다고 할 때, 가로·세로 픽셀 수 곱은 유리가 ADF의 몇 배인가요? 압축 파일 크기나 보간 해상도는 계산하지 마세요.",7,False,False,False,2067,783,2850,1,1,0,0,tr_20261127010141_6684cb95,run_20261127010141_0ef30f65
+reason_dev,reason-laser-012,"DCP-L2640DW로 A4 원고를 스캔하고 같은 크기 A4에 확대·축소 없이 인쇄합니다. 그림의 가장 가까운 점이 네 가장자리에서 각각 3.5 mm 안쪽이라면, 표의 최대 비가용 여백을 기준으로 스캔 단계와 인쇄 단계에서 같은 판단을 해도 되나요?",8,True,True,True,2594,729,3323,3,4,0,0,tr_20261127010141_29d3f4c7,run_20261127010141_e7bc1f22
+reason_dev,reason-laser-013,"양면 원본 여러 장을 자동으로 읽어 양면 사본으로 만드는 일을 MFC-L2820DW와 MFC-L2885DW 중 어느 모델에 맡길까요? 출력 용지 규칙까지 포함해, 왜 다른 모델에는 같은 ADF 작업을 맡기지 않는지 설명해 주세요.",7,False,False,False,2027,1586,3613,1,1,0,0,tr_20261127010141_dab2e2c2,run_20261127010141_0147f91b
+reason_dev,reason-laser-014,MFC-L2885DW에서 긴 쪽을 넘기는 양면 원고를 ADF로 한 번에 팩스 송신하려는데 실시간 전송이 켜져 있습니다. 양면 스캔 선택을 살리려면 어떤 설정 충돌을 먼저 해소하고 어떤 양면 옵션을 골라야 하나요?,7,True,True,True,2046,408,2454,1,2,0,1,tr_20261127010141_f4d974d3,run_20261127010141_a8ab744f
+reason_dev,reason-laser-015,"Windows PC를 밤새 꺼 두고 PC-FAX 수신을 쓰려 합니다. 다른 저장 작업은 없고 설명서의 ITU-T 시험 문서와 같은 450페이지를 종이 없이 보관한다는 계획에서, MFC-L2805DW와 MFC-L2885DW 중 사양상 맞는 모델과 아침의 전달 조건은 무엇인가요?",8,False,False,False,1831,1317,3148,0,0,0,0,tr_20261127010142_cccdce62,run_20261127010141_bab965f1
+reason_dev,reason-laser-016,"MFC-L2805DW가 계속 모드에서 받은 팩스를 흐리게 인쇄했습니다. 내일 새 토너로 다시 인쇄하려는데, 품질 확인에 예를 누르고 밤새 전원을 꺼도 되나요? 토너 교체 뒤 계속 모드 설정도 그대로인지 함께 알려 주세요.",7,True,True,True,3255,562,3817,0,2,0,0,tr_20261127010142_5a4b0899,run_20261127010142_fbec7ebf
+reason_dev,reason-laser-017,MFC-L2885DW의 수신 팩스를 A4 양면으로 인쇄하게 했습니다. 발신 문서가 길다고만 들었는데 축소율이 정확히 몇 퍼센트인지 알려 주세요.,8,True,True,True,2685,562,3247,0,1,0,0,tr_20261127010142_88dd130e,run_20261127010142_6727e1e7
+reason_dev,reason-laser-018,MFC-L2885DW 한 대를 사무실에 한 달 두면 전기요금이 정확히 얼마 더 나오나요? 모델명 외에는 아직 사용 계획을 정하지 않았습니다.,7,False,False,False,1629,1251,2880,0,1,0,3,tr_20261127010142_5d2a8e1d,run_20261127010142_468c8eec
+reason_dev,reason-laser-019,MFC-L2885DW에서 지금 Wi-Fi로 문서 100페이지를 보내면 마지막 장이 나올 때까지 정확히 몇 초인가요? 문서 내용과 현재 제품 상태는 모릅니다.,7,False,False,False,2210,1678,3888,1,2,0,0,tr_20261127010142_4a57335d,run_20261127010142_bdfaf7a0
+reason_dev,reason-laser-020,이 Brother 레이저 복합기용 대용량 토너를 주문하려고 합니다. 정확한 품번을 하나만 알려 주세요. 구입 국가와 모델명은 아직 확인하지 않았습니다.,8,False,False,False,1634,288,1922,1,2,1,1,tr_20261127010142_cb26e305,run_20261127010142_f80add04
+reason_holdout,reason-inkjet-holdout-01,MFC-T930DW를 Windows 11에서 쓰며 방화벽 때문에 네트워크 스캔과 PC-FAX 수신이 모두 막힌 것을 확인했습니다. 설명서의 스캔용 UDP 54925만 추가하면 두 작업이 모두 해결되는 설정인가요? 두 기능에 대해 문서가 열도록 안내한 UDP 포트 집합을 알려 주세요.,7,True,False,True,2425,321,2746,0,2,0,0,tr_20261127010142_786185de,run_20261127010142_c873b6e4
+reason_holdout,reason-inkjet-holdout-02,"DCP-T730DW와 DCP-T830DW 중 고르려 합니다. 사무실 PC에는 유선 이더넷을 계속 연결하고, 무선 공유기 없는 방문자의 휴대폰도 동시에 프린터에 연결해야 합니다. 어느 모델과 연결 조합이 설명서의 두 요구를 함께 충족하나요?",7,False,False,False,2530,1499,4029,1,1,0,0,tr_20261127010142_d552e809,run_20261127010142_ec70b641
+reason_holdout,reason-inkjet-holdout-03,DCP-T830DW의 관리자 암호를 잊어버렸습니다. 유선 케이블을 연결한 채 네트워크 초기화만 실행하면 암호도 초기화된다는 계획이 맞나요? 암호 복구 목적에 맞게 무엇을 바꾸고 어떤 사전 조치를 해야 하나요?,7,False,False,False,2605,1032,3637,1,3,0,0,tr_20261127010143_04d91963,run_20261127010143_2deadd35
+reason_holdout,reason-inkjet-holdout-04,"MFC-T930DW의 Web Connect에 새 온라인 계정을 등록하려 합니다. 계정은 컴퓨터로 한 번도 로그인해서 사용하지 않았고, 발급받은 임시 ID는 25시간이 지났습니다. ID를 그대로 다시 입력하기 전에 어떤 두 문제를 해결해야 하나요?",7,True,True,True,1822,228,2050,0,1,0,1,tr_20261127010143_535fbf4c,run_20261127010143_285442f1
+reason_holdout,reason-inkjet-holdout-05,MFC-T930DW의 Web Connect로 3페이지 원고를 회색조로 보존하면서 하나의 파일로 업로드하려고 합니다. 선택지를 JPEG와 Microsoft Office로만 제한하면 어느 쪽이 이 요구를 만족하나요?,7,True,True,True,1590,211,1801,1,3,0,1,tr_20261127010143_e8b20ec0,run_20261127010143_ca6246c9
+reason_holdout,reason-inkjet-holdout-06,"MFC-T930DW에서 중복 없는 91곳에 한 번의 동보 전송을 하려고 합니다. 36곳은 주소록, 55곳은 수동 입력 계획입니다. 수동 번호 일부를 주소록으로 옮기면 한 번에 보낼 수 있나요? 각 한도로 판정하고 최소 전송 회차를 알려 주세요.",7,False,False,False,2557,1197,3754,0,0,0,0,tr_20261127010143_cfa001c8,run_20261127010143_8d6466f0
+reason_holdout,reason-inkjet-holdout-07,"DCP-T830DW 설정을 브라우저로 바꾸려는데 방금 뽑은 네트워크 구성 보고서 IP가 0.0.0.0입니다. 주소를 추측하지 않고 정상 접속할 때까지의 다음 단계와, 최초 로그인 때 사용할 암호의 위치를 설명해 주세요.",7,True,False,True,3380,1887,5267,1,0,0,0,tr_20261127010143_a1b71cfb,run_20261127010143_43397540
+reason_holdout,reason-inkjet-holdout-08,MFC-T930DW의 Web Connect에서 20 MB 파일을 올리다 서버 오류 03이 났습니다. 서비스명과 파일 형식은 아직 모릅니다. 설명서만으로 용량 초과라고 확정하고 허용 최대 MB를 말해 줄 수 있나요?,8,True,True,True,2484,565,3049,2,2,0,0,tr_20261127010143_76bd3632,run_20261127010143_ccbdd59c
+reason_holdout,reason-inkjet-holdout-09,DCP-T830DW가 5 GHz 공유기에 연결되지 않습니다. 공유기 국가 설정과 현재 채널을 모르는 상태에서 이 PDF만 보고 반드시 되는 채널 번호 하나를 정해 줄 수 있나요?,7,True,False,True,2786,189,2975,1,2,0,0,tr_20261127010143_4498d25a,run_20261127010143_72a15818
+reason_holdout,reason-inkjet-holdout-10,DCP-T830DW 웹 관리에 내 PC가 첫 번째로 로그인했고 현재 8대가 로그인 중입니다. 다른 관리자의 9번째 장치가 로그인한 뒤 내 PC에서 프로토콜 설정을 바꾸어 적용하려 합니다. 기존 로그인이 계속 유효하다고 보고 진행해도 되나요? 내가 다시 접속한 뒤 변경을 실제 활성화하는 순서까지 알려 주세요.,7,True,False,True,3319,459,3778,1,0,0,0,tr_20261127010144_3cbb2d10,run_20261127010144_c8cdbc2e
+reason_holdout,reason-laser-021,"MFC-L2920DW를 Windows 11 직원에게 범용 인쇄로 처음 제공하려고 합니다. 제품은 아직 Azure에 등록하지 않았습니다. 직원 PC에서 프린터 추가만 하면 되나요? 제품 등록, 사용자 지정, PC 추가를 어떤 순서로 해야 하나요?",7,False,False,False,1204,1017,2221,0,0,0,2,tr_20261127010144_c08b7fdd,run_20261127010144_094608f1
+reason_holdout,reason-laser-022,"MFC-L2885DW의 유선 LAN 연결은 유지하면서 별도 공유기 없이 휴대전화도 연결하려 합니다. 휴대전화가 Wi-Fi Direct/WPS 자동 설정을 지원하지 않고 일반 Wi-Fi 설정만 가능하면 어떤 방식으로 연결하고, 유선 케이블은 빼야 하나요?",7,True,False,True,2351,589,2940,0,0,0,0,tr_20261127010144_cd43a616,run_20261127010144_06125a85
+reason_holdout,reason-laser-023,MFC-L2885DW의 변경한 관리자 암호를 잊었습니다. 네트워크초기화를 이미 했는데 예전 암호가 계속 요구됩니다. 설명서상 이 결과가 이상한가요? 암호 복구에 필요한 초기화 범위는 어떻게 달라야 하나요?,7,True,False,True,2922,747,3669,1,1,0,0,tr_20261127010144_3fe9f4a9,run_20261127010144_411fee3e
+reason_holdout,reason-laser-024,"MFC-L2885DW에 Web Connect 계정을 등록하려 합니다. 서비스 계정은 만들었지만 PC에서 한 번도 로그인해 쓰지 않았고, 임시 ID는 26시간 전에 받았습니다. 등록을 다시 시도하기 전 어떤 두 준비를 고쳐야 하나요?",7,True,True,True,1923,251,2174,0,0,0,2,tr_20261127010144_64c4001b,run_20261127010144_a15db90f
+reason_holdout,reason-laser-025,"한국의 MFC-L2885DW에서 Web Connect로 두 파일을 인쇄하려 합니다. A는 report.pdf이지만 내 계정에 보기 권한이 없고, B는 보고서.pdf이며 보기 권한은 있습니다. 사용자 제한은 없다고 할 때 지금 바로 다운로드 가능한 파일이 있나요?",8,True,True,True,1931,324,2255,0,0,0,0,tr_20261127010144_905b0a6a,run_20261127010144_6172a6a1
+reason_holdout,reason-laser-026,MFC-L2885DW와 MFC-L2920DW를 책상 위에 놓을 공간을 비교합니다. 설명서 치수 그림의 폭×깊이로 계산한 제품 바닥면적은 어느 모델이 몇 cm² 더 큰가요? 높이와 통풍·작업 여유 공간은 이 계산에서 제외합니다.,7,False,False,False,1557,210,1767,0,1,0,0,tr_20261127010144_9b5c6c99,run_20261127010144_a24028bb
+reason_holdout,reason-laser-027,"MFC-L2885DW를 Windows 11에서 쓸 PC의 저장 공간을 계획합니다. 설명서 표의 드라이버만 설치하는 경우와 드라이버를 포함한 응용 프로그램 설치의 공간 차이는 몇 MB인가요? 계산상 1 GB=1,000 MB로 두고, 두 값을 중복해서 더하지 마세요.",7,True,False,True,2282,383,2665,1,2,0,0,tr_20261127010144_b5265c4e,run_20261127010144_b3cc51e7
+reason_holdout,reason-laser-028,MFC-L2920DW에서 Active Directory 로그인 뒤 사용자 이메일 주소를 자동으로 받아 스캔에 쓰려 합니다. 단순 Kerberos 로그인만 켜면 충분한가요? 주소 획득 조건과 인증 전에 준비할 서버 설정을 함께 알려 주세요.,8,True,True,True,2127,857,2984,2,3,0,0,tr_20261127010145_89144cae,run_20261127010145_9a3ac217
+reason_holdout,reason-laser-029,MFC-L2885DW에서 Web Connect로 스캔해 올릴 때 한 번에 업로드할 수 있는 정확한 파일 크기와 문서 개수 상한을 알려 주세요. 어느 온라인 서비스를 쓸지는 아직 정하지 않았습니다.,7,True,True,True,2200,233,2433,1,1,0,0,tr_20261127010145_d420a6ca,run_20261127010145_9e17cb87
+reason_holdout,reason-laser-030,MFC-L2920DW의 Active Directory 인증 설정표를 채우려고 합니다. 우리 회사 AD 서버 주소와 도메인 이름을 설명서에서 찾아 정확히 넣어 주세요. 사내망 정보는 제공하지 않았습니다.,7,True,True,True,1502,335,1837,1,2,0,1,tr_20261127010145_46d029f2,run_20261127010145_c7262cfe
+general_holdout,gold500-inkjet-010,DCP-T830DW의 자동 용지함 선택을 사용할 때 다른 크기의 용지를 넣었다면 무엇을 함께 바꿔야 하나요?,7,True,True,True,2108,136,2244,0,0,0,0,tr_20261127010145_1465f951,run_20261127010145_aad7924a
+general_holdout,gold500-inkjet-013,DCP-T830DW 용지함에 사진 용지는 어느 방향으로 몇 장까지 넣나요?,8,True,True,True,1708,100,1808,0,0,0,0,tr_20261127010145_e8731f16,run_20261127010145_eab84976
+general_holdout,gold500-inkjet-029,DCP-T830DW 스캐너 유리에 올릴 수 있는 문서의 최대 길이·너비·무게는 얼마인가요?,7,True,True,True,1696,50,1746,2,4,0,0,tr_20261127010145_f7367948,run_20261127010145_66c4c779
+general_holdout,gold500-inkjet-030,DCP-T830DW에서 ADF 대신 스캐너 유리로 두꺼운 책을 스캔할 때 어떻게 준비하고 놓아야 하나요?,7,True,True,True,1408,190,1598,0,2,0,0,tr_20261127010146_bfe46d93,run_20261127010146_0fc90968
+general_holdout,gold500-inkjet-031,Windows의 한 응용 프로그램에서 DCP-T830DW 인쇄 설정을 바꾸면 다른 프로그램에도 적용되나요?,7,True,True,True,2489,143,2632,0,0,0,0,tr_20261127010146_169fc744,run_20261127010146_9d6e4056
+general_holdout,gold500-inkjet-043,MFC-T930DW가 USB 직접 사진 인쇄에서 .JPEG나 .PNG 사진을 인식하지 못하는 이유는 무엇인가요?,7,True,True,True,836,156,992,0,0,0,4,tr_20261127010146_e2ec9105,run_20261127010146_4643c475
+general_holdout,gold500-inkjet-044,MFC-T930DW가 USB 플래시 드라이브에서 읽을 수 있는 파일 수는 얼마나 되며 폴더도 계산하나요?,8,True,True,True,1784,155,1939,0,0,1,1,tr_20261127010146_304a168b,run_20261127010146_15e0d708
+general_holdout,gold500-inkjet-046,MFC-T930DW USB 사진 번호 인쇄에서 1~5번 또는 1·3·6번을 지정하려면 어떻게 입력하나요?,7,True,True,True,2226,215,2441,0,2,0,1,tr_20261127010146_18ee4c73,run_20261127010146_ce6edcb5
+general_holdout,gold500-inkjet-048,DCP-T830DW 이메일 인쇄에 한 번에 첨부할 수 있는 문서의 개수와 총 용량은 얼마인가요?,7,True,True,True,1499,42,1541,0,0,0,0,tr_20261127010146_a219f737,run_20261127010146_5d0a191d
+general_holdout,gold500-inkjet-049,DCP-T830DW 이메일 인쇄용 이메일 주소는 어떻게 확인하고 사용하나요?,7,True,False,True,2685,380,3065,0,1,0,0,tr_20261127010147_49c8482c,run_20261127010147_8e1ca6d6
+general_holdout,gold500-inkjet-051,DCP-T830DW에서 이미지 스캔을 시작할 때 흑백 시작을 누르면 항상 흑백 파일로 저장되나요?,8,False,True,False,2570,241,2811,0,0,1,3,tr_20261127010147_3dd39259,run_20261127010147_b6b3ccca
+general_holdout,gold500-inkjet-052,DCP-T830DW에서 네트워크 PC로 이미지 스캔할 때 PIN 입력을 요구하면 몇 자리의 어떤 PIN을 입력하나요?,7,True,True,True,2425,86,2511,0,0,0,0,tr_20261127010147_f379eb5e,run_20261127010147_d464f61c
+general_holdout,gold500-inkjet-062,DCP-T830DW TWAIN 스캔 해상도를 높일 때 화질 이외에 생기는 변화는 무엇인가요?,7,True,True,True,1338,186,1524,1,2,0,0,tr_20261127010147_e0aa0a78,run_20261127010147_fdd67f09
+general_holdout,gold500-inkjet-071,DCP-T830DW 양면 복사에 사용할 수 있는 용지의 종류와 크기는 무엇인가요?,7,True,False,True,2275,89,2364,0,1,0,0,tr_20261127010147_ffe1d608,run_20261127010147_0c360916
+general_holdout,gold500-inkjet-072,DCP-T830DW에서 양면 원고를 양면 사본으로 복사하려면 원고는 어디에 놓고 어떤 옵션을 선택하나요?,7,False,False,False,2156,253,2409,1,2,0,0,tr_20261127010147_1ab8a297,run_20261127010147_e9e7c377
+general_holdout,gold500-inkjet-073,DCP-T830DW 양면 복사 중 첫 면이 밖으로 나와 보일 때 용지를 꺼내면 안 되는 이유는 무엇인가요?,7,True,False,True,2157,142,2299,0,0,0,0,tr_20261127010147_1cb8e3fb,run_20261127010147_6be2fe2d
+general_holdout,gold500-inkjet-074,DCP-T830DW 양면 복사 결과가 얼룩지거나 용지가 걸릴 때 제어판에서 어떤 인쇄 옵션을 바꾸나요?,8,True,False,True,2097,405,2502,1,1,0,0,tr_20261127010147_a1dc44ba,run_20261127010147_ddcc42ca
+general_holdout,gold500-inkjet-075,DCP-T830DW로 ID 카드 양면을 원래 크기 그대로 한 페이지에 복사하려면 어떻게 하나요?,7,False,False,False,2047,411,2458,1,2,0,0,tr_20261127010148_c2553993,run_20261127010148_c3a1f5b1
+general_holdout,gold500-inkjet-076,DCP-T830DW에서 2in1 ID 복사할 카드를 유리의 상단과 왼쪽 가장자리에서 얼마나 띄워 놓나요?,7,True,True,True,2226,99,2325,2,3,0,0,tr_20261127010148_4b5d559f,run_20261127010148_482ba303
+general_holdout,gold500-inkjet-084,MFC-T930DW 동보 전송에서 수동으로 입력할 수 있는 번호 수와 최대 수신처 수는 얼마인가요?,8,True,True,True,2809,261,3070,0,0,0,0,tr_20261127010148_b9ecb4b0,run_20261127010148_7df1abfa
+general_holdout,gold500-inkjet-088,MFC-T930DW에 저장되어 아직 송신되지 않은 팩스 작업을 확인하거나 취소하려면 어떻게 하나요?,7,False,False,False,1214,256,1470,0,0,0,1,tr_20261127010148_eb8fe44e,run_20261127010148_f0eb9c1f
+general_holdout,gold500-inkjet-096,MFC-T930DW에서 PC-FAX 수신을 켠 상태로 컴퓨터를 꺼 두면 들어온 팩스는 어떻게 되나요?,7,True,True,True,1785,174,1959,0,0,0,0,tr_20261127010148_d4e9a5b4,run_20261127010148_8711a2a8
+general_holdout,gold500-inkjet-100,"MFC-T930DW와 함께 쓰는 외부 자동 응답기는 몇 번의 벨 안에 응답해야 하며, 왜 빨리 응답하도록 하나요?",7,True,True,True,2470,175,2645,0,1,0,1,tr_20261127010148_dd0886ab,run_20261127010148_6297636c
+general_holdout,gold500-inkjet-108,DCP-T830DW 무선 설정을 시작하기 전에 기록할 정보는 무엇이며 이를 모르면 어디에 문의하나요?,7,True,False,True,3250,132,3382,1,2,0,0,tr_20261127010148_dc3a055c,run_20261127010148_04c0f6ed
+general_holdout,gold500-inkjet-109,라우터에 WEP 키가 여러 개 등록되어 있을 때 DCP-T830DW 무선 설정에는 어느 키를 입력해야 하나요?,7,True,True,True,3434,123,3557,2,3,0,0,tr_20261127010149_6e035d7d,run_20261127010149_ecc8bb22
+general_holdout,gold500-inkjet-110,DCP-T830DW 제어판에서 SSID와 암호를 입력해 무선 네트워크에 연결하는 순서는 무엇인가요?,7,False,False,False,2566,395,2961,0,1,0,0,tr_20261127010149_589ce34d,run_20261127010149_a99ded51
+general_holdout,gold500-inkjet-111,MFC-T930DW 무선 설정 마법사에서 원하는 SSID가 목록에 없으면 어떤 메뉴로 다시 찾나요?,8,True,True,True,2739,88,2827,0,1,0,0,tr_20261127010149_ff7eda78,run_20261127010149_6dce502c
+general_holdout,gold500-inkjet-115,DCP-T830DW Wi-Fi Direct로 휴대폰을 연결하려면 별도의 무선 공유기가 필요한가요? 그룹 소유자는 어떤 역할인가요?,7,True,True,True,2969,158,3127,0,1,0,0,tr_20261127010149_c69b07db,run_20261127010149_20e6a950
+general_holdout,gold500-inkjet-140,macOS 13 또는 14에서 DCP-T830DW AirPrint 인쇄를 준비하려면 프린터를 어떻게 추가하나요?,7,True,True,True,1400,182,1582,0,0,0,1,tr_20261127010149_e58f8c77,run_20261127010149_f9e32f6a
+general_holdout,gold500-inkjet-142,macOS AirPrint로 DCP-T830DW의 ADF를 스캔할 때 원고 급지와 저장 위치는 어디에서 지정하나요?,8,True,True,True,1369,231,1600,0,0,0,1,tr_20261127010149_3f6f4413,run_20261127010149_060f6cfc
+general_holdout,gold500-inkjet-143,Mac의 AirPrint로 MFC-T930DW 팩스를 보낼 때 어떤 프린터 항목을 골라야 하고 컬러 문서도 지원하나요?,7,True,True,True,1581,158,1739,0,0,0,0,tr_20261127010149_de842e37,run_20261127010149_38b51345
+general_holdout,gold500-inkjet-147,DCP-T830DW의 글로벌 감지에서 '액세스 거부'를 켜면 무엇이 제한되며 어떻게 켜나요?,7,False,False,False,1680,198,1878,1,1,0,0,tr_20261127010149_d91f396f,run_20261127010149_ffe04a22
+general_holdout,gold500-inkjet-148,DCP-T830DW 설정 관리용 기본 암호는 어디에서 찾으며 바꾼 암호를 잊었다면 어떻게 복구하나요?,7,True,True,True,2415,443,2858,1,0,0,0,tr_20261127010150_a61727ad,run_20261127010150_a6145f8f
+general_holdout,gold500-inkjet-149,DCP-T830DW 웹 기반 관리에 동시에 로그인할 수 있는 장치는 몇 대이며 한 대 더 로그인하면 어떻게 되나요?,7,True,False,True,2411,88,2499,1,0,0,1,tr_20261127010150_adb21342,run_20261127010150_5ab866ec
+general_holdout,gold500-inkjet-150,DCP-T830DW 웹 기반 관리에서 로그인 암호를 변경하는 메뉴와 입력 순서는 무엇인가요?,7,True,True,True,2643,228,2871,1,0,0,0,tr_20261127010150_cb2f4b14,run_20261127010150_4d4ce3c1
+general_holdout,gold500-inkjet-171,DCP-T830DW 출력물에 흰 선이 있는 경우와 일정 간격의 어두운 선이 있는 경우 점검 방향은 어떻게 다른가요?,8,False,False,False,2525,610,3135,3,3,0,0,tr_20261127010150_74f787fc,run_20261127010150_e813a8f9
+general_holdout,gold500-inkjet-174,MFC-T930DW 호환성의 '표준'과 '기본(VoIP 경우)'는 모뎀 속도와 ECM이 어떻게 다른가요?,8,True,True,True,3105,128,3233,1,3,0,0,tr_20261127010150_7b3a0155,run_20261127010150_786ea59f
+general_holdout,gold500-inkjet-184,DCP-T830DW Windows 드라이버에서 테스트 페이지 인쇄와 헤드 청소를 실행하는 위치는 어디인가요?,7,False,False,False,1294,539,1833,1,1,0,0,tr_20261127010150_b1ab90bb,run_20261127010150_b1b8cd34
+general_holdout,gold500-inkjet-188,DCP-T830DW 용지 공급 롤러의 앞면과 뒷면은 어떻게 닦나요?,7,True,True,True,2231,207,2438,1,1,0,0,tr_20261127010150_129aa502,run_20261127010150_f3a1e788
+general_holdout,gold500-inkjet-198,DCP-T830DW의 본체 인쇄 옵션 개선은 어떤 작업에 적용하도록 안내되며 컴퓨터 인쇄 문제는 어디에서 바꾸나요?,8,True,True,True,1216,183,1399,1,1,0,0,tr_20261127010151_72b075e8,run_20261127010151_a72fb8ab
+general_holdout,gold500-inkjet-199,DCP-T830DW를 배송 포장하기 위해 인쇄 직후 플러그를 뽑기 전에 무엇을 기다려야 하나요?,7,True,True,True,1635,108,1743,0,0,0,0,tr_20261127010151_b00c2325,run_20261127010151_44951669
+general_holdout,gold500-inkjet-200,"DCP-T830DW를 운반할 때 잉크 탱크와 포장재, 사용한 잉크병은 어떻게 처리하나요?",7,False,False,False,2377,394,2771,1,1,0,0,tr_20261127010151_1a7afc50,run_20261127010151_9169b779
+general_holdout,gold500-inkjet-201,DCP-T830DW에 정전이 나면 메뉴 설정과 일시적으로 바꾼 설정은 각각 어떻게 되나요?,8,True,True,True,1401,110,1511,0,0,0,0,tr_20261127010151_1f5e18b7,run_20261127010151_adc9d230
+general_holdout,gold500-inkjet-202,정전 시 DCP-T830DW와 MFC-T930DW의 날짜·시간 보존은 어떻게 다른가요?,8,True,True,True,1684,130,1814,0,0,0,0,tr_20261127010151_3ab0f05c,run_20261127010151_c4af2087
+general_holdout,gold500-inkjet-203,DCP-T830DW 절전 진입 대기시간의 기본값과 설정 범위는 얼마이며 어디에서 바꾸나요?,7,False,False,False,2662,286,2948,1,2,0,0,tr_20261127010151_ae646e82,run_20261127010151_ceaf4020
+general_holdout,gold500-inkjet-206,DCP-T830DW 인쇄 소음을 줄이는 저소음 모드를 켜는 경로와 기본값·속도 영향은 무엇인가요?,7,False,False,False,1825,273,2098,1,1,0,0,tr_20261127010151_df284439,run_20261127010151_895bd112
+general_holdout,gold500-inkjet-210,DCP-T830DW에서 '네트워크'나 '모든 설정' 재설정을 선택하기 전에 케이블은 어떻게 해야 하나요?,7,True,False,True,1903,115,2018,0,0,0,0,tr_20261127010151_de8082af,run_20261127010151_c7722b22
+general_holdout,gold500-laser-001,Windows 방화벽을 쓰는 PC에서 설치 프로그램의 안내대로 드라이버를 설치했다면 네트워크 인쇄용 방화벽 설정은 어떻게 되어 있나요?,8,True,True,True,2671,157,2828,1,2,0,0,tr_20261127010152_a257685a,run_20261127010152_42f2bc59
+general_holdout,gold500-laser-007,미리 인쇄된 양식지를 용지함에 넣을 때 단면 인쇄와 세로 바인딩 자동 양면 인쇄의 적재 방향은 어떻게 다른가요?,7,True,True,True,1537,237,1774,0,1,0,0,tr_20261127010152_b7618a1f,run_20261127010152_75d4996d
+general_holdout,gold500-laser-008,MFC-L2885DW에서 양식지를 양면 인쇄할 때 단일 이미지의 급지 설정을 어디서 바꾸나요?,7,True,True,True,1730,174,1904,1,2,1,1,tr_20261127010152_b2928d82,run_20261127010152_27ad1a2b
+general_holdout,gold500-laser-009,수동 공급 슬롯에 일반 용지 한 장을 넣을 때 어디까지 밀어 넣고 언제 손을 놓나요?,7,True,True,True,2130,288,2418,0,0,1,1,tr_20261127010152_1d3bb653,run_20261127010152_16b01f3c
+general_holdout,gold500-laser-013,DCP-L2640DW 용지함의 종이 종류를 바꿨을 때 LCD의 어느 메뉴를 수정하며 선택할 수 있는 종류는 무엇인가요?,7,True,True,True,2417,173,2590,1,1,0,0,tr_20261127010152_05bf4491,run_20261127010152_452e4347
+general_holdout,gold500-laser-015,DCP-L2640DW의 ADF에는 표준 용지를 최대 몇 장 넣을 수 있고 설명서가 기준으로 제시하는 용지 무게는 얼마인가요?,7,True,True,True,1914,98,2012,2,2,0,0,tr_20261127010152_508b46e2,run_20261127010152_20b78fd0
+general_holdout,gold500-laser-016,MFC-L2885DW ADF로 읽을 수 있는 원고의 길이·너비·무게 범위는 얼마인가요?,8,True,True,True,1783,115,1898,6,7,0,0,tr_20261127010153_88b4f78e,run_20261127010153_a3d1d271
+general_holdout,gold500-laser-017,MFC-L2805DW의 ADF에 원고를 넣는 면과 앞쪽 방향은 무엇이며 급지 중 원고를 당겨도 되나요?,8,False,False,False,2039,190,2229,0,0,1,1,tr_20261127010153_a07bb01b,run_20261127010153_f4af83fa
+general_holdout,gold500-laser-030,Windows 인쇄에서 표지만 다른 용지 공급 장치로 보내려면 어떤 항목을 나눠 지정하나요?,8,True,True,True,1849,196,2045,1,1,0,0,tr_20261127010153_05749472,run_20261127010153_039ba419
+general_holdout,gold500-laser-031,Windows 드라이버에서 수동 배율 범위는 얼마이며 반전인쇄는 이미지를 어떻게 바꾸나요?,7,True,True,True,1837,190,2027,0,0,1,1,tr_20261127010153_f9709f90,run_20261127010153_1326cbcd
+general_holdout,gold500-laser-037,HL-L2464DW에서 대기 중인 여러 인쇄 작업을 한꺼번에 취소하려면 버튼을 얼마나 누르나요?,7,True,True,True,1283,42,1325,1,1,0,0,tr_20261127010153_67251c9e,run_20261127010153_180128dc
+general_holdout,gold500-laser-042,Windows 11 PC에 이미 범용 인쇄로 등록된 MFC-L2920DW를 추가하는 설정 경로는 무엇인가요?,8,True,True,True,944,131,1075,0,0,0,3,tr_20261127010154_3ab67e17,run_20261127010154_3e0a6631
+general_holdout,gold500-laser-048,DCP-L2640DW에서 수동 공급 슬롯과 ADF에 여러 장을 한꺼번에 넣는 방식은 어떻게 다른가요?,8,False,False,False,1531,393,1924,0,0,0,1,tr_20261127010154_e72249b9,run_20261127010154_db753192
+general_holdout,gold500-laser-049,양식지의 기존 인쇄와 새 인쇄 위치가 어긋나거나 서로 다른 크기의 용지를 함께 넣으려 할 때 어떤 주의가 필요한가요?,7,True,True,True,1434,513,1947,0,0,1,1,tr_20261127010154_74d9b9f8,run_20261127010154_9871f354
+general_holdout,gold500-laser-050,레이저 제품으로 처음 인쇄하기 전에 드라이버와 케이블에서 먼저 확인해야 할 사항은 무엇인가요?,7,True,True,True,2191,157,2348,2,2,0,0,tr_20261127010154_67d27010,run_20261127010154_4f38a018
+general_holdout,gold500-laser-051,MFC-L2805DW에서 PC 없이 이메일 수신자에게 직접 스캔을 보내는 기능과 이메일 첨부로 스캔은 어떻게 다른가요?,7,True,True,True,1842,516,2358,0,0,0,2,tr_20261127010154_ed99f55b,run_20261127010154_08656336
+general_holdout,gold500-laser-052,MFC-L2885DW의 이메일 서버로 스캔을 준비할 때 SMTP에서 알아야 할 항목은 무엇인가요?,7,True,True,True,2918,163,3081,1,1,0,0,tr_20261127010154_6d1ad07c,run_20261127010154_3f28a68a
+general_holdout,gold500-laser-058,MFC-L2885DW의 네트워크 스캔 프로파일을 PIN으로 보호하려면 무엇을 설정하며 PIN은 몇 자리인가요?,7,False,False,False,2921,111,3032,1,1,0,0,tr_20261127010155_e678495e,run_20261127010155_8b269a9a
+general_holdout,gold500-laser-059,MFC-L2885DW에서 CIFS 서버로 네트워크 스캔할 때 인증과 관련된 시간 설정은 어떻게 맞춰야 하나요?,7,False,True,False,1720,297,2017,1,1,0,1,tr_20261127010155_3589ab01,run_20261127010155_a45eece8
+general_holdout,gold500-laser-062,컴퓨터에서 제품으로 시작하는 풀 스캔을 금지하려면 웹 기반 관리에서 무엇을 바꾸나요?,7,True,True,True,685,436,1121,0,0,1,1,tr_20261127010155_65ad0d22,run_20261127010155_b5e9c0fc
+general_holdout,gold500-laser-068,MFC-L2885DW의 ADF로 양면 팩스를 보낼 때 긴 쪽 넘김 원고는 어디에서 설정하나요?,7,True,True,True,2305,202,2507,2,2,0,0,tr_20261127010155_e4f591a8,run_20261127010155_b0b6b00f
+general_holdout,gold500-laser-071,MFC-L2805DW 팩스에 표지를 붙이기 전에 꼭 설정해야 할 항목은 무엇이며 표지에는 어떤 정보가 들어가나요?,7,True,True,True,1261,171,1432,0,0,0,1,tr_20261127010156_a2c5be8c,run_20261127010156_49ddc69c
+general_holdout,gold500-laser-072,MFC-L2885DW에서 해외로 팩스 보내기가 어려울 때 송신 옵션의 어떤 기능을 켤 수 있나요?,7,True,False,True,2312,741,3053,0,1,0,0,tr_20261127010156_bc17df29,run_20261127010156_62acd3da
+general_holdout,gold500-laser-076,MFC-L2885DW와 같은 회선에 외선 또는 내선 전화가 있으면 벨울림 지연은 어떻게 설정하라고 하나요?,8,True,True,True,1636,212,1848,0,0,0,1,tr_20261127010156_a04cb3cd,run_20261127010156_429553c3
+general_holdout,gold500-laser-077,MFC-L2805DW의 F/T 빠른 이중 벨은 어떤 수신 모드에서 작동하고 내선 전화에서도 같은 소리가 나나요?,8,True,True,True,1901,163,2064,0,0,0,1,tr_20261127010156_5a58c054,run_20261127010156_32f677cc
+general_holdout,gold500-laser-078,MFC-L2885DW에서 빠른 이중 벨이 울리다가 발신자가 끊었는데도 벨이 계속 나는 것은 왜인가요?,7,True,True,True,1573,186,1759,0,0,0,1,tr_20261127010156_813c3f82,run_20261127010156_f51012d9
+general_holdout,gold500-laser-080,MFC-L2885DW에서 받은 팩스가 용지보다 크면 어떤 기능을 켜며 축소율은 무엇을 기준으로 계산하나요?,7,False,False,False,1681,154,1835,0,0,0,1,tr_20261127010156_5f4dff1c,run_20261127010156_71cc3249
+general_holdout,gold500-laser-094,MFC-L2885DW에 저장한 팩스를 원격에서 다른 팩스 기기로 보내려면 필요한 사전 설정과 명령은 무엇인가요?,7,False,False,False,1342,827,2169,0,0,0,2,tr_20261127010156_a2a1c5de,run_20261127010156_1aa8add9
+general_holdout,gold500-laser-114,레이저 제품의 네트워크 구성 보고서 IP 주소가 0.0.0.0이면 바로 설정을 바꿔야 하나요?,8,True,True,True,2975,143,3118,1,1,0,0,tr_20261127010157_cc50381f,run_20261127010157_67d254f9
+general_holdout,gold500-laser-115,네트워크 구성 보고서에서 기본 노드 이름의 BRN과 BRW는 무엇을 구분하며 뒤의 문자열은 무엇인가요?,7,True,True,True,2539,143,2682,0,0,0,0,tr_20261127010157_59030a9f,run_20261127010157_cc1b629a
+general_holdout,gold500-laser-116,MFC-L2805DW로 인터넷 팩스를 보낼 때 상대 메일 시스템이 MIME와 호환되지 않으면 어떻게 되나요? 오류 메일이 항상 오나요?,7,True,True,True,1420,152,1572,0,0,1,3,tr_20261127010157_5e0f2d42,run_20261127010157_00331fc9
+general_holdout,gold500-laser-120,HL-L2464DW가 글로벌 IP 주소를 사용하게 되었을 때 경고를 받고 싶으면 어느 설정을 켜나요?,7,False,False,False,1498,201,1699,0,0,0,0,tr_20261127010157_53c1d417,run_20261127010157_4dd37843
+general_holdout,gold500-laser-135,설명서의 EAP-MD5와 EAP-TLS는 어떤 자격 증명을 사용하며 EAP-MD5는 어느 네트워크에 표시되나요?,8,True,False,True,3013,467,3480,3,4,1,2,tr_20261127010157_4f4b421d,run_20261127010157_0a1d005f
+general_holdout,gold500-laser-140,MFC-L2885DW의 Secure Function Lock 인쇄 제한에 AirPrint와 모바일 앱 인쇄도 포함되나요?,8,True,True,True,1708,110,1818,0,0,0,4,tr_20261127010157_f13ca811,run_20261127010157_85e1c3cb
+general_holdout,gold500-laser-145,제품의 SMTP 인증 방법은 무엇을 기준으로 선택하고 웹 관리에서 어느 항목을 사용하나요?,7,True,True,True,1632,230,1862,1,1,0,0,tr_20261127010157_e9973882,run_20261127010157_e398e9ec
+general_holdout,gold500-laser-148,MFC-L2920DW에서 로그 저장 오류 시 인쇄 취소를 선택하면 수신 팩스도 인쇄가 취소되나요?,8,True,True,True,1404,83,1487,1,1,0,1,tr_20261127010158_c1081998,run_20261127010158_6b9a5e53
+general_holdout,gold500-laser-158,Mac에서 AirPrint로 MFC-L2885DW 팩스를 보낼 때 컬러 문서도 지원되나요? 프린터 목록에서는 어떤 항목을 고르나요?,7,True,True,True,1950,172,2122,1,1,0,0,tr_20261127010158_2e8a1670,run_20261127010158_9e5cf8c8
+general_holdout,gold500-laser-171,용지함 걸림을 제거할 때 종이를 어느 방향으로 당기며 재적재 후 높이는 무엇을 기준으로 하나요?,7,True,True,True,1369,185,1554,0,0,0,0,tr_20261127010158_4eee9e87,run_20261127010158_6877f787
+general_holdout,gold500-laser-173,양면 용지함 걸림 때 용지함을 빼도 종이가 안 보이면 어떤 두 위치를 추가 확인하나요?,7,True,True,True,1662,517,2179,0,0,0,0,tr_20261127010158_f636d6b9,run_20261127010158_fcbe5fca
+general_holdout,gold500-laser-175,이미지가 비뚤어지는 현상이 자동 양면 인쇄에만 나타나면 무엇을 확인하나요?,7,False,True,False,931,154,1085,3,3,0,2,tr_20261127010158_d36165ea,run_20261127010158_9ab215d8
+general_holdout,gold500-laser-180,낙뢰나 전류 급증 뒤 레이저 제품이 켜지지 않으면 전원을 뺀 뒤 얼마나 기다리라고 하나요?,7,True,False,True,2842,144,2986,1,1,0,0,tr_20261127010158_9b25e505,run_20261127010158_c9ee223a
+general_holdout,gold500-laser-184,드럼 유니트만 교체할 때 토너 카트리지는 기존 어셈블리에서 어떻게 옮기나요?,8,True,True,True,2662,300,2962,0,1,0,0,tr_20261127010158_8c108c0e,run_20261127010158_8210b368
+general_holdout,gold500-laser-185,"설명서의 평균 드럼 수명 약 15,000페이지는 어떤 인쇄 조건에 따른 수치이며 최소 보장량인가요?",8,True,True,True,2593,295,2888,3,3,0,1,tr_20261127010159_84a9e972,run_20261127010159_c9a9be19
+general_holdout,gold500-laser-186,새 드럼을 개봉한 뒤 직사광선이나 실내 조명 아래 오래 두면 어떤 문제가 있나요?,7,True,False,True,2593,129,2722,0,1,0,0,tr_20261127010159_cd992cbe,run_20261127010159_5dcd1fcb
+general_holdout,gold500-laser-190,스캐너 유리와 흰색 플라스틱 면은 전원을 어떻게 하고 어떤 천으로 닦나요?,7,True,True,True,2055,430,2485,2,2,0,0,tr_20261127010159_2c9e85f8,run_20261127010159_57d756a7
+general_holdout,gold500-laser-191,자동 양면 스캔 모델의 스캐너를 청소할 때 일반 유리 외에 어떤 부분을 더 열어 닦나요?,7,True,True,True,2013,169,2182,1,2,0,0,tr_20261127010159_2149dc49,run_20261127010159_0f635c52
+general_holdout,gold500-laser-202,정전이 되면 레이저 제품의 메뉴 설정과 임시 대비·해외 모드 설정은 각각 유지되나요?,7,True,True,True,1436,139,1575,0,0,0,0,tr_20261127010159_6ef43ea9,run_20261127010159_2520e48b
+general_holdout,gold500-laser-203,정전 시 MFC-L2805DW와 MFC-L2885DW가 날짜·시간을 유지하는 시간은 어떻게 다른가요?,7,True,True,True,1450,161,1611,0,0,0,0,tr_20261127010159_5bc5b3e2,run_20261127010159_87ffecfe
+general_holdout,gold500-laser-205,지원 국가에서 MFC-L2885DW의 자동 일광 절약 시간을 켜면 봄과 가을에 시간이 어떻게 바뀌나요?,7,True,True,True,2072,90,2162,0,1,0,0,tr_20261127010159_4eb84129,run_20261127010159_f9077f59
+general_holdout,gold500-laser-207,HL-L2464DW와 MFC-L2885DW는 최대 절전 상태를 화면에 어떻게 다르게 표시하나요?,7,True,True,True,1490,111,1601,1,1,0,1,tr_20261127010159_5c2bd1af,run_20261127010159_79fc4286
+general_holdout,gold500-laser-210,MFC-L2805DW의 날짜를 입력할 때 연도는 몇 자리이며 오후 7시 45분을 24시간제로 어떻게 입력하나요?,7,True,True,True,2244,111,2355,0,0,0,0,tr_20261127010200_a8377afa,run_20261127010200_16b96256
+general_holdout,gold500-laser-213,MFC-L2885DW에서 계속 모드로 받은 팩스 인쇄 품질이 나쁠 때 품질 확인 질문에 무엇을 선택해야 다시 인쇄할 수 있나요?,7,True,True,True,2600,122,2722,1,2,0,0,tr_20261127010200_3299d8bd,run_20261127010200_5ea329ec
+general_holdout,gold500-laser-214,MFC-L2805DW의 계속 모드에 저장된 팩스는 설정을 정지로 바꿀 때와 전원 스위치를 끌 때 각각 어떻게 되나요?,7,True,True,True,2316,120,2436,0,0,0,0,tr_20261127010200_35933519,run_20261127010200_b415f4c7
+official,official-last-01,"출장 중에 MFC-L2805DW 메모리에 쌓인 팩스를 다른 팩스기로 받아 보고 싶습니다. 제품에서 원격 액세스 코드를 설정하려면 어떤 메뉴를 거쳐야 하고, 외부에서 전화를 건 뒤 저장된 팩스를 모두 받으려면 어떤 원격 명령과 옵션 번호를 눌러야 하나요?",7,True,True,True,2017,1363,3380,0,0,0,0,tr_20261127010200_1d5dd23f,run_20261127010200_2ce53487
+official,official-last-02,"회사 PBX(교환기)에 MFC-T930DW를 연결했고, 걸려오는 전화는 모두 교환원이 먼저 받습니다. 이런 환경에서 권장되는 수신 모드는 무엇이며, 그 모드에서 팩스가 들어오면 어떤 순서로 받아야 하나요?",7,True,False,True,1393,345,1738,0,0,0,1,tr_20261127010200_293da75b,run_20261127010200_5c8557ef
+official,official-last-03,MFC-L2885DW로 원치 않는 광고 팩스가 계속 들어와 해당 번호를 수신 차단 목록에 올리려 합니다. 차단 목록에는 번호를 최대 몇 개까지 등록할 수 있나요? 또 발신자 표시 기록에 [ID 보류됨]이라고 나온 호출은 무슨 뜻인가요?,7,True,False,True,1666,474,2140,0,0,0,1,tr_20261127010200_8a4606b3,run_20261127010200_ba1dad44
+official,official-last-04,"DCP-T730DW로 강의 자료 여러 쪽을 종이 한 장에 모아 출력하려 합니다. Windows 프린터 드라이버의 멀티페이지 기능으로는 한 장에 최대 몇 페이지까지 넣을 수 있고, 제품의 복사 레이아웃(N in 1) 기능으로는 최대 몇 페이지까지 한 장에 복사할 수 있나요?",7,False,False,False,1676,267,1943,2,2,0,0,tr_20261127010200_a74bf5d9,run_20261127010200_4522b41b
+official,official-last-05,"MFC-L2805DW로 PC 문서를 자동 양면 인쇄하고, 양면으로 된 원본 묶음도 양면으로 복사하려고 합니다. 자동 양면 인쇄에 쓰면 안 되는 용지 종류는 무엇이고, 양면→양면 복사를 할 때 원본을 ADF에 넣어도 되나요?",7,False,False,False,1756,439,2195,1,2,0,1,tr_20261127010201_ebeee0f6,run_20261127010201_2337df8f
+official,official-last-06,"MFC-T930DW에 USB 메모리를 꽂아 디지털카메라 사진을 테두리 없이, 촬영 날짜까지 넣어 인쇄하려고 합니다. 날짜는 사진의 어디에 찍히고 어떤 조건이 필요하며, 여백 없음 기능을 켜면 인쇄에 어떤 영향이 있나요?",8,True,True,True,1453,779,2232,1,1,0,2,tr_20261127010201_7cd411d5,run_20261127010201_9c0dc91d
+official,official-last-07,"빠른 설정 가이드를 보며 DCP-T730DW 무선을 수동으로 설정하고 있습니다. WLAN을 켤지 묻는 메시지가 나오면 무엇을 골라야 하고, 네트워크 키(암호)를 입력하다 글자를 잘못 넣었을 때는 어떻게 고치나요?",8,False,False,False,3179,376,3555,1,2,0,0,tr_20261127010201_9cd43e09,run_20261127010201_d0a55a57
+official,official-last-08,"MFC-L2805DW로 그래픽이 많은 수십 쪽짜리 문서를 자주 인쇄합니다. 사용설명서가 가장 빠른 처리량을 위해 권하는 연결 방식은 무엇이고, 빠른 설정 가이드는 그 연결에 어떤 케이블을 권장하나요?",7,True,False,True,3000,212,3212,0,0,0,0,tr_20261127010201_04365e49,run_20261127010201_37805e4f
+official,official-last-09,"사무실에 잉크젯 DCP-T830DW와 레이저 DCP-L2640DW가 있습니다. 두 제품 모두 Windows 프린터 드라이버에서 소모품을 아끼며 연하게 인쇄하는 옵션을 켜려고 하는데, 각 드라이버에서 그 옵션의 이름은 무엇인가요?",7,False,True,False,2423,234,2657,1,1,0,0,tr_20261127010201_10c06333,run_20261127010201_8c02dc65
+official,official-last-10,레이저 DCP-L2640DW와 잉크젯 DCP-T730DW를 각각 제품 메뉴의 누름 버튼 방식으로 스마트폰과 Wi-Fi Direct 연결하려 합니다. 설정 도중 Wi-Fi Direct를 켤지 묻는 확인 메시지는 각 제품에서 어떤 문구로 나오나요? 또 잉크젯 쪽에서 스마트폰이 Wi-Fi Direct를 지원하지 않으면 먼저 어떤 항목을 켜야 하나요?,8,False,False,False,2760,828,3588,1,1,0,0,tr_20261127010201_c144f8ba,run_20261127010201_ad87ceb4
+official,official-last-11,MFC-T930DW 제품에서 작은 그림을 여러 장으로 나눠 크게 복사해 벽에 붙이려 합니다. 제품에서 직접 복사할 때 고를 수 있는 포스터(분할) 크기 옵션을 모두 알려 주세요.,7,True,False,True,1776,508,2284,4,4,0,0,tr_20261127010201_4d2ff2f4,run_20261127010201_0aadb3db
+official,official-last-12,MFC-L2885DW를 팩스/전화 모드로 쓰고 있습니다. 음성 전화라서 빠른 이중 벨이 울릴 때 제품에 연결된 외선 전화로 통화를 받으려면 제품에서 어떤 버튼을 눌러야 하나요?,7,,,,1917,115,2032,0,0,0,0,tr_20261127010202_1027916e,run_20261127010202_44be5971
+official,official-last-13,"MFC-L2885DW에서 신분증 앞뒷면 복사를 하려고 카드를 스캐너 유리에 올렸습니다. 이 복사 모드를 시작하려면 무엇을 누르고, 앞면 스캔 후 카드를 뒤집은 다음에는 무엇을 눌러 뒷면을 스캔하나요?",7,,,,1919,281,2200,1,1,0,1,tr_20261127010202_770cf9bc,run_20261127010202_3424f230
+official,official-last-14,MFC-L2885DW에서 여러 곳으로 동보 전송 중인 팩스를 전체 다 취소하려고 합니다. 취소 화면에서 무엇을 선택하나요?,8,True,True,True,1619,161,1780,0,0,0,1,tr_20261127010202_5d1a64e8,run_20261127010202_e00fc7d9
+official,official-last-15,MFC-T930DW의 스캔 버튼으로 사진을 PC로 보낼 때 해상도 같은 스캔 설정을 제품에서 직접 바꾸고 싶습니다. 어떤 옵션을 차례로 선택해 스캔 설정에 들어가나요?,8,,,,1609,304,1913,1,4,1,3,tr_20261127010202_5103daec,run_20261127010202_c08af7af
+official,official-last-16,"DCP-T830DW로 단면 인쇄는 멀쩡한데 양면 인쇄를 할 때만 용지가 자주 걸립니다. 이런 경우 무엇이 원인일 수 있고, 어느 부품을 청소하라고 안내되어 있나요?",7,True,False,True,3510,143,3653,2,2,0,0,tr_20261127010202_93433c84,run_20261127010202_c52a4f48
+official,official-last-17,"DCP-L2605DW를 Android 4.0 스마트폰과 Wi-Fi Direct로 연결해 쓰는데, 연결하고 몇 분 정도 지나면 자꾸 끊어집니다. 이 상황에서 설명서가 권하는 해결 방법은 무엇인가요?",7,,,,1980,438,2418,0,1,0,0,tr_20261127010202_2e0d736a,run_20261127010202_2bd68398
+official,official-last-18,"DCP-T530DW가 무선 연결에 실패해서 WLAN 보고서를 인쇄했더니 오류 코드 TS-05가 나왔습니다. 이 코드가 뜻하는 문제는 무엇이고, 공유기가 WEP 키를 여러 개 쓰는 WEP 암호화 방식이라면 어떤 키를 써야 하나요?",8,True,False,True,2977,140,3117,1,2,0,0,tr_20261127010202_5304653e,run_20261127010202_7081357f
+official,official-last-19,HL-L2464DW로 많은 양을 인쇄하던 중 화면에 [냉각 중]이 뜨고 인쇄가 멈췄습니다. 그런데 한참 기다려도 냉각 팬이 도는 소리가 전혀 나지 않습니다. 이럴 때는 어떻게 조치해야 하나요?,7,,,,2638,150,2788,2,3,0,0,tr_20261127010202_4c5c1575,run_20261127010202_693845c6
+official,official-last-20,MFC-T930DW에서 팩스 저널 리포트를 뽑으면 최근 송수신한 팩스 몇 건까지의 정보가 목록에 담기나요?,8,True,False,True,1765,107,1872,0,0,0,2,tr_20261127010203_8bfc0cec,run_20261127010203_f72b7b24
+official,official-last-21,MFC-L2805DW 제어판의 전자 메일/IFAX 서버 설정에서 POP3/IMAP4 서버 로그인용 사서함 비밀번호를 입력하려고 합니다. 이 비밀번호는 최대 몇 자까지 입력할 수 있나요?,8,,,,5066,86,5152,1,2,0,0,tr_20261127010203_e43a42d4,run_20261127010203_0f00be41
+official,official-last-22,"DCP-T830DW의 관리자 암호를 잊어버렸는데, 재설정 메뉴에서 [네트워크] 초기화만 하면 관리자 암호도 같이 초기화된다고 들었습니다. 그렇게 하면 되나요? 이 모델에서 초기화 전에 해 둘 일도 있나요?",7,,,,2092,1236,3328,1,1,0,0,tr_20261127010203_9ce05301,run_20261127010203_3265d7aa
+official,official-last-23,HL-L2464DW에 CA에서 받은 인증서와 개인 키를 설치해 두었습니다. 인쇄 서버를 공장 출고 상태로 되돌려도 설치한 인증서는 그대로 남아 있으니 따로 준비할 건 없겠죠?,7,True,False,True,1877,117,1994,0,0,0,0,tr_20261127010203_e377f452,run_20261127010203_d9ff48fd
+official,official-last-24,"MFC-T930DW를 인터넷 전화(VoIP) 회선에 연결해 쓰는데 팩스를 주고받을 때 [분리됨] 메시지가 반복해서 뜹니다. 오류 메시지 표에서 권하는 설정 변경은 무엇이고, 그 설정을 적용하면 모뎀 속도와 오류 정정 모드는 어떻게 바뀌나요?",7,,,,3817,592,4409,2,4,0,0,tr_20261127010203_9eb2c4b3,run_20261127010203_a1b80a5c
+official,official-last-25,MFC-L2885DW에서 [에코 모드]를 켜면 절전 시간과 LCD 조명 타이머가 각각 어떤 값으로 함께 설정되나요? 나중에 조명 타이머만 따로 바꾸려면 어떤 값들 중에서 고를 수 있나요?,7,True,True,True,1950,329,2279,1,1,0,1,tr_20261127010203_9b4a64bb,run_20261127010203_7f6623c3
+official,official-last-26,"MFC-T930DW에 [용지함1 급지 불량]이 계속 표시됩니다. 용지는 제대로 다시 넣었고 용지 걸림 해제 커버도 완전히 닫혀 있습니다. 오류 표에 따르면 남은 원인은 무엇이고, 해당 부품은 무엇으로 청소하라고 되어 있나요?",7,True,False,True,3404,274,3678,1,2,0,0,tr_20261127010203_baf6de6e,run_20261127010203_e65c58cd
+official,official-last-27,DCP-T730DW로 A4 문서를 흑백으로 인쇄할 때 1분에 몇 장(ipm) 정도 인쇄되나요?,7,,,,1996,192,2188,0,2,0,0,tr_20261127010204_f5e94101,run_20261127010204_1ee6ce32
+official,official-last-28,MFC-L2885DW의 토너 절약 설정을 켜 두면 평소보다 토너 소비가 대략 몇 퍼센트 정도 줄어드나요?,7,,,,1685,313,1998,1,2,0,0,tr_20261127010204_144b825b,run_20261127010204_32a14fe1
+official,official-last-29,HL-L2464DW에서 저소음 모드를 켜면 A4 인쇄 속도가 분당 몇 페이지로 떨어지나요?,7,,,,2735,243,2978,3,3,0,0,tr_20261127010204_3fc86b16,run_20261127010204_9e66520b
+official,official-last-30,"MFC-T930DW가 Wi-Fi Direct 그룹 소유자로 동작할 때, 동시에 연결해 둘 수 있는 모바일 장치는 최대 몇 대인가요?",7,,,,2839,201,3040,2,2,0,0,tr_20261127010204_c5fdce30,run_20261127010204_97051312

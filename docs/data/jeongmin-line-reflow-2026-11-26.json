@@ -1,0 +1,154 @@
+{
+  "experiment": "exp_20261126124207_e985c1fe",
+  "work": "work_20261126113318_3e857ab5",
+  "page_verification": {
+    "index": "idx_35dbf3da762077da",
+    "previous_index": "idx_041d20d52ab6da2f",
+    "pages": 1108,
+    "pages_with_repairs": 899,
+    "line_breaks_before": 17903,
+    "line_breaks_after": 11047,
+    "repairs": 6856,
+    "repair_decisions": {
+      "source_space": 57,
+      "separate_words": 86,
+      "source_spelling": 3206,
+      "korean_spacing": 808,
+      "punctuation": 221,
+      "bullet_with_its_text": 2289,
+      "model_list": 189
+    },
+    "counts": {
+      "chunks": 2285,
+      "table_chunks": 394,
+      "preserved_row_segments": 2925
+    },
+    "page_csv": "docs/data/jeongmin-page-review-2026-11-26.csv",
+    "sha256_page_csv": "2c89f72cdf9feef6fb884af508808366805c93f258dd1e2680639e5aa8be5ce4"
+  },
+  "paired_retrieval": {
+    "work": "work_20261126113318_3e857ab5",
+    "baseline": "idx_041d20d52ab6da2f",
+    "reflow_index": "idx_35dbf3da762077da",
+    "old_config": "e925d42efafe",
+    "new_config": "c9fc01a9af66",
+    "cohorts": {
+      "general": {
+        "before": {
+          "n": 30,
+          "dense_5_hit": 23,
+          "dense_5_complete_pages": 19,
+          "bm25_5_hit": 27,
+          "bm25_5_complete_pages": 24,
+          "hybrid_5_hit": 23,
+          "hybrid_5_complete_pages": 20,
+          "context_hit": 24,
+          "context_complete_pages": 21,
+          "complete_evidence": 16
+        },
+        "after": {
+          "n": 30,
+          "dense_5_hit": 23,
+          "dense_5_complete_pages": 19,
+          "bm25_5_hit": 26,
+          "bm25_5_complete_pages": 23,
+          "hybrid_5_hit": 24,
+          "hybrid_5_complete_pages": 21,
+          "context_hit": 24,
+          "context_complete_pages": 21,
+          "complete_evidence": 17
+        }
+      },
+      "reasoning": {
+        "before": {
+          "n": 10,
+          "dense_5_hit": 6,
+          "dense_5_complete_pages": 2,
+          "bm25_5_hit": 9,
+          "bm25_5_complete_pages": 6,
+          "hybrid_5_hit": 8,
+          "hybrid_5_complete_pages": 6,
+          "context_hit": 9,
+          "context_complete_pages": 7,
+          "complete_evidence": 5
+        },
+        "after": {
+          "n": 10,
+          "dense_5_hit": 6,
+          "dense_5_complete_pages": 2,
+          "bm25_5_hit": 9,
+          "bm25_5_complete_pages": 6,
+          "hybrid_5_hit": 7,
+          "hybrid_5_complete_pages": 5,
+          "context_hit": 8,
+          "context_complete_pages": 6,
+          "complete_evidence": 4
+        }
+      },
+      "recent": {
+        "before": {
+          "n": 30,
+          "dense_5_hit": 19,
+          "dense_5_complete_pages": 9,
+          "bm25_5_hit": 27,
+          "bm25_5_complete_pages": 21,
+          "hybrid_5_hit": 21,
+          "hybrid_5_complete_pages": 13,
+          "context_hit": 22,
+          "context_complete_pages": 14
+        },
+        "after": {
+          "n": 30,
+          "dense_5_hit": 19,
+          "dense_5_complete_pages": 9,
+          "bm25_5_hit": 27,
+          "bm25_5_complete_pages": 21,
+          "hybrid_5_hit": 21,
+          "hybrid_5_complete_pages": 12,
+          "context_hit": 22,
+          "context_complete_pages": 13
+        }
+      }
+    },
+    "questions": 70,
+    "changed_prompt": 69,
+    "changed_prompt_by_cohort": {
+      "general": 30,
+      "reasoning": 10,
+      "recent": 29
+    },
+    "paired_query_model": "text-embedding-3-small",
+    "same_content_changed_representation_cosine": {
+      "n": 1148,
+      "min": 0.944157600402832,
+      "p05": 0.9865557342767716,
+      "median": 0.9977942705154419,
+      "mean": 0.9961572281678794
+    },
+    "source_pages_policy": "For the 30 replay questions, groups of reference PDF pages were audited against the supplied documents. Alternatives count once. No official answer key was available."
+  },
+  "golden40_before_reflow": "exp_20261126121831_34b431cc",
+  "recent30_before_reflow": "exp_20261126122204_ade9a646",
+  "active_submission": {
+    "work": "work_20261126113318_3e857ab5",
+    "work_name": "조정민",
+    "submission": "sub_20261126125108_5991d253",
+    "index": "idx_35dbf3da762077da",
+    "config": "c9fc01a9af66",
+    "commit": "f3418e96484a63605c8195d470c5ad9d47b885fe",
+    "activated_at": "2026-11-26T12:51:08.847737+00:00",
+    "revision": 21,
+    "previous_submission": "sub_20261126113208_cfd11581",
+    "previous_finished_at": "2026-11-26T12:51:08.831159+00:00",
+    "deployment": {
+      "api": "16afa613-31d8-46f3-89f4-81efbd511ebb",
+      "worker": "f8bad77f-3178-4e96-b4ef-e1cef3b26319",
+      "commit": "f3418e96484a63605c8195d470c5ad9d47b885fe",
+      "http_health": true,
+      "served_bundle_verified": true
+    },
+    "before_reflow_golden40": "exp_20261126121831_34b431cc",
+    "before_reflow_submission30": "exp_20261126122204_ade9a646",
+    "paired_retrieval70": "exp_20261126124207_e985c1fe"
+  }
+}

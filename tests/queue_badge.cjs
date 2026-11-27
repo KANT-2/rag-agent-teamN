@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict');
+const {buildSync}=require('esbuild');
+const built=buildSync({stdin:{contents:'export {queueBadge} from "./frontend/lib/jobs.js";',resolveDir:process.cwd()},bundle:true,platform:'node',format:'cjs',write:false});
+const mod={exports:{}};
+new Function('require','module','exports',built.outputFiles[0].text)(require,mod,mod.exports);
+const {queueBadge}=mod.exports;
+assert.deepEqual(queueBadge(),{state:'idle',text:'',label:'작업 큐, 확인하지 않은 내 멈춘 작업 0개'});
+assert.deepEqual(queueBadge({running:2,queued:3,failed:2}),queueBadge(), 'team failures and active jobs never enter my badge');
+assert.deepEqual(queueBadge({my_unacknowledged_failed:2}),{state:'failed',text:'2',label:'작업 큐, 확인하지 않은 내 멈춘 작업 2개'});
+assert.equal(queueBadge({my_unacknowledged_failed:102}).text,'99+');
+console.log('own recent unacknowledged badge and accessible counts: passed');

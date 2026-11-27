@@ -1,0 +1,70 @@
+import { useEffect, useState } from "react";
+import { Field, Select, TextInput } from "../components/form.jsx";
+import { Button, LoadState, ScreenTitle, Tag } from "../components/ui.jsx";
+import { Pager } from "../components/RecordEvidence.jsx";
+import { useToast } from "../components/feedback.jsx";
+import { api } from "../lib/api.js";
+import { creatorLabel, fmtTime } from "../lib/format.js";
+import { useAsync } from "../lib/hooks.js";
+import { fmtMetric, recordHref } from "../lib/records.js";
+import { href, navigate, setRouteParams, useRoute } from "../lib/router.js";
+import { RecordDetail } from "./RecordDetail.jsx";
+
+export function ReproductionTag({state}) {
+ const labels={shared:'재현 전',reproducing:'재현 중',reproduced:'재현 확인',diverged:'결과 차이',failed:'재현 실패',reproduction:'재현 실행'};
+ return <Tag className={state==='reproduced'?'tag-ok':state==='failed'||state==='diverged'?'tag-err':''}>{labels[state]||state}</Tag>;
+}
+export const isEvaluation = r => r.kind==='evaluation';
+export const resultType = r => isEvaluation(r)?'평가 실험':r.origin?.kind==='web_experiment_published'?'분석 보고서':'이전 자료';
+export function RecordResult({record:r}) {
+ if(r.metrics?.['hit@5']!=null)return <div className="inline-metrics"><span><small>Hit@5</small><strong>{fmtMetric('hit@5',r.metrics['hit@5'])}</strong></span>{r.metrics['context_evidence_complete_rate']!=null&&<span><small>근거 충족</small><strong>{(r.metrics['context_evidence_complete_rate']*100).toFixed(1)}%</strong></span>}</div>;
+ const cases=r.metrics?.n_cases||r.metrics?.n_questions||r.cases;
+ return <div className="result-description">{cases?`${cases.toLocaleString('ko')}문항 분석`:'저장된 분석 결과'}<small>{r.kind==='attachment'?'비교표·관찰·분석 자료':'문항별 실행 결과'}</small></div>;
+}
+
+export function SyncStatus({last,onSync}) {
+ const [busy,setBusy]=useState(false),toast=useToast();
+ const sync=async()=>{setBusy(true);try{const result=await api('/replays/sync',{method:'POST'});toast(`새 기록 ${result.added.length}개를 확인했습니다.`);onSync();}catch(e){toast(e.message,true);}finally{setBusy(false);}};
+ return <div className="sync-status"><span className={`connection-dot ${last?.error?'is-error':''}`}/><span>{last?.error?'저장소 동기화 확인 필요':last?.finished_at?`${fmtTime(last.finished_at)} 동기화`:'저장소 연결 확인 중'}</span><Button className="btn btn-sm" busy={busy} onClick={sync}>새 기록 확인</Button>{last?.error&&<details><summary>오류 상세</summary><p>{last.error}</p></details>}</div>;
+}
+
+function RecordList({active}) {
+ const route=useRoute();
+ const [query,setQuery]=useState(''),[dataset,setDataset]=useState(''),[category,setCategory]=useState(route.params.get('category')||''),[status,setStatus]=useState(''),[sort,setSort]=useState('recent'),[offset,setOffset]=useState(0),[chosen,setChosen]=useState([]),[archive,setArchive]=useState(false);
+ const summary=useAsync(signal=>api('/replays/summary',{signal}),[],{enabled:active});
+ const datasets=useAsync(signal=>api('/replays/datasets',{signal}),[],{enabled:active});
+ const list=useAsync(signal=>api('/replays',{signal,query:{q:query,dataset,category,scope:archive?'all':'experiments',sort,offset,limit:20,
+  ...(status==='reproduced'?{reproduction:'reproduced'}:{}),...(status==='pinned'?{pinned:true}:{})}}),[query,dataset,category,archive,sort,offset,status],{enabled:active});
+ useEffect(()=>setOffset(0),[query,dataset,category,archive,sort,status]);
+ const rows=list.data?.records||[];
+ const choose=r=>setChosen(previous=>previous.some(v=>v.record_id===r.record_id)?previous.filter(v=>v.record_id!==r.record_id):[...previous.slice(-1),r]);
+ const compare=()=>navigate(href('compare',{a:chosen[0].record_id,b:chosen[1].record_id}));
+ const reload=()=>{list.reload();summary.reload();};
+ return <section id="view-records" className="view-section lab-page results-page">
+  <header className="page-head"><div><p className="eyebrow">EXPERIMENTS</p><ScreenTitle>실험 결과</ScreenTitle><p>무엇을 바꿨고, 어떤 결과를 얻었는지 확인합니다.</p></div><SyncStatus last={list.data?.last_sync||summary.data?.last_sync} onSync={reload}/></header>
+  <div className="result-category-tabs" aria-label="결과 종류">{[['','전체 실험',summary.data?.experiments],['evaluation','평가 실험',(summary.data?.categories?.web_experiment||0)+(summary.data?.categories?.server_experiment||0)],['web_experiment_published','분석 보고서',summary.data?.categories?.web_experiment_published]].map(([value,label,count])=><button type="button" key={value} aria-pressed={category===value} onClick={()=>{setCategory(value);setArchive(false);}}>{label}<span>{count??'—'}</span></button>)}</div>
+  <section className="panel record-list-panel"><div className="lab-toolbar">
+   <div className="search-control"><span aria-hidden="true">⌕</span><TextInput type="search" aria-label="실험 검색" value={query} onChange={e=>setQuery(e.target.value)} placeholder="실험 제목이나 기록 ID 검색"/></div>
+   <Field label="데이터셋"><Select value={dataset} onChange={e=>setDataset(e.target.value)}><option value="">전체 데이터셋</option>{(datasets.data||[]).map(d=><option key={d.dataset_name} value={d.dataset_name}>{d.dataset_name}</option>)}</Select></Field>
+   <Field label="정렬"><Select value={sort} onChange={e=>setSort(e.target.value)}><option value="recent">최근 실험순</option><option value="hit@5">검색 적중률 높은 순</option><option value="context_evidence_complete_rate">근거 충족률 높은 순</option><option value="latency_p50_ms">응답 시간 빠른 순</option></Select></Field>
+   <Field label="검증 상태"><Select value={status} onChange={e=>setStatus(e.target.value)}><option value="">전체 상태</option><option value="reproduced">재현 확인</option><option value="pinned">제출 후보</option></Select></Field>
+  </div>
+  <div className="table-heading"><span>{(list.data?.total||0).toLocaleString('ko')}개 실험{archive?' · 이전 자료 포함':''}</span><span className="muted">두 실험을 선택해 비교할 수 있습니다.</span></div>
+  <LoadState loading={list.loading&&!list.data} error={list.error} retry={list.reload}>실험 결과를 불러오는 중입니다.</LoadState>
+  {rows.length>0?<div className="table-scroll"><table className="result-table experiment-table"><thead><tr><th className="select-column"><span className="sr-only">비교 선택</span></th><th>실험</th><th>주요 결과</th><th>공유자</th><th>재현</th><th>실행 시각</th></tr></thead><tbody>{rows.map(r=><tr key={r.record_id} className={chosen.some(c=>c.record_id===r.record_id)?'selected-row':''}>
+   <td><input type="checkbox" aria-label={`${r.title} 비교 선택`} checked={chosen.some(c=>c.record_id===r.record_id)} onChange={()=>choose(r)}/></td>
+   <td><div className="record-type-line"><span className={`type-label ${isEvaluation(r)?'evaluation':'analysis'}`}>{resultType(r)}</span>{r.pinned_at&&<span className="text-badge">제출 후보</span>}</div><a className="record-title" href={recordHref(r.record_id)}>{r.title}</a><small className="record-dataset">{r.dataset_name||r.origin?.dataset||'분석 자료 포함'}</small></td>
+   <td><RecordResult record={r}/></td><td className="person-cell"><span className="person-initial" aria-hidden="true">{creatorLabel(r.shared_by||r.owner).slice(0,1)}</span><span title={r.shared_by?'인증된 공유자':'커밋 작성자'}>{creatorLabel(r.shared_by||r.owner)}</span></td>
+   <td>{isEvaluation(r)?<ReproductionTag state={r.reproduction}/>:<span className="muted">분석 기록</span>}</td><td className="time-cell">{fmtTime(r.created_at)}</td>
+  </tr>)}</tbody></table></div>:!list.loading&&!list.error&&<div className="empty-state"><strong>조건에 맞는 실험이 없습니다.</strong><p>검색어 또는 필터를 바꿔 주세요.</p><Button onClick={()=>{setQuery('');setDataset('');setCategory('');setStatus('');}}>필터 초기화</Button></div>}
+  <Pager offset={offset} total={list.data?.total} onChange={setOffset}/>
+  </section>
+  {chosen.length>0&&<div className="comparison-tray"><div><strong>비교할 실험 {chosen.length}/2</strong><span>{chosen.map(r=>r.title).join(' · ')}</span></div><Button className="btn" onClick={()=>setChosen([])}>선택 해제</Button><Button className="btn btn-primary" disabled={chosen.length!==2} onClick={compare}>선택한 실험 비교</Button></div>}
+  <details className="archive-access"><summary>이전 이관 자료</summary><p>개별 질의, 단계별 작업, 데이터 버전은 보관 자료로 유지합니다. 기본 목록은 실험 결과만 표시합니다.</p><label><input type="checkbox" checked={archive} onChange={e=>{setArchive(e.target.checked);setCategory('');}}/> 이전 자료까지 목록에 포함</label></details>
+ </section>;
+}
+
+export function Records({active}) {
+ const {params}=useRoute(),id=params.get('id');
+ return id?<RecordDetail key={id} id={id} active={active} onBack={()=>setRouteParams({id:null,tab:null,q:null})}/>:<RecordList active={active}/>;
+}

@@ -1,0 +1,15 @@
+# Experiment records (docs/agent-platform.md). Large files go through Git LFS:
+# index artifacts (parsed manuals, chunks, vectors) and per-stage traces, which can exceed GitHub's 100 MB limit.
+# results.jsonl, config.yaml, dataset.jsonl, code.diff and notes.md stay plain git so they diff in reviews.
+records/*/index/** filter=lfs diff=lfs merge=lfs -text
+records/*/stages/** filter=lfs diff=lfs merge=lfs -text
+records/*/stages.jsonl filter=lfs diff=lfs merge=lfs -text
+records/*/outputs.jsonl filter=lfs diff=lfs merge=lfs -text
+records/*/files/** filter=lfs diff=lfs merge=lfs -text
+records/*/runs.jsonl filter=lfs diff=lfs merge=lfs -text
+records/*/work.json filter=lfs diff=lfs merge=lfs -text
+records/*/lab_run.json filter=lfs diff=lfs merge=lfs -text
+records/*/inputs/** filter=lfs diff=lfs merge=lfs -text
+
+# Shared immutable experiment inputs, outputs and replay references.
+experiment-data/** filter=lfs diff=lfs merge=lfs -text

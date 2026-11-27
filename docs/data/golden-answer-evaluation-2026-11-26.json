@@ -1,0 +1,255 @@
+{
+  "source_submission": "sub_20261125085624_ac4fd032",
+  "original_index": "idx_4495f37954",
+  "new_index": "idx_025726847d",
+  "preprocessing": {
+    "source_index": "idx_4495f37954",
+    "source_submission": "sub_20261125085624_ac4fd032",
+    "source_config_hash": "a793133a13ce",
+    "source_ref": {
+      "sha256": "9d6e2baec4c931e6bf9be063d4466725aec113ca10d4c3a2faf753836cc08f3b",
+      "chars": 2981100
+    },
+    "new_ref": {
+      "sha256": "c628e72961faca8487ce3b279e7e087674cff9a916a8a4f41ee161688d1399ed",
+      "chars": 2771134
+    },
+    "total_input_pages": 1108,
+    "changed_pages_per_document": {
+      "laser_dcpl2508dw.pdf": 260,
+      "inkjet_dcpt830dw.pdf": 190,
+      "QSG-LASER-CVL2480.pdf": 2,
+      "QSG-INKJET-CVT830.pdf": 7
+    },
+    "supplement_chars_per_document": {
+      "laser_dcpl2508dw.pdf": 31223,
+      "inkjet_dcpt830dw.pdf": 21549,
+      "QSG-LASER-CVL2480.pdf": 2951,
+      "QSG-INKJET-CVT830.pdf": 5384
+    }
+  },
+  "search_baseline_experiment": "exp_20261126070107_db703879",
+  "retrieval_development": {
+    "base": {
+      "cases": 400,
+      "answerable": 400,
+      "hit5": 341,
+      "mrr5": 0.6594583333333334,
+      "complete": 368,
+      "index_complete": 373,
+      "matched": 402,
+      "units": 435,
+      "index": "idx_4495f37954",
+      "config_hash": "a793133a13ce",
+      "artifact": "experiments/exp_20261126070107_db703879/retrieval-base.json"
+    },
+    "neutral": {
+      "cases": 400,
+      "answerable": 400,
+      "hit5": 367,
+      "mrr5": 0.7445,
+      "complete": 369,
+      "index_complete": 373,
+      "matched": 403,
+      "units": 435,
+      "index": "idx_4495f37954",
+      "config_hash": "6d5ce707c95d",
+      "artifact": "experiments/exp_20261126070107_db703879/retrieval-neutral.json"
+    },
+    "native-only": {
+      "cases": 400,
+      "answerable": 400,
+      "hit5": 362,
+      "mrr5": 0.7029166666666667,
+      "complete": 390,
+      "index_complete": 398,
+      "matched": 425,
+      "units": 435,
+      "index": "idx_025726847d",
+      "config_hash": "ee0899fdbc10",
+      "artifact": "experiments/exp_20261126070107_db703879/retrieval-native-only.json"
+    },
+    "native-wide": {
+      "cases": 400,
+      "answerable": 400,
+      "hit5": 378,
+      "mrr5": 0.7745416666666667,
+      "complete": 391,
+      "index_complete": 398,
+      "matched": 426,
+      "units": 435,
+      "index": "idx_025726847d",
+      "config_hash": "14059f02ad68",
+      "artifact": "experiments/exp_20261126070107_db703879/retrieval-native-wide.json"
+    },
+    "native-weight": {
+      "cases": 400,
+      "answerable": 400,
+      "hit5": 383,
+      "mrr5": 0.80375,
+      "complete": 392,
+      "index_complete": 398,
+      "matched": 427,
+      "units": 435,
+      "index": "idx_025726847d",
+      "config_hash": "3b081df84b22",
+      "artifact": "experiments/exp_20261126070107_db703879/retrieval-native-weight.json"
+    }
+  },
+  "cohort_notes": {
+    "direct": "400 fixed development questions; retrieval variants and subsequent prompt developed on this population.",
+    "reason_dev": "40 fixed development reasoning questions, including conditional/clarification cases.",
+    "reason_test": "20 previously published holdout reasoning questions, assessed only with the frozen first-round answer configuration.",
+    "pilot": "Prespecified paired subset of 32 direct and 8 reasoning development cases; these overlap the full round-two development runs."
+  },
+  "decision_metric": "correct semantic answers divided by all cohort attempts",
+  "target": 0.95,
+  "independent_grading": "Each actual answer was judged in a separate request with the same gpt-6-luna model and a frozen reference/rubric. This is automated grading.",
+  "answer_experiments": {
+    "native-complete-direct-answer": {
+      "experiment_id": "exp_20261126072313_965df7dd",
+      "attempt": "eval_20261126072313_30ca694c",
+      "dataset_sha256": "912f9cce9c1211b0faa558524bf0f3ce08239cf30244c71e711e57ae8e6045f8",
+      "config_hash": "06cfaa6aab78",
+      "judge_policy_sha256": "6a7b597d78cfeaf3e88d033bfaa4e6c81db25cc6fca4eba6047f9813b4aa1fcc",
+      "index": "idx_025726847d",
+      "total": 400,
+      "correct": 358,
+      "accuracy": 0.895,
+      "hit_at_5": 0.9575,
+      "context_complete": 392,
+      "misses_with_complete_context": 41,
+      "grade_categories": {
+        "correct": 358,
+        "incomplete": 23,
+        "wrong_fact": 16,
+        "wrong_action": 3
+      },
+      "target_met": false,
+      "paired": {
+        "baseline": "exp_20261126070809_68a007fe",
+        "before": 281,
+        "after": 358,
+        "gains": 92,
+        "losses": 15
+      }
+    },
+    "native-complete-pilot-answer": {
+      "experiment_id": "exp_20261126071932_4d07508f",
+      "attempt": "eval_20261126071932_05873040",
+      "dataset_sha256": "ebf6dd08236433c1b6877e2681711d627213910f98c50cac1ca3212e7877df5e",
+      "config_hash": "06cfaa6aab78",
+      "judge_policy_sha256": "6a7b597d78cfeaf3e88d033bfaa4e6c81db25cc6fca4eba6047f9813b4aa1fcc",
+      "index": "idx_025726847d",
+      "total": 40,
+      "correct": 36,
+      "accuracy": 0.9,
+      "hit_at_5": 0.95,
+      "context_complete": 38,
+      "misses_with_complete_context": 3,
+      "grade_categories": {
+        "correct": 36,
+        "wrong_fact": 1,
+        "incomplete": 1,
+        "wrong_action": 2
+      },
+      "target_met": false,
+      "paired": {
+        "before": 26,
+        "after": 36,
+        "gains": 11,
+        "losses": 1
+      }
+    },
+    "native-complete-reason_dev-answer": {
+      "experiment_id": "exp_20261126072127_7cd2a350",
+      "attempt": "eval_20261126072127_1a4dffb6",
+      "dataset_sha256": "071ea6395e675c17f5080c6779796b8b1bca92ce136d92418f366d3ce1fd3d30",
+      "config_hash": "06cfaa6aab78",
+      "judge_policy_sha256": "6a7b597d78cfeaf3e88d033bfaa4e6c81db25cc6fca4eba6047f9813b4aa1fcc",
+      "index": "idx_025726847d",
+      "total": 40,
+      "correct": 30,
+      "accuracy": 0.75,
+      "hit_at_5": 0.875,
+      "context_complete": 35,
+      "misses_with_complete_context": 7,
+      "grade_categories": {
+        "correct": 30,
+        "wrong_fact": 3,
+        "incomplete": 6,
+        "wrong_action": 1
+      },
+      "target_met": false,
+      "paired": {
+        "baseline": "exp_20261126070631_60c789ee",
+        "before": 27,
+        "after": 30,
+        "gains": 4,
+        "losses": 1
+      }
+    },
+    "native-weight-direct-answer": {
+      "experiment_id": "exp_20261126070809_68a007fe",
+      "attempt": "eval_20261126070809_cd7fa855",
+      "dataset_sha256": "912f9cce9c1211b0faa558524bf0f3ce08239cf30244c71e711e57ae8e6045f8",
+      "config_hash": "8386b7ef7250",
+      "judge_policy_sha256": "6a7b597d78cfeaf3e88d033bfaa4e6c81db25cc6fca4eba6047f9813b4aa1fcc",
+      "index": "idx_025726847d",
+      "total": 400,
+      "correct": 281,
+      "accuracy": 0.7025,
+      "hit_at_5": 0.9575,
+      "context_complete": 392,
+      "misses_with_complete_context": 117,
+      "grade_categories": {
+        "incomplete": 102,
+        "correct": 281,
+        "wrong_action": 4,
+        "wrong_fact": 13
+      },
+      "target_met": false
+    },
+    "native-weight-reason_dev-answer": {
+      "experiment_id": "exp_20261126070631_60c789ee",
+      "attempt": "eval_20261126070631_7fa39d79",
+      "dataset_sha256": "071ea6395e675c17f5080c6779796b8b1bca92ce136d92418f366d3ce1fd3d30",
+      "config_hash": "8386b7ef7250",
+      "judge_policy_sha256": "6a7b597d78cfeaf3e88d033bfaa4e6c81db25cc6fca4eba6047f9813b4aa1fcc",
+      "index": "idx_025726847d",
+      "total": 40,
+      "correct": 27,
+      "accuracy": 0.675,
+      "hit_at_5": 0.875,
+      "context_complete": 35,
+      "misses_with_complete_context": 10,
+      "grade_categories": {
+        "wrong_fact": 3,
+        "correct": 27,
+        "incomplete": 8,
+        "wrong_action": 2
+      },
+      "target_met": false
+    },
+    "native-weight-reason_test-answer": {
+      "experiment_id": "exp_20261126071203_1ee2c170",
+      "attempt": "eval_20261126071203_762ea893",
+      "dataset_sha256": "a2b327868ed04308e0fc5861468fb3edc29514e491be61cd645a27dab012e876",
+      "config_hash": "8386b7ef7250",
+      "judge_policy_sha256": "6a7b597d78cfeaf3e88d033bfaa4e6c81db25cc6fca4eba6047f9813b4aa1fcc",
+      "index": "idx_025726847d",
+      "total": 20,
+      "correct": 18,
+      "accuracy": 0.9,
+      "hit_at_5": 0.9,
+      "context_complete": 18,
+      "misses_with_complete_context": 1,
+      "grade_categories": {
+        "correct": 18,
+        "wrong_action": 1,
+        "incomplete": 1
+      },
+      "target_met": false
+    }
+  }
+}

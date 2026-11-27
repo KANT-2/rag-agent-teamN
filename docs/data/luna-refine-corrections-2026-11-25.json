@@ -1,0 +1,597 @@
+{
+  "schema": "verified_pdf_data_corrections_v1",
+  "status": "proposed_not_applied_to_source",
+  "created_on": "2026-11-25",
+  "source_file": "QSG-INKJET-CVT830.pdf",
+  "source_sha256": "9c48b9b77861f38384c260dc3156bbc616ab35d113d21de8aad74b7b90891c10",
+  "original_record_id": "job_luna_v3_QSG-INKJET-CVT830_faa1a6c725eb8d38",
+  "source_record_immutable": true,
+  "application_policy": {
+    "preconditions": "Verify exact original per-page text SHA and one unique occurrence of each old span/anchor; abort rather than fuzzy-match. All text hashes refer to unmodified original Luna rows. Apply moves before subsequent label replacements.",
+    "scope": "New derived input data only. Do not change historical Luna files or add document-specific runtime rules.",
+    "structured_views": "Regenerate text-derived blocks from corrected Markdown; apply the seven exact section_path_updates to the same new pages. Preserve historical original inputs and stale-block provenance separately. Do not reuse old native blocks after text mutation.",
+    "provenance": "Retain original rows, this manifest, source PDF hash, reviewed page renders, and final corrected text hashes."
+  },
+  "corrections": [
+    {
+      "id": "qsg-inkjet-mfc-date-source-page",
+      "type": "move_verified_span",
+      "source_pdf_page": 4,
+      "target_pdf_page": 5,
+      "source_text_sha256": "9f8eb78e2c7d475a640ca0dbc078423fd219ca80d99568a79f7bb8320c9996c7",
+      "target_text_sha256": "11a6e44988d2c65b278f443ff28992841948e17452d7e50ba7d4c6deef275aac",
+      "exact_old_span": "**MFC-T930DW / MFC-T935DW:** LCD 지침에 따라 날짜 및 시간을 설정합니다. 자세한 단계는 다음 쪽에서 계속됩니다.",
+      "replacement": "",
+      "target_exact_insertion_anchor": "# i. 펌웨어 업데이트 알림 설정",
+      "insert_before_anchor": "# 8. 날짜 및 시간 설정 — 계속\n\n## MFC-T930DW / MFC-T935DW\n\nLCD 지침에 따라 날짜 및 시간을 설정합니다.\n\n",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          4,
+          5
+        ],
+        "printed_pages": [
+          "4",
+          "5"
+        ],
+        "render_paths": [
+          "evidence/QSG-INKJET-CVT830-p0004-source.webp",
+          "evidence/QSG-INKJET-CVT830-p0005-source.webp"
+        ],
+        "verified_original_quote": "MFC-T930DW / MFC-T935DW\nLCD 지침에 따라 날짜 및 시간을 설정합니다.",
+        "visual_location": "page 5, upper-left model banner and sentence; page 4 contains DCP date-setting steps only",
+        "added_section_label": "Inherited step 8 heading from previous page; explicitly marked continuation.",
+        "removed_unsupported_phrase": "자세한 단계는 다음 쪽에서 계속됩니다."
+      },
+      "rationale": "The body fact exists in Luna but is attributed to page 4; original PDF places this model-specific instruction on page 5."
+    },
+    {
+      "id": "qsg-inkjet-false-2a-continuation",
+      "type": "replace_exact_span",
+      "pdf_page": 1,
+      "text_sha256": "6f26a1dc4c7932a2d253aaeadc85be047bfe797786fcddf09e34599b5611897c",
+      "exact_old_span": " 2-A 그림은 2쪽에서 계속됩니다.",
+      "replacement": "",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          1,
+          2
+        ],
+        "printed_pages": [
+          "1",
+          "2"
+        ],
+        "render_paths": [
+          "evidence/QSG-INKJET-CVT830-p0001-source.webp",
+          "evidence/QSG-INKJET-CVT830-p0002-source.webp"
+        ],
+        "visual_location": "2-A diagram occupies page 1 right column; page 2 left column begins 2-B, for a different model group."
+      },
+      "rationale": "Remove unsupported continuation claim while preserving the correct figure-derived setup sequence."
+    },
+    {
+      "id": "qsg-inkjet-step-label-1-1",
+      "type": "replace_exact_span",
+      "pdf_page": 1,
+      "text_sha256": "6f26a1dc4c7932a2d253aaeadc85be047bfe797786fcddf09e34599b5611897c",
+      "exact_old_span": "**f 단계**",
+      "replacement": "**6단계**",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          1
+        ],
+        "render_paths": [
+          "evidence/QSG-INKJET-CVT830-p0001-source.webp"
+        ],
+        "visual_location": "Blue numbered step heading / continuation from preceding numbered heading / explicit numbered step reference."
+      },
+      "rationale": "Restore visible numeric step labels (1–13); the raw PDF text and saved Luna Markdown use a–m for these decorative numeric glyphs."
+    },
+    {
+      "id": "qsg-inkjet-step-label-1-2",
+      "type": "replace_exact_span",
+      "pdf_page": 1,
+      "text_sha256": "6f26a1dc4c7932a2d253aaeadc85be047bfe797786fcddf09e34599b5611897c",
+      "exact_old_span": "## a. 제품 포장 풀기 및 구성품 점검",
+      "replacement": "## 1. 제품 포장 풀기 및 구성품 점검",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          1
+        ],
+        "render_paths": [
+          "evidence/QSG-INKJET-CVT830-p0001-source.webp"
+        ],
+        "visual_location": "Blue numbered step heading / continuation from preceding numbered heading / explicit numbered step reference."
+      },
+      "rationale": "Restore visible numeric step labels (1–13); the raw PDF text and saved Luna Markdown use a–m for these decorative numeric glyphs."
+    },
+    {
+      "id": "qsg-inkjet-step-label-1-3",
+      "type": "replace_exact_span",
+      "pdf_page": 1,
+      "text_sha256": "6f26a1dc4c7932a2d253aaeadc85be047bfe797786fcddf09e34599b5611897c",
+      "exact_old_span": "## b. 용지함에 일반 A4 용지 넣기",
+      "replacement": "## 2. 용지함에 일반 A4 용지 넣기",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          1
+        ],
+        "render_paths": [
+          "evidence/QSG-INKJET-CVT830-p0001-source.webp"
+        ],
+        "visual_location": "Blue numbered step heading / continuation from preceding numbered heading / explicit numbered step reference."
+      },
+      "rationale": "Restore visible numeric step labels (1–13); the raw PDF text and saved Luna Markdown use a–m for these decorative numeric glyphs."
+    },
+    {
+      "id": "qsg-inkjet-step-label-2-1",
+      "type": "replace_exact_span",
+      "pdf_page": 2,
+      "text_sha256": "6e8325b1ffa0f7c2ba62e25619ca9013d1a16ba1dc19a6ae354bec89966e6181",
+      "exact_old_span": "## b. 용지함에 일반 A4 용지 넣기 — 2-B",
+      "replacement": "## 2. 용지함에 일반 A4 용지 넣기 — 2-B",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          2
+        ],
+        "render_paths": [
+          "evidence/QSG-INKJET-CVT830-p0002-source.webp"
+        ],
+        "visual_location": "Blue numbered step heading / continuation from preceding numbered heading / explicit numbered step reference."
+      },
+      "rationale": "Restore visible numeric step labels (1–13); the raw PDF text and saved Luna Markdown use a–m for these decorative numeric glyphs."
+    },
+    {
+      "id": "qsg-inkjet-step-label-2-2",
+      "type": "replace_exact_span",
+      "pdf_page": 2,
+      "text_sha256": "6e8325b1ffa0f7c2ba62e25619ca9013d1a16ba1dc19a6ae354bec89966e6181",
+      "exact_old_span": "## c. 전화선 코드 연결",
+      "replacement": "## 3. 전화선 코드 연결",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          2
+        ],
+        "render_paths": [
+          "evidence/QSG-INKJET-CVT830-p0002-source.webp"
+        ],
+        "visual_location": "Blue numbered step heading / continuation from preceding numbered heading / explicit numbered step reference."
+      },
+      "rationale": "Restore visible numeric step labels (1–13); the raw PDF text and saved Luna Markdown use a–m for these decorative numeric glyphs."
+    },
+    {
+      "id": "qsg-inkjet-step-label-2-3",
+      "type": "replace_exact_span",
+      "pdf_page": 2,
+      "text_sha256": "6e8325b1ffa0f7c2ba62e25619ca9013d1a16ba1dc19a6ae354bec89966e6181",
+      "exact_old_span": "## d. 전원 코드 연결",
+      "replacement": "## 4. 전원 코드 연결",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          2
+        ],
+        "render_paths": [
+          "evidence/QSG-INKJET-CVT830-p0002-source.webp"
+        ],
+        "visual_location": "Blue numbered step heading / continuation from preceding numbered heading / explicit numbered step reference."
+      },
+      "rationale": "Restore visible numeric step labels (1–13); the raw PDF text and saved Luna Markdown use a–m for these decorative numeric glyphs."
+    },
+    {
+      "id": "qsg-inkjet-step-label-3-1",
+      "type": "replace_exact_span",
+      "pdf_page": 3,
+      "text_sha256": "fe6d84b39c8af9420a3d843f39e9c2b592afa2693378027a5e164befdcbcf14f",
+      "exact_old_span": "# e. 설정 방법 선택",
+      "replacement": "# 5. 설정 방법 선택",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          3
+        ],
+        "render_paths": [
+          "evidence/QSG-INKJET-CVT830-p0003-source.webp"
+        ],
+        "visual_location": "Blue numbered step heading / continuation from preceding numbered heading / explicit numbered step reference."
+      },
+      "rationale": "Restore visible numeric step labels (1–13); the raw PDF text and saved Luna Markdown use a–m for these decorative numeric glyphs."
+    },
+    {
+      "id": "qsg-inkjet-step-label-3-2",
+      "type": "replace_exact_span",
+      "pdf_page": 3,
+      "text_sha256": "fe6d84b39c8af9420a3d843f39e9c2b592afa2693378027a5e164befdcbcf14f",
+      "exact_old_span": "**f 단계**",
+      "replacement": "**6단계**",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          3
+        ],
+        "render_paths": [
+          "evidence/QSG-INKJET-CVT830-p0003-source.webp"
+        ],
+        "visual_location": "Blue numbered step heading / continuation from preceding numbered heading / explicit numbered step reference."
+      },
+      "rationale": "Restore visible numeric step labels (1–13); the raw PDF text and saved Luna Markdown use a–m for these decorative numeric glyphs."
+    },
+    {
+      "id": "qsg-inkjet-step-label-3-3",
+      "type": "replace_exact_span",
+      "pdf_page": 3,
+      "text_sha256": "fe6d84b39c8af9420a3d843f39e9c2b592afa2693378027a5e164befdcbcf14f",
+      "exact_old_span": "## f. 제품의 제어판에서 설정",
+      "replacement": "## 6. 제품의 제어판에서 설정",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          3
+        ],
+        "render_paths": [
+          "evidence/QSG-INKJET-CVT830-p0003-source.webp"
+        ],
+        "visual_location": "Blue numbered step heading / continuation from preceding numbered heading / explicit numbered step reference."
+      },
+      "rationale": "Restore visible numeric step labels (1–13); the raw PDF text and saved Luna Markdown use a–m for these decorative numeric glyphs."
+    },
+    {
+      "id": "qsg-inkjet-step-label-3-4",
+      "type": "replace_exact_span",
+      "pdf_page": 3,
+      "text_sha256": "fe6d84b39c8af9420a3d843f39e9c2b592afa2693378027a5e164befdcbcf14f",
+      "exact_old_span": "## g. 기본 제공 잉크로 잉크 탱크 채우기",
+      "replacement": "## 7. 기본 제공 잉크로 잉크 탱크 채우기",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          3
+        ],
+        "render_paths": [
+          "evidence/QSG-INKJET-CVT830-p0003-source.webp"
+        ],
+        "visual_location": "Blue numbered step heading / continuation from preceding numbered heading / explicit numbered step reference."
+      },
+      "rationale": "Restore visible numeric step labels (1–13); the raw PDF text and saved Luna Markdown use a–m for these decorative numeric glyphs."
+    },
+    {
+      "id": "qsg-inkjet-step-label-4-1",
+      "type": "replace_exact_span",
+      "pdf_page": 4,
+      "text_sha256": "9f8eb78e2c7d475a640ca0dbc078423fd219ca80d99568a79f7bb8320c9996c7",
+      "exact_old_span": "# g. 기본 제공 잉크로 잉크 탱크 채우기 — 계속",
+      "replacement": "# 7. 기본 제공 잉크로 잉크 탱크 채우기 — 계속",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          4
+        ],
+        "render_paths": [
+          "evidence/QSG-INKJET-CVT830-p0004-source.webp"
+        ],
+        "visual_location": "Blue numbered step heading / continuation from preceding numbered heading / explicit numbered step reference."
+      },
+      "rationale": "Restore visible numeric step labels (1–13); the raw PDF text and saved Luna Markdown use a–m for these decorative numeric glyphs."
+    },
+    {
+      "id": "qsg-inkjet-step-label-4-2",
+      "type": "replace_exact_span",
+      "pdf_page": 4,
+      "text_sha256": "9f8eb78e2c7d475a640ca0dbc078423fd219ca80d99568a79f7bb8320c9996c7",
+      "exact_old_span": "## h. 날짜 및 시간 설정",
+      "replacement": "## 8. 날짜 및 시간 설정",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          4
+        ],
+        "render_paths": [
+          "evidence/QSG-INKJET-CVT830-p0004-source.webp"
+        ],
+        "visual_location": "Blue numbered step heading / continuation from preceding numbered heading / explicit numbered step reference."
+      },
+      "rationale": "Restore visible numeric step labels (1–13); the raw PDF text and saved Luna Markdown use a–m for these decorative numeric glyphs."
+    },
+    {
+      "id": "qsg-inkjet-step-label-5-1",
+      "type": "replace_exact_span",
+      "pdf_page": 5,
+      "text_sha256": "11a6e44988d2c65b278f443ff28992841948e17452d7e50ba7d4c6deef275aac",
+      "exact_old_span": "# i. 펌웨어 업데이트 알림 설정",
+      "replacement": "# 9. 펌웨어 업데이트 알림 설정",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          5
+        ],
+        "render_paths": [
+          "evidence/QSG-INKJET-CVT830-p0005-source.webp"
+        ],
+        "visual_location": "Blue numbered step heading / continuation from preceding numbered heading / explicit numbered step reference."
+      },
+      "rationale": "Restore visible numeric step labels (1–13); the raw PDF text and saved Luna Markdown use a–m for these decorative numeric glyphs."
+    },
+    {
+      "id": "qsg-inkjet-step-label-5-2",
+      "type": "replace_exact_span",
+      "pdf_page": 5,
+      "text_sha256": "11a6e44988d2c65b278f443ff28992841948e17452d7e50ba7d4c6deef275aac",
+      "exact_old_span": "## j. 인쇄 품질 확인",
+      "replacement": "## 10. 인쇄 품질 확인",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          5
+        ],
+        "render_paths": [
+          "evidence/QSG-INKJET-CVT830-p0005-source.webp"
+        ],
+        "visual_location": "Blue numbered step heading / continuation from preceding numbered heading / explicit numbered step reference."
+      },
+      "rationale": "Restore visible numeric step labels (1–13); the raw PDF text and saved Luna Markdown use a–m for these decorative numeric glyphs."
+    },
+    {
+      "id": "qsg-inkjet-step-label-5-3",
+      "type": "replace_exact_span",
+      "pdf_page": 5,
+      "text_sha256": "11a6e44988d2c65b278f443ff28992841948e17452d7e50ba7d4c6deef275aac",
+      "exact_old_span": "## k. 인쇄 정렬 조정(권장)",
+      "replacement": "## 11. 인쇄 정렬 조정(권장)",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          5
+        ],
+        "render_paths": [
+          "evidence/QSG-INKJET-CVT830-p0005-source.webp"
+        ],
+        "visual_location": "Blue numbered step heading / continuation from preceding numbered heading / explicit numbered step reference."
+      },
+      "rationale": "Restore visible numeric step labels (1–13); the raw PDF text and saved Luna Markdown use a–m for these decorative numeric glyphs."
+    },
+    {
+      "id": "qsg-inkjet-step-label-6-1",
+      "type": "replace_exact_span",
+      "pdf_page": 6,
+      "text_sha256": "0f32e522cf3972e3add1eab26c692b111bf35bed88bfece8d60216e1081fdea2",
+      "exact_old_span": "# k. 인쇄 정렬 조정 — 계속",
+      "replacement": "# 11. 인쇄 정렬 조정 — 계속",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          5,
+          6
+        ],
+        "render_paths": [
+          "evidence/QSG-INKJET-CVT830-p0006-source.webp"
+        ],
+        "visual_location": "Blue numbered step heading / continuation from preceding numbered heading / explicit numbered step reference."
+      },
+      "rationale": "Restore visible numeric step labels (1–13); the raw PDF text and saved Luna Markdown use a–m for these decorative numeric glyphs."
+    },
+    {
+      "id": "qsg-inkjet-step-label-6-2",
+      "type": "replace_exact_span",
+      "pdf_page": 6,
+      "text_sha256": "0f32e522cf3972e3add1eab26c692b111bf35bed88bfece8d60216e1081fdea2",
+      "exact_old_span": "## l. 제품에 컴퓨터 또는 모바일 장치 연결(필요한 경우)",
+      "replacement": "## 12. 제품에 컴퓨터 또는 모바일 장치 연결(필요한 경우)",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          6
+        ],
+        "render_paths": [
+          "evidence/QSG-INKJET-CVT830-p0006-source.webp"
+        ],
+        "visual_location": "Blue numbered step heading / continuation from preceding numbered heading / explicit numbered step reference."
+      },
+      "rationale": "Restore visible numeric step labels (1–13); the raw PDF text and saved Luna Markdown use a–m for these decorative numeric glyphs."
+    },
+    {
+      "id": "qsg-inkjet-step-label-6-3",
+      "type": "replace_exact_span",
+      "pdf_page": 6,
+      "text_sha256": "0f32e522cf3972e3add1eab26c692b111bf35bed88bfece8d60216e1081fdea2",
+      "exact_old_span": "## m. 수동 무선 설정",
+      "replacement": "## 13. 수동 무선 설정",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          6
+        ],
+        "render_paths": [
+          "evidence/QSG-INKJET-CVT830-p0006-source.webp"
+        ],
+        "visual_location": "Blue numbered step heading / continuation from preceding numbered heading / explicit numbered step reference."
+      },
+      "rationale": "Restore visible numeric step labels (1–13); the raw PDF text and saved Luna Markdown use a–m for these decorative numeric glyphs."
+    },
+    {
+      "id": "qsg-inkjet-step-label-7-1",
+      "type": "replace_exact_span",
+      "pdf_page": 7,
+      "text_sha256": "3e0cee346264cd2f2e01f9fd62d370f7090728fa9af2142317bc3e86b98ce398",
+      "exact_old_span": "# m. 수동 무선 설정 — 계속",
+      "replacement": "# 13. 수동 무선 설정 — 계속",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          6,
+          7
+        ],
+        "render_paths": [
+          "evidence/QSG-INKJET-CVT830-p0007-source.webp"
+        ],
+        "visual_location": "Blue numbered step heading / continuation from preceding numbered heading / explicit numbered step reference."
+      },
+      "rationale": "Restore visible numeric step labels (1–13); the raw PDF text and saved Luna Markdown use a–m for these decorative numeric glyphs."
+    },
+    {
+      "id": "qsg-inkjet-step-label-7-2",
+      "type": "replace_exact_span",
+      "pdf_page": 7,
+      "text_sha256": "3e0cee346264cd2f2e01f9fd62d370f7090728fa9af2142317bc3e86b98ce398",
+      "exact_old_span": "**l 단계**",
+      "replacement": "**12단계**",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          7
+        ],
+        "render_paths": [
+          "evidence/QSG-INKJET-CVT830-p0007-source.webp"
+        ],
+        "visual_location": "Blue numbered step heading / continuation from preceding numbered heading / explicit numbered step reference."
+      },
+      "rationale": "Restore visible numeric step labels (1–13); the raw PDF text and saved Luna Markdown use a–m for these decorative numeric glyphs."
+    }
+  ],
+  "section_path_updates": [
+    {
+      "pdf_page": 1,
+      "field": "section_path",
+      "exact_old_value": [
+        "빠른 설정 가이드",
+        "a 제품 포장 풀기 및 구성품 점검",
+        "b 용지함에 일반 A4 용지 넣기"
+      ],
+      "replacement_value": [
+        "빠른 설정 가이드",
+        "1 제품 포장 풀기 및 구성품 점검",
+        "2 용지함에 일반 A4 용지 넣기"
+      ],
+      "text_sha256": "6f26a1dc4c7932a2d253aaeadc85be047bfe797786fcddf09e34599b5611897c",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          1
+        ],
+        "render_path": "evidence/QSG-INKJET-CVT830-p0001-source.webp"
+      },
+      "rationale": "Use visible numbered step labels; page 5 also owns the carried-over step 8 MFC instruction."
+    },
+    {
+      "pdf_page": 2,
+      "field": "section_path",
+      "exact_old_value": [
+        "빠른 설정 가이드",
+        "b 용지함에 일반 A4 용지 넣기",
+        "c 전화선 코드 연결",
+        "d 전원 코드 연결"
+      ],
+      "replacement_value": [
+        "빠른 설정 가이드",
+        "2 용지함에 일반 A4 용지 넣기",
+        "3 전화선 코드 연결",
+        "4 전원 코드 연결"
+      ],
+      "text_sha256": "6e8325b1ffa0f7c2ba62e25619ca9013d1a16ba1dc19a6ae354bec89966e6181",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          2
+        ],
+        "render_path": "evidence/QSG-INKJET-CVT830-p0002-source.webp"
+      },
+      "rationale": "Use visible numbered step labels; page 5 also owns the carried-over step 8 MFC instruction."
+    },
+    {
+      "pdf_page": 3,
+      "field": "section_path",
+      "exact_old_value": [
+        "빠른 설정 가이드",
+        "e 설정 방법 선택",
+        "f 제품의 제어판에서 설정",
+        "g 기본 제공 잉크로 잉크 탱크 채우기"
+      ],
+      "replacement_value": [
+        "빠른 설정 가이드",
+        "5 설정 방법 선택",
+        "6 제품의 제어판에서 설정",
+        "7 기본 제공 잉크로 잉크 탱크 채우기"
+      ],
+      "text_sha256": "fe6d84b39c8af9420a3d843f39e9c2b592afa2693378027a5e164befdcbcf14f",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          3
+        ],
+        "render_path": "evidence/QSG-INKJET-CVT830-p0003-source.webp"
+      },
+      "rationale": "Use visible numbered step labels; page 5 also owns the carried-over step 8 MFC instruction."
+    },
+    {
+      "pdf_page": 4,
+      "field": "section_path",
+      "exact_old_value": [
+        "빠른 설정 가이드",
+        "g 기본 제공 잉크로 잉크 탱크 채우기",
+        "h 날짜 및 시간 설정"
+      ],
+      "replacement_value": [
+        "빠른 설정 가이드",
+        "7 기본 제공 잉크로 잉크 탱크 채우기",
+        "8 날짜 및 시간 설정"
+      ],
+      "text_sha256": "9f8eb78e2c7d475a640ca0dbc078423fd219ca80d99568a79f7bb8320c9996c7",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          4
+        ],
+        "render_path": "evidence/QSG-INKJET-CVT830-p0004-source.webp"
+      },
+      "rationale": "Use visible numbered step labels; page 5 also owns the carried-over step 8 MFC instruction."
+    },
+    {
+      "pdf_page": 5,
+      "field": "section_path",
+      "exact_old_value": [
+        "빠른 설정 가이드",
+        "i 펌웨어 업데이트 알림 설정",
+        "j 인쇄 품질 확인",
+        "k 인쇄 정렬 조정"
+      ],
+      "replacement_value": [
+        "빠른 설정 가이드",
+        "8 날짜 및 시간 설정",
+        "9 펌웨어 업데이트 알림 설정",
+        "10 인쇄 품질 확인",
+        "11 인쇄 정렬 조정"
+      ],
+      "text_sha256": "11a6e44988d2c65b278f443ff28992841948e17452d7e50ba7d4c6deef275aac",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          5
+        ],
+        "render_path": "evidence/QSG-INKJET-CVT830-p0005-source.webp"
+      },
+      "rationale": "Use visible numbered step labels; page 5 also owns the carried-over step 8 MFC instruction."
+    },
+    {
+      "pdf_page": 6,
+      "field": "section_path",
+      "exact_old_value": [
+        "빠른 설정 가이드",
+        "k 인쇄 정렬 조정",
+        "l 제품에 컴퓨터 또는 모바일 장치 연결",
+        "m 수동 무선 설정"
+      ],
+      "replacement_value": [
+        "빠른 설정 가이드",
+        "11 인쇄 정렬 조정",
+        "12 제품에 컴퓨터 또는 모바일 장치 연결",
+        "13 수동 무선 설정"
+      ],
+      "text_sha256": "0f32e522cf3972e3add1eab26c692b111bf35bed88bfece8d60216e1081fdea2",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          6
+        ],
+        "render_path": "evidence/QSG-INKJET-CVT830-p0006-source.webp"
+      },
+      "rationale": "Use visible numbered step labels; page 5 also owns the carried-over step 8 MFC instruction."
+    },
+    {
+      "pdf_page": 7,
+      "field": "section_path",
+      "exact_old_value": [
+        "빠른 설정 가이드",
+        "m 수동 무선 설정"
+      ],
+      "replacement_value": [
+        "빠른 설정 가이드",
+        "13 수동 무선 설정"
+      ],
+      "text_sha256": "3e0cee346264cd2f2e01f9fd62d370f7090728fa9af2142317bc3e86b98ce398",
+      "source_pdf_evidence": {
+        "pdf_pages": [
+          7
+        ],
+        "render_path": "evidence/QSG-INKJET-CVT830-p0007-source.webp"
+      },
+      "rationale": "Use visible numbered step labels; page 5 also owns the carried-over step 8 MFC instruction."
+    }
+  ]
+}
