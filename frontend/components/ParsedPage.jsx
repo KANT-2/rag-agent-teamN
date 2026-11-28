@@ -58,12 +58,14 @@ export function SourceDocument({ id, sourceFile, pages = [], originalDocuments, 
   const candidates = [...new Set(pages.filter(n => Number.isInteger(n) && n > 0))].sort((a, b) => a - b);
   const [localPage, setLocalPage] = useState(candidates[0] || 1);
   const [localMode, setLocalMode] = useState(initialMode), [zoom, setZoom] = useState(100);
-  const page = selectedPage ?? localPage, mode = selectedMode || localMode;
+  const mode = selectedMode || localMode;
   const fallback = useAsync(signal => api(`/replays/${id}/view`, { signal }), [id], {
     enabled: originalDocuments == null, keep: false,
   });
   const values = originalDocuments ?? fallback.data?.original_document_details ?? fallback.data?.original_documents;
   const original = normalizeOriginalDocuments(values, id).find(doc => doc.source_file === sourceFile);
+  const requestedPage = selectedPage ?? localPage;
+  const page = Math.min(requestedPage, pageCount || original?.pages || requestedPage);
   const parsed = useReplayContent(id, "documents", { document: sourceFile, pdf_page: page }, {
     enabled: mode === "parsed" || (original?.available && !original.pages && !pageCount),
   });
@@ -75,7 +77,7 @@ export function SourceDocument({ id, sourceFile, pages = [], originalDocuments, 
       <div><span className="eyebrow">원본 PDF</span><strong>{sourceFile}</strong></div>
       <div className="source-page-controls">
         <Button size="small" disabled={page <= 1} onClick={() => choosePage(page - 1)} aria-label="원문 이전 페이지">이전</Button>
-        <label>PDF <TextInput aria-label="대조 원문 PDF 페이지" type="number" min="1" max={maxPage} value={page}
+        <label><span className="pdf-page-unit">PDF</span> <TextInput aria-label="대조 원문 PDF 페이지" type="number" min="1" max={maxPage} value={page}
           onChange={event => choosePage(event.target.value)}/> <span>/ {maxPage}쪽</span></label>
         <Button size="small" disabled={page >= maxPage} onClick={() => choosePage(page + 1)} aria-label="원문 다음 페이지">다음</Button>
       </div>

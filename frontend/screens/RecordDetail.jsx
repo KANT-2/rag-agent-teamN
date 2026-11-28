@@ -108,9 +108,9 @@ export function RecordDetail({id,active,onBack,picking=false,returnRecord=''}) {
     options={tabs}/>
   <div className="result-tab-panel" key={`${id}-${tab}`}>
    {tab==='overview'&&<Overview record={record} info={info} onTab={onTab}/>}
-   {tab==='documents'&&<Documents id={id} info={info} params={params}/>}
-   {tab==='chunks'&&<Chunks id={id} info={info} params={params}/>}
-   {tab==='vectors'&&<Vectors id={id} files={m.files} info={info} params={params}/>}
+   {tab==='documents'&&<Documents id={id} info={info} params={params} active={active}/>}
+   {tab==='chunks'&&<Chunks id={id} info={info} params={params} active={active}/>}
+   {tab==='vectors'&&<Vectors id={id} files={m.files} info={info} params={params} active={active}/>}
    {tab==='questions'&&<Questions id={id} generated={m.generate} initialQuery={params.get('q')||''}/>}
    {tab==='stages'&&<Stages id={id} info={info} initialQuery={params.get('q')||''}/>}
    {tab==='reports'&&<Reports id={id} info={info}/>}

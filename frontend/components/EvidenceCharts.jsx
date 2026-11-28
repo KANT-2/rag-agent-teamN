@@ -30,7 +30,7 @@ export function ChangeDistribution({row}) {
 
 export function VectorHeatmap({vector=[],row=0}) {
  const max=Math.max(...vector.map(Math.abs),.00001),step=Math.ceil(vector.length/96)||1;
- return <div className="single-vector-heatmap" role="img" aria-label={`벡터 ${row}번의 ${vector.length}차원 분포`}>
+ return <span className="single-vector-heatmap" role="img" aria-label={`벡터 ${row}번의 ${vector.length}차원 분포`}>
    {Array.from({length: Math.ceil(vector.length / step)}, (_, i) => {
      const start = i * step, sample = vector.slice(start, start + step);
      const mean = sample.reduce((sum, n) => sum + n, 0) / sample.length;
@@ -39,5 +39,5 @@ export function VectorHeatmap({vector=[],row=0}) {
        <rect width="100%" height="100%" fillOpacity={.18 + Math.abs(mean) / max * .82}/>
      </svg>;
    })}
- </div>;
+ </span>;
 }

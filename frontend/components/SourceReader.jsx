@@ -5,17 +5,17 @@ import { Pager } from "./Pager.jsx";
 import { SourceDocument } from "./ParsedPage.jsx";
 import { Empty, TabBar, Tag } from "./ui.jsx";
 
-export function ReaderToolbar({ search, children, count }) {
+export function ReaderToolbar({ search, active, children, count }) {
   const { bind, query, setInput } = useSearchQuery(search.value);
   const lastQuery = useRef(query);
 
   // Keep the IME draft local. A document change or a restored URL can replace it.
   useEffect(() => { setInput(search.value); }, [search.value, setInput]);
   useEffect(() => {
-    if (query === lastQuery.current) return;
+    if (!active || query === lastQuery.current) return;
     lastQuery.current = query;
     if (query !== search.value) search.onChange(query);
-  }, [query, search]);
+  }, [active, query, search]);
 
   return <div className="reader-toolbar">
     <Field label={search.label} className="reader-search">
@@ -30,7 +30,7 @@ export function ReaderHeading({ eyebrow, title, badge, meta, tabs }) {
   return <>
     <header className="reader-heading">
       <p className="eyebrow">{eyebrow}</p>
-      <div><h3>{title}</h3><Tag>{badge}</Tag></div>
+      <h3>{title}</h3><Tag>{badge}</Tag>
       <p className="evidence-source">{meta}</p>
     </header>
     {tabs && <TabBar {...tabs}/>}
@@ -56,12 +56,16 @@ export function SourceReader({ label, items, selected, onSelect, offset, total, 
     if (!(event.key in steps)) return;
     event.preventDefault();
     const next = Math.max(0, Math.min(total - 1, steps[event.key]));
-    focusIndex.current = next;
-    onSelect(next);
+    if (next === selected) {
+      list.current.querySelector('[aria-pressed="true"]')?.focus();
+    } else {
+      focusIndex.current = next;
+      onSelect(next);
+    }
   }
 
   function choose(event, index) {
-    onSelect(index);
+    if (index !== selected) onSelect(index);
     if (event.detail && matchMedia("(max-width: 48em)").matches) {
       requestAnimationFrame(() => detail.current?.scrollIntoView({ block: "start" }));
     }
@@ -76,7 +80,7 @@ export function SourceReader({ label, items, selected, onSelect, offset, total, 
           onClick={event => choose(event, offset + i)}>
           <span className="item-eyebrow">{item.eyebrow}</span>
           <strong>{item.title}</strong>
-          <div className="reader-item-note"><small>{item.note}</small>{item.mark}</div>
+          <span className="reader-item-note"><small>{item.note}</small>{item.mark}</span>
         </button>)}
         {!items.length && <Empty>{emptyList}</Empty>}
       </aside>
