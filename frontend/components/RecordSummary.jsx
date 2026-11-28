@@ -11,22 +11,22 @@ export function ReproductionTag({ state }) {
   return <Tag tone={tone}>{reproductionLabel(state)}</Tag>;
 }
 
-export function MetricCards({ metrics = {}, limit = 6, meters = false, fallback = false }) {
+export function MetricCards({ metrics = {}, overview = false }) {
   if (!metrics) return null;
-  const primary = METRICS.filter(metric => metrics[metric.key] != null).slice(0, limit);
+  const primary = METRICS.filter(metric => metrics[metric.key] != null).slice(0, overview ? 6 : 8);
   const values = primary.length
     ? primary.map(({ key, label }) => ({ key, label, value: metrics[key] }))
-    : Object.entries(fallback ? metrics : {})
+    : Object.entries(overview ? metrics : {})
       .filter(([key, value]) => typeof value === "number" && !/cache|tokens|cost|version/.test(key))
-      .slice(0, limit)
+      .slice(0, 6)
       .map(([key, value]) => ({ key, label: fieldLabel(key), value }));
   if (!values.length) return null;
   return <div className="metric-grid">{values.map(({ key, label, value }) => {
     const percentage = metricOf(key).ratio;
     return <article key={key}>
-      <MetricLabel metric={key} label={label}/>
+      <MetricLabel metric={key} label={overview ? label : undefined}/>
       <strong>{fmtMetric(key, value)}</strong>
-      {meters && percentage && <Track className="metric-meter" value={Number(value)} max={1}/>}
+      {overview && percentage && <Track className="metric-meter" value={Number(value)} max={1}/>}
     </article>;
   })}</div>;
 }

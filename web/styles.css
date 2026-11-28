@@ -19,7 +19,6 @@
   --selected-row-surface: light-dark(#f2f6ff, var(--selected-surface));
   --parsed-warning-surface: light-dark(#fff8e8, #352b1a);
   --parsed-warning-text: light-dark(#654710, #f2d5a3);
-  --over-budget-text: var(--crit-text);
   --modal-backdrop: light-dark(rgba(11, 11, 11, 0.38), rgba(0, 0, 0, 0.6));
   --hover: light-dark(rgba(11, 11, 11, 0.04), rgba(255, 255, 255, 0.05));
   --select: light-dark(rgba(42, 120, 214, 0.1), rgba(57, 135, 229, 0.16));
@@ -788,10 +787,6 @@ small, .field-note { font-size: var(--text-small); line-height: 1.65; }
 .selected-content-heading { display: flex; justify-content: space-between; gap: var(--space-4); align-items: flex-start; }
 .selected-content h3.question-title { font-size: var(--text-lead); line-height: 1.65; letter-spacing: -.5px; }
 .value-tags { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-3) 0 var(--space-6); }
-.value-tags > span {
-  font-size: var(--text-micro); border: 1px solid var(--rule); padding: var(--space-half) var(--space-2); border-radius: var(--radius-sm);
-  overflow-wrap: anywhere;
-}
 .evidence-source { font-size: var(--text-micro); color: var(--ink-3); overflow-wrap: anywhere; }
 .structured-data { min-width: 0; font-size: var(--text-small); }
 .structured-data p { margin: var(--space-2) 0; }
@@ -1432,8 +1427,7 @@ small, .field-note { font-size: var(--text-small); line-height: 1.65; }
 .comparison-chart-row small { font-size: var(--text-micro); color: var(--ink-3); }
 .bar-pair { display: grid; gap: var(--space-1); }
 .change-pill {
-  font-size: var(--text-micro); color: var(--ink-3); background: var(--sunken); padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm);
-  text-align: center; white-space: nowrap;
+  text-align: center;
 }
 .paired-state { display: flex; align-items: center; gap: var(--space-4); margin: var(--space-5) 0; }
 .paired-state > div {
@@ -1523,7 +1517,6 @@ small, .field-note { font-size: var(--text-small); line-height: 1.65; }
   .source-page { max-height: 490px; }
   .comparison-chart-row { grid-template-columns: 95px minmax(0, 1fr) 64px; gap: var(--space-2); }
   .comparison-chart-row > div:first-child strong { font-size: var(--text-micro); }
-  .comparison-chart-row .change-pill { font-size: var(--text-micro); padding-inline: var(--space-1); }
 }
 @media (max-width: 600px) {
   .parsed-page-detail { padding: var(--space-4) var(--space-3); }
@@ -1610,7 +1603,6 @@ small, .field-note { font-size: var(--text-small); line-height: 1.65; }
 .analysis-report-view .report-reading-summary > p { font-size: var(--text-small); }
 .source-comparison .document-text { font-size: var(--text-body); }
 .token-budget-chart .change-pill { white-space: normal; line-height: 1.6; }
-.token-budget-chart .change-pill.is-over-budget { color: var(--over-budget-text); }
 .bar-with-value {
   display: grid; grid-template-columns: minmax(0, 1fr) 5em; align-items: center; gap: var(--space-2);
   font-size: var(--text-micro);

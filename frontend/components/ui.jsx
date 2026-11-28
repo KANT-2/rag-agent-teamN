@@ -61,6 +61,7 @@ export function TabBar({ label, options, value, onChange, navigation = false, cl
     reveal();
     const observer = new ResizeObserver(reveal);
     observer.observe(node);
+    for (const button of node.children) observer.observe(button);
     return () => observer.disconnect();
   }, [value, options.length]);
 
@@ -102,8 +103,8 @@ export function Table({ className = "", scrollClassName = "", busy, children }) 
   </div>;
 }
 
-export function Tag({ tone = "neutral", children, ...props }) {
-  return <span className={`tag tag-${tone}`} {...props}>{children}</span>;
+export function Tag({ tone = "neutral", className = "", children, ...props }) {
+  return <span className={`tag tag-${tone} ${className}`.trim()} {...props}>{children}</span>;
 }
 
 /** 이름 | 값 한 줄 */

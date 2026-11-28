@@ -75,10 +75,12 @@ export function formatValue(value, key = "") {
   return String(displayIdentity(key, value));
 }
 
+// Known rate families also have legacy and all-attempt variants. Counts such as cache_hits retain their unit.
+const RATIO_METRIC = /(?:^|_)(?:rate(?:_|$)|(?:hit|recall|mrr|ndcg)@\d+|(?:accuracy|coverage|precision|hit|recall|mrr|ndcg)(?:_avg)?$)/;
 const LOWER_IS_BETTER = /latency|warmup|cost|tokens|error|unsupported|mismatch|abstention|abstain/;
 export const metricOf = (key) => METRICS.find((m) => m.key === key)
   || { key, label: key, higher: !LOWER_IS_BETTER.test(key), unit: /_ms(_|$)/.test(key) ? "ms" : undefined,
-    ratio: /(rate|hit|recall|mrr|ndcg|accuracy|coverage)/.test(key) && !key.startsWith("n_") };
+    ratio: !key.startsWith("n_") && RATIO_METRIC.test(key) };
 
 export function fmtMetric(key, value) {
   if (value === null || value === undefined || value === "") return "–";

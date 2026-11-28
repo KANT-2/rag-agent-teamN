@@ -34,7 +34,7 @@ export function StructuredData({ data, depth = 0, primary = false }) {
   if (typeof data !== "object") return <ExpandableText text={formatValue(data)} />;
   if (Array.isArray(data)) {
     if (!data.length) return <span className="muted">없음</span>;
-    if (data.every(v => typeof v !== "object" || v === null)) return <div className="value-tags">{data.map((v, i) => <span key={i}>{formatValue(v)}</span>)}</div>;
+    if (data.every(v => typeof v !== "object" || v === null)) return <div className="value-tags">{data.map((v, i) => <Tag key={i}>{formatValue(v)}</Tag>)}</div>;
     return <DataTable rows={data} />;
   }
   const entries = Object.entries(data).filter(([key, value]) => value !== null && value !== "" && !(Array.isArray(value) && !value.length));
@@ -73,7 +73,17 @@ export function DocumentText({ text = "" }) {
     if (line.startsWith("|")) {
       const table = [line]; while (i + 1 < lines.length && lines[i + 1].startsWith("|")) table.push(lines[++i]);
       const rows = table.filter(l => !/^\|[\s|:\-]+\|?$/.test(l)).map(l => l.replace(/^\||\|$/g, "").split("|").map(s => s.trim()));
-      blocks.push(<Table className="document-table" key={i}><tbody>{rows.map((row, j) => <tr key={j}>{row.map((cell, k) => j === 0 ? <th key={k}><Inline text={cell} /></th> : <td key={k}><Inline text={cell} /></td>)}</tr>)}</tbody></Table>); continue;
+      const [header, ...body] = rows;
+      if (!header) continue;
+      const numeric = header.map((_, column) => {
+        const values = body.map(row => row[column]).filter(Boolean);
+        return values.length > 0 && values.every(value => /^[+−±-]?[$₩]?[\d,.]+(?:%p?|\s*ms)?$/.test(value));
+      });
+      blocks.push(<Table className="document-table" key={i}>
+        <thead><tr>{header.map((cell, k) => <th key={k} className={numeric[k] ? "num" : undefined}><Inline text={cell}/></th>)}</tr></thead>
+        <tbody>{body.map((row, j) => <tr key={j}>{row.map((cell, k) => <td key={k} className={numeric[k] ? "num" : undefined}><Inline text={cell}/></td>)}</tr>)}</tbody>
+      </Table>);
+      continue;
     }
     const heading = line.match(/^(#{1,6})\s+(.*)/);
     if (heading) { const Tag = heading[1].length <= 2 ? "h3" : "h4"; blocks.push(<Tag key={i}><Inline text={heading[2]} /></Tag>); continue; }

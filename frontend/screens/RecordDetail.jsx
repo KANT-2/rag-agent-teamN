@@ -32,7 +32,7 @@ function Notes({notes}) {
 
 function Overview({record,info,onTab}) {
  const m=record.manifest;
- return <div className="evidence-stack"><MetricCards metrics={record.metrics} meters fallback/>
+ return <div className="evidence-stack"><MetricCards metrics={record.metrics} overview/>
   <div className="overview-layout"><Panel><SectionHeading title="실험 요약"><Tag tone={m.kind === "evaluation" ? "info" : "neutral"}>{info.category_label}</Tag></SectionHeading>
     {info.description?<div className="research-question"><span className="eyebrow">실험 가설</span><DocumentText text={info.description}/></div>:info.question?<div className="research-question"><span className="eyebrow">실험 질문</span><h3>{info.question}</h3></div>:<p className="muted">저장된 결과와 처리 과정을 아래에서 확인할 수 있습니다.</p>}
     {m.conclusion && <div className="research-conclusion"><span className="eyebrow">결론</span><DocumentText text={m.conclusion}/></div>}

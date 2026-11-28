@@ -15,7 +15,7 @@ import { durationLabel } from "../lib/format.js";
 import { Button, Empty, LoadState, Panel, SectionHeading, TabBar, Tag } from "./ui.jsx";
 import { Field, Select, TextInput } from "./form.jsx";
 import { Pager } from "./Pager.jsx";
-import { fieldLabel, stageLabel, JOB_STATUS_LABELS } from "../lib/labels.js";
+import { fieldLabel, stageLabel, JOB_STATUS_LABELS, JOB_STATUS_TONES } from "../lib/labels.js";
 import { DocumentText, StructuredData } from "./ResultData.jsx";
 
 const PAGE = 20;
@@ -92,6 +92,9 @@ export function Questions({id,generated,initialQuery=''}) {
  </Panel>;
 }
 
+const stageStatus = value => value === 'ok' ? 'done' : value;
+const stageStatusLabel = value => JOB_STATUS_LABELS[stageStatus(value)] || value;
+
 export function Stages({id,info={},initialQuery=''}) {
  const search=useSearchQuery(initialQuery),query=search.query;
  const [path,setPath]=useState(initialQuery?'stages/dense_retrieval.jsonl':''),[selected,setSelected]=useState(0),[tab,setTab]=useState('input');
@@ -108,8 +111,10 @@ export function Stages({id,info={},initialQuery=''}) {
  return <Panel className="stage-reader-panel"><SectionHeading title="단계별 입출력" description="실행 단계와 항목을 선택하고, 입력·출력·설정을 나눠 확인합니다."/>
   <div className="evidence-toolbar"><Field label="실행 단계"><Select value={result?.path||path} onChange={e=>choosePath(e.target.value)}>{(result?.choices||[]).map(c=><option key={c.path} value={c.path}>{stageLabel(c.path)} · {c.rows.toLocaleString('ko')}건</option>)}</Select></Field><Field label="문항 찾기"><TextInput type="search" {...search.bind} placeholder="문항 ID 또는 내용"/></Field></div>
   <LoadState loading={data.loading} error={data.error} retry={data.reload}>실행 과정을 불러오는 중입니다.</LoadState>
-  {row?<div className="content-split stage-reader"><div className="item-list" aria-label="단계 실행 목록">{rows.map((r,i)=><button type="button" key={offset+i} className="item-option" aria-pressed={selected===i} onClick={()=>{setSelected(i);revealReader('.stage-reader .selected-content');}}><span className="item-eyebrow">{r.question_id||`실행 ${offset+i+1}`} · {r.status==='ok'?JOB_STATUS_LABELS.done:JOB_STATUS_LABELS[r.status]||r.status}</span><strong>{name(r)}</strong><small>{r.duration_ms!=null?durationLabel(r.duration_ms):stageLabel(r.operator||'')}</small></button>)}</div>
-   <article className="selected-content"><div className="selected-content-heading"><h3>{name(row)}</h3><Tag>{row.duration_ms!=null?durationLabel(row.duration_ms):row.status}</Tag></div>{row.error&&<FriendlyError><p>{row.error}</p></FriendlyError>}
+  {row?<div className="content-split stage-reader"><div className="item-list" aria-label="단계 실행 목록">{rows.map((r,i)=><button type="button" key={offset+i} className="item-option" aria-pressed={selected===i} onClick={()=>{setSelected(i);revealReader('.stage-reader .selected-content');}}><span className="item-eyebrow">{r.question_id||`실행 ${offset+i+1}`} · {stageStatusLabel(r.status)}</span><strong>{name(r)}</strong><small>{r.duration_ms!=null?durationLabel(r.duration_ms):stageLabel(r.operator||'')}</small></button>)}</div>
+   <article className="selected-content"><div className="selected-content-heading"><h3>{name(row)}</h3>{row.duration_ms != null
+      ? <Tag>{durationLabel(row.duration_ms)}</Tag>
+      : row.status && <Tag tone={JOB_STATUS_TONES[stageStatus(row.status)]}>{stageStatusLabel(row.status)}</Tag>}</div>{row.error&&<FriendlyError><p>{row.error}</p></FriendlyError>}
     <TabBar label="단계 데이터 종류" value={tab} onChange={setTab}
     options={[['input','입력'],['output','출력'],['config','설정']]}/>
     <section className="stage-data reader-scroll" aria-busy={full.loading} aria-label={{input:'실제 입력',output:'실제 출력',config:'실행 설정'}[tab]} key={`${offset}-${selected}-${tab}`}><h4 className="sr-only">{{input:'입력',output:'출력',config:'설정'}[tab]}</h4><LoadState loading={full.loading} error={full.error} retry={full.reload}>선택한 실행의 전체 입출력을 읽는 중입니다.</LoadState>{!full.loading&&!full.error&&<StageEvidence row={row} tab={tab} id={id} info={info}/>}</section>{fullTarget&&<a className="text-action question-stage-link" href={`/records?id=${id}&tab=${fullTarget[0]}${row.question_id?`&q=${encodeURIComponent(row.question_id)}`:''}`}>{fullTarget[1]} →</a>}
