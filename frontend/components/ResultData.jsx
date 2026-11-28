@@ -1,3 +1,4 @@
+import { Empty } from "./ui.jsx";
 import { Fragment, useState } from "react";
 import { formatValue } from "../lib/format.js";
 import { fieldLabel } from "../lib/labels.js";
@@ -11,7 +12,7 @@ export function ExpandableText({ text = "", length = 500, className = "" }) {
 
 export function DataTable({ rows = [], columns }) {
   const [shown, setShown] = useState(10);
-  if (!rows.length) return <p className="muted">저장된 항목이 없습니다.</p>;
+  if (!rows.length) return <Empty>저장된 항목이 없습니다.</Empty>;
   const objectRows = rows.filter(v => v && typeof v === "object" && !Array.isArray(v));
   const keys = columns || [...new Set(objectRows.slice(0, 8).flatMap(Object.keys))]
     .filter(key => objectRows.some(r => r[key] !== undefined && typeof r[key] !== "object"))
@@ -86,7 +87,7 @@ const PIPELINE = [
   ["답변 생성", c => [c.generation]], ["검증", c => c.validation || []],
 ];
 export function PipelineView({ config }) {
-  if (!config || !Object.keys(config).length) return <p className="empty-state">이 기록에는 파이프라인 설정이 없습니다.</p>;
+  if (!config || !Object.keys(config).length) return <Empty>이 기록에는 파이프라인 설정이 없습니다.</Empty>;
   return <div className="pipeline-list">{PIPELINE.map(([label, read]) => {
     const steps = read(config).filter(Boolean);
     if (!steps.length) return null;

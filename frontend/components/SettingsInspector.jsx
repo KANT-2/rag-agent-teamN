@@ -1,3 +1,4 @@
+import { Empty } from "./ui.jsx";
 import {useState} from 'react';
 import {Field,Select} from './form.jsx';
 import {StructuredData} from './ResultData.jsx';
@@ -12,7 +13,7 @@ export function SettingsInspector({config={},initial='parse'}){
  const choices=Object.keys(labels).filter(k=>config[k]);
  const [part,setPart]=useState(choices.includes(initial)?initial:choices[0]),[selected,setSelected]=useState(0);
  const list=steps(part,config[part]||{}),step=list[Math.min(selected,list.length-1)];
- if(!choices.length)return <p className="empty">이 자료에는 단계별 실행 설정이 포함되어 있지 않습니다.</p>;
+ if(!choices.length)return <Empty>이 자료에는 단계별 실행 설정이 포함되어 있지 않습니다.</Empty>;
  return <div className="settings-inspector"><div className="evidence-toolbar"><Field label="설정 단계"><Select value={part} onChange={e=>{setPart(e.target.value);setSelected(0);}}>{choices.map(k=><option key={k} value={k}>{labels[k]}</option>)}</Select></Field>{list.length>1&&<Field label="처리 순서"><Select value={selected} onChange={e=>setSelected(Number(e.target.value))}>{list.map((s,i)=><option value={i} key={i}>{s.name} · {s.op}</option>)}</Select></Field>}</div>
  {step&&<section className="settings-step"><div className="section-heading"><h3>{labels[part]}</h3><span className="subtle-badge">{step.op||step.name}</span></div><div className="reader-scroll"><StructuredData data={Object.fromEntries(Object.entries(step.params||step).filter(([k])=>!['content_ref','content','op','name'].includes(k)))}/></div></section>}
  </div>;

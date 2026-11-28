@@ -1,5 +1,5 @@
 import { ExperimentTitle } from "../components/ExperimentTitle.jsx";
-import { LoadState, PageHeader, Panel, SectionHeading } from "../components/ui.jsx";
+import { Empty, LoadState, PageHeader, Panel, SectionHeading } from "../components/ui.jsx";
 import { api } from "../lib/api.js";
 import { pusherLabel, fmtTime } from "../lib/format.js";
 import { useAsync } from "../lib/hooks.js";
@@ -26,7 +26,7 @@ export function Home({active}) {
    <LoadState loading={recent.loading} error={recent.error} retry={recent.reload}>최근 실험을 불러오는 중입니다.</LoadState>
    <div className="recent-experiments">{(recent.data?.records||[]).map(r=><article key={r.record_id}><div><div className="record-type-line"><span className={`type-label ${isEvaluation(r)?'evaluation':'analysis'}`}>{resultType(r)}</span>{isEvaluation(r)&&<ReproductionTag state={r.reproduction}/>}</div><h3><a aria-label={r.title} href={recordHref(r.record_id)}><ExperimentTitle title={r.title}/></a></h3><p>{pusherLabel(r)}<span>·</span>{fmtTime(r.created_at)}</p></div><RecordResult record={r}/></article>)}</div>
   </Panel><aside className="dashboard-side"><Panel><SectionHeading title="실험 결과 읽기"/><p>실험 하나에서 설정과 실제 데이터를 함께 확인할 수 있습니다.</p><ul className="reading-guide"><li><span>파싱</span><p>사용한 파서와 페이지별 실제 본문</p></li><li><span>청킹</span><p>분할 조건과 생성된 청크·출처</p></li><li><span>검색·리랭킹</span><p>문항별 후보 순위와 선택된 근거</p></li><li><span>재현</span><p>단계별 입출력과 검증 이력</p></li></ul></Panel>
-   <Panel><SectionHeading title="제출 준비"/>{pinned.data?.records?.length?<ul className="plain-list">{pinned.data.records.map(r=><li key={r.record_id}><a aria-label={r.title} href={recordHref(r.record_id)}><ExperimentTitle title={r.title}/></a></li>)}</ul>:<div className="small-empty"><strong>고정된 실험이 없습니다.</strong><p>실험의 재현·제출 탭에서 제출 후보를 고정할 수 있습니다.</p></div>}<a className="btn" href={href('submission')}>제출 설정 열기</a></Panel>
+   <Panel><SectionHeading title="제출 준비"/>{pinned.data?.records?.length?<ul className="plain-list">{pinned.data.records.map(r=><li key={r.record_id}><a aria-label={r.title} href={recordHref(r.record_id)}><ExperimentTitle title={r.title}/></a></li>)}</ul>:pinned.data && <Empty><strong>고정된 실험이 없습니다.</strong><p>실험의 재현·제출 탭에서 제출 후보를 고정할 수 있습니다.</p></Empty>}<a className="btn" href={href('submission')}>제출 설정 열기</a></Panel>
   </aside></div>
  </section>;
 }

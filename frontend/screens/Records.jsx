@@ -1,7 +1,7 @@
 import { ExperimentTitle } from "../components/ExperimentTitle.jsx";
 import { useEffect, useRef, useState, useMemo } from "react";
 import { Field, Select, TextInput } from "../components/form.jsx";
-import { Button, LoadState, PageHeader, Panel, TabBar } from "../components/ui.jsx";
+import { Button, Empty, LoadState, PageHeader, Panel, TabBar } from "../components/ui.jsx";
 import { RecordResult, ReproductionTag, SyncStatus } from "../components/RecordSummary.jsx";
 import { Pager } from "../components/Pager.jsx";
 import { api, useSession, sessionIdentity } from "../lib/api.js";
@@ -66,7 +66,7 @@ function RecordList({active,picking,returnRecord}) {
    <td><div className="record-type-line"><span className={`type-label ${isEvaluation(r)?'evaluation':'analysis'}`}>{resultType(r)}</span>{r.pinned_at&&<span className="text-badge">제출 후보</span>}</div><a className="record-title" aria-label={r.title} href={picking?reviewHref(r):recordHref(r.record_id)}><ExperimentTitle title={r.title}/></a><small className="record-dataset">{r.dataset_name||r.origin?.dataset||'분석 자료 포함'}</small>{picking&&<div className="candidate-mobile-metrics"><RecordResult record={r}/></div>}{picking&&<div className="candidate-row-action"><a className={`btn${r.pinned_at?' btn-primary':''}`} href={r.pinned_at?href('submission',{record:r.record_id,step:2}):reviewHref(r)}>{r.pinned_at?'이 후보 선택':'결과·고정 조건 확인'}</a><small>{r.pinned_at?'고정됨 · 제출 준비 상태로 이동':r.reproduction==='reproduced'?'재현 확인 · 내용 확인 후 후보로 고정':'재현 전 · 재현하거나 확인 근거를 남겨 고정'}</small></div>}</td>
    <td><RecordResult record={r}/></td><td className="person-cell"><span title="Git 작성자와 동기화 요청자는 실제 푸시한 사람과 다를 수 있습니다.">{pusherLabel(r)}</span></td>
    <td>{isEvaluation(r)?<ReproductionTag state={r.reproduction}/>:<span className="muted">분석 기록</span>}</td><td className="time-cell">{fmtTime(r.created_at)}</td>
-  </tr>)}</tbody></table></div>:!list.loading&&!list.error&&<div className="empty-state"><strong>조건에 맞는 실험이 없습니다.</strong><p>{picking?'검색어나 필터를 바꿔 보세요. 평가 실험을 공유한 뒤에 후보로 고정할 수 있습니다.':'검색어 또는 필터를 바꿔 주세요.'}</p><Button onClick={()=>{search.clear();setDataset('');setCategory('');setStatus('');}}>필터 초기화</Button>{picking&&<a className="btn" href={href('submission',{record:returnRecord,step:2})}>제출 설정으로 돌아가기</a>}</div>}
+  </tr>)}</tbody></table></div>:!list.loading&&!list.error&&<Empty><strong>조건에 맞는 실험이 없습니다.</strong><p>{picking?'검색어나 필터를 바꿔 보세요. 평가 실험을 공유한 뒤에 후보로 고정할 수 있습니다.':'검색어 또는 필터를 바꿔 주세요.'}</p><Button onClick={()=>{search.clear();setDataset('');setCategory('');setStatus('');}}>필터 초기화</Button>{picking&&<a className="btn" href={href('submission',{record:returnRecord,step:2})}>제출 설정으로 돌아가기</a>}</Empty>}
   <Pager offset={currentData?.offset??offset} total={currentData?.total} onChange={setOffset} busy={list.loading} onPreviewNext={previewNext}/>
   </Panel>
   {!picking&&chosen.length>0&&<div className="comparison-tray"><div><strong>비교할 실험 {chosen.length}/2</strong><span>{chosen.map(r=>r.title).join(' · ')}</span></div><Button className="btn" onClick={()=>setChosen([])}>선택 해제</Button><Button className="btn btn-primary" disabled={chosen.length!==2} onClick={compare}>선택한 실험 비교</Button></div>}

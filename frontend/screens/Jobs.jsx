@@ -1,6 +1,7 @@
+import { FriendlyError } from "../components/FriendlyError.jsx";
 import { Fragment, useState } from 'react';
 import { Field, Select, TextInput } from '../components/form.jsx';
-import { Button, LoadState, PageHeader, Panel, Status, TabBar, Track } from "../components/ui.jsx";
+import { Button, Empty, LoadState, PageHeader, Panel, Status, TabBar, Track } from "../components/ui.jsx";
 import { api, useSession } from '../lib/api.js';
 import { creatorLabel, fmtTime } from '../lib/format.js';
 import { useAction, useAsync, usePoll } from '../lib/hooks.js';
@@ -17,7 +18,7 @@ function JobDetails({job,mine,reload}) {
     reload();pollJobs();
   });
   return <div className="job-detail-content"><div className="facts"><div><dt>작업 ID</dt><dd><code>{job.job_id}</code></dd></div><div><dt>종료 신호</dt><dd>{job.execution?.exit_signal || '기록 없음'}</dd></div></div>
-    {job.error && <p className="notice error">{job.error}</p>}<p className="small faint">{job.execution?.last_stage || job.progress?.message}</p>
+    {job.error && <FriendlyError><p>{job.error}</p></FriendlyError>}<p className="small faint">{job.execution?.last_stage || job.progress?.message}</p>
     <div className="actions">{mine && job.status==='failed' && !job.acknowledged && <Button busy={state.busy} onClick={()=>acknowledge()}>확인</Button>}{job.record_id && <a className="btn" href={recordHref(job.record_id)}>기록 보기</a>}</div><Status error={state.error}/>
   </div>;
 }
@@ -41,7 +42,7 @@ export function Jobs({active}) {
       <div className="table-wrap"><table className="data-table queue-table"><thead><tr><th>작업</th><th>작성자</th><th>상태</th><th>현재 단계</th><th>시작 시각</th><th></th></tr></thead><tbody>{rows.map(job=>{
         const selected=params.get('job')===job.job_id,progress=jobProgress(job.progress);
         return <Fragment key={job.job_id}><tr><td><button className="table-link" aria-expanded={selected} onClick={()=>setRouteParams({job:selected?null:job.job_id})}>{kind(job)}</button></td><td>{creatorLabel(job)}</td><td><span className="job-state" data-state={job.status}>{STATES[job.status]}</span></td><td className="queue-progress">{isJobActive(job)?<><span>{job.progress?.message || '실행 대기'}</span>{progress && <Track pct={progress.done/progress.total*100}/>}</>:<span className="faint">{job.status==='failed'?'실패 원인 확인':STATES[job.status]}</span>}</td><td className="faint">{fmtTime(job.started_at || job.created_at)}</td><td><button className="link-btn" onClick={()=>setRouteParams({job:selected?null:job.job_id})}>{selected?'닫기':'상세'}</button></td></tr>{selected && <tr><td colSpan={6}><JobDetails job={job} mine={job.owner===account} reload={data.reload}/></td></tr>}</Fragment>;
-      })}</tbody></table></div>{data.data && !rows.length && <p className="empty">조건에 맞는 작업이 없습니다.</p>}
+      })}</tbody></table></div>{data.data && !rows.length && <Empty>조건에 맞는 작업이 없습니다.</Empty>}
     </Panel>
   </section>;
 }

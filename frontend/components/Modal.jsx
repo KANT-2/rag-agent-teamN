@@ -1,7 +1,7 @@
 /** 대화상자: <dialog> 를 showModal() 로 연다. 바깥(배경)을 누르거나 Esc 를 누르면 onClose. */
 import { useEffect, useId, useRef } from "react";
 
-export function Modal({ open, onClose, title, footer = null, id, initialFocus = null, children }) {
+export function Modal({ open, onClose, title, footer = null, id, size, initialFocus = null, children }) {
   const ref = useRef(null);
   const backdropPress = useRef(false);
   const titleId = useId();
@@ -18,7 +18,7 @@ export function Modal({ open, onClose, title, footer = null, id, initialFocus = 
   }, [open, initialFocus]);
 
   return (
-    <dialog id={id} ref={ref} className="modal modal-sm" aria-labelledby={titleId}
+    <dialog id={id} ref={ref} className={size ? `modal modal-${size}` : "modal"} aria-labelledby={titleId}
             onClose={() => { if (open) onClose(); }}
             onCancel={(event) => { event.preventDefault(); onClose(); }}
             onPointerDown={(event) => {

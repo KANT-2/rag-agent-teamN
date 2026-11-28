@@ -75,24 +75,23 @@ export function TabBar({ label, options, value, onChange, navigation = false, cl
 
 /** 상태 문장 (오류 또는 결과). 비어 있으면 자리만 둔다. */
 export function Status({ error = null, children = null }) {
-  const text = error ? (error.message || String(error)) : children;
-  return <p className={error ? "status-text error" : "status-text"} role="status">{text || ""}</p>;
+  if (error) return <FriendlyError><p>{error.message || String(error)}</p></FriendlyError>;
+  return <p className="status-text" role="status">{children}</p>;
+}
+
+export function Loading({ children, className = "" }) {
+  return <div className={`load-state ${className}`.trim()} role="status">
+    <span className="loading-skeleton" aria-hidden="true"/><span>{children}</span>
+  </div>;
 }
 
 /** 불러오는 중이면 스피너와 문장, 실패하면 오류와 다시 시도 버튼. */
 export function LoadState({ loading, error, retry, children }) {
-  if (loading) return (
-    <div className="actions load-state small faint" role="status">
-      <span className="loading-skeleton" aria-hidden="true" />{children}
-    </div>
-  );
+  if (loading) return <Loading>{children}</Loading>;
   if (!error) return null;
-  return (
-    <div className="actions load-state">
-      <FriendlyError error={error} />
-      <Button className="btn btn-quiet btn-sm" onClick={retry}>다시 시도</Button>
-    </div>
-  );
+  return <FriendlyError error={error} actions={
+    retry && <Button className="btn btn-sm" onClick={retry}>다시 시도</Button>
+  }/>;
 }
 
 export function Tag({ className = "", children, ...props }) {
@@ -127,8 +126,8 @@ export function Track({ pct }) {
   );
 }
 
-export function Empty({ children }) {
-  return <p className="empty">{children}</p>;
+export function Empty({ children, className = "" }) {
+  return <div className={`empty-state ${className}`.trim()}>{children}</div>;
 }
 
 /** 버튼: 실행 중이면 잠그고 aria-busy */

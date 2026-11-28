@@ -194,7 +194,7 @@ function RecordPicker({ sectionRef, candidates, current, selection, loading }) {
     {current && <p className="candidate-selection-confirmation" role="status">
       <strong>‘{current.title}’ 후보를 선택했습니다.</strong><span>준비 상태를 확인하고 ‘제출’에서 최종 확정하세요.</span>
     </p>}
-    {selection && !current && !loading && <p className="status-text" role="status">이 기록은 현재 제출 후보에 없습니다. 실험 결과에서 고정 상태를 확인하거나 다른 후보를 선택하세요.</p>}
+    {selection && !current && !loading && <Status>이 기록은 현재 제출 후보에 없습니다. 실험 결과에서 고정 상태를 확인하거나 다른 후보를 선택하세요.</Status>}
     <a className="btn" href={href("records", { purpose: "submission", return_record: current?.record_id })}>
       {candidates.length ? "실험 결과에서 다른 후보 찾기" : "실험 결과에서 후보 선택"}
     </a>
@@ -257,7 +257,7 @@ export function Submission({ active }) {
         }}>지금 할 단계로</Button></>}
   />
     <LoadState loading={catalog.loading} error={catalog.error} retry={catalog.reload}>제출 상태를 불러오는 중이에요.</LoadState>
-    <SettledContent identity={record?.submission_id || 'prepare'} ready={Boolean(catalog.data && (runner.data || runner.error) && (record || key.data || key.error))}>
+    {!catalog.error && <SettledContent identity={record?.submission_id || 'prepare'} ready={Boolean(catalog.data && (runner.data || runner.error) && (record || key.data || key.error))}>
       <ol className="submission-checklist">
         <SubmissionStep number={1} title="인증 토큰 준비" {...stepProps}>
           <RunnerBearer locked={Boolean(record)} state={runner} onIssued={() => setTokenPending(true)}
@@ -285,6 +285,6 @@ export function Submission({ active }) {
             : <p>Portal 평가가 끝나면 여기서 잠금을 풀어요.</p>}
         </SubmissionStep>
       </ol>
-    </SettledContent>
+    </SettledContent>}
   </section>;
 }

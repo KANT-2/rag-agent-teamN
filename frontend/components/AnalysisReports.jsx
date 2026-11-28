@@ -1,7 +1,7 @@
 import { fieldLabel, METRICS } from "../lib/labels.js";
 import {useState} from 'react';
 import { useReplayContent } from '../lib/hooks.js';
-import { LoadState, TabBar } from "./ui.jsx";
+import { Empty, LoadState, TabBar } from "./ui.jsx";
 import {ComparisonBars,ChangeDistribution,TokenComparison} from './EvidenceCharts.jsx';
 import {SettingsInspector} from './SettingsInspector.jsx';
 import {DocumentText,StructuredData,ExpandableText} from './ResultData.jsx';
@@ -31,7 +31,7 @@ function PairedSummary({data,info={}}){
 }
 function PairedQuestions({rows=[],id}){
  const [selected,setSelected]=useState(0);const row=rows[Math.min(selected,rows.length-1)];
- if(!row)return <p className="empty">저장된 문항이 없습니다.</p>;
+ if(!row)return <Empty>저장된 문항이 없습니다.</Empty>;
  const change=r=>typeof r.previous?.complete!=='boolean'||typeof r.new?.complete!=='boolean'?'근거 충족 여부 미평가':r.previous.complete===r.new.complete?'충족 여부 유지':r.new.complete?'근거 충족으로 개선':'근거 부족으로 변경';
  return <div><p className="proof-caption">현재 실행에서 사용한 근거와 입력 토큰을 비교합니다. 근거 충족 여부는 생성 답변의 정답 판정과 별개입니다.</p><div className="content-split paired-question-reader"><div className="item-list" aria-label="비교할 문항">{rows.map((r,i)=><button key={r.id||i} type="button" className="item-option" aria-pressed={selected===i} onClick={()=>setSelected(i)}><small title={r.id}>{GROUP_LABELS[r.group]||'비교 문항'}</small><strong>{r.question}</strong><span>{change(r)}</span></button>)}</div><article className="selected-content"><h3>{row.question}</h3><div className="paired-state">{[['previous','이전'],['new','현재']].map(([key,label])=><div key={key}><span>{label}</span><strong>{coverage(row[key]?.complete)}</strong><small>입력 {number(row[key]?.input)}토큰 · 근거 {number(row[key]?.count)}개</small></div>)}</div><h4>현재 실행에 사용한 실제 근거</h4>{row.sources?.length?<div className="table-scroll reader-scroll"><table className="analysis-table"><thead><tr><th>문서</th><th>PDF 쪽</th><th><span className="sr-only">근거 확인</span></th></tr></thead><tbody>{row.sources.map((s,i)=><tr key={i}><td>{s.source_file||'문서 정보 없음'}</td><td>{s.pdf_page??'—'}</td><td>{s.source||s.chunk_id?<a className="text-action" href={`/records?id=${id}&tab=chunks&q=${encodeURIComponent(s.source||s.chunk_id)}`}>문서와 대조</a>:<span>출처 연결 없음</span>}</td></tr>)}</tbody></table></div>:<p className="proof-caption">이 문항에는 실제 근거 목록이 기록되어 있지 않습니다.</p>}</article></div></div>;
 }
@@ -97,11 +97,11 @@ export function MaterialReader({result,onNode,onExpand,recordId,path,query=''}){
  }, {
    enabled: !!(result.summary_only && result.items?.length),
  });
- if(result.kind==='material_object'&&!result.entries?.length)return <p className="empty">조건에 맞는 항목이 없습니다.</p>;
+ if(result.kind==='material_object'&&!result.entries?.length)return <Empty>조건에 맞는 항목이 없습니다.</Empty>;
  if(result.kind==='material_object')return <MaterialObject entries={result.entries} node={result.node} onNode={onNode}/>;
  if(result.kind==='material_scalar')return <div><StoredValue value={result.value} complete={result.complete}/>{result.complete===false&&<div className="material-text-preview"><p>전체 {result.text_length.toLocaleString('ko')}자 중 앞부분을 보여줍니다.</p><button type="button" className="btn" onClick={onExpand}>전체 본문 불러오기</button></div>}</div>;
  const rows=result.items||[],row=rows[Math.min(selected,rows.length-1)];
- if(!rows.length)return <p className="empty">조건에 맞는 항목이 없습니다.</p>;
+ if(!rows.length)return <Empty>조건에 맞는 항목이 없습니다.</Empty>;
  const title=(r,i)=>r&&typeof r==='object'?(r.question||r.q||r.source_file||r.file||r.question_id||r.id||`항목 ${(result.offset||0)+i+1}`):`항목 ${(result.offset||0)+i+1}`;
  return <div className="content-split material-row-reader"><div className="item-list" aria-label="분석 항목 선택">{rows.map((r,i)=><button className="item-option" type="button" key={i} aria-pressed={selected===i} onClick={()=>setSelected(i)}><small>{GROUP_LABELS[r?.group||r?.cohort]||`항목 ${(result.offset||0)+i+1}`}</small><strong>{title(r,i)}</strong>{(r?.pdf_page||r?.page)&&<span>PDF {r.pdf_page||r.page}쪽</span>}</button>)}</div><article className="selected-content" key={selected}><h3>{title(row,selected)}</h3><LoadState loading={detail.loading} error={detail.error} retry={detail.reload}>선택한 항목의 전체 내용을 읽는 중입니다.</LoadState>{!detail.loading&&!detail.error&&<LocalMaterial value={result.summary_only?detail.data?.items?.[0]:row}/>}</article></div>;
 }

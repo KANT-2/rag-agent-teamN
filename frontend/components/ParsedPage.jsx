@@ -1,7 +1,8 @@
+import { FriendlyError } from "./FriendlyError.jsx";
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { useAsync, useReplayContent } from '../lib/hooks.js';
-import { Button, LoadState, TabBar } from "./ui.jsx";
+import { Button, Empty, LoadState, Loading, TabBar } from "./ui.jsx";
 import { DocumentText } from './ResultData.jsx';
 
 const blockLabel={paragraph:'본문',heading:'제목',table_row:'표',procedure:'절차',warning:'주의',figure:'그림 설명',error:'파싱 확인 필요'};
@@ -58,7 +59,7 @@ export function SourceDocument({id,sourceFile,pages=[],highlight='',initialMode=
     options={[['pdf', '원본 PDF'], ['parsed', '파싱 원문']]}/>}
  {mode==='parsed'?<><LoadState loading={parsed.loading} error={parsed.error} retry={parsed.reload}>파싱 원문을 읽는 중입니다.</LoadState>{parsed.data&&<div className="source-page reader-scroll">{parsed.data.item?.pdf_page?<ParsedBlocks item={parsed.data.item} highlight={highlight}/>:<p className="proof-caption">PDF {page}쪽의 파싱 결과는 이 기록에 없습니다. 원본 PDF에서 실제 내용을 확인할 수 있습니다.</p>}</div>}</>:<>
  <LoadState loading={fallback.loading&&originalDocuments==null} error={fallback.error} retry={fallback.reload}>원본 문서를 확인하는 중입니다.</LoadState>
- {original?.available&&active?<><div className="original-zoom-controls"><span>보기 크기 {zoom}%</span><Button className="btn btn-sm" aria-label="원본 PDF 축소" disabled={zoom<=100} onClick={()=>setZoom(n=>Math.max(100,n-50))}>축소</Button><Button className="btn btn-sm" aria-label="원본 PDF 확대" disabled={zoom>=300} onClick={()=>setZoom(n=>Math.min(300,n+50))}>확대</Button></div><div className="source-pdf-image reader-scroll" aria-busy={imageLoading&&!imageFailed}>{imageFailed?<div className="original-unavailable"><strong>PDF {page}쪽 미리보기를 불러오지 못했습니다.</strong><p>실제 PDF 파일을 새 탭에서 열거나 미리보기를 다시 불러올 수 있습니다.</p><Button onClick={()=>setRetry(n=>n+1)}>미리보기 다시 불러오기</Button></div>:<>{imageLoading&&<p className="original-image-loading" role="status">PDF {page}쪽을 불러오는 중입니다.</p>}<img key={imageUrl} onLoad={()=>setImageLoading(false)} onError={()=>{setImageFailed(true);setImageLoading(false);}} alt={`${sourceFile} 원본 PDF ${page}쪽`} style={{width:`${zoom}%`,maxWidth:'none'}} src={imageUrl}/></>}</div></>:originals&&!original?.available?<div className="original-unavailable"><strong>이 기록의 원본 PDF를 확인할 수 없습니다.</strong><p>{original?.reason||'공유된 기록에 원본 문서의 출처 정보가 없습니다.'}</p></div>:null}
+ {original?.available&&active?<><div className="original-zoom-controls"><span>보기 크기 {zoom}%</span><Button className="btn btn-sm" aria-label="원본 PDF 축소" disabled={zoom<=100} onClick={()=>setZoom(n=>Math.max(100,n-50))}>축소</Button><Button className="btn btn-sm" aria-label="원본 PDF 확대" disabled={zoom>=300} onClick={()=>setZoom(n=>Math.min(300,n+50))}>확대</Button></div><div className="source-pdf-image reader-scroll" aria-busy={imageLoading&&!imageFailed}>{imageFailed?<FriendlyError><strong>PDF {page}쪽 미리보기를 불러오지 못했습니다.</strong><p>실제 PDF 파일을 새 탭에서 열거나 미리보기를 다시 불러올 수 있습니다.</p><Button onClick={()=>setRetry(n=>n+1)}>미리보기 다시 불러오기</Button></FriendlyError>:<>{imageLoading&&<Loading>PDF {page}쪽을 불러오는 중입니다.</Loading>}<img key={imageUrl} onLoad={()=>setImageLoading(false)} onError={()=>{setImageFailed(true);setImageLoading(false);}} alt={`${sourceFile} 원본 PDF ${page}쪽`} style={{width:`${zoom}%`,maxWidth:'none'}} src={imageUrl}/></>}</div></>:originals&&!original?.available?<Empty><strong>이 기록의 원본 PDF를 확인할 수 없습니다.</strong><p>{original?.reason||'공유된 기록에 원본 문서의 출처 정보가 없습니다.'}</p></Empty>:null}
  </>}
  {openUrl&&<a className="source-external-link original-file-link" href={openUrl} target="_blank" rel="noreferrer">원본 PDF 새 탭으로 열기 · {page}쪽</a>}
  </section>;
