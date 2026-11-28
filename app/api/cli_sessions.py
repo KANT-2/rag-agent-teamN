@@ -87,6 +87,8 @@ class BrowserConnections:
 
 
 def _page(title: str, body: str, *, status_code: int = 200) -> HTMLResponse:
+    if status_code >= 400:
+        body = f'<div class="error-box" role="alert">{body}</div>'
     return HTMLResponse(f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="same-origin"><title>{escape(title)} · Brother RAG Lab</title><link rel="stylesheet" href="/assets/styles.css"></head><body><main class="lab-page cli-page"><section class="panel panel-stack"><header><p class="eyebrow">Brother RAG Lab</p><h1>{escape(title)}</h1></header>{body}</section></main></body></html>''',headers={**_HEADERS,'Referrer-Policy':'same-origin'},status_code=status_code)
 
 
@@ -133,7 +135,7 @@ def configure(app) -> None:
         try:
             connections(request).describe(code)
         except HTTPException:
-            return _page('CLI 연결 요청 만료','<p>요청이 만료되었거나 이미 처리되었습니다. 터미널에서 python -m lab login으로 다시 연결하세요.</p>',status_code=404)
+            return _page('CLI 연결 요청 만료','<p>요청이 만료되었거나 이미 처리되었습니다. 터미널에서 <code>python -m lab login</code>으로 다시 연결하세요.</p>',status_code=404)
         user = google_user(request)
         if not user:
             target='/api/auth/cli/approve?code='+code
@@ -166,6 +168,6 @@ def configure(app) -> None:
         connections(request).approve(code,{'origin':auth.origin,'cookie_name':name,'cookie_value':cookie,
                                           'owner':user['email']} if decision=='approve' else None)
         return _page('CLI 연결 승인 완료' if decision=='approve' else 'CLI 연결 취소',
-                     '<p>터미널로 돌아가세요. 이 창은 닫아도 됩니다.</p>')
+                     '<p class="status-text" role="status">터미널로 돌아가세요. 이 창은 닫아도 됩니다.</p>')
 
     app.include_router(router)
