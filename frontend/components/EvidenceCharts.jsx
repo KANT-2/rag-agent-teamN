@@ -1,11 +1,11 @@
-import { Empty } from "./ui.jsx";
+import { Empty, Track } from "./ui.jsx";
 export function ProcessingFlow({id,summary={},active}) {
  const nodes=[['documents','원본 문서',summary.documents,'개'],['documents','페이지 파싱',summary.pages,'쪽'],['chunks','청크',summary.chunks,'개'],['vectors','임베딩',summary.vectors,'개']];
  return <div className="processing-flow" aria-label="문서 처리 흐름">{nodes.map(([tab,label,n,unit],i)=><a className={active===i?'is-active':''} key={label} href={`/records?id=${id}&tab=${tab}`}><span className="flow-number">{i+1}</span><span className="flow-label">{label}</span><strong>{n==null?'—':n.toLocaleString('ko')}<small>{unit}</small></strong>{i<3&&<span className="flow-arrow" aria-hidden="true">→</span>}</a>)}</div>;
 }
 
-function ComparisonBar({value,max,before=false,label,threshold}){
- return <div className="bar-with-value" aria-label={label}><div className="chart-track">{threshold&&<span className="token-threshold" style={{left:`${threshold/max*100}%`}} aria-hidden="true"/>}<i className={before?'before':'after'} style={{width:`${Math.max(0,value||0)/max*100}%`}}/></div><span className="chart-value">{typeof value==='number'?value.toLocaleString('ko'):'—'}</span></div>;
+export function ComparisonBar({value,max,before=false,label,threshold}){
+ return <div className="bar-with-value" aria-label={label}><Track className="chart-track" value={value} max={max} before={before} threshold={threshold}/><span className="chart-value">{typeof value==='number'?value.toLocaleString('ko'):'—'}</span></div>;
 }
 export function ComparisonBars({rows=[]}) {
  const max=Math.max(1,...rows.flatMap(r=>[r.scorable??r.questions??0,r.before_complete||0,r.after_complete||0]));
@@ -21,10 +21,23 @@ export function TokenComparison({rows=[]}){
 export function ChangeDistribution({row}) {
  if(!row)return null;
  const total=row.scorable||row.questions||1,gain=row.gains||0,loss=row.losses||0,same=Math.max(0,total-gain-loss);
- return <div className="change-distribution"><div className="change-counts"><div><span>개선</span><strong>{gain}<small>문항</small></strong></div><div><span>저하</span><strong>{loss}<small>문항</small></strong></div><div><span>변화 없음</span><strong>{same}<small>문항</small></strong></div></div><div className="change-track" role="img" aria-label={`개선 ${gain}, 저하 ${loss}, 변화 없음 ${same}문항`}><i className="gained" style={{width:`${gain/total*100}%`}}/><i className="lost" style={{width:`${loss/total*100}%`}}/><i className="same" style={{width:`${same/total*100}%`}}/></div></div>;
+ return <div className="change-distribution"><div className="change-counts"><div><span>개선</span><strong>{gain}<small>문항</small></strong></div><div><span>저하</span><strong>{loss}<small>문항</small></strong></div><div><span>변화 없음</span><strong>{same}<small>문항</small></strong></div></div><svg className="change-track" viewBox={`0 0 ${total} 1`} preserveAspectRatio="none" role="img" aria-label={`개선 ${gain}, 저하 ${loss}, 변화 없음 ${same}문항`}>
+   <rect className="gained" width={gain} height="1"/>
+   <rect className="lost" x={gain} width={loss} height="1"/>
+   <rect className="same" x={gain+loss} width={same} height="1"/>
+ </svg></div>;
 }
 
 export function VectorHeatmap({vector=[],row=0}) {
  const max=Math.max(...vector.map(Math.abs),.00001),step=Math.ceil(vector.length/96)||1;
- return <div className="single-vector-heatmap" role="img" aria-label={`벡터 ${row}번의 ${vector.length}차원 분포`}>{Array.from({length:Math.ceil(vector.length/step)},(_,i)=>{const sample=vector.slice(i*step,(i+1)*step);const v=sample.reduce((a,b)=>a+b,0)/sample.length;return <i key={i} data-tip={`차원 ${i*step}~${Math.min(vector.length-1,(i+1)*step-1)} · 평균 ${v.toFixed(5)}`} style={{background:`rgba(${v<0?'133,92,198':'42,105,218'},${.18+Math.abs(v)/max*.82})`}}/>;})}</div>;
+ return <div className="single-vector-heatmap" role="img" aria-label={`벡터 ${row}번의 ${vector.length}차원 분포`}>
+   {Array.from({length: Math.ceil(vector.length / step)}, (_, i) => {
+     const start = i * step, sample = vector.slice(start, start + step);
+     const mean = sample.reduce((sum, n) => sum + n, 0) / sample.length;
+     return <svg key={start} className={mean < 0 ? "negative" : "positive"} aria-hidden="true"
+       data-tip={`차원 ${start}~${start + sample.length - 1} · 평균 ${mean.toFixed(5)}`}>
+       <rect width="100%" height="100%" fillOpacity={.18 + Math.abs(mean) / max * .82}/>
+     </svg>;
+   })}
+ </div>;
 }

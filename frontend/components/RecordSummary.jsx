@@ -1,6 +1,6 @@
 import { MetricLabel } from "./MetricLabel.jsx";
 import { useToast } from "./feedback.jsx";
-import { Button, Tag } from "./ui.jsx";
+import { Button, Tag, Track } from "./ui.jsx";
 import { api } from "../lib/api.js";
 import { fmtMetric, fmtTime, metricOf } from "../lib/format.js";
 import { useAction } from "../lib/hooks.js";
@@ -26,7 +26,7 @@ export function MetricCards({ metrics = {}, limit = 6, meters = false, fallback 
     return <article key={key}>
       <MetricLabel metric={key} label={label}/>
       <strong>{fmtMetric(key, value)}</strong>
-      {meters && percentage && <div className="metric-meter"><i style={{ width: `${Math.max(0, Math.min(100, value * 100))}%` }}/></div>}
+      {meters && percentage && <Track className="metric-meter" value={Number(value)} max={1}/>}
     </article>;
   })}</div>;
 }

@@ -124,14 +124,14 @@ export function KvList({ rows }) {
   );
 }
 
-/** 막대 하나 (0~100%) */
-export function Track({ pct }) {
-  const value = Number.isFinite(Number(pct)) ? Math.max(0, Math.min(100, Number(pct))) : 0;
-  return (
-    <span className="track">
-      <span className="fill" style={{ width: `${value}%` }} />
-    </span>
-  );
+/** The measured value and optional threshold use the same scale as the adjacent number. */
+export function Track({ value, max = 100, threshold, before = false, className = "" }) {
+  const percent = n => Number.isFinite(n) && max > 0 ? Math.max(0, Math.min(100, n / max * 100)) : 0;
+  const marker = percent(threshold);
+  return <svg className={`track ${className}`.trim()} viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true">
+    <rect className={before ? "before" : "after"} width={percent(value)} height="1"/>
+    {threshold != null && <line className="token-threshold" x1={marker} x2={marker} y1="0" y2="1" vectorEffect="non-scaling-stroke"/>}
+  </svg>;
 }
 
 export function Empty({ children, className = "" }) {
