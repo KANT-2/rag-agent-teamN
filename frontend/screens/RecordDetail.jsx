@@ -10,8 +10,8 @@ import { MetricCards, ReproductionTag } from "../components/RecordSummary.jsx";
 import { Modal } from "../components/Modal.jsx";
 import { Field, TextArea } from "../components/form.jsx";
 import { Button, LoadState, PageHeader, Panel, SectionHeading, TabBar, Tag } from "../components/ui.jsx";
-import { Chunks } from "../components/RecordReaders.jsx";
-import { Documents, Questions, Stages, Reports, Vectors, WorkResults } from "../components/RecordEvidence.jsx";
+import { Chunks, Documents } from "../components/RecordReaders.jsx";
+import { Questions, Stages, Reports, Vectors, WorkResults } from "../components/RecordEvidence.jsx";
 import { DocumentText, StructuredData } from "../components/ResultData.jsx";
 import { api, session, useSession } from "../lib/api.js";
 import { creatorLabel, fmtTime, pusherLabel, shortSha, sizeLabel } from "../lib/format.js";
@@ -108,7 +108,7 @@ export function RecordDetail({id,active,onBack,picking=false,returnRecord=''}) {
     options={tabs}/>
   <div className="result-tab-panel" key={`${id}-${tab}`}>
    {tab==='overview'&&<Overview record={record} info={info} onTab={onTab}/>}
-   {tab==='documents'&&<Documents id={id} info={info}/>}
+   {tab==='documents'&&<Documents id={id} info={info} params={params}/>}
    {tab==='chunks'&&<Chunks id={id} info={info} params={params}/>}
    {tab==='vectors'&&<Vectors id={id} files={m.files} info={info}/>}
    {tab==='questions'&&<Questions id={id} generated={m.generate} initialQuery={params.get('q')||''}/>}
