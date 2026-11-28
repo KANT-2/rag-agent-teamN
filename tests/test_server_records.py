@@ -42,6 +42,12 @@ def test_server_runs_full_pipeline_keeps_outputs_private_and_exports_build_trace
     store.ingest_directory(root, "alice")  # Simulate an indexed copy to check vector inspection.
     vectors = store.vector_rows(manifest.record_id, "index/vectors.npy", 1, 1)
     assert vectors["shape"][1] == 64 and len(vectors["items"]) == 1 and len(vectors["items"][0]) == 64
+    # Jobs finished before replays existed only carry record_id; their downloads must still resolve.
+    legacy = {**done, "result": {"record_id": root.name}}
+    monkeypatch.setattr(queue, "get", lambda *args, **kwargs: legacy)
+    assert execution.result_file(job["job_id"], "alice", "record.json") == root / "record.json"
+    with pytest.raises(NoResultFound):
+        execution.result_file(job["job_id"], "alice", "../../.env")
 
 
 def test_server_rejects_invalid_requests_before_enqueuing(lab_env, test_cfg):
@@ -57,6 +63,27 @@ def test_server_rejects_invalid_requests_before_enqueuing(lab_env, test_cfg):
         request(RunRequest(config_yaml=test_cfg.to_yaml(), dataset="dev", title="bad input",
                            input_blobs={"a" * 64: "changed"}), "alice")
     assert queue.list_team() == []
+
+
+def test_replay_only_job_downloads_match_the_exported_attempt(lab_env, monkeypatch):
+    from app.records import execution
+    from app.records.files import RecordWriter
+    from app.replays.export import from_record
+    from app.workers import queue
+
+    job_id = "job_retried"
+    work = execution.directory(job_id)
+    for attempt in ("first", "retry"):
+        writer = RecordWriter(work / "out")
+        writer.write_text("notes.md", attempt)
+        manifest = writer.finish(kind="attachment", title="서버 실험", author="alice",
+                                 created_at="2026-11-27T00:00:00Z",
+                                 source={"job_id": job_id, "experiment_id": attempt})
+    replay = from_record(writer.dir, work / "assets")
+    monkeypatch.setattr(queue, "get", lambda *args, **kwargs: {"status": "done", "result": {"replay_id": replay["id"]}})
+    assert execution.result_file(job_id, "alice", "record.json").parent.name == manifest.record_id
+    assert execution.result_file(job_id, "alice", "notes.md").read_text() == "retry"
+    assert execution.result_file(job_id, "alice", replay["path"]) == work / "assets" / replay["path"]
 
 
 def test_cli_sends_experiment_to_server_without_running_local_pipeline(lab_env, test_cfg, monkeypatch):

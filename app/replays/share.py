@@ -3,7 +3,7 @@ import hashlib
 import json
 import shutil
 from pathlib import Path
-from app.replays.assets import Ref, verify
+from app.replays.assets import verify
 from app.replays.export import references
 from app.records.share import _git, ShareError
 

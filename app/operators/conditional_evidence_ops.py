@@ -42,17 +42,13 @@ class Passage:
     matched: frozenset[str]
 
 
-def _origin(record):
-    return record.citation_source_chunk_id or record.chunk_id
-
-
 def _extra_candidates(hits, base, terms, p, ctx):
-    seen = {_origin(record) for record in base}
+    seen = {record.source_chunk_id for record in base}
     # An explicit table or procedure reference takes precedence over the same ranked hit.
     candidates = []
     if p.selection == "complement":
         for rank, record in enumerate(base, 1):
-            source = _origin(record)
+            source = record.source_chunk_id
             original = ctx.idx.by_id.get(source)
             if original is None:
                 continue

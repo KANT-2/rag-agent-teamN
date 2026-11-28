@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any
 
 import numpy as np
 
@@ -23,10 +23,17 @@ from app.cancellation import DeadlineExceeded, JobCancelled, checkpoint
 from app.config import PipelineConfig, RetrievalStage, Step
 from app.core.http import http_attempts_snapshot
 from app.core.validation.citations import answer_with_sources
-from app.observability.tracer import SNIPPET_CHARS, VECTOR_HEAD, StageHandle, Tracer, new_id
+from app.observability.tracer import VECTOR_HEAD, StageHandle, Tracer, new_id
 from app.operators._scope import provider_scope
 from app.operators.embed_ops import embed_key
 from app.pipeline.index_store import LoadedIndex, ensure_vector_index, load_index
+from app.pipeline.operator_io import (
+    SLOT_IO,
+    SlotIO,
+    dump_hits,
+    fusion_exclusions,
+    post_audit,
+)
 from app.schemas.models import (
     Chunk,
     ContextRecord,
@@ -172,20 +179,6 @@ class QueryContext:
 # ---------------------------------------------------------------------------
 # 연산자 호출 (칸마다의 입출력 어댑터 + 캐시 + Trace)
 # ---------------------------------------------------------------------------
-def _same(v: Any) -> Any:
-    return v
-
-
-@dataclass(frozen=True)
-class SlotIO:
-    """칸마다 연산자 결과를 캐시에 넣고 빼는 방법(encode/decode)과 Trace 에 보여 주는 방법.
-    output(결과, 메모, 캐시 적중) → Trace 출력(view), summary(결과, view, 입력 인자) → Trace 요약."""
-    encode: Callable[[Any], Any] = _same
-    decode: Callable[[Any], Any] = _same
-    output: Callable[[Any, dict, bool], Any] = lambda v, note, hit: v
-    summary: Callable[[Any, Any, tuple], dict] = lambda v, view, args: {}
-
-
 @dataclass
 class OpResult:
     value: Any                  # 연산자 결과
@@ -194,85 +187,8 @@ class OpResult:
     cache_hit: bool
 
 
-def _hits_in(v: list[SearchResult]) -> list[dict]:
-    return [h.model_dump() for h in v]
-
-
-def _hits_out(v: list[dict]) -> list[SearchResult]:
-    return [SearchResult.model_validate(h) for h in v]
-
-
 def _fingerprint(hits: list[SearchResult]) -> list:
     return [[h.chunk_id, round(h.score, 6), h.rank, h.details, h.expanded_from] for h in hits]
-
-
-def _brief(results: list[SearchResult]) -> list[dict]:
-    """Trace 기록용 결과 요약: 순위·점수와 함께 '어디의 무슨 내용인지'(출처·본문 앞부분)를 남긴다."""
-    return [{"rank": r.rank, "chunk_id": r.chunk_id, "score": round(r.score, 5), "method": r.retrieval_method,
-             "source_file": r.source_file, "pdf_pages": r.pdf_pages, "section": r.section_title,
-             "models": r.applicable_models, "vector_row": r.vector_row, "level": r.level, "index": r.index,
-             "parent_id": r.parent_id, "expanded_from": r.expanded_from, "details": r.details,
-             "text": r.text[:SNIPPET_CHARS] + ("…" if len(r.text) > SNIPPET_CHARS else "")} for r in results]
-
-
-def _hits_view(v: list[SearchResult], note: dict, hit: bool) -> dict:
-    return {**note, "results": _brief(v)}
-
-
-def _both(h: SearchResult) -> bool:
-    return sum(bool(rank) for rank in h.details.get("ranks", {}).values()) > 1
-
-
-def generation_view(resp: dict, cached: bool) -> dict:
-    """화면·Trace 용 답변 생성 결과. 캐시에서 온 응답은 이번 실행의 시간·비용을 0 으로 본다."""
-    return {"answer": resp["text"], "input_tokens": resp["input_tokens"], "output_tokens": resp["output_tokens"],
-            "cost_usd": 0.0 if cached and resp["cost_usd"] is not None else resp["cost_usd"],
-            "latency_ms": 0.0 if cached else round(resp["latency_ms"], 1), "cached": cached,
-            "notes": list(resp.get("notes") or [])
-            + ([f"캐시된 응답 (처음 생성 {resp['latency_ms']:.0f} ms)"] if cached else []),
-            # 메시지는 입력에 있으므로 빼고 모델·파라미터만
-            "request": {k: v for k, v in (resp["request"] or {}).items() if k != "messages"}}
-
-
-SLOT_IO: dict[str, SlotIO] = {
-    "retrieve": SlotIO(_hits_in, _hits_out, _hits_view,
-                       lambda v, view, args: {"n": len(v), "top_score": v[0].score if v else None}),
-    "fuse": SlotIO(_hits_in, _hits_out, _hits_view,
-                   lambda v, view, args: {"n": len(v), "both": sum(_both(h) for h in v)}),
-    "post": SlotIO(_hits_in, _hits_out, _hits_view,
-                   lambda v, view, args: {"n_in": len(args[0]), "n": len(v),
-                                          "moved": sum(1 for item in view.get("rank_changes", []) if item["rank_change"]),
-                                          "excluded": len(view.get("excluded", [])),
-                                          "expanded": sum(1 for h in v if h.expanded_from)}),
-    # 프롬프트에 쓸 청크 전문과 출처를 Trace에 남긴다.
-    "context": SlotIO(output=lambda v, note, hit: {"included": [c.model_dump() for c in v[0]],
-                                                   "excluded": [e.model_dump() for e in v[1]]},
-                      summary=lambda v, view, args: {"included": len(v[0]), "excluded": len(v[1]),
-                                                     "tokens": sum(c.token_count for c in v[0])}),
-    "prompt": SlotIO(output=lambda v, note, hit: {"messages": v[0], "labels": v[1]}),
-    "generate": SlotIO(output=lambda v, note, hit: generation_view(v, hit),
-                       summary=lambda v, view, args: {k: view[k] for k in ("input_tokens", "output_tokens",
-                                                                           "latency_ms", "cost_usd")}),
-}
-
-
-def _post_audit(before: list[SearchResult], after: list[SearchResult], step: Step) -> dict:
-    """Use actual stage input/output ranks, not stale metadata from an earlier post step."""
-    old = {h.chunk_id: h for h in before}
-    represented = {cid for h in after for cid in [h.chunk_id, *h.expanded_from]}
-    changes = [{"chunk_id": h.chunk_id, "from_rank": old[h.chunk_id].rank, "to_rank": h.rank,
-                "rank_change": old[h.chunk_id].rank - h.rank} for h in after if h.chunk_id in old]
-    if step.op == "min_score":
-        reason = f"below_min_score({step.params.get('min_score', 0)})"
-    elif step.op == "rerank_rrf":
-        reason = f"beyond_rerank_rrf_top_k({len(after)})"
-    elif step.op in {"mmr", "rerank", "limit"}:
-        reason = f"beyond_{step.op}_top_k({step.params.get('top_k')})"
-    else:
-        reason = f"removed_by:{step.op}"
-    return {"rank_changes": changes,
-            "excluded": [{"chunk_id": h.chunk_id, "rank": h.rank, "score": h.score, "reason": reason}
-                         for h in before if h.chunk_id not in represented]}
 
 
 def _context_exclusions(ctx: QueryContext, value: tuple) -> tuple:
@@ -328,12 +244,9 @@ def call_op(ctx: QueryContext, slot: str, step: Step, args: tuple, *, name: str,
         value = io.decode(stored["v"])
         view = io.output(value, stored["note"], hit)
         if slot == "post":
-            view = {**view, **_post_audit(args[0], value, step)}
+            view = {**view, **post_audit(args[0], value, step)}
         elif slot == "fuse" and "excluded" not in view:
-            kept = {h.chunk_id for h in value}
-            missing = {h.chunk_id: h for results in args[0].values() for h in results if h.chunk_id not in kept}
-            view["excluded"] = [{"chunk_id": h.chunk_id, "reason": f"beyond_fusion_top_k({ctx.top_k})"}
-                                for h in missing.values()]
+            view["excluded"] = fusion_exclusions(args[0], value, ctx.top_k)
         if slot in {"fuse", "post"}:
             for item in view.get("excluded", []):
                 ctx.excluded_candidates.append(ExcludedChunk(chunk_id=item["chunk_id"],
@@ -564,8 +477,8 @@ def _run_stages(req: QueryRequest, tracer: Tracer, out: dict[str, Any]) -> None:
     last = "query_processing"
     if mode == "rag" or not req.generate:
         results, extra, ctx, last = retrieve(question, cfg, idx, tracer, openai_api_key=req.openai_api_key)
-        out["retrieval"] = [r.model_dump() for r in results]
-        out["retrieval_stages"] = {k: [r.model_dump() for r in v] for k, v in extra.items()}
+        out["retrieval"] = dump_hits(results)
+        out["retrieval_stages"] = {name: dump_hits(hits) for name, hits in extra.items()}
     else:
         ctx = QueryContext(cfg, idx, tracer, question, req.openai_api_key)
         process_query(ctx)
@@ -574,7 +487,7 @@ def _run_stages(req: QueryRequest, tracer: Tracer, out: dict[str, Any]) -> None:
         gp = set(req.gold_pages)
         gold = [c for c in idx.leaf_units() if any((c.source_file, p) in gp for p in c.pdf_pages)]
         results = [to_result(c, 1.0, i, "gold", {}) for i, c in enumerate(gold, start=1)]
-        out["retrieval"] = [r.model_dump() for r in results]
+        out["retrieval"] = dump_hits(results)
 
     records: list[ContextRecord] = []
     if (req.generate or req.include_context) and mode != "llm_only":

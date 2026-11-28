@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {ProcessingFlow} from './EvidenceCharts.jsx';
-import {SourceDocument,SourceComparison,normalizeOriginalDocuments} from './ParsedPage.jsx';
+import {SourceDocument,normalizeOriginalDocuments} from './ParsedPage.jsx';
 import {SettingsInspector} from './SettingsInspector.jsx';
 import {DocumentText,StructuredData} from './ResultData.jsx';
 

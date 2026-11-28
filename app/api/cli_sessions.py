@@ -87,7 +87,7 @@ class BrowserConnections:
 
 
 def _page(title: str, body: str, *, status_code: int = 200) -> HTMLResponse:
-    return HTMLResponse(f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="same-origin"><title>{escape(title)} · Brother RAG Lab</title><link rel="stylesheet" href="/assets/styles.css"></head><body class="lab-v2"><main class="lab-page" style="max-width:640px;margin:64px auto;padding:24px"><section class="panel"><p class="eyebrow">Brother RAG Lab</p><h1>{escape(title)}</h1>{body}</section></main></body></html>''',headers={**_HEADERS,'Referrer-Policy':'same-origin'},status_code=status_code)
+    return HTMLResponse(f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="same-origin"><title>{escape(title)} · Brother RAG Lab</title><link rel="stylesheet" href="/assets/styles.css"></head><body><main class="lab-page" style="max-width:640px;margin:64px auto;padding:24px"><section class="panel"><p class="eyebrow">Brother RAG Lab</p><h1>{escape(title)}</h1>{body}</section></main></body></html>''',headers={**_HEADERS,'Referrer-Policy':'same-origin'},status_code=status_code)
 
 
 def configure(app) -> None:

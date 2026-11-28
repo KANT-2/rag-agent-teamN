@@ -11,10 +11,11 @@ from math import fsum, log1p
 from pydantic import BaseModel, Field
 
 from app.core.chunking.chunkers import approx_token_count
+from app.core.generation.context import context_provenance
 from app.operators import operator
 from app.operators.retrieval_tokenizers import tokenize
 from app.pipeline.page_boundaries import split_page_contexts
-from app.schemas.models import ContextRecord, ExcludedChunk, TableReference
+from app.schemas.models import Chunk, ContextRecord, ExcludedChunk, SearchResult, TableReference
 
 
 class ManualEvidenceParams(BaseModel):
@@ -134,24 +135,10 @@ def _best_span(text, spans, terms, limit, header, whole_rows):
         _, left, right = max(candidates, key=lambda item: item[0])
 
 
-def _source_record(hit):
-    return ContextRecord(
-        chunk_id=hit.chunk_id,
-        source_file=hit.source_file,
-        pdf_pages=hit.pdf_pages,
-        printed_pages=hit.printed_pages,
-        section_title=hit.section_title,
-        applicable_models=hit.applicable_models,
-        text=hit.text,
-        table=hit.table,
-        token_count=0,
-        char_start=hit.char_start,
-        char_end=hit.char_end,
-        model_scope_basis=hit.model_scope_basis,
-        level=hit.level,
-        vector_row=hit.vector_row,
-        expanded_from=getattr(hit, "expanded_from", []),
-    )
+def _source_record(hit: Chunk | SearchResult) -> ContextRecord:
+    return ContextRecord(**context_provenance(hit), chunk_id=hit.chunk_id, pdf_pages=hit.pdf_pages,
+                         text=hit.text, table=hit.table, token_count=0,
+                         char_start=hit.char_start, char_end=hit.char_end)
 
 
 def _excerpt(record, terms, width, remaining, preserve):
@@ -186,7 +173,7 @@ def _excerpt(record, terms, width, remaining, preserve):
     if (a, b) != (0, len(text)):
         patch.update(
             chunk_id=f"{record.chunk_id}#excerpt-{a}-{b}",
-            citation_source_chunk_id=record.citation_source_chunk_id or record.chunk_id,
+            citation_source_chunk_id=record.source_chunk_id,
             char_start=record.char_start + a if record.char_start is not None else None,
             char_end=record.char_start + b if record.char_start is not None else None,
         )

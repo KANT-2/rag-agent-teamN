@@ -1,3 +1,4 @@
+import { fmtPercent } from "../lib/format.js";
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {api} from '../lib/api.js';
 import {useAsync} from '../lib/hooks.js';
@@ -6,7 +7,7 @@ import {Button,LoadState} from './ui.jsx';
 const COLORS=['#2763cc','#b86712','#16806d','#8552b6','#b6436b','#566477'];
 const axisFmt=n=>n!==0&&(Math.abs(n)<.01||Math.abs(n)>=10000)?n.toExponential(1):Number(n.toPrecision(3)).toString();
 const fmt=n=>Number.isFinite(n)?Number(n.toPrecision(5)).toLocaleString('ko',{maximumFractionDigits:7}):'—';
-const pct=n=>Number.isFinite(n)?`${(n*100).toFixed(1)}%`:'—';
+const pct=n=>Number.isFinite(n)?fmtPercent(n):'—';
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 function extent(values){let min=Infinity,max=-Infinity;for(const value of values){if(value<min)min=value;if(value>max)max=value;}if(!Number.isFinite(min)||!Number.isFinite(max))return [-1,1];const pad=(max-min)*.07||Math.abs(max)*.07||1;return [min-pad,max+pad];}
 function project(v,min,max,start,end){return start+(v-min)/(max-min)*(end-start);}

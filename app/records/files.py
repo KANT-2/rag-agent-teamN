@@ -1,31 +1,23 @@
 """Write, verify and pack record directories. No database access here, so the CLI and the server share it."""
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import secrets
 import shutil
+from collections.abc import Iterator
 from datetime import datetime, timezone
+from itertools import islice
 from pathlib import Path
 from typing import Any, Iterable
 
+from app.core.files import sha256_file
 from app.records.schema import MANIFEST, MAX_MANIFEST, FileEntry, Manifest
-
-CHUNK = 1 << 20
 
 
 def new_record_id(now: datetime | None = None) -> str:
     now = now or datetime.now(timezone.utc)
     return f"rec_{now:%Y%m%dT%H%M%S}_{secrets.token_hex(4)}"
-
-
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        while block := stream.read(CHUNK):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def count_rows(path: Path) -> int:
@@ -116,19 +108,16 @@ def verify(directory: Path) -> Manifest:
     return manifest
 
 
+def iter_jsonl(path: str | Path, *, offset: int = 0, limit: int | None = None) -> Iterator[Any]:
+    with open(path, encoding="utf-8") as stream:
+        lines = (line.removeprefix("\ufeff") for line in stream)
+        rows = (line for line in lines if line.strip())
+        for line in islice(rows, offset, None if limit is None else offset + limit):
+            yield json.loads(line)
+
+
 def read_jsonl_page(path: Path, offset: int, limit: int) -> list[Any]:
-    rows: list[Any] = []
-    with Path(path).open("rb") as stream:
-        index = 0
-        for line in stream:
-            if not line.strip():
-                continue
-            if index >= offset:
-                rows.append(json.loads(line))
-                if len(rows) >= limit:
-                    break
-            index += 1
-    return rows
+    return list(iter_jsonl(path, offset=offset, limit=limit))
 
 
 def environment() -> dict[str, Any]:

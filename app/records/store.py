@@ -8,8 +8,11 @@ only in that cache.
 """
 from __future__ import annotations
 
+import json
 import os
 import shutil
+from collections.abc import Iterator
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -21,7 +24,7 @@ from app.errors import Conflict
 from app.observability.tracer import new_id
 from app.records import compare as comparing
 from app.records import gitrepo
-from app.records.files import read_jsonl_page, verify
+from app.records.files import iter_jsonl, read_jsonl_page, verify
 from app.records.schema import MANIFEST, TEXT_SUFFIXES, Manifest
 from app.schemas.models import utcnow
 from app.storage import db
@@ -292,7 +295,6 @@ def list_records(*, dataset: str | None = None, owner: str | None = None, agent:
         statement = statement.where(ExperimentRecord.manifest["source"]["kind"].as_string() == category)
     ordering = [ExperimentRecord.created_at.desc(), ExperimentRecord.record_id.desc()]
     if sort != 'recent':
-        import json
         numeric = func.json_type(ExperimentRecord.metrics, '$.' + json.dumps(sort)).in_(('integer','real'))
         value = case((numeric, ExperimentRecord.metrics[sort].as_float()), else_=None)
         ordering.insert(0, (value.asc() if sort in {'latency_p50_ms','cost_avg_usd'} else value.desc()).nulls_last())
@@ -416,6 +418,24 @@ def file_path(record_id: str, path: str) -> Path:
     return _cache(entry["sha256"], data)
 
 
+@lru_cache(maxsize=4)
+def read_blob_json(path: str) -> Any:
+    with Path(path).open(encoding="utf-8-sig") as stream:
+        return json.load(stream)
+
+
+def read_json(record: dict, name: str, default: Any = None) -> Any:
+    if name not in record["manifest"]["files"]:
+        return default
+    path = file_path(record["record_id"], name)
+    return read_blob_json(str(path))
+
+
+def iter_rows(record: dict, name: str) -> Iterator[dict]:
+    if name in record["manifest"]["files"]:
+        yield from iter_jsonl(file_path(record["record_id"], name))
+
+
 def read_rows(record_id: str, path: str, offset: int = 0, limit: int = 50) -> dict[str, Any]:
     entry = file_entry(record_id, path)
     if not path.endswith(".jsonl"):
@@ -439,7 +459,7 @@ def all_rows(record_id: str, path: str) -> list[dict[str, Any]]:
         blob = file_path(record_id, path)
     except NoResultFound:
         return []
-    return read_jsonl_page(blob, 0, 10**9)
+    return list(iter_jsonl(blob))
 
 
 def vector_rows(record_id: str, path: str, offset: int = 0, limit: int = 20) -> dict[str, Any]:

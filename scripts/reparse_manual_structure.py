@@ -15,8 +15,9 @@ from pathlib import Path
 
 import pymupdf
 
+from app.core.files import sha256_file
 from app.core.parsing.models_detect import find_models
-from app.core.parsing.pymupdf_parser import file_sha256, table_extraction_lock
+from app.core.parsing.pymupdf_parser import table_extraction_lock
 from app.core.parsing.structured import known_column_headers, render_blocks
 from app.operators.structured_parse_ops import ManualPages
 from app.schemas.models import ContentBlock
@@ -761,7 +762,7 @@ def reparse(content, pdf_dir, *, visual_review=None):
             raise ValueError("Expected a PDF filename")
         records.sort(key=lambda p: p["pdf_page"])
         file = pdf_dir / filename
-        digest = file_sha256(file)
+        digest = sha256_file(file)
         review = (visual_review or {}).get(filename, {})
         if review and review["source_sha256"] != digest:
             raise ValueError(f"PDF fingerprint changed for visual transcriptions of {filename}")

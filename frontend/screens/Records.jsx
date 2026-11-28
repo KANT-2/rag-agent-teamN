@@ -1,35 +1,16 @@
 import { ExperimentTitle } from "../components/ExperimentTitle.jsx";
 import { useEffect, useRef, useState, useMemo } from "react";
 import { Field, Select, TextInput } from "../components/form.jsx";
-import { Button, LoadState, ScreenTitle, Tag } from "../components/ui.jsx";
-import { MetricLabel } from "../components/MetricLabel.jsx";
-import { Pager } from "../components/RecordEvidence.jsx";
-import { useToast } from "../components/feedback.jsx";
+import { Button, LoadState, ScreenTitle } from "../components/ui.jsx";
+import { RecordResult, ReproductionTag, SyncStatus } from "../components/RecordSummary.jsx";
+import { Pager } from "../components/Pager.jsx";
 import { api, useSession, sessionIdentity } from "../lib/api.js";
-import { creatorLabel, pusherLabel, fmtTime } from "../lib/format.js";
+import { pusherLabel, fmtTime } from "../lib/format.js";
 import { useAsync, useQueryPage } from "../lib/hooks.js";
 import { useSearchQuery } from "../lib/search.js";
-import { fmtMetric, recordHref } from "../lib/records.js";
+import { isEvaluation, recordHref, resultType } from "../lib/records.js";
 import { href, navigate, setRouteParams, useRoute, useScreenParams } from "../lib/router.js";
 import { RecordDetail } from "./RecordDetail.jsx";
-
-export function ReproductionTag({state}) {
- const labels={shared:'재현 전',reproducing:'재현 중',reproduced:'재현 확인',diverged:'결과 차이',failed:'재현 실패',reproduction:'재현 실행'};
- return <Tag className={state==='reproduced'?'tag-ok':state==='failed'||state==='diverged'?'tag-err':''}>{labels[state]||state}</Tag>;
-}
-export const isEvaluation = r => r.kind==='evaluation';
-export const resultType = r => isEvaluation(r)?'평가 실험':r.origin?.kind==='web_experiment_published'?'분석 보고서':'이전 자료';
-export function RecordResult({record:r}) {
- if(r.metrics?.['hit@5']!=null)return <div className="inline-metrics"><span><MetricLabel metric="hit@5"/><strong>{(r.metrics['hit@5']*100).toFixed(1)}%</strong></span>{r.metrics['context_evidence_complete_rate']!=null&&<span><MetricLabel metric="context_evidence_complete_rate"/><strong>{(r.metrics['context_evidence_complete_rate']*100).toFixed(1)}%</strong></span>}</div>;
- const cases=r.metrics?.n_cases||r.metrics?.n_questions||r.cases;
- return <div className="result-description">{cases?`${cases.toLocaleString('ko')}문항 분석`:'저장된 분석 결과'}<small>{r.kind==='attachment'?'비교표·관찰·분석 자료':'문항별 실행 결과'}</small></div>;
-}
-
-export function SyncStatus({last,onSync}) {
- const [busy,setBusy]=useState(false),toast=useToast();
- const sync=async()=>{setBusy(true);try{const result=await api('/replays/sync',{method:'POST'});toast(`새 기록 ${result.added.length}개를 확인했습니다.`);onSync();}catch(e){toast(e.message,true);}finally{setBusy(false);}};
- return <div className="sync-status"><span className={`connection-dot ${last?.error?'is-error':''}`}/><span>{last?.error?'저장소 동기화 확인 필요':last?.finished_at?`${fmtTime(last.finished_at)} 동기화`:'저장소 연결 확인 중'}</span><Button className="btn btn-sm" busy={busy} onClick={sync}>새 기록 확인</Button>{last?.error&&<details><summary>오류 상세</summary><p>{last.error}</p></details>}</div>;
-}
 
 function RecordList({active,picking,returnRecord}) {
  const route=useRoute(),session=useSession();

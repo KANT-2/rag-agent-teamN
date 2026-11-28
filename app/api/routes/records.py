@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 
 from app.api.deps import OpenAIKey, Owner, browser_access, browser_session_only, http_errors
 from app.records import store
+from app.records.document_views import original_file
 from app.records.execution import RunRequest
 
 
@@ -186,9 +187,8 @@ def unpin(record_id: str, owner: Owner):
 
 @router.get('/{record_id}/original')
 def original(record_id: str, document: str):
-    from app.records import presentation
     with http_errors():
-        _, target = presentation.original_file(record_id, document)
+        _, target = original_file(record_id, document)
         return FileResponse(target, media_type='application/pdf', filename=document, content_disposition_type='inline',
                             headers={'Cache-Control':'private, max-age=3600'})
 
@@ -251,12 +251,11 @@ def reproduction_plan(record_id: str, request: Request):
 @router.get('/{record_id}/page-image')
 def original_page_image(record_id: str, document: str, page: Annotated[int, Query(ge=1)] = 1):
     """Render the committed PDF page verbatim for side-by-side comparisons, including mobile browsers."""
-    from app.records import presentation
     import os
     import tempfile
     import pymupdf
     with http_errors():
-        metadata, pdf=presentation.original_file(record_id, document)
+        metadata, pdf = original_file(record_id, document)
         if page>metadata['pages']:raise ValueError('문서의 마지막 페이지를 넘었습니다.')
         target=store.store_dir()/'page_previews'/metadata['asset_id']/f'{page}-2x.png'
         if not target.exists():

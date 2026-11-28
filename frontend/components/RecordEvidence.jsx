@@ -2,51 +2,31 @@ import {EmbeddingCoordinates} from './EmbeddingCoordinates.jsx';
 import {ParsedBlocks,SourceComparison,SourceDocument,useWideDocumentLayout,normalizeOriginalDocuments} from './ParsedPage.jsx';
 import {AnalysisReport,StudyOverview,MaterialReader} from './AnalysisReports.jsx';
 import {StageEvidence} from './StageEvidence.jsx';
-import {VectorHeatmap,ProcessingFlow} from './EvidenceCharts.jsx';
+import {VectorHeatmap} from './EvidenceCharts.jsx';
 import {SettingsInspector} from './SettingsInspector.jsx';
 import {Modal} from './Modal.jsx';
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api.js";
-import { useAsync, useQueryPage } from "../lib/hooks.js";
+import { useAsync, useQueryPage, useReplayContent } from "../lib/hooks.js";
 import { useSearchQuery } from "../lib/search.js";
 import { setRouteParams } from "../lib/router.js";
-import { sizeLabel } from "../lib/format.js";
-import { Button, Empty, LoadState, Tag } from "./ui.jsx";
+import { durationLabel } from "../lib/format.js";
+import { Button, Empty, LoadState } from "./ui.jsx";
 import { Field, Select, TextInput } from "./form.jsx";
-import { DocumentText, ExpandableText, PipelineView, StructuredData, fieldLabel } from "./ResultData.jsx";
+import { Pager } from "./Pager.jsx";
+import { fieldLabel, stageLabel } from "../lib/labels.js";
+import { DocumentText, StructuredData } from "./ResultData.jsx";
 
-const durationLabel = ms=>ms>=1000?`${(ms/1000).toFixed(1)}초`:`${Number(ms).toFixed(1)} ms`;
 const PAGE = 20;
 const revealReader = selector => {if(matchMedia('(max-width:760px)').matches)requestAnimationFrame(()=>document.querySelector(selector)?.scrollIntoView({block:'start',behavior:'smooth'}));};
 const levelLabel = value => ({group:'근거 묶음',window:'겹침을 포함한 구간',chunk:'검색 청크'}[value] || value);
-const STAGES = {"context.budget":"최종 문맥 구성","post.expand_evidence_groups":"근거 묶음 확장","query.raw":"질문 전처리","fuse.rrf":"검색 결과 결합",expand_evidence_groups:"근거 묶음 확장",build_index:"문서 처리 전체",index_text:"검색용 본문 구성",vector_indexing:"벡터 DB 등록","retrieve.dense":"벡터 검색","retrieve.bm25":"키워드 검색",document_processing:"문서 전처리",query_processing:"질문 전처리",query_embedding:"질문 임베딩",dense_retrieval:"벡터 검색",bm25_retrieval:"키워드 검색",rrf_fusion:"검색 결과 결합",reranking:"리랭킹",context_assembly:"답변 근거 선택",prompt_construction:"프롬프트 구성",llm_generation:"답변 생성",citation_validation:"출처 검증",rag_pipeline:"전체 파이프라인",parse:"문서 파싱",chunking:"청킹",embedding:"임베딩",pdf_parsing:"문서 파싱"};
-export const stageLabel = path => {const name=path.replace(/^.*\//,"").replace(/\.jsonl$/,"");return STAGES[name] || (name==="build_trace"?"문서 처리 과정":name==="stages"?"단계별 실행 기록":name.replace(/_/g," "));};
 const pathOf = (id,path) => `/api/replays/${encodeURIComponent(id)}/files/${path}`;
-export function Pager({offset=0,total=0,limit=PAGE,onChange,busy=false,onPreviewNext}) {
- return total>limit && <div className="result-pagination"><span>{(offset+1).toLocaleString("ko")}–{Math.min(offset+limit,total).toLocaleString("ko")} / {total.toLocaleString("ko")}</span><div><Button className="btn btn-sm" disabled={busy||!offset} onClick={()=>onChange(Math.max(0,offset-limit))}>이전</Button><Button className="btn btn-sm" disabled={busy||offset+limit>=total} onPointerEnter={onPreviewNext} onFocus={onPreviewNext} onClick={()=>onChange(offset+limit)}>다음</Button></div></div>;
-}
-function useContent(id,view,query={},options={}) {
- const key=JSON.stringify(query);
- return useAsync(signal=>api(`/replays/${id}/content`,{signal,query:{view,...query}}),[id,view,key],{keep:false,...options});
-}
-function SettingsBox({title,config}) {
- const parse=config?.parse;
- const chunking=config?.chunking;
- return <details className="settings-box" open={false}><summary><span>{title}</span><small>실험에 사용한 설정</small></summary>
-  {parse ? <><div className="setting-highlights"><span>입력 <strong>{parse.op==='manual'?'교정된 파싱 원문':parse.op}</strong></span>{parse.params?.base_parser && <span>기본 파서 <strong>{parse.params.base_parser==='pymupdf'?'PyMuPDF':parse.params.base_parser}</strong></span>}</div>
-   <StructuredData data={Object.fromEntries(Object.entries(parse.params || {}).filter(([k])=>!['content_ref','content','base_parser'].includes(k)))} /></>
-   : chunking ? <><div className="setting-highlights">{chunking.stream?.op && <span>문서 구성 <strong>{chunking.stream.op}</strong></span>}<span>계층 <strong>{(chunking.levels||[]).map(l=>l.name).join(' · ')}</strong></span></div>
-     {(chunking.levels||[]).map(level=><div className="chunk-level-setting" key={level.name}><strong>{level.name}{level.within?` · ${level.within} 안에서 분할`:''}</strong>{(level.steps||[]).map((s,i)=><div key={i}><span className="operator-label">{s.op}</span><StructuredData data={s.params || {}} /></div>)}</div>)}</>
-   : <StructuredData data={config || {}} />}
- </details>;
-}
-
 export function Documents({id,info}) {
  const originalDocs=normalizeOriginalDocuments(info.original_document_details??info.original_documents,id);
  const names=[...new Set([...(info.documents||[]).map(d=>d.file||d.source_file),...(info.document_stats||[]).map(d=>d.source_file),...originalDocs.map(d=>d.source_file)].filter(Boolean))],params=new URLSearchParams(location.search);
  const [document,setDocument]=useState(params.get('document')||names.find(n=>!/qsg/i.test(n))||names[0]||''),[page,setPage]=useState(Number(params.get('page'))||1),[mode,setMode]=useState('parsed'),[settings,setSettings]=useState(false);
  const find=useSearchQuery(''),wide=useWideDocumentLayout();
- const data=useContent(id,'documents',{document,pdf_page:page}),result=data.data;
+ const data=useReplayContent(id,'documents',{document,pdf_page:page}),result=data.data;
  const original=originalDocs.find(d=>d.source_file===(result?.document||document)),maxPage=original?.pages||result?.pdf_pages_max||1;
  const choosePage=n=>{const next=Math.max(1,Math.min(maxPage,Math.trunc(Number(n)||1)));setPage(next);setRouteParams({page:next,document:result?.document||document});};
  const changeDocument=value=>{setDocument(value);setPage(1);find.clear();setRouteParams({document:value,page:1});};
@@ -68,7 +48,7 @@ export function Chunks({id,info,initialQuery=''}) {
  const [selected,setSelected]=useState(0),[settings,setSettings]=useState(false);
  const [level,setLevel]=useState(initialQuery?'':info.config?.indexes?.[0]?.level||'');
  const [offset,setOffset]=useQueryPage(JSON.stringify([query,level]));
- const data=useContent(id,'chunks',{q:query,offset,limit:PAGE,level});
+ const data=useReplayContent(id,'chunks',{q:query,offset,limit:PAGE,level});
  useEffect(()=>setSelected(0),[query,level]);
  const rows=data.data?.items||[],chunk=rows[Math.min(selected,rows.length-1)];
  const highlight=(chunk?.text||'').split('\n').find(t=>t.length>35&&!/^[#|>]/.test(t))?.slice(0,35)||'';
@@ -90,10 +70,10 @@ export function Questions({id,generated,initialQuery=''}) {
  const search=useSearchQuery(initialQuery),query=search.query;
  const [selected,setSelected]=useState(0),[tab,setTab]=useState('sources');
  const [offset,setOffset]=useQueryPage(query);
- const data=useContent(id,'questions',{q:query,offset,limit:10,summary_only:true});
+ const data=useReplayContent(id,'questions',{q:query,offset,limit:10,summary_only:true});
  useEffect(()=>setSelected(0),[query]);
  const rows=data.data?.items||[],summary=rows[Math.min(selected,rows.length-1)];
- const full=useContent(id,'questions',{q:query,offset:offset+Math.max(0,Math.min(selected,rows.length-1)),limit:1,complete:true},{enabled:rows.length>0});
+ const full=useReplayContent(id,'questions',{q:query,offset:offset+Math.max(0,Math.min(selected,rows.length-1)),limit:1,complete:true},{enabled:rows.length>0});
  const question=full.data?.items?.[0]||(summary?{...summary,retrieved:[]}:null);
  return <section className="panel"><div className="panel-heading"><div><h2>문항별 결과</h2><p>{generated?'질문을 고르면 검색 근거와 답변을 확인할 수 있습니다.':'답변 생성을 생략한 검색 평가입니다. 문항을 골라 검색 근거를 확인하세요.'}</p></div><span className="subtle-badge">{(data.data?.total||0).toLocaleString('ko')}문항</span></div>
   <div className="search-control"><TextInput type="search" aria-label="문항 검색" {...search.bind} placeholder="질문 또는 문항 ID 검색"/></div>
@@ -113,9 +93,9 @@ export function Stages({id,info={},initialQuery=''}) {
  const search=useSearchQuery(initialQuery),query=search.query;
  const [path,setPath]=useState(initialQuery?'stages/dense_retrieval.jsonl':''),[selected,setSelected]=useState(0),[tab,setTab]=useState('input');
  const [offset,setOffset]=useQueryPage(JSON.stringify([path,query]));
- const data=useContent(id,'stages',{path,offset,limit:10,q:query,summary_only:true});
+ const data=useReplayContent(id,'stages',{path,offset,limit:10,q:query,summary_only:true});
  const result=data.data,rows=result?.items||[],summaryRow=rows[Math.min(selected,rows.length-1)];
- const full=useContent(id,'stages',{path:result?.path||path,offset:offset+Math.max(0,Math.min(selected,rows.length-1)),limit:1,q:query,complete:true},{enabled:!!result?.path&&rows.length>0});
+ const full=useReplayContent(id,'stages',{path:result?.path||path,offset:offset+Math.max(0,Math.min(selected,rows.length-1)),limit:1,q:query,complete:true},{enabled:!!result?.path&&rows.length>0});
  useEffect(()=>setSelected(0),[query,path]);
  const row=full.data?.items?.[0]||summaryRow;
  const choosePath=value=>{setPath(value);setOffset(0);setSelected(0);};
@@ -142,8 +122,12 @@ export function Reports({id,info={}}) {
  const independent=info.category==='web_experiment_published';
  const navigation=useRef({id,catalog:[],study:null});
  if(navigation.current.id!==id)navigation.current={id,catalog:[],study:null};
- const query={summary_only:independent&&path?true:undefined,include_catalog:independent&&path?false:undefined,view:'reports',path,offset,limit:20,q:rowSearch.query,node:node.length?JSON.stringify(node):'',complete:fullText||undefined};
- const data=useAsync(signal=>api(`/replays/${id}/content`,{signal,query}),[id,path,offset,rowSearch.query,JSON.stringify(node),fullText],{keep:true}),result=data.data;
+ const query = {
+   summary_only: independent && path ? true : undefined, include_catalog: independent && path ? false : undefined,
+   path, offset, limit: 20, q: rowSearch.query, node: node.length ? JSON.stringify(node) : '', complete: fullText || undefined,
+ };
+ const data = useReplayContent(id, 'reports', query, { keep: true });
+ const result = data.data;
  if(result?.choices)navigation.current.catalog=result.choices;
  if(result?.study)navigation.current.study=result.study;
  const catalog=navigation.current.catalog,study=navigation.current.study;
@@ -173,6 +157,6 @@ export function Vectors({id,files,info={}}) {
 }
 
 export function WorkResults({id}) {
- const data=useContent(id,'work');
+ const data=useReplayContent(id,'work');
  return <section className="panel"><div className="panel-heading"><h2>저장된 단계별 결과</h2></div><LoadState loading={data.loading} error={data.error} retry={data.reload}>작업 결과를 불러오는 중입니다.</LoadState>{(data.data?.items||[]).map((row,i)=><details key={i} className="data-group"><summary>{stageLabel(row.stage)}<span className="subtle-badge">완료</span></summary><StructuredData data={row.summary}/><StructuredData data={row.payload}/></details>)}</section>;
 }

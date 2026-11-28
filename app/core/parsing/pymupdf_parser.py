@@ -21,7 +21,6 @@
 from __future__ import annotations
 
 import contextlib
-import hashlib
 import io
 import re
 import time
@@ -32,19 +31,12 @@ from typing import Any, Callable
 import pymupdf
 
 from app.cancellation import checkpoint
+from app.core.files import sha256_file
 from app.core.parsing.models_detect import find_models
 from app.schemas.models import Document, DocumentPage, TableData
 
 # The PDF table APIs and Markdown converter temporarily alter PyMuPDF globals.
 table_extraction_lock = Lock()
-
-
-def file_sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for block in iter(lambda: f.read(1 << 20), b""):
-            h.update(block)
-    return h.hexdigest()
 
 
 def toc_section_map(doc: pymupdf.Document) -> dict[int, list[str]]:
@@ -237,7 +229,7 @@ def parse_pdf(path: Path, parser: str = "pymupdf", *, strip_breadcrumb: bool = T
         section_map = toc_section_map(doc)
         document = Document(
             document_id=document_id, source_file=path.name, title=title, page_count=doc.page_count,
-            sha256=file_sha256(path), document_models=cover_models,
+            sha256=sha256_file(path), document_models=cover_models,
         )
         rng = [p for p in (pages if pages is not None else range(doc.page_count)) if 0 <= p < doc.page_count]
         extractor = EXTRACTORS[parser](path, doc, rng)

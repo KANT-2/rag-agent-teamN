@@ -1,15 +1,20 @@
 """Server computation returns records to the requesting agent; git sync publishes them on the site."""
 from __future__ import annotations
 
+import hashlib
 import re
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy.exc import NoResultFound
 
 from app.config import PipelineConfig
 from app.errors import Conflict
 from app.records import store
 from app.records.files import load_manifest
+from app.records.schema import MANIFEST, Manifest
+from app.replays.assets import Ref
+from app.replays.export import from_record, references
 from app.workers import queue
 
 
@@ -35,21 +40,27 @@ def directory(job_id: str) -> Path:
     return store.store_dir() / "staging" / "runs" / job_id
 
 
+def _validated_config(body: RunRequest, key: str | None) -> PipelineConfig:
+    cfg = PipelineConfig.from_yaml_str(body.config_yaml)
+    from app.records.execution_keys import require_personal_key
+
+    require_personal_key(cfg, body.generate, key, prebuilt=bool(body.replay))
+    return cfg
+
+
 def request(body: RunRequest, owner: str, key: str | None = None) -> dict:
     from app.evaluation.dataset import eval_dir, load_dataset_path
     from app.evaluation.annotations import AnnotatedEvaluationCase
     from app.records.export import code_state
     from app.storage import input_blobs
-    import hashlib
+
     for digest, content in body.input_blobs.items():
         if hashlib.sha256(content.encode()).hexdigest() != digest:
             raise ValueError("직접 입력 원문의 SHA-256 이 맞지 않습니다.")
         input_blobs.put(content)
-    cfg = PipelineConfig.from_yaml_str(body.config_yaml)
-    from app.records.execution_keys import require_personal_key
-    require_personal_key(cfg, body.generate, key, prebuilt=bool(body.replay))
+    cfg = _validated_config(body, key)
     if body.replay:
-        source = store.get_record(body.replay)
+        store.get_record(body.replay)
         original_cfg = PipelineConfig.from_yaml_str(store.config_text(body.replay))
         if cfg.index_part() != original_cfg.index_part():
             raise ValueError('공유 벡터의 파싱·청킹·임베딩 설정과 다릅니다.')
@@ -83,9 +94,7 @@ def execute(job: dict, key: str | None, progress) -> dict:
     work.mkdir(parents=True, exist_ok=True)
     dataset = work / "dataset.jsonl"
     dataset.write_text(body.dataset_jsonl, encoding="utf-8")
-    cfg = PipelineConfig.from_yaml_str(body.config_yaml)
-    from app.records.execution_keys import require_personal_key
-    require_personal_key(cfg, body.generate, key, prebuilt=bool(body.replay))
+    cfg = _validated_config(body, key)
     progress("서버에서 문서 처리·임베딩·검색·리랭킹 실행")
     exp_id = create_experiment(body.title, job["owner"], cfg, body.dataset, hypothesis=body.hypothesis,
         repeats=body.repeats, generate=body.generate, dataset_path=dataset,
@@ -95,38 +104,47 @@ def execute(job: dict, key: str | None, progress) -> dict:
     manifest = export_experiment(exp_id, work / "out",
         author=job["owner"], parent=body.parent, code=code, notes_md=body.notes, dataset_file=dataset,
         source={"kind": "server_experiment", "job_id": job["job_id"]})
-    from app.replays.export import from_record, references
     result = from_record(work / 'out' / manifest.record_id, work / 'assets', parent=body.parent)
-    return {"replay_id": result['id'], "metrics": manifest.metrics,
+    return {"replay_id": result['id'], "record_id": manifest.record_id, "metrics": manifest.metrics,
             "files": len(references(result['manifest'])), "published": False}
 
 
+def _record_export(out: Path, record_id: str | None, replay: dict) -> Manifest | None:
+    if record_id:
+        return load_manifest(out / record_id)
+    # Replay-only jobs omitted the private record id. Match the exact execution, including on retries.
+    source = replay.get("metadata", {}).get("source", {})
+    if source.get("experiment_id") and out.is_dir():
+        for directory in out.iterdir():
+            if (directory / MANIFEST).is_file():
+                manifest = load_manifest(directory)
+                if manifest.record_id == directory.name and manifest.source == source:
+                    return manifest
+    return None
+
+
 def result_file(job_id: str, owner: str, path: str) -> Path:
-    from sqlalchemy.exc import NoResultFound
     job = queue.get(job_id, kinds=(queue.RUN_RECORD,), owner=owner)
     if job["status"] != "done":
         raise Conflict("실험이 완료된 뒤 결과를 받을 수 있습니다.")
-    if job['result'].get('replay_id'):
-        import json
-        from app.replays.export import references
-        from app.replays.assets import Ref
-        root = directory(job_id) / 'assets'
-        replay_path = 'experiment-data/replay/' + job['result']['replay_id'] + '.replay.json'
-        replay = json.loads((root / replay_path).read_text())
-        allowed = {Ref.model_validate(ref).path for ref in references(replay)} | {replay_path}
-        # Older clients may still download the private compatibility export.
-        if not path.startswith('experiment-data/'):
-            from app.records.files import load_manifest
-            old = next((directory(job_id) / 'out').glob('*/record.json'), None)
-            if old:
-                m = load_manifest(old.parent)
-                if path == 'record.json' or path in m.files:
-                    return old.parent / path
-        if path not in allowed:
-            raise NoResultFound('replay에 그 자산이 없습니다.')
-        return root / path
-    root = directory(job_id) / "out" / job["result"]["record_id"]
-    manifest = load_manifest(root)
-    if path != "record.json" and path not in manifest.files:
-        raise NoResultFound("기록에 그 파일이 없습니다.")
-    return root / path
+    work = directory(job_id)
+    result = job["result"]
+    allowed = {}
+    replay = {}
+    if replay_id := result.get("replay_id"):
+        assets = work / "assets"
+        replay_path = f"experiment-data/replay/{replay_id}.replay.json"
+        replay = store.read_blob_json(str(assets / replay_path))
+        allowed[replay_path] = assets / replay_path
+        for ref in references(replay):
+            name = Ref.model_validate(ref).path
+            allowed[name] = assets / name
+    out = work / "out"
+    manifest = _record_export(out, result.get("record_id"), replay)
+    if manifest:
+        root = out / manifest.record_id
+        allowed.update({name: root / name for name in (MANIFEST, *manifest.files)})
+    try:
+        return allowed[path]
+    except KeyError:
+        raise NoResultFound("replay에 그 자산이 없습니다." if replay_id else "기록에 그 파일이 없습니다.") from None

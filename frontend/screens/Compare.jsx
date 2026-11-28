@@ -2,13 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { Field, Select, TextInput } from "../components/form.jsx";
 import { Button, LoadState, ScreenTitle, Tag } from "../components/ui.jsx";
 import { MetricLabel } from "../components/MetricLabel.jsx";
-import { DocumentText, formatValue, fieldLabel } from "../components/ResultData.jsx";
-import { Pager } from "../components/RecordEvidence.jsx";
+import { deltaDirection, fmtDelta, fmtMetric, formatValue } from "../lib/format.js";
+import { fieldLabel, METRICS } from "../lib/labels.js";
+import { DocumentText } from "../components/ResultData.jsx";
+import { Pager } from "../components/Pager.jsx";
 import { Modal } from "../components/Modal.jsx";
 import { useSearchQuery } from "../lib/search.js";
 import { api } from "../lib/api.js";
-import { useAsync } from "../lib/hooks.js";
-import { METRICS, deltaDirection, fmtDelta, fmtMetric, recordHref, volatileMetric } from "../lib/records.js";
+import { useAsync, useReplayContent } from "../lib/hooks.js";
+import { recordHref, volatileMetric } from "../lib/records.js";
 import { href, setRouteParams, useRoute } from "../lib/router.js";
 
 function Picker({a,b,records}) {
@@ -18,8 +20,9 @@ function Picker({a,b,records}) {
 }
 function MetricComparison({metrics}) {
  const [all,setAll]=useState(false);
- const completeKeys=[...METRICS.map(m=>m.key).filter(k=>metrics[k]),...Object.keys(metrics).filter(k=>!METRICS.some(m=>m.key===k)&&metrics[k].delta!==null&&!volatileMetric(k))];
- const primary=METRICS.map(metric=>metric.key).filter(key=>metrics[key]);
+ const primary = METRICS.map(metric => metric.key).filter(key => metrics[key]);
+ const completeKeys = [...primary, ...Object.keys(metrics).filter(key =>
+   !METRICS.some(metric => metric.key === key) && metrics[key].delta !== null && !volatileMetric(key))];
  const keys=all?completeKeys:primary.length?primary:completeKeys.slice(0,6);
  return <section className="panel"><div className="panel-heading"><div><h2>결과 지표</h2><p>A와 B의 측정값과 차이를 비교합니다.</p></div></div>{keys.length?<div className="table-scroll"><table className="result-table metric-comparison-table"><thead><tr><th>지표</th><th>A · 기준</th><th>B · 비교</th><th>변화</th></tr></thead><tbody>{keys.map(key=>{const d=metrics[key],direction=deltaDirection(key,d.delta);return <tr key={key}><th><MetricLabel metric={key} label={METRICS.find(m=>m.key===key)?.label||fieldLabel(key)}/></th><td>{fmtMetric(key,d.a)}</td><td>{fmtMetric(key,d.b)}</td><td className={direction?`delta-${direction}`:''}>{d.delta==null?'비교 불가':fmtDelta(key,d.delta)}</td></tr>;})}</tbody></table></div>:<div className="empty-state"><strong>함께 비교할 수 있는 측정 지표가 없습니다.</strong><p>아래 설정 차이와 첨부된 분석 자료를 확인하세요.</p></div>}{completeKeys.length>keys.length||all?<button className="btn btn-sm comparison-extra-metrics" type="button" aria-pressed={all} onClick={()=>setAll(!all)}>{all?'주요 지표만 보기':`전체 지표 ${completeKeys.length}개 보기`}</button>:null}</section>;
 }
@@ -46,7 +49,7 @@ function SettingsComparison({diff,available,a,b}) {
 }
 function QuestionEvidence({recordId,change,label}){
  const [source,setSource]=useState(0);
- const query=useAsync(signal=>api(`/replays/${recordId}/content`,{signal,query:{view:'questions',q:change.question_id,offset:0,limit:50}}),[recordId,change.question_id],{keep:false});
+ const query = useReplayContent(recordId, 'questions', { q: change.question_id, offset: 0, limit: 50 });
  const row=query.data?.items?.find(item=>item.question_id===change.question_id&&Number(item.repeat||0)===change.repeat),evidence=row?.retrieved||[],chosen=evidence[Math.min(source,evidence.length-1)];
  return <section><h3>{label}</h3><LoadState loading={query.loading} error={query.error} retry={query.reload}>이 문항의 실제 근거를 읽는 중입니다.</LoadState>{row&&<><p className="comparison-source-rank">첫 정답 근거 {row.has_gold?(row.first_gold_rank?`${row.first_gold_rank}위`:'찾지 못함'):'평가 라벨 없음'}</p>{evidence.length>0?<><Field label={`${label} 검색 근거`}><Select value={source} onChange={e=>setSource(Number(e.target.value))}>{evidence.map((item,i)=><option value={i} key={i}>{item.rank||i+1}위 · {item.source_file||'문서 정보 없음'} · PDF {(item.pdf_pages||[item.pdf_page]).filter(Boolean).join(', ')}쪽</option>)}</Select></Field><div className="comparison-source-body reader-scroll"><DocumentText text={chosen?.text||'이 근거에는 본문이 저장되어 있지 않습니다.'}/></div></>:<p className="muted">저장된 검색 근거가 없습니다.</p>}{row.answer&&<div className="comparison-source-answer"><h4>생성 답변</h4><DocumentText text={row.answer}/></div>}<a className="btn btn-sm" href={recordHref(recordId)+'&tab=questions&q='+encodeURIComponent(change.question_id)}>실제 근거·답변 보기</a></>}{!row&&!query.loading&&!query.error&&<p>해당 문항의 상세 결과가 없습니다.</p>}</section>;
 }

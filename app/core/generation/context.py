@@ -8,10 +8,24 @@
 """
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from app.core.chunking.chunkers import approx_token_count
 from app.schemas.models import Chunk, ContextRecord, ExcludedChunk, SearchResult
+
+
+def context_provenance(hit: Chunk | SearchResult) -> dict[str, Any]:
+    """Location and model scope inherited by both whole passages and excerpts."""
+    return {
+        "source_file": hit.source_file,
+        "printed_pages": hit.printed_pages,
+        "section_title": hit.section_title,
+        "applicable_models": hit.applicable_models,
+        "model_scope_basis": hit.model_scope_basis,
+        "level": hit.level,
+        "vector_row": hit.vector_row,
+        "expanded_from": getattr(hit, "expanded_from", []),
+    }
 
 
 def assemble_context(results: list[SearchResult], chunks: dict[str, Chunk], *, top_k: int, max_tokens: int,
@@ -68,10 +82,10 @@ def assemble_context(results: list[SearchResult], chunks: dict[str, Chunk], *, t
         selected.sort(key=lambda r: (r.source_file, chunks[r.chunk_id].char_start if r.chunk_id in chunks
                                      else (r.char_start or 0)))
 
-    ctx = [ContextRecord(chunk_id=r.chunk_id, source_file=r.source_file, pdf_pages=r.pdf_pages or [r.pdf_page],
-                         printed_pages=r.printed_pages, section_title=r.section_title,
-                         applicable_models=r.applicable_models, text=r.text, table=r.table, token_count=approx_token_count(r.passage),
-                         vector_row=r.vector_row, char_start=r.char_start, char_end=r.char_end,
-                         model_scope_basis=r.model_scope_basis, level=r.level, expanded_from=r.expanded_from)
-           for r in selected]
+    ctx = [
+        ContextRecord(**context_provenance(hit), chunk_id=hit.chunk_id, pdf_pages=hit.pdf_pages or [hit.pdf_page],
+                      text=hit.text, table=hit.table, token_count=approx_token_count(hit.passage),
+                      char_start=hit.char_start, char_end=hit.char_end)
+        for hit in selected
+    ]
     return ctx, excluded

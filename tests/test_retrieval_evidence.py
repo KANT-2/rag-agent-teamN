@@ -9,7 +9,7 @@ from app.core.retrieval.bm25 import BM25Index
 from app.core.retrieval.tokenizer import protected_tokens, tokenize
 from app.operators.post_ops import ClauseCoverageParams, MMRParams, clause_coverage, mmr
 from app.operators.retrieve_ops import BM25Params, RRFParams, _bm25_queries, bm25, rrf
-from app.pipeline.online import SLOT_IO, _post_audit
+from app.pipeline.operator_io import SLOT_IO, post_audit
 from app.schemas.models import SearchQuery, SearchResult
 
 
@@ -110,11 +110,11 @@ def test_mmr_metadata_and_trace_use_actual_stage_rank_changes():
     out = mmr(before, MMRParams(lambda_=0.3), SimpleNamespace())
     assert [h.chunk_id for h in out] == ["a", "c", "b"]
     assert out[1].details["rank_change"] == 1 and out[2].details["rank_change"] == -1
-    audit = _post_audit(before, out, Step(op="mmr"))
+    audit = post_audit(before, out, Step(op="mmr"))
     assert SLOT_IO["post"].summary(out, audit, (before,))["moved"] == 2
     # A later limit must not reuse MMR's earlier rank_change values.
     limited = out[:2]
-    audit = _post_audit(out, limited, Step(op="limit", params={"top_k": 2}))
+    audit = post_audit(out, limited, Step(op="limit", params={"top_k": 2}))
     assert SLOT_IO["post"].summary(limited, audit, (out,))["moved"] == 0
     assert audit["excluded"][0]["reason"] == "beyond_limit_top_k(2)"
 

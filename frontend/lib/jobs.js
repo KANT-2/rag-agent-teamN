@@ -2,7 +2,8 @@
  * 팀 작업 큐(기록 재현, 제출 인덱스) 지켜보기. 실행 중인 작업이 있으면 5초마다 확인하고,
  * 끝난 작업은 알림을 띄우고 결과가 바뀌었을 수 있는 목록을 다시 받는다.
  */
-import { api, invalidateApiCache } from "./api.js";
+import { api } from "./api.js";
+import { clearRequestCache } from "./request-cache.js";
 import { subjectParticle } from "./format.js";
 import { JOB_KIND_LABELS } from "./labels.js";
 import { createStore, useStore } from "./store.js";
@@ -58,7 +59,7 @@ function createJobWatcher() {
         const before = known.get(job.job_id);
         if ((before === "queued" || before === "running") && (job.status === "done" || job.status === "failed")) {
           finished += 1;
-          invalidateApiCache();
+          clearRequestCache();
           for (const listener of listeners) listener(finishedMessage(job), job.status !== "done");
         }
         known.set(job.job_id, job.status);

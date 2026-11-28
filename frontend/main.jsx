@@ -129,7 +129,7 @@ function App() {
       <a className="skip-link" href="#main-content" onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>
         본문으로 건너뛰기
       </a>
-      <div className="app lab-v2">
+      <div className="app">
         <TopBar active={screen} />
         <div className="main-col">
           <main id="main-content" ref={main} className="workspace-shell" tabIndex={-1}>
