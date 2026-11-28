@@ -6,9 +6,9 @@ import { fmtPercent, fmtTime } from "../lib/format.js";
 import { useAction } from "../lib/hooks.js";
 import { reproductionLabel } from "../lib/labels.js";
 
-export function ReproductionTag({ state, detailed = false }) {
-  const className = state === "reproduced" ? "tag-ok" : ["failed", "diverged"].includes(state) ? "tag-err" : "";
-  return <Tag className={className}>{reproductionLabel(state, { detailed })}</Tag>;
+export function ReproductionTag({ state }) {
+  const tone = { reproduced: "ok", reproducing: "info", failed: "err", diverged: "err" }[state];
+  return <Tag tone={tone}>{reproductionLabel(state)}</Tag>;
 }
 
 export function RecordResult({ record }) {
@@ -37,7 +37,7 @@ export function SyncStatus({ last, onSync }) {
   return <div className="sync-status">
     <span className={`connection-dot ${last?.error ? "is-error" : ""}`}/>
     <span>{last?.error ? "저장소 동기화 확인 필요" : last?.finished_at ? `${fmtTime(last.finished_at)} 동기화` : "저장소 연결 확인 중"}</span>
-    <Button className="btn btn-sm" busy={busy} onClick={sync}>새 기록 확인</Button>
+    <Button size="small" busy={busy} onClick={sync}>새 기록 확인</Button>
     {last?.error && <details><summary>오류 상세</summary><p>{last.error}</p></details>}
   </div>;
 }

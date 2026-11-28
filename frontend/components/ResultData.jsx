@@ -1,4 +1,4 @@
-import { Empty } from "./ui.jsx";
+import { Button, Empty, Tag } from "./ui.jsx";
 import { Fragment, useState } from "react";
 import { formatValue } from "../lib/format.js";
 import { fieldLabel } from "../lib/labels.js";
@@ -18,11 +18,11 @@ export function DataTable({ rows = [], columns }) {
     .filter(key => objectRows.some(r => r[key] !== undefined && typeof r[key] !== "object"))
     .filter(key => !["trace_id", "run_id", "record_id", "config_hash", "attempt_id"].includes(key)).slice(0, 6);
   if (!keys.length) return <div className="data-sections">{rows.slice(0, shown).map((row, i) => <StructuredData key={i} data={row} depth={1} />)}
-    {rows.length > shown && <button className="btn" onClick={() => setShown(shown + 20)}>다음 항목 보기</button>}</div>;
+    {rows.length > shown && <Button onClick={() => setShown(shown + 20)}>다음 항목 보기</Button>}</div>;
   return <><div className="table-scroll"><table className="result-table"><thead><tr>{keys.map(key => <th key={key}>{fieldLabel(key)}</th>)}<th><span className="sr-only">상세 내용</span></th></tr></thead>
     <tbody>{objectRows.slice(0, shown).map((row, index) => <Fragment key={index}><tr>{keys.map(key => <td key={key}><ExpandableText text={formatValue(row[key], key)} length={160} /></td>)}
       <td><details className="cell-details"><summary>상세</summary><StructuredData data={row} depth={1} /></details></td></tr></Fragment>)}</tbody></table></div>
-    {objectRows.length > shown && <button className="btn btn-sm" onClick={() => setShown(shown + 20)}>항목 더 보기 ({objectRows.length - shown})</button>}</>;
+    {objectRows.length > shown && <Button size="small" onClick={() => setShown(shown + 20)}>항목 더 보기 ({objectRows.length - shown})</Button>}</>;
 }
 
 export function StructuredData({ data, depth = 0, primary = false }) {
@@ -39,7 +39,7 @@ export function StructuredData({ data, depth = 0, primary = false }) {
   return <div className="structured-data">
     {scalar.length > 0 && <dl className="property-list">{scalar.map(([key, value]) => <div key={key}><dt>{fieldLabel(key)}</dt><dd><ExpandableText text={formatValue(value, key)} length={500} /></dd></div>)}</dl>}
     {complex.map(([key, value]) => <details className="data-group" key={key} open={primary && depth===0 && ['results','rows','candidates','query','answer','retrieved'].includes(key)}>
-      <summary>{fieldLabel(key)}{Array.isArray(value) && <span className="count-badge">{value.length}</span>}</summary>
+      <summary>{fieldLabel(key)}{Array.isArray(value) && <Tag>{value.length}</Tag>}</summary>
       <StructuredData data={value} depth={depth + 1} />
     </details>)}
   </div>;

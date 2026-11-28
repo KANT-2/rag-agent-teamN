@@ -65,8 +65,8 @@ export function Settings({ active, authError }) {
           <SectionHeading title="Google 로그인" id="settings-google"/>
           <div className="actions">
             {sess.google_user
-              ? <Button id="google-logout" className="btn btn-quiet" busy={logoutState.busy} onClick={logout}>로그아웃</Button>
-              : <a id="google-login" className="btn btn-primary" href={apiUrl("/auth/google/login",{next:loginNext})}>Google로 로그인</a>}
+              ? <Button id="google-logout" variant="ghost" busy={logoutState.busy} onClick={logout}>로그아웃</Button>
+              : <Button id="google-login" variant="primary" href={apiUrl("/auth/google/login",{next:loginNext})}>Google로 로그인</Button>}
           </div>
           <Status error={logoutState.error || (authError ? new Error(authError) : null)}>{sess.google_user ? creatorLabel(sess.google_user) : null}</Status>
         </Panel>

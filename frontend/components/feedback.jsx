@@ -1,3 +1,4 @@
+import { Button } from "./ui.jsx";
 /** 화면 아래 알림(toast)과 확인 대화상자. 어디서든 useToast(), useConfirm() 으로 부른다. */
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
@@ -34,14 +35,14 @@ export function FeedbackProvider({ children }) {
         {children}
         <div className={`toast ${toast?.isError ? "error" : ""}`.trim()} role="status" aria-live="polite" hidden={!toast}>
           <span>{toast?.text}</span>
-          <button type="button" className="btn btn-quiet btn-sm" aria-label="알림 닫기" onClick={() => setToast(null)}>×</button>
+          <Button type="button" variant="ghost" size="small" aria-label="알림 닫기" onClick={() => setToast(null)}>×</Button>
         </div>
         <Modal open={Boolean(question)} onClose={() => answer(false)} title={question?.title || "확인"}
-               initialFocus=".modal-foot .btn-quiet"
+               initialFocus=".modal-foot .btn-ghost"
                footer={(
                  <>
-                   <button type="button" className="btn btn-quiet" onClick={() => answer(false)}>취소</button>
-                   <button type="button" className="btn btn-primary" onClick={() => answer(true)}>{question?.ok || "확인"}</button>
+                   <Button type="button" variant="ghost" onClick={() => answer(false)}>취소</Button>
+                   <Button type="button" variant={question?.danger ? "danger" : "primary"} onClick={() => answer(true)}>{question?.ok || "확인"}</Button>
                  </>
                )}>
           <p>{question?.message}</p>

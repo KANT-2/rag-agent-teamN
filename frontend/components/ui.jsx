@@ -1,7 +1,10 @@
 /** 화면 곳곳에서 쓰는 작은 부품. 모양은 web/styles.css 의 클래스를 그대로 쓴다. */
 import { createContext, useContext, useLayoutEffect, useRef } from "react";
 
+import { Button } from "./Button.jsx";
 import { FriendlyError } from "./FriendlyError.jsx";
+
+export { Button };
 
 /** 화면 제목. 화면을 열면 main.jsx 가 이 제목으로 초점을 옮긴다 (ScreenTitleContext 로 ref 를 받는다). */
 export const ScreenTitleContext = createContext(null);
@@ -11,12 +14,11 @@ export function ScreenTitle({ children, ...props }) {
 }
 
 export function PageHeader({ title, titleLabel, eyebrow, badges, description, back, notice, actions }) {
-  const Back = back?.href ? "a" : Button;
   return <header className="page-head">
-    {back && <Back className="btn btn-quiet btn-sm page-back" href={back.href} onClick={back.onClick}>
+    {back && <Button variant="ghost" size="small" className="page-back" href={back.href} onClick={back.onClick}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>
       {back.label}
-    </Back>}
+    </Button>}
     {notice}
     <div className="page-heading">
       {eyebrow && <p className="eyebrow">{eyebrow}</p>}
@@ -90,12 +92,12 @@ export function LoadState({ loading, error, retry, children }) {
   if (loading) return <Loading>{children}</Loading>;
   if (!error) return null;
   return <FriendlyError error={error} actions={
-    retry && <Button className="btn btn-sm" onClick={retry}>다시 시도</Button>
+    retry && <Button size="small" onClick={retry}>다시 시도</Button>
   }/>;
 }
 
-export function Tag({ className = "", children, ...props }) {
-  return <span className={`tag ${className}`.trim()} {...props}>{children}</span>;
+export function Tag({ tone = "neutral", children, ...props }) {
+  return <span className={`tag tag-${tone}`} {...props}>{children}</span>;
 }
 
 /** 이름 | 값 한 줄 */
@@ -128,13 +130,4 @@ export function Track({ pct }) {
 
 export function Empty({ children, className = "" }) {
   return <div className={`empty-state ${className}`.trim()}>{children}</div>;
-}
-
-/** 버튼: 실행 중이면 잠그고 aria-busy */
-export function Button({ busy = false, className = "btn", disabled = false, type = "button", children, ...props }) {
-  return (
-    <button type={type} className={className} disabled={disabled || busy} aria-busy={busy ? "true" : undefined} {...props}>
-      {children}
-    </button>
-  );
 }

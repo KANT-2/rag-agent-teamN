@@ -30,7 +30,7 @@
   --line-stop: #d23b3b;
   --station-ink: light-dark(var(--station-navy), #c5d0e3);
   --link: light-dark(#1f5fc4, #9ec3ff);
-  --control-focus: #92b1fa;
+  --control-focus: var(--link);
   --on-accent: var(--white);
   --on-primary: light-dark(var(--on-accent), #102039);
 
@@ -41,7 +41,10 @@
   --s2: light-dark(#eb6834, #d95926);
   --s1-wash: light-dark(rgba(42, 120, 214, 0.12), rgba(57, 135, 229, 0.18));
   --good: #0ca30c;
-  --good-text: light-dark(#006300, var(--good));
+  --good-text: light-dark(#006300, #78d59e);
+  --success-wash: color-mix(in srgb, var(--good-text) 8%, var(--surface));
+  --warning-wash: color-mix(in srgb, var(--warn-text) 8%, var(--surface));
+  --danger-wash: color-mix(in srgb, var(--crit-text) 8%, var(--surface));
   --warn: #fab219;
   --warn-text: light-dark(#8a5a00, var(--warn));
   --crit: #d03b3b;
@@ -106,7 +109,7 @@ body {
 }
 [hidden] { display: none !important; }
 a {
-  color: var(--ink); text-decoration: underline; text-decoration-color: var(--rule-strong);
+  color: var(--link); text-decoration: underline; text-decoration-color: currentColor;
   text-underline-offset: 3px;
 }
 a:hover { text-decoration-color: var(--ink); }
@@ -218,15 +221,15 @@ h4 { font-size: 15px; font-weight: 650; margin: 18px 0 10px; overflow-wrap: anyw
 button, input, select, textarea { font: inherit; }
 button { min-height: var(--control-height); color: inherit; }
 input, select, textarea {
-  font-size: 15px; min-height: 42px; max-width: 100%; border-radius: 7px;
+  font-size: var(--text-body); min-height: var(--control-height); max-width: 100%; border-radius: var(--radius-control);
   background: var(--surface); color: var(--ink);
 }
 :where(input:not([type="radio"], [type="checkbox"], [type="range"], [type="file"], [type="hidden"])),
 select, textarea {
-  border: 1px solid var(--rule-strong); padding: 6px 9px; min-width: 0; width: 100%;
+  border: 1px solid var(--rule-strong); padding: var(--space-2) var(--space-3); min-width: 0; width: 100%;
 }
 select { padding-right: 4px; }
-textarea { resize: vertical; font-family: var(--mono); line-height: 1.6; tab-size: 4; }
+textarea { resize: vertical; font-family: var(--sans); line-height: 1.6; tab-size: 4; }
 :where(input:not([type="radio"], [type="checkbox"], [type="range"], [type="file"], [type="hidden"])):focus,
 select:focus,
 textarea:focus {
@@ -236,42 +239,51 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
   outline: 3px solid var(--control-focus); outline-offset: 3px;
 }
 .btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px;
-  padding: 8px 16px; border: 1.5px solid var(--rule-strong); border-radius: 8px;
-  background: var(--surface); color: var(--ink); font-size: 14px; font-weight: 550; cursor: pointer;
-  white-space: normal; text-decoration: none; line-height: 1.5;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-width: 0; max-width: 100%; min-height: var(--control-height); padding: var(--space-2) var(--space-4);
+  border: var(--border); border-color: var(--rule-strong); border-radius: var(--radius-control);
+  background: var(--surface); color: var(--ink); font-size: var(--text-small); line-height: 1.5;
+  font-weight: 600; text-align: center; text-decoration: none; cursor: pointer;
 }
-.btn:where(:hover) { background: var(--hover); border-color: var(--ink-3); }
-.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn:hover { background: var(--sunken); }
 .btn-primary { background: var(--s1); border-color: var(--s1); color: var(--on-primary); }
-.btn-quiet { color: var(--ink-2); background: transparent; border-color: transparent; }
-.btn-quiet:hover { color: var(--ink); background: var(--hover); border-color: transparent; }
-.actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.inline-form { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
-.status-text { font-size: 12.5px; min-height: 1.5rem; margin-block: 0; color: var(--ink-2); }
+.btn-primary:hover { background: var(--link); border-color: var(--link); }
+.btn-ghost { color: var(--ink-2); background: transparent; border-color: transparent; }
+.btn-danger { color: var(--crit-text); border-color: currentColor; }
+.btn-danger:hover { background: var(--danger-wash); }
+.btn-sm { min-height: var(--control-compact); padding: var(--space-1) var(--space-3); font-size: var(--text-caption); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.toast .btn:hover { background: transparent; text-decoration: underline; }
+.text-action, .link-btn, .table-link {
+  display: inline-block; min-height: auto; padding: 0; border: 0; background: none; color: var(--link);
+  font: inherit; font-size: var(--text-small); text-decoration: underline; text-underline-offset: .2em;
+  text-align: start; cursor: pointer;
+}
+.actions { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.inline-form { display: flex; align-items: flex-end; gap: var(--space-2); flex-wrap: wrap; }
+.status-text { margin-block: 0; }
 
 /* ---------- 기본 부품 (ui-*) : 필드·입력 ---------- */
 label, .field-label { font-size: 14px; font-weight: 550; }
-.ui-field { display: grid; align-content: start; gap: 4px; min-width: 0; font-size: 12px; color: var(--ink-2); }
+.ui-field { display: grid; align-content: start; gap: var(--space-1); min-width: 0; color: var(--ink-2); }
+.ui-field > label, .ui-fieldset > legend { color: var(--ink-2); font-size: var(--text-small); font-weight: 600; }
+.ui-field-note, .status-text { color: var(--ink-2); font-size: var(--text-caption); line-height: 1.6; }
+.ui-input::placeholder, .ui-textarea::placeholder { color: var(--ink-3); opacity: 1; }
 .ui-field-grow { flex: 1 1 14rem; }
 .ui-input, .ui-select, .ui-textarea { min-width: 0; }
 .ui-input-mono { font-family: var(--mono); }
 .ui-input[aria-invalid="true"], .ui-select[aria-invalid="true"], .ui-textarea[aria-invalid="true"] {
   border-color: var(--crit); box-shadow: 0 0 0 2px color-mix(in srgb, var(--crit) 20%, transparent);
 }
-.ui-field-note {
-  font-size: 11.5px; color: var(--ink-2); line-height: 1.45; word-break: keep-all;
-  overflow-wrap: anywhere; text-wrap: pretty;
-}
 .ui-fieldset {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; margin: 0; padding: 12px;
   border: 1px solid var(--rule); border-radius: var(--r);
 }
-.ui-fieldset > legend { padding-inline: 4px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.ui-fieldset > legend { padding-inline: var(--space-1); }
 
 /* ---------- 기본 부품 (ui-*) : 선택 컨트롤·카드 ---------- */
 .ui-control {
-  box-sizing: border-box; width: 16px; height: 16px; flex: 0 0 16px; padding: 0; margin: 0;
+  box-sizing: border-box; width: var(--space-4); height: var(--space-4); min-height: 0; flex: 0 0 var(--space-4); padding: 0; margin: 0;
   accent-color: var(--ink); vertical-align: middle;
 }
 .ui-option-list { display: grid; gap: 6px; list-style: none; padding: 0; margin: 0; min-width: 0; }
@@ -287,19 +299,19 @@ label, .field-label { font-size: 14px; font-weight: 550; }
 .ui-option-content { display: grid; justify-items: start; min-width: 0; overflow-wrap: anywhere; }
 .ui-option-summary { display: grid; font-size: 12px; color: var(--ink-3); }
 
-/* ---------- 상태 표시 (아이콘 + 글자) ---------- */
 .tag {
-  display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono); color: var(--ink-2);
-  white-space: nowrap; font-size: 13px; padding: 3px 9px; border-radius: 5px;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1);
+  max-width: 100%; padding: 0 var(--space-2); border-radius: var(--radius-sm); white-space: normal;
+  color: var(--ink-2); background: var(--sunken); font: 600 var(--text-caption)/1.8 var(--sans);
+  font-variant-numeric: tabular-nums; vertical-align: middle;
 }
-.tag-ok { font-weight: 600; color: var(--good-text); }
-.tag-warn { font-weight: 600; color: var(--warn-text); }
-.tag-err { font-weight: 600; color: var(--crit-text); }
-.tag-ok::before { font-family: var(--sans); font-size: 11px; content: "✓"; }
-.tag-warn::before { font-family: var(--sans); font-size: 11px; content: "●"; color: var(--warn); }
-.tag-err::before { font-family: var(--sans); font-size: 11px; content: "×"; }
-
-/* 가로 막대 행: 이름 | 막대 | 값 */
+.tag-info { color: var(--s1); background: var(--selected-surface); }
+.tag-ok { color: var(--good-text); background: var(--success-wash); }
+.tag-warn { color: var(--warn-text); background: var(--warning-wash); }
+.tag-err { color: var(--crit-text); background: var(--danger-wash); }
+.tag-ok::before { content: "✓"; }
+.tag-warn::before { content: "●"; }
+.tag-err::before { content: "×"; }
 .track {
   display: block; position: relative; width: 100%; min-width: 0; height: 12px; background: var(--sunken);
 }
@@ -409,10 +421,6 @@ label, .field-label { font-size: 14px; font-weight: 550; }
 }
 
 /* ---------- 안내·진행 ---------- */
-.link-btn {
-  all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; color: var(--ink);
-  font-weight: 600;
-}
 @media (max-width: 600px) {
   .workspace-shell { padding-inline: 12px; }
   input:not([type="checkbox"], [type="radio"]) { font-size: 16px; min-height: var(--control-height); }
@@ -581,13 +589,6 @@ time { font-family: var(--numeric); font-variant-numeric: tabular-nums; }
   background: var(--line-stop); color: var(--on-accent);
 }
 .nav-job-count[data-state="idle"] { visibility: hidden; display: none; }
-.job-state {
-  display: inline-flex; align-items: center; justify-content: center; min-height: 26px; padding: 3px 10px;
-  border-radius: 999px; background: var(--sunken); color: var(--ink-2); font-weight: 700;
-}
-.job-state[data-state="failed"] { background: var(--status-red); color: var(--on-accent); }
-.job-state[data-state="running"] { background: var(--status-green); color: var(--on-accent); }
-.job-state[data-state="done"] { background: var(--status-blue); color: var(--on-accent); }
 #view-settings .status-text { min-height: 24px; }
 .status-text.error { color: var(--crit-text); }
 
@@ -599,16 +600,11 @@ time { font-family: var(--numeric); font-variant-numeric: tabular-nums; }
 
 /* ---- 검색·필터 줄: 목록과 구분되는 하나의 띠 ---- */
 .list-toolbar {
-  display: flex; flex-wrap: wrap; border-radius: 12px; background: var(--sunken); gap: 14px;
-  margin: 0 0 22px; padding: 0; align-items: flex-end;
-}
-.list-toolbar .ui-field > label {
-  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end;
 }
 
 /* 복사 버튼: 기술 값은 화면에 늘어놓지 않고 이 버튼 하나로 */
 .copy-text { display: inline-flex; align-items: baseline; gap: 6px; font-size: 12px; }
-.copy-text .link-btn { font-weight: 500; color: var(--ink-2); }
 
 /* Open content keeps the same spacing and separators as the surrounding page. */
 .official-rules-inline {
@@ -616,10 +612,6 @@ time { font-family: var(--numeric); font-variant-numeric: tabular-nums; }
 }
 
 /* Team queue keeps the existing workspace appearance while using readable rows. */
-.table-link {
-  border: 0; padding: 0; background: none; color: var(--ink); text-align: left; font: inherit;
-  font-weight: 600;
-}
 .queue-table .queue-progress { white-space: normal; max-width: 300px; width: 30%; font-size: 14px; }
 .queue-progress .track { margin-top: 6px; }
 .job-detail-content { padding: 16px 4px; display: grid; gap: 12px; white-space: normal; }
@@ -630,15 +622,7 @@ time { font-family: var(--numeric); font-variant-numeric: tabular-nums; }
 main { max-width: 1360px; margin: auto; padding: 36px 36px 72px; min-width: 0; }
 small, .field-note { font-size: 14px; line-height: 1.65; }
 .evidence-stack { display: grid; gap: var(--section-gap); min-width: 0; }
-.subtle-badge, .count-badge {
-  font-size: 13px; font-weight: 550; background: var(--sunken); color: var(--ink-2); border-radius: 6px;
-  padding: 4px 9px; white-space: nowrap;
-}
 .title-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
-.text-action {
-  color: var(--s1); background: none; border: 0; font-size: 14px; padding: 0; text-decoration: none;
-  cursor: pointer;
-}
 
 /* 평가 지표 */
 .metric-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
@@ -763,7 +747,6 @@ small, .field-note { font-size: 14px; line-height: 1.65; }
 .data-group > summary { cursor: pointer; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .data-group[open] > summary { margin-bottom: 12px; }
 .data-group .data-group { margin-left: 10px; }
-.data-group .count-badge { margin-left: 7px; }
 .technical-details { margin-top: 24px; font-size: 14px; color: var(--ink-3); }
 .technical-details > summary { cursor: pointer; }
 .technical-details[open] > summary { margin-bottom: 20px; }
@@ -855,10 +838,6 @@ small, .field-note { font-size: 14px; line-height: 1.65; }
 .recent-experiments p { font-size: 13px; margin: 6px 0 0; color: var(--ink-3); }
 .recent-experiments p > span { margin: 0 7px; }
 .record-type-line { display: flex; align-items: center; gap: 8px; }
-.type-label {
-  font-size: 12px; color: var(--ink-3); background: var(--sunken); border-radius: 4px; padding: 3px 7px;
-}
-.type-label.evaluation { color: var(--s1); background: var(--selected-surface); }
 .reading-guide li { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 10px; }
 .reading-guide li > span { font-size: 14px; font-weight: 650; }
 .reading-guide li > p { margin: 0; font-size: 13px; line-height: 1.8; color: var(--ink-3); }
@@ -913,7 +892,6 @@ small, .field-note { font-size: 14px; line-height: 1.65; }
   display: flex; align-items: center; gap: 10px; flex-shrink: 0; font-size: 12px; color: var(--ink-3);
   padding-top: 6px; flex-wrap: wrap; max-width: 340px;
 }
-.sync-status .btn { font-size: 13px; min-height: 36px; padding: 6px 12px; }
 .connection-dot {
   display: block; width: 7px; height: 7px; border-radius: 50%; background: #21a476; flex-shrink: 0;
 }
@@ -934,9 +912,7 @@ small, .field-note { font-size: 14px; line-height: 1.65; }
 }
 .lab-toolbar .search-control { max-width: none; margin: 0; position: relative; }
 .lab-toolbar .search-control > span { display: none; }
-.lab-toolbar .search-control input { width: 100%; padding-inline: 12px; }
-.lab-toolbar .ui-field { gap: 6px; }
-.lab-toolbar .ui-field label { font-size: 12px; color: var(--ink-3); }
+.lab-toolbar .search-control input { width: 100%; }
 .table-heading {
   display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 12px;
   color: var(--ink-3); margin-bottom: 12px;
@@ -983,8 +959,6 @@ small, .field-note { font-size: 14px; line-height: 1.65; }
   display: block; font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   max-width: 700px; opacity: .8;
 }
-.comparison-tray .btn { background: var(--surface); color: var(--ink); }
-.comparison-tray .btn-primary { background: var(--s1); color: var(--on-primary); }
 .archive-access { color: var(--ink-3); font-size: 13px; }
 .archive-access summary { cursor: pointer; }
 .archive-access p { font-size: 13px; }
@@ -1092,10 +1066,9 @@ small, .field-note { font-size: 14px; line-height: 1.65; }
   .metric-grid.compact > div > span { font-size: 11px; }
 }
 .search-control > svg { color: var(--ink-3); flex-shrink: 0; }
-.selected-content-heading > .subtle-badge { align-self: flex-start; }
 #view-settings .connection-guide > summary { font-weight: 650; font-size: 16px; cursor: pointer; }
 #view-settings .connection-guide[open] > summary { margin-bottom: 18px; }
-#view-settings .inline-form { gap: 14px; }
+#view-settings .inline-form { max-width: 42rem; }
 .readable-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .readable-text > .text-action { display: inline; margin-left: 8px; font-size: 13px; }
 .cell-details { position: relative; }
@@ -1110,9 +1083,6 @@ small, .field-note { font-size: 14px; line-height: 1.65; }
 .comparison-hint { grid-column: 1/-1; font-size: 13px; color: var(--warn-text); margin: 0; }
 .experiment-table .person-cell { font-size: 13px; }
 .comparison-records h2 a:hover { color: var(--s1); }
-@media (max-width: 760px) {
-  .btn, .ui-input, .ui-select { min-height: var(--control-height); }
-}
 
 /* 지표 설명과 근거 읽기 */
 .metric-label {
@@ -1196,9 +1166,8 @@ small, .field-note { font-size: 14px; line-height: 1.65; }
 .experiment-facts .property-list dd { word-break: normal; overflow-wrap: anywhere; }
 @media (max-width: 760px) {
   .metric-grid .metric-label { min-height: 36px; }
-  .document-page-control input { width: 48px; font-size: 14px; }
+  .document-page-control input { width: 48px; }
   .document-page-control label { gap: 6px; font-size: 12px; }
-  .document-page-control .btn { padding: 8px 10px; font-size: 13px; }
   .document-page-control { gap: 6px; }
   .compare-checkbox { width: 36px; min-height: var(--control-height); }
 }
@@ -1219,7 +1188,6 @@ small, .field-note { font-size: 14px; line-height: 1.65; }
   .experiment-table .inline-metrics { display: flex; gap: 24px; }
   .experiment-table .record-title { font-size: 14px; line-height: 1.8; margin-top: 8px; }
   .experiment-table .inline-metrics strong { font-size: 16px; }
-  .experiment-table .type-label { font-size: 11px; }
   .experiment-table input[type="checkbox"] { width: 20px; height: 20px; }
   .experiment-table .inline-metrics .metric-label { min-height: 24px; }
 }
@@ -1229,7 +1197,6 @@ small, .field-note { font-size: 14px; line-height: 1.65; }
   .transit-brand > svg { width: 28px; height: 28px; }
   .transit-brand strong { font-size: 16px; }
   .transit-brand small { font-size: 11px; }
-  .mobile-route-menu .btn { padding-inline: 12px; }
   .workspace-shell { padding-inline: 16px; }
   .dashboard-stats { gap: 8px; }
   .dashboard-stats > a { padding: 14px 10px; }
@@ -1263,7 +1230,7 @@ small, .field-note { font-size: 14px; line-height: 1.65; }
 .page-outline {
   padding: 14px 10px; border-right: 1px solid var(--rule); min-width: 0; background: var(--sunken);
 }
-.page-outline > .ui-input { font-size: 12px; padding: 9px; width: 100%; }
+.page-outline > .ui-input { width: 100%; }
 .page-outline-list { max-height: 620px; overflow: auto; margin-top: 12px; }
 .page-outline-list > button {
   display: flex; gap: 10px; text-align: left; width: 100%; background: none; border: 0;
@@ -1333,9 +1300,8 @@ small, .field-note { font-size: 14px; line-height: 1.65; }
   font-size: 13px; overflow-wrap: anywhere; font-weight: 600; display: block;
 }
 .source-page-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.source-page-controls .btn { min-height: 30px; padding: 4px 9px; font-size: 12px; }
 .source-page-controls label { font-size: 11px; display: flex; align-items: center; gap: 5px; }
-.source-page-controls input { width: 50px; min-height: 32px; padding: 4px; font-size: 12px; text-align: center; }
+.source-page-controls input { width: 50px; text-align: center; }
 .source-page { max-height: 500px; padding-right: 8px; }
 .source-page .parsed-blocks { font-size: 13px; line-height: 1.9; }
 .source-page .parsed-block h3 { font-size: 17px; }
@@ -1683,9 +1649,6 @@ small, .field-note { font-size: 14px; line-height: 1.65; }
   .chunk-comparison > .evidence-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
   .chunk-comparison > .evidence-toolbar > .ui-field:first-child { grid-column: 1/-1; }
   .chunk-comparison > .evidence-toolbar > .ui-field:nth-child(2) { grid-column: 1; }
-  .chunk-comparison > .evidence-toolbar > .subtle-badge {
-    grid-column: 2; align-self: end; min-height: 42px; display: flex; align-items: center;
-  }
 }
 .report-scope { font-size: 14px; line-height: 1.8; color: var(--ink-2); margin: 0 0 18px; }
 .analysis-report-view .report-reading-summary > p { font-size: 14px; }
@@ -1765,7 +1728,7 @@ small, .field-note { font-size: 14px; line-height: 1.65; }
 }
 .coordinate-row-picker label { display: flex; align-items: center; gap: 10px; font-weight: 600; }
 .coordinate-row-picker input {
-  font: inherit; width: 92px; min-height: 40px; padding: 7px 10px; border: 1px solid var(--rule);
+  font: inherit; width: 92px; border: 1px solid var(--rule);
   border-radius: 6px; color: var(--ink); background: var(--surface);
 }
 .coordinate-row-picker > span { color: var(--ink-3); }
@@ -1802,7 +1765,6 @@ small, .field-note { font-size: 14px; line-height: 1.65; }
   .coordinate-row-picker { gap: 10px; font-size: 14px; }
   .coordinate-row-picker label { gap: 7px; }
   .coordinate-row-picker input { width: 76px; }
-  .coordinate-row-picker > .btn { font-size: 13px; padding: 8px 10px; }
   .coordinate-point-info { display: grid; gap: 4px; padding: 12px; font-size: 13px; }
   .coordinate-canvas { height: 295px; }
   .coordinate-legend > span { font-size: 13px; }
@@ -1919,7 +1881,7 @@ small, .field-note { font-size: 14px; line-height: 1.65; }
   display: flex; gap: 8px; align-items: center; justify-content: space-between;
 }
 .original-pdf-reader .source-page-controls label { white-space: nowrap; font-size: 12px; }
-.original-pdf-reader .source-page-controls input { width: 62px; font-size: 14px; text-align: center; }
+.original-pdf-reader .source-page-controls input { width: 62px; text-align: center; }
 .original-pdf-reader .source-pdf-image {
   max-height: 660px; min-height: 120px; border: 1px solid var(--rule); border-radius: 7px;
   background: var(--sunken); margin-top: 16px; position: relative;
@@ -1965,7 +1927,6 @@ small, .field-note { font-size: 14px; line-height: 1.65; }
   .parsed-original-columns { gap: 15px; }
   .parsed-original-pane { padding-left: 15px; }
   .original-pdf-reader .source-page-controls { gap: 4px; }
-  .original-pdf-reader .source-page-controls .btn { padding-inline: 8px; }
 }
 @media (max-width: 1000px) {
   .original-parsed-view .page-browser { grid-template-columns: 1fr; }
@@ -1985,8 +1946,7 @@ small, .field-note { font-size: 14px; line-height: 1.65; }
   .parsed-comparison-main { padding: 15px 13px; }
   .parsed-comparison-main > .document-page-heading { font-size: 12px; gap: 8px; }
   .parsed-comparison-main > .document-page-heading strong { display: flex; align-items: center; gap: 7px; }
-  .original-pdf-reader .source-page-controls .btn { min-height: 40px; }
-  .original-pdf-reader .source-page-controls input { width: 58px; min-height: 40px; }
+  .original-pdf-reader .source-page-controls input { width: 58px; }
   .original-pdf-reader .source-page-controls label { font-size: 12px; }
   .original-file-link { font-size: 13px; }
   .original-parsed-view .document-page-control { flex-wrap: nowrap; }
@@ -1998,7 +1958,6 @@ small, .field-note { font-size: 14px; line-height: 1.65; }
   display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 12px;
 }
 .original-zoom-controls > span { font-size: 12px; color: var(--ink-3); margin-right: auto; }
-.original-zoom-controls .btn { min-height: 34px; padding: 6px 11px; font-size: 12px; }
 .original-pdf-reader .original-zoom-controls + .source-pdf-image { margin-top: 10px; }
 
 /* Experiment comparison */
@@ -2045,7 +2004,6 @@ small, .field-note { font-size: 14px; line-height: 1.65; }
   word-break: keep-all; overflow-wrap: anywhere;
 }
 .question-change-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.question-change-actions .tag { font-size: 12px; padding: 2px 7px; white-space: nowrap; }
 .question-change-actions .text-action { font-size: 13px; min-height: 32px; }
 .comparison-detail-question { font-size: 18px; font-weight: 600; line-height: 1.8; margin: 0 0 12px; }
 .comparison-detail-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
@@ -2097,7 +2055,6 @@ small, .field-note { font-size: 14px; line-height: 1.65; }
     content: attr(data-label); display: block; font-size: 11px; color: var(--ink-3); margin-bottom: 3px;
   }
   .question-change-actions { justify-content: flex-start; gap: 6px; }
-  .question-change-actions .tag { font-size: 11px; }
   .question-change-actions .text-action { font-size: 12px; min-height: 28px; }
   .comparison-detail-columns { grid-template-columns: 1fr; gap: 16px; }
   .comparison-detail-columns > section { padding: 15px; }
@@ -2108,7 +2065,7 @@ small, .field-note { font-size: 14px; line-height: 1.65; }
 /* Personal OpenAI key */
 .personal-openai-settings { scroll-margin-top: 90px; }
 .personal-key-form { display: grid; gap: 16px; margin-top: 20px; max-width: 680px; }
-.personal-key-form .ui-input { width: 100%; font-size: 16px; }
+.personal-key-form .ui-input { width: 100%; }
 .personal-key-connected {
   padding: 18px 20px; background: var(--sunken); border-radius: 8px; margin-top: 20px; max-width: 720px;
 }

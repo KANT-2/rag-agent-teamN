@@ -44,7 +44,7 @@ function GradingKey({ state, onSaved }) {
   });
 
   return <Panel stack id="submission-grading-key" tabIndex={-1} aria-label="채점용 OpenAI 키">
-    <SectionHeading title="채점용 OpenAI 키">{state.data && <Tag className={state.data?.configured ? "tag-ok" : "tag-warn"}>
+    <SectionHeading title="채점용 OpenAI 키">{state.data && <Tag tone={state.data?.configured ? "ok" : "warn"}>
         {state.data?.configured ? "키 저장됨" : "키 필요"}
       </Tag>}</SectionHeading>
     <LoadState loading={state.loading} error={state.error} retry={state.reload}>채점용 키 상태를 확인하는 중이에요.</LoadState>
@@ -67,7 +67,7 @@ function CopyField({ label, value, onCopy, multiline = false }) {
     <div className="submission-copy-control" data-multiline={multiline || undefined}>
       {multiline ? <TextArea readOnly rows={4} value={value} onFocus={select} />
         : <TextInput monospace readOnly value={value} onFocus={select} />}
-      <Button className="btn btn-sm" aria-label={`${label} 복사`} disabled={!value} onClick={() => onCopy(value)}>복사</Button>
+      <Button size="small" aria-label={`${label} 복사`} disabled={!value} onClick={() => onCopy(value)}>복사</Button>
     </div>
   </Field>;
 }
@@ -79,8 +79,8 @@ function RunnerBearer({ locked, state, onIssued, onCopied }) {
   const [token, setToken] = useState("");
   const [change, changing] = useAction(async (enable) => {
     if (state.data?.configured && !await confirm(enable
-      ? { title: "Runner 토큰 재발급", message: "기존 토큰은 즉시 만료돼요. Portal에 새 토큰을 등록하세요.", ok: "재발급" }
-      : { title: "Runner 인증 해제", message: "Runner API가 토큰 없이 요청을 받도록 바뀌어요. Portal에서도 인증 없음을 선택하세요.", ok: "인증 해제" })) return;
+      ? { danger: true, title: "Runner 토큰 재발급", message: "기존 토큰은 즉시 만료돼요. Portal에 새 토큰을 등록하세요.", ok: "재발급" }
+      : { danger: true, title: "Runner 인증 해제", message: "Runner API가 토큰 없이 요청을 받도록 바뀌어요. Portal에서도 인증 없음을 선택하세요.", ok: "인증 해제" })) return;
 
     if (enable) {
       const result = await api(path, { method: "POST" });
@@ -99,7 +99,7 @@ function RunnerBearer({ locked, state, onIssued, onCopied }) {
   });
 
   return <Panel stack aria-label="Runner 인증">
-    <SectionHeading title="평가 연결  인증 토큰">{state.data && <Tag className={state.data?.configured ? "tag-ok" : ""}>
+    <SectionHeading title="평가 연결  인증 토큰">{state.data && <Tag tone={state.data?.configured ? "ok" : "neutral"}>
         {state.data?.configured ? "Bearer" : "인증 없음"}
       </Tag>}</SectionHeading>
     <LoadState loading={state.loading} error={state.error} retry={state.reload}>Runner 인증 상태를 확인하는 중이에요.</LoadState>
@@ -114,7 +114,7 @@ function RunnerBearer({ locked, state, onIssued, onCopied }) {
         <Button busy={changing.busy} disabled={locked || state.loading || Boolean(state.error)} onClick={() => change(true)}>
           {state.data?.configured ? "토큰 재발급" : "토큰 발급"}
         </Button>
-        {state.data?.configured && <Button className="btn btn-quiet" disabled={locked || changing.busy || state.loading || Boolean(state.error)}
+        {state.data?.configured && <Button variant="danger" disabled={locked || changing.busy || state.loading || Boolean(state.error)}
           onClick={() => change(false)}>인증 해제</Button>}
       </div>
     </>
@@ -160,7 +160,7 @@ function FinishSubmission({ record, onChanged }) {
     <SectionHeading title="Portal에서 평가가 끝났나요?"/>
     <p>평가가 끝난 뒤 눌러 주세요. 잠금이 풀리면 설정을 다시 바꿀 수 있어요.</p>
     {record.can_finish !== false
-      ? <Button className="btn btn-primary" busy={finishing.busy} onClick={finish}>평가 종료</Button>
+      ? <Button variant="primary" busy={finishing.busy} onClick={finish}>평가 종료</Button>
       : <p>제출을 잠근 사람이 평가를 종료할 수 있어요.</p>}
     <Status error={finishing.error}/>
   </Panel>;
@@ -195,9 +195,9 @@ function RecordPicker({ sectionRef, candidates, current, selection, loading }) {
       <strong>‘{current.title}’ 후보를 선택했습니다.</strong><span>준비 상태를 확인하고 ‘제출’에서 최종 확정하세요.</span>
     </p>}
     {selection && !current && !loading && <Status>이 기록은 현재 제출 후보에 없습니다. 실험 결과에서 고정 상태를 확인하거나 다른 후보를 선택하세요.</Status>}
-    <a className="btn" href={href("records", { purpose: "submission", return_record: current?.record_id })}>
+    <Button href={href("records", { purpose: "submission", return_record: current?.record_id })}>
       {candidates.length ? "실험 결과에서 다른 후보 찾기" : "실험 결과에서 후보 선택"}
-    </a>
+    </Button>
   </Panel>;
 }
 
@@ -250,7 +250,7 @@ export function Submission({ active }) {
     <PageHeader
     title="제출 설정"
     description="고정한 실험 기록을 그대로 잠그고 Portal에 연결해요. 배포된 코드가 기록의 코드와 같아야 해요."
-    actions={<><Button className="btn btn-quiet" busy={catalog.loading} onClick={catalog.reload}>상태 새로고침</Button><Button className="btn btn-primary" onClick={() => {
+    actions={<><Button busy={catalog.loading} onClick={catalog.reload}>상태 새로고침</Button><Button variant="primary" onClick={() => {
           const step = document.querySelector('#view-submission .submission-step-title[aria-expanded="true"]');
           step?.focus();
           step?.scrollIntoView({ block: "start" });
@@ -275,7 +275,7 @@ export function Submission({ active }) {
         </SubmissionStep>
         <SubmissionStep number={3} title="값 복사해서 Portal에 붙여 넣기" {...stepProps}>
           {record ? <><ActiveSubmission record={record}/>
-            <Button className="btn btn-primary submission-portal-ready"
+            <Button variant="primary" className="submission-portal-ready"
               onClick={() => { setPortalReady(true); setOpened(null); }}>Portal에 값을 붙여 넣었어요</Button>
           </> : <p>②에서 제출할 작업을 먼저 잠가 주세요.</p>}
         </SubmissionStep>

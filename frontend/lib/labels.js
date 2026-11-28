@@ -3,6 +3,9 @@
 export const JOB_KIND_LABELS = { reproduce_record: "기록 재현", build_submission_index: "제출 준비",
   run_experiment: "실험 실행", run_record: "서버 실험" };
 
+export const JOB_STATUS_LABELS = { running: "실행 중", queued: "대기", failed: "실패", done: "완료", cancelled: "취소" };
+export const JOB_STATUS_TONES = { running: "info", queued: "neutral", failed: "err", done: "ok", cancelled: "neutral" };
+
 const FIELD_LABELS = {
   collection:"벡터 저장소", vector_dim:"벡터 차원", vector_norm:"벡터 크기 (L2)", filter:"검색 조건", scope:"검색 범위", included:"포함한 근거", excluded:"제외한 근거",
   index:"검색 인덱스", exact:"정확 검색 사용", rrf_k:"순위 결합 상수", similarity_threshold:"유사도 하한", min_results:"최소 결과 수", max_groups:"최대 근거 묶음", max_extra_chars:"추가 문자 한도", compact_level:"기본 청크 계층", group_level:"근거 묶음 계층", first_stage_floor:"초기 검색 최소 순위",
@@ -35,8 +38,7 @@ const REPRODUCTION_LABELS = {
   diverged: "결과 차이", failed: "재현 실패", reproduction: "재현 실행",
 };
 
-export function reproductionLabel(state, { detailed = false } = {}) {
-  if (detailed && state === "diverged") return "결과 차이 있음";
+export function reproductionLabel(state) {
   return REPRODUCTION_LABELS[state] || state;
 }
 

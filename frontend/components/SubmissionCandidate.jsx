@@ -89,7 +89,7 @@ export function SubmissionCandidate({ recordId, keyConfigured, keyRevision, onCh
     <LoadState loading={details.loading && !candidate} error={details.error} retry={details.reload}>고른 기록의 제출 준비 상태를 확인하는 중이에요.</LoadState>
     {candidate && <div className="submission-columns">
       <Panel stack aria-label="제출 준비 상태">
-        <SectionHeading title="제출 준비"><Tag className={submittable ? "tag-ok" : "tag-warn"}>
+        <SectionHeading title="제출 준비"><Tag tone={submittable ? "ok" : "warn"}>
             {submittable ? "제출 가능" : "준비 필요"}
           </Tag></SectionHeading>
         {candidate.issues?.length > 0 && <ul className="submission-issues">
@@ -103,9 +103,9 @@ export function SubmissionCandidate({ recordId, keyConfigured, keyRevision, onCh
           : <IndexPreparation candidate={candidate} onQueued={details.reload} />}
         <Status error={submitting.error} />
         <div className="actions">
-          <Button ref={submitTrigger} className="btn btn-primary" aria-haspopup="dialog" busy={submitting.busy}
+          <Button ref={submitTrigger} variant="primary" aria-haspopup="dialog" busy={submitting.busy}
             disabled={blocked || !ready} onClick={submit}>제출</Button>
-          {!keyConfigured && <a className="btn" href="#submission-grading-key">채점용 키 연결</a>}
+          {!keyConfigured && <Button href="#submission-grading-key">채점용 키 연결</Button>}
           {!ready && <p className="note">{!keyConfigured?'채점용 키를 먼저 저장해 주세요.':!indexVersion?'색인을 먼저 준비해 주세요.':'위의 준비 필요 항목을 먼저 해결해 주세요.'}</p>}
         </div>
       </Panel>
