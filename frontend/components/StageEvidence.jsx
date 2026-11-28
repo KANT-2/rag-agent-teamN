@@ -1,3 +1,4 @@
+import { TabBar } from "./ui.jsx";
 import {useState} from 'react';
 import {ProcessingFlow} from './EvidenceCharts.jsx';
 import {SourceDocument,normalizeOriginalDocuments} from './ParsedPage.jsx';
@@ -16,7 +17,8 @@ function StageResultGroups({value,id,identity}){
  const current=keys.includes(active)?active:keys[0],data=value[current];
  const label={results:'검색 결과',records:'검색 근거',context:'최종 문맥',hits:'검색 결과',included:'포함한 근거',excluded:'제외한 근거',request:'검색 요청'};
  const scalar=Object.fromEntries(Object.entries(value).filter(([,v])=>v!=null&&typeof v!=='object'));
- return <div>{Object.keys(scalar).length>0&&<StructuredData data={scalar}/>}<div className="reader-tabs">{keys.map(k=><button key={k} type="button" aria-pressed={current===k} onClick={()=>setActive(k)}>{label[k]}{Array.isArray(value[k])?` · ${value[k].length}개`:''}</button>)}</div>{Array.isArray(data)&&!data.length?<p className="proof-caption">이 항목에 저장된 근거가 없습니다.</p>:Array.isArray(data)&&data.some(r=>r.chunk_id||r.source_file)?<SearchOutput key={identity+'-'+current} rows={data} id={id}/>:<StructuredData data={data} primary/>}</div>;
+ return <div>{Object.keys(scalar).length>0&&<StructuredData data={scalar}/>}<TabBar label="단계 결과" value={current} onChange={setActive}
+    options={keys.map(k => [k, label[k] + (Array.isArray(value[k]) ? ` · ${value[k].length}개` : '')])}/>{Array.isArray(data)&&!data.length?<p className="proof-caption">이 항목에 저장된 근거가 없습니다.</p>:Array.isArray(data)&&data.some(r=>r.chunk_id||r.source_file)?<SearchOutput key={identity+'-'+current} rows={data} id={id}/>:<StructuredData data={data} primary/>}</div>;
 }
 export function StageEvidence({row,tab,id,info={}}){
  const stage=row.stage||'',input=row.input||{},output=row.output||{},value=row[tab];

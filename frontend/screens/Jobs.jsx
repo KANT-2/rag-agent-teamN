@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react';
 import { Field, Select, TextInput } from '../components/form.jsx';
-import { Button, LoadState, PageHeader, Panel, Status, Track } from "../components/ui.jsx";
+import { Button, LoadState, PageHeader, Panel, Status, TabBar, Track } from "../components/ui.jsx";
 import { api, useSession } from '../lib/api.js';
 import { creatorLabel, fmtTime } from '../lib/format.js';
 import { useAction, useAsync, usePoll } from '../lib/hooks.js';
@@ -35,7 +35,8 @@ export function Jobs({active}) {
     actions={<Button onClick={data.reload}>새로고침</Button>}
   />
     <div className="job-summary">{['running','queued','failed','done'].map(key=><div key={key}><span>{STATES[key]}</span><strong>{all.filter(job=>job.status===key).length}</strong></div>)}</div>
-    <Panel stack><div className="list-toolbar"><Field label="작업 검색" width="grow"><TextInput type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="작성자, 작업 종류, ID"/></Field><Field label="상태"><Select value={status} onChange={event=>setStatus(event.target.value)}><option value="">전체 상태</option>{Object.entries(STATES).map(([key,label])=><option key={key} value={key}>{label}</option>)}</Select></Field><div className="segmented">{[[false,'팀 전체'],[true,'내 작업']].map(([value,label])=><button type="button" key={label} aria-pressed={mine===value} onClick={()=>setMine(value)}>{label}</button>)}</div></div>
+    <Panel stack><div className="list-toolbar"><Field label="작업 검색" width="grow"><TextInput type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="작성자, 작업 종류, ID"/></Field><Field label="상태"><Select value={status} onChange={event=>setStatus(event.target.value)}><option value="">전체 상태</option>{Object.entries(STATES).map(([key,label])=><option key={key} value={key}>{label}</option>)}</Select></Field><TabBar label="작업 범위" value={mine} onChange={setMine}
+    options={[[false, '팀 전체'], [true, '내 작업']]}/></div>
       <LoadState loading={data.loading && !data.data} error={data.error} retry={data.reload}>작업 큐를 불러오는 중입니다.</LoadState>
       <div className="table-wrap"><table className="data-table queue-table"><thead><tr><th>작업</th><th>작성자</th><th>상태</th><th>현재 단계</th><th>시작 시각</th><th></th></tr></thead><tbody>{rows.map(job=>{
         const selected=params.get('job')===job.job_id,progress=jobProgress(job.progress);

@@ -1,5 +1,5 @@
 /** 화면 곳곳에서 쓰는 작은 부품. 모양은 web/styles.css 의 클래스를 그대로 쓴다. */
-import { createContext, useContext } from "react";
+import { createContext, useContext, useLayoutEffect, useRef } from "react";
 
 import { FriendlyError } from "./FriendlyError.jsx";
 
@@ -41,6 +41,36 @@ export function SectionHeading({ title, id, eyebrow, description, children }) {
     </div>
     {children}
   </div>;
+}
+
+export function TabBar({ label, options, value, onChange, navigation = false, className = "" }) {
+  const bar = useRef(null);
+  useLayoutEffect(() => {
+    const node = bar.current;
+    if (!node) return;
+    // Only scroll the bar. Changing a nested view must preserve the reader's vertical position.
+    const reveal = () => {
+      const active = node.querySelector('[aria-current="page"], [aria-pressed="true"]');
+      if (!active || node.scrollWidth <= node.clientWidth) return;
+      const bounds = node.getBoundingClientRect(), item = active.getBoundingClientRect();
+      if (item.left < bounds.left) node.scrollLeft += item.left - bounds.left;
+      else if (item.right > bounds.right) node.scrollLeft += item.right - bounds.right;
+    };
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [value, options.length]);
+
+  const Group = navigation ? "nav" : "div";
+  if (!options.length) return null;
+  return <Group ref={bar} className={`tab-bar ${className}`.trim()} role={navigation ? undefined : "group"} aria-label={label}>
+    {options.map(([key, text, count]) => <button type="button" key={String(key)}
+      aria-current={navigation && key === value ? "page" : undefined}
+      aria-pressed={navigation ? undefined : key === value} onClick={() => onChange(key)}>
+      {text}{count != null && <span className="tab-count">{count}</span>}
+    </button>)}
+  </Group>;
 }
 
 /** 상태 문장 (오류 또는 결과). 비어 있으면 자리만 둔다. */

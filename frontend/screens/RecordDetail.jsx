@@ -10,7 +10,7 @@ import { MetricLabel } from "../components/MetricLabel.jsx";
 import { ReproductionTag } from "../components/RecordSummary.jsx";
 import { Modal } from "../components/Modal.jsx";
 import { Field, TextArea } from "../components/form.jsx";
-import { Button, LoadState, PageHeader, Panel, SectionHeading, Tag } from "../components/ui.jsx";
+import { Button, LoadState, PageHeader, Panel, SectionHeading, TabBar, Tag } from "../components/ui.jsx";
 import { Documents, Chunks, Questions, Stages, Reports, Vectors, WorkResults } from "../components/RecordEvidence.jsx";
 import { DocumentText, StructuredData } from "../components/ResultData.jsx";
 import { api, session, useSession } from "../lib/api.js";
@@ -90,13 +90,12 @@ function Reproduction({record,info,onChange,onReproduce,requesting,returnTo}) {
 
 export function RecordDetail({id,active,onBack,picking=false,returnRecord=''}) {
  const params=useScreenParams(active),{finished}=useJobs(),toast=useToast();
- const tabsRef=useRef(null),pageRef=useRef(null);
+ const pageRef=useRef(null);
  const detail=useAsync(signal=>api(`/replays/${id}`,{signal}),[id,finished],{enabled:active});
  const model=useAsync(signal=>api(`/replays/${id}/view`,{signal}),[id],{enabled:active,keep:false});
  const record=detail.data,info=model.data;
  const [requesting,setRequesting]=useState(false);
  useEffect(()=>{if(active&&record){const title=pageRef.current?.querySelector('h1');title?.focus({preventScroll:true});window.scrollTo({top:0});}},[id,active,Boolean(record)]);
- useEffect(()=>{const nav=tabsRef.current,target=nav?.querySelector('[aria-current="page"]');if(nav&&target)nav.scrollTo({left:target.offsetLeft-(nav.clientWidth-target.offsetWidth)/2});},[id,params.get('tab'),info]);
  const reproduce=async requiresOpenAI=>{setRequesting(true);try{await api(`/replays/${id}/reproduce`,{method:'POST',body:{},headers:requiresOpenAI===false?undefined:savedPersonalKeyHeaders()});detail.reload();toast('서버에 재현을 요청했습니다.');}catch(e){if(e.status===422)api('/session',{fresh:true}).then(current=>session.set(prior=>({...prior,...current,loaded:true}))).catch(()=>{});toast(e.message,true);}finally{setRequesting(false);}};
  if(!record||!info)return <section className="view-section lab-page"><PageHeader
     back={{ label: "목록", onClick: onBack }}
@@ -119,7 +118,8 @@ export function RecordDetail({id,active,onBack,picking=false,returnRecord=''}) {
     description={<>Git 작성자 {creatorLabel(record.owner)} · {fmtTime(record.created_at)}{m.dataset?.cases?` · ${m.dataset.cases}문항`:''}</>}
     actions={<>{record.parent&&<a className="btn" href={href('compare',{a:record.parent,b:id})}>기준과 비교</a>}{canReproduce&&tab!=='reproduction'&&<Button className="btn btn-primary" onClick={()=>onTab('reproduction')}>재현·제출</Button>}</>}
   />
-  <nav ref={tabsRef} className="result-tabs" aria-label="실험 결과 보기">{tabs.map(([key,label])=><button type="button" key={key} aria-current={tab===key?'page':undefined} onClick={()=>onTab(key)}>{label}</button>)}</nav>
+  <TabBar navigation className="detail-tabs" label="실험 결과 보기" value={tab} onChange={onTab}
+    options={tabs}/>
   <div className="result-tab-panel" key={`${id}-${tab}`}>
    {tab==='overview'&&<Overview record={record} info={info} onTab={onTab}/>}
    {tab==='documents'&&<Documents id={id} info={info}/>}
