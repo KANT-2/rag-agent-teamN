@@ -3,10 +3,13 @@ import { Fragment, useState } from "react";
 import { formatValue } from "../lib/format.js";
 import { fieldLabel } from "../lib/labels.js";
 
-export function ExpandableText({ text = "", length = 500, className = "" }) {
+const isIdentifier = key => /^(?:id|commit|sha|sha256|index_version)$|_(?:id|commit|sha|sha256|hash)$/.test(key);
+
+export function ExpandableText({ text = "", length = 500, className = "", monospace = false }) {
+  const Value = monospace ? "code" : "span";
   const [open, setOpen] = useState(false);
   const value = String(text || "");
-  return <div className={`readable-text ${className}`}><span>{open ? value : value.slice(0, length)}{!open && value.length > length ? "…" : ""}</span>
+  return <div className={`readable-text ${className}`}><Value>{open ? value : value.slice(0, length)}{!open && value.length > length ? "…" : ""}</Value>
     {value.length > length && <button className="text-action" type="button" onClick={() => setOpen(!open)}>{open ? "접기" : "전체 읽기"}</button>}</div>;
 }
 
@@ -24,7 +27,7 @@ export function DataTable({ rows = [], columns }) {
   if (!keys.length) return <div className="data-sections">{rows.slice(0, shown).map((row, i) => <StructuredData key={i} data={row} depth={1} />)}
     {rows.length > shown && <Button onClick={() => setShown(shown + 20)}>다음 항목 보기</Button>}</div>;
   return <><Table><thead><tr>{keys.map(key => <th key={key} className={numericKeys.has(key) ? "num" : undefined}>{fieldLabel(key)}</th>)}<th><span className="sr-only">상세 내용</span></th></tr></thead>
-    <tbody>{objectRows.slice(0, shown).map((row, index) => <Fragment key={index}><tr>{keys.map(key => <td key={key} className={numericKeys.has(key) ? "num" : undefined}><ExpandableText text={formatValue(row[key], key)} length={160} /></td>)}
+    <tbody>{objectRows.slice(0, shown).map((row, index) => <Fragment key={index}><tr>{keys.map(key => <td key={key} className={numericKeys.has(key) ? "num" : undefined}><ExpandableText monospace={isIdentifier(key)} text={formatValue(row[key], key)} length={160} /></td>)}
       <td><details className="cell-details"><summary>상세</summary><StructuredData data={row} depth={1} /></details></td></tr></Fragment>)}</tbody></Table>
     {objectRows.length > shown && <Button size="small" onClick={() => setShown(shown + 20)}>항목 더 보기 ({objectRows.length - shown})</Button>}</>;
 }
@@ -41,7 +44,7 @@ export function StructuredData({ data, depth = 0, primary = false }) {
   const scalar = entries.filter(([, value]) => typeof value !== "object");
   const complex = entries.filter(([, value]) => typeof value === "object");
   return <div className="structured-data">
-    {scalar.length > 0 && <dl className="property-list">{scalar.map(([key, value]) => <div key={key}><dt>{fieldLabel(key)}</dt><dd><ExpandableText text={formatValue(value, key)} length={500} /></dd></div>)}</dl>}
+    {scalar.length > 0 && <dl className="property-list">{scalar.map(([key, value]) => <div key={key}><dt>{fieldLabel(key)}</dt><dd><ExpandableText monospace={isIdentifier(key)} text={formatValue(value, key)} length={500} /></dd></div>)}</dl>}
     {complex.map(([key, value]) => <details className="data-group" key={key} open={primary && depth===0 && ['results','rows','candidates','query','answer','retrieved'].includes(key)}>
       <summary>{fieldLabel(key)}{Array.isArray(value) && <Tag>{value.length}</Tag>}</summary>
       <StructuredData data={value} depth={depth + 1} />
