@@ -126,9 +126,7 @@ export function Reports({id,info={}}) {
    summary_only: independent && path ? true : undefined, include_catalog: independent && path ? false : undefined,
    path, offset, limit: 20, q: rowSearch.query, node: node.length ? JSON.stringify(node) : '', complete: fullText || undefined,
  };
- const data = useReplayContent(id, 'reports', query, {
-   keep: true, deps: [path, offset, rowSearch.query, JSON.stringify(node), fullText],
- });
+ const data = useReplayContent(id, 'reports', query, { keep: true });
  const result = data.data;
  if(result?.choices)navigation.current.catalog=result.choices;
  if(result?.study)navigation.current.study=result.study;

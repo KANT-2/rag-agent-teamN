@@ -1,8 +1,6 @@
 /** 서버 API 호출. 모든 요청은 /api 아래로 가고, 실패하면 서버가 준 문장을 담은 ApiError 를 던진다. */
 import { createStore, useStore } from "./store.js";
-import { canonicalRequestKey, clearRequestCache, invalidateRequestKey, invalidateSignalRequests, readRequest } from "./request-cache.js";
-export { invalidateSignalRequests };
-export const invalidateApiCache = clearRequestCache;
+import { canonicalRequestKey, clearRequestCache, invalidateRequestKey, readRequest } from "./request-cache.js";
 
 /** 접속 정보 (GET /session). 로그인이 끊기면 google_user 가 null 이 된다. */
 export const session = createStore({ loaded: false, authentication_required: false, google_enabled: false,

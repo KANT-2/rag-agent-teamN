@@ -45,7 +45,7 @@ export function SourceDocument({id,sourceFile,pages=[],highlight='',initialMode=
  const originals=values?normalizeOriginalDocuments(values,id):undefined;
  const original=originals?.find?.(item=>item.source_file===sourceFile);
  const parsed = useReplayContent(id, 'documents', { document: sourceFile, pdf_page: page }, {
-   deps: [sourceFile, page, mode], enabled: active && (mode === 'parsed' || (original?.available && !original.pages)),
+   extraDeps: [mode], enabled: active && (mode === 'parsed' || (original?.available && !original.pages)),
  });
  const maxPage=original?.pages||parsed.data?.pdf_pages_max||Math.max(...candidates,1);
  const choosePage=value=>{const next=Math.max(1,Math.min(maxPage,Math.trunc(Number(value)||1)));if(onPageChange)onPageChange(next);else setLocalPage(next);};

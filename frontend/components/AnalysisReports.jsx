@@ -91,7 +91,6 @@ export function MaterialReader({result,onNode,onExpand,recordId,path,query=''}){
    offset: (result.offset || 0) + selected, limit: 1, include_catalog: false, complete: true,
  }, {
    enabled: !!(result.summary_only && result.items?.length),
-   deps: [path, JSON.stringify(result.node), query, result.offset, selected],
  });
  if(result.kind==='material_object'&&!result.entries?.length)return <p className="empty">조건에 맞는 항목이 없습니다.</p>;
  if(result.kind==='material_object')return <MaterialObject entries={result.entries} node={result.node} onNode={onNode}/>;
