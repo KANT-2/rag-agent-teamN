@@ -1,6 +1,9 @@
-import { useEffect, useState } from "react";
-import { useReplayContent } from "../lib/hooks.js";
+import { useEffect, useRef, useState } from "react";
+import { api } from "../lib/api.js";
+import { useAsync, useReplayContent } from "../lib/hooks.js";
 import { setRouteParams } from "../lib/router.js";
+import { EmbeddingCoordinates } from "./EmbeddingCoordinates.jsx";
+import { VectorHeatmap } from "./EvidenceCharts.jsx";
 import { Field, Select } from "./form.jsx";
 import { Modal } from "./Modal.jsx";
 import { ParsedBlocks, normalizeOriginalDocuments } from "./ParsedPage.jsx";
@@ -178,5 +181,102 @@ export function Documents({ id, info, params }) {
     <Modal size="wide" id="parsing-settings" open={settings} title="실행에 사용한 파싱 설정" onClose={() => setSettings(false)}>
       <SettingsInspector config={info.config} initial="parse"/>
     </Modal>
+  </Panel>;
+}
+
+const VECTOR_PAGE_SIZE = 5;
+const vectorViews = [["input", "임베딩 입력"], ["distribution", "벡터 분포"], ["values", "실제 수치"]];
+
+function VectorBody({ view, vector, meta, row }) {
+  if (view === "values") return <div className="vector-values reader-scroll">
+    {vector.map((n, i) => <span key={i}><small>{i}</small>{n.toPrecision(5)}</span>)}
+  </div>;
+  if (view === "distribution") {
+    const norm = Math.sqrt(vector.reduce((sum, n) => sum + n * n, 0));
+    return <div className="vector-distribution-view">
+      <VectorHeatmap vector={vector} row={row}/>
+      <p>색은 차원별 값의 부호와 크기입니다. 각 칸에 마우스를 올리면 해당 차원 구간의 값을 볼 수 있습니다.</p>
+      <dl className="stage-facts">
+        <div><dt>L2 norm</dt><dd>{norm.toFixed(5)}</dd></div>
+        <div><dt>최솟값</dt><dd>{Math.min(...vector).toFixed(5)}</dd></div>
+        <div><dt>최댓값</dt><dd>{Math.max(...vector).toFixed(5)}</dd></div>
+      </dl>
+    </div>;
+  }
+  return <div className="reader-scroll embedding-input">{meta?.embedding_text === ""
+    ? <p className="proof-caption">저장된 임베딩 입력은 빈 문자열입니다.</p>
+    : <DocumentText text={meta?.embedding_text ?? "이 파일에는 임베딩 입력 본문 연결 정보가 없습니다."}/>}
+  </div>;
+}
+
+function vectorNumber(query) {
+  const match = /^#?(\d+)$/.exec(query.trim());
+  return match && positiveInteger(match[1]);
+}
+
+export function Vectors({ id, files, info, params }) {
+  const toolbar = useRef(null);
+  const paths = Object.keys(files).filter(p => p.endsWith(".npy"));
+  const path = paths.includes(params.get("vectorFile")) ? params.get("vectorFile") : paths[0];
+  const query = params.get("vectorSearch") || "";
+  const row = (vectorNumber(query) || positiveInteger(params.get("vector")) || 1) - 1;
+  const offset = pageOffset(row, VECTOR_PAGE_SIZE);
+  const data = useAsync(signal => api(`/replays/${id}/vectors`, { signal, query: { path, offset, limit: VECTOR_PAGE_SIZE } }),
+    [id, path, offset], { enabled: Boolean(path), keep: false });
+  const result = data.data, total = result?.rows;
+  const view = vectorViews.some(([key]) => key === params.get("vectorView")) ? params.get("vectorView") : "input";
+  const vector = (!query || vectorNumber(query)) && result?.items[row - offset];
+  const meta = result?.metadata?.[row - offset];
+  const model = info.config?.indexes?.find(index => index.name === meta?.index)?.embedder?.params?.model;
+  const select = index => setRouteParams({ vector: index + 1, vectorSearch: null, vectorPage: null });
+  useEffect(() => {
+    if (!query && total != null && row >= Math.max(1, total)) select(Math.max(0, total - 1));
+  }, [row, total, query]);
+
+  const items = (result?.items || []).flatMap((values, i) => {
+    const index = offset + i, entry = result.metadata?.[i];
+    if (query && (!vector || row !== index)) return [];
+    return [{
+      key: index, eyebrow: [`벡터 #${index + 1}`, sourcePages(entry)].filter(Boolean).join(" · "),
+      title: entry?.section_title || entry?.source_file || "저장된 벡터", note: entry?.source_file || result.dtype,
+      mark: <VectorHeatmap vector={values} row={index}/>,
+    }];
+  });
+  const count = result ? `벡터 ${query ? items.length + " / " : ""}${number(total)}개 · ${number(result.shape[1])}차원 · ${result.dtype}` : "—";
+  function search(value) {
+    const n = vectorNumber(value);
+    setRouteParams({ vectorSearch: value, vectorPage: null, ...(n && n <= total ? { vector: n } : {}) });
+  }
+
+  return <Panel className="vector-comparison">
+    <SectionHeading title="임베딩 입력과 실제 문서 비교" description="벡터를 고르면 임베딩에 넣은 정확한 본문과 원문 페이지를 함께 볼 수 있습니다.">
+      {path && <Button href={`/api/replays/${encodeURIComponent(id)}/files/${path}`} download>벡터 파일 받기</Button>}
+    </SectionHeading>
+    {path && <EmbeddingCoordinates id={id} path={path} selectedRow={Math.min(row, Math.max(0, (total ?? row + 1) - 1))}
+      onSelectRow={select} vector={vector} selectedMetadata={meta}
+      onCompare={() => toolbar.current?.scrollIntoView({ block: "start" })}/>}
+    <div ref={toolbar} className="reader-tools-anchor">
+      <ReaderToolbar search={{ label: "벡터 검색", placeholder: "벡터 번호", inputMode: "numeric", value: query, onChange: search }} count={count}>
+        <Field label="벡터 자료 선택"><Select value={path || ""} onChange={event => setRouteParams({
+          vectorFile: event.target.value, vector: null, vectorSearch: null, vectorPage: null,
+        })}>
+          {paths.map(p => <option value={p} key={p}>{p.replace(/^index\//, "")}</option>)}
+        </Select></Field>
+      </ReaderToolbar>
+    </div>
+    <LoadState {...data} retry={data.reload}>벡터와 원문 연결을 읽는 중입니다.</LoadState>
+    {(!path || result && !vector) && <Empty>{query ? "해당 번호의 벡터가 없습니다." : "저장된 벡터가 없습니다."}</Empty>}
+    <SourceReader label="벡터 목록" items={items} selected={query ? 0 : row} onSelect={query ? () => {} : select}
+      offset={query ? 0 : offset} total={query ? items.length : total} limit={VECTOR_PAGE_SIZE}
+      source={comparisonSource(id, info, meta, meta?.embedding_text, params, "vector")} sourceKey={path + row}>
+      {vector && <>
+        <ReaderHeading eyebrow="저장된 임베딩" title={`벡터 #${row + 1}`} badge={number(result.shape[1]) + "차원"}
+          meta={[meta?.source_file || "문서 출처 정보 없음", sourcePages(meta), model].filter(Boolean).join(" · ")}
+          tabs={{ label: "벡터 보기", value: view, options: vectorViews,
+            onChange: next => setRouteParams({ vectorView: next === "input" ? null : next }) }}/>
+        <VectorBody key={row} view={view} vector={vector} meta={meta} row={row}/>
+        <footer className="reader-provenance">검색 인덱스 {meta?.index || "—"} · 저장 행 {row}</footer>
+      </>}
+    </SourceReader>
   </Panel>;
 }

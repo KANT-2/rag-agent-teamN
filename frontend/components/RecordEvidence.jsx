@@ -1,14 +1,9 @@
 import { FriendlyError } from "./FriendlyError.jsx";
-import {EmbeddingCoordinates} from './EmbeddingCoordinates.jsx';
-import {SourceComparison} from './ParsedPage.jsx';
 import {AnalysisReport,StudyOverview,MaterialReader} from './AnalysisReports.jsx';
 import {StageEvidence} from './StageEvidence.jsx';
-import {VectorHeatmap} from './EvidenceCharts.jsx';
-import {SettingsInspector} from './SettingsInspector.jsx';
 import {Modal} from './Modal.jsx';
 import { useEffect, useRef, useState } from "react";
-import { api } from "../lib/api.js";
-import { useAsync, useQueryPage, useReplayContent } from "../lib/hooks.js";
+import { useQueryPage, useReplayContent } from "../lib/hooks.js";
 import { useSearchQuery } from "../lib/search.js";
 import { durationLabel } from "../lib/format.js";
 import { Button, Empty, LoadState, Panel, SectionHeading, TabBar, Tag } from "./ui.jsx";
@@ -110,21 +105,6 @@ export function Reports({id,info={}}) {
  <LoadState loading={data.loading} error={data.error} retry={data.reload}>분석 결과를 읽는 중입니다.</LoadState>
  {result&&!data.loading&&!data.error&&<div className="report-view-content" key={result.path+'-'+JSON.stringify(node)+'-'+offset}>{independent&&!path?<StudyOverview study={study||result} info={info} onOpenMaterial={choose}/>:materialView?<MaterialReader result={result} recordId={id} path={path} query={rowSearch.query} onNode={goNode} onExpand={()=>setFullText(true)}/>:<AnalysisReport result={result} id={id} info={info}/>}</div>}
  {(!independent||path)&&<Pager offset={offset} total={result?.total} onChange={setOffset}/>}</Panel>;
-}
-
-export function Vectors({id,files,info={}}) {
- const paths=Object.keys(files).filter(p=>p.endsWith('.npy'));
- const [path,setPath]=useState(paths[0]),[offset,setOffset]=useState(0),[selected,setSelected]=useState(0),[view,setView]=useState('input');
- const data=useAsync(signal=>api(`/replays/${id}/vectors`,{signal,query:{path,offset,limit:5}}),[id,path,offset],{keep:false});
- const result=data.data,vector=result?.items?.[selected],meta=result?.metadata?.[selected],spec=info.config?.indexes?.find(i=>i.name===meta?.index);
- const selectRow=row=>{setOffset(Math.floor(row/5)*5);setSelected(row%5);};
- const showComparison=()=>document.querySelector('.vector-coordinate-result')?.scrollIntoView({block:'start',behavior:'smooth'});
- const norm=vector?Math.sqrt(vector.reduce((a,n)=>a+n*n,0)):null;
- const highlight=(meta?.embedding_text||'').split('\n').find(t=>t.length>35&&!/^[#|>]/.test(t))?.slice(0,35)||'';
- return <Panel className="evidence-v3 vector-comparison"><SectionHeading title="임베딩 입력과 실제 문서 비교" description="벡터를 고르면 임베딩에 넣은 정확한 본문과 원문 페이지를 함께 볼 수 있습니다."><Button href={pathOf(id,path)} download>벡터 파일 받기</Button></SectionHeading><>{paths.length>1&&<Field label="벡터 자료 선택"><Select value={path} onChange={e=>{setPath(e.target.value);setOffset(0);setSelected(0);}}>{paths.map(p=><option value={p} key={p}>{p.replace(/^index\//,'')}</option>)}</Select></Field>}<EmbeddingCoordinates id={id} path={path} selectedRow={offset+selected} onSelectRow={selectRow} vector={vector} selectedMetadata={meta} onCompare={showComparison}/></><LoadState loading={data.loading} error={data.error} retry={data.reload}>벡터와 원문 연결을 읽는 중입니다.</LoadState>
- {result&&<><div className="vector-summary-strip"><span>벡터 <strong>{result.shape[0].toLocaleString('ko')}개</strong></span><span><strong>{result.shape[1].toLocaleString('ko')}차원</strong></span><span>{spec?.embedder?.params?.model||result.dtype}</span></div><div className="content-split vector-coordinate-result"><div className="item-list">{result.items.map((v,i)=><button type="button" className="item-option" key={i} aria-pressed={selected===i} onClick={()=>setSelected(i)}><span className="item-eyebrow">벡터 #{offset+i+1}</span><strong>{result.metadata?.[i]?.section_title||result.metadata?.[i]?.source_file||'저장된 벡터'}</strong><small>{result.metadata?.[i]?.pdf_pages?.length?`PDF ${result.metadata[i].pdf_pages.join(', ')}쪽`:result.dtype}</small><VectorHeatmap vector={v} row={offset+i}/></button>)}</div><div className="selected-content">{vector&&<SourceComparison key={meta?.chunk_id||offset+selected} id={id} originalDocuments={info.original_document_details??info.original_documents} sourceFile={meta?.source_file} pages={meta?.pdf_pages} highlight={highlight} label="임베딩 입력"><section><div className="selected-content-heading"><h3>벡터 #{offset+selected+1}</h3><Tag>{result.shape[1]}차원</Tag></div><p className="evidence-source">{meta?.source_file||'문서 출처 정보 없음'}{meta?.pdf_pages?.length?` · PDF ${meta.pdf_pages.join(', ')}쪽`:''}</p><TabBar label="벡터 보기" value={view} onChange={setView}
-    options={[['input','임베딩 입력'],['distribution','벡터 분포'],['values','실제 수치']]}/>{view==='input'?<div className="reader-scroll embedding-input">{meta?.embedding_text===''?<p className="proof-caption">저장된 임베딩 입력은 빈 문자열입니다.</p>:<DocumentText text={meta?.embedding_text??'이 파일에는 임베딩 입력 본문 연결 정보가 없습니다.'}/>}</div>:view==='distribution'?<div className="vector-distribution-view"><VectorHeatmap vector={vector} row={offset+selected}/><p>색은 차원별 값의 부호와 크기입니다. 각 칸에 마우스를 올리면 해당 차원 구간의 값을 볼 수 있습니다.</p><dl className="stage-facts"><div><dt>L2 norm</dt><dd>{norm.toFixed(5)}</dd></div><div><dt>최솟값</dt><dd>{Math.min(...vector).toFixed(5)}</dd></div><div><dt>최댓값</dt><dd>{Math.max(...vector).toFixed(5)}</dd></div></dl></div>:<div className="vector-values reader-scroll">{vector.map((n,i)=><span key={i}><small>{i}</small>{n.toPrecision(5)}</span>)}</div>}<footer className="reader-provenance">검색 인덱스 {meta?.index||'—'} · 저장 행 {offset+selected}</footer></section></SourceComparison>}</div></div><Pager offset={offset} total={result.rows} limit={5} onChange={n=>{setOffset(n);setSelected(0);}}/></>}
- </Panel>;
 }
 
 export function WorkResults({id}) {

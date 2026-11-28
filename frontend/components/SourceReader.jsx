@@ -76,8 +76,7 @@ export function SourceReader({ label, items, selected, onSelect, offset, total, 
           onClick={event => choose(event, offset + i)}>
           <span className="item-eyebrow">{item.eyebrow}</span>
           <strong>{item.title}</strong>
-          <small>{item.note}</small>
-          {item.mark}
+          <div className="reader-item-note"><small>{item.note}</small>{item.mark}</div>
         </button>)}
         {!items.length && <Empty>{emptyList}</Empty>}
       </aside>

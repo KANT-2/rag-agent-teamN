@@ -1,6 +1,6 @@
 import { TextInput } from "./form.jsx";
 import { FriendlyError } from "./FriendlyError.jsx";
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api } from '../lib/api.js';
 import { useAsync, useReplayContent } from '../lib/hooks.js';
 import { Button, Empty, LoadState, Loading, TabBar } from "./ui.jsx";
@@ -32,12 +32,6 @@ export function normalizeOriginalDocuments(values,id){
  return (values||[]).map(item=>typeof item==='string'?{source_file:item,available:true,pages:null,url:`/api/replays/${id}/original?document=${encodeURIComponent(item)}`,page_image_url:`/api/replays/${id}/page-image?document=${encodeURIComponent(item)}`}:item);
 }
 
-export function useWideDocumentLayout(){
- const [wide,setWide]=useState(()=>matchMedia('(min-width:1001px)').matches);
- useEffect(()=>{const media=matchMedia('(min-width:1001px)'),change=()=>setWide(media.matches);media.addEventListener('change',change);return()=>media.removeEventListener('change',change);},[]);
- return wide;
-}
-
 function PdfPreview({ src, sourceFile, page, zoom }) {
   const [status, setStatus] = useState("loading");
   const [retry, setRetry] = useState(0);
@@ -60,18 +54,18 @@ function PdfPreview({ src, sourceFile, page, zoom }) {
 
 export function SourceDocument({ id, sourceFile, pages = [], originalDocuments, highlight,
   selectedPage, onPageChange, pageCount, initialMode = "pdf", mode: selectedMode, onModeChange,
-  active = true, showModeTabs = true, forcedMode }) {
+  showModeTabs = true }) {
   const candidates = [...new Set(pages.filter(n => Number.isInteger(n) && n > 0))].sort((a, b) => a - b);
   const [localPage, setLocalPage] = useState(candidates[0] || 1);
   const [localMode, setLocalMode] = useState(initialMode), [zoom, setZoom] = useState(100);
-  const page = selectedPage ?? localPage, mode = forcedMode || selectedMode || localMode;
+  const page = selectedPage ?? localPage, mode = selectedMode || localMode;
   const fallback = useAsync(signal => api(`/replays/${id}/view`, { signal }), [id], {
-    enabled: active && originalDocuments == null, keep: false,
+    enabled: originalDocuments == null, keep: false,
   });
   const values = originalDocuments ?? fallback.data?.original_document_details ?? fallback.data?.original_documents;
   const original = normalizeOriginalDocuments(values, id).find(doc => doc.source_file === sourceFile);
   const parsed = useReplayContent(id, "documents", { document: sourceFile, pdf_page: page }, {
-    enabled: active && (mode === "parsed" || (original?.available && !original.pages && !pageCount)),
+    enabled: mode === "parsed" || (original?.available && !original.pages && !pageCount),
   });
   const maxPage = pageCount || original?.pages || parsed.data?.pdf_pages_max || Math.max(page, ...candidates, 1);
   const choosePage = value => (onPageChange || setLocalPage)(Math.max(1, Math.min(maxPage, Math.trunc(Number(value) || 1))));
@@ -100,7 +94,7 @@ export function SourceDocument({ id, sourceFile, pages = [], originalDocuments, 
       </div>}
     </> : <>
       <LoadState {...fallback} retry={fallback.reload}>원본 문서를 확인하는 중입니다.</LoadState>
-      {original?.available && active && <>
+      {original?.available && <>
         <div className="original-zoom-controls"><span>보기 크기 {zoom}%</span>
           <Button size="small" aria-label="원본 PDF 축소" disabled={zoom <= 100} onClick={() => setZoom(zoom - 50)}>축소</Button>
           <Button size="small" aria-label="원본 PDF 확대" disabled={zoom >= 300} onClick={() => setZoom(zoom + 50)}>확대</Button>
@@ -113,11 +107,4 @@ export function SourceDocument({ id, sourceFile, pages = [], originalDocuments, 
     {original?.url && <a className="source-external-link original-file-link" href={`${original.url}#page=${page}`}
       target="_blank" rel="noreferrer">원본 PDF 새 탭으로 열기 · {page}쪽</a>}
   </section>;
-}
-
-export function SourceComparison({id,sourceFile,pages=[],highlight,children,label='청크',originalDocuments}) {
- const [view,setView]=useState('result'),wide=useWideDocumentLayout();
- if(!sourceFile)return <div className="source-comparison">{children}<Empty>이 파일에는 원문 연결 정보가 없습니다.</Empty></div>;
- return <div className="source-comparison original-source-comparison">{!wide && <TabBar className="comparison-mobile-tabs" label="문서 대조" value={view} onChange={setView}
-    options={[['result', label], ['pdf', '원본 PDF'], ['parsed', '파싱 원문']]}/>}<div className={`source-comparison-columns mobile-${view==='result'?'result':'source'}`}><div className="comparison-result">{children}</div><div className="comparison-original"><SourceDocument key={sourceFile+'-'+pages?.join(',')} id={id} sourceFile={sourceFile} pages={pages} highlight={highlight} originalDocuments={originalDocuments} active={wide||view!=='result'} showModeTabs={wide} forcedMode={wide?undefined:view==='parsed'?'parsed':'pdf'}/></div></div></div>;
 }
