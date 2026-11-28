@@ -68,7 +68,7 @@ export function SourceDocument({id,sourceFile,pages=[],highlight='',initialMode=
 
 export function SourceComparison({id,sourceFile,pages=[],highlight,children,label='청크',originalDocuments}) {
  const [view,setView]=useState('result'),wide=useWideDocumentLayout();
- if(!sourceFile)return <div className="source-comparison">{children}<p className="proof-caption">이 파일에는 원문 연결 정보가 없습니다.</p></div>;
+ if(!sourceFile)return <div className="source-comparison">{children}<Empty>이 파일에는 원문 연결 정보가 없습니다.</Empty></div>;
  return <div className="source-comparison original-source-comparison">{!wide && <TabBar className="comparison-mobile-tabs" label="문서 대조" value={view} onChange={setView}
     options={[['result', label], ['pdf', '원본 PDF'], ['parsed', '파싱 원문']]}/>}<div className={`source-comparison-columns mobile-${view==='result'?'result':'source'}`}><div className="comparison-result">{children}</div><div className="comparison-original"><SourceDocument key={sourceFile+'-'+pages?.join(',')} id={id} sourceFile={sourceFile} pages={pages} highlight={highlight} originalDocuments={originalDocuments} active={wide||view!=='result'} showModeTabs={wide} forcedMode={wide?undefined:view==='parsed'?'parsed':'pdf'}/></div></div></div>;
 }

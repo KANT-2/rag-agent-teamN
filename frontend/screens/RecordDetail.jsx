@@ -24,7 +24,9 @@ function Notes({notes}) {
  if(!notes?.length)return null;
  const first=notes[0],content=first.content;
  const observation=typeof content==='object'?(content.observed_result||content.conclusion||content.decision_rationale||''):typeof content==='string'?content:first.text||'';
- return <><Panel className="note-preview"><div><h2>관찰과 판단</h2>{observation&&<p>{String(observation).slice(0,180)}{String(observation).length>180?'…':''}</p>}</div><Button onClick={()=>setOpen(true)}>기록 읽기</Button></Panel>
+ return <><Panel><SectionHeading title="관찰과 판단" description={observation && `${String(observation).slice(0,180)}${String(observation).length>180?'…':''}`}>
+   <Button onClick={()=>setOpen(true)}>기록 읽기</Button>
+ </SectionHeading></Panel>
  <Modal size="wide" id="experiment-notes" open={open} title="관찰과 판단" onClose={()=>setOpen(false)}>{notes.map((note,i)=><div className="experiment-note" key={i}>{note.content?<StructuredData data={note.content}/>:<DocumentText text={note.text}/>}</div>)}</Modal></>;
 }
 
@@ -63,7 +65,10 @@ function Reproduction({record,info,onChange,onReproduce,requesting,returnTo}) {
  <PersonalOpenAIUsage required={requiresOpenAI} returnTo={returnTo}/>
  <Button variant="primary" busy={requesting||record.reproduction==='reproducing'} disabled={!plan.data?.ready||keyMissing} onClick={()=>onReproduce(requiresOpenAI)}>{record.reproduction==='reproducing'?'재현 실행 중':'서버 재현 시작'}</Button></Panel>
  <Panel><SectionHeading title="제출 후보" eyebrow="2 · 사람이 제출 후보 확정">{record.pinned_at&&<Tag tone="ok">고정됨</Tag>}</SectionHeading><p>이 실험을 후보로 고정한 다음 제출 설정에서 사용할 결과를 확정합니다.</p>{!record.pinned_at&&!verified&&<Field label="재현 전 고정 사유" note="서버 재현 전에는 커밋된 대조 자료 등 직접 확인한 근거를 남겨 주세요."><TextArea value={reason} onChange={e=>setReason(e.target.value)} placeholder="확인한 결과와 고정하려는 이유"/></Field>}<div className="actions"><Button ref={pinTrigger} variant={record.pinned_at ? "danger" : "primary"} busy={busy} disabled={!record.pinned_at&&!verified&&!reason.trim()} onClick={pin}>{record.pinned_at?'후보 고정 해제':'제출 후보로 고정'}</Button>{record.pinned_at&&<Button href={href('submission',{record:record.record_id})}>제출 설정으로 이동 →</Button>}</div><p className="proof-caption">제출에 사용한 벡터 캐시는 평가가 끝난 뒤에도 유지합니다.</p></Panel></div>}
- {proof&&<Panel className="committed-proof-summary"><div><span className="eyebrow">기록에 포함된 대조 자료</span><h2>커밋 기반 검증</h2><p>{proof.questions?.toLocaleString('ko')}문항 · {proof.chunks?.toLocaleString('ko')}청크 · {proof.checks?.length}개 항목을 대조한 자료가 있습니다.</p></div><Button onClick={()=>setModal('proof')}>대조 내용 보기</Button></Panel>}
+ {proof&&<Panel><SectionHeading title="커밋 기반 검증" eyebrow="기록에 포함된 대조 자료"
+   description={<>{proof.questions?.toLocaleString('ko')}문항 · {proof.chunks?.toLocaleString('ko')}청크 · {proof.checks?.length}개 항목을 대조한 자료가 있습니다.</>}>
+   <Button onClick={()=>setModal('proof')}>대조 내용 보기</Button>
+ </SectionHeading></Panel>}
  <div className="reproduction-resources"><button type="button" onClick={()=>setModal('settings')}><strong>실행 설정·프롬프트</strong><span>단계별 조건을 읽습니다.</span></button><button type="button" onClick={()=>setModal('files')}><strong>공유한 산출물</strong><span>내용 ID와 원본 파일을 확인합니다.</span></button></div>
  <Modal size="wide" id="reproduction-proof" open={modal==='proof'} title="커밋에 포함된 재현 대조" onClose={()=>setModal('')}><VerificationEvidence proof={proof||{}} id={record.record_id}/></Modal><Modal size="wide" id="pipeline-settings" open={modal==='settings'} title="실행 설정과 프롬프트" onClose={()=>setModal('')}><SettingsInspector config={info.config}/></Modal><Modal size="wide" id="replay-assets" open={modal==='files'} title="공유한 산출물" onClose={()=>setModal('')}><div className="shared-asset-list">{Object.entries(refs).map(([path,ref])=><a key={path} href={`/api/replays/${record.record_id}/assets/${ref.kind}/${ref.id}.${ref.ext}`} download><div><strong>{path.split('/').at(-1)}</strong><span>experiment-data/{ref.kind}/</span><code>{ref.id.slice(0,16)}…</code></div><span>{sizeLabel(ref.bytes)} ↓</span></a>)}</div></Modal></div>;
 }

@@ -3,7 +3,7 @@ import { SettledContent } from "../components/SettledContent.jsx";
 import { SubmissionCandidate } from "../components/SubmissionCandidate.jsx";
 import { useConfirm, useToast } from "../components/feedback.jsx";
 import { Field, FieldNote, Select, TextArea, TextInput } from "../components/form.jsx";
-import { Button, KvList, LoadState, PageHeader, Panel, SectionHeading, Status, Tag } from "../components/ui.jsx";
+import { Button, Empty, KvList, LoadState, PageHeader, Panel, SectionHeading, Status, Tag } from "../components/ui.jsx";
 import { api } from "../lib/api.js";
 import { creatorLabel, fmtMetric, fmtTime } from "../lib/format.js";
 import { useAction, useAsync } from "../lib/hooks.js";
@@ -190,7 +190,7 @@ function RecordPicker({ sectionRef, candidates, current, selection, loading }) {
         {candidates.map(({ record_id, title, reproduction, metrics }) =>
           <option key={record_id} value={record_id}>{title} · {reproductionLabel(reproduction || "shared")} · Hit@5 {fmtMetric("hit@5", metrics?.["hit@5"])}</option>)}
       </Select>
-    </Field> : <p>실험 결과와 재현 상태를 확인한 뒤, 사용할 실험을 제출 후보로 고정하세요.</p>}
+    </Field> : <Empty>실험 결과와 재현 상태를 확인한 뒤, 사용할 실험을 제출 후보로 고정하세요.</Empty>}
     {current && <p className="candidate-selection-confirmation" role="status">
       <strong>‘{current.title}’ 후보를 선택했습니다.</strong><span>준비 상태를 확인하고 ‘제출’에서 최종 확정하세요.</span>
     </p>}
