@@ -1,9 +1,9 @@
-import { useState } from "react";
 import { MetricLabel } from "./MetricLabel.jsx";
 import { useToast } from "./feedback.jsx";
 import { Button, Tag } from "./ui.jsx";
 import { api } from "../lib/api.js";
 import { fmtPercent, fmtTime } from "../lib/format.js";
+import { useAction } from "../lib/hooks.js";
 import { reproductionLabel } from "../lib/labels.js";
 
 export function ReproductionTag({ state, detailed = false }) {
@@ -24,20 +24,16 @@ export function RecordResult({ record }) {
 }
 
 export function SyncStatus({ last, onSync }) {
-  const [busy, setBusy] = useState(false);
   const toast = useToast();
-  async function sync() {
-    setBusy(true);
+  const [sync, { busy }] = useAction(async () => {
     try {
       const result = await api("/replays/sync", { method: "POST" });
       toast(`새 기록 ${result.added.length}개를 확인했습니다.`);
       onSync();
     } catch (error) {
       toast(error.message, true);
-    } finally {
-      setBusy(false);
     }
-  }
+  });
   return <div className="sync-status">
     <span className={`connection-dot ${last?.error ? "is-error" : ""}`}/>
     <span>{last?.error ? "저장소 동기화 확인 필요" : last?.finished_at ? `${fmtTime(last.finished_at)} 동기화` : "저장소 연결 확인 중"}</span>
