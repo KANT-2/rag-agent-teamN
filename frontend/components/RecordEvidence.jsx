@@ -18,9 +18,7 @@ import { Pager } from "./Pager.jsx";
 import { fieldLabel, stageLabel, JOB_STATUS_LABELS, JOB_STATUS_TONES } from "../lib/labels.js";
 import { DocumentText, StructuredData } from "./ResultData.jsx";
 
-const PAGE = 20;
 const revealReader = selector => {if(matchMedia('(max-width:760px)').matches)requestAnimationFrame(()=>document.querySelector(selector)?.scrollIntoView({block:'start',behavior:'smooth'}));};
-const levelLabel = value => ({group:'근거 묶음',window:'겹침을 포함한 구간',chunk:'검색 청크'}[value] || value);
 const pathOf = (id,path) => `/api/replays/${encodeURIComponent(id)}/files/${path}`;
 export function Documents({id,info}) {
  const originalDocs=normalizeOriginalDocuments(info.original_document_details??info.original_documents,id);
@@ -43,21 +41,6 @@ export function Documents({id,info}) {
  {item.pdf_page?mode==='structure'?<div className="block-structure-list reader-scroll">{(item.blocks||[]).map((b,i)=><article key={i}><span className="block-index">{i+1}</span><div><Tag>{{heading:'제목',paragraph:'본문',procedure:'절차',table_row:'표 행',warning:'주의',figure:'그림 설명'}[b.kind]||b.kind}</Tag><DocumentText text={b.text}/>{b.applicable_models?.length>0&&<p className="block-condition">적용 모델: {b.applicable_models.join(', ')}</p>}</div></article>)}</div>:<div className="parsed-page-body reader-scroll"><ParsedBlocks item={item}/></div>:<Empty><strong>PDF {page}쪽의 파싱 결과가 없습니다.</strong><p>이 기록에는 일부 페이지만 파싱되어 있습니다. 원본 PDF에서 해당 쪽을 확인할 수 있습니다.</p></Empty>}
  </article><aside className="parsed-original-pane"><SourceDocument key={sourceFile} id={id} sourceFile={sourceFile} pages={[page]} selectedPage={page} onPageChange={choosePage} originalDocuments={originalDocs} active={wide||mode==='pdf'} showModeTabs={false} showPageControls={false}/></aside></div></div></div>}
  </Panel><Modal size="wide" id="parsing-settings" open={settings} title="실행에 사용한 파싱 설정" onClose={()=>setSettings(false)}><SettingsInspector config={info.config} initial="parse"/></Modal></div>;
-}
-
-export function Chunks({id,info,initialQuery=''}) {
- const search=useSearchQuery(initialQuery),query=search.query;
- const [selected,setSelected]=useState(0),[settings,setSettings]=useState(false);
- const [level,setLevel]=useState(initialQuery?'':info.config?.indexes?.[0]?.level||'');
- const [offset,setOffset]=useQueryPage(JSON.stringify([query,level]));
- const data=useReplayContent(id,'chunks',{q:query,offset,limit:PAGE,level});
- useEffect(()=>setSelected(0),[query,level]);
- const rows=data.data?.items||[],chunk=rows[Math.min(selected,rows.length-1)];
- const highlight=(chunk?.text||'').split('\n').find(t=>t.length>35&&!/^[#|>]/.test(t))?.slice(0,35)||'';
- return <Panel className="evidence-v3 chunk-comparison"><SectionHeading title="청크와 실제 문서 비교" description="청크를 고르면 같은 페이지의 파싱 원문 또는 PDF와 나란히 볼 수 있습니다."><Button onClick={()=>setSettings(true)}>청킹 설정</Button></SectionHeading><div className="evidence-toolbar"><Field label="청크 검색"><TextInput type="search" aria-label="청크 검색" {...search.bind} placeholder="청크 본문, ID, 문서명"/></Field><Field label="청크 종류"><Select value={level} onChange={e=>setLevel(e.target.value)}><option value="">모든 계층</option>{(info.config?.chunking?.levels||[]).map(l=><option value={l.name} key={l.name}>{levelLabel(l.name)}</option>)}</Select></Field><Tag>{(data.data?.total||0).toLocaleString('ko')}개</Tag></div>
- <LoadState loading={data.loading} error={data.error} retry={data.reload}>청크와 출처를 읽는 중입니다.</LoadState>
- {chunk?<div className="content-split"><div className="item-list" aria-label="청크 목록">{rows.map((r,i)=><button type="button" key={r.chunk_id||i} className="item-option" aria-pressed={selected===i} onClick={()=>{setSelected(i);revealReader('.comparison-result');}}><span className="item-eyebrow">{levelLabel(r.level)} · PDF {(r.pdf_pages||[]).join(', ')}쪽</span><strong>{r.section_title||r.text?.replace(/^#+\s*/,'').slice(0,75)}</strong><small>{r.source_file}</small></button>)}</div><div className="selected-content"><SourceComparison key={chunk.chunk_id} id={id} sourceFile={chunk.source_file} pages={chunk.pdf_pages} highlight={highlight} label="청크" originalDocuments={info.original_document_details??info.original_documents}><section><div className="selected-content-heading"><div><span className="eyebrow">생성된 청크</span><h3>{chunk.section_title||levelLabel(chunk.level)}</h3></div><Tag>{chunk.token_count?.toLocaleString('ko')||'—'}토큰</Tag></div><p className="evidence-source">{chunk.source_file} · PDF {(chunk.pdf_pages||[]).join(', ')}쪽</p><div className="chunk-body reader-scroll"><DocumentText text={chunk.text}/></div><footer className="reader-provenance"><span>{levelLabel(chunk.level)}</span><span>원문 범위 {chunk.char_start}–{chunk.char_end}</span></footer></section></SourceComparison></div></div>:!data.loading&&!data.error&&<Empty>조건에 맞는 청크가 없습니다.</Empty>}
- <Pager offset={offset} total={data.data?.total} onChange={v=>{setOffset(v);setSelected(0);}}/><Modal size="wide" id="chunk-settings" open={settings} title="실행에 사용한 청킹 설정" onClose={()=>setSettings(false)}><SettingsInspector config={info.config} initial="chunking"/></Modal></Panel>;
 }
 
 function QuestionSources({question,id}) {
