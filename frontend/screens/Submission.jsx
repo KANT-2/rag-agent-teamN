@@ -3,7 +3,7 @@ import { SettledContent } from "../components/SettledContent.jsx";
 import { SubmissionCandidate } from "../components/SubmissionCandidate.jsx";
 import { useConfirm, useToast } from "../components/feedback.jsx";
 import { Field, FieldNote, Select, TextArea, TextInput } from "../components/form.jsx";
-import { Button, KvList, LoadState, ScreenTitle, Status, Tag } from "../components/ui.jsx";
+import { Button, KvList, LoadState, PageHeader, Panel, SectionHeading, Status, Tag } from "../components/ui.jsx";
 import { api } from "../lib/api.js";
 import { creatorLabel, fmtMetric, fmtTime } from "../lib/format.js";
 import { useAction, useAsync } from "../lib/hooks.js";
@@ -16,8 +16,8 @@ const PATH = "/submissions";
 
 function OfficialRules({ rules }) {
   if (!rules) return null;
-  return <section className="block" aria-label="공식 채점 조건">
-    <h2>공식 채점 조건</h2>
+  return <Panel stack aria-label="공식 채점 조건">
+    <SectionHeading title="공식 채점 조건"/>
     <FieldNote>공식 기준 안내예요. 기록의 추가 문서를 제한하지 않으며, 기준과의 차이는 경고로 보여 줘요.</FieldNote>
     <KvList rows={[
       ["답변 모델", rules.generation_model],
@@ -29,7 +29,7 @@ function OfficialRules({ rules }) {
         <span>{doc.file_name}</span><span className="small faint">{doc.pages}쪽</span>
       </li>)}
     </ul>}
-  </section>;
+  </Panel>;
 }
 
 function GradingKey({ state, onSaved }) {
@@ -43,12 +43,10 @@ function GradingKey({ state, onSaved }) {
     if (result.configured) toast("채점용 API 키를 저장했어요.");
   });
 
-  return <section id="submission-grading-key" tabIndex={-1} className="block" aria-label="채점용 OpenAI 키">
-    <div className="block-head"><h2>채점용 OpenAI 키</h2>
-      {state.data && <Tag className={state.data?.configured ? "tag-ok" : "tag-warn"}>
+  return <Panel stack id="submission-grading-key" tabIndex={-1} aria-label="채점용 OpenAI 키">
+    <SectionHeading title="채점용 OpenAI 키">{state.data && <Tag className={state.data?.configured ? "tag-ok" : "tag-warn"}>
         {state.data?.configured ? "키 저장됨" : "키 필요"}
-      </Tag>}
-    </div>
+      </Tag>}</SectionHeading>
     <LoadState loading={state.loading} error={state.error} retry={state.reload}>채점용 키 상태를 확인하는 중이에요.</LoadState>
     <form className="inline-form submission-key-form" onSubmit={(event) => {
       event.preventDefault();
@@ -60,7 +58,7 @@ function GradingKey({ state, onSaved }) {
       <Button type="submit" busy={action.busy}>{state.data?.configured ? "키 변경" : "키 저장"}</Button>
     </form>
     <Status error={action.error} />
-  </section>;
+  </Panel>;
 }
 
 function CopyField({ label, value, onCopy, multiline = false }) {
@@ -100,13 +98,10 @@ function RunnerBearer({ locked, state, onIssued, onCopied }) {
     onCopied();
   });
 
-  return <section className="block" aria-label="Runner 인증">
-    <div className="block-head">
-      <h2>평가 연결  인증 토큰</h2>
-      {state.data && <Tag className={state.data?.configured ? "tag-ok" : ""}>
+  return <Panel stack aria-label="Runner 인증">
+    <SectionHeading title="평가 연결  인증 토큰">{state.data && <Tag className={state.data?.configured ? "tag-ok" : ""}>
         {state.data?.configured ? "Bearer" : "인증 없음"}
-      </Tag>}
-    </div>
+      </Tag>}</SectionHeading>
     <LoadState loading={state.loading} error={state.error} retry={state.reload}>Runner 인증 상태를 확인하는 중이에요.</LoadState>
     <>
       <p className="note">Portal이 이 실험실에 질문을 보낼 때 쓸 비밀 출입증을 준비해요. Portal의 Agent 설정에서 출입증 방식를 고르고 같은 토큰을 넣어 주세요. Portal은 <code>POST /agent/invoke</code>로 질문을 보내요.</p>
@@ -124,7 +119,7 @@ function RunnerBearer({ locked, state, onIssued, onCopied }) {
       </div>
     </>
     <Status error={changing.error || copying.error} />
-  </section>;
+  </Panel>;
 }
 
 function ActiveSubmission({ record }) {
@@ -136,10 +131,8 @@ function ActiveSubmission({ record }) {
   const memo = `${record.work_name}  고정 기록 ${record.record_id || record.work_id}`
     .slice(0, 200).replace(/[\uD800-\uDBFF]$/, "");
 
-  return <section className="block" aria-label="활성 제출">
-    <div className="block-head">
-      <h2>제출 잠금 중</h2>
-    </div>
+  return <Panel stack aria-label="활성 제출">
+    <SectionHeading title="제출 잠금 중"/>
     <KvList rows={[["기록", record.record_id ? <a href={recordHref(record.record_id)}>{record.work_name}</a> : record.work_name],
       ["잠금 시각", fmtTime(record.activated_at)], ["제출 잠근 사람", creatorLabel(record.activated_by)]]} />
     <p className="notice">아래 값을 복사해 Portal에서 직접 제출하세요. Portal 평가가 끝나면 평가 종료를 선택하세요.</p>
@@ -151,7 +144,7 @@ function ActiveSubmission({ record }) {
       <CopyField label="메모" value={memo} onCopy={copy} multiline />
     </div>
     <Status error={copying.error} />
-  </section>;
+  </Panel>;
 }
 
 function FinishSubmission({ record, onChanged }) {
@@ -163,14 +156,14 @@ function FinishSubmission({ record, onChanged }) {
     await postSubmissionChange(`${PATH}/${encodeURIComponent(record.submission_id)}/finish`,
       { portal_evaluation_completed: true }, onChanged, toast);
   });
-  return <section className="block" aria-label="평가 마무리">
-    <h2>Portal에서 평가가 끝났나요?</h2>
+  return <Panel stack aria-label="평가 마무리">
+    <SectionHeading title="Portal에서 평가가 끝났나요?"/>
     <p>평가가 끝난 뒤 눌러 주세요. 잠금이 풀리면 설정을 다시 바꿀 수 있어요.</p>
     {record.can_finish !== false
       ? <Button className="btn btn-primary" busy={finishing.busy} onClick={finish}>평가 종료</Button>
       : <p>제출을 잠근 사람이 평가를 종료할 수 있어요.</p>}
     <Status error={finishing.error}/>
-  </section>;
+  </Panel>;
 }
 
 function SubmissionStep({ number, title, currentStep, openStep, onOpen, children }) {
@@ -188,8 +181,8 @@ function SubmissionStep({ number, title, currentStep, openStep, onOpen, children
 }
 
 function RecordPicker({ sectionRef, candidates, current, selection, loading }) {
-  return <section ref={sectionRef} tabIndex={-1} className="block submission-record-selection" aria-label="제출할 기록">
-    <h2>제출할 기록</h2>
+  return <Panel stack ref={sectionRef} tabIndex={-1} className="submission-record-selection" aria-label="제출할 기록">
+    <SectionHeading title="제출할 기록"/>
     {candidates.length ? <Field label="고정한 실험 기록" htmlFor="submission-record">
       <Select id="submission-record" value={current?.record_id || ""}
         onChange={event => setRouteParams({ record: event.target.value || null, step: 2 })}>
@@ -205,7 +198,7 @@ function RecordPicker({ sectionRef, candidates, current, selection, loading }) {
     <a className="btn" href={href("records", { purpose: "submission", return_record: current?.record_id })}>
       {candidates.length ? "실험 결과에서 다른 후보 찾기" : "실험 결과에서 후보 선택"}
     </a>
-  </section>;
+  </Panel>;
 }
 
 export function Submission({ active }) {
@@ -254,17 +247,15 @@ export function Submission({ active }) {
   }, [active, selection, Boolean(current), catalog.loading, Boolean(key.data), Boolean(runner.data), openStep]);
 
   return <section id="view-submission" className="view-section lab-page">
-    <header className="page-head">
-      <div><ScreenTitle>제출 설정</ScreenTitle><p>고정한 실험 기록을 그대로 잠그고 Portal에 연결해요. 배포된 코드가 기록의 코드와 같아야 해요.</p></div>
-      <div className="actions">
-        <Button className="btn btn-quiet" busy={catalog.loading} onClick={catalog.reload}>상태 새로고침</Button>
-        <Button className="btn btn-primary" onClick={() => {
+    <PageHeader
+    title="제출 설정"
+    description="고정한 실험 기록을 그대로 잠그고 Portal에 연결해요. 배포된 코드가 기록의 코드와 같아야 해요."
+    actions={<><Button className="btn btn-quiet" busy={catalog.loading} onClick={catalog.reload}>상태 새로고침</Button><Button className="btn btn-primary" onClick={() => {
           const step = document.querySelector('#view-submission .submission-step-title[aria-expanded="true"]');
           step?.focus();
           step?.scrollIntoView({ block: "start" });
-        }}>지금 할 단계로</Button>
-      </div>
-    </header>
+        }}>지금 할 단계로</Button></>}
+  />
     <LoadState loading={catalog.loading} error={catalog.error} retry={catalog.reload}>제출 상태를 불러오는 중이에요.</LoadState>
     <SettledContent identity={record?.submission_id || 'prepare'} ready={Boolean(catalog.data && (runner.data || runner.error) && (record || key.data || key.error))}>
       <ol className="submission-checklist">

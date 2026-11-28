@@ -10,6 +10,39 @@ export function ScreenTitle({ children, ...props }) {
   return <h1 ref={useContext(ScreenTitleContext)} tabIndex={-1} {...props}>{children}</h1>;
 }
 
+export function PageHeader({ title, titleLabel, eyebrow, badges, description, back, notice, actions }) {
+  const Back = back?.href ? "a" : Button;
+  return <header className="page-head">
+    {back && <Back className="btn btn-quiet btn-sm page-back" href={back.href} onClick={back.onClick}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>
+      {back.label}
+    </Back>}
+    {notice}
+    <div className="page-heading">
+      {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+      {badges && <div className="title-tags">{badges}</div>}
+      <ScreenTitle aria-label={titleLabel}>{title}</ScreenTitle>
+      {description && <p className="page-description">{description}</p>}
+    </div>
+    {actions && <div className="actions page-actions">{actions}</div>}
+  </header>;
+}
+
+export function Panel({ as: Element = "section", stack = false, className = "", ...props }) {
+  return <Element className={`panel ${stack ? "panel-stack " : ""}${className}`.trim()} {...props}/>;
+}
+
+export function SectionHeading({ title, id, eyebrow, description, children }) {
+  return <div className="panel-heading">
+    <div>
+      {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+      <h2 id={id}>{title}</h2>
+      {description && <p className="section-description">{description}</p>}
+    </div>
+    {children}
+  </div>;
+}
+
 /** 상태 문장 (오류 또는 결과). 비어 있으면 자리만 둔다. */
 export function Status({ error = null, children = null }) {
   const text = error ? (error.message || String(error)) : children;

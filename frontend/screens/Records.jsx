@@ -1,7 +1,7 @@
 import { ExperimentTitle } from "../components/ExperimentTitle.jsx";
 import { useEffect, useRef, useState, useMemo } from "react";
 import { Field, Select, TextInput } from "../components/form.jsx";
-import { Button, LoadState, ScreenTitle } from "../components/ui.jsx";
+import { Button, LoadState, PageHeader, Panel } from "../components/ui.jsx";
 import { RecordResult, ReproductionTag, SyncStatus } from "../components/RecordSummary.jsx";
 import { Pager } from "../components/Pager.jsx";
 import { api, useSession, sessionIdentity } from "../lib/api.js";
@@ -45,9 +45,14 @@ function RecordList({active,picking,returnRecord}) {
  const reload=()=>{list.reload();summary.reload();};
  const reviewHref=r=>href('records',{id:r.record_id,tab:'reproduction',purpose:'submission',return_record:returnRecord});
  return <section ref={pageRef} id="view-records" className="view-section lab-page results-page">
-  <header className="page-head"><div><p className="eyebrow">{picking?'제출 설정 · 실험 선택':'EXPERIMENTS'}</p><ScreenTitle>{picking?'제출할 실험 찾기':'실험 결과'}</ScreenTitle><p>{picking?'고정된 후보는 바로 선택하고, 다른 실험은 결과와 고정 조건을 먼저 확인하세요.':'무엇을 바꿨고, 어떤 결과를 얻었는지 확인합니다.'}</p></div>{picking?<a className="btn" href={href('submission',{record:returnRecord,step:2})}>선택 취소 · 제출 설정으로</a>:<SyncStatus last={currentData?.last_sync||summary.data?.last_sync} onSync={reload}/>}</header>
+  <PageHeader
+    eyebrow={picking?'제출 설정 · 실험 선택':'EXPERIMENTS'}
+    title={picking?'제출할 실험 찾기':'실험 결과'}
+    description={picking?'고정된 후보는 바로 선택하고, 다른 실험은 결과와 고정 조건을 먼저 확인하세요.':'무엇을 바꿨고, 어떤 결과를 얻었는지 확인합니다.'}
+    actions={picking?<a className="btn" href={href('submission',{record:returnRecord,step:2})}>선택 취소 · 제출 설정으로</a>:<SyncStatus last={currentData?.last_sync||summary.data?.last_sync} onSync={reload}/>}
+  />
   {picking?<p className="candidate-picker-guide">여기서 기록을 선택해도 제출되지는 않습니다. 제출 설정에서 준비 상태를 확인한 뒤 확정합니다.</p>:<div className="result-category-tabs" aria-label="결과 종류">{[['','전체 실험',summary.data?.experiments],['evaluation','평가 실험',(summary.data?.categories?.web_experiment||0)+(summary.data?.categories?.server_experiment||0)],['web_experiment_published','분석 보고서',summary.data?.categories?.web_experiment_published]].map(([value,label,count])=><button type="button" key={value} aria-pressed={category===value} onClick={()=>{setCategory(value);setArchive(false);}}>{label}<span>{count??'—'}</span></button>)}</div>}
-  <section className="panel record-list-panel" aria-busy={list.loading}><div className="lab-toolbar">
+  <Panel className="record-list-panel" aria-busy={list.loading}><div className="lab-toolbar">
    <div className="search-control"><span aria-hidden="true">⌕</span><TextInput type="search" aria-label="실험 검색" {...search.bind} placeholder="실험 제목이나 기록 ID 검색"/></div>
    <Field label="데이터셋"><Select value={dataset} onChange={e=>setDataset(e.target.value)}><option value="">전체 데이터셋</option>{(datasets.data||[]).map(d=><option key={d.dataset_name} value={d.dataset_name}>{d.dataset_name}</option>)}</Select></Field>
    <Field label="정렬"><Select value={sort} onChange={e=>setSort(e.target.value)}><option value="recent">최근 실험순</option><option value="hit@5">검색 적중률 높은 순</option><option value="context_evidence_complete_rate">근거 충족률 높은 순</option><option value="latency_p50_ms">응답 시간 빠른 순</option></Select></Field>
@@ -62,7 +67,7 @@ function RecordList({active,picking,returnRecord}) {
    <td>{isEvaluation(r)?<ReproductionTag state={r.reproduction}/>:<span className="muted">분석 기록</span>}</td><td className="time-cell">{fmtTime(r.created_at)}</td>
   </tr>)}</tbody></table></div>:!list.loading&&!list.error&&<div className="empty-state"><strong>조건에 맞는 실험이 없습니다.</strong><p>{picking?'검색어나 필터를 바꿔 보세요. 평가 실험을 공유한 뒤에 후보로 고정할 수 있습니다.':'검색어 또는 필터를 바꿔 주세요.'}</p><Button onClick={()=>{search.clear();setDataset('');setCategory('');setStatus('');}}>필터 초기화</Button>{picking&&<a className="btn" href={href('submission',{record:returnRecord,step:2})}>제출 설정으로 돌아가기</a>}</div>}
   <Pager offset={currentData?.offset??offset} total={currentData?.total} onChange={setOffset} busy={list.loading} onPreviewNext={previewNext}/>
-  </section>
+  </Panel>
   {!picking&&chosen.length>0&&<div className="comparison-tray"><div><strong>비교할 실험 {chosen.length}/2</strong><span>{chosen.map(r=>r.title).join(' · ')}</span></div><Button className="btn" onClick={()=>setChosen([])}>선택 해제</Button><Button className="btn btn-primary" disabled={chosen.length!==2} onClick={compare}>선택한 실험 비교</Button></div>}
   {!picking&&<details className="archive-access"><summary>이전 이관 자료</summary><p>개별 질의, 단계별 작업, 데이터 버전은 보관 자료로 유지합니다. 기본 목록은 실험 결과만 표시합니다.</p><label><input type="checkbox" checked={archive} onChange={e=>{setArchive(e.target.checked);setCategory('');}}/> 이전 자료까지 목록에 포함</label></details>}
  </section>;

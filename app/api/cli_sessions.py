@@ -87,7 +87,7 @@ class BrowserConnections:
 
 
 def _page(title: str, body: str, *, status_code: int = 200) -> HTMLResponse:
-    return HTMLResponse(f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="same-origin"><title>{escape(title)} · Brother RAG Lab</title><link rel="stylesheet" href="/assets/styles.css"></head><body><main class="lab-page" style="max-width:640px;margin:64px auto;padding:24px"><section class="panel"><p class="eyebrow">Brother RAG Lab</p><h1>{escape(title)}</h1>{body}</section></main></body></html>''',headers={**_HEADERS,'Referrer-Policy':'same-origin'},status_code=status_code)
+    return HTMLResponse(f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="same-origin"><title>{escape(title)} · Brother RAG Lab</title><link rel="stylesheet" href="/assets/styles.css"></head><body><main class="lab-page cli-page"><section class="panel panel-stack"><header><p class="eyebrow">Brother RAG Lab</p><h1>{escape(title)}</h1></header>{body}</section></main></body></html>''',headers={**_HEADERS,'Referrer-Policy':'same-origin'},status_code=status_code)
 
 
 def configure(app) -> None:
@@ -139,7 +139,7 @@ def configure(app) -> None:
             target='/api/auth/cli/approve?code='+code
             from urllib.parse import quote
             return _page('Google 로그인',f'<p>CLI 연결을 승인하려면 기존 Google 계정으로 로그인하세요.</p><a class="btn btn-primary" href="/api/auth/google/login?next={quote(target,safe="")}">Google로 로그인</a>')
-        return _page('CLI 연결 승인',f'''<p>터미널에 표시된 연결 코드와 같은지 확인하세요.</p><p style="font-size:28px;font-weight:700;letter-spacing:3px">{escape(code)}</p><p>로그인 계정: <strong>{escape(user['email'])}</strong></p><p>이 CLI가 현재 브라우저 세션을 사용하도록 연결합니다. 로그인한 계정과 같은 실험실 API 권한을 사용하며, 기존 로그인 세션이 만료되면 CLI 연결도 만료됩니다.</p><form method="post" action="/api/auth/cli/approve"><input type="hidden" name="code" value="{code}"><div class="actions"><button class="btn btn-primary" name="decision" value="approve">이 CLI 연결 승인</button><button class="btn" name="decision" value="cancel">취소</button></div></form>''')
+        return _page('CLI 연결 승인',f'''<p>터미널에 표시된 연결 코드와 같은지 확인하세요.</p><p class="cli-code">{escape(code)}</p><p>로그인 계정: <strong>{escape(user['email'])}</strong></p><p>이 CLI가 현재 브라우저 세션을 사용하도록 연결합니다. 로그인한 계정과 같은 실험실 API 권한을 사용하며, 기존 로그인 세션이 만료되면 CLI 연결도 만료됩니다.</p><form method="post" action="/api/auth/cli/approve"><input type="hidden" name="code" value="{code}"><div class="actions"><button class="btn btn-primary" name="decision" value="approve">이 CLI 연결 승인</button><button class="btn" name="decision" value="cancel">취소</button></div></form>''')
 
     @router.post('/approve')
     async def approve(request: Request):
