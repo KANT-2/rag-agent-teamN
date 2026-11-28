@@ -96,6 +96,12 @@ export function LoadState({ loading, error, retry, children }) {
   }/>;
 }
 
+export function Table({ className = "", scrollClassName = "", busy, children }) {
+  return <div className={`table-scroll ${scrollClassName}`.trim()} aria-busy={busy}>
+    <table className={`data-table ${className}`.trim()}>{children}</table>
+  </div>;
+}
+
 export function Tag({ tone = "neutral", children, ...props }) {
   return <span className={`tag tag-${tone}`} {...props}>{children}</span>;
 }

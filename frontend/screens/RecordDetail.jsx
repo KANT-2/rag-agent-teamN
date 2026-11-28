@@ -1,43 +1,23 @@
 import { ExperimentTitle } from "../components/ExperimentTitle.jsx";
-import { fieldLabel, METRICS, reproductionLabel } from "../lib/labels.js";
+import { reproductionLabel } from "../lib/labels.js";
 import {PersonalOpenAIUsage} from '../components/PersonalOpenAI.jsx';
 import {savedPersonalKeyHeaders} from '../lib/personal-openai.js';
 import {VerificationEvidence} from '../components/AnalysisReports.jsx';
 import {SettingsInspector} from '../components/SettingsInspector.jsx';
 import { useEffect, useRef, useState } from "react";
 import { useToast } from "../components/feedback.jsx";
-import { MetricLabel } from "../components/MetricLabel.jsx";
-import { ReproductionTag } from "../components/RecordSummary.jsx";
+import { MetricCards, ReproductionTag } from "../components/RecordSummary.jsx";
 import { Modal } from "../components/Modal.jsx";
 import { Field, TextArea } from "../components/form.jsx";
 import { Button, LoadState, PageHeader, Panel, SectionHeading, TabBar, Tag } from "../components/ui.jsx";
 import { Documents, Chunks, Questions, Stages, Reports, Vectors, WorkResults } from "../components/RecordEvidence.jsx";
 import { DocumentText, StructuredData } from "../components/ResultData.jsx";
 import { api, session, useSession } from "../lib/api.js";
-import { creatorLabel, fmtMetric, fmtPercent, fmtTime, metricOf, pusherLabel, shortSha, sizeLabel } from "../lib/format.js";
+import { creatorLabel, fmtTime, pusherLabel, shortSha, sizeLabel } from "../lib/format.js";
 import { useAsync } from "../lib/hooks.js";
 import { useJobs } from "../lib/jobs.js";
 import { recordHref } from "../lib/records.js";
 import { href, setRouteParams, useScreenParams } from "../lib/router.js";
-
-function MetricCards({ metrics = {} }) {
-  const primary = METRICS.filter(metric => metrics[metric.key] != null).slice(0, 6);
-  const values = primary.length
-    ? primary.map(({ key, label }) => ({ key, label, value: metrics[key] }))
-    : Object.entries(metrics)
-      .filter(([key, value]) => typeof value === "number" && !/cache|tokens|cost|version/.test(key))
-      .slice(0, 6)
-      .map(([key, value]) => ({ key, label: fieldLabel(key), value }));
-  if (!values.length) return null;
-  return <div className="metric-grid">{values.map(({ key, label, value }) => {
-    const percentage = metricOf(key).ratio;
-    return <article key={key}>
-      <MetricLabel metric={key} label={label}/>
-      <strong>{percentage ? fmtPercent(value) : fmtMetric(key, value)}</strong>
-      {percentage && <div className="metric-meter"><i style={{ width: `${Math.max(0, Math.min(100, value * 100))}%` }}/></div>}
-    </article>;
-  })}</div>;
-}
 
 function Notes({notes}) {
  const [open,setOpen]=useState(false);
@@ -50,7 +30,7 @@ function Notes({notes}) {
 
 function Overview({record,info,onTab}) {
  const m=record.manifest;
- return <div className="evidence-stack"><MetricCards metrics={record.metrics}/>
+ return <div className="evidence-stack"><MetricCards metrics={record.metrics} meters fallback/>
   <div className="overview-layout"><Panel><SectionHeading title="실험 요약"><Tag tone={m.kind === "evaluation" ? "info" : "neutral"}>{info.category_label}</Tag></SectionHeading>
     {info.description?<div className="research-question"><span className="eyebrow">실험 가설</span><DocumentText text={info.description}/></div>:info.question?<div className="research-question"><span className="eyebrow">실험 질문</span><h3>{info.question}</h3></div>:<p className="muted">저장된 결과와 처리 과정을 아래에서 확인할 수 있습니다.</p>}
     {m.conclusion && <div className="research-conclusion"><span className="eyebrow">결론</span><DocumentText text={m.conclusion}/></div>}

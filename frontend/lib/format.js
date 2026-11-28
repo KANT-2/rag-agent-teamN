@@ -89,7 +89,7 @@ export function fmtMetric(key, value) {
   if (!Number.isFinite(n)) return String(value);
   if (meta.unit === "ms") return `${Math.round(n).toLocaleString("ko")} ms`;
   if (meta.unit === "$") return `$${n.toFixed(4)}`;
-  if (meta.ratio) return n.toFixed(3);
+  if (meta.ratio) return fmtPercent(n);
   return n.toLocaleString("ko", { maximumFractionDigits: 3 });
 }
 
@@ -103,8 +103,13 @@ export function deltaDirection(key, delta) {
 export function fmtDelta(key, delta) {
   if (delta === null || delta === undefined) return "";
   const n = Number(delta);
-  if (!Number.isFinite(n) || n === 0) return "±0";
+  if (!Number.isFinite(n)) return "";
   const meta = metricOf(key);
+  if (meta.ratio) {
+    const sign = n > 0 ? "+" : n < 0 ? "−" : "±";
+    return `${sign}${(Math.abs(n) * 100).toLocaleString("ko", { minimumFractionDigits: 1, maximumFractionDigits: 3 })}%p`;
+  }
+  if (n === 0) return "±0";
   const text = meta.unit === "ms" ? `${Math.round(Math.abs(n))} ms` : meta.unit === "$" ? `$${Math.abs(n).toFixed(4)}`
     : Math.abs(n) < 1 ? Math.abs(n).toFixed(3) : Math.abs(n).toLocaleString("ko");
   return `${n > 0 ? "+" : "−"}${text}`;

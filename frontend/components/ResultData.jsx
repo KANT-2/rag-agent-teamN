@@ -1,4 +1,4 @@
-import { Button, Empty, Tag } from "./ui.jsx";
+import { Button, Empty, Table, Tag } from "./ui.jsx";
 import { Fragment, useState } from "react";
 import { formatValue } from "../lib/format.js";
 import { fieldLabel } from "../lib/labels.js";
@@ -17,11 +17,15 @@ export function DataTable({ rows = [], columns }) {
   const keys = columns || [...new Set(objectRows.slice(0, 8).flatMap(Object.keys))]
     .filter(key => objectRows.some(r => r[key] !== undefined && typeof r[key] !== "object"))
     .filter(key => !["trace_id", "run_id", "record_id", "config_hash", "attempt_id"].includes(key)).slice(0, 6);
+  const numericKeys = new Set(keys.filter(key => {
+    const values = objectRows.map(row => row[key]).filter(value => value != null);
+    return values.length && values.every(value => typeof value === "number");
+  }));
   if (!keys.length) return <div className="data-sections">{rows.slice(0, shown).map((row, i) => <StructuredData key={i} data={row} depth={1} />)}
     {rows.length > shown && <Button onClick={() => setShown(shown + 20)}>다음 항목 보기</Button>}</div>;
-  return <><div className="table-scroll"><table className="result-table"><thead><tr>{keys.map(key => <th key={key}>{fieldLabel(key)}</th>)}<th><span className="sr-only">상세 내용</span></th></tr></thead>
-    <tbody>{objectRows.slice(0, shown).map((row, index) => <Fragment key={index}><tr>{keys.map(key => <td key={key}><ExpandableText text={formatValue(row[key], key)} length={160} /></td>)}
-      <td><details className="cell-details"><summary>상세</summary><StructuredData data={row} depth={1} /></details></td></tr></Fragment>)}</tbody></table></div>
+  return <><Table><thead><tr>{keys.map(key => <th key={key} className={numericKeys.has(key) ? "num" : undefined}>{fieldLabel(key)}</th>)}<th><span className="sr-only">상세 내용</span></th></tr></thead>
+    <tbody>{objectRows.slice(0, shown).map((row, index) => <Fragment key={index}><tr>{keys.map(key => <td key={key} className={numericKeys.has(key) ? "num" : undefined}><ExpandableText text={formatValue(row[key], key)} length={160} /></td>)}
+      <td><details className="cell-details"><summary>상세</summary><StructuredData data={row} depth={1} /></details></td></tr></Fragment>)}</tbody></Table>
     {objectRows.length > shown && <Button size="small" onClick={() => setShown(shown + 20)}>항목 더 보기 ({objectRows.length - shown})</Button>}</>;
 }
 
@@ -69,7 +73,7 @@ export function DocumentText({ text = "" }) {
     if (line.startsWith("|")) {
       const table = [line]; while (i + 1 < lines.length && lines[i + 1].startsWith("|")) table.push(lines[++i]);
       const rows = table.filter(l => !/^\|[\s|:\-]+\|?$/.test(l)).map(l => l.replace(/^\||\|$/g, "").split("|").map(s => s.trim()));
-      blocks.push(<div className="table-scroll" key={i}><table className="document-table"><tbody>{rows.map((row, j) => <tr key={j}>{row.map((cell, k) => j === 0 ? <th key={k}><Inline text={cell} /></th> : <td key={k}><Inline text={cell} /></td>)}</tr>)}</tbody></table></div>); continue;
+      blocks.push(<Table className="document-table" key={i}><tbody>{rows.map((row, j) => <tr key={j}>{row.map((cell, k) => j === 0 ? <th key={k}><Inline text={cell} /></th> : <td key={k}><Inline text={cell} /></td>)}</tr>)}</tbody></Table>); continue;
     }
     const heading = line.match(/^(#{1,6})\s+(.*)/);
     if (heading) { const Tag = heading[1].length <= 2 ? "h3" : "h4"; blocks.push(<Tag key={i}><Inline text={heading[2]} /></Tag>); continue; }

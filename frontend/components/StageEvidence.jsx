@@ -1,4 +1,4 @@
-import { Button, Empty, TabBar } from "./ui.jsx";
+import { Button, Empty, TabBar, Table } from "./ui.jsx";
 import {useState} from 'react';
 import {ProcessingFlow} from './EvidenceCharts.jsx';
 import {SourceDocument,normalizeOriginalDocuments} from './ParsedPage.jsx';
@@ -9,7 +9,7 @@ const levels={group:'근거 묶음',window:'겹침 구간',chunk:'검색 청크'
 function Facts({rows}){return <dl className="stage-facts">{rows.filter(r=>r[1]!=null).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{typeof value==='number'?value.toLocaleString('ko'):value}</dd></div>)}</dl>;}
 function SearchOutput({rows,id}){
  const [selected,setSelected]=useState(0);const source=rows[Math.min(selected,rows.length-1)];
- return <div className="stage-search-output"><div className="table-scroll stage-rank-table"><table className="analysis-table"><thead><tr><th>순위</th><th>문서 · 페이지</th><th>점수</th></tr></thead><tbody>{rows.map((r,i)=><tr key={i} className={i===selected?'is-selected':''}><td><button type="button" className="rank-choice" onClick={()=>setSelected(i)} aria-label={`${i+1}위 검색 근거 보기`}>{r.rank||i+1}</button></td><td>{r.source_file||'청크 출처 확인'} · {(r.pdf_pages||[r.pdf_page]).filter(Boolean).join(', ')}쪽</td><td>{r.score==null?'—':Number(r.score).toFixed(4)}</td></tr>)}</tbody></table></div>{source&&<div className="stage-search-preview"><DocumentText text={source.text||source.search_text||'본문은 연결된 청크에서 확인할 수 있습니다.'}/><a className="text-action" href={`/records?id=${id}&tab=chunks&q=${encodeURIComponent(source.chunk_id||source.source_id||source.source||'')}`}>이 청크를 실제 문서와 비교 →</a></div>}</div>;
+ return <div className="stage-search-output"><Table className="analysis-table" scrollClassName="stage-rank-table"><thead><tr><th className="num">순위</th><th>문서 · 페이지</th><th className="num">점수</th></tr></thead><tbody>{rows.map((r,i)=><tr key={i} className={i===selected?'is-selected':''}><td className="num"><button type="button" className="rank-choice" onClick={()=>setSelected(i)} aria-label={`${i+1}위 검색 근거 보기`}>{r.rank||i+1}</button></td><td>{r.source_file||'청크 출처 확인'} · {(r.pdf_pages||[r.pdf_page]).filter(Boolean).join(', ')}쪽</td><td className="num">{r.score==null?'—':Number(r.score).toFixed(4)}</td></tr>)}</tbody></Table>{source&&<div className="stage-search-preview"><DocumentText text={source.text||source.search_text||'본문은 연결된 청크에서 확인할 수 있습니다.'}/><a className="text-action" href={`/records?id=${id}&tab=chunks&q=${encodeURIComponent(source.chunk_id||source.source_id||source.source||'')}`}>이 청크를 실제 문서와 비교 →</a></div>}</div>;
 }
 function StageResultGroups({value,id,identity}){
  const keys=['results','records','context','hits','included','excluded','request'].filter(k=>Object.hasOwn(value,k));

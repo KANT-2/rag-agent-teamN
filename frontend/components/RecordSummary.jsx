@@ -2,20 +2,40 @@ import { MetricLabel } from "./MetricLabel.jsx";
 import { useToast } from "./feedback.jsx";
 import { Button, Tag } from "./ui.jsx";
 import { api } from "../lib/api.js";
-import { fmtPercent, fmtTime } from "../lib/format.js";
+import { fmtMetric, fmtTime, metricOf } from "../lib/format.js";
 import { useAction } from "../lib/hooks.js";
-import { reproductionLabel } from "../lib/labels.js";
+import { fieldLabel, METRICS, reproductionLabel } from "../lib/labels.js";
 
 export function ReproductionTag({ state }) {
   const tone = { reproduced: "ok", reproducing: "info", failed: "err", diverged: "err" }[state];
   return <Tag tone={tone}>{reproductionLabel(state)}</Tag>;
 }
 
+export function MetricCards({ metrics = {}, limit = 6, meters = false, fallback = false }) {
+  if (!metrics) return null;
+  const primary = METRICS.filter(metric => metrics[metric.key] != null).slice(0, limit);
+  const values = primary.length
+    ? primary.map(({ key, label }) => ({ key, label, value: metrics[key] }))
+    : Object.entries(fallback ? metrics : {})
+      .filter(([key, value]) => typeof value === "number" && !/cache|tokens|cost|version/.test(key))
+      .slice(0, limit)
+      .map(([key, value]) => ({ key, label: fieldLabel(key), value }));
+  if (!values.length) return null;
+  return <div className="metric-grid">{values.map(({ key, label, value }) => {
+    const percentage = metricOf(key).ratio;
+    return <article key={key}>
+      <MetricLabel metric={key} label={label}/>
+      <strong>{fmtMetric(key, value)}</strong>
+      {meters && percentage && <div className="metric-meter"><i style={{ width: `${Math.max(0, Math.min(100, value * 100))}%` }}/></div>}
+    </article>;
+  })}</div>;
+}
+
 export function RecordResult({ record }) {
   if (record.metrics?.["hit@5"] != null) {
     return <div className="inline-metrics">{["hit@5", "context_evidence_complete_rate"]
       .filter(key => record.metrics[key] != null)
-      .map(key => <span key={key}><MetricLabel metric={key}/><strong>{fmtPercent(record.metrics[key])}</strong></span>)}</div>;
+      .map(key => <span key={key}><MetricLabel metric={key}/><strong>{fmtMetric(key, record.metrics[key])}</strong></span>)}</div>;
   }
   const cases = record.metrics?.n_cases || record.metrics?.n_questions || record.cases;
   return <div className="result-description">{cases ? `${cases.toLocaleString("ko")}문항 분석` : "저장된 분석 결과"}
