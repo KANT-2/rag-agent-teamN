@@ -6,13 +6,14 @@ import {SettingsInspector} from '../components/SettingsInspector.jsx';
 import { useEffect, useRef, useState } from "react";
 import { useToast } from "../components/feedback.jsx";
 import { MetricLabel } from "../components/MetricLabel.jsx";
+import { ReproductionTag } from "../components/RecordSummary.jsx";
 import { Modal } from "../components/Modal.jsx";
 import { Field, TextArea } from "../components/form.jsx";
 import { Button, LoadState, ScreenTitle, Tag } from "../components/ui.jsx";
 import { Documents, Chunks, Questions, Stages, Reports, Vectors, WorkResults } from "../components/RecordEvidence.jsx";
 import { DocumentText, StructuredData } from "../components/ResultData.jsx";
 import { api, session, useSession } from "../lib/api.js";
-import { creatorLabel, fmtMetric, fmtPercent, fmtTime, pusherLabel, shortSha, sizeLabel } from "../lib/format.js";
+import { creatorLabel, fmtMetric, fmtPercent, fmtTime, metricOf, pusherLabel, shortSha, sizeLabel } from "../lib/format.js";
 import { useAsync } from "../lib/hooks.js";
 import { useJobs } from "../lib/jobs.js";
 import { recordHref } from "../lib/records.js";
@@ -28,7 +29,7 @@ function MetricCards({ metrics = {} }) {
       .map(([key, value]) => ({ key, label: fieldLabel(key), value }));
   if (!values.length) return null;
   return <div className="metric-grid">{values.map(({ key, label, value }) => {
-    const percentage = /hit@|recall@|_rate$/.test(key);
+    const percentage = metricOf(key).ratio;
     return <article key={key}>
       <MetricLabel metric={key} label={label}/>
       <strong>{percentage ? fmtPercent(value) : fmtMetric(key, value)}</strong>
@@ -75,7 +76,7 @@ function Reproduction({record,info,onChange,onReproduce,requesting,returnTo}) {
  const keyMissing=requiresOpenAI===true&&!Boolean(sess.google_user&&sess.personal_openai);
  const pin=async()=>{if(pinPending.current)return;pinPending.current=true;restorePinFocus.current=document.activeElement===pinTrigger.current;setBusy(true);try{const result=await api(`/replays/${record.record_id}/pin`,{method:record.pinned_at?'DELETE':'POST',body:record.pinned_at?undefined:{reason}});onChange(result);toast(record.pinned_at?'후보 고정을 해제했습니다.':'제출 후보로 고정했습니다. 제출 설정에서 준비 상태를 확인하세요.');}catch(e){toast(e.message,true);}finally{pinPending.current=false;setBusy(false);}};
  const latest=record.reproductions?.[0],verified=record.reproduction==='reproduced',refs=m.source?.replay?.files||{};
- return <div className="evidence-v3 reproduction-workspace">{m.kind==='evaluation'&&<div className="reproduction-primary-grid"><section className="panel"><div className="panel-heading"><div><span className="eyebrow">1 · 같은 조건으로 확인</span><h2>서버 재현</h2></div><Tag className={verified?'tag-ok':''}>{reproductionLabel(record.reproduction, { detailed: true })}</Tag></div><p>저장한 문서·청크·벡터와 질문셋으로 다시 실행하고 결과를 비교합니다.</p><dl className="stage-facts"><div><dt>질문</dt><dd>{m.dataset?.cases?.toLocaleString('ko')||'—'}문항</dd></div><div><dt>답변 생성</dt><dd>{m.generate?'포함':'생략 · 검색 평가'}</dd></div><div><dt>기록 코드</dt><dd><code title={m.code?.commit}>{shortSha(m.code?.commit)}</code></dd></div><div><dt>서버 코드</dt><dd><code title={plan.data?.server_commit}>{shortSha(plan.data?.server_commit)}</code></dd></div></dl>
+ return <div className="evidence-v3 reproduction-workspace">{m.kind==='evaluation'&&<div className="reproduction-primary-grid"><section className="panel"><div className="panel-heading"><div><span className="eyebrow">1 · 같은 조건으로 확인</span><h2>서버 재현</h2></div><ReproductionTag state={record.reproduction} detailed/></div><p>저장한 문서·청크·벡터와 질문셋으로 다시 실행하고 결과를 비교합니다.</p><dl className="stage-facts"><div><dt>질문</dt><dd>{m.dataset?.cases?.toLocaleString('ko')||'—'}문항</dd></div><div><dt>답변 생성</dt><dd>{m.generate?'포함':'생략 · 검색 평가'}</dd></div><div><dt>기록 코드</dt><dd><code title={m.code?.commit}>{shortSha(m.code?.commit)}</code></dd></div><div><dt>서버 코드</dt><dd><code title={plan.data?.server_commit}>{shortSha(plan.data?.server_commit)}</code></dd></div></dl>
  <LoadState loading={plan.loading} error={plan.error} retry={plan.reload}>실행 조건을 확인하는 중입니다.</LoadState>{plan.data?.issue&&<p className="readiness-note"><strong>실행 조건 확인 필요</strong><span>{plan.data.issue.code==='code'?'기록한 코드와 현재 서버 코드가 다릅니다. 기록의 코드 버전을 서버에 배포한 뒤 재현할 수 있습니다.':plan.data.issue.message}</span></p>}
  {latest&&<div className="latest-reproduction"><strong>{reproductionLabel(latest.status, { detailed: true })}</strong><span>{fmtTime(latest.requested_at)}</span>{latest.error&&<p>{latest.error}</p>}{latest.result_record_id&&<a href={href('compare',{a:record.record_id,b:latest.result_record_id})}>재현 결과 비교 →</a>}</div>}
  <PersonalOpenAIUsage required={requiresOpenAI} returnTo={returnTo}/>
@@ -107,7 +108,7 @@ export function RecordDetail({id,active,onBack,picking=false,returnRecord=''}) {
  return <section ref={pageRef} id="view-records" className="view-section lab-page detail-page">
   <div className="detail-back-row"><button type="button" className="back-to-results" onClick={onBack}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>실험 목록</button></div>
   {picking&&<aside className="candidate-review-banner" aria-label="제출 후보 검토"><div><strong>{m.kind!=='evaluation'?'평가 실험을 선택해 주세요.':record.pinned_at?'제출 후보로 고정된 실험입니다.':'이 실험을 제출 후보로 검토하고 있습니다.'}</strong><p>{m.kind!=='evaluation'?'분석 자료는 제출 후보로 고정할 수 없습니다. 실험 목록에서 평가 실험을 찾아 주세요.':record.pinned_at?'제출 설정으로 돌아가 이 기록의 준비 상태를 확인하세요.':'결과와 재현 상태를 확인한 뒤 직접 후보로 고정하세요. 고정만으로 제출되지는 않습니다.'}</p></div><div className="actions">{m.kind==='evaluation'&&(record.pinned_at?<a className="btn btn-primary" href={href('submission',{record:id,step:2})}>이 후보로 제출 준비</a>:tab!=='reproduction'&&<Button onClick={()=>onTab('reproduction')}>재현·고정 조건 확인</Button>)}<a className="btn" href={href('submission',{record:returnRecord,step:2})}>선택 취소</a></div></aside>}
-  <header className="page-head"><div><div className="title-tags"><span className="subtle-badge">{info.category_label}</span>{m.kind==='evaluation'&&<Tag className={record.reproduction==='reproduced'?'tag-ok':''}>{reproductionLabel(record.reproduction, { detailed: true })}</Tag>}{record.pinned_at&&<Tag className="tag-ok">제출 후보</Tag>}</div><ScreenTitle className="experiment-title" aria-label={record.title}>{record.title.split(/\s+·\s+/).map((part,i)=><span className="title-unit" key={i}>{part}</span>)}</ScreenTitle><p>Git 작성자 {creatorLabel(record.owner)} · {fmtTime(record.created_at)}{m.dataset?.cases?` · ${m.dataset.cases}문항`:''}</p></div><div className="actions">{record.parent&&<a className="btn" href={href('compare',{a:record.parent,b:id})}>기준과 비교</a>}{canReproduce&&tab!=='reproduction'&&<Button className="btn btn-primary" onClick={()=>onTab('reproduction')}>재현·제출</Button>}</div></header>
+  <header className="page-head"><div><div className="title-tags"><span className="subtle-badge">{info.category_label}</span>{m.kind==='evaluation'&&<ReproductionTag state={record.reproduction} detailed/>}{record.pinned_at&&<Tag className="tag-ok">제출 후보</Tag>}</div><ScreenTitle className="experiment-title" aria-label={record.title}>{record.title.split(/\s+·\s+/).map((part,i)=><span className="title-unit" key={i}>{part}</span>)}</ScreenTitle><p>Git 작성자 {creatorLabel(record.owner)} · {fmtTime(record.created_at)}{m.dataset?.cases?` · ${m.dataset.cases}문항`:''}</p></div><div className="actions">{record.parent&&<a className="btn" href={href('compare',{a:record.parent,b:id})}>기준과 비교</a>}{canReproduce&&tab!=='reproduction'&&<Button className="btn btn-primary" onClick={()=>onTab('reproduction')}>재현·제출</Button>}</div></header>
   <nav ref={tabsRef} className="result-tabs" aria-label="실험 결과 보기">{tabs.map(([key,label])=><button type="button" key={key} aria-current={tab===key?'page':undefined} onClick={()=>onTab(key)}>{label}</button>)}</nav>
   <div className="result-tab-panel" key={`${id}-${tab}`}>
    {tab==='overview'&&<Overview record={record} info={info} onTab={onTab}/>}

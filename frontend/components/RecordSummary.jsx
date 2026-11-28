@@ -6,9 +6,9 @@ import { api } from "../lib/api.js";
 import { fmtPercent, fmtTime } from "../lib/format.js";
 import { reproductionLabel } from "../lib/labels.js";
 
-export function ReproductionTag({ state }) {
+export function ReproductionTag({ state, detailed = false }) {
   const className = state === "reproduced" ? "tag-ok" : ["failed", "diverged"].includes(state) ? "tag-err" : "";
-  return <Tag className={className}>{reproductionLabel(state)}</Tag>;
+  return <Tag className={className}>{reproductionLabel(state, { detailed })}</Tag>;
 }
 
 export function RecordResult({ record }) {

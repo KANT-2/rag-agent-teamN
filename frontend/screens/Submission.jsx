@@ -7,6 +7,7 @@ import { Button, KvList, LoadState, ScreenTitle, Status, Tag } from "../componen
 import { api } from "../lib/api.js";
 import { creatorLabel, fmtMetric, fmtTime } from "../lib/format.js";
 import { useAction, useAsync } from "../lib/hooks.js";
+import { reproductionLabel } from "../lib/labels.js";
 import { recordHref } from "../lib/records.js";
 import { href, setRouteParams, useScreenParams } from "../lib/router.js";
 
@@ -198,7 +199,7 @@ function RecordPicker({ sectionRef, candidates, current, selection, loading }) {
         onChange={event => setRouteParams({ record: event.target.value || null, step: 2 })}>
         <option value="">기록을 선택하세요</option>
         {candidates.map(({ record_id, title, reproduction, metrics }) =>
-          <option key={record_id} value={record_id}>{title} · {reproduction === "reproduced" ? "재현됨" : "재현 전"} · Hit@5 {fmtMetric("hit@5", metrics?.["hit@5"])}</option>)}
+          <option key={record_id} value={record_id}>{title} · {reproductionLabel(reproduction || "shared")} · Hit@5 {fmtMetric("hit@5", metrics?.["hit@5"])}</option>)}
       </Select>
     </Field> : <p>실험 결과와 재현 상태를 확인한 뒤, 사용할 실험을 제출 후보로 고정하세요.</p>}
     {current && <p className="candidate-selection-confirmation" role="status">

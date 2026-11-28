@@ -59,7 +59,6 @@ export function pusherLabel(record) {
 export const fmtPercent = ratio => `${(ratio * 100).toFixed(1)}%`;
 export const durationLabel = ms => ms >= 1000 ? `${(ms / 1000).toFixed(1)}초` : `${Number(ms).toFixed(1)} ms`;
 
-const RESULT_IDENTITY_FIELDS = new Set(["owner", "created_by", "updated_by", "activated_by", "finished_by"]);
 const OUTCOME_LABELS = {
   hold: "보류", adopt: "채택", reject: "기각", partial: "일부 개선",
   ok: "완료", done: "완료", failed: "실패", inconclusive: "추가 확인",
@@ -69,18 +68,17 @@ const SECTION_PATH_LABELS = { source: "문서에 기록된 경로 사용", infer
 
 export function formatValue(value, key = "") {
   if (value === null || value === undefined || value === "") return "—";
-  if (RESULT_IDENTITY_FIELDS.has(key) && typeof value === "string") return creatorLabel(value);
   if (["status", "decision", "verdict"].includes(key)) return OUTCOME_LABELS[value] || value;
   if (["missing_pages", "unmatched_files"].includes(key)) return MISSING_PAGE_LABELS[value] || value;
   if (key === "section_path_policy") return SECTION_PATH_LABELS[value] || value;
   if (typeof value === "boolean") return value ? "예" : "아니오";
   if (typeof value === "number") return value.toLocaleString("ko", { maximumFractionDigits: 5 });
   if (Array.isArray(value) && value.every(v => typeof v !== "object")) return value.join(", ");
-  return String(value);
+  return String(displayIdentity(key, value));
 }
 
 const LOWER_IS_BETTER = /latency|warmup|cost|tokens|error|unsupported|mismatch|abstention|abstain/;
-const metricOf = (key) => METRICS.find((m) => m.key === key)
+export const metricOf = (key) => METRICS.find((m) => m.key === key)
   || { key, label: key, higher: !LOWER_IS_BETTER.test(key), unit: /_ms(_|$)/.test(key) ? "ms" : undefined,
     ratio: /(rate|hit|recall|mrr|ndcg|accuracy|coverage)/.test(key) && !key.startsWith("n_") };
 
