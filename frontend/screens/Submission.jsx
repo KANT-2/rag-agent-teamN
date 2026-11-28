@@ -10,6 +10,7 @@ import { useAction, useAsync } from "../lib/hooks.js";
 import { reproductionLabel } from "../lib/labels.js";
 import { recordHref } from "../lib/records.js";
 import { href, setRouteParams, useScreenParams } from "../lib/router.js";
+import { postSubmissionChange } from "../lib/submissions.js";
 
 const PATH = "/submissions";
 
@@ -159,13 +160,8 @@ function FinishSubmission({ record, onChanged }) {
   const [finish, finishing] = useAction(async () => {
     if (!await confirm({ title: "평가 종료", ok: "평가 종료 확인",
       message: "Portal에서 평가가 완료되었는지 확인해 주세요. 평가를 종료하면 제출 잠금이 풀려요." })) return;
-    try {
-      await api(`${PATH}/${encodeURIComponent(record.submission_id)}/finish`, { method: "POST", body: { portal_evaluation_completed: true } });
-      onChanged();
-    } catch (error) {
-      if (error.status === 409) { toast(error.message, true); onChanged(); }
-      throw error;
-    }
+    await postSubmissionChange(`${PATH}/${encodeURIComponent(record.submission_id)}/finish`,
+      { portal_evaluation_completed: true }, onChanged, toast);
   });
   return <section className="block" aria-label="평가 마무리">
     <h2>Portal에서 평가가 끝났나요?</h2>

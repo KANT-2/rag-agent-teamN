@@ -5,12 +5,13 @@ import { useJobs } from "../lib/jobs.js";
 import { shortSha } from "../lib/format.js";
 import { recordHref } from "../lib/records.js";
 import { href } from "../lib/router.js";
+import { postSubmissionChange } from "../lib/submissions.js";
 import { useConfirm, useToast } from "./feedback.jsx";
 import { FieldSet, OptionCard, OptionList } from "./form.jsx";
 import { PipelineView } from "./ResultData.jsx";
 import { Button, KvList, LoadState, Status, Tag } from "./ui.jsx";
 
-function RecordSummary({ candidate }) {
+function PinnedRecord({ candidate }) {
   return <section className="block" aria-label="고정 기록">
     <div className="block-head"><h2>고정 기록</h2><a className="small" href={recordHref(candidate.record_id)}>기록 보기</a></div>
     <KvList rows={[["기록", candidate.title], ["실행한 코드", `${shortSha(candidate.commit_sha)}${candidate.dirty ? " + code.diff" : ""}`],
@@ -60,16 +61,9 @@ export function SubmissionCandidate({ recordId, keyConfigured, keyRevision, onCh
   const details = useAsync((signal) => api(`/submissions/candidates/${encodeURIComponent(recordId)}`, { signal }), [recordId, keyRevision, finished]);
   const candidate = details.data;
 
-  const refreshOnConflict = (error) => {
-    if (error.status === 409) {
-      toast(error.message, true);
-      onChanged();
-    }
-    throw error;
-  };
   const indexes = candidate?.indexes || [];
-  const indexVersion = indexes.find(item => item.index_version === index)?.index_version || indexes[0]?.index_version;
-  const selected = indexes.find(item => item.index_version === indexVersion);
+  const selected = indexes.find(item => item.index_version === index) || indexes[0];
+  const indexVersion = selected?.index_version;
   const warnings = [...(candidate?.warnings || []), ...(selected?.warnings || [])];
   const [submit, submitting] = useAction(async () => {
     if (!await confirm({ title: "제출 잠금 확인", ok: "제출 확정",
@@ -77,9 +71,7 @@ export function SubmissionCandidate({ recordId, keyConfigured, keyRevision, onCh
       restoreSubmitFocus.current = true;
       return;
     }
-    await api("/submissions/activate", { method: "POST",
-      body: { record_id: recordId, index_version: indexVersion } }).catch(refreshOnConflict);
-    onChanged();
+    await postSubmissionChange("/submissions/activate", { record_id: recordId, index_version: indexVersion }, onChanged, toast);
   });
   useEffect(() => {
     if (submitting.busy || !restoreSubmitFocus.current) return;
@@ -90,15 +82,16 @@ export function SubmissionCandidate({ recordId, keyConfigured, keyRevision, onCh
     return () => cancelAnimationFrame(frame);
   }, [submitting.busy]);
   const blocked = details.loading || Boolean(details.error) || submitting.busy;
-  const ready = candidate?.eligible && indexVersion && keyConfigured;
+  const submittable = candidate?.eligible && keyConfigured;
+  const ready = submittable && Boolean(indexVersion);
 
   return <div className="form-stack">
     <LoadState loading={details.loading && !candidate} error={details.error} retry={details.reload}>고른 기록의 제출 준비 상태를 확인하는 중이에요.</LoadState>
     {candidate && <div className="submission-columns">
       <section className="block" aria-label="제출 준비 상태">
         <div className="block-head"><h2>제출 준비</h2>
-          <Tag className={candidate.eligible && keyConfigured ? "tag-ok" : "tag-warn"}>
-            {candidate.eligible && keyConfigured ? "제출 가능" : "준비 필요"}
+          <Tag className={submittable ? "tag-ok" : "tag-warn"}>
+            {submittable ? "제출 가능" : "준비 필요"}
           </Tag>
         </div>
         {candidate.issues?.length > 0 && <ul className="submission-issues">
@@ -118,7 +111,7 @@ export function SubmissionCandidate({ recordId, keyConfigured, keyRevision, onCh
           {!ready && <p className="note">{!keyConfigured?'채점용 키를 먼저 저장해 주세요.':!indexVersion?'색인을 먼저 준비해 주세요.':'위의 준비 필요 항목을 먼저 해결해 주세요.'}</p>}
         </div>
       </section>
-      <RecordSummary candidate={candidate} />
+      <PinnedRecord candidate={candidate} />
     </div>}
   </div>;
 }
