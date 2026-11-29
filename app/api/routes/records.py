@@ -142,10 +142,10 @@ def vectors(record_id: str, path: str = "index/vectors.npy",
 
 
 @router.get("/{record_id}/vector-projection")
-def vector_projection(record_id: str, path: str = "index/vectors.npy", compact: bool = False):
+def vector_projection(record_id: str, path: str = "index/vectors.npy", compact: bool = False, preview: bool = False):
     from app.records.vector_projection import project
     with http_errors():
-        return project(record_id, path, compact=compact)
+        return project(record_id, path, compact=compact, preview=preview)
 
 
 @router.get("/{record_id}/record.json")
