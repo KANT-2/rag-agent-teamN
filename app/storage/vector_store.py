@@ -99,6 +99,9 @@ def restore_if_missing(index_version: str,
         if c.collection_exists(name):
             return False
         chunks, vectors, index_names = load()
+        # Lexical-only replay indexes have representations for BM25 and a (0, 0) vector array.
+        if not chunks and not index_names and vectors.shape == (0, 0):
+            return False
         staging = _restored_collection_name(index_version)
         if c.collection_exists(staging):
             c.delete_collection(staging)

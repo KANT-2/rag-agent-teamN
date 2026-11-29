@@ -97,3 +97,39 @@ def test_cli_resolves_shared_question_assets_and_dataset_names(lab_env,test_cfg,
     assert dataset_path(question['id']) == expected
     assert dataset_path('shared_dev') == expected
     assert 'q1' in expected.read_text()
+
+
+def test_lexical_replay_restores_bm25_without_a_vector_collection(lab_env, test_cfg):
+    from app.config import Step
+    from app.pipeline.index_store import load_index
+    from app.replays.cache import ensure
+    from app.replays.store import ingest_local
+    from app.storage import vector_store
+
+    cfg = test_cfg.model_copy(deep=True)
+    cfg.indexes[0].embedder = None
+    cfg.retrieval[0].retrievers = [Step(op="bm25", params={"index": cfg.indexes[0].name})]
+    cfg.post = []
+    root = lab_env / "sparse"
+    replay = exported(lab_env, cfg, root)
+    ingest_local(root, replay["id"], "alice")
+    version = ensure(replay["id"])
+    assert load_index(version).units
+    with vector_store.client_for(version) as client:
+        assert not client.collection_exists(vector_store.collection_name(version))
+
+
+def test_remote_query_warmup_avoids_a_billed_synthetic_request(test_cfg, monkeypatch):
+    from types import SimpleNamespace
+    from app.config import Step
+    from app.experiments.runner import _warmup
+    from app.pipeline import index_store
+
+    cfg = test_cfg.model_copy(deep=True)
+    name = cfg.indexes[0].name
+    cfg.retrieval[0].retrievers = [Step(op="dense", params={"index": name})]
+    cfg.post = []
+    remote = Step(op="openai", params={"model": "text-embedding-3-small"})
+    monkeypatch.setattr(index_store, "load_index",
+                        lambda _: SimpleNamespace(indexes={name: SimpleNamespace(embedder=remote)}))
+    _warmup(cfg, "cached-remote-index")
