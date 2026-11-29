@@ -10,31 +10,28 @@ export const valueLabels = {
 };
 export const rankBands = ["first", "top5", "top10", "later", "miss"];
 export const modes = {
+  answer_change: ["답변 전환", ["corrected", "answer_regressed", "kept_correct", "kept_wrong", "unknown"]],
+  rank_change: ["순위 전환", ["improved", "regressed", "same", "unknown"]],
   rank_band: ["첫 정답 근거 순위", [...rankBands, "unknown"]],
   grade: ["답변 정오", ["correct", "wrong", "unknown"]],
   coverage: ["문맥 근거 충족", ["complete", "partial", "unmet", "incomplete", "unknown"]],
-  answer_change: ["답변 전환", ["corrected", "answer_regressed", "kept_correct", "kept_wrong", "unknown"]],
-  rank_change: ["순위 전환", ["improved", "regressed", "same", "unknown"]],
 };
 export function valueLabel(mode, value) {
   return value === "unknown" && mode === "grade" ? "미평가" : valueLabels[value] || value;
 }
 
-// The grid, legend and canvas all use the same 12-unit tile.
-const dot = "M6 6h.1", plus = "M3 6H9M6 3V9", minus = "M3 6H9", cross = "M3 3L9 9M9 3L3 9";
+// Absence and missing measurements have different meanings in every palette.
 export const glyphs = {
-  first: dot, top5: minus, top10: "M3 4L6 7L9 4", later: "M3 9L9 3",
-  miss: cross, unknown: "M2 7L7 2M5 10L10 5", correct: "M2 6L5 9L10 3", complete: "M2 6L5 9L10 3",
-  wrong: cross, unmet: cross, incomplete: minus, partial: "M3 9L9 3",
-  corrected: plus, improved: plus, answer_regressed: minus, regressed: minus,
-  kept_correct: dot, kept_wrong: "M4 6H8", same: "M3 5H9M3 8H9",
+  miss: "M3 3L9 9M9 3L3 9", unknown: "M2 7L7 2M5 10L10 5",
 };
+export const tile = {pitch: 12.5, inset: .3, size: 11.9, radius: 2};
 export function Tile({value}) {
-  return <><rect className="viz-tile" x=".5" y=".5" width="11" height="11" rx="2"/>
-    <path className="viz-glyph" d={glyphs[value]}/></>;
+  return <><rect className="viz-tile" x={tile.inset} y={tile.inset} width={tile.size} height={tile.size} rx={tile.radius}/>
+    {glyphs[value] && <path className="viz-glyph" d={glyphs[value]}/>}</>;
 }
+export const densityLevel = (count, maximum) => maximum ? Math.ceil(4 * count / maximum) : 0;
 export function ValueMark({value,dim=false}) {
-  return <svg viewBox="0 0 12 12" aria-hidden="true" className={"viz-swatch"+(dim?" viz-dim":"")} data-tone={value}>
+  return <svg viewBox={`0 0 ${tile.pitch} ${tile.pitch}`} aria-hidden="true" className={"viz-swatch"+(dim?" viz-dim":"")} data-tone={value}>
     <Tile value={value}/>
   </svg>;
 }
@@ -54,9 +51,8 @@ export function usePlotWidth() {
   useLayoutEffect(()=>{
     const node = ref.current;
     if (!node) return;
-    const measure = () => setWidth(Math.floor(node.clientWidth));
-    measure();
-    const observer = new ResizeObserver(measure);
+    setWidth(node.clientWidth);
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
     observer.observe(node);
     return ()=>observer.disconnect();
   },[]);

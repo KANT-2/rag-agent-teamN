@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { inRankCell, rankChanged, rankText } from "../lib/question-filters.js";
-import { markProps, RankAxis, rankBands, rankTicks, ValueMark, valueLabels } from "./ChartPrimitives.jsx";
+import { densityLevel, markProps, RankAxis, rankBands, rankTicks, ValueMark, valueLabels } from "./ChartPrimitives.jsx";
 import { Button, Panel, SectionHeading } from "./ui.jsx";
 import { Field, Select } from "./form.jsx";
 
@@ -59,16 +59,16 @@ function RankMatrix({rows,cellHref,from,to,onOpen}) {
   },[rows]);
   const max=Math.max(...counts.values());
   const selectedRows=from && to ? rows.filter(row=>inRankCell(row,from,to)) : [];
-  return <><table className="viz-matrix" onKeyDown={moveBetweenCells}>
+  return <><table className="viz-matrix viz-heatmap" onKeyDown={moveBetweenCells}>
     <caption>순위 구간별 전이 · 칸을 선택하면 해당 문항 목록을 엽니다.</caption>
     <thead><tr><td/><th scope="colgroup" colSpan={rankBands.length}>비교 순위 →</th></tr>
       <tr><th scope="col">기준 ↓</th>{rankBands.map(b=><th key={b} scope="col">{valueLabels[b]}</th>)}</tr></thead>
     <tbody>{rankBands.map(a=><tr key={a}><th scope="row">{valueLabels[a]}</th>
       {rankBands.map(b=>{
         const n=counts.get(a+"/"+b) || 0, selected=a===from && b===to;
-        return <td key={b}>{n ? <a href={cellHref(a,b)} data-density={Math.ceil(4*n/max)}
+        return <td key={b}>{n ? <a href={cellHref(a,b)} data-density={densityLevel(n,max)}
           aria-current={selected?"true":undefined} onClick={selected?()=>document.querySelector(".changed-questions")?.focus():undefined}
-          aria-label={`기준 ${valueLabels[a]} → 비교 ${valueLabels[b]} · ${n}문항 보기`}>{n}</a> : <span>0</span>}</td>;
+          aria-label={`기준 ${valueLabels[a]} → 비교 ${valueLabels[b]} · ${n}문항 보기`}>{n}</a> : <span data-density="0">0</span>}</td>;
       })}</tr>)}</tbody>
   </table>
     {selectedRows.length>0 && selectedRows.length<=lineLimit && <details className="viz-matrix-lines">
@@ -77,16 +77,20 @@ function RankMatrix({rows,cellHref,from,to,onOpen}) {
   </>;
 }
 
-export function RankSlope({rows,onOpen,filterLabel,cellHref,from,to}) {
+export function RankSlope({rows,onOpen,filterLabel,cellHref,from,to,compact=false}) {
   const changed=useMemo(()=>rows.filter(rankChanged),[rows]);
   const improved=changed.filter(r=>r.rank_change==="improved").length;
   const measured=rows.filter(r=>r.common && r.rank_change!=="unknown").length;
   const matrix=changed.length>lineLimit;
-  return <Panel className="viz-panel rank-slope"><SectionHeading title="첫 정답 근거 순위 변화"
-    description={`${filterLabel?filterLabel+" · ":""}비교 가능 ${measured}문항 중 순위가 달라진 ${changed.length}문항`+
-      (changed.length && !matrix?" · 선 하나에 한 문항":"")}/>
+  const description = `${filterLabel?filterLabel+" · ":""}비교 가능 ${measured}문항 중 순위가 달라진 ${changed.length}문항`;
+  const plot = changed.length>0 && (matrix ? <RankMatrix rows={changed} {...{cellHref,from,to,onOpen}}/> : <RankLines rows={changed} onOpen={onOpen}/>);
+  if (compact) return <details className="rank-slope rank-disclosure">
+    <summary>순위 전이 보기 <span>개선 {improved} · 저하 {changed.length-improved}</span></summary>
+    <p className="viz-caption">{description}</p>{plot}
+  </details>;
+  return <Panel className="viz-panel rank-slope"><SectionHeading title="첫 정답 근거 순위 변화" description={description}/>
     {changed.length>0 && <><div className="viz-slope-key"><span><ValueMark value="improved"/>개선 {improved}</span>
       <span><ValueMark value="regressed"/>저하 {changed.length-improved}</span></div>
-      {matrix ? <RankMatrix rows={changed} {...{cellHref,from,to,onOpen}}/> : <RankLines rows={changed} onOpen={onOpen}/>}</>}
+      {plot}</>}
   </Panel>;
 }

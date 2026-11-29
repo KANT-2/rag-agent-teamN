@@ -3,18 +3,18 @@ import { href, navigate, recordTabHref, setRouteParams } from "../lib/router.js"
 import { mapParams, pageAt, questionFilter, rankText } from "../lib/question-filters.js";
 import { useReplayContent } from "../lib/hooks.js";
 import { Button, LoadState, Panel, SectionHeading, TabBar } from "./ui.jsx";
-import { ChartLegend, cursorKey, glyphs, markProps, modes, Tile, usePlotWidth, ValueMark, valueLabel } from "./ChartPrimitives.jsx";
+import { ChartLegend, cursorKey, glyphs, markProps, modes, tile, Tile, usePlotWidth, ValueMark, valueLabel } from "./ChartPrimitives.jsx";
 import { RankSlope } from "./RankSlope.jsx";
 import { cohortLabel } from "../lib/labels.js";
 
-const tilePitch = 14;
+const tilePitch = tile.pitch;
 const keyOf = r => r.question_id+" / "+r.repeat;
 
 function cellLabel(row, mode) {
   const value = row[mode] || "unknown";
   const result = mode==="rank_band" && row.rank!=null ? rankText(row.rank) :
     mode==="rank_change" && value!=="unknown" ? rankText(row.before_rank)+" → "+rankText(row.rank) : valueLabel(mode,value);
-  return `${row.question_id} · 반복 ${row.repeat+1} · ${row.question || "질문 미기록"} · ${result}`;
+  return [cohortLabel(row.cohort), row.question_id, `반복 ${row.repeat+1}`, result, row.question || "질문 미기록"].join(" · ");
 }
 
 function CanvasCells({rows,mode,filter,width,cols,step,height,active,setActive,onOpen,onInspect}) {
@@ -31,28 +31,29 @@ function CanvasCells({rows,mode,filter,width,cols,step,height,active,setActive,o
       const scale = step/tilePitch;
       ctx.scale(dpr*scale,dpr*scale);
       const styles = new Map([...palette.current.children].map(el=>{
-        const tile=getComputedStyle(el.querySelector("rect")), glyph=getComputedStyle(el.querySelector("path"));
-        return [el.dataset.tone,{fill:tile.fill,edge:tile.stroke,ink:glyph.stroke,path:new Path2D(glyphs[el.dataset.tone])}];
+        const rect=getComputedStyle(el.querySelector("rect")), glyph=el.querySelector("path");
+        return [el.dataset.tone,{fill:rect.fill,edge:rect.stroke,strokeWidth:parseFloat(rect.strokeWidth),ink:glyph && getComputedStyle(glyph).stroke,
+          path:glyph && new Path2D(glyphs[el.dataset.tone])}];
       }));
-      const tile = new Path2D();
-      tile.roundRect(.5,.5,11,11,2);
+      const square = new Path2D();
+      square.roundRect(tile.inset,tile.inset,tile.size,tile.size,tile.radius);
       ctx.lineCap="round";
       ctx.lineJoin="round";
       const focusInk=getComputedStyle(canvas).color;
       rows.forEach((r,i)=>{
         const value=r[mode] || "unknown", style=styles.get(value);
         ctx.save();
-        ctx.translate(i%cols*tilePitch+1,Math.floor(i/cols)*tilePitch+1);
-        ctx.fillStyle=style.fill; ctx.fill(tile);
-        ctx.strokeStyle=style.edge; ctx.lineWidth=.8;
+        ctx.translate(i%cols*tilePitch,Math.floor(i/cols)*tilePitch);
+        ctx.fillStyle=style.fill; ctx.fill(square);
+        ctx.strokeStyle=style.edge; ctx.lineWidth=style.strokeWidth;
         if (filter && value!==filter) ctx.setLineDash([2,2]);
-        ctx.stroke(tile);
+        ctx.stroke(square);
         ctx.setLineDash([]);
-        if (style.ink!=="none") {
+        if (style.path && style.ink!=="none") {
           ctx.strokeStyle=style.ink; ctx.lineWidth=1.6; ctx.stroke(style.path);
         }
         if (i===active && focused) {
-          ctx.strokeStyle=focusInk; ctx.lineWidth=1.5; ctx.strokeRect(-.5,-.5,13,13);
+          ctx.strokeStyle=focusInk; ctx.lineWidth=1.5; ctx.strokeRect(1,1,tilePitch-2,tilePitch-2);
         }
         ctx.restore();
       });
@@ -79,24 +80,25 @@ function CanvasCells({rows,mode,filter,width,cols,step,height,active,setActive,o
       }}/></>;
 }
 
-function CohortGrid({name,rows,mode,filter,onOpen,onInspect,canvas,pitch}) {
+function CohortGrid({name,rows,mode,filter,onOpen,onInspect,canvas,pitch,compact=false}) {
   const [ref,width] = usePlotWidth(), [cursor,setCursor] = useState(0);
   const active=Math.min(cursor,rows.length-1), cols=Math.max(1,Math.floor(width/pitch));
   const step=width/cols, lines=Math.ceil(rows.length/cols), height=lines*step;
-  return <section className={"viz-cohort"+(rows.length>100?" viz-cohort-wide":"")}><h3>{cohortLabel(name)} <small>{rows.length}문항</small></h3>
+  return <div className={"viz-cohort"+(rows.length>100?" viz-cohort-wide":"")}>
+    {!compact && <h3>{cohortLabel(name)} <small>{rows.length}문항</small></h3>}
     <div className="viz-cell-area" ref={ref}>{width>0 && (canvas ?
       <CanvasCells {...{rows,mode,filter,width,cols,step,height,active,onOpen,onInspect}} setActive={setCursor}/> :
-      <svg className="viz-cells" width="100%" viewBox={`0 0 ${cols*tilePitch} ${lines*tilePitch}`} role="group" aria-label={cohortLabel(name)+" 문항 격자"}>
+      <svg className="viz-cells" width="100%" viewBox={`0 0 ${cols*tilePitch} ${lines*tilePitch}`} role="group" aria-label={(compact?"전체":cohortLabel(name))+" 문항 격자"}>
         {rows.map((row,i)=>{
           const value=row[mode] || "unknown", label=cellLabel(row,mode);
           const props=markProps(i,label,()=>onOpen(row),active,setCursor,cols);
           return <g {...props} key={keyOf(row)} className={"viz-cell"+(filter&&filter!==value?" viz-dim":"")}
-            transform={`translate(${i%cols*tilePitch+1} ${Math.floor(i/cols)*tilePitch+1})`} data-tone={value}
+            transform={`translate(${i%cols*tilePitch} ${Math.floor(i/cols)*tilePitch})`} data-tone={value}
             onPointerEnter={()=>onInspect(label)} onFocus={()=>{setCursor(i);onInspect(label);}}>
-            <rect className="viz-hit-target" x="-1" y="-1" width={tilePitch} height={tilePitch}/>
+            <rect className="viz-hit-target" width={tilePitch} height={tilePitch}/>
             <Tile value={value}/>
           </g>;
-        })}</svg>)}</div></section>;
+        })}</svg>)}</div></div>;
 }
 
 export function QuestionMap({id,baseline,params,compare=false,overview=false,reportParent=false}) {
@@ -137,25 +139,31 @@ export function QuestionMap({id,baseline,params,compare=false,overview=false,rep
   const choose=(next,v)=>{setInspected("");setRouteParams(mapParams(next,v));};
   const compareHref=baseline && href("compare",{a:baseline,b:id,mapMode:mode?.endsWith("_change")?mode:null,
     answerTransition:filter.facet==="answer_change"?value:null,mapValue:filter.facet==="rank_change"?value:null});
+  const rankChange = baseline && data?.common>0 && <RankSlope compact={overview} rows={applied.value ? rows.filter(r=>r[applied.facet]===applied.value) : rows}
+    filterLabel={applied.value && valueLabel(applied.facet,applied.value)} onOpen={openPair} {...{cellHref,from,to}}/>;
+  const comparisonNote = reportParent ? "기준 기록에 문항별 평가 없음" : baseline && data && !data.common ? "대조할 공통 문항 없음" : "";
+  const subtitle = data && [mode ? `${compare?"공통 ":""}${rows.length}문항 중 ${measured}문항 평가 가능` :
+    `${rows.length}문항 · 순위·판정이 기록되지 않음`, "한 칸에 한 문항과 반복 회차", comparisonNote].filter(Boolean).join(" · ");
   return <><Panel className="viz-panel question-map"><SectionHeading title={compare?"문항별 전후 전환":"문항 지도"}
-    description={data && `${compare?"공통 ":""}${rows.length.toLocaleString("ko")}문항 · 한 칸에 한 문항과 반복 회차`}>
+    description={subtitle}>
     {overview && baseline && <Button size="small" href={compareHref}>부모와 비교</Button>}</SectionHeading>
     <span ref={ruler} className="viz-pitch" aria-hidden="true"/>
     <LoadState {...state} retry={state.reload}>문항 지도를 읽는 중입니다.</LoadState>
     {data && <>{choices.length>0 && <TabBar label="문항 지도 색 기준" value={mode} onChange={m=>choose(m,null)} options={choices.map(m=>[m,modes[m][0]])}/>}
-      {mode ? <><div className="viz-measure"><strong>{modes[mode][0]}</strong><span>평가 가능 {measured} / {rows.length}문항</span></div>
-        <ChartLegend mode={mode} counts={counts[mode]} value={value} onSelect={v=>choose(mode,v)}/></> :
-        <p className="proof-caption">순위·판정이 기록되지 않음 · {rows.length}문항</p>}
-      <div className="viz-cohorts">{pitch>0 && groups.map(([name,members])=><CohortGrid key={name || ""} name={name}
-        rows={members} pitch={pitch} mode={mode} filter={value} onOpen={onOpen} onInspect={setInspected} canvas={rows.length>=2000}/>)}</div>
+      {mode && <ChartLegend mode={mode} counts={counts[mode]} value={value} onSelect={v=>choose(mode,v)}/>}
+      {overview && groups.length>1 && <ul className="map-cohort-counts" aria-label="집단별 문항 수">
+        {groups.map(([name,members])=><li key={name}>{cohortLabel(name)} {members.length}</li>)}
+      </ul>}
+      {overview ? <div className="viz-compact-grid">{pitch>0 && rows.length>0 && <CohortGrid compact rows={rows} pitch={pitch}
+        mode={mode} filter={value} onOpen={onOpen} onInspect={setInspected} canvas={rows.length>=2000}/>}</div> :
+        <div className="viz-cohorts">{pitch>0 && groups.map(([name,members])=><CohortGrid key={name || ""} name={name}
+        rows={members} pitch={pitch} mode={mode} filter={value} onOpen={onOpen} onInspect={setInspected} canvas={rows.length>=2000}/>)}</div>}
       <div className="viz-map-footer"><p className="viz-inspect" aria-live="polite">{inspected ||
         "방향키로 문항을 이동하고 Enter로 상세를 엽니다."}</p>
         {overview && value && <Button size="small" href={recordTabHref(id,"questions",{...mapParams(mode,value),questionSearch:null,reading:"list"})}>
           선택한 {counts[mode][value] || 0}문항 보기</Button>}</div>
-      {reportParent && <p className="proof-caption">부모의 문항별 평가 결과가 기록되지 않음</p>}
-      {baseline && !data.common && <p className="proof-caption">같은 문항 ID와 반복 회차로 대조할 수 있는 문항이 없습니다.</p>}
+      {overview && rankChange}
     </>}</Panel>
-    {(compare || overview) && baseline && data?.common>0 && <RankSlope rows={applied.value ? rows.filter(r=>r[applied.facet]===applied.value) : rows}
-      filterLabel={applied.value && valueLabel(applied.facet,applied.value)} onOpen={openPair} {...{cellHref,from,to}}/>}
+    {compare && rankChange}
   </>;
 }
