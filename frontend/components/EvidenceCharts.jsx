@@ -1,3 +1,4 @@
+import { useId, useState } from "react";
 import { Empty, Tag, Track } from "./ui.jsx";
 export function ProcessingFlow({id,summary={},active}) {
  const nodes=[['documents','원본 문서',summary.documents,'개'],['documents','페이지 파싱',summary.pages,'쪽'],['chunks','청크',summary.chunks,'개'],['vectors','임베딩',summary.vectors,'개']];
@@ -28,16 +29,26 @@ export function ChangeDistribution({row}) {
  </svg></div>;
 }
 
-export function VectorHeatmap({vector=[],row=0}) {
- const max=Math.max(...vector.map(Math.abs),.00001),step=Math.ceil(vector.length/96)||1;
- return <span className="single-vector-heatmap" role="img" aria-label={`벡터 ${row}번의 ${vector.length}차원 분포`}>
-   {Array.from({length: Math.ceil(vector.length / step)}, (_, i) => {
-     const start = i * step, sample = vector.slice(start, start + step);
-     const mean = sample.reduce((sum, n) => sum + n, 0) / sample.length;
-     return <svg key={start} className={mean < 0 ? "negative" : "positive"} aria-hidden="true"
-       data-tip={`차원 ${start}~${start + sample.length - 1} · 평균 ${mean.toFixed(5)}`}>
-       <rect width="100%" height="100%" fillOpacity={.18 + Math.abs(mean) / max * .82}/>
-     </svg>;
-   })}
- </span>;
+export function VectorHeatmap({vector=[],row=0,interactive=false}) {
+ const [selected,setSelected]=useState(0),id=useId();
+ const step=Math.ceil(vector.length/96)||1;
+ const bins=Array.from({length:Math.ceil(vector.length/step)},(_,i)=>{
+   const start=i*step,values=vector.slice(start,start+step);
+   return {start,end:start+values.length-1,mean:values.reduce((a,b)=>a+b,0)/values.length};
+ });
+ const max=Math.max(...bins.map(b=>Math.abs(b.mean)),Number.EPSILON);
+ const describe=b=>`차원 ${b.start}–${b.end} · 평균 ${b.mean>0?"+":""}${b.mean.toFixed(5)}`;
+ const label=`벡터 #${row+1}의 ${vector.length}차원 분포`;
+ function move(e){
+   const next={ArrowLeft:selected-1,ArrowRight:selected+1,ArrowUp:selected-24,ArrowDown:selected+24,Home:0,End:bins.length-1}[e.key];
+   if(next!=null){e.preventDefault();setSelected(Math.max(0,Math.min(next,bins.length-1)));}
+ }
+ return <>{interactive&&<div className="heat-legend"><span className="negative">− 음수</span><span className="positive">+ 양수</span><span>진할수록 구간 평균의 절댓값이 큽니다.</span></div>}
+  <span className="single-vector-heatmap" role={interactive?"listbox":"img"} aria-label={label}
+    aria-activedescendant={interactive?`${id}-${selected}`:undefined} tabIndex={interactive?0:undefined} onKeyDown={interactive?move:undefined}>
+   {bins.map((b,i)=><svg key={i} className={b.mean<0?"negative":b.mean>0?"positive":"zero"}
+     role={interactive?"option":undefined} aria-hidden={interactive?undefined:true} aria-selected={interactive?i===selected:undefined}
+     id={interactive?`${id}-${i}`:undefined} aria-label={interactive?describe(b):undefined} data-tip={interactive?undefined:describe(b)}
+     onClick={interactive?()=>setSelected(i):undefined}><rect width="100%" height="100%" fillOpacity={.8+Math.abs(b.mean)/max*.2}/></svg>)}
+  </span>{interactive&&bins[selected]&&<p role="status">선택 구간 · {describe(bins[selected])}. 칸을 누르거나 방향키로 이동하세요.</p>}</>;
 }

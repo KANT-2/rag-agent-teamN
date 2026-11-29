@@ -204,8 +204,7 @@ function VectorBody({ view, vector, meta, row }) {
   if (view === "distribution") {
     const norm = Math.sqrt(vector.reduce((sum, n) => sum + n * n, 0));
     return <div className="vector-distribution-view">
-      <VectorHeatmap vector={vector} row={row}/>
-      <p>색은 차원별 값의 부호와 크기입니다. 각 칸에 마우스를 올리면 해당 차원 구간의 값을 볼 수 있습니다.</p>
+      <VectorHeatmap vector={vector} row={row} interactive/>
       <dl className="stage-facts">
         <div><dt>L2 norm</dt><dd>{norm.toFixed(5)}</dd></div>
         <div><dt>최솟값</dt><dd>{Math.min(...vector).toFixed(5)}</dd></div>
@@ -264,7 +263,7 @@ export function Vectors({ id, files, info, params, active }) {
       {path && <Button href={`/api/replays/${encodeURIComponent(id)}/files/${path}`} download>벡터 파일 받기</Button>}
     </SectionHeading>
     {path && <EmbeddingCoordinates id={id} path={path} selectedRow={Math.min(row, Math.max(0, (total ?? row + 1) - 1))}
-      onSelectRow={select} vector={vector} selectedMetadata={meta}
+      onSelectRow={select} vector={vector} selectedMetadata={meta} assetBytes={files[path]?.bytes} vectorCount={total??(path==="index/vectors.npy"?info.processing_summary?.vectors:null)}
       onCompare={() => toolbar.current?.scrollIntoView({ block: "start" })}/>}
     <div ref={toolbar} className="reader-tools-anchor">
       <ReaderToolbar active={active} search={{ label: "벡터 검색", placeholder: "벡터 번호", inputMode: "numeric", value: query, onChange: search }} count={count}>

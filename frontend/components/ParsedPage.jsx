@@ -1,3 +1,4 @@
+import { ParsedTable } from "./ParsedTable.jsx";
 import { TextInput } from "./form.jsx";
 import { FriendlyError } from "./FriendlyError.jsx";
 import { useState } from 'react';
@@ -19,7 +20,7 @@ export function ParsedBlocks({item,highlight=''}) {
   } else grouped.push(block);
  }
  return <div className="parsed-blocks">{grouped.map((block,i)=>{
-  if(block.kind==='table')return <section key={i} className="parsed-table-group"><span className="block-type">표 · {block.rows.length}행</span><div className="parsed-table-rows">{block.rows.map((r,j)=><div key={j} className="parsed-table-row"><DocumentText text={r.text}/>{r.conditions?.length>0&&<p className="block-condition">적용 조건: {r.conditions.join(' · ')}</p>}</div>)}</div></section>;
+  if(block.kind==='table')return <ParsedTable key={i} rows={block.rows}/>;
   const marked=highlight&&block.text?.includes(highlight);
   return <section key={i} className={`parsed-block parsed-${block.kind} ${marked?'is-source-match':''}`}>
    {block.kind==='heading'?<h3>{block.text.replace(/^#{1,6}\s*/,'')}</h3>:<>{['warning','figure','procedure'].includes(block.kind)&&<span className="block-type">{blockLabel[block.kind]}</span>}<DocumentText text={block.text}/></>}
