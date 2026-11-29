@@ -97,6 +97,7 @@
   --series-5: #65758c;
   --heat-negative: #855cc6;
   --heat-positive: #2a69da;
+  --result-status-width: calc(var(--space-16) + var(--space-12));
   --chart-before: #acb8ca;
   --tooltip-width: 20rem;
   --dialog-width: 32.5rem;
@@ -994,7 +995,8 @@ small, .field-note { font-size: var(--text-small); line-height: 1.65; }
 .experiment-table th:nth-child(2) { width: auto; }
 .experiment-table th:nth-child(3) { width: 192px; }
 .experiment-table th:nth-child(4) { width: 110px; }
-.experiment-table th:nth-child(5) { width: 98px; }
+.experiment-table th:nth-child(5) { width: var(--result-status-width); }
+.experiment-table td:nth-child(5) .tag { white-space: nowrap; }
 .experiment-table th:nth-child(6) { width: 110px; }
 .experiment-table input[type="checkbox"] {
   min-height: 0; height: 16px; width: 16px; accent-color: var(--s1); display: block; cursor: pointer;
@@ -1051,7 +1053,6 @@ small, .field-note { font-size: var(--text-small); line-height: 1.65; }
   .lab-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .experiment-table th:nth-child(4), .experiment-table td:nth-child(4) { display: none; }
   .experiment-table th:nth-child(3) { width: 178px; }
-  .experiment-table th:nth-child(5) { width: 90px; }
   .experiment-table th:nth-child(6) { width: 100px; }
 }
 @media (max-width: 760px) {
