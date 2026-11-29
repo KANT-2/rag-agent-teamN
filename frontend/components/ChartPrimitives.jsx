@@ -19,18 +19,22 @@ export function valueLabel(mode, value) {
   return value === "unknown" && mode === "grade" ? "미평가" : valueLabels[value] || value;
 }
 
-// Marks in a 12 × 12 square, shared by the SVG and canvas renderers.
-const plus = "M3 6H9M6 3V9", minus = "M3 6H9", cross = "M3 3L9 9M9 3L3 9";
+// The grid, legend and canvas all use the same 12-unit tile.
+const dot = "M6 6h.1", plus = "M3 6H9M6 3V9", minus = "M3 6H9", cross = "M3 3L9 9M9 3L3 9";
 export const glyphs = {
-  first: "M4 6H8", top5: "M3 4H9M3 8H9", top10: "M3 3H9M3 6H9M3 9H9", later: "M3 9L9 3",
-  miss: cross, unknown: "M5 9H7", correct: "M2 6L5 9L10 3", complete: "M2 6L5 9L10 3",
+  first: dot, top5: minus, top10: "M3 4L6 7L9 4", later: "M3 9L9 3",
+  miss: cross, unknown: "M2 7L7 2M5 10L10 5", correct: "M2 6L5 9L10 3", complete: "M2 6L5 9L10 3",
   wrong: cross, unmet: cross, incomplete: minus, partial: "M3 9L9 3",
   corrected: plus, improved: plus, answer_regressed: minus, regressed: minus,
-  kept_correct: "M2 6L5 9L10 3", kept_wrong: cross, same: "M3 5H9M3 8H9",
+  kept_correct: dot, kept_wrong: "M4 6H8", same: "M3 5H9M3 8H9",
 };
-export function ValueMark({value}) {
-  return <svg viewBox="0 0 12 12" aria-hidden="true" className="viz-swatch" data-tone={value}>
-    <rect width="12" height="12" rx="2"/><path className="viz-glyph" d={glyphs[value]}/>
+export function Tile({value}) {
+  return <><rect className="viz-tile" x=".5" y=".5" width="11" height="11" rx="2"/>
+    <path className="viz-glyph" d={glyphs[value]}/></>;
+}
+export function ValueMark({value,dim=false}) {
+  return <svg viewBox="0 0 12 12" aria-hidden="true" className={"viz-swatch"+(dim?" viz-dim":"")} data-tone={value}>
+    <Tile value={value}/>
   </svg>;
 }
 
