@@ -25,6 +25,7 @@ def test_stored_grades_coverage_and_prompt_labels(tmp_path, monkeypatch):
     detail = presentation._questions(record, 0, 1, "", True, False)["items"][0]
     repeated = presentation._questions(record, 0, 1, "", True, False, "q", 1)
     assert repeated["total"] == 1 and repeated["items"][0]["repeat"] == 1
+    assert repeated["source_offset"] == 1
     assert presentation._questions(record, 0, 1, "", True, False, "z", 7)["items"] == []
     assert detail["citation_labels"] == {"C1": "chunk7"}
     assert question_views.context_coverage(str(path)) == {"scored": 2, "complete": 1, "total": 3}

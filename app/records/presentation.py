@@ -236,7 +236,8 @@ def _questions(record: dict, offset: int, limit: int, query: str, complete: bool
     if question_id:
         position = question_views.positions(str(path)).get((question_id, repeat))
         items = [] if position is None or offset else page_jsonl(path, position, 1)["items"]
-        result = {"items": items, "offset": offset, "limit": limit, "total": int(position is not None)}
+        result = {"items": items, "offset": offset, "limit": limit, "total": int(position is not None),
+                  "source_offset": position}
     else:
         result = page_jsonl(path, offset, 1 if complete else limit, query=query)
     raw_rows = result["items"]
