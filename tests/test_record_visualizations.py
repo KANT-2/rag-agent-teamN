@@ -102,3 +102,37 @@ def test_legacy_result_sources_and_unmeasured_citations(replay):
     assert stages[2]["measured"] is False
     assert question_map.cases(question_map.sources(store.get_record("legacy")))[("q", 0)].item["rank_band"] == "unknown"
     assert pipeline_views.aggregate.cache_info().maxsize is not None
+
+
+def test_anchor_chunk_basis_and_evidence_histogram_keep_original_question_denominator(replay):
+    first = {"chunk_id": "first", "source_file": "m", "pdf_pages": [2, 3]}
+    anchor = {**first, "chunk_id": "anchor"}
+    replay("r", {"results.jsonl": [{"question_id": "q", "gold_pages": [["m", 2], ["m", 3]],
+        "retrieval_evidence_matches": [{"matched": True, "records": [anchor]}],
+        "context_evidence_matches": [{"matched": True, "records": [anchor]}],
+        "output": {"retrieval_stages": {"dense": [first, anchor]}, "retrieval": [first, anchor]}}]})
+    agg = presentation.content("r", "pipeline")["stages"][0]
+    assert agg["ranks"] == {1: 1} and agg["evidence_ranks"] == {1: 2}
+    assert agg["evidence_measured"] == 2 and agg["evidence_questions"] == {1: 1}
+    assert presentation.content("r", "questions", path="dense", facet="evidence_rank", value="1")["total"] == 1
+    flow = presentation.content("r", "question_flow", question_id="q", basis="matched_chunks")
+    assert flow["matched_chunks"] == 1 and flow["gold"][0]["chunk_id"] == "anchor"
+    assert [s["first"] for s in flow["stages"][:2]] == [2, 2]
+
+
+def test_question_without_validation_row_can_resolve_saved_prompt_labels(replay):
+    replay("r", {"results.jsonl": [{"question_id": "one"}, {"question_id": "two", "answer": "[C5]", "gold_chunk_ids": ["x"]}],
+        "stages/citation_validation.jsonl": [{"question_id": "one", "output": {"citations": []}}],
+        "stages/prompt_construction.jsonl": [{"question_id": "two", "output": {"labels": {"C5": "x"}}}]})
+    cite = presentation.content("r", "question_flow", question_id="two")["stages"][-1]
+    assert cite["row"] is None and cite["points"][0]["labels"] == ["C5"]
+
+
+def test_unidentified_candidate_cannot_establish_an_exact_first_rank(replay):
+    replay("r", {"results.jsonl": [{"question_id": "q", "gold_pages": [["m", 1]],
+        "retrieved": [{"chunk_id": "lost-metadata"}, {"chunk_id": "hit", "source_file": "m", "pdf_pages": [1]}]}]})
+    stage = presentation.content("r", "question_flow", question_id="q")["stages"][0]
+    assert stage["points"][0]["rank"] == 2 and stage["points"][0]["earlier_unknown"]
+    assert stage["first"] is None
+    agg = presentation.content("r", "pipeline")["stages"][0]
+    assert agg["retained"] == agg["measured"] == 1 and not agg["ranks"] and not agg["evidence_ranks"]

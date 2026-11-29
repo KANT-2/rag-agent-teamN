@@ -390,7 +390,7 @@ def _map(record, baseline):
 def _filtered_positions(record, facet, value, stage, baseline, query):
     query = query.casefold()
     data = _map(record, baseline)
-    if facet in {"retained", "loss", "stage_rank"}:
+    if facet in {"retained", "loss", "stage_rank", "evidence_rank"}:
         _, members = pipeline_views.aggregate(pipeline_views.sources(record))
         selected = set(members.get((stage, facet, value), ()))
         items = (r for r in data["items"] if r["position"] in selected)
@@ -406,13 +406,14 @@ def content(record_id: str, view: str, *, path: str = "", offset: int = 0, limit
             query: str = "", document: str = "", page: int = 1, pdf_page: int | None = None,
             level: str = "", complete: bool = False, summary_only: bool = False, node: str = "", include_catalog: bool = True,
             run_index: int = 0, collection: str = "", group: str = "", change: str = "",
-            question_id: str = "", repeat: int = 0, baseline: str = "", facet: str = "", value: str = "") -> dict:
+            question_id: str = "", repeat: int = 0, baseline: str = "", facet: str = "", value: str = "",
+            basis: str = "gold") -> dict:
     if view in {"question_map", "question_flow", "pipeline", "questions"}:
         record = store.get_record(record_id)
         if view == "question_map":
             return _map(record, baseline)
         if view == "question_flow":
-            return pipeline_views.detail(pipeline_views.sources(record), (question_id, repeat))
+            return pipeline_views.detail(pipeline_views.sources(record), (question_id, repeat), basis)
         if view == "pipeline":
             return pipeline_views.aggregate(pipeline_views.sources(record))[0]
         positions = _filtered_positions(record, facet, value, path, baseline, query) if facet and not question_id else None

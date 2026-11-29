@@ -80,7 +80,7 @@ def cases(src: Sources) -> dict:
     for position, row in enumerate(iter_jsonl(src.results) if src.results else ()):
         key = identity(row)
         case = dataset.get(key[0], {})
-        output = row.get("output") or {}
+        output = row["output"] if isinstance(row.get("output"), dict) else {}
         gold = _gold(row, case)
         rank = row.get("first_gold_rank")
         scored = not row.get("error") and "first_gold_rank" in row and (row.get("has_gold") or gold or rank)
