@@ -3,7 +3,7 @@ import { useReplayContent } from "../lib/hooks.js";
 import { flowLabel, reasonLabel } from "../lib/labels.js";
 import { filteredHref, stageBandLabel } from "../lib/question-filters.js";
 import { recordTabHref } from "../lib/router.js";
-import { densityLevel, usePlotWidth } from "./ChartPrimitives.jsx";
+import { stageRankTone, usePlotWidth } from "./ChartPrimitives.jsx";
 import { Button, LoadState, Panel, SectionHeading, TabBar } from "./ui.jsx";
 
 const sum = counts => Object.values(counts).reduce((total, n) => total + n, 0);
@@ -28,14 +28,17 @@ function StageLoss({id, stage, largest}) {
   const losses = Object.entries(stage.losses).sort((a,b) => b[1]-a[1]);
   const n = sum(stage.losses);
   const label = flowLabel(stage.key)+" · 이 단계에서 탈락";
-  if (!n) return <span className="retention-edge"><span className="sr-only">{label+(stage.loss_measured ? " 0문항" : " · 기록되지 않음")}</span>
-    <span aria-hidden="true">{stage.loss_measured ? "0" : "—"} →</span></span>;
-  const reason = losses[0][0], peak = n===largest;
-  return <Button size="small" className={"retention-edge loss-chip"+(peak?" peak-loss":"")} href={lossHref(id,stage)}
-    aria-label={`${label} ${n}문항 · 주요 사유 ${reasonLabel(reason)} · 문항 목록 보기`}>
-    {peak && <small>최다 탈락</small>}
-    <strong>−{n} →</strong><small>{reasonLabel(reason)}{losses.length>1 && " 외"}</small>
-  </Button>;
+  const reason = losses.map(([key,count]) => reasonLabel(key)+" "+count+"문항").join(" · ");
+  const peak = n>0 && n===largest;
+  const number = n ? "−"+n : stage.loss_measured ? "0" : "—";
+  const marker = <><span className="loss-number">{number}</span><span aria-hidden="true">→</span></>;
+  if (!n) return <span className="retention-edge"><span className="sr-only">{label} · </span>{marker}</span>;
+  return <div className={"retention-edge loss-chip"+(peak?" peak-loss":"")}>
+    <a href={lossHref(id,stage)} aria-label={`${peak?"최다 탈락 · ":""}${label} ${n}문항 · ${reason} · 문항 목록 보기`}
+      data-tip={reason}>{marker}</a>
+    <button type="button" className="loss-caption" data-tip={reason} aria-label={"탈락 사유 · "+reason}>
+      <span>{reasonLabel(losses[0][0])}{losses.length>1 && " 외"}</span></button>
+  </div>;
 }
 
 function RetentionStrip({id, stages}) {
@@ -63,7 +66,7 @@ function RetentionStrip({id, stages}) {
     })}</div>
   </div>
     {scrollable && <div className="retention-navigation"><span>좌우로 이동해 다음 단계 보기 →</span>
-      {peak && <Button size="small" href={lossHref(id,peak)}>최다 탈락 · {flowLabel(peak.key)} −{largest}</Button>}
+      {peak && <a className="peak-loss" href={lossHref(id,peak)}>최다 탈락 · {flowLabel(peak.key)} −{largest}</a>}
     </div>}
   </>;
 }
@@ -79,7 +82,6 @@ function RankDistribution({id, data, previous}) {
   const [unit,setUnit] = useState("questions");
   const perEvidence = unit==="evidence", field=perEvidence?"evidence_bins":"rank_bins";
   const facet=perEvidence?"evidence_band":"stage_band", bands=data.rank_bands;
-  const max = Math.max(0,...data.stages.flatMap(s => Object.values(s[field] || {})));
   const parents = new Map(previous?.stages.map(s=>[s.key,s]));
   const parentOnly = previous?.stages.filter(s=>s.recorded && !data.stages.some(row=>row.key===s.key));
   return <section className="rank-distribution">
@@ -102,10 +104,10 @@ function RankDistribution({id, data, previous}) {
             {!stage.recorded?"기록되지 않음":!bins?"인용 여부만 평가":"순위 판별 불가"}</td> :
             bands.map(band=>{
               const count=bins[band] || 0;
-              return <td key={band}>{count ? <a data-density={densityLevel(count,max)}
+              return <td key={band}>{count ? <a data-rank={stageRankTone[band]}
                 href={filteredHref(id,stage.key,facet,band)}
                 aria-label={`${name} · ${stageBandLabel(band)} · ${perEvidence?"근거 ":""}${count}${perEvidence?"개":"문항"} · 문항 목록 보기`}>{count}</a> :
-                <span data-density="0">0</span>}</td>;
+                <span className="rank-zero">0</span>}</td>;
             })}
         </tr>;
       })}

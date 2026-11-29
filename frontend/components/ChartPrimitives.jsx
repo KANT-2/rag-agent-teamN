@@ -29,7 +29,7 @@ export function Tile({value}) {
   return <><rect className="viz-tile" x={tile.inset} y={tile.inset} width={tile.size} height={tile.size} rx={tile.radius}/>
     {glyphs[value] && <path className="viz-glyph" d={glyphs[value]}/>}</>;
 }
-export const densityLevel = (count, maximum) => maximum ? Math.ceil(4 * count / maximum) : 0;
+export const stageRankTone = {"1":"first", "2–3":"top5", "4–5":"top5", "6–10":"top10", "11–20":"later", "21+":"later", miss:"miss"};
 export function ValueMark({value,dim=false}) {
   return <svg viewBox={`0 0 ${tile.pitch} ${tile.pitch}`} aria-hidden="true" className={"viz-swatch"+(dim?" viz-dim":"")} data-tone={value}>
     <Tile value={value}/>

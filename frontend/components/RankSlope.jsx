@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { inRankCell, rankChanged, rankText } from "../lib/question-filters.js";
-import { densityLevel, markProps, RankAxis, rankBands, rankTicks, ValueMark, valueLabels } from "./ChartPrimitives.jsx";
+import { markProps, RankAxis, rankBands, rankTicks, ValueMark, valueLabels } from "./ChartPrimitives.jsx";
 import { Button, Panel, SectionHeading } from "./ui.jsx";
 import { Field, Select } from "./form.jsx";
 
@@ -57,7 +57,6 @@ function RankMatrix({rows,cellHref,from,to,onOpen}) {
     }
     return cells;
   },[rows]);
-  const max=Math.max(...counts.values());
   const selectedRows=from && to ? rows.filter(row=>inRankCell(row,from,to)) : [];
   return <><table className="viz-matrix viz-heatmap" onKeyDown={moveBetweenCells}>
     <caption>순위 구간별 전이 · 칸을 선택하면 해당 문항 목록을 엽니다.</caption>
@@ -66,9 +65,9 @@ function RankMatrix({rows,cellHref,from,to,onOpen}) {
     <tbody>{rankBands.map(a=><tr key={a}><th scope="row">{valueLabels[a]}</th>
       {rankBands.map(b=>{
         const n=counts.get(a+"/"+b) || 0, selected=a===from && b===to;
-        return <td key={b}>{n ? <a href={cellHref(a,b)} data-density={densityLevel(n,max)}
+        return <td key={b}>{n ? <a href={cellHref(a,b)} data-rank={b}
           aria-current={selected?"true":undefined} onClick={selected?()=>document.querySelector(".changed-questions")?.focus():undefined}
-          aria-label={`기준 ${valueLabels[a]} → 비교 ${valueLabels[b]} · ${n}문항 보기`}>{n}</a> : <span data-density="0">0</span>}</td>;
+          aria-label={`기준 ${valueLabels[a]} → 비교 ${valueLabels[b]} · ${n}문항 보기`}>{n}</a> : <span className="rank-zero">0</span>}</td>;
       })}</tr>)}</tbody>
   </table>
     {selectedRows.length>0 && selectedRows.length<=lineLimit && <details className="viz-matrix-lines">
