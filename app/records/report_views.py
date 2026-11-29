@@ -5,6 +5,9 @@ from functools import lru_cache
 from typing import Any
 
 from app.records import store
+from app.records.files import iter_jsonl
+from app.records.paging import selected_rows
+from pathlib import Path
 
 GROUPS={'general':'일반 개발','reason_dev':'추론 개발','reason_holdout':'추론 최종 확인','general_holdout':'일반 최종 확인','official':'공식 문항','all':'전체','heldout':'최종 확인 전체','fixed30':'고정 30문항'}
 
@@ -280,3 +283,49 @@ def row_summary(row,position):
     if not isinstance(row,dict):return {'_position':position}
     keys=('id','question_id','question','q','group','cohort','source_file','file','pdf_page','page','number')
     return {**{key:row[key] for key in keys if key in row},'_position':position}
+
+def is_paired(row: dict) -> bool:
+    return (isinstance(row, dict) and "question" in row
+            and all(isinstance(row.get(key), dict) for key in ("previous", "new")))
+
+
+@lru_cache(maxsize=128)
+def has_pairs(path: str) -> bool:
+    return is_paired(next(iter_jsonl(path), {}))
+
+
+def paired_material(record: dict) -> str | None:
+    for name in record.get("manifest", {}).get("files", {}):
+        if name.startswith("files/") and name.endswith(".jsonl") and has_pairs(str(store.file_path(record["record_id"], name))):
+            return name
+    return None
+
+
+@lru_cache(maxsize=16)
+def _paired_index(path: str) -> list:
+    index = []
+    for i, row in enumerate(iter_jsonl(path)):
+        before = (row.get("previous") or {}).get("complete")
+        after = (row.get("new") or {}).get("complete")
+        state = "unscored"
+        if isinstance(before, bool) and isinstance(after, bool):
+            state = ("improved" if after else "regressed") if before != after else "same"
+        text = " ".join(str(row.get(key) or "") for key in ("id", "question_id", "question")).casefold()
+        index.append((i, text, row.get("group") or row.get("cohort") or "", state))
+    return index
+
+
+def paired_page(path: Path, offset: int, limit: int, query: str, group: str, change: str) -> dict:
+    index = _paired_index(str(path))
+    counts = {"improved": 0, "regressed": 0, "same": 0, "unscored": 0}
+    indices, groups = [], set()
+    query = query.strip().casefold()
+    for i, text, cohort, state in index:
+        if cohort:
+            groups.add(cohort)
+        if (not group or group == cohort) and query in text:
+            counts[state] += 1
+            if not change or change == state:
+                indices.append(i)
+    return {"kind": "paired_questions", "items": selected_rows(path, indices[offset:offset + limit]),
+            "offset": offset, "total": len(indices), "groups": sorted(groups), "change_counts": counts}

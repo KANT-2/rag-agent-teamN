@@ -493,7 +493,8 @@ def config_text(record_id: str) -> str | None:
         return None
 
 
-def compare(a: str, b: str, *, offset: int = 0, limit: int | None = None, query: str = '', summary_only: bool = False, questions_only: bool = False) -> dict[str, Any]:
+def compare(a: str, b: str, *, offset: int = 0, limit: int | None = None, query: str = '', summary_only: bool = False, questions_only: bool = False,
+            include_judgements: bool = False, answer_transition: str = '') -> dict[str, Any]:
     ra, rb = get_record(a), get_record(b)
     keys = ("record_id", "title", "owner", "dataset_name", "config_hash", "commit_sha")
     from app.replays.store import graph
@@ -502,8 +503,10 @@ def compare(a: str, b: str, *, offset: int = 0, limit: int | None = None, query:
     def results_path(record):
         try:return str(file_path(record['record_id'],'results.jsonl'))
         except NoResultFound:return None
-    snapshot=comparing.file_question_changes(results_path(ra),results_path(rb))
+    snapshot=comparing.file_question_changes(results_path(ra),results_path(rb),include_judgements or bool(answer_transition))
     changes=snapshot['changes']
+    if answer_transition:
+        changes = [row for row in changes if row.get('answer_transition') == answer_transition]
     if query:
         lowered=query.casefold()
         changes=[row for row in changes if lowered in (row['question_id']+' '+(row.get('question') or '')).casefold()]
@@ -512,8 +515,15 @@ def compare(a: str, b: str, *, offset: int = 0, limit: int | None = None, query:
                'offset':offset,'limit':limit,'truncated':False}
     if questions_only:
         return {'a':{'record_id':a},'b':{'record_id':b},'questions':questions}
+    from app.records.report_views import paired_material
+    def side(record):
+        manifest = record.get("manifest", {})
+        return {**{k: record[k] for k in keys}, "kind": manifest.get("kind"),
+                "category": manifest.get("source", {}).get("kind"),
+                "paired_material": paired_material(record) if not snapshot["common"] else None,
+                "has_reports": any(p.startswith("files/") for p in manifest.get("files", {}))}
     settings_a,settings_b=config_text(a),config_text(b)
-    return {"a": {k: ra[k] for k in keys}, "b": {k: rb[k] for k in keys},
+    return {"a": side(ra), "b": side(rb),
             "same_dataset": same_dataset,
             "dataset_comparison":('same' if same_dataset else 'different') if ((qa and qb) or (ra['dataset_version'] and rb['dataset_version'])) else 'unknown',
             "config": comparing.config_diff(settings_a,settings_b),

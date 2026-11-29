@@ -69,9 +69,10 @@ def datasets():
 @router.get("/compare")
 def compare(a: str, b: str, offset: Annotated[int, Query(ge=0)] = 0,
             limit: Annotated[int | None, Query(ge=1,le=100)] = None, q: str = '',
-            summary_only: bool = False, questions_only: bool = False):
+            summary_only: bool = False, questions_only: bool = False, include_judgements: bool = False, answer_transition: str = ""):
     with http_errors():
-        return store.compare(a,b,offset=offset,limit=limit,query=q,summary_only=summary_only,questions_only=questions_only)
+        return store.compare(a,b,offset=offset,limit=limit,query=q,summary_only=summary_only,questions_only=questions_only,
+                             include_judgements=include_judgements, answer_transition=answer_transition)
 
 
 class Publication(BaseModel):
@@ -115,6 +116,7 @@ def record_view(record_id: str):
 @router.get("/{record_id}/content")
 def record_content(record_id: str, view: str, path: str = "", q: str = "", document: str = "", node: str = "",
                    page: Annotated[int, Query(ge=1)] = 1, pdf_page: Annotated[int | None, Query(ge=1)] = None,
+                   run_index: Annotated[int, Query(ge=0)] = 0, collection: str = "", group: str = "", change: str = "",
                    level: str = "", complete: bool = False, summary_only: bool = False, include_catalog: bool = True,
                    offset: Annotated[int, Query(ge=0)] = 0,
                    limit: Annotated[int, Query(ge=1, le=50)] = 20):
@@ -122,7 +124,8 @@ def record_content(record_id: str, view: str, path: str = "", q: str = "", docum
     with http_errors():
         return presentation.content(record_id, view, path=path, offset=offset, limit=limit,
                                     query=q, document=document, page=page, pdf_page=pdf_page, level=level, complete=complete,
-                                    summary_only=summary_only, node=node, include_catalog=include_catalog)
+                                    summary_only=summary_only, node=node, include_catalog=include_catalog,
+                                    run_index=run_index, collection=collection, group=group, change=change)
 
 
 @router.get("/{record_id}/text")

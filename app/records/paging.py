@@ -74,3 +74,9 @@ def page_jsonl(path: Path, offset: int, limit: int, *, query: str = '', level: s
     with open(identity[0], 'rb') as stream:
         items = [_row(stream, position) for position in positions[offset:offset + limit]]
     return {'items': items, 'total': len(positions), 'offset': offset, 'limit': limit}
+
+
+def selected_rows(path: Path, indices: list[int]) -> list[dict]:
+    positions = _offsets(_identity(path))
+    with path.open("rb") as stream:
+        return [_row(stream, positions[index]) for index in indices]
