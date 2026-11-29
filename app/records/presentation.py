@@ -299,17 +299,20 @@ def _merge_stage_chunks(row: dict, chunks: dict) -> None:
         row["output"] = _with_chunk_text(row.get("output"), chunks)
 
 
-def _stages(record: dict, path: str, offset: int, limit: int, query: str, complete: bool, summary_only: bool) -> dict:
-    files = record["manifest"]["files"]
-    choices = [name for name in files if _is_stage_file(name)]
+def _stage_sources(record: dict) -> dict:
+    sources = {name: record for name in record["manifest"]["files"] if _is_stage_file(name)}
     evidence = _build_evidence(record)
-    processing = "stages/document_processing.jsonl"
     if evidence:
-        choices = [processing] + [name for name in choices if name != "index/build_trace.jsonl"]
+        processing = "stages/document_processing.jsonl"
+        sources.pop("index/build_trace.jsonl", None)
+        sources.pop(processing, None)
+        sources = {processing: evidence, **sources}
+    return sources
 
-    def source(name: str) -> dict:
-        return evidence if evidence and name == processing else record
 
+def _stages(record: dict, path: str, offset: int, limit: int, query: str, complete: bool, summary_only: bool) -> dict:
+    sources = _stage_sources(record)
+    choices = list(sources)
     path = path if path in choices else next(iter(choices), "")
     if complete:
         limit = 1
@@ -317,7 +320,7 @@ def _stages(record: dict, path: str, offset: int, limit: int, query: str, comple
         return _empty_page(offset=offset, limit=limit, complete=complete, path=path, choices=[])
     questions = _stage_questions(record)
     matching = tuple(key for key, text in questions.items() if key and query and query.casefold() in (text or "").casefold())
-    result = page_jsonl(store.file_path(source(path)["record_id"], path), offset, limit,
+    result = page_jsonl(store.file_path(sources[path]["record_id"], path), offset, limit,
                         query=query, extra_question_ids=matching)
     for row in result["items"]:
         row["question"] = questions.get(row.get("question_id")) or row.get("question")
@@ -326,7 +329,7 @@ def _stages(record: dict, path: str, offset: int, limit: int, query: str, comple
 
     catalog = []
     for name in choices:
-        owner = source(name)
+        owner = sources[name]
         rows = owner["manifest"]["files"][name].get("rows")
         if rows is None:
             rows = count_rows(store.file_path(owner["record_id"], name))
@@ -427,6 +430,9 @@ def content(record_id: str, view: str, *, path: str = "", offset: int = 0, limit
         positions = _filtered_positions(record, facet, value, path, baseline, query) if facet and not question_id else None
         return _questions(record, offset, limit, query, complete, summary_only, question_id, repeat, positions)
     record, _, config, payload = _context(record_id)
+    if view == "settings":
+        from app.records.settings_views import settings
+        return settings(record, config, _stage_sources(record), baseline)
     if view == "documents":
         return document_views.documents(record, payload, document, page, pdf_page)
     if view == "chunks":

@@ -34,6 +34,13 @@ def verification(value: dict) -> dict:
         'context_prompt_equal':work.get('native_transformer_context_and_prompt_equal')}
 
 
+def _pipeline_field(value):
+    if isinstance(value, dict) and any(isinstance(value.get(key), dict) and value[key].get("op")
+                                       for key in ("parse", "context", "prompt", "generation")):
+        return {"pipeline_config": value}
+    return {}
+
+
 def project(path: str, data: Any) -> dict:
     if isinstance(data,dict) and isinstance(data.get('all'),dict) and 'previous' in data['all'] and 'new' in data['all']:
         rows=[comparison_row('all',data['all'])]
@@ -52,7 +59,7 @@ def project(path: str, data: Any) -> dict:
         return {'kind':'verification','verification':verification(data)}
     if isinstance(data,dict) and isinstance(data.get('results'),list) and isinstance(data.get('summary'),dict):
         return {'kind':'evaluation','metrics':data['summary'],'questions':len(data['results'])}
-    return {'kind':'generic','data':data}
+    return {'kind':'generic','data':data, **_pipeline_field(data)}
 
 
 def label(path: str) -> str:
@@ -248,7 +255,8 @@ def object_view(data,node,offset,limit,query=""):
     for key,item in value.items():
         complex=isinstance(item,(dict,list));long_text=isinstance(item,str) and len(item)>1600;entries.append({'key':key,'label':metric_name(key),'type':'array' if isinstance(item,list) else 'object' if isinstance(item,dict) else 'text' if long_text else 'value','count':len(item) if complex or long_text else None,'value':None if complex or long_text else item})
     matching=[entry for entry in entries if not query or query.casefold() in (str(entry['key'])+' '+entry['label']+' '+(json.dumps(value[entry['key']],ensure_ascii=False) if isinstance(value[entry['key']],(dict,list)) else str(value[entry['key']]))).casefold()]
-    return {'kind':'material_object','entries':matching[offset:offset+limit],'node':parts,'total':len(matching),'offset':offset}
+    return {'kind':'material_object','entries':matching[offset:offset+limit],'node':parts,'total':len(matching),'offset':offset,
+            **_pipeline_field(value)}
 
 
 def study_overview(record):

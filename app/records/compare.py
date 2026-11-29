@@ -47,6 +47,11 @@ def config_diff(a_yaml: str | None, b_yaml: str | None) -> dict[str, list]:
     return diff_config(yaml.safe_load(a_yaml) or {}, yaml.safe_load(b_yaml) or {})
 
 
+def settings_comparison(a_yaml: str | None, b_yaml: str | None) -> dict:
+    return {"config": config_diff(a_yaml, b_yaml),
+            "config_available": {"a": bool(a_yaml and a_yaml.strip()), "b": bool(b_yaml and b_yaml.strip())}}
+
+
 def _key(row: dict[str, Any]) -> tuple[str, int]:
     return row["question_id"], int(row.get("repeat") or 0)
 

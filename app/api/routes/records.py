@@ -66,6 +66,12 @@ def datasets():
     return store.datasets()
 
 
+@router.get("/settings-schema")
+def settings_schema():
+    from app.records.settings_views import schema
+    return schema()
+
+
 @router.get("/compare")
 def compare(a: str, b: str, offset: Annotated[int, Query(ge=0)] = 0,
             limit: Annotated[int | None, Query(ge=1,le=100)] = None, q: str = '',

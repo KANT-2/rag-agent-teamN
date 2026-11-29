@@ -488,7 +488,7 @@ def vector_rows(record_id: str, path: str, offset: int = 0, limit: int = 20) -> 
 
 def config_text(record_id: str) -> str | None:
     try:
-        return file_path(record_id, "config.yaml").read_text(encoding="utf-8")
+        return file_path(record_id, "config.yaml").read_bytes().decode("utf-8")
     except NoResultFound:
         return None
 
@@ -526,8 +526,7 @@ def compare(a: str, b: str, *, offset: int = 0, limit: int | None = None, query:
     return {"a": side(ra), "b": side(rb),
             "same_dataset": same_dataset,
             "dataset_comparison":('same' if same_dataset else 'different') if ((qa and qb) or (ra['dataset_version'] and rb['dataset_version'])) else 'unknown',
-            "config": comparing.config_diff(settings_a,settings_b),
-            "config_available":{"a":bool(settings_a and settings_a.strip()),"b":bool(settings_b and settings_b.strip())},
+            **comparing.settings_comparison(settings_a, settings_b),
             "metrics": comparing.metric_deltas(ra["metrics"] or {}, rb["metrics"] or {}),
             "questions":questions}
 
