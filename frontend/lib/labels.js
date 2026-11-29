@@ -7,6 +7,7 @@ export const JOB_STATUS_LABELS = { running: "실행 중", queued: "대기", fail
 export const JOB_STATUS_TONES = { running: "info", queued: "neutral", failed: "err", done: "ok", cancelled: "neutral" };
 
 const FIELD_LABELS = {
+  n: "항목 수",
   collection:"벡터 저장소", vector_dim:"벡터 차원", vector_norm:"벡터 크기 (L2)", filter:"검색 조건", scope:"검색 범위", included:"포함한 근거", excluded:"제외한 근거",
   index:"검색 인덱스", exact:"정확 검색 사용", rrf_k:"순위 결합 상수", similarity_threshold:"유사도 하한", min_results:"최소 결과 수", max_groups:"최대 근거 묶음", max_extra_chars:"추가 문자 한도", compact_level:"기본 청크 계층", group_level:"근거 묶음 계층", first_stage_floor:"초기 검색 최소 순위",
   index_version:"벡터 캐시 ID", pdfs:"입력 문서", chunks:"청크", vectors:"벡터", index_cache:"벡터 캐시 사용", rebuilt:"재생성", levels:"청크 계층", request:"검색 요청", query_vector:"질문 벡터", retrieved:"검색 근거", query:"검색 질문", filters:"검색 조건",
@@ -47,7 +48,7 @@ Object.assign(FIELD_LABELS, {
   overlap_ce: "오버랩 보존 · 교차 인코더 재정렬", before_original: "변경 전 · 기존 순위",
   budget_original: "계층형 묶음 · 기존 순위", overlap_original: "오버랩 보존 · 기존 순위",
   multiple_scopes: "여러 적용 범위", same_scope: "동일 적용 범위",
-}, Object.fromEntries(Object.entries(REPORT_FIELDS).map(([key, [label]]) => [key, label])));
+}, Object.fromEntries(Object.entries(REPORT_FIELDS).filter(([key]) => key !== "n").map(([key, [label]]) => [key, label])));
 export const fieldUnit = key => REPORT_FIELDS[key]?.[1];
 
 export const fieldLabel = key => FIELD_LABELS[key] || key.replace(/_/g, " ");

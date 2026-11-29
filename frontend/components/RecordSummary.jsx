@@ -4,7 +4,7 @@ import { Button, Tag, Track } from "./ui.jsx";
 import { api } from "../lib/api.js";
 import { fmtMetric, fmtTime, metricOf } from "../lib/format.js";
 import { useAction } from "../lib/hooks.js";
-import { fieldLabel, fieldUnit, METRICS, reproductionLabel } from "../lib/labels.js";
+import { fieldLabel, fieldUnit, metricHelp, METRICS, reproductionLabel } from "../lib/labels.js";
 
 export function ReproductionTag({ state }) {
   const tone = { reproduced: "ok", reproducing: "info", failed: "err", diverged: "err" }[state];
@@ -19,7 +19,7 @@ export function MetricCards({ metrics = {}, overview = false, coverage }) {
     : Object.entries(overview ? metrics : {})
       .filter(([key, value]) => typeof value === "number" && !/cache|tokens|cost|version/.test(key))
       .slice(0, 6)
-      .map(([key, value]) => ({ key, label: fieldLabel(key), value }));
+      .map(([key, value]) => ({ key, label: metricHelp(key)?.label || fieldLabel(key), value }));
   if (!values.length) return null;
   return <div className="metric-grid">{values.map(({ key, label, value }) => {
     const percentage = metricOf(key).ratio;

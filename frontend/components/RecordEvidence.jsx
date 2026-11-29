@@ -76,4 +76,3 @@ export function Reports({id,info={},initialPath=''}) {
  {paired?<PairedExplorer key={path} id={id} path={path}/>:showMaterial&&result&&!data.loading&&!data.error&&<div className="report-view-content" key={result.path+'-'+JSON.stringify(node)+'-'+offset}>{independent&&!path?<StudyOverview study={study||result} info={info} onOpenMaterial={choose}/>:materialView?<MaterialReader result={result} recordId={id} path={path} query={rowSearch.query} onNode={goNode} onExpand={()=>setFullText(true)}/>:<AnalysisReport result={result} id={id} info={info}/>}</div>}
  {!paired&&result?.kind!=="paired_questions"&&showMaterial&&(!independent||path)&&<Pager offset={offset} total={result?.total} onChange={setOffset}/>}</Panel>;
 }
-
