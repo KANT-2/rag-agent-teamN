@@ -12,7 +12,7 @@ export function questionFilter(params) {
 export const resetQuestion = {questionId:null,questionRepeat:null,questionPage:1,rank:null,reading:null};
 export const resetFlow = {flowFilter:null,flowValue:null,flowStage:null};
 export function mapParams(mode, value) {
-  return {...resetFlow,...resetQuestion,mapMode:mode,mapValue:mode==="answer_change"?null:value,
+  return {...resetFlow,...resetQuestion,rankFrom:null,rankTo:null,mapMode:mode,mapValue:mode==="answer_change"?null:value,
     answerTransition:mode==="answer_change"?value:null};
 }
 export function filteredHref(id, stage, facet, value) {
@@ -21,3 +21,5 @@ export function filteredHref(id, stage, facet, value) {
 }
 export const pageAt = position => Math.floor(position/10)+1;
 export const rankText = rank => rank == null ? "없음" : rank+"위";
+export const rankChanged = row => row.rank_change==="improved" || row.rank_change==="regressed";
+export const inRankCell = (row,from,to) => rankChanged(row) && row.before_rank_band===from && row.rank_band===to;

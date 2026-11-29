@@ -110,6 +110,7 @@ def _transitions(before, after):
             else:
                 rank = "improved" if b is not None and (a is None or b < a) else "regressed"
     return {"common": before is not None, "before_rank": before and before["rank"],
+            "before_rank_band": before["rank_band"] if before else "unknown",
             "answer_change": answer, "rank_change": rank}
 
 

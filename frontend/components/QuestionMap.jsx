@@ -118,8 +118,15 @@ export function QuestionMap({id,baseline,params,compare=false,overview=false,rep
   const filter=questionFilter(params), requested=params.has("answerTransition") ? "answer_change" : params.get("mapMode");
   const mode=choices.includes(requested)?requested:choices[0], value=mode && filter.facet===mode ? filter.value : "";
   const measured=rows.length-(counts?.[mode]?.unknown || 0);
-  const openPair=row=>navigate(href("compare",{a:baseline,b:id,mapMode:mode,mapValue:mode==="rank_change"?value:null,
-    answerTransition:mode==="answer_change"?value:null,compareQuestion:row.question_id,compareRepeat:row.repeat}));
+  const from=params.get("rankFrom"), to=params.get("rankTo");
+  const applied=compare && from && to && filter.value ? filter : {facet:mode,value};
+  const pairParams={a:baseline,b:id,mapMode:applied.facet,mapValue:applied.facet==="answer_change"?null:applied.value,
+    answerTransition:applied.facet==="answer_change"?applied.value:null};
+  const cellHref=(from,to)=>href("compare",{...pairParams,rankFrom:from,rankTo:to});
+  const openPair=row=>{
+    const detail={compareQuestion:row.question_id,compareRepeat:row.repeat};
+    navigate(href("compare",{...(compare?Object.fromEntries(params):pairParams),...detail}));
+  };
   const onOpen=row=>{
     if(compare){openPair(row);return;}
     const keep=value && row[mode]===value;
@@ -148,6 +155,7 @@ export function QuestionMap({id,baseline,params,compare=false,overview=false,rep
       {reportParent && <p className="proof-caption">부모의 문항별 평가 결과가 기록되지 않음</p>}
       {baseline && !data.common && <p className="proof-caption">같은 문항 ID와 반복 회차로 대조할 수 있는 문항이 없습니다.</p>}
     </>}</Panel>
-    {(compare || overview) && baseline && data?.common>0 && <RankSlope rows={value ? rows.filter(r=>r[mode]===value) : rows} filterLabel={value && valueLabel(mode,value)} onOpen={openPair}/>}
+    {(compare || overview) && baseline && data?.common>0 && <RankSlope rows={applied.value ? rows.filter(r=>r[applied.facet]===applied.value) : rows}
+      filterLabel={applied.value && valueLabel(applied.facet,applied.value)} onOpen={openPair} {...{cellHref,from,to}}/>}
   </>;
 }

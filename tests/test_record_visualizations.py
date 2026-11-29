@@ -34,6 +34,8 @@ def test_question_map_uses_measured_populations_and_pairs_repeats(replay):
     assert data["common_counts"]["rank_change"] == {"regressed": 1, "improved": 1}
     assert data["items"][1]["cohort"] == "general"
     assert data["counts"]["rank_band"] == {"miss": 1, "top5": 1, "unknown": 1}
+    assert [(r["before_rank_band"], r["rank_band"]) for r in data["items"]] == [
+        ("top5", "miss"), ("miss", "top5"), ("unknown", "unknown")]
     filtered = presentation.content("new", "questions", baseline="old", facet="answer_change", value="corrected")
     assert filtered["total"] == 1 and filtered["items"][0]["repeat"] == 0
     assert presentation.content("new", "question_map", baseline="old") is data

@@ -8,8 +8,9 @@ export const valueLabels = {
   kept_correct: "유지 정답", kept_wrong: "유지 오답", improved: "개선", regressed: "저하", same: "동일",
   unknown: "기록되지 않음",
 };
+export const rankBands = ["first", "top5", "top10", "later", "miss"];
 export const modes = {
-  rank_band: ["첫 정답 근거 순위", ["first", "top5", "top10", "later", "miss", "unknown"]],
+  rank_band: ["첫 정답 근거 순위", [...rankBands, "unknown"]],
   grade: ["답변 정오", ["correct", "wrong", "unknown"]],
   coverage: ["문맥 근거 충족", ["complete", "partial", "unmet", "incomplete", "unknown"]],
   answer_change: ["답변 전환", ["corrected", "answer_regressed", "kept_correct", "kept_wrong", "unknown"]],
