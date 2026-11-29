@@ -1,0 +1,283 @@
+"""Read ranked candidates from replay traces without retaining their bodies or running operators."""
+from __future__ import annotations
+
+from collections import Counter, defaultdict
+from contextlib import ExitStack
+from functools import lru_cache
+import json
+import re
+from typing import NamedTuple
+
+from app.records import question_map as qm, store
+from app.records.files import iter_jsonl
+
+# Exported rows start with this envelope. Other layouts use the full JSON decoder.
+_ENVELOPE = re.compile(rb'^\s*\{\s*"question_id"\s*:\s*("(?:[^"\\]|\\.)*")\s*,\s*"repeat"\s*:\s*(\d+)\s*[,}]')
+_LABEL = re.compile(r"\[(C\d+)\]")
+_SKIP = {"document_processing", "query_processing", "query_embedding", "rag_pipeline", "llm_generation"}
+_UNKNOWN = "기록되지 않음"
+
+
+@lru_cache(maxsize=128)
+def _index(path):
+    positions = defaultdict(list)
+    with open(path, "rb") as stream:
+        pos = number = 0
+        for line in stream:
+            if not line.isspace():
+                prefix = _ENVELOPE.match(line)
+                key = ((json.loads(prefix[1]), int(prefix[2])) if prefix else qm.identity(json.loads(line)))
+                positions[key].append((number, pos))
+                number += 1
+            pos += len(line)
+    return positions
+
+
+def _read(stream, offset):
+    stream.seek(offset)
+    return json.loads(stream.readline())
+
+
+class Trace(NamedTuple):
+    name: str
+    file: str
+    seq: int
+    kind: str
+    branch: str = ""
+
+
+def _kind(name, row):
+    slot = (row.get("operator") or "").split(".")[0]
+    if slot in {"retrieve", "fuse", "post", "context", "validate"}:
+        return "citation" if slot == "validate" else slot
+    if name.endswith("_retrieval"):
+        return "retrieve"
+    if name.endswith("_fusion"):
+        return "fuse"
+    if name == "context_assembly":
+        return "context"
+    if name == "citation_validation":
+        return "citation"
+    return "post"
+
+
+@lru_cache(maxsize=128)
+def _describe(name, file):
+    first = next(iter_jsonl(file), {})
+    if name == "saved_retrieval_candidates":
+        return [Trace(name, file, first.get("seq", 0), "retrieve", branch)
+                for branch, rows in (first.get("output") or {}).items() if isinstance(rows, list)]
+    return [Trace(name, file, first.get("seq", 0), _kind(name, first))]
+
+
+class Pipeline(NamedTuple):
+    questions: qm.Sources
+    traces: tuple[Trace, ...]
+    chunks: str | None
+    prompt: str | None
+
+
+def sources(record):
+    files = record["manifest"]["files"]
+    def blob(name):
+        return str(store.file_path(record["record_id"], name)) if name in files else None
+    traces = []
+    for path in files:
+        if not path.startswith("stages/") or not path.endswith(".jsonl"):
+            continue
+        name = path[7:-6]
+        if name.split("/")[-1] in _SKIP | {"prompt_construction"}:
+            continue
+        traces.extend(_describe(name, blob(path)))
+    return Pipeline(qm.sources(record), tuple(sorted(traces, key=lambda t: t.seq)),
+                    blob("index/chunks.jsonl"), blob("stages/prompt_construction.jsonl"))
+
+
+@lru_cache(maxsize=6)
+def _locations(path):
+    return {r["chunk_id"]: (r.get("source_file"), r.get("pdf_pages") or [])
+            for r in iter_jsonl(path)} if path else {}
+
+
+def _candidates(rows, gold, chunks):
+    matches = [[] for _ in gold]
+    unknown = [False] * len(gold)
+    if not isinstance(rows, list) or not gold:
+        return matches, [True] * len(gold)
+    for ordinal, raw in enumerate(rows, 1):
+        hit = raw if isinstance(raw, dict) else {"chunk_id": raw}
+        cid, source = hit.get("chunk_id"), hit.get("source_file")
+        pages = hit.get("pdf_pages") or ([hit["pdf_page"]] if hit.get("pdf_page") else [])
+        if cid and (not source or not pages):
+            source, pages = _locations(chunks).get(cid, (source, pages))
+        for i, target in enumerate(gold):
+            if target.chunk_id:
+                found = cid == target.chunk_id
+                unknown[i] |= not cid
+            else:
+                found = source == target.source_file and target.page in pages
+                unknown[i] |= not source or not pages
+            if found:
+                matches[i].append({"rank": hit.get("rank") or hit.get("final_rank") or ordinal,
+                                   "chunk_id": cid, "source_file": source, "page": target.page or next(iter(pages), None),
+                                   "score": hit.get("score"), "labels": hit.get("labels", [])})
+    return matches, unknown
+
+
+def _citations(row, answer, fallback_labels):
+    output = row.get("output") or {}
+    validated = output.get("citations")
+    labels = (row.get("input") or {}).get("labels") or fallback_labels
+    if isinstance(answer, str):
+        used = list(dict.fromkeys(_LABEL.findall(answer)))
+        if used and labels:
+            by_chunk = {r.get("chunk_id"): r for r in validated or []}
+            grouped = {}
+            for label in used:
+                cid = labels.get(label)
+                key = cid or label
+                item = grouped.setdefault(key, {**by_chunk.get(cid, {}), "chunk_id": cid, "labels": []})
+                item["labels"].append(label)
+            return list(grouped.values())
+        if used and not isinstance(validated, list):
+            return None
+        if not used and not isinstance(validated, list):
+            # Without validation a document/page citation may exist outside the label syntax.
+            return [] if labels and not answer.strip() else None
+    return validated
+
+
+def _stage(name, kind, path, row_number, seq, rows, excluded, case, chunks):
+    hits, unknown = _candidates(rows, case.gold, chunks)
+    return {"key": name, "kind": kind, "path": path, "row": row_number, "seq": seq,
+            "count": len(rows) if isinstance(rows, list) else None, "hits": hits, "unknown": unknown,
+            "excluded": {e["chunk_id"]: e.get("reason") for e in excluded or ()
+                         if isinstance(e, dict) and e.get("chunk_id")}}
+
+
+def _project(stages, gold):
+    parents, branches = [], []
+    for stage in stages:
+        kind = stage["kind"]
+        if kind == "retrieve":
+            upstream = []
+            branches.append(stage)
+        else:
+            upstream = branches or parents
+            branches = []
+            parents = [stage]
+        stage["parents"] = [s["key"] for s in upstream]
+        points, lost_reasons = [], set()
+        for i, hits in enumerate(stage["hits"]):
+            if hits:
+                point = dict(min(hits, key=lambda h: h["rank"]), state="found")
+                if kind == "citation":
+                    point["labels"] = list(dict.fromkeys(label for h in hits for label in h["labels"]))
+                points.append(point)
+            elif stage["unknown"][i]:
+                points.append({"state": "unknown"})
+            else:
+                prior = {h["chunk_id"] for s in upstream for h in s["hits"][i]}
+                if prior:
+                    reasons = {stage["excluded"].get(cid) or _UNKNOWN for cid in prior}
+                    if kind == "citation":
+                        reasons = {"답변에 인용 없음"}
+                    lost_reasons.update(re.sub(r"\([^()]*\)$", "", reason) for reason in reasons)
+                    points.append({"state": "dropped", "reasons": sorted(reasons)})
+                else:
+                    points.append({"state": "miss"})
+        stage["points"] = points
+        ranks = [p["rank"] for p in points if p["state"] == "found"]
+        stage["first"] = min(ranks, default=None)
+        stage["measured"] = bool(ranks or gold and all(p["state"] != "unknown" for p in points))
+        # A question contributes once even if multiple pages/candidates disappeared for different reasons.
+        stage["loss"] = " + ".join(sorted(lost_reasons)) if lost_reasons and stage["measured"] and not ranks else None
+    return [{k: v for k, v in s.items() if k not in {"hits", "unknown", "excluded"}} for s in stages]
+
+
+def _question(src, streams, key, case):
+    raw = _read(streams[src.questions.results], _index(src.questions.results)[key][0][1])
+    out = raw.get("output") or {}
+    answer = raw.get("final_answer") or raw.get("answer") or out.get("final_answer") or out.get("answer")
+    labels = out.get("labels")
+    if src.prompt and not labels and not any(t.kind == "citation" for t in src.traces):
+        positions = _index(src.prompt).get(key)
+        if positions:
+            labels = (_read(streams[src.prompt], positions[0][1]).get("output") or {}).get("labels")
+    stages = []
+    for trace in src.traces:
+        name = trace.name + ("/" + trace.branch if trace.branch else "")
+        path = "stages/" + trace.name + ".jsonl"
+        positions = _index(trace.file).get(key, ())
+        for i, (number, offset) in enumerate(positions or [(None, None)]):
+            row = _read(streams[trace.file], offset) if offset is not None else {}
+            output = row.get("output") or {}
+            if trace.kind == "citation":
+                rows = _citations(row, answer, labels) if row else None
+            elif trace.kind == "context":
+                rows = output.get("included", output.get("context"))
+            elif trace.branch:
+                rows = output.get(trace.branch)
+            else:
+                rows = output.get("results", output.get("fused", output.get("hits")))
+            if row.get("error") or row.get("status") in {"failed", "error", "skipped"}:
+                rows = None
+            stages.append(_stage(name if not i else f"{name}#{i+1}", trace.kind, path, number,
+                                 row.get("seq", trace.seq), rows, output.get("excluded"), case, src.chunks))
+    stages.sort(key=lambda s: s["seq"])
+    kinds = {s["kind"] for s in stages}
+    if not kinds.intersection({"retrieve", "fuse", "post"}):
+        stages.insert(0, _stage("retrieved", "result", None, None, -1, raw.get("retrieved", out.get("retrieval")),
+                                [], case, src.chunks))
+    if "context" not in kinds:
+        index = next((i for i, s in enumerate(stages) if s["kind"] == "citation"), len(stages))
+        stages.insert(index, _stage("context_assembly", "context", None, None, 10000, out.get("context"),
+                                    out.get("excluded"), case, src.chunks))
+    if "citation" not in kinds:
+        rows = _citations({"output": out.get("validation") or {}}, answer, labels)
+        stages.append(_stage("citation_validation", "citation", None, None, 10001, rows, [], case, src.chunks))
+    return {"gold": [g._asdict() for g in case.gold], "stages": _project(stages, case.gold)}
+
+
+def _streams(stack, src):
+    paths = {t.file for t in src.traces} | {src.questions.results}
+    if src.prompt and not any(t.kind == "citation" for t in src.traces):
+        paths.add(src.prompt)
+    return {p: stack.enter_context(open(p, "rb")) for p in paths if p}
+
+
+@lru_cache(maxsize=64)
+def detail(src, key):
+    case = qm.cases(src.questions).get(key)
+    if not case:
+        return {"gold": [], "stages": []}
+    with ExitStack() as stack:
+        return _question(src, _streams(stack, src), key, case)
+
+
+@lru_cache(maxsize=8)
+def aggregate(src):
+    cases = qm.cases(src.questions)
+    by_stage, members = {}, defaultdict(list)
+    with ExitStack() as stack:
+        streams = _streams(stack, src)
+        for key, case in cases.items():
+            position = case.item["position"]
+            for s in _question(src, streams, key, case)["stages"]:
+                name, rank = s["key"], s["first"]
+                item = by_stage.setdefault(name, {"key": name, "seq": s["seq"], "kind": s["kind"],
+                    "parents": s["parents"], "recorded": 0, "measured": 0, "retained": 0,
+                    "ranks": Counter(), "losses": Counter()})
+                item["recorded"] += s["count"] is not None
+                item["measured"] += s["measured"]
+                if rank is not None:
+                    item["retained"] += 1
+                    members[name, "retained", "yes"].append(position)
+                    if s["kind"] != "citation":
+                        item["ranks"][rank] += 1
+                        members[name, "stage_rank", str(rank)].append(position)
+                if s["loss"]:
+                    item["losses"][s["loss"]] += 1
+                    members[name, "loss", s["loss"]].append(position)
+    ordered = sorted(by_stage.values(), key=lambda s: s["seq"])
+    return {"total": len(cases), "labeled": sum(bool(c.gold) for c in cases.values()), "stages": ordered}, members

@@ -10,9 +10,9 @@ from typing import Any
 
 import yaml
 
-from app.records import document_views, question_views, report_views, store, work_views
+from app.records import document_views, pipeline_views, question_map, question_views, report_views, store, work_views
 from app.records.files import count_rows, iter_jsonl
-from app.records.paging import page_jsonl
+from app.records.paging import page_jsonl, selected_rows
 
 CATEGORIES = {
     "web_experiment": "평가 실험", "server_experiment": "평가 실험",
@@ -229,11 +229,14 @@ def _merge_question_chunks(question: dict, chunks: dict) -> None:
 
 
 def _questions(record: dict, offset: int, limit: int, query: str, complete: bool, summary_only: bool,
-               question_id: str = "", repeat: int = 0) -> dict:
+               question_id: str = "", repeat: int = 0, positions: list[int] | None = None) -> dict:
     if "results.jsonl" not in record["manifest"]["files"]:
         return _empty_page(offset=offset, limit=limit)
     path = store.file_path(record["record_id"], "results.jsonl")
-    if question_id:
+    if positions is not None:
+        page = positions[offset:offset + (1 if complete else limit)]
+        result = {"items": selected_rows(path, page), "offset": offset, "limit": limit, "total": len(positions)}
+    elif question_id:
         position = question_views.positions(str(path)).get((question_id, repeat))
         items = [] if position is None or offset else page_jsonl(path, position, 1)["items"]
         result = {"items": items, "offset": offset, "limit": limit, "total": int(position is not None),
@@ -379,18 +382,46 @@ def _reports(record: dict, path: str, offset: int, limit: int, query: str,
     return {**result, "path": path, **({"choices": catalog, "study": study} if include_catalog else {})}
 
 
+def _map(record, baseline):
+    prior = question_map.sources(store.get_record(baseline)) if baseline else None
+    return question_map.snapshot(question_map.sources(record), prior)
+
+
+def _filtered_positions(record, facet, value, stage, baseline, query):
+    query = query.casefold()
+    data = _map(record, baseline)
+    if facet in {"retained", "loss", "stage_rank"}:
+        _, members = pipeline_views.aggregate(pipeline_views.sources(record))
+        selected = set(members.get((stage, facet, value), ()))
+        items = (r for r in data["items"] if r["position"] in selected)
+    elif facet in data["counts"]:
+        items = (r for r in data["items"] if r[facet] == value)
+    else:
+        raise ValueError("지원하지 않는 문항 필터입니다.")
+    return [r["position"] for r in items
+            if not query or query in f"{r['question_id']} {r['question']}".casefold()]
+
+
 def content(record_id: str, view: str, *, path: str = "", offset: int = 0, limit: int = 20,
             query: str = "", document: str = "", page: int = 1, pdf_page: int | None = None,
             level: str = "", complete: bool = False, summary_only: bool = False, node: str = "", include_catalog: bool = True,
             run_index: int = 0, collection: str = "", group: str = "", change: str = "",
-            question_id: str = "", repeat: int = 0) -> dict:
+            question_id: str = "", repeat: int = 0, baseline: str = "", facet: str = "", value: str = "") -> dict:
+    if view in {"question_map", "question_flow", "pipeline", "questions"}:
+        record = store.get_record(record_id)
+        if view == "question_map":
+            return _map(record, baseline)
+        if view == "question_flow":
+            return pipeline_views.detail(pipeline_views.sources(record), (question_id, repeat))
+        if view == "pipeline":
+            return pipeline_views.aggregate(pipeline_views.sources(record))[0]
+        positions = _filtered_positions(record, facet, value, path, baseline, query) if facet and not question_id else None
+        return _questions(record, offset, limit, query, complete, summary_only, question_id, repeat, positions)
     record, _, config, payload = _context(record_id)
     if view == "documents":
         return document_views.documents(record, payload, document, page, pdf_page)
     if view == "chunks":
         return _chunks(record, payload, offset, limit, query, level)
-    if view == "questions":
-        return _questions(record, offset, limit, query, complete, summary_only, question_id, repeat)
     if view in ("work_runs", "work_items"):
         source = str(store.file_path(record_id, "outputs.jsonl"))
         if view == "work_runs":
