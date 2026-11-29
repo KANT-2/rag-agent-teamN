@@ -144,3 +144,28 @@ const reasons = {below_min_score:"최소 점수 미달",beyond_top_k:"선택 개
   beyond_fusion_top_k:"결합 순위 밖",beyond_mmr_top_k:"MMR 순위 밖",beyond_rerank_top_k:"재정렬 순위 밖",
   "removed_by:expand_evidence_groups":"근거 묶음 확장에서 제외",duplicate:"중복"};
 export const reasonLabel = text => text.split(" + ").map(r=>reasons[r] || r).join(" + ");
+
+// Short map labels are slot-specific where the same operator serves two purposes.
+const operatorNames = {
+  "parse.manual":"외부 파싱 원문", "chunk.manual":"외부 청크 목록", "embed.openai":"OpenAI 임베딩",
+  "generate.openai":"OpenAI 답변 생성", "generate.mock":"모의 답변 생성", document_v1:"문서 스트림 구성",
+  split_pages:"페이지 분할", split_sections:"섹션 분할", split_model_blocks:"모델 경계 분할",
+  structured:"구조 단위 분할", merge_scoped:"범위 내 청크 병합", preserve_tables:"표 보존",
+  group_evidence:"원문 근거 묶기", overlap_next:"다음 구간 겹침", recursive:"재귀 분할",
+  text:"검색 본문 구성", title:"제목 색인", lead:"제목·도입부 색인", sentence_transformers:"로컬 임베딩",
+  normalize:"질문 공백 정리", detect_models:"모델명 추출", regex_replace:"정규식 치환",
+  dense:"벡터 검색", bm25:"BM25 키워드 검색", rrf:"RRF 순위 결합", weighted:"점수 가중합",
+  mmr:"MMR 다양화", min_score:"최소 점수 필터", rerank:"교차 인코더 재정렬", rerank_rrf:"재정렬 순위 결합",
+  expand_parent:"상위 근거 확장", expand_evidence_groups:"근거 묶음 확장", limit:"상위 후보 제한",
+  budget:"토큰 예산 선택", custom:"사용자 지정 프롬프트", compact_evidence:"간결한 근거 프롬프트",
+  manual_qa:"매뉴얼 질의응답", document_qa:"문서 질의응답", citations:"인용 출처 검증",
+  link_expand:"문서 링크 확장", proc_link:"절차 링크 확장", spec_footnote:"사양표 각주 연결", adf_scope:"ADF 적용 범위",
+};
+export const operatorLabel = (slot, op, registry) =>
+  operatorNames[slot+"."+op] || operatorNames[op] || registry?.[slot+"."+op]?.label || fieldLabel(op || slot);
+
+export const pipelineLabels = {
+  parse:"문서 파싱", stream:"청킹 입력", chunk:"청킹", index:"색인", query:"질문 처리", query_embedding:"질문 임베딩",
+  retrieve:"검색", retrieval:"검색 후보 선택", fuse:"결합", post:"후처리", context:"근거 선택", prompt:"프롬프트", generate:"답변 생성",
+  validate:"출처 검증", cache:"캐시 정책", run:"실행 정보", represent:"검색 본문", embed:"임베딩",
+};

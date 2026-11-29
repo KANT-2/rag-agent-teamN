@@ -3,7 +3,7 @@ import { reproductionLabel } from "../lib/labels.js";
 import {PersonalOpenAIUsage} from '../components/PersonalOpenAI.jsx';
 import {savedPersonalKeyHeaders} from '../lib/personal-openai.js';
 import {VerificationEvidence} from '../components/AnalysisReports.jsx';
-import {SettingsInspector} from '../components/SettingsInspector.jsx';
+import { RecordSettings } from "../components/PipelineSettings.jsx";
 import { useEffect, useRef, useState } from "react";
 import { useToast } from "../components/feedback.jsx";
 import { MetricCards, ReproductionTag } from "../components/RecordSummary.jsx";
@@ -111,8 +111,8 @@ function Reproduction({record,info,onChange,onReproduce,requesting,returnTo}) {
    description={<>{proof.questions?.toLocaleString('ko')}문항 · {proof.chunks?.toLocaleString('ko')}청크 · {proof.checks?.length}개 항목을 대조한 자료가 있습니다.</>}>
    <Button onClick={()=>setModal('proof')}>대조 내용 보기</Button>
  </SectionHeading></Panel>}
- <div className="reproduction-resources"><button type="button" onClick={()=>setModal('settings')}><strong>실행 설정·프롬프트</strong><span>단계별 조건을 읽습니다.</span></button><button type="button" onClick={()=>setModal('files')}><strong>공유한 산출물</strong><span>내용 ID와 원본 파일을 확인합니다.</span></button></div>
- <Modal size="wide" id="reproduction-proof" open={modal==='proof'} title="커밋에 포함된 재현 대조" onClose={()=>setModal('')}><VerificationEvidence proof={proof||{}} id={record.record_id}/></Modal><Modal size="wide" id="pipeline-settings" open={modal==='settings'} title="실행 설정과 프롬프트" onClose={()=>setModal('')}><SettingsInspector config={info.config}/></Modal><Modal size="wide" id="replay-assets" open={modal==='files'} title="공유한 산출물" onClose={()=>setModal('')}><div className="shared-asset-list">{Object.entries(refs).map(([path,ref])=><a key={path} href={`/api/replays/${record.record_id}/assets/${ref.kind}/${ref.id}.${ref.ext}`} download><div><strong>{path.split('/').at(-1)}</strong><span>experiment-data/{ref.kind}/</span><code>{ref.id.slice(0,16)}…</code></div><span>{sizeLabel(ref.bytes)} ↓</span></a>)}</div></Modal></div>;
+ <div className="reproduction-resources"><a href={recordTabHref(record.record_id,"settings")}><strong>실행 설정 →</strong><span>파이프라인과 프롬프트 전문 보기</span></a><button type="button" onClick={()=>setModal('files')}><strong>공유한 산출물</strong><span>내용 ID와 원본 파일을 확인합니다.</span></button></div>
+ <Modal size="wide" id="reproduction-proof" open={modal==='proof'} title="커밋에 포함된 재현 대조" onClose={()=>setModal('')}><VerificationEvidence proof={proof||{}} id={record.record_id}/></Modal><Modal size="wide" id="replay-assets" open={modal==='files'} title="공유한 산출물" onClose={()=>setModal('')}><div className="shared-asset-list">{Object.entries(refs).map(([path,ref])=><a key={path} href={`/api/replays/${record.record_id}/assets/${ref.kind}/${ref.id}.${ref.ext}`} download><div><strong>{path.split('/').at(-1)}</strong><span>experiment-data/{ref.kind}/</span><code>{ref.id.slice(0,16)}…</code></div><span>{sizeLabel(ref.bytes)} ↓</span></a>)}</div></Modal></div>;
 }
 
 export function RecordDetail({id,active,onBack,picking=false,returnRecord=''}) {
@@ -131,8 +131,8 @@ export function RecordDetail({id,active,onBack,picking=false,returnRecord=''}) {
  const m=record.manifest;
  const available=new Set(info.views.map(v=>v.key));
  const hasQuestions=available.has("questions") && m.files["results.jsonl"]?.rows!==0;
- const tabs=[['overview','결과 요약'],['documents','파싱'],['chunks','청킹'],['vectors','임베딩'],['questions','문항·검색 결과'],['stages','단계별 입출력'],['work','작업 결과'],['reports','분석 자료'],['reproduction',m.kind==='evaluation'?'재현·제출':'설정·파일']].filter(([key])=>['overview','reproduction'].includes(key)||available.has(key)||(key==="stages" && hasQuestions));
- const requested={config:available.has('documents')?'documents':'reproduction',code:'reproduction'}[params.get('tab')]||params.get('tab')||'overview';
+ const tabs=[['overview','결과 요약'],['documents','파싱'],['chunks','청킹'],['vectors','임베딩'],['questions','문항·검색 결과'],['stages','단계별 입출력'],['settings','실행 설정'],['work','작업 결과'],['reports','분석 자료'],['reproduction',m.kind==='evaluation'?'재현·제출':'설정·파일']].filter(([key])=>['overview','settings','reproduction'].includes(key)||available.has(key)||(key==="stages" && hasQuestions));
+ const requested={config:'settings',code:'reproduction'}[params.get('tab')]||params.get('tab')||'overview';
  const tab=tabs.some(([key])=>key===requested)?requested:'overview';
  const baseline=info.parent_comparison==="questions"?record.parent:undefined;
  const reportParent=Boolean(record.parent && !baseline);
@@ -159,6 +159,7 @@ export function RecordDetail({id,active,onBack,picking=false,returnRecord=''}) {
    {tab==='vectors'&&<Vectors id={id} files={m.files} info={info} params={params} active={active}/>}
    {tab==='questions'&&<div className="evidence-stack">{map}<Questions id={id} generated={m.generate} baseline={baseline} params={params} active={active}/></div>}
    {tab==='stages'&&<div className="evidence-stack">{retention}{available.has("stages") && <Stages id={id} info={info} params={params} active={active}/>}</div>}
+   {tab==='settings'&&<RecordSettings id={id} baseline={record.parent} hasQuestions={hasQuestions && available.has("config")} generate={m.generate} params={params}/>}
    {tab==='reports'&&<Reports id={id} info={info} initialPath={params.get("material") || ""}/>}
    {tab==='work'&&<WorkResults id={id}/>}
    {tab==='reproduction'&&<Reproduction record={record} info={info} returnTo={href('records',{id,tab:'reproduction',purpose:picking?'submission':null,return_record:picking?returnRecord:null})} onChange={result=>{if(result)detail.set(current=>({...current,...result}));detail.reload();}} onReproduce={reproduce} requesting={requesting}/>}

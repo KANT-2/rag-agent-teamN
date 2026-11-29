@@ -8,15 +8,19 @@ import { href } from "../lib/router.js";
 import { postSubmissionChange } from "../lib/submissions.js";
 import { useConfirm, useToast } from "./feedback.jsx";
 import { FieldSet, OptionCard, OptionList } from "./form.jsx";
-import { PipelineView } from "./ResultData.jsx";
+import { RecordSettings } from "./PipelineSettings.jsx";
 import { Button, KvList, LoadState, Panel, SectionHeading, Status, Tag } from "./ui.jsx";
 
 function PinnedRecord({ candidate }) {
+  const [open,setOpen]=useState(false);
   return <Panel stack aria-label="고정 기록">
     <SectionHeading title="고정 기록"><a className="small" href={recordHref(candidate.record_id)}>기록 보기</a></SectionHeading>
     <KvList rows={[["기록", candidate.title], ["실행한 코드", <code>{shortSha(candidate.commit_sha)}{candidate.dirty ? " + code.diff" : ""}</code>],
       ["배포된 코드", <code>{shortSha(candidate.deployed_commit)}</code>], ["설정 해시", candidate.config_hash && <code>{candidate.config_hash}</code>]]} />
-    {candidate.config && <details className="technical-details"><summary>실행 설정과 프롬프트</summary><PipelineView config={candidate.config}/></details>}
+    {candidate.config && <details className="technical-details" onToggle={e=>setOpen(e.currentTarget.open)}><summary>실행 설정과 프롬프트</summary>
+      {open && <>{candidate.config.cache?.enabled===false && <p className="proof-caption">제출 실행에서는 캐시를 사용하지 않습니다.</p>}
+        <RecordSettings id={candidate.record_id} hasQuestions/></>}
+    </details>}
   </Panel>;
 }
 

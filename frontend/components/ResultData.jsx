@@ -95,22 +95,3 @@ export function DocumentText({ text = "", renderInline }) {
   }
   return <div className="document-text">{blocks}</div>;
 }
-
-const PIPELINE = [
-  ["문서 파싱", c => [c.parse]], ["청킹", c => [c.chunking?.stream, ...(c.chunking?.levels || []).flatMap(l => l.steps || [])]],
-  ["임베딩", c => (c.indexes || []).map(i => i.embedder)], ["질문 처리", c => c.query || []],
-  ["검색", c => (Array.isArray(c.retrieval) ? c.retrieval : Object.values(c.retrieval || {})).filter(r=>r && typeof r === "object").flatMap(r => [...(r.retrievers || []), r.fuse])],
-  ["재정렬·후처리", c => c.post || []], ["근거 선택", c => [c.context]], ["프롬프트", c => [c.prompt]],
-  ["답변 생성", c => [c.generation]], ["검증", c => c.validation || []],
-];
-export function PipelineView({ config }) {
-  if (!config || !Object.keys(config).length) return <Empty>이 기록에는 파이프라인 설정이 없습니다.</Empty>;
-  return <div className="pipeline-list">{PIPELINE.map(([label, read]) => {
-    const steps = read(config).filter(Boolean);
-    if (!steps.length) return null;
-    return <div className="pipeline-step" key={label}><div className="pipeline-step-label">{label}</div><div className="pipeline-operators">{steps.map((step, i) =>
-      <details key={i}><summary><strong>{step.op || step.name || label}</strong>{step.params?.model && <span>{step.params.model}</span>}<small>설정 보기</small></summary>
-        <StructuredData data={step.params || step} />
-      </details>)}</div></div>;
-  })}</div>;
-}

@@ -1,14 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { api } from "../lib/api.js";
 import { useAsync, useReplayContent } from "../lib/hooks.js";
-import { setRouteParams } from "../lib/router.js";
+import { recordTabHref, setRouteParams } from "../lib/router.js";
 import { EmbeddingCoordinates } from "./EmbeddingCoordinates.jsx";
 import { VectorHeatmap } from "./EvidenceCharts.jsx";
 import { Field, Select } from "./form.jsx";
-import { Modal } from "./Modal.jsx";
 import { ParsedBlocks, normalizeOriginalDocuments } from "./ParsedPage.jsx";
 import { DocumentText } from "./ResultData.jsx";
-import { SettingsInspector } from "./SettingsInspector.jsx";
 import { ReaderHeading, ReaderToolbar, SourceReader } from "./SourceReader.jsx";
 import { Button, Empty, LoadState, Panel, SectionHeading, Tag } from "./ui.jsx";
 
@@ -42,7 +40,6 @@ function comparisonSource(id, info, item, text, params, prefix) {
 }
 
 export function Chunks({ id, info, params, active }) {
-  const [settings, setSettings] = useState(false);
   const query = params.get("chunkSearch") ?? params.get("q") ?? "";
   const defaultLevel = query || params.has("allChunkLevels") ? "" : info.config?.indexes?.[0]?.level || "";
   const level = params.get("chunkLevel") ?? defaultLevel;
@@ -69,7 +66,7 @@ export function Chunks({ id, info, params, active }) {
 
   return <Panel>
     <SectionHeading title="청크와 실제 문서 비교" description="청크를 고르면 같은 페이지의 파싱 원문 또는 PDF와 나란히 볼 수 있습니다.">
-      <Button onClick={() => setSettings(true)}>청킹 설정</Button>
+      <Button href={recordTabHref(id,"settings",{node:"chunking"})}>청킹 설정 →</Button>
     </SectionHeading>
     <ReaderToolbar active={active} search={{ label: "청크 검색", placeholder: "본문·ID·문서", value: query,
       onChange: next => changeFilter(next, level) }} count={total == null ? "—" : number(total) + "개"}>
@@ -91,9 +88,6 @@ export function Chunks({ id, info, params, active }) {
         <footer className="reader-provenance"><span>{levelName(chunk.level)}</span><span>원문 범위 {chunk.char_start}–{chunk.char_end}</span></footer>
       </>}
     </SourceReader>
-    <Modal size="wide" id="chunk-settings" open={settings} title="실행에 사용한 청킹 설정" onClose={() => setSettings(false)}>
-      <SettingsInspector config={info.config} initial="chunking"/>
-    </Modal>
   </Panel>;
 }
 
@@ -121,7 +115,6 @@ function ParsedDetail({ data, item, mode, page }) {
 }
 
 export function Documents({ id, info, params, active }) {
-  const [settings, setSettings] = useState(false);
   const originals = normalizeOriginalDocuments(info.original_document_details ?? info.original_documents, id);
   const names = [...new Set([
     ...(info.documents || []).map(doc => doc.file || doc.source_file),
@@ -160,7 +153,7 @@ export function Documents({ id, info, params, active }) {
 
   return <Panel>
     <SectionHeading title="파싱 결과와 원본 PDF" description="문서와 실제 PDF 쪽을 고르면 파싱된 내용과 원본 페이지를 함께 확인합니다.">
-      <Button onClick={() => setSettings(true)}>파싱 설정</Button>
+      <Button href={recordTabHref(id,"settings",{node:"parse"})}>파싱 설정 →</Button>
     </SectionHeading>
     <ReaderToolbar active={active} search={{ label: "파싱 페이지 찾기", placeholder: "제목·쪽 번호", value: query,
       onChange: pageSearch => setRouteParams({ pageSearch }) }} count={current ? number(filtered.length) + "쪽" : "—"}>
@@ -188,9 +181,6 @@ export function Documents({ id, info, params, active }) {
         <ParsedDetail key={page} data={data} item={item} mode={mode} page={page}/>
       </>}
     </SourceReader>
-    <Modal size="wide" id="parsing-settings" open={settings} title="실행에 사용한 파싱 설정" onClose={() => setSettings(false)}>
-      <SettingsInspector config={info.config} initial="parse"/>
-    </Modal>
   </Panel>;
 }
 

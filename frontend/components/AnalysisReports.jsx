@@ -9,7 +9,7 @@ import { Field, Select, TextInput } from "./form.jsx";
 import { Pager } from "./Pager.jsx";
 import { Button, Empty, LoadState, TabBar, Table, Tag, Track } from "./ui.jsx";
 import {ComparisonBar,ComparisonBars,ChangeDistribution,TokenComparison} from './EvidenceCharts.jsx';
-import {SettingsInspector} from './SettingsInspector.jsx';
+import { PipelineSettings } from "./PipelineSettings.jsx";
 import {DocumentText,StructuredData,ExpandableText} from './ResultData.jsx';
 import { MetricCards } from "./RecordSummary.jsx";
 
@@ -80,13 +80,14 @@ function ConfigurationReport({data}){
  const chosen=selection[active]||{},groups=chosen.stats||chosen;
  const rows=Object.entries(groups).filter(([,value])=>value&&typeof value==='object'&&typeof value.complete==='number').map(([key,value])=>({name:GROUP_LABELS[key]||key,...value}));
  return <div><TabBar label="설정 탐색" value={tab} onChange={setTab}
-    options={[['config', '단계별 실행 설정'], ['selection', '설정 선택 결과']]}/>{tab==='config'?<SettingsInspector config={data.config}/>:<div><h3>설정 탐색 당시의 개발 결과</h3><p className="proof-caption">최종 실험과 별도로 저장된 설정 탐색 자료입니다. 전체 590문항 비교는 ‘근거 충족도 비교’에서 확인하세요.</p>{typeof selection.passed_development_gates==='boolean'&&<p><strong>{selection.passed_development_gates?'개발 기준 통과':'개발 기준 미통과'}</strong></p>}{candidates.length>1&&<TabBar label="설정 선택 결과" value={active} onChange={setCandidate}
+    options={[['config', '단계별 실행 설정'], ['selection', '설정 선택 결과']]}/>{tab==='config'?<PipelineSettings config={data.config}/>:<div><h3>설정 탐색 당시의 개발 결과</h3><p className="proof-caption">최종 실험과 별도로 저장된 설정 탐색 자료입니다. 전체 590문항 비교는 ‘근거 충족도 비교’에서 확인하세요.</p>{typeof selection.passed_development_gates==='boolean'&&<p><strong>{selection.passed_development_gates?'개발 기준 통과':'개발 기준 미통과'}</strong></p>}{candidates.length>1&&<TabBar label="설정 선택 결과" value={active} onChange={setCandidate}
     options={candidates}/>}{rows.length?<div className="selection-result-chart">{rows.map((r,i)=><div key={i}><strong>{r.name}</strong><Track value={r.complete} max={r.eligible ?? r.n ?? r.complete}/><span>{number(r.complete)} / {number(r.eligible??r.n)}문항</span></div>)}</div>:<p className="proof-caption">이 설정에 대한 개발 문항 결과는 기록되어 있지 않습니다.</p>}<p className="proof-caption">막대는 평가 가능한 문항 중 필수 근거를 모두 확보한 문항의 비율입니다.</p>{typeof selection.heldout_examined_for_decision==='boolean'&&<p className="proof-caption">최종 확인 질문셋을 설정 선택에 {selection.heldout_examined_for_decision?'사용했습니다.':'사용하지 않았습니다.'}</p>}</div>}</div>;
 }
 
 export function AnalysisReport({result,id,info={}}){
  if(result.kind==='paired_summary')return <PairedSummary data={result} info={info}/>;
  if(result.kind==='verification')return <VerificationEvidence proof={result.verification} id={id}/>;
+ if(result.pipeline_config)return <PipelineSettings config={result.pipeline_config}/>;
  if(result.kind==='configuration')return <ConfigurationReport data={result}/>;
  if(result.kind==='paired_questions')return <PairedExplorer id={id} path={result.path}/>;
  if(result.kind==='evaluation')return <EvaluationMetrics data={result} id={id}/>;
@@ -123,6 +124,7 @@ export function MaterialReader({result,onNode,onExpand,recordId,path,query=''}){
  }, {
    enabled: !!(result.summary_only && result.items?.length),
  });
+ if(result.pipeline_config && !query)return <PipelineSettings config={result.pipeline_config}/>;
  if(result.kind==='material_object'&&!result.entries?.length)return <Empty>조건에 맞는 항목이 없습니다.</Empty>;
  if(result.kind==='material_object')return <MaterialObject entries={result.entries} node={result.node} onNode={onNode}/>;
  if(result.kind==='material_scalar')return <div><StoredValue value={result.value} complete={result.complete}/>{result.complete===false&&<div className="material-text-preview"><p>전체 {result.text_length.toLocaleString('ko')}자 중 앞부분을 보여줍니다.</p><Button type="button" onClick={onExpand}>전체 본문 불러오기</Button></div>}</div>;

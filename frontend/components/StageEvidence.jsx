@@ -3,7 +3,7 @@ import { Button, Empty, TabBar, Table, Track } from "./ui.jsx";
 import {useLayoutEffect,useRef,useState} from 'react';
 import {ProcessingFlow} from './EvidenceCharts.jsx';
 import {SourceDocument,normalizeOriginalDocuments} from './ParsedPage.jsx';
-import {SettingsInspector} from './SettingsInspector.jsx';
+import { StageSettings } from "./PipelineSettings.jsx";
 import {DocumentText,StructuredData} from './ResultData.jsx';
 
 const levels={group:'근거 묶음',window:'겹침 구간',chunk:'검색 청크'};
@@ -31,11 +31,7 @@ function StageResultGroups({value,id,identity,initialChunk,initialGroup}){
 export function StageEvidence({row,tab,id,info={},initialChunk,initialGroup}){
  const stage=row.stage||'',input=row.input||{},output=row.output||{},value=row[tab];
  const offline=!!stage;
- if(tab==='config'){
-  if(!value)return <Empty>이 단계에는 별도 설정이 기록되어 있지 않습니다.</Empty>;
-  if(value.parse||value.indexes)return <SettingsInspector config={value} initial={/pars/.test(stage)?'parse':/embedd|vector/.test(stage)?'indexes':/index_text/.test(stage)?'chunking':'parse'}/>;
-  return <div className="actual-stage-settings"><h4>{({dense:'벡터 검색',bm25:'키워드 검색',rrf:'검색 순위 결합',expand_evidence_groups:'근거 묶음 확장'}[value.op||row.operator])||value.op||row.operator||'실행에 사용한 설정'}</h4><StructuredData data={Object.fromEntries(Object.entries(value.params||value).filter(([key])=>!['content_ref','content','op'].includes(key)))}/></div>;
- }
+ if(tab==='config') return <StageSettings row={row}/>;
  if(stage==='build_index')return tab==='input'?<div><h4>입력 문서</h4><div className="stage-document-cards">{(input.pdfs||[]).map(file=>{const stats=info.document_stats?.find(d=>d.source_file===file),original=normalizeOriginalDocuments(info.original_document_details??info.original_documents,id).find(d=>d.source_file===file);if(!original?.available)return <Empty key={file}><strong>{file}</strong><p>{original?.reason||'이 기록의 원본 PDF를 확인할 출처 정보가 없습니다.'}</p></Empty>;return <a key={file} href={`/api/replays/${id}/original?document=${encodeURIComponent(file)}`} target="_blank" rel="noreferrer"><span className="document-file-icon" aria-hidden="true">PDF</span><div><strong>{file}</strong><span>{stats?.pages?`${stats.pages}쪽`: '원본 문서'} · 원본 열기 ↗</span></div></a>;})}</div><Facts rows={[["파싱 방식",info.config?.parse?.op],["기본 파서",info.config?.parse?.params?.base_parser]]}/></div>:<div><ProcessingFlow id={id} summary={info.processing_summary}/><Facts rows={[["원래 실행의 색인 캐시",output.index_cache==='bypass'?'우회':output.index_cache],["재생성 여부",output.rebuilt?'재생성':'재생성하지 않음']]}/><h4>청크 계층별 산출물</h4><div className="level-distribution">{Object.entries(output.levels||{}).map(([level,n])=><div key={level}><span>{levels[level]||level}</span><Track value={n} max={Math.max(...Object.values(output.levels))}/><strong>{n.toLocaleString('ko')}</strong></div>)}</div></div>;
  if(stage==='pdf_parsing'){
   const document=output.document||{},file=input.pdf||document.source_file,stats=info.document_stats?.find(d=>d.source_file===file);
