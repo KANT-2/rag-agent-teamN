@@ -81,6 +81,7 @@ def openai_body(lab_env, test_cfg):
     cfg["generation"] = {"op": "openai", "params": {"model": "test-model",
         "base_url": "https://caller-wants-to-steal.example/v1"}}
     cfg["cache"]["index"] = "write"  # Both accounts must actually construct an index in this test.
+    cfg["cache"]["query_embedding"] = "write"  # Exercise the requester’s provider on a real question on each replay.
     write_dataset(lab_env, [{"question_id": "q1", "question": "용지 걸림", "gold_pdf_pages": [2]}], "personal_dev")
     return {"config_yaml": PipelineConfig.model_validate(cfg).to_yaml(), "dataset": "personal_dev",
             "title": "개인 서버 실험", "generate": True}
@@ -128,8 +129,10 @@ def test_two_accounts_run_and_reproduce_with_their_own_keys(personal_clients, fa
         assert worker.run_next()
         job = queue.get(reproduction["job_id"])
         assert job["status"] == "done", job["error"]
-        # Corpus vectors restore from immutable assets. Query warmup still authenticates as the requester.
-        assert fake_provider[before:] and {call["key"] for call in fake_provider[before:]} == {expected}
+        # Corpus vectors restore from immutable assets. Only a real question needs an embedding call.
+        calls = fake_provider[before:]
+        assert {call["key"] for call in calls} == {expected}
+        assert [c["body"]["input"] for c in calls if c["path"].endswith("/embeddings")] == [["용지 걸림"]]
         assert store.get_record(record_id)["reproduction"] == ("reproducing" if n == 0 else job["result"]["status"])
         assert queue.credential(reproduction["job_id"]) is None
     persisted = json.dumps(db.rows(select(Job.payload, Job.result, Job.progress, Job.execution, Job.error)), ensure_ascii=False)
