@@ -1,5 +1,5 @@
 import { FriendlyError } from "./FriendlyError.jsx";
-import {AnalysisReport,StudyOverview,MaterialReader} from './AnalysisReports.jsx';
+import {AnalysisReport,StudyOverview,MaterialReader,PairedExplorer} from './AnalysisReports.jsx';
 import {StageEvidence} from './StageEvidence.jsx';
 import {Modal} from './Modal.jsx';
 import { useEffect, useRef, useState } from "react";
@@ -77,8 +77,8 @@ export function Stages({id,info={},initialQuery=''}) {
  </Panel>;
 }
 
-export function Reports({id,info={}}) {
- const [path,setPath]=useState(''),[node,setNode]=useState([]),[category,setCategory]=useState(''),[fullText,setFullText]=useState(false);
+export function Reports({id,info={},initialPath=''}) {
+ const [path,setPath]=useState(initialPath),[node,setNode]=useState([]),[category,setCategory]=useState(''),[fullText,setFullText]=useState(false);
  const fileSearch=useSearchQuery(),rowSearch=useSearchQuery();
  const [page,setPage]=useState({offset:0,query:''}),offset=page.query===rowSearch.query?page.offset:0;
  const setOffset=next=>setPage({offset:next,query:rowSearch.query});
@@ -86,28 +86,26 @@ export function Reports({id,info={}}) {
  const navigation=useRef({id,catalog:[],study:null});
  if(navigation.current.id!==id)navigation.current={id,catalog:[],study:null};
  const query = {
-   summary_only: independent && path ? true : undefined, include_catalog: independent && path ? false : undefined,
+   summary_only: independent && path ? true : undefined, include_catalog: independent && path && navigation.current.catalog.length ? false : undefined,
    path, offset, limit: 20, q: rowSearch.query, node: node.length ? JSON.stringify(node) : '', complete: fullText || undefined,
  };
- const data = useReplayContent(id, 'reports', query, { keep: true });
+ const paired = Boolean(path && path === info.paired_material);
+ const data = useReplayContent(id, 'reports', query, { keep: true, enabled: !paired || !navigation.current.catalog.length });
  const result = data.data;
  if(result?.choices)navigation.current.catalog=result.choices;
  if(result?.study)navigation.current.study=result.study;
  const catalog=navigation.current.catalog,study=navigation.current.study;
  const filtered=catalog.filter(choice=>(!category||choice.category===category)&&(!fileSearch.query||`${choice.label} ${choice.path}`.toLocaleLowerCase('ko').includes(fileSearch.query.toLocaleLowerCase('ko'))));
+ const showMaterial = !independent || !path || filtered.some(choice=>choice.path===path);
  const choose=next=>{setFullText(false);setPath(next);setOffset(0);setNode([]);rowSearch.clear();};
  const goNode=next=>{setFullText(false);setNode(next);setOffset(0);rowSearch.clear();};
  const materialView=result?.kind?.startsWith('material_')||independent&&Array.isArray(result?.items);
- return <Panel className="evidence-v3 analysis-report-view"><SectionHeading title="분석 자료" description={independent?'검증 목적과 기록된 결과부터 읽고, 필요한 근거 자료를 골라 확인합니다.':'비교 결과와 재현 대조 자료를 항목별로 확인합니다.'}>{result?.path&&<Button href={pathOf(id,result.path)} download>원본 파일 받기</Button>}</SectionHeading>
+ return <Panel className="evidence-v3 analysis-report-view"><SectionHeading title="분석 자료" description={independent?'검증 목적과 기록된 결과부터 읽고, 필요한 근거 자료를 골라 확인합니다.':'비교 결과와 재현 대조 자료를 항목별로 확인합니다.'}>{showMaterial&&(path||result?.path)&&<Button href={pathOf(id,path||result.path)} download>원본 파일 받기</Button>}</SectionHeading>
  {independent?<><TabBar label="분석 자료 보기" value={Boolean(path)} onChange={detail => choose(detail ? study?.primary_path || catalog[0]?.path || '' : '')}
-    options={[[false, '읽기 요약'], [true, '상세 자료']]}/>{path&&<><div className="material-catalog"><Field className="material-catalog-search" label="자료 찾기"><TextInput type="search" aria-label="자료 찾기" {...fileSearch.bind} placeholder="자료 이름 또는 파일명"/></Field><Field label="자료 종류"><Select value={category} onChange={e=>setCategory(e.target.value)}><option value="">모든 종류</option>{[...new Map(catalog.map(c=>[c.category,c.category_label])).entries()].map(([key,label])=><option key={key} value={key}>{label}</option>)}</Select></Field><Field label="분석 자료 선택"><Select aria-label="분석 자료 선택" value={filtered.some(c=>c.path===path)?path:''} onChange={e=>e.target.value&&choose(e.target.value)}><option value="">{filtered.length?`자료 선택 · ${filtered.length}개`:'검색한 자료가 없습니다'}</option>{filtered.map(choice=><option key={choice.path} value={choice.path}>{choice.label}</option>)}</Select></Field></div>{filtered.length===0&&<Empty>조건에 맞는 자료가 없습니다. <button className="text-action" type="button" onClick={()=>{fileSearch.clear();setCategory('');}}>조건 초기화</button></Empty>}<div className="material-source-caption"><span>전체 {catalog.length}개 자료</span><code>{path.replace(/^files\//,'')}</code></div>{node.length>0&&<nav className="material-path" aria-label="분석 항목 경로"><button type="button" onClick={()=>goNode([])}>자료 처음</button>{node.map((part,i)=><button type="button" key={i} onClick={()=>goNode(node.slice(0,i+1))}>{fieldLabel(String(part))}</button>)}</nav>}{<div className="search-control"><TextInput type="search" aria-label="자료 안에서 검색" {...rowSearch.bind} placeholder="문항, 문서, 본문에서 검색"/></div>}</>}</>:<TabBar label="분석 자료 선택" value={result?.path} onChange={choose}
+    options={[[false, '읽기 요약'], [true, '상세 자료']]}/>{path&&<><div className="material-catalog"><Field className="material-catalog-search" label="자료 찾기"><TextInput type="search" aria-label="자료 찾기" {...fileSearch.bind} placeholder="자료 이름 또는 파일명"/></Field><Field label="자료 종류"><Select value={category} onChange={e=>setCategory(e.target.value)}><option value="">모든 종류</option>{[...new Map(catalog.map(c=>[c.category,c.category_label])).entries()].map(([key,label])=><option key={key} value={key}>{label}</option>)}</Select></Field><Field label="분석 자료 선택"><Select aria-label="분석 자료 선택" value={filtered.some(c=>c.path===path)?path:''} onChange={e=>e.target.value&&choose(e.target.value)}><option value="">{filtered.length?`자료 선택 · ${filtered.length}개`:'검색한 자료가 없습니다'}</option>{filtered.map(choice=><option key={choice.path} value={choice.path}>{choice.label}</option>)}</Select></Field></div>{filtered.length===0&&<Empty>조건에 맞는 자료가 없습니다. <button className="text-action" type="button" onClick={()=>{fileSearch.clear();setCategory('');}}>조건 초기화</button></Empty>}{showMaterial&&<><div className="material-source-caption"><span>전체 {catalog.length}개 자료</span><code>{path.replace(/^files\//,'')}</code></div>{node.length>0&&<nav className="material-path" aria-label="분석 항목 경로"><button type="button" onClick={()=>goNode([])}>자료 처음</button>{node.map((part,i)=><button type="button" key={i} onClick={()=>goNode(node.slice(0,i+1))}>{fieldLabel(String(part))}</button>)}</nav>}{<div className="search-control"><TextInput type="search" aria-label="자료 안에서 검색" {...rowSearch.bind} placeholder="문항, 문서, 본문에서 검색"/></div>}</>}</>}</>:<TabBar label="분석 자료 선택" value={path||result?.path} onChange={choose}
     options={catalog.map(choice => [choice.path, choice.label])}/>}
  <LoadState loading={data.loading} error={data.error} retry={data.reload}>분석 결과를 읽는 중입니다.</LoadState>
- {result&&!data.loading&&!data.error&&<div className="report-view-content" key={result.path+'-'+JSON.stringify(node)+'-'+offset}>{independent&&!path?<StudyOverview study={study||result} info={info} onOpenMaterial={choose}/>:materialView?<MaterialReader result={result} recordId={id} path={path} query={rowSearch.query} onNode={goNode} onExpand={()=>setFullText(true)}/>:<AnalysisReport result={result} id={id} info={info}/>}</div>}
- {(!independent||path)&&<Pager offset={offset} total={result?.total} onChange={setOffset}/>}</Panel>;
+ {paired?<PairedExplorer key={path} id={id} path={path}/>:showMaterial&&result&&!data.loading&&!data.error&&<div className="report-view-content" key={result.path+'-'+JSON.stringify(node)+'-'+offset}>{independent&&!path?<StudyOverview study={study||result} info={info} onOpenMaterial={choose}/>:materialView?<MaterialReader result={result} recordId={id} path={path} query={rowSearch.query} onNode={goNode} onExpand={()=>setFullText(true)}/>:<AnalysisReport result={result} id={id} info={info}/>}</div>}
+ {!paired&&showMaterial&&(!independent||path)&&<Pager offset={offset} total={result?.total} onChange={setOffset}/>}</Panel>;
 }
 
-export function WorkResults({id}) {
- const data=useReplayContent(id,'work');
- return <Panel><SectionHeading title="저장된 단계별 결과"/><LoadState loading={data.loading} error={data.error} retry={data.reload}>작업 결과를 불러오는 중입니다.</LoadState>{(data.data?.items||[]).map((row,i)=><details key={i} className="data-group"><summary>{stageLabel(row.stage)}<Tag tone="ok">{JOB_STATUS_LABELS.done}</Tag></summary><StructuredData data={row.summary}/><StructuredData data={row.payload}/></details>)}</Panel>;
-}

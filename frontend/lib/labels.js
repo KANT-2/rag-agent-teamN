@@ -31,6 +31,25 @@ const FIELD_LABELS = {
   source: "출처", pages: "쪽", documents: "문서", errors: "오류", error: "오류", validation: "검증", metrics: "지표",
   hit: "적중", hit_rate: "적중률", recall: "재현율", precision: "정밀도", accuracy: "정확도", coverage: "근거 포함률",
 };
+const REPORT_FIELDS = {
+  ce: ["교차 인코더 재정렬", "", "질문과 근거 후보를 함께 평가해 검색 순서를 다시 정한 조건입니다."],
+  scorable: ["근거 평가 가능", "문항", "필수 근거가 지정되어 충족 여부를 평가할 수 있는 문항입니다."],
+  full_evidence_n: ["필수 근거 충족", "문항", "보고서가 선택한 조건에서 필수 근거를 모두 확보한 문항 수입니다."],
+  completed_native_comparisons: ["완료한 조건별 평가", "회", "각 비교 조건에서 실행한 문항 평가 횟수의 합계입니다."],
+  n: ["전체 문항 수", "문항", "이 분석에 포함된 전체 문항 수입니다."],
+  fixed_30: ["고정 30문항 포함", "", "토큰 사용량을 대조한 고정 30문항에 포함되는지 표시합니다."],
+  diagnostic_49: ["진단 49문항 분류", "", "진단 문항이면 적용 범위가 같은지 여러 개인지 표시합니다."],
+  modeled_30_tokens: ["30문항 예상 사용량", "토큰", "고정된 30문항 구성으로 계산한 예상 토큰 수입니다."],
+  new_api_cost: ["신규 API 비용", "달러", "이 보고서에 기록된 신규 API 요청의 합산 비용입니다."],
+};
+Object.assign(FIELD_LABELS, {
+  before_ce: "변경 전 · 교차 인코더 재정렬", budget_ce: "계층형 묶음 · 교차 인코더 재정렬",
+  overlap_ce: "오버랩 보존 · 교차 인코더 재정렬", before_original: "변경 전 · 기존 순위",
+  budget_original: "계층형 묶음 · 기존 순위", overlap_original: "오버랩 보존 · 기존 순위",
+  multiple_scopes: "여러 적용 범위", same_scope: "동일 적용 범위",
+}, Object.fromEntries(Object.entries(REPORT_FIELDS).map(([key, [label]]) => [key, label])));
+export const fieldUnit = key => REPORT_FIELDS[key]?.[1];
+
 export const fieldLabel = key => FIELD_LABELS[key] || key.replace(/_/g, " ");
 
 const REPRODUCTION_LABELS = {
@@ -80,6 +99,8 @@ export function stageLabel(path) {
 
 /** 목록과 비교 화면에 사용하는 지표의 표시 순서와 단위. */
 export const METRICS = [
+  { key: "answer_accuracy", label: "생성 답변 정답률", higher: true, ratio: true,
+    help: "저장된 정오 판정이 있는 생성 답변 중 정답의 비율입니다." },
   { key: "hit@5", label: "Hit@5", higher: true, ratio: true,
     help: "상위 5개 검색 결과 안에 정답 근거가 있는 질문의 비율입니다. 높을수록 좋습니다." },
   { key: "mrr@10", label: "MRR@10", higher: true, ratio: true,
@@ -103,6 +124,7 @@ export const METRICS = [
 ];
 
 const METRIC_HELP = {
+  ...Object.fromEntries(Object.entries(REPORT_FIELDS).map(([key, [label, unit, help]]) => [key, {label, unit, help}])),
   ...Object.fromEntries(METRICS.map(metric => [metric.key, metric])),
   "hit@1": { label: "Hit@1", help: "첫 번째 검색 결과에 정답 근거가 있는 질문의 비율입니다. 높을수록 좋습니다." },
   "hit@10": { label: "Hit@10", help: "상위 10개 검색 결과 안에 정답 근거가 있는 질문의 비율입니다. 높을수록 좋습니다." },

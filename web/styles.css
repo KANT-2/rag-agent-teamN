@@ -1955,3 +1955,7 @@ small, .field-note { font-size: var(--text-small); line-height: 1.65; }
 @media (max-width: 640px) {
   .metric-comparison-table td, .metric-comparison-table thead th:not(:first-child) { padding-inline: var(--space-1); }
 }
+
+.page-jump, .page-jump label { display: inline-flex; gap: var(--space-2); align-items: center; }
+.page-jump .ui-input { width: var(--space-16); min-height: var(--control-compact); }
+.result-pagination > div { align-items: center; }

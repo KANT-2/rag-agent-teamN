@@ -4,14 +4,14 @@ import { Button, Tag, Track } from "./ui.jsx";
 import { api } from "../lib/api.js";
 import { fmtMetric, fmtTime, metricOf } from "../lib/format.js";
 import { useAction } from "../lib/hooks.js";
-import { fieldLabel, METRICS, reproductionLabel } from "../lib/labels.js";
+import { fieldLabel, fieldUnit, METRICS, reproductionLabel } from "../lib/labels.js";
 
 export function ReproductionTag({ state }) {
   const tone = { reproduced: "ok", reproducing: "info", failed: "err", diverged: "err" }[state];
   return <Tag tone={tone}>{reproductionLabel(state)}</Tag>;
 }
 
-export function MetricCards({ metrics = {}, overview = false }) {
+export function MetricCards({ metrics = {}, overview = false, coverage }) {
   if (!metrics) return null;
   const primary = METRICS.filter(metric => metrics[metric.key] != null).slice(0, overview ? 6 : 8);
   const values = primary.length
@@ -25,7 +25,8 @@ export function MetricCards({ metrics = {}, overview = false }) {
     const percentage = metricOf(key).ratio;
     return <article key={key}>
       <MetricLabel metric={key} label={overview ? label : undefined}/>
-      <strong>{fmtMetric(key, value)}</strong>
+      <strong>{fmtMetric(key, value)}{fieldUnit(key) && <small> {fieldUnit(key)}</small>}</strong>
+      {key === "context_evidence_complete_rate" && coverage && <small>최종 문맥 충족 {coverage.complete} / {coverage.scored}문항<br/>전체 {coverage.total}문항 중 최종 문맥을 평가한 문항 기준</small>}
       {overview && percentage && <Track className="metric-meter" value={Number(value)} max={1}/>}
     </article>;
   })}</div>;

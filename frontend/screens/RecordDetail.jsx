@@ -11,10 +11,12 @@ import { Modal } from "../components/Modal.jsx";
 import { Field, TextArea } from "../components/form.jsx";
 import { Button, LoadState, PageHeader, Panel, SectionHeading, TabBar, Tag } from "../components/ui.jsx";
 import { Chunks, Documents, Vectors } from "../components/RecordReaders.jsx";
-import { Questions, Stages, Reports, WorkResults } from "../components/RecordEvidence.jsx";
+import { Questions, Stages, Reports } from "../components/RecordEvidence.jsx";
+import { ConditionMeasures, RawFields } from "../components/ReportMeasures.jsx";
+import { WorkResults } from "../components/WorkResults.jsx";
 import { DocumentText, StructuredData } from "../components/ResultData.jsx";
 import { api, session, useSession } from "../lib/api.js";
-import { creatorLabel, fmtTime, pusherLabel, shortSha, sizeLabel } from "../lib/format.js";
+import { creatorLabel, fmtTime, formatValue, pusherLabel, shortSha, sizeLabel } from "../lib/format.js";
 import { useAsync } from "../lib/hooks.js";
 import { useJobs } from "../lib/jobs.js";
 import { recordHref } from "../lib/records.js";
@@ -33,7 +35,16 @@ function Notes({notes}) {
 
 function Overview({record,info,onTab}) {
  const m=record.manifest;
- return <div className="evidence-stack"><MetricCards metrics={record.metrics} overview/>
+ const note = info.notes?.find(n=>n.verdict || n.decision || n.content?.verdict || n.content?.decision);
+ const verdict = note?.verdict || note?.content?.verdict, decision = note?.decision || note?.content?.decision;
+ const reason = note?.content?.decision_rationale?.replace(/재현(?:용)?\s+커밋\s+[a-f0-9]{40}\.?/g, "").trim();
+ return <div className="evidence-stack"><Panel className="decision-summary"><SectionHeading title="기록된 판단">
+   <Tag>{verdict ? formatValue(verdict,"verdict") : "결과 판단 미기록"}</Tag>
+   <Tag>{decision ? "채택 판단 · "+formatValue(decision,"decision") : "채택 판단 미기록"}</Tag>
+ </SectionHeading><p>{reason || (verdict || decision ? "판단 이유 미기록" : "판단 미기록")}</p></Panel>
+ {info.condition_measures && <Panel><SectionHeading title="비교 조건별 결과" description="충족 수는 평가 가능 문항 기준입니다. 근거 수와 입력 토큰은 값이 저장된 문항의 평균입니다."/><ConditionMeasures rows={info.condition_measures.rows} aggregate/></Panel>}
+ <MetricCards metrics={record.metrics} coverage={info.context_coverage} overview/>
+ {info.category === "web_experiment_published" && <RawFields data={record.metrics||{}}/>}
   <div className="overview-layout"><Panel><SectionHeading title="실험 요약"><Tag tone={m.kind === "evaluation" ? "info" : "neutral"}>{info.category_label}</Tag></SectionHeading>
     {info.description?<div className="research-question"><span className="eyebrow">실험 가설</span><DocumentText text={info.description}/></div>:info.question?<div className="research-question"><span className="eyebrow">실험 질문</span><h3>{info.question}</h3></div>:<p className="muted">저장된 결과와 처리 과정을 아래에서 확인할 수 있습니다.</p>}
     {m.conclusion && <div className="research-conclusion"><span className="eyebrow">결론</span><DocumentText text={m.conclusion}/></div>}
@@ -46,7 +57,7 @@ function Overview({record,info,onTab}) {
    {m.kind==='evaluation' && <div><dt>재현 상태</dt><dd>{reproductionLabel(record.reproduction)}</dd></div>}
   </dl>{info.submission && <div className="submission-history-summary"><h3>당시 제출 정보</h3><StructuredData data={info.submission}/></div>}</Panel></div>
   <Notes notes={info.notes}/>
-  {record.parent && <Panel className="lineage-panel"><div><span className="eyebrow">기준 실험</span><a href={recordHref(record.parent)}>이 실험의 비교 기준 확인</a></div><Button href={href('compare',{a:record.parent,b:record.record_id})}>기준과 결과 비교</Button></Panel>}
+  {record.parent && <Panel className="lineage-panel"><div><span className="eyebrow">기준 실험</span><a href={recordHref(record.parent)}>이 실험의 비교 기준 확인</a></div>{info.parent_comparison && <Button href={href('compare',{a:record.parent,b:record.record_id})}>{info.parent_comparison==="report"?"기록된 전후 분석 보기":"기준과 결과 비교"}</Button>}</Panel>}
  </div>;
 }
 
@@ -102,7 +113,7 @@ export function RecordDetail({id,active,onBack,picking=false,returnRecord=''}) {
     title={<ExperimentTitle title={record.title}/>}
     titleLabel={record.title}
     description={<>Git 작성자 {creatorLabel(record.owner)} · {fmtTime(record.created_at)}{m.dataset?.cases?` · ${m.dataset.cases}문항`:''}</>}
-    actions={<>{record.parent&&<Button href={href('compare',{a:record.parent,b:id})}>기준과 비교</Button>}{canReproduce&&tab!=='reproduction'&&<Button variant="primary" onClick={()=>onTab('reproduction')}>재현·제출</Button>}</>}
+    actions={<>{info.parent_comparison&&<Button href={href('compare',{a:record.parent,b:id})}>{info.parent_comparison==="report"?"기록된 전후 분석 보기":"기준과 비교"}</Button>}{canReproduce&&tab!=='reproduction'&&<Button variant="primary" onClick={()=>onTab('reproduction')}>재현·제출</Button>}</>}
   />
   <TabBar navigation className="detail-tabs" label="실험 결과 보기" value={tab} onChange={onTab}
     options={tabs}/>
@@ -113,7 +124,7 @@ export function RecordDetail({id,active,onBack,picking=false,returnRecord=''}) {
    {tab==='vectors'&&<Vectors id={id} files={m.files} info={info} params={params} active={active}/>}
    {tab==='questions'&&<Questions id={id} generated={m.generate} initialQuery={params.get('q')||''}/>}
    {tab==='stages'&&<Stages id={id} info={info} initialQuery={params.get('q')||''}/>}
-   {tab==='reports'&&<Reports id={id} info={info}/>}
+   {tab==='reports'&&<Reports id={id} info={info} initialPath={params.get("material") || ""}/>}
    {tab==='work'&&<WorkResults id={id}/>}
    {tab==='reproduction'&&<Reproduction record={record} info={info} returnTo={href('records',{id,tab:'reproduction',purpose:picking?'submission':null,return_record:picking?returnRecord:null})} onChange={result=>{if(result)detail.set(current=>({...current,...result}));detail.reload();}} onReproduce={reproduce} requesting={requesting}/>}
   </div>
