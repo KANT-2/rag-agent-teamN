@@ -11,6 +11,7 @@ import { Modal } from "../components/Modal.jsx";
 import { Field, TextArea } from "../components/form.jsx";
 import { Button, LoadState, PageHeader, Panel, SectionHeading, TabBar, Tag } from "../components/ui.jsx";
 import { Chunks, Documents, Vectors } from "../components/RecordReaders.jsx";
+import { QuestionMap } from "../components/QuestionMap.jsx";
 import { Questions } from "../components/QuestionReader.jsx";
 import { Stages, Reports } from "../components/RecordEvidence.jsx";
 import { ConditionMeasures, RawFields } from "../components/ReportMeasures.jsx";
@@ -34,7 +35,7 @@ function Notes({notes}) {
  <Modal size="wide" id="experiment-notes" open={open} title="관찰과 판단" onClose={()=>setOpen(false)}>{notes.map((note,i)=><div className="experiment-note" key={i}>{note.content?<StructuredData data={note.content}/>:<DocumentText text={note.text}/>}</div>)}</Modal></>;
 }
 
-function Overview({record,info,onTab}) {
+function Overview({record,info,onTab,charts}) {
  const m=record.manifest;
  const note = info.notes?.find(n=>n.verdict || n.decision || n.content?.verdict || n.content?.decision);
  const verdict = note?.verdict || note?.content?.verdict, decision = note?.decision || note?.content?.decision;
@@ -44,6 +45,7 @@ function Overview({record,info,onTab}) {
    {(verdict || decision) && <Tag>{decision ? "채택 판단 · "+formatValue(decision,"decision") : "채택 판단 미기록"}</Tag>}
  </SectionHeading><p>{reason || (verdict || decision ? "판단 이유 미기록" : "판단 미기록")}</p></Panel>
  {info.condition_measures && <Panel><SectionHeading title="비교 조건별 결과" description="충족 수는 평가 가능 문항 기준입니다. 근거 수와 입력 토큰은 값이 저장된 문항의 평균입니다."/><ConditionMeasures rows={info.condition_measures.rows} aggregate/></Panel>}
+ {charts}
  <MetricCards metrics={record.metrics} coverage={info.context_coverage} overview/>
  {info.category === "web_experiment_published" && <RawFields data={record.metrics||{}}/>}
   <div className="overview-layout"><Panel><SectionHeading title="실험 요약"><Tag tone={m.kind === "evaluation" ? "info" : "neutral"}>{info.category_label}</Tag></SectionHeading>
@@ -104,6 +106,10 @@ export function RecordDetail({id,active,onBack,picking=false,returnRecord=''}) {
  const tabs=[['overview','결과 요약'],['documents','파싱'],['chunks','청킹'],['vectors','임베딩'],['questions','문항·검색 결과'],['stages','단계별 입출력'],['work','작업 결과'],['reports','분석 자료'],['reproduction',m.kind==='evaluation'?'재현·제출':'설정·파일']].filter(([key])=>['overview','reproduction'].includes(key)||available.has(key));
  const requested={config:available.has('documents')?'documents':'reproduction',code:'reproduction'}[params.get('tab')]||params.get('tab')||'overview';
  const tab=tabs.some(([key])=>key===requested)?requested:'overview';
+ const hasQuestions=available.has("questions") && m.files["results.jsonl"]?.rows!==0;
+ const baseline=info.parent_comparison==="questions"?record.parent:undefined;
+ const reportParent=Boolean(record.parent && !baseline);
+ const map=hasQuestions && <QuestionMap id={id} baseline={baseline} params={params} overview={tab==="overview"} reportParent={reportParent}/>;
  const onTab=key=>navigate(recordTabHref(id,key==="overview"?null:key),{replace:true});
  const canReproduce=m.kind==='evaluation'&&m.files['config.yaml']&&m.files['dataset.jsonl']&&m.code?.commit&&!record.reproduction_of;
  return <section ref={pageRef} id="view-records" className="view-section lab-page detail-page">
@@ -119,11 +125,11 @@ export function RecordDetail({id,active,onBack,picking=false,returnRecord=''}) {
   <TabBar navigation className="detail-tabs" label="실험 결과 보기" value={tab} onChange={onTab}
     options={tabs}/>
   <div className="result-tab-panel" key={`${id}-${tab}`}>
-   {tab==='overview'&&<Overview record={record} info={info} onTab={onTab}/>}
+   {tab==='overview'&&<Overview record={record} info={info} onTab={onTab} charts={map}/>}
    {tab==='documents'&&<Documents id={id} info={info} params={params} active={active}/>}
    {tab==='chunks'&&<Chunks id={id} info={info} params={params} active={active}/>}
    {tab==='vectors'&&<Vectors id={id} files={m.files} info={info} params={params} active={active}/>}
-   {tab==='questions'&&<Questions id={id} generated={m.generate} params={params} active={active}/>}
+   {tab==='questions'&&<div className="evidence-stack">{map}<Questions id={id} generated={m.generate} baseline={baseline} params={params} active={active}/></div>}
    {tab==='stages'&&<Stages id={id} info={info} initialQuery={params.get('stageSearch')??params.get('q')??''}/>}
    {tab==='reports'&&<Reports id={id} info={info} initialPath={params.get("material") || ""}/>}
    {tab==='work'&&<WorkResults id={id}/>}

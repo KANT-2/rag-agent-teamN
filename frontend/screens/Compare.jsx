@@ -11,14 +11,18 @@ import { Pager } from "../components/Pager.jsx";
 import { Modal } from "../components/Modal.jsx";
 import { useSearchQuery } from "../lib/search.js";
 import { api } from "../lib/api.js";
-import { useAsync } from "../lib/hooks.js";
+import { useAsync, useReplayContent } from "../lib/hooks.js";
 import { recordHref, volatileMetric } from "../lib/records.js";
 import { href, setRouteParams, useRoute } from "../lib/router.js";
+
+import { QuestionMap } from "../components/QuestionMap.jsx";
+import { valueLabel } from "../components/ChartPrimitives.jsx";
+import { mapParams, questionFilter } from "../lib/question-filters.js";
 
 function Picker({a,b,records}) {
  const [left,setLeft]=useState(a||''),[right,setRight]=useState(b||'');
  const input=(value,onChange,label)=> <Field label={label}><Select value={value} onChange={e=>onChange(e.target.value)}><option value="">실험을 선택하세요</option>{value&&!records.some(r=>r.record_id===value)&&<option value={value}>선택한 실험</option>}{records.map(r=><option value={r.record_id} key={r.record_id}>{r.title}</option>)}</Select></Field>;
- return <Panel as="form" className="compare-picker" onSubmit={e=>{e.preventDefault();setRouteParams({a:left,b:right});}}>{input(left,setLeft,'A · 기준 실험')}<div className="compare-versus">VS</div>{input(right,setRight,'B · 비교할 실험')}<Button type="submit" variant="primary" disabled={!left||!right||left===right}>결과 비교</Button>{left&&right&&left===right&&<p className="comparison-hint" role="status">서로 다른 실험 두 개를 선택하세요.</p>}</Panel>;
+ return <Panel as="form" className="compare-picker" onSubmit={e=>{e.preventDefault();setRouteParams({a:left,b:right,compareQuestion:null,compareRepeat:null,answerTransition:null,mapMode:null,mapValue:null});}}>{input(left,setLeft,'A · 기준 실험')}<div className="compare-versus">VS</div>{input(right,setRight,'B · 비교할 실험')}<Button type="submit" variant="primary" disabled={!left||!right||left===right}>결과 비교</Button>{left&&right&&left===right&&<p className="comparison-hint" role="status">서로 다른 실험 두 개를 선택하세요.</p>}</Panel>;
 }
 function MetricComparison({metrics}) {
  const [all,setAll]=useState(false);
@@ -62,25 +66,40 @@ function ReportComparison({data}) {
    <a className="text-action" href="#comparison-settings">설정 차이로 이동</a>
  </Panel>;
 }
-function ChangedQuestions({questions,a,b,offset,onPage,search,loading,transition,onTransition}) {
- const [detail,setDetail]=useState(null),{counts,changes}=questions;
+function ChangedQuestions({questions,offset,onPage,search,loading,transition,onTransition,filter}) {
+ const {counts,changes}=questions;
+ const onDetail=row=>setRouteParams({compareQuestion:row.question_id,compareRepeat:row.repeat});
+ const filtered=filter.value ? valueLabel(filter.facet,filter.value)+" · "+questions.total+"문항" : null;
  const rank=(change,i)=>change.has_gold?.[i]===false?'평가 없음':change.first_gold_rank[i]?`${change.first_gold_rank[i]}위`:'없음';
- return <Panel className="changed-questions" id="comparison-questions"><SectionHeading title="문항별 변화" description={<>공통 {questions.common??'—'}문항 중 결과가 달라진 {questions.all_changes??questions.total??changes.length}문항입니다.</>}><a className="text-action" href="#comparison-settings">설정 차이로 이동 ↑</a></SectionHeading><div className="comparison-counts">{[['검색 개선',counts.improved,'positive'],['검색 저하',counts.regressed,'negative'],['검색 순서 변경',counts.retrieval_changed],['답변 변경',counts.answer_changed]].map(([label,n,tone])=><div key={label}><span>{label}</span><strong className={tone||''}>{n}</strong></div>)}</div><p className="proof-caption">검색 개선·저하는 첫 정답 근거가 나온 순위의 변화입니다. 생성 답변의 정답 판정과 별개입니다.</p><TabBar label="답변 정오 변화" value={transition} onChange={onTransition} options={[["","전체 변화",questions.all_changes],["corrected","오답→정답 (교정)",counts.corrected],["answer_regressed","정답→오답 (회귀)",counts.answer_regressed]]}/><div className="search-control"><TextInput type="search" aria-label="비교 문항 검색" placeholder="질문 또는 문항 ID 검색" {...search.bind}/></div>{loading&&changes.length>0&&<Loading>선택한 문항 페이지를 읽는 중입니다.</Loading>}
- {changes.length?<><Table className="question-change-table" busy={loading}><thead><tr><th>문항</th><th className="num">기준 정답 순위</th><th className="num">비교 정답 순위</th><th>변화 · 상세</th></tr></thead><tbody>{changes.map(change=><tr key={`${change.question_id}-${change.repeat}`}><td><span className="comparison-question-text" title={change.question}>{change.question}</span></td><td className="num" data-label="기준 정답 순위">{rank(change,0)}</td><td className="num" data-label="비교 정답 순위">{rank(change,1)}</td><td><div className="question-change-actions">{change.answer_transition && <Tag tone={change.answer_transition==="corrected"?"ok":"err"}>{change.answer_transition==="corrected"?"교정":"회귀"}</Tag>}{change.direction==='improved'?<Tag tone="ok">개선</Tag>:change.direction==='regressed'?<Tag tone="err">저하</Tag>:change.answer_changed||change.retrieval_changed?<Tag>{change.answer_changed?'답변 변경':'검색 변경'}</Tag>:null}<button type="button" className="text-action" onClick={()=>setDetail(change)} aria-label={`문항 상세 · ${change.question}`}>상세</button></div></td></tr>)}</tbody></Table><Pager offset={questions.offset??offset} total={questions.total??changes.length} limit={20} onChange={onPage}/></>:loading?<Loading>문항별 변화 페이지를 읽고 있습니다.</Loading>:<Empty><strong>{search.query||transition?'검색 조건에 맞는 변경 문항이 없습니다.':'공통 문항에서 달라진 결과가 없습니다.'}</strong>{(counts.only_a>0||counts.only_b>0)&&<p>기준에만 있는 문항 {counts.only_a}개 · 비교에만 있는 문항 {counts.only_b}개</p>}</Empty>}
- <Modal size="comparison" id="comparison-question" open={!!detail} title="문항별 실제 근거 대조" onClose={()=>setDetail(null)}>{detail&&<><p className="comparison-detail-question">{detail.question}</p><p className="proof-caption">문항 <code>{detail.question_id}</code> · 반복 {detail.repeat+1}회</p><AnswerComparison a={a} b={b} change={detail}/></>}</Modal>
+ return <Panel className="changed-questions" id="comparison-questions"><SectionHeading title="문항별 변화" description={filtered || <>공통 {questions.common??'—'}문항 중 결과가 달라진 {questions.all_changes??questions.total??changes.length}문항입니다.</>}><a className="text-action" href="#comparison-settings">설정 차이로 이동 ↑</a></SectionHeading><div className="comparison-counts">{[['검색 개선',counts.improved,'positive'],['검색 저하',counts.regressed,'negative'],['검색 순서 변경',counts.retrieval_changed],['답변 변경',counts.answer_changed]].map(([label,n,tone])=><div key={label}><span>{label}</span><strong className={tone||''}>{n}</strong></div>)}</div><p className="proof-caption">검색 개선·저하는 첫 정답 근거가 나온 순위의 변화입니다. 생성 답변의 정답 판정과 별개입니다.</p><TabBar label="답변 정오 변화" value={filter.facet && filter.facet!=="answer_change" ? null : transition} onChange={onTransition} options={[["","전체 변화",questions.all_changes],["corrected","오답→정답 (교정)",counts.corrected],["answer_regressed","정답→오답 (회귀)",counts.answer_regressed]]}/><div className="search-control"><TextInput type="search" aria-label="비교 문항 검색" placeholder="질문 또는 문항 ID 검색" {...search.bind}/></div>{loading&&changes.length>0&&<Loading>선택한 문항 페이지를 읽는 중입니다.</Loading>}
+ {changes.length?<><Table className="question-change-table" busy={loading}><thead><tr><th>문항</th><th className="num">기준 정답 순위</th><th className="num">비교 정답 순위</th><th>변화 · 상세</th></tr></thead><tbody>{changes.map(change=><tr key={`${change.question_id}-${change.repeat}`}><td><span className="comparison-question-text" title={change.question}>{change.question}</span></td><td className="num" data-label="기준 정답 순위">{rank(change,0)}</td><td className="num" data-label="비교 정답 순위">{rank(change,1)}</td><td><div className="question-change-actions">{change.answer_transition && <Tag tone={change.answer_transition==="corrected"?"ok":"err"}>{change.answer_transition==="corrected"?"교정":"회귀"}</Tag>}{change.direction==='improved'?<Tag tone="ok">개선</Tag>:change.direction==='regressed'?<Tag tone="err">저하</Tag>:change.answer_changed||change.retrieval_changed?<Tag>{change.answer_changed?'답변 변경':'검색 변경'}</Tag>:null}<button type="button" className="text-action" onClick={()=>onDetail(change)} aria-label={`문항 상세 · ${change.question}`}>상세</button></div></td></tr>)}</tbody></Table><Pager offset={questions.offset??offset} total={questions.total??changes.length} limit={20} onChange={onPage}/></>:loading?<Loading>문항별 변화 페이지를 읽고 있습니다.</Loading>:<Empty><strong>{search.query||transition?'검색 조건에 맞는 변경 문항이 없습니다.':'공통 문항에서 달라진 결과가 없습니다.'}</strong>{(counts.only_a>0||counts.only_b>0)&&<p>기준에만 있는 문항 {counts.only_a}개 · 비교에만 있는 문항 {counts.only_b}개</p>}</Empty>}
  </Panel>;
 }
 export function Compare({active}) {
  const {params}=useRoute(),a=params.get('a'),b=params.get('b');
- const [transition,setTransition]=useState("");
- const search=useSearchQuery(),pageKey=`${a}|${b}|${search.query}|${transition}`,pairKey=`${a}|${b}`;
+ const filter=questionFilter(params),transition=params.get("answerTransition") || "";
+ const ordinary=!filter.value || ["corrected","answer_regressed"].includes(transition);
+ const setTransition=v=>setRouteParams(mapParams("answer_change",v));
+ const qid=params.get("compareQuestion"),repeat=Number(params.get("compareRepeat") || 0);
+ const projection=useReplayContent(b,"question_map",{baseline:a},{enabled:!!(active&&a&&b&&(!ordinary||qid))});
+ const detail=qid && (projection.data?.items.find(r=>r.common && r.question_id===qid && r.repeat===repeat)
+   || {question_id:qid,repeat});
+ const search=useSearchQuery(),pageKey=`${a}|${b}|${search.query}|${filter.facet}|${filter.value}`,pairKey=`${a}|${b}`;
  const sectionRef=useRef(null),[visiblePair,setVisiblePair]=useState('');
  const [page,setPage]=useState({key:'',offset:0}),offset=page.key===pageKey?page.offset:0;
  const catalog=useAsync(signal=>api('/replays',{signal,query:{scope:'experiments',limit:200,compact:true}}),[],{enabled:active});
  const result=useAsync(signal=>api('/replays/compare',{signal,query:{a,b,limit:20,summary_only:true,include_judgements:true}}),[a,b],{enabled:!!(active&&a&&b),keep:true});
  const data=result.data?.a?.record_id===a&&result.data?.b?.record_id===b?result.data:undefined;
- const pages=useAsync(signal=>api('/replays/compare',{signal,query:{a,b,offset,limit:20,q:search.query,questions_only:true,include_judgements:true,answer_transition:transition}}),[a,b,offset,search.query,transition],{enabled:!!(active&&a&&b&&visiblePair===pairKey&&data?.questions.common>0),keep:false});
- const questions=pages.data?.a?.record_id===a&&pages.data?.b?.record_id===b?pages.data.questions:data?.questions;
+ const pages=useAsync(signal=>api('/replays/compare',{signal,query:{a,b,offset,limit:20,q:search.query,questions_only:true,include_judgements:true,answer_transition:transition}}),[a,b,offset,search.query,transition],{enabled:!!(active&&ordinary&&a&&b&&visiblePair===pairKey&&data?.questions.common>0),keep:false});
+ let questions=pages.data?.a?.record_id===a&&pages.data?.b?.record_id===b?pages.data.questions:data?.questions;
+ if(!ordinary && data) {
+   const needle=search.query.toLocaleLowerCase();
+   const matching=(projection.data?.items || []).filter(r=>r.common && r[filter.facet]===filter.value &&
+     (!needle || (r.question_id+" "+r.question).toLocaleLowerCase().includes(needle)));
+   questions={...data.questions,total:matching.length,offset,changes:matching.slice(offset,offset+20).map(r=>({
+     ...r,first_gold_rank:[r.before_rank,r.rank],has_gold:[r.rank_change!=="unknown",r.rank_band!=="unknown"],
+     direction:r.rank_change,answer_transition:["corrected","answer_regressed"].includes(r.answer_change)?r.answer_change:null}))};
+ }
  useEffect(()=>{if(!data||!sectionRef.current)return;const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting))setVisiblePair(pairKey);},{rootMargin:'200px'});observer.observe(sectionRef.current);return()=>observer.disconnect();},[pairKey,Boolean(data)]);
  return <section id="view-compare" className="view-section lab-page compare-page"><PageHeader
     back={{ label: "실험 목록", href: href("records") }}
@@ -90,6 +109,10 @@ export function Compare({active}) {
   />
   <Picker key={`${a}-${b}`} a={a} b={b} records={catalog.data?.records||[]}/><LoadState loading={result.loading} error={result.error} retry={result.reload}>두 실험을 비교하는 중입니다.</LoadState>
   {!a&&!b&&<Panel className="compare-empty"><Empty><div className="compare-empty-symbol" aria-hidden="true"><i/><i/></div><h2>어떤 변경이 효과가 있었나요?</h2><p>위에서 기준 실험과 비교할 실험을 선택하세요.<br/>파싱·청킹·검색 조건과 문항별 결과를 함께 비교합니다.</p></Empty></Panel>}
-  {data&&<div className="evidence-stack"><div className="comparison-records">{[['A','기준 실험',data.a],['B','비교 실험',data.b]].map(([letter,label,r])=><Panel as="article" key={letter}><span className="compare-letter">{letter}</span><div><p className="eyebrow">{label}</p><h2><a href={recordHref(r.record_id)}>{r.title}</a></h2><p>{r.dataset_name||'분석 보고서'}</p></div></Panel>)}</div>{data.dataset_comparison==='unknown'?<p className="notice">질문셋 버전 정보가 없어 동일한 문항 구성인지 확인할 수 없습니다.</p>:!data.same_dataset&&<p className="notice">서로 다른 데이터셋의 기록입니다. 점수 차이는 동일한 문항에 대한 비교가 아닐 수 있습니다.</p>}{data.questions.common===0 && <ReportComparison data={data}/>}<MetricComparison metrics={data.metrics}/><SettingsComparison diff={data.config} available={data.config_available} a={a} b={b}/>{data.questions.common>0&&<div ref={sectionRef}>{pages.error&&<LoadState error={pages.error} retry={pages.reload}/>}<ChangedQuestions questions={questions||data.questions} a={a} b={b} offset={offset} onPage={next=>setPage({key:pageKey,offset:next})} search={search} transition={transition} onTransition={setTransition} loading={pages.loading||visiblePair!==pairKey}/></div>}</div>}
+  {data&&<div className="evidence-stack"><div className="comparison-records">{[['A','기준 실험',data.a],['B','비교 실험',data.b]].map(([letter,label,r])=><Panel as="article" key={letter}><span className="compare-letter">{letter}</span><div><p className="eyebrow">{label}</p><h2><a href={recordHref(r.record_id)}>{r.title}</a></h2><p>{r.dataset_name||'분석 보고서'}</p></div></Panel>)}</div>{data.dataset_comparison==='unknown'?<p className="notice">질문셋 버전 정보가 없어 동일한 문항 구성인지 확인할 수 없습니다.</p>:!data.same_dataset&&<p className="notice">서로 다른 데이터셋의 기록입니다. 점수 차이는 동일한 문항에 대한 비교가 아닐 수 있습니다.</p>}{data.questions.common===0 && <ReportComparison data={data}/>}{data.questions.common>0 && <QuestionMap id={b} baseline={a} params={params} compare/>}<MetricComparison metrics={data.metrics}/><SettingsComparison diff={data.config} available={data.config_available} a={a} b={b}/>{data.questions.common>0&&<div ref={sectionRef}>{pages.error&&<LoadState error={pages.error} retry={pages.reload}/>}<ChangedQuestions questions={questions||data.questions} a={a} b={b} offset={offset} onPage={next=>setPage({key:pageKey,offset:next})} search={search} transition={transition} onTransition={setTransition} filter={filter} loading={ordinary?(pages.loading||visiblePair!==pairKey):projection.loading}/></div>}</div>}
+ <Modal size="comparison" id="comparison-question" open={!!(active&&a&&b&&qid)} title="문항별 실제 근거 대조"
+   onClose={()=>setRouteParams({compareQuestion:null,compareRepeat:null})}>{detail && <>
+     <p className="comparison-detail-question">{detail.question}</p><p className="proof-caption">문항 <code>{qid}</code> · 반복 {repeat+1}회</p>
+     <AnswerComparison a={a} b={b} change={detail}/></>}</Modal>
  </section>;
 }

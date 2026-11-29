@@ -132,3 +132,15 @@ const METRIC_HELP = {
 };
 
 export const metricHelp = key => METRIC_HELP[key];
+
+export const GROUP_LABELS={general:'일반 개발',reasoning:'추론 개발',reason_dev:'추론 개발',reason_holdout:'추론 최종 확인',general_holdout:'일반 최종 확인',official:'공식 문항',development:'개발 질문셋',holdout:'최종 확인'};
+export const cohortLabel = name => GROUP_LABELS[name] || name || "집단 기록되지 않음";
+
+const stageNames = {citation_validation:"답변 인용",context_assembly:"최종 문맥",weighted_fusion:"가중치 결합",
+  rrf_fusion:"순위 결합",expand_evidence_groups:"근거 묶음 확장",expand_parent:"상위 근거 확장",
+  min_score:"최소 점수",mmr:"MMR",retrieved:"저장된 검색 결과",dense:"벡터 검색",bm25:"키워드 검색"};
+export const flowLabel = key => stageNames[key] || stageLabel(key || "");
+const reasons = {below_min_score:"최소 점수 미달",beyond_top_k:"선택 개수 초과",token_budget:"토큰 예산 초과",
+  beyond_fusion_top_k:"결합 순위 밖",beyond_mmr_top_k:"MMR 순위 밖",beyond_rerank_top_k:"재정렬 순위 밖",
+  "removed_by:expand_evidence_groups":"근거 묶음 확장에서 제외",duplicate:"중복"};
+export const reasonLabel = text => text.split(" + ").map(r=>reasons[r] || r).join(" + ");
