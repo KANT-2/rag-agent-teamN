@@ -1,0 +1,46 @@
+name: Verify Brother RAG Lab reader de10a87
+on:
+  push:
+    branches: [ops/verify-reader-de10a87-20261129]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  https:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check the public app and the deployed asset bytes
+        shell: python
+        run: |
+          import hashlib
+          import json
+          from urllib.error import HTTPError
+          from urllib.request import urlopen
+
+          base = "https://brother-rag-lab.dev.crasnec.com"
+          def get(path):
+              try:
+                  response = urlopen(base + path, timeout=20)
+              except HTTPError as error:
+                  response = error
+              with response:
+                  return response.status, response.read()
+
+          code, body = get("/health")
+          assert code == 200 and json.loads(body)["status"] == "ok"
+          for path, expected in {"/records": 200, "/api/replays": 401, "/api/submissions": 401}.items():
+              code, _ = get(path)
+              assert code == expected, (path, code)
+          code, body = get("/api/session")
+          session = json.loads(body)
+          assert code == 200 and session["google_enabled"] and session["authentication_required"]
+          for name, digest in {
+              "react-app.js": "90943592ab30b0cec6eabfd1d073edfbeab2eb4bdeaa575e4dd7a84ac50d9cd0",
+              "styles.css": "d23ec0057a4f2cfaa2e657fc045fed9589f361aa4374bc6c68e87327065a2014",
+          }.items():
+              code, body = get("/assets/" + name)
+              assert code == 200 and hashlib.sha256(body).hexdigest() == digest, name
+          print("de10a8794e5ae662c7e1a6598124ede7a64e20cd passed public HTTPS, asset and authentication checks.")
