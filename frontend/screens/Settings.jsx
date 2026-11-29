@@ -3,7 +3,7 @@ import { useState } from "react";
 import { PersonalOpenAISettings } from "../components/PersonalOpenAI.jsx";
 import { CopyText } from "../components/CopyText.jsx";
 import { Field, Select, TextInput } from "../components/form.jsx";
-import { Button, ScreenTitle, Status } from "../components/ui.jsx";
+import { Button, PageHeader, Panel, SectionHeading, Status } from "../components/ui.jsx";
 import { api, apiUrl, session, sessionIdentity, useSession } from "../lib/api.js";
 import { creatorLabel, setMemberNames } from "../lib/format.js";
 import { useAction } from "../lib/hooks.js";
@@ -21,7 +21,7 @@ const AGENT_STEPS = (origin) => [
 
 function AgentSetup() {
   const steps = AGENT_STEPS(location.origin);
-  return <details className="block connection-guide"><summary>실험 도구 연결 안내 · Claude Code / Codex</summary>
+  return <Panel as="details" stack className="connection-guide"><summary>실험 도구 연결 안내 · Claude Code / Codex</summary>
 
     <p className="note">먼저 이 설정 화면에서 내 OpenAI 키를 저장하고, 아래 명령으로 Google 계정과 실험 도구를 연결하세요. 로컬에서 <code>OPENAI_API_KEY</code>를 따로 지정하지 않았다면 로그인 계정에 저장한 내 키를 사용합니다. OpenAI 호출 비용은 선택한 키의 계정에 청구됩니다.
       설정과 데이터셋을 보내면 서버가 전체 파이프라인을 실행합니다. 결과를 <code>experiment-data/</code>에 커밋·push하면 사이트에서 확인할 수 있습니다. 키가 필요 없는 검색·오프라인 실험도 그대로 실행할 수 있습니다.
@@ -31,7 +31,7 @@ function AgentSetup() {
       <pre className="code-box">{command}</pre>
       <CopyText text={command} label={`${title} 명령 복사`} />
     </div>)}
-  </details>;
+  </Panel>;
 }
 
 export function Settings({ active, authError }) {
@@ -56,38 +56,41 @@ export function Settings({ active, authError }) {
 
   return (
     <section id="view-settings" className="view-section lab-page">
-      <header className="page-head"><div><ScreenTitle>설정</ScreenTitle><p>계정과 화면 표시를 설정합니다. 결과를 읽고 비교할 때에는 별도 설정이 필요하지 않습니다.</p></div></header>
+      <PageHeader
+    title="설정"
+    description="계정과 화면 표시를 설정합니다. 결과를 읽고 비교할 때에는 별도 설정이 필요하지 않습니다."
+  />
       {sess.google_enabled && (
-        <section className="block" aria-labelledby="settings-google">
-          <h2 id="settings-google">Google 로그인</h2>
+        <Panel stack aria-labelledby="settings-google">
+          <SectionHeading title="Google 로그인" id="settings-google"/>
           <div className="actions">
             {sess.google_user
-              ? <Button id="google-logout" className="btn btn-quiet" busy={logoutState.busy} onClick={logout}>로그아웃</Button>
-              : <a id="google-login" className="btn btn-primary" href={apiUrl("/auth/google/login",{next:loginNext})}>Google로 로그인</a>}
+              ? <Button id="google-logout" variant="ghost" busy={logoutState.busy} onClick={logout}>로그아웃</Button>
+              : <Button id="google-login" variant="primary" href={apiUrl("/auth/google/login",{next:loginNext})}>Google로 로그인</Button>}
           </div>
           <Status error={logoutState.error || (authError ? new Error(authError) : null)}>{sess.google_user ? creatorLabel(sess.google_user) : null}</Status>
-        </section>
+        </Panel>
       )}
-      {canUseApi && <section className="block" aria-labelledby="settings-nickname">
-        <h2 id="settings-nickname">내 닉네임</h2>
+      {canUseApi && <Panel stack aria-labelledby="settings-nickname">
+        <SectionHeading title="내 닉네임" id="settings-nickname"/>
         <form className="inline-form" onSubmit={(event) => { event.preventDefault(); rename(); }}>
           <Field label="닉네임"><TextInput value={nickname ?? sess.profile?.display_name ?? ""} minLength={2} maxLength={30}
             required onChange={(event) => setNickname(event.target.value)} /></Field>
           <Button type="submit" busy={renaming.busy}>닉네임 바꾸기</Button>
         </form>
         <Status error={renaming.error}>{renaming.result}</Status>
-      </section>}
+      </Panel>}
       <PersonalOpenAISettings key={sessionIdentity(sess.google_user)} active={active} returnTo={returnTo}/>
       {canUseApi && <AgentSetup />}
-      <section className="block" aria-labelledby="settings-theme">
-        <h2 id="settings-theme">화면 테마</h2>
+      <Panel stack aria-labelledby="settings-theme">
+        <SectionHeading title="화면 테마" id="settings-theme"/>
         <Field label="색상 모드"><Select fit value={theme} onChange={(e) => { setThemeChoice(e.target.value); setTheme(e.target.value); }}>
             <option value="system">시스템 설정 따르기</option>
             <option value="light">라이트</option>
             <option value="dark">다크</option>
           </Select>
         </Field>
-      </section>
+      </Panel>
     </section>
   );
 }

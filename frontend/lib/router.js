@@ -80,3 +80,22 @@ export function setRouteParams(updates) {
   }
   navigate(url.pathname + url.search, { replace: true });
 }
+
+/** Preserve other readers' selections when following evidence within one record. */
+export function recordTabHref(id, tab, updates = {}) {
+  const route = readRoute();
+  const params = route.view === "records" && route.params.get("id") === id ? route.params : new URLSearchParams();
+  const legacyKey = {questions: "questionSearch", chunks: "chunkSearch", stages: "stageSearch"}[params.get("tab")];
+  if (legacyKey && params.has("q") && !params.has(legacyKey)) params.set(legacyKey, params.get("q"));
+  params.delete("q");
+  for (const [key, value] of Object.entries({id, tab, ...updates})) {
+    if (value == null || value === "") params.delete(key);
+    else params.set(key, String(value));
+  }
+  return "/records?" + params.toString();
+}
+
+export function chunkHref(id, chunkId, page) {
+  return recordTabHref(id, "chunks", {chunkSearch: chunkId, chunk: null, chunkLevel: null,
+    allChunkLevels: 1, chunkPage: page, chunkSource: null});
+}

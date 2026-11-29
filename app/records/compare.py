@@ -8,6 +8,8 @@ import json
 
 import yaml
 
+from app.records.question_views import judgement
+
 # Latency, tokens and cost legitimately differ between machines and runs.
 VOLATILE_PREFIXES = ("latency_", "warmup_ms", "cache", "input_tokens", "output_tokens", "cost_")
 # Metrics computed after the LLM call. They may move when the model is not deterministic.
@@ -45,6 +47,11 @@ def config_diff(a_yaml: str | None, b_yaml: str | None) -> dict[str, list]:
     return diff_config(yaml.safe_load(a_yaml) or {}, yaml.safe_load(b_yaml) or {})
 
 
+def settings_comparison(a_yaml: str | None, b_yaml: str | None) -> dict:
+    return {"config": config_diff(a_yaml, b_yaml),
+            "config_available": {"a": bool(a_yaml and a_yaml.strip()), "b": bool(b_yaml and b_yaml.strip())}}
+
+
 def _key(row: dict[str, Any]) -> tuple[str, int]:
     return row["question_id"], int(row.get("repeat") or 0)
 
@@ -53,11 +60,13 @@ def _chunks(row: dict[str, Any]) -> list[str]:
     return [r.get("chunk_id") for r in row.get("retrieved") or []]
 
 
-def question_changes(a_rows: Iterable[dict[str, Any]], b_rows: Iterable[dict[str, Any]], *, limit: int = 500) -> dict[str, Any]:
+def question_changes(a_rows: Iterable[dict[str, Any]], b_rows: Iterable[dict[str, Any]], *, limit: int = 500, include_judgements: bool = False) -> dict[str, Any]:
     a = {_key(r): r for r in a_rows}
     b = {_key(r): r for r in b_rows}
     changes, counts = [], {"improved": 0, "regressed": 0, "retrieval_changed": 0, "answer_changed": 0,
                            "only_a": len(set(a) - set(b)), "only_b": len(set(b) - set(a))}
+    if include_judgements:
+        counts.update(corrected=0, answer_regressed=0)
     for key in sorted(set(a) & set(b)):
         x, y = a[key], b[key]
         rank_a, rank_b = x.get("first_gold_rank"), y.get("first_gold_rank")
@@ -70,9 +79,16 @@ def question_changes(a_rows: Iterable[dict[str, Any]], b_rows: Iterable[dict[str
             counts[direction] += 1
         counts["retrieval_changed"] += retrieval_changed
         counts["answer_changed"] += answer_changed
-        if direction or retrieval_changed or answer_changed:
+        transition = None
+        if include_judgements:
+            before, after = judgement(x)[0], judgement(y)[0]
+            if before is not None and after is not None and before != after:
+                transition = "corrected" if after else "answer_regressed"
+                counts[transition] += 1
+        if direction or retrieval_changed or answer_changed or transition:
             changes.append({"question_id": key[0], "repeat": key[1], "question": y.get("question") or x.get("question"),
                             "first_gold_rank": [rank_a, rank_b], "direction": direction,
+                            **({"answer_transition": transition} if include_judgements else {}),
                             "retrieval_changed": retrieval_changed, "answer_changed": answer_changed,
                             "validation_status": [x.get("validation_status"), y.get("validation_status")]})
     return {"counts": counts, "changes": changes[:limit], "truncated": len(changes) > limit}
@@ -102,14 +118,14 @@ def reproduction_verdict(original: dict[str, Any], replay: dict[str, Any], a_row
 
 
 @lru_cache(maxsize=16)
-def file_question_changes(a_path: str | None, b_path: str | None) -> dict[str, Any]:
+def file_question_changes(a_path: str | None, b_path: str | None, include_judgements: bool = False) -> dict[str, Any]:
     """Compute a stable, small change snapshot once per pair of immutable artifact blobs."""
     def read(path):
         if path is None:return []
         with open(path,encoding='utf-8-sig') as stream:
             return [json.loads(line) for line in stream if line.strip()]
     a_rows,b_rows=read(a_path),read(b_path)
-    result=question_changes(a_rows,b_rows,limit=max(len(a_rows),len(b_rows)))
+    result=question_changes(a_rows,b_rows,limit=max(len(a_rows),len(b_rows)), include_judgements=include_judgements)
     a,b={_key(row):row for row in a_rows},{_key(row):row for row in b_rows}
     for change in result['changes']:
         key=(change['question_id'],change['repeat'])

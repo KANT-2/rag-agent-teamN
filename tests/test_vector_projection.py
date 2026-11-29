@@ -152,3 +152,40 @@ def test_compact_coordinates_preserve_small_valid_geometry(lab_env):
     expected=np.array([[point['x'],point['y']] for point in full['points']])
     assert compact['coordinate_significant_digits']==8 and np.any(actual!=0)
     np.testing.assert_allclose(actual,expected,rtol=1e-7,atol=0)
+
+
+def test_preview_samples_evenly_and_preserves_original_row_numbers(lab_env, monkeypatch):
+    from app.records import vector_projection as vp
+    data = np.arange(66).reshape(22, 3)
+    rid = recorded(lab_env, data, [{'vector_row': i, 'source_file': f'{i}.pdf', 'pdf_pages': [1]} for i in range(22)])
+    monkeypatch.setattr(vp, 'MAX_ELEMENTS', 15)
+    full = vp.project(rid, preview=True)
+    compact = vp.project(rid, compact=True, preview=True)
+    assert compact['row_indices'] == [0, 5, 10, 15, 21]
+    assert compact['shape'] == [22, 3] and compact['included'] == 5
+    assert compact['sampled'] and not compact['complete']
+    for point, triple, index in zip(full['points'], compact['points'], compact['row_indices']):
+        assert point['row'] == index and compact['sources'][triple[2]]['source_file'] == f'{index}.pdf'
+    with pytest.raises(ValueError, match='22개'):
+        vp.project(rid)
+
+
+def test_fast_preview_projects_all_rows_onto_reproducible_principal_axes(lab_env):
+    from app.records.vector_projection import project
+    rng = np.random.default_rng(23)
+    data = rng.standard_normal((128, 3)) @ rng.standard_normal((3, 70))
+    rid = recorded(lab_env, data)
+    preview = project(rid, preview=True)
+    exact = project(rid)
+    assert preview['complete'] and preview['approximate'] and not preview['sampled']
+    np.testing.assert_allclose(preview['explained_variance_ratio'], exact['explained_variance_ratio'], atol=1e-8)
+
+
+def test_preview_keeps_coordinates_when_only_the_metadata_exceeds_its_limit(lab_env, monkeypatch):
+    from app.records import vector_projection as vp
+    rid = recorded(lab_env, np.eye(3), [{"vector_row": 0, "source_file": "source.pdf"}])
+    monkeypatch.setattr(vp, "MAX_METADATA_BYTES", 8)
+    monkeypatch.setattr(vp, "MAX_DIMENSIONS", 2)
+    result = vp.project(rid, preview=True)
+    assert result["complete"] and not result["sampled"] and result["metadata_note"]
+    assert result["included"] == 3 and not result["metadata_complete"]

@@ -32,10 +32,8 @@ export const creatorLabel = (record = {}) => {
 const IDENTITY_FIELDS = new Set(["owner", "created_by", "updated_by", "saved_by", "activated_by", "finished_by", "email"]);
 /** 화면의 JSON 미리보기에서도 내부 실행자 식별자는 닉네임으로 보여 준다. */
 export const displayIdentity = (key, value) => IDENTITY_FIELDS.has(key) && typeof value === "string" ? creatorLabel(value) : value;
-// 이 색들은 흰 글자와 WCAG AA 대비(4.5:1 이상)를 충족한다.
-const AVATAR_COLORS = ["#0A6B4C", "#2457A6", "#6A4FB0", "#8B4168", "#795126", "#35616C"];
-export function avatarColor(nickname) {
-  return AVATAR_COLORS[labelHash(nickname) % AVATAR_COLORS.length];
+export function avatarSwatch(nickname) {
+  return labelHash(nickname) % 6;
 }
 
 export function sizeLabel(bytes) {
@@ -77,10 +75,12 @@ export function formatValue(value, key = "") {
   return String(displayIdentity(key, value));
 }
 
+// Known rate families also have legacy and all-attempt variants. Counts such as cache_hits retain their unit.
+const RATIO_METRIC = /(?:^|_)(?:rate(?:_|$)|(?:hit|recall|mrr|ndcg)@\d+|(?:accuracy|coverage|precision|hit|recall|mrr|ndcg)(?:_avg)?$)/;
 const LOWER_IS_BETTER = /latency|warmup|cost|tokens|error|unsupported|mismatch|abstention|abstain/;
 export const metricOf = (key) => METRICS.find((m) => m.key === key)
   || { key, label: key, higher: !LOWER_IS_BETTER.test(key), unit: /_ms(_|$)/.test(key) ? "ms" : undefined,
-    ratio: /(rate|hit|recall|mrr|ndcg|accuracy|coverage)/.test(key) && !key.startsWith("n_") };
+    ratio: !key.startsWith("n_") && RATIO_METRIC.test(key) };
 
 export function fmtMetric(key, value) {
   if (value === null || value === undefined || value === "") return "–";
@@ -89,7 +89,7 @@ export function fmtMetric(key, value) {
   if (!Number.isFinite(n)) return String(value);
   if (meta.unit === "ms") return `${Math.round(n).toLocaleString("ko")} ms`;
   if (meta.unit === "$") return `$${n.toFixed(4)}`;
-  if (meta.ratio) return n.toFixed(3);
+  if (meta.ratio) return fmtPercent(n);
   return n.toLocaleString("ko", { maximumFractionDigits: 3 });
 }
 
@@ -103,8 +103,13 @@ export function deltaDirection(key, delta) {
 export function fmtDelta(key, delta) {
   if (delta === null || delta === undefined) return "";
   const n = Number(delta);
-  if (!Number.isFinite(n) || n === 0) return "±0";
+  if (!Number.isFinite(n)) return "";
   const meta = metricOf(key);
+  if (meta.ratio) {
+    const sign = n > 0 ? "+" : n < 0 ? "−" : "±";
+    return `${sign}${(Math.abs(n) * 100).toLocaleString("ko", { minimumFractionDigits: 1, maximumFractionDigits: 3 })}%p`;
+  }
+  if (n === 0) return "±0";
   const text = meta.unit === "ms" ? `${Math.round(Math.abs(n))} ms` : meta.unit === "$" ? `$${Math.abs(n).toFixed(4)}`
     : Math.abs(n) < 1 ? Math.abs(n).toFixed(3) : Math.abs(n).toLocaleString("ko");
   return `${n > 0 ? "+" : "−"}${text}`;

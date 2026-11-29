@@ -5,6 +5,9 @@ from functools import lru_cache
 from typing import Any
 
 from app.records import store
+from app.records.files import iter_jsonl
+from app.records.paging import selected_rows
+from pathlib import Path
 
 GROUPS={'general':'일반 개발','reason_dev':'추론 개발','reason_holdout':'추론 최종 확인','general_holdout':'일반 최종 확인','official':'공식 문항','all':'전체','heldout':'최종 확인 전체','fixed30':'고정 30문항'}
 
@@ -31,6 +34,13 @@ def verification(value: dict) -> dict:
         'context_prompt_equal':work.get('native_transformer_context_and_prompt_equal')}
 
 
+def _pipeline_field(value):
+    if isinstance(value, dict) and any(isinstance(value.get(key), dict) and value[key].get("op")
+                                       for key in ("parse", "context", "prompt", "generation")):
+        return {"pipeline_config": value}
+    return {}
+
+
 def project(path: str, data: Any) -> dict:
     if isinstance(data,dict) and isinstance(data.get('all'),dict) and 'previous' in data['all'] and 'new' in data['all']:
         rows=[comparison_row('all',data['all'])]
@@ -49,7 +59,7 @@ def project(path: str, data: Any) -> dict:
         return {'kind':'verification','verification':verification(data)}
     if isinstance(data,dict) and isinstance(data.get('results'),list) and isinstance(data.get('summary'),dict):
         return {'kind':'evaluation','metrics':data['summary'],'questions':len(data['results'])}
-    return {'kind':'generic','data':data}
+    return {'kind':'generic','data':data, **_pipeline_field(data)}
 
 
 def label(path: str) -> str:
@@ -245,7 +255,8 @@ def object_view(data,node,offset,limit,query=""):
     for key,item in value.items():
         complex=isinstance(item,(dict,list));long_text=isinstance(item,str) and len(item)>1600;entries.append({'key':key,'label':metric_name(key),'type':'array' if isinstance(item,list) else 'object' if isinstance(item,dict) else 'text' if long_text else 'value','count':len(item) if complex or long_text else None,'value':None if complex or long_text else item})
     matching=[entry for entry in entries if not query or query.casefold() in (str(entry['key'])+' '+entry['label']+' '+(json.dumps(value[entry['key']],ensure_ascii=False) if isinstance(value[entry['key']],(dict,list)) else str(value[entry['key']]))).casefold()]
-    return {'kind':'material_object','entries':matching[offset:offset+limit],'node':parts,'total':len(matching),'offset':offset}
+    return {'kind':'material_object','entries':matching[offset:offset+limit],'node':parts,'total':len(matching),'offset':offset,
+            **_pipeline_field(value)}
 
 
 def study_overview(record):
@@ -280,3 +291,86 @@ def row_summary(row,position):
     if not isinstance(row,dict):return {'_position':position}
     keys=('id','question_id','question','q','group','cohort','source_file','file','pdf_page','page','number')
     return {**{key:row[key] for key in keys if key in row},'_position':position}
+
+def is_paired(row: dict) -> bool:
+    return (isinstance(row, dict) and "question" in row
+            and all(isinstance(row.get(key), dict) for key in ("previous", "new")))
+
+
+@lru_cache(maxsize=128)
+def has_pairs(path: str) -> bool:
+    return is_paired(next(iter_jsonl(path), {}))
+
+
+def paired_material(record: dict) -> str | None:
+    for name in record.get("manifest", {}).get("files", {}):
+        if name.startswith("files/") and name.endswith(".jsonl") and has_pairs(str(store.file_path(record["record_id"], name))):
+            return name
+    return None
+
+
+@lru_cache(maxsize=16)
+def _paired_index(path: str) -> list:
+    index = []
+    for i, row in enumerate(iter_jsonl(path)):
+        before = (row.get("previous") or {}).get("complete")
+        after = (row.get("new") or {}).get("complete")
+        state = "unscored"
+        if isinstance(before, bool) and isinstance(after, bool):
+            state = ("improved" if after else "regressed") if before != after else "same"
+        text = " ".join(str(row.get(key) or "") for key in ("id", "question_id", "question")).casefold()
+        index.append((i, text, row.get("group") or row.get("cohort") or "", state))
+    return index
+
+
+def paired_page(path: Path, offset: int, limit: int, query: str, group: str, change: str) -> dict:
+    index = _paired_index(str(path))
+    counts = {"improved": 0, "regressed": 0, "same": 0, "unscored": 0}
+    indices, groups = [], set()
+    query = query.strip().casefold()
+    for i, text, cohort, state in index:
+        if cohort:
+            groups.add(cohort)
+        if (not group or group == cohort) and query in text:
+            counts[state] += 1
+            if not change or change == state:
+                indices.append(i)
+    return {"kind": "paired_questions", "items": selected_rows(path, indices[offset:offset + limit]),
+            "offset": offset, "total": len(indices), "groups": sorted(groups), "change_counts": counts}
+
+
+@lru_cache(maxsize=32)
+def _condition_measures(path: str) -> list:
+    rows = iter_jsonl(path)
+    first = next(rows, {})
+    if not isinstance(first, dict):
+        return []
+    conditions = [key.removesuffix("_complete") for key in first if key.endswith("_complete")
+                  and key.removesuffix("_complete") + "_prompt_tokens" in first
+                  and key.removesuffix("_complete") + "_sources" in first]
+    if not conditions:
+        return []
+    from itertools import chain
+    totals = {key: dict(condition=key, complete=0, scored=0, sources=0, source_rows=0,
+                        tokens=0, token_rows=0) for key in conditions}
+    for row in chain([first], rows):
+        for key, measure in totals.items():
+            complete = row.get(key + "_complete")
+            if isinstance(complete, bool):
+                measure["complete"] += complete
+                measure["scored"] += 1
+            for field, total, count in (("_sources", "sources", "source_rows"), ("_prompt_tokens", "tokens", "token_rows")):
+                value = row.get(key + field)
+                if type(value) in (int, float):
+                    measure[total] += value
+                    measure[count] += 1
+    return list(totals.values())
+
+
+def condition_measures(record: dict) -> dict | None:
+    for name in record["manifest"]["files"]:
+        if name.startswith("files/") and name.endswith(".jsonl"):
+            rows = _condition_measures(str(store.file_path(record["record_id"], name)))
+            if rows:
+                return {"path": name, "rows": rows}
+    return None

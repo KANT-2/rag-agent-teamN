@@ -10,9 +10,9 @@ from typing import Any
 
 import yaml
 
-from app.records import document_views, report_views, store
+from app.records import document_views, pipeline_views, question_map, question_views, report_views, store, work_views
 from app.records.files import count_rows, iter_jsonl
-from app.records.paging import page_jsonl
+from app.records.paging import page_jsonl, selected_rows
 
 CATEGORIES = {
     "web_experiment": "평가 실험", "server_experiment": "평가 실험",
@@ -110,6 +110,31 @@ def overview(record_id: str) -> dict:
                 pass
         if not notes:
             notes = [{"text": raw}]
+    paired = report_views.paired_material(record)
+    parent_id = record.get("parent")
+    parent = None
+    if parent_id:
+        try:
+            parent = store.get_record(parent_id)
+        except store.NoResultFound:
+            pass
+    parent_files = (parent or {}).get("manifest", {}).get("files", {})
+    parent_questions = (parent_files.get("results.jsonl") or {}).get("rows")
+    comparison = None
+    if parent and ((parent_questions != 0 and "results.jsonl" in parent_files and "results.jsonl" in files)
+                   or paired or any(p.startswith("files/") for p in parent_files)):
+        comparison = "questions" if "results.jsonl" in parent_files and parent_questions != 0 else "report"
+    metrics = record.get("metrics") or {}
+    parent_summary = None
+    if parent:
+        parent_summary = {"title": parent["title"], "metrics": {
+            k: v for k, v in (parent.get("metrics") or {}).items() if k in metrics and type(v) in (float, int)}}
+    coverage, samples = None, {}
+    if "results.jsonl" in files and metrics:
+        results = str(store.file_path(record_id, "results.jsonl"))
+        _, samples = question_views.metric_samples(results)
+        if metrics.get("context_evidence_complete_rate") is not None:
+            coverage = question_views.context_coverage(results)
     document_stats = document_views.document_stats(record)
     counts = []
     for key, label in [("documents", "문서"), ("chunks", "청크"), ("questions", "문항"), ("work", "단계 실행")]:
@@ -119,6 +144,9 @@ def overview(record_id: str) -> dict:
     return {"category": category, "category_label": CATEGORIES.get(category, "첨부 기록"), "views": views,
             "description": m.get("hypothesis") or meta.get("purpose") or meta.get("hypothesis") or "",
             "question": source.get("question") or meta.get("question"), "counts": counts,
+            "condition_measures": report_views.condition_measures(record) if category == "web_experiment_published" else None,
+            "paired_material": paired, "parent_comparison": comparison, "parent_summary": parent_summary,
+            "context_coverage": coverage, "metric_samples": samples,
             "notes": bounded(notes), "config": bounded(config), "stage": meta.get("stage"),
             "committed_verification": _committed_verification(record),
             "document_stats":document_stats,
@@ -154,7 +182,8 @@ def _question(row: dict, *, complete: bool = False) -> dict:
     if isinstance(answer, dict):
         answer = answer.get("text") or answer.get("answer") or answer.get("content")
     retrieved = out.get("retrieval") or row.get("retrieved") or []
-    return {"question_id": row.get("question_id"), "run_id": row.get("run_id"), "question": row.get("question") or out.get("question"),
+    correct, reason = question_views.judgement(row)
+    return {"answer_correct": correct, "grading_reason": reason, "question_id": row.get("question_id"), "run_id": row.get("run_id"), "question": row.get("question") or out.get("question"),
             "answer": answer, "reference_answer": row.get("reference_answer"), "first_gold_rank": row.get("first_gold_rank"),
             "has_gold": row.get("has_gold", False), "status": row.get("status", "error" if row.get("error") else "ok"),
             "error": row.get("error"), "latency_ms": row.get("latency_ms") or out.get("total_ms"),
@@ -208,13 +237,32 @@ def _merge_question_chunks(question: dict, chunks: dict) -> None:
     question["retrieved"] = [{**chunks.get(row.get("chunk_id"), {}), **row} for row in question["retrieved"]]
 
 
-def _questions(record: dict, offset: int, limit: int, query: str, complete: bool, summary_only: bool) -> dict:
+def _questions(record: dict, offset: int, limit: int, query: str, complete: bool, summary_only: bool,
+               question_id: str = "", repeat: int = 0, positions: list[int] | None = None) -> dict:
     if "results.jsonl" not in record["manifest"]["files"]:
         return _empty_page(offset=offset, limit=limit)
     path = store.file_path(record["record_id"], "results.jsonl")
-    result = page_jsonl(path, offset, 1 if complete else limit, query=query)
-    result["items"] = [_question(row, complete=complete) for row in result["items"]]
-    fields = ("question_id", "run_id", "question", "first_gold_rank", "has_gold", "status", "error", "answerable", "repeat")
+    if positions is not None:
+        page = positions[offset:offset + (1 if complete else limit)]
+        result = {"items": selected_rows(path, page), "offset": offset, "limit": limit, "total": len(positions)}
+    elif question_id:
+        position = question_views.positions(str(path)).get((question_id, repeat))
+        items = [] if position is None or offset else page_jsonl(path, position, 1)["items"]
+        result = {"items": items, "offset": offset, "limit": limit, "total": int(position is not None),
+                  "source_offset": position}
+    else:
+        result = page_jsonl(path, offset, 1 if complete else limit, query=query)
+    raw_rows = result["items"]
+    result["items"] = [_question(row, complete=complete) for row in raw_rows]
+    if complete:
+        prompt = "stages/prompt_construction.jsonl"
+        for item, raw in zip(result["items"], raw_rows):
+            output = raw.get("output")
+            item["citation_labels"] = output.get("labels", {}) if isinstance(output, dict) else {}
+            if item.get("answer") and not item["citation_labels"] and prompt in record["manifest"]["files"]:
+                labels = question_views.prompt_labels(str(store.file_path(record["record_id"], prompt)))
+                item["citation_labels"] = labels.get((item["question_id"], item["repeat"] or 0), {})
+    fields = ("answer_correct", "grading_reason", "question_id", "run_id", "question", "first_gold_rank", "has_gold", "status", "error", "answerable", "repeat")
     return _finish_evidence_page(record, result, fields if summary_only and not complete else (), _merge_question_chunks)
 
 
@@ -251,17 +299,20 @@ def _merge_stage_chunks(row: dict, chunks: dict) -> None:
         row["output"] = _with_chunk_text(row.get("output"), chunks)
 
 
-def _stages(record: dict, path: str, offset: int, limit: int, query: str, complete: bool, summary_only: bool) -> dict:
-    files = record["manifest"]["files"]
-    choices = [name for name in files if _is_stage_file(name)]
+def _stage_sources(record: dict) -> dict:
+    sources = {name: record for name in record["manifest"]["files"] if _is_stage_file(name)}
     evidence = _build_evidence(record)
-    processing = "stages/document_processing.jsonl"
     if evidence:
-        choices = [processing] + [name for name in choices if name != "index/build_trace.jsonl"]
+        processing = "stages/document_processing.jsonl"
+        sources.pop("index/build_trace.jsonl", None)
+        sources.pop(processing, None)
+        sources = {processing: evidence, **sources}
+    return sources
 
-    def source(name: str) -> dict:
-        return evidence if evidence and name == processing else record
 
+def _stages(record: dict, path: str, offset: int, limit: int, query: str, complete: bool, summary_only: bool) -> dict:
+    sources = _stage_sources(record)
+    choices = list(sources)
     path = path if path in choices else next(iter(choices), "")
     if complete:
         limit = 1
@@ -269,7 +320,7 @@ def _stages(record: dict, path: str, offset: int, limit: int, query: str, comple
         return _empty_page(offset=offset, limit=limit, complete=complete, path=path, choices=[])
     questions = _stage_questions(record)
     matching = tuple(key for key, text in questions.items() if key and query and query.casefold() in (text or "").casefold())
-    result = page_jsonl(store.file_path(source(path)["record_id"], path), offset, limit,
+    result = page_jsonl(store.file_path(sources[path]["record_id"], path), offset, limit,
                         query=query, extra_question_ids=matching)
     for row in result["items"]:
         row["question"] = questions.get(row.get("question_id")) or row.get("question")
@@ -278,7 +329,7 @@ def _stages(record: dict, path: str, offset: int, limit: int, query: str, comple
 
     catalog = []
     for name in choices:
-        owner = source(name)
+        owner = sources[name]
         rows = owner["manifest"]["files"][name].get("rows")
         if rows is None:
             rows = count_rows(store.file_path(owner["record_id"], name))
@@ -343,16 +394,62 @@ def _reports(record: dict, path: str, offset: int, limit: int, query: str,
     return {**result, "path": path, **({"choices": catalog, "study": study} if include_catalog else {})}
 
 
+def _map(record, baseline):
+    prior = question_map.sources(store.get_record(baseline)) if baseline else None
+    return question_map.snapshot(question_map.sources(record), prior)
+
+
+def _filtered_positions(record, facet, value, stage, baseline, query):
+    query = query.casefold()
+    data = _map(record, baseline)
+    if facet in {"retained", "loss", "stage_loss", "stage_rank", "evidence_rank", "stage_band", "evidence_band"}:
+        selected = pipeline_views.selected_positions(pipeline_views.sources(record), stage, facet, value)
+        items = (r for r in data["items"] if r["position"] in selected)
+    elif facet in data["counts"]:
+        items = (r for r in data["items"] if r[facet] == value)
+    else:
+        raise ValueError("지원하지 않는 문항 필터입니다.")
+    return [r["position"] for r in items
+            if not query or query in f"{r['question_id']} {r['question']}".casefold()]
+
+
 def content(record_id: str, view: str, *, path: str = "", offset: int = 0, limit: int = 20,
             query: str = "", document: str = "", page: int = 1, pdf_page: int | None = None,
-            level: str = "", complete: bool = False, summary_only: bool = False, node: str = "", include_catalog: bool = True) -> dict:
+            level: str = "", complete: bool = False, summary_only: bool = False, node: str = "", include_catalog: bool = True,
+            run_index: int = 0, collection: str = "", group: str = "", change: str = "",
+            question_id: str = "", repeat: int = 0, baseline: str = "", facet: str = "", value: str = "",
+            basis: str = "gold") -> dict:
+    if view in {"question_map", "question_flow", "pipeline", "questions"}:
+        record = store.get_record(record_id)
+        if view == "question_map":
+            return _map(record, baseline)
+        if view == "question_flow":
+            return pipeline_views.detail(pipeline_views.sources(record), (question_id, repeat), basis)
+        if view == "pipeline":
+            return pipeline_views.aggregate(pipeline_views.sources(record))[0]
+        positions = _filtered_positions(record, facet, value, path, baseline, query) if facet and not question_id else None
+        return _questions(record, offset, limit, query, complete, summary_only, question_id, repeat, positions)
     record, _, config, payload = _context(record_id)
+    if view == "settings":
+        from app.records.settings_views import settings
+        return settings(record, config, _stage_sources(record), baseline)
     if view == "documents":
         return document_views.documents(record, payload, document, page, pdf_page)
     if view == "chunks":
         return _chunks(record, payload, offset, limit, query, level)
-    if view == "questions":
-        return _questions(record, offset, limit, query, complete, summary_only)
+    if view in ("work_runs", "work_items"):
+        source = str(store.file_path(record_id, "outputs.jsonl"))
+        if view == "work_runs":
+            choices = work_views.runs(source)
+            return {"items": choices, "total": len(choices)}
+        return work_views.items(source, run_index, collection, offset, limit)
+    if view == "paired_questions":
+        if not path.startswith("files/") or not path.endswith(".jsonl") or path not in record["manifest"]["files"]:
+            raise ValueError("이 기록에 등록된 문항별 전후 자료를 선택하세요.")
+        source = store.file_path(record_id, path)
+        if not report_views.has_pairs(str(source)):
+            raise ValueError("이 자료에는 문항별 전후 비교가 없습니다.")
+        return report_views.paired_page(source, offset, limit, query, group, change)
     if view == "work":
         latest = {row["stage"]: row for row in store.iter_rows(record, "outputs.jsonl")}
         return {"items": bounded(list(latest.values())), "total": len(latest)}

@@ -41,6 +41,7 @@ function errorMessage(payload, status) {
 export const apiUrl = (path, query = {}) => `/api${path}${qs(query)}`;
 
 function readLifetime(path) {
+  if (path==="/replays/settings-schema") return 5 * 60 * 1000;
   if (/^\/(?:replays|records)\/[^/]+\/(?:content|vectors|rows|text|view)$/.test(path)) return 5 * 60 * 1000;
   if (/^\/(?:replays|records)(?:\/(?:summary|datasets|compare))?$/.test(path)) return 15 * 1000;
   return 0;
