@@ -3,6 +3,7 @@ a bounded principal subspace and preserves original row identities when sampling
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from dataclasses import dataclass
 from functools import lru_cache
 from threading import RLock
@@ -32,24 +33,26 @@ class Projection:
     iterative: bool = False
 
 
-def _pca(array: np.ndarray, preview: bool = False) -> Projection:
+def _pca(array: np.ndarray, preview: bool = False, asset_bytes: int | None = None) -> Projection:
     if array.ndim != 2 or array.dtype.kind not in 'fiu':
         raise ValueError('실수로 이루어진 행·열 벡터 배열만 좌표로 표시할 수 있습니다.')
     n, d = array.shape
     if d == 0:
         raise ValueError('차원이 없는 배열은 임베딩 좌표로 표시할 수 없습니다.')
+    size = array.nbytes if asset_bytes is None else asset_bytes
     shape = (n, d)
     limit = (n > MAX_ROWS or d > MAX_DIMENSIONS or n * d > MAX_ELEMENTS
-             or min(n, d) > MAX_SVD_DIMENSION or array.nbytes > MAX_ASSET_BYTES)
+             or min(n, d) > MAX_SVD_DIMENSION or size > MAX_ASSET_BYTES)
     indices = None
     if limit:
         capacity = min(n, PREVIEW_ROWS, MAX_ELEMENTS // d, MAX_ROWS, MAX_SVD_DIMENSION)
-        if not preview or d > MAX_DIMENSIONS or capacity < min(2, n):
+        if not preview or capacity < min(2, n):
             raise ValueError(f"로컬 PCA 계산 한도를 넘었습니다. 벡터 {n:,}개 × {d:,}차원, "
-                             f"파일 {array.nbytes:,}바이트 · 전체 계산 한도 {MAX_ELEMENTS:,}개 값입니다.")
-        indices = np.linspace(0, n - 1, capacity, dtype=int)
-        array = array[indices]
-        n = len(array)
+                             f"파일 {size:,}바이트 · 전체 계산 한도 {MAX_ELEMENTS:,}개 값입니다.")
+        if capacity < n:
+            indices = np.linspace(0, n - 1, capacity, dtype=int)
+            array = array[indices]
+            n = len(array)
     coordinates = np.zeros((n, 2), dtype=np.float64)
     if n == 0:
         return Projection(shape, coordinates, (0., 0.), 'empty', indices)
@@ -110,7 +113,7 @@ def _cached_projection(sha256: str, local_path: str, preview: bool = False) -> P
         if hasattr(array, 'close'):
             array.close()
         raise ValueError('단일 NumPy 배열 파일만 좌표로 표시할 수 있습니다.')
-    return _pca(array, preview)
+    return _pca(array, preview, Path(local_path).stat().st_size)
 
 
 def _metadata_rows(record_id: str, path: str):
@@ -165,7 +168,12 @@ def project(record_id: str, path: str = 'index/vectors.npy', *, compact: bool = 
     with _lock:
         result = _cached_projection(entry['sha256'], str(local_path), preview)
     n, d = result.shape
-    mapping = _provenance(record_id, path, n, record['manifest']['files'])
+    files = record['manifest']['files']
+    metadata_limited = preview and any(
+        (files.get(name, {}).get("bytes") or 0) > MAX_METADATA_BYTES
+        or (files.get(name, {}).get("rows") or 0) > MAX_METADATA_ROWS
+        for name in ("index/vector_manifest.jsonl", "index/chunks.jsonl"))
+    mapping = {} if metadata_limited else _provenance(record_id, path, n, files)
     rows = result.indices.tolist() if result.indices is not None else range(n)
     points = [{'row': row, 'x': float(x), 'y': float(y), 'source_file': None, 'pdf_pages': [],
                **mapping.get(row, {})} for row, (x, y) in zip(rows, result.coordinates)]
@@ -177,6 +185,8 @@ def project(record_id: str, path: str = 'index/vectors.npy', *, compact: bool = 
             'asset_bytes': entry['bytes'],
             'metadata_complete': linked == len(points), 'metadata_linked': linked, 'degenerate': result.degenerate}
 
+    if metadata_limited:
+        response["metadata_note"] = "원문 연결 파일이 로컬 조회 한도를 넘어 좌표만 표시합니다."
     if compact:
         sources, source_ids = [], {}
         compact_points = []

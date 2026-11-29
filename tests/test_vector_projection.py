@@ -179,3 +179,13 @@ def test_fast_preview_projects_all_rows_onto_reproducible_principal_axes(lab_env
     exact = project(rid)
     assert preview['complete'] and preview['approximate'] and not preview['sampled']
     np.testing.assert_allclose(preview['explained_variance_ratio'], exact['explained_variance_ratio'], atol=1e-8)
+
+
+def test_preview_keeps_coordinates_when_only_the_metadata_exceeds_its_limit(lab_env, monkeypatch):
+    from app.records import vector_projection as vp
+    rid = recorded(lab_env, np.eye(3), [{"vector_row": 0, "source_file": "source.pdf"}])
+    monkeypatch.setattr(vp, "MAX_METADATA_BYTES", 8)
+    monkeypatch.setattr(vp, "MAX_DIMENSIONS", 2)
+    result = vp.project(rid, preview=True)
+    assert result["complete"] and not result["sampled"] and result["metadata_note"]
+    assert result["included"] == 3 and not result["metadata_complete"]
