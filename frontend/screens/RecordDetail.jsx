@@ -25,43 +25,67 @@ import { useJobs } from "../lib/jobs.js";
 import { recordHref } from "../lib/records.js";
 import { href, navigate, recordTabHref, useScreenParams } from "../lib/router.js";
 
-function Notes({notes}) {
- const [open,setOpen]=useState(false);
- if(!notes?.length)return null;
- const first=notes[0],content=first.content;
- const observation=typeof content==='object'?(content.observed_result||content.conclusion||content.decision_rationale||''):typeof content==='string'?content:first.text||'';
- return <><Panel><SectionHeading title="관찰과 판단" description={observation && `${String(observation).slice(0,180)}${String(observation).length>180?'…':''}`}>
-   <Button onClick={()=>setOpen(true)}>기록 읽기</Button>
- </SectionHeading></Panel>
- <Modal size="wide" id="experiment-notes" open={open} title="관찰과 판단" onClose={()=>setOpen(false)}>{notes.map((note,i)=><div className="experiment-note" key={i}>{note.content?<StructuredData data={note.content}/>:<DocumentText text={note.text}/>}</div>)}</Modal></>;
+function Conclusion({record, info}) {
+ const notes = info.notes || [];
+ const note = notes.find(n => n.verdict || n.decision || n.content?.verdict || n.content?.decision);
+ const verdict = note?.verdict || note?.content?.verdict;
+ const decision = note?.decision || note?.content?.decision;
+ const reason = note?.content?.decision_rationale?.replace(/재현(?:용)?\s+커밋\s+[a-f0-9]{40}\.?/g, "").trim();
+ const conclusion = record.manifest.conclusion;
+ const hypothesis = info.description || note?.content?.hypothesis;
+ return <Panel className="decision-summary">
+   <SectionHeading title="실험 결론"><div className="actions">
+     {verdict || decision ? <>
+       <Tag>{verdict ? formatValue(verdict,"verdict") : "결과 판단 미기록"}</Tag>
+       <Tag>{decision ? "채택 판단 · "+formatValue(decision,"decision") : "채택 판단 미기록"}</Tag>
+     </> : <Tag>판단 미기록</Tag>}
+   </div></SectionHeading>
+   {(reason || verdict || decision || conclusion) &&
+     <p className="decision-reason">{reason || conclusion || "판단 이유 미기록"}</p>}
+   <dl className="decision-context">
+     <div className="conclusion-hypothesis"><dt>{!hypothesis && info.question ? "실험 질문" : "가설"}</dt>
+       <dd><DocumentText text={hypothesis || info.question || "기록되지 않음"}/></dd></div>
+     {record.parent && <div><dt>기준</dt><dd><a href={recordHref(record.parent)}>
+       {info.parent_summary?.title || shortSha(record.parent)}</a> 대비</dd></div>}
+   </dl>
+   {(notes.length > 0 || conclusion) && <details className="conclusion-notes" id="experiment-notes">
+     <summary>기록 읽기</summary>
+     {conclusion && <DocumentText text={conclusion}/>}
+     {notes.map((n,i) => <div className="experiment-note" key={i}>
+       {n.content ? <StructuredData data={n.content}/> : <DocumentText text={n.text}/>}
+     </div>)}
+   </details>}
+ </Panel>;
 }
 
-function Overview({record,info,onTab,charts}) {
+function ExecutionFacts({record,info}) {
  const m=record.manifest;
- const note = info.notes?.find(n=>n.verdict || n.decision || n.content?.verdict || n.content?.decision);
- const verdict = note?.verdict || note?.content?.verdict, decision = note?.decision || note?.content?.decision;
- const reason = note?.content?.decision_rationale?.replace(/재현(?:용)?\s+커밋\s+[a-f0-9]{40}\.?/g, "").trim();
- return <div className="evidence-stack"><Panel className="decision-summary"><SectionHeading title="기록된 판단">
-   {(verdict || decision) && <Tag>{verdict ? formatValue(verdict,"verdict") : "결과 판단 미기록"}</Tag>}
-   {(verdict || decision) && <Tag>{decision ? "채택 판단 · "+formatValue(decision,"decision") : "채택 판단 미기록"}</Tag>}
- </SectionHeading><p>{reason || (verdict || decision ? "판단 이유 미기록" : "판단 미기록")}</p></Panel>
- {info.condition_measures && <Panel><SectionHeading title="비교 조건별 결과" description="충족 수는 평가 가능 문항 기준입니다. 근거 수와 입력 토큰은 값이 저장된 문항의 평균입니다."/><ConditionMeasures rows={info.condition_measures.rows} aggregate/></Panel>}
- {charts}
- <MetricCards metrics={record.metrics} coverage={info.context_coverage} overview/>
- {info.category === "web_experiment_published" && <RawFields data={record.metrics||{}}/>}
-  <div className="overview-layout"><Panel><SectionHeading title="실험 요약"><Tag tone={m.kind === "evaluation" ? "info" : "neutral"}>{info.category_label}</Tag></SectionHeading>
-    {info.description?<div className="research-question"><span className="eyebrow">실험 가설</span><DocumentText text={info.description}/></div>:info.question?<div className="research-question"><span className="eyebrow">실험 질문</span><h3>{info.question}</h3></div>:<p className="muted">저장된 결과와 처리 과정을 아래에서 확인할 수 있습니다.</p>}
-    {m.conclusion && <div className="research-conclusion"><span className="eyebrow">결론</span><DocumentText text={m.conclusion}/></div>}
-    <div className="result-shortcuts">{[["documents","파싱 본문","사용한 설정과 페이지별 본문"],["chunks","청킹 결과","청킹 설정과 실제 청크"],["questions","문항별 결과","질문·답변과 검색 근거"],["reports","분석 자료","실험 비교표와 분석 결과"]].filter(([key])=>info.views.some(v=>v.key===key)).map(([key,title,note])=><button type="button" key={key} onClick={()=>onTab(key)}><strong>{title}</strong><span>{note}</span><small>{info.views.find(v=>v.key===key)?.count?.toLocaleString('ko') || '결과'} 보기</small></button>)}</div>
-  </Panel><Panel as="aside" className="experiment-facts"><SectionHeading title="실행 정보"/><dl className="property-list">
-   {info.counts.map(c=><div key={c.label}><dt>{c.label}</dt><dd>{c.value.toLocaleString('ko')}개</dd></div>)}
-   {record.dataset_name && <div><dt>데이터셋</dt><dd>{record.dataset_name}</dd></div>}
-   {m.kind==='evaluation' && <><div><dt>답변 생성</dt><dd>{m.generate?'포함':'검색 평가만 실행'}</dd></div><div><dt>반복</dt><dd>{m.repeats}회</dd></div></>}
-   <div><dt>실행 시각</dt><dd>{fmtTime(record.created_at)}</dd></div><div><dt>푸시한 사람</dt><dd>{pusherLabel(record)}</dd></div><div><dt>커밋 작성자</dt><dd>{creatorLabel(record.owner)}</dd></div>
-   {m.kind==='evaluation' && <div><dt>재현 상태</dt><dd>{reproductionLabel(record.reproduction)}</dd></div>}
-  </dl>{info.submission && <div className="submission-history-summary"><h3>당시 제출 정보</h3><StructuredData data={info.submission}/></div>}</Panel></div>
-  <Notes notes={info.notes}/>
-  {record.parent && <Panel className="lineage-panel"><div><span className="eyebrow">기준 실험</span><a href={recordHref(record.parent)}>이 실험의 비교 기준 확인</a></div>{info.parent_comparison && <Button href={href('compare',{a:record.parent,b:record.record_id})}>{info.parent_comparison==="report"?"기록된 전후 분석 보기":"기준과 결과 비교"}</Button>}</Panel>}
+ return <Panel as="details" className="experiment-facts technical-details">
+   <summary>실행 정보</summary><dl className="property-list">
+     {info.counts.map(c=><div key={c.label}><dt>{c.label}</dt><dd>{c.value.toLocaleString("ko")}개</dd></div>)}
+     {record.dataset_name && <div><dt>데이터셋</dt><dd>{record.dataset_name}</dd></div>}
+     {m.kind==="evaluation" && <>
+       <div><dt>답변 생성</dt><dd>{m.generate?"포함":"검색 평가만 실행"}</dd></div>
+       <div><dt>반복</dt><dd>{m.repeats}회</dd></div>
+     </>}
+     <div><dt>실행 시각</dt><dd>{fmtTime(record.created_at)}</dd></div>
+     <div><dt>푸시한 사람</dt><dd>{pusherLabel(record)}</dd></div>
+     <div><dt>커밋 작성자</dt><dd>{creatorLabel(record.owner)}</dd></div>
+     {m.kind==="evaluation" && <div><dt>재현 상태</dt><dd>{reproductionLabel(record.reproduction)}</dd></div>}
+   </dl>
+   {info.submission && <div className="submission-history-summary"><h3>당시 제출 정보</h3><StructuredData data={info.submission}/></div>}
+ </Panel>;
+}
+
+function Overview({record,info,children}) {
+ return <div className="evidence-stack">
+   <Conclusion record={record} info={info}/>
+   <MetricCards metrics={record.metrics} coverage={info.context_coverage} samples={info.metric_samples}
+     baseline={record.parent ? info.parent_summary?.metrics || {} : null} overview/>
+   {children}
+   {info.condition_measures && <Panel><SectionHeading title="비교 조건별 결과" description="충족 수는 평가 가능 문항 기준입니다. 근거 수와 입력 토큰은 값이 저장된 문항의 평균입니다."/><ConditionMeasures rows={info.condition_measures.rows} aggregate/></Panel>}
+   {info.category === "web_experiment_published" && <RawFields data={record.metrics||{}}/>}
+   <ExecutionFacts record={record} info={info}/>
  </div>;
 }
 
@@ -127,7 +151,7 @@ export function RecordDetail({id,active,onBack,picking=false,returnRecord=''}) {
   <TabBar navigation className="detail-tabs" label="실험 결과 보기" value={tab} onChange={onTab}
     options={tabs}/>
   <div className="result-tab-panel" key={`${id}-${tab}`}>
-   {tab==='overview'&&<Overview record={record} info={info} onTab={onTab} charts={<>{map}{funnel}</>}/>}
+   {tab==='overview'&&<Overview record={record} info={info}>{map}{funnel}</Overview>}
    {tab==='documents'&&<Documents id={id} info={info} params={params} active={active}/>}
    {tab==='chunks'&&<Chunks id={id} info={info} params={params} active={active}/>}
    {tab==='vectors'&&<Vectors id={id} files={m.files} info={info} params={params} active={active}/>}

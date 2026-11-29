@@ -124,9 +124,17 @@ def overview(record_id: str) -> dict:
     if parent and ((parent_questions != 0 and "results.jsonl" in parent_files and "results.jsonl" in files)
                    or paired or any(p.startswith("files/") for p in parent_files)):
         comparison = "questions" if "results.jsonl" in parent_files and parent_questions != 0 else "report"
-    coverage = None
-    if "results.jsonl" in files and (record.get("metrics") or {}).get("context_evidence_complete_rate") is not None:
-        coverage = question_views.context_coverage(str(store.file_path(record_id, "results.jsonl")))
+    metrics = record.get("metrics") or {}
+    parent_summary = None
+    if parent:
+        parent_summary = {"title": parent["title"], "metrics": {
+            k: v for k, v in (parent.get("metrics") or {}).items() if k in metrics and type(v) in (float, int)}}
+    coverage, samples = None, {}
+    if "results.jsonl" in files and metrics:
+        results = str(store.file_path(record_id, "results.jsonl"))
+        _, samples = question_views.metric_samples(results)
+        if metrics.get("context_evidence_complete_rate") is not None:
+            coverage = question_views.context_coverage(results)
     document_stats = document_views.document_stats(record)
     counts = []
     for key, label in [("documents", "문서"), ("chunks", "청크"), ("questions", "문항"), ("work", "단계 실행")]:
@@ -137,7 +145,8 @@ def overview(record_id: str) -> dict:
             "description": m.get("hypothesis") or meta.get("purpose") or meta.get("hypothesis") or "",
             "question": source.get("question") or meta.get("question"), "counts": counts,
             "condition_measures": report_views.condition_measures(record) if category == "web_experiment_published" else None,
-            "paired_material": paired, "parent_comparison": comparison, "context_coverage": coverage,
+            "paired_material": paired, "parent_comparison": comparison, "parent_summary": parent_summary,
+            "context_coverage": coverage, "metric_samples": samples,
             "notes": bounded(notes), "config": bounded(config), "stage": meta.get("stage"),
             "committed_verification": _committed_verification(record),
             "document_stats":document_stats,

@@ -29,6 +29,8 @@ def test_stored_grades_coverage_and_prompt_labels(tmp_path, monkeypatch):
     assert presentation._questions(record, 0, 1, "", True, False, "z", 7)["items"] == []
     assert detail["citation_labels"] == {"C1": "chunk7"}
     assert question_views.context_coverage(str(path)) == {"scored": 2, "complete": 1, "total": 3}
+    _, samples = question_views.metric_samples(str(path))
+    assert samples["answer_accuracy"] == (0, 1) and samples["hit@5"] == (0, 0)
 
 
 def test_grade_only_transitions_filter_before_paging(tmp_path, monkeypatch):
