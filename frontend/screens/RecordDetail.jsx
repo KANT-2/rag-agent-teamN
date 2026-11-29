@@ -12,6 +12,7 @@ import { Field, TextArea } from "../components/form.jsx";
 import { Button, LoadState, PageHeader, Panel, SectionHeading, TabBar, Tag } from "../components/ui.jsx";
 import { Chunks, Documents, Vectors } from "../components/RecordReaders.jsx";
 import { QuestionMap } from "../components/QuestionMap.jsx";
+import { PipelineSummary } from "../components/PipelineCharts.jsx";
 import { Questions } from "../components/QuestionReader.jsx";
 import { Stages, Reports } from "../components/RecordEvidence.jsx";
 import { ConditionMeasures, RawFields } from "../components/ReportMeasures.jsx";
@@ -110,6 +111,7 @@ export function RecordDetail({id,active,onBack,picking=false,returnRecord=''}) {
  const baseline=info.parent_comparison==="questions"?record.parent:undefined;
  const reportParent=Boolean(record.parent && !baseline);
  const map=hasQuestions && <QuestionMap id={id} baseline={baseline} params={params} overview={tab==="overview"} reportParent={reportParent}/>;
+ const funnel=hasQuestions && <PipelineSummary id={id} baseline={baseline} reportParent={reportParent}/>;
  const onTab=key=>navigate(recordTabHref(id,key==="overview"?null:key),{replace:true});
  const canReproduce=m.kind==='evaluation'&&m.files['config.yaml']&&m.files['dataset.jsonl']&&m.code?.commit&&!record.reproduction_of;
  return <section ref={pageRef} id="view-records" className="view-section lab-page detail-page">
@@ -125,12 +127,12 @@ export function RecordDetail({id,active,onBack,picking=false,returnRecord=''}) {
   <TabBar navigation className="detail-tabs" label="실험 결과 보기" value={tab} onChange={onTab}
     options={tabs}/>
   <div className="result-tab-panel" key={`${id}-${tab}`}>
-   {tab==='overview'&&<Overview record={record} info={info} onTab={onTab} charts={map}/>}
+   {tab==='overview'&&<Overview record={record} info={info} onTab={onTab} charts={<>{map}{funnel}</>}/>}
    {tab==='documents'&&<Documents id={id} info={info} params={params} active={active}/>}
    {tab==='chunks'&&<Chunks id={id} info={info} params={params} active={active}/>}
    {tab==='vectors'&&<Vectors id={id} files={m.files} info={info} params={params} active={active}/>}
    {tab==='questions'&&<div className="evidence-stack">{map}<Questions id={id} generated={m.generate} baseline={baseline} params={params} active={active}/></div>}
-   {tab==='stages'&&<Stages id={id} info={info} initialQuery={params.get('stageSearch')??params.get('q')??''}/>}
+   {tab==='stages'&&<div className="evidence-stack">{funnel}<Stages id={id} info={info} params={params} active={active}/></div>}
    {tab==='reports'&&<Reports id={id} info={info} initialPath={params.get("material") || ""}/>}
    {tab==='work'&&<WorkResults id={id}/>}
    {tab==='reproduction'&&<Reproduction record={record} info={info} returnTo={href('records',{id,tab:'reproduction',purpose:picking?'submission':null,return_record:picking?returnRecord:null})} onChange={result=>{if(result)detail.set(current=>({...current,...result}));detail.reload();}} onReproduce={reproduce} requesting={requesting}/>}

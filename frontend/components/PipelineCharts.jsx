@@ -1,0 +1,188 @@
+import { useState } from "react";
+import { useReplayContent } from "../lib/hooks.js";
+import { flowLabel, reasonLabel } from "../lib/labels.js";
+import { filteredHref } from "../lib/question-filters.js";
+import { chunkHref, navigate, recordTabHref } from "../lib/router.js";
+import { Button, LoadState, Panel, SectionHeading, TabBar } from "./ui.jsx";
+import { markProps, RankAxis, rankTicks, usePlotWidth } from "./ChartPrimitives.jsx";
+
+const countLabel = (s, unit="개") => s?.count==null?"기록되지 않음":s.count+unit;
+const difference = (a,b) => (a-b>0?"+":"")+(a-b);
+const stageHref = (id,s,tab,chunk,group) => recordTabHref(id,"stages",{stagePath:s.path,stageRow:s.row,
+  stageView:tab,stageSearch:null,stageReading:"io",stageChunk:chunk,stageGroup:group});
+function Histogram({stage,parent,maximum,onRank,perEvidence}) {
+  const [cursor,setCursor]=useState(0);
+  const field=perEvidence?"evidence_ranks":"ranks",unit=perEvidence?"개":"문항";
+  const bins=Object.entries(stage[field]);
+  if(!bins.length) return <span className="proof-caption">{stage.kind==="citation"?"인용 여부":stage.measured?"정답 근거 없음":"기록되지 않음"}</span>;
+  const top=Math.max(...Object.values(stage[field])), step=180/maximum;
+  return <div className="viz-histogram"><svg role="group" aria-label={flowLabel(stage.key)+" 첫 정답 근거 순위별 문항 수"}
+    viewBox="0 0 180 38" preserveAspectRatio="none">
+    {bins.map(([rank,n],i)=>{
+      const label=`${rank}위 · ${perEvidence?"근거 ":""}${n}${unit}`+(perEvidence?` · ${stage.evidence_questions[rank]}문항`:"")+(parent?.measured?` · 부모 ${parent[field][rank] || 0}${unit}`:"");
+      return <g key={rank} {...markProps(i,label,()=>onRank(rank),Math.min(cursor,bins.length-1),setCursor)}>
+        <rect className="viz-hit-target" x={(rank-1)*step} y="0" width={step} height="38"/>
+        <rect className="viz-count-bar" x={(rank-1)*step} y={36-33*n/top} width={step*0.85} height={33*n/top}/>
+      </g>;
+    })}</svg><div className="viz-axis-caption"><span>1위</span><span>최대 {top}{unit}</span>{maximum>1&&<span>{maximum}위</span>}</div></div>;
+}
+
+function LossBar({stage,parent,onLoss}) {
+  const losses=Object.entries(stage.losses), total=losses.reduce((sum,[,n])=>sum+n,0);
+  const [cursor,setCursor]=useState(0);
+  if(!total) return null;
+  let start=0;
+  return <div className="viz-loss"><span>모두 탈락 <strong>{total}</strong>문항</span>
+    <svg viewBox={`0 0 ${total} 10`} preserveAspectRatio="none" className="viz-loss-stack" role="group"
+      aria-label={`탈락 ${total}문항의 기록된 사유`}>
+      {losses.map(([reason,n],i)=>{
+        const x=start;start+=n;
+        return <rect key={reason} x={x} y="0" width={n} height="10" data-series={i%4}
+          {...markProps(i,reasonLabel(reason)+` · ${n}문항`,()=>onLoss(reason),cursor,setCursor)}/>;
+      })}</svg>
+    <div className="viz-loss-keys">{losses.map(([reason,n],i)=><Button size="small" key={reason}
+      data-tip={reason+(parent?.measured?` · 부모 ${parent.losses[reason] || 0}문항`:"")}
+      onClick={()=>onLoss(reason)}><i data-series={i%4} aria-hidden="true"/>{reasonLabel(reason)} {n}</Button>)}</div>
+  </div>;
+}
+
+export function PipelineSummary({id,baseline,reportParent=false}) {
+  const [distribution,setDistribution]=useState("questions"), perEvidence=distribution==="evidence";
+  const state=useReplayContent(id,"pipeline"), previous=useReplayContent(baseline,"pipeline",{}, {enabled:!!baseline});
+  const data=state.data, parent=previous.data, stages=data?.stages || [];
+  const maxRank=Math.max(1,...stages.flatMap(s=>Object.keys(perEvidence?s.evidence_ranks:s.ranks).map(Number)));
+  const byKey=new Map(parent?.stages.map(s=>[s.key,s]));
+  const parentOnly=parent?.stages.filter(s=>s.recorded && !stages.some(current=>current.key===s.key));
+  return <Panel className="viz-panel pipeline-summary"><SectionHeading title="단계별 정답 근거 잔존"
+    description={data && `전체 ${data.total}문항 중 정답 쪽·청크가 지정된 ${data.labeled}문항 · 막대는 근거가 하나 이상 남은 문항 수`}/>
+    <LoadState {...state} retry={state.reload}>단계별 후보와 제외 사유를 집계하는 중입니다.</LoadState>
+    {baseline && <LoadState {...previous} retry={previous.reload}>부모의 단계 집계를 읽는 중입니다.</LoadState>}
+    {data && <>{reportParent && <p className="proof-caption">부모의 문항별 단계가 기록되지 않음</p>}
+      {data.labeled>0 && <TabBar label="순위 분포 집계 단위" value={distribution} onChange={setDistribution}
+        options={[["questions","문항별 첫 근거"],["evidence","개별 정답 근거"]]}/>}
+      {stages.length>0 ? <div className="viz-funnel">{stages.map(s=>{
+        const p=byKey.get(s.key), name=flowLabel(s.key), open=(facet,value)=>navigate(filteredHref(id,s.key,facet,value));
+        return <section className="viz-funnel-step" key={s.key}><div className="viz-funnel-label"><h3>{name}</h3>
+          <small>{s.parents.length>1?s.parents.map(flowLabel).join(" + "):s.kind==="retrieve"?"검색기 출력":
+            s.parents.length?flowLabel(s.parents[0])+" 이후":"검색 결과"}</small></div>
+          <div className="viz-retention">{s.measured>0 ? <a href={filteredHref(id,s.key,"retained","yes")}
+            aria-label={`${name} · 정답 근거 잔존 ${s.retained}문항 보기`}>
+            <span><strong>{s.retained}</strong> / {s.measured}문항</span>
+            <svg aria-hidden="true" viewBox={`0 0 ${Math.max(data.labeled,1)} 10`} preserveAspectRatio="none">
+              <rect className="viz-track" width={Math.max(data.labeled,1)} height="10"/><rect className="viz-count-bar" width={s.retained} height="10"/>
+            </svg></a> : <span className="proof-caption">{s.recorded?`순위 판별 불가 · 출력 ${s.recorded}문항`:"기록되지 않음"}</span>}
+            {baseline && parent && <small>{p?.measured?`부모 ${p.retained} / ${p.measured}문항`+(s.measured?` · Δ ${difference(s.retained,p.retained)}`:""):"부모 기록되지 않음"}</small>}
+          </div><div className="viz-ranks"><span className="viz-caption">{s.kind==="citation"?"답변 사용":perEvidence?
+              `순위 확인 ${Object.values(s.evidence_ranks).reduce((a,b)=>a+b,0)} / ${s.evidence_measured}개 근거`:
+              `첫 근거 순위 · ${Object.values(s.ranks).reduce((a,b)=>a+b,0)}문항`}</span>
+            <Histogram stage={s} parent={p} maximum={maxRank} perEvidence={perEvidence} onRank={rank=>open(perEvidence?"evidence_rank":"stage_rank",rank)}/></div>
+          <LossBar stage={s} parent={p} onLoss={reason=>open("loss",reason)}/>
+        </section>;
+      })}</div> : <p className="proof-caption">문항별 검색 단계가 기록되지 않음</p>}
+      {!!parentOnly?.length && <p className="proof-caption">부모에만 기록된 단계 · {parentOnly.map(s=>`${flowLabel(s.key)} ${s.retained}/${s.measured}문항`).join(" · ")}</p>}
+    </>}</Panel>;
+}
+
+const goldLabel = g => g.chunk_id || (g.source_file+" · "+g.page+"쪽");
+const evidenceState = (s,p) => !p || p.state==="unknown"?"기록되지 않음":p.state==="miss"?
+  (s.kind==="citation"?"인용 없음":"후보에 없음"):p.state==="dropped"?p.reasons.join(" + "):
+  s.kind==="citation"?(p.labels?.map(l=>`[${l}]`).join(" ") || "인용됨"):`${p.earlier_unknown?"확인된 ":""}${p.rank}위`;
+function PointShape({series,drop}) {
+  if(drop) return <path d="M-4 -4L4 4M4 -4L-4 4" className="viz-drop-cross"/>;
+  if(series%3===1) return <rect x="-4" y="-4" width="8" height="8"/>;
+  if(series%3===2) return <path d="M0 -6L6 0L0 6L-6 0Z"/>;
+  return <circle r="4.5"/>;
+}
+
+function BumpChart({flow,id,question,repeat,matched}) {
+  const {gold,stages}=flow;
+  const [chosen,setChosen]=useState(null),[focus,setFocus]=useState(0),[highlight,setHighlight]=useState(null);
+  const ranks=stages.filter(s=>s.kind!=="citation").flatMap(s=>s.points.filter(p=>p.state==="found").map(p=>p.rank));
+  const low=ranks.length?Math.min(...ranks):1, high=ranks.length?Math.max(...ranks):1;
+  const [scroll,available]=usePlotWidth();
+  const top=82,bottom=190,drop=227,start=70;
+  const spacing=Math.max(114,Math.min(150,(available-start*2)/Math.max(1,stages.length-1)));
+  const x=i=>start+i*spacing, width=Math.max(240,x(stages.length-1)+start);
+  const y=r=>low===high?(top+bottom)/2:top+(r-low)*(bottom-top)/(high-low);
+  const byKey=new Map(stages.map((s,i)=>[s.key,i]));
+  const dots=[],lines=[];
+  for(const [i,s] of stages.entries()){
+    for(const [j,p] of s.points.entries()){
+      if(!["found","dropped"].includes(p.state)) continue;
+      const prior=s.parents.map(k=>dots.find(d=>d.stage===byKey.get(k)&&d.series===j&&d.found)).filter(Boolean);
+      const cy=p.state==="dropped"?drop:s.kind==="citation"?(prior[0]?.y ?? (top+bottom)/2):y(p.rank);
+      const d={stage:i,series:j,x:x(i),y:cy,found:p.state==="found"};
+      for(const from of prior)lines.push({from,to:d});
+      dots.push(d);
+    }
+  }
+  const chosenStage=chosen?stages[chosen.stage]:null, target=gold[chosen?.series], point=chosenStage?.points[chosen?.series];
+  const links=chosenStage?.path && chosenStage.row!=null;
+  const sourcePoint=point?.chunk_id?point:chosenStage?.parents.map(k=>stages[byKey.get(k)]?.points[chosen.series]).find(p=>p?.chunk_id);
+  const file=sourcePoint?.source_file || target?.source_file, page=target?.page || sourcePoint?.page;
+  const visibleDots=dots.filter(d=>highlight==null || d.series===highlight);
+  const select=(stage,series)=>setChosen({stage,series});
+  return <><p className="proof-caption">{gold.length?`${matched?"근거 문구가 일치한 청크":"정답 쪽·청크"} ${gold.length}개 · 각 단계에서 처음 일치한 후보 순위`:"정답 쪽·청크가 기록되지 않음"}</p>
+    {gold.length>0 && <div className="viz-legend" role="group" aria-label="흐름에 표시할 정답 근거">
+      {gold.map((g,j)=><Button key={j} size="small" aria-pressed={highlight===j} onClick={()=>{setHighlight(highlight===j?null:j);setFocus(0);}}>
+        <svg className="viz-swatch" viewBox="-7 -7 14 14" data-series={j%4} aria-hidden="true"><PointShape series={j}/></svg>{goldLabel(g)}</Button>)}</div>}
+    {width>available && <p className="viz-scroll-hint">좌우로 스크롤해 모든 단계를 볼 수 있습니다.</p>}
+    <div ref={scroll} className="viz-flow-scroll" role="region" tabIndex={0} aria-label="검색 흐름 차트 · 가로 스크롤">
+      <svg className="viz-bump" width={width} height={253} role="group" aria-label={`${question} 검색 단계 ${stages.length}개, 정답 근거 ${gold.length}개`}>
+        <RankAxis ticks={ranks.length?rankTicks(low,high):[]} y={y} start={47} end={x(stages.length-1)+22}
+          missingY={dots.some(d=>!d.found)?drop:null} missingLabel="탈락"/>
+        {stages.map((s,i)=>{
+          const label=flowLabel(s.key), tip=`${label} · ${countLabel(s)} · 상세 보기`;
+          return <g className="viz-stage-node" key={s.key} transform={`translate(${x(i)} 0)`}
+            {...markProps(i,tip,()=>select(i,null),focus,setFocus)}>
+            <rect x={-(spacing-8)/2} y="4" width={spacing-8} height="47" rx="5"/><text y="24" textAnchor="middle">{label.length>13?label.slice(0,12)+"…":label}</text>
+            <text className="viz-subtext" y="41" textAnchor="middle">{s.count==null?"기록되지 않음":(s.kind==="citation"?"인용 ":"후보 ")+countLabel(s)}</text>
+          </g>;
+        })}
+        {lines.filter(l=>highlight==null || l.to.series===highlight).map(({from,to})=><path key={from.stage+"-"+to.stage+"-"+to.series}
+          className={"viz-bump-line"+(to.found?"":" viz-dashed")} data-series={to.series%4}
+          d={`M${from.x} ${from.y} L${to.x} ${to.y}`}/>)}
+        {visibleDots.map((d,i)=>{
+          const s=stages[d.stage],p=s.points[d.series],label=goldLabel(gold[d.series])+" · "+flowLabel(s.key)+" · "+evidenceState(s,p);
+          return <g key={d.stage+"-"+d.series} className="viz-bump-point" data-series={d.series%4} transform={`translate(${d.x} ${d.y})`}
+            {...markProps(stages.length+i,label,()=>select(d.stage,d.series),focus,setFocus)}>
+            <circle className="viz-hit-target" r="10"/><PointShape series={d.series} drop={!d.found}/>
+            {(highlight!=null || gold.length===1) && <text className="viz-point-label" x="8" y="-7">
+              {!d.found?"탈락":s.kind==="citation"?evidenceState(s,p):p.rank+"위"}</text>}
+          </g>;
+        })}
+      </svg></div>
+    {chosenStage && <div className="viz-point-detail" aria-live="polite"><strong>{flowLabel(chosenStage.key)} · {countLabel(chosenStage)}</strong>
+      {target && <p>{goldLabel(target)} · {evidenceState(chosenStage,point)}{point?.score!=null && ` · 점수 ${point.score}`}</p>}
+      <div className="actions">{links && ["input","output"].map((tab,i)=><a key={tab} href={stageHref(id,chosenStage,tab,sourcePoint?.chunk_id,point?.state==="dropped"?"excluded":null)}>{i?"단계 출력":"단계 입력"}</a>)}
+        {sourcePoint?.chunk_id && <a href={chunkHref(id,sourcePoint.chunk_id,page)}>근거 본문</a>}
+        {!links && chosenStage.count!=null && chosenStage.kind!=="citation" && <a href={recordTabHref(id,"questions",{questionId:question,questionRepeat:repeat,answerView:"sources",reading:"question"})}>저장된 검색 근거</a>}
+        {file && page && <a href={recordTabHref(id,"documents",{document:file,page,pageSearch:null})}>PDF {page}쪽</a>}
+        {chosenStage.kind==="citation" && chosenStage.count!=null && <a href={recordTabHref(id,"questions",{questionId:question,questionRepeat:repeat,answerView:"answer",reading:"question"})}>생성 답변</a>}
+        {!links && chosenStage.count==null && <span className="proof-caption">단계 입출력이 기록되지 않음</span>}
+      </div></div>}
+    {gold.length>0 && <ul className="viz-outcomes">{gold.map((g,j)=>{
+      const final=stages.find(s=>s.kind==="context"),cite=stages.find(s=>s.kind==="citation");
+      const dropped=stages.filter(s=>s.kind!=="citation" && s.points[j]?.state==="dropped");
+      return <li key={j}><strong>{g.chunk_id || g.page+"쪽"}</strong>
+        <span>최종 문맥 {evidenceState(final,final?.points[j])}</span><span>답변 인용 {cite?.points[j]?.state==="dropped"?"없음":evidenceState(cite,cite?.points[j])}</span>
+        {dropped.map(s=><button type="button" className="text-action" key={s.key}
+          onClick={()=>select(byKey.get(s.key),j)}>{flowLabel(s.key)} 탈락 · {s.points[j].reasons.join(" + ")}</button>)}</li>;
+    })}</ul>}
+  </>;
+}
+
+export function QuestionFlow({id,question,repeat=0}) {
+  const [basis,setBasis]=useState("gold"), query={question_id:question,repeat};
+  const original=useReplayContent(id,"question_flow",query,{enabled:!!question});
+  const matched=basis==="matched_chunks" && original.data?.matched_chunks>0;
+  const chunks=useReplayContent(id,"question_flow",{...query,basis:"matched_chunks"},{enabled:!!matched});
+  const state=matched?chunks:original;
+  return <section className="viz-panel question-flow"><h3>정답 근거의 검색 흐름</h3>
+    {original.data?.matched_chunks>0 && <TabBar label="추적할 근거 기준" value={matched?"matched_chunks":"gold"} onChange={setBasis}
+      options={[["gold","정답 쪽·청크"],["matched_chunks","근거 문구 일치 청크",original.data.matched_chunks]]}/>}
+    <LoadState {...state} retry={state.reload}>문항의 단계별 순위를 읽는 중입니다.</LoadState>
+    {state.data && (state.data.stages.length ? <BumpChart key={question+"-"+repeat+"-"+matched} flow={state.data}
+      id={id} question={question} repeat={repeat} matched={matched}/> :
+      <p className="proof-caption">이 문항의 검색 흐름이 기록되지 않음</p>)}</section>;
+}

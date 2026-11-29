@@ -1,10 +1,11 @@
-import { recordTabHref } from "../lib/router.js";
+import { recordTabHref, setRouteParams } from "../lib/router.js";
 import { FriendlyError } from "./FriendlyError.jsx";
 import {AnalysisReport,StudyOverview,MaterialReader,PairedExplorer} from './AnalysisReports.jsx';
 import {StageEvidence} from './StageEvidence.jsx';
+import {QuestionFlow} from './PipelineCharts.jsx';
 import { useEffect, useRef, useState } from "react";
-import { useQueryPage, useReplayContent } from "../lib/hooks.js";
-import { useSearchQuery } from "../lib/search.js";
+import { useReplayContent } from "../lib/hooks.js";
+import { useRoutedSearch, useSearchQuery } from "../lib/search.js";
 import { durationLabel } from "../lib/format.js";
 import { Button, Empty, LoadState, Panel, SectionHeading, TabBar, Tag } from "./ui.jsx";
 import { Field, Select, TextInput } from "./form.jsx";
@@ -17,31 +18,42 @@ const pathOf = (id,path) => `/api/replays/${encodeURIComponent(id)}/files/${path
 const stageStatus = value => value === 'ok' ? 'done' : value;
 const stageStatusLabel = value => JOB_STATUS_LABELS[stageStatus(value)] || value;
 
-export function Stages({id,info={},initialQuery=''}) {
- const search=useSearchQuery(initialQuery),query=search.query;
- const [path,setPath]=useState(initialQuery?'stages/dense_retrieval.jsonl':''),[selected,setSelected]=useState(0),[tab,setTab]=useState('input');
- const [offset,setOffset]=useQueryPage(JSON.stringify([path,query]));
+export function Stages({id,info={},params,active}) {
+ const io=useRef(null);
+ const query=params.get('stageSearch')??params.get('q')??'';
+ const path=params.get('stagePath') || (query?'stages/dense_retrieval.jsonl':'');
+ const search=useRoutedSearch(query,stageSearch=>setRouteParams({stageSearch,q:null,stageRow:null,stagePath:path,stageReading:null}),active);
+ const position=Math.max(0,Number(params.get('stageRow')) || 0), offset=Math.floor(position/10)*10, selected=position-offset;
+ const tab=['input','output','config'].includes(params.get('stageView'))?params.get('stageView'):'input';
+ const setTab=stageView=>setRouteParams({stageView});
  const data=useReplayContent(id,'stages',{path,offset,limit:10,q:query,summary_only:true});
  const result=data.data,rows=result?.items||[],summaryRow=rows[Math.min(selected,rows.length-1)];
  const full=useReplayContent(id,'stages',{path:result?.path||path,offset:offset+Math.max(0,Math.min(selected,rows.length-1)),limit:1,q:query,complete:true},{enabled:!!result?.path&&rows.length>0});
- useEffect(()=>setSelected(0),[query,path]);
  const row=full.data?.items?.[0]||summaryRow;
- const choosePath=value=>{setPath(value);setOffset(0);setSelected(0);};
+ const reading=params.get("stageReading")==="io";
+ useEffect(()=>{
+   if(reading && full.data && io.current) {
+     io.current.focus({preventScroll:true});io.current.scrollIntoView({block:"center"});
+   }
+ },[reading,full.data,tab]);
+ const choosePath=stagePath=>setRouteParams({stagePath,stageRow:null,stageReading:null,stageChunk:null,stageGroup:null});
  const name=row=>row.question||row.input?.question||stageLabel(row.stage||row.operator||path||result?.path||'');
  const stageName=(row?.stage||row?.operator||result?.path||'').toLowerCase();
  const fullTarget=/pars/.test(stageName)?['documents','전체 파싱 페이지 보기']:/embedd|vector_index/.test(stageName)?['vectors','저장된 전체 벡터 보기']:/chunk|index_text/.test(stageName)?['chunks','생성된 전체 청크 보기']:row?.question_id?['questions','이 문항의 검색 근거 보기']:null;
  return <Panel className="stage-reader-panel"><SectionHeading title="단계별 입출력" description="실행 단계와 항목을 선택하고, 입력·출력·설정을 나눠 확인합니다."/>
-  <div className="evidence-toolbar"><Field label="실행 단계"><Select value={result?.path||path} onChange={e=>choosePath(e.target.value)}>{(result?.choices||[]).map(c=><option key={c.path} value={c.path}>{stageLabel(c.path)} · {c.rows.toLocaleString('ko')}건</option>)}</Select></Field><Field label="문항 찾기"><TextInput type="search" {...search.bind} placeholder="문항 ID 또는 내용"/></Field></div>
+  <div className="evidence-toolbar"><Field label="실행 단계"><Select value={result?.path||path} onChange={e=>choosePath(e.target.value)}>{(result?.choices||[]).map(c=><option key={c.path} value={c.path}>{stageLabel(c.path)} · {c.rows.toLocaleString('ko')}건</option>)}</Select></Field><Field label="문항 찾기"><TextInput type="search" {...search} placeholder="문항 ID 또는 내용"/></Field></div>
   <LoadState loading={data.loading} error={data.error} retry={data.reload}>실행 과정을 불러오는 중입니다.</LoadState>
-  {row?<div className="content-split stage-reader"><div className="item-list" aria-label="단계 실행 목록">{rows.map((r,i)=><button type="button" key={offset+i} className="item-option" aria-pressed={selected===i} onClick={()=>{setSelected(i);revealReader('.stage-reader .selected-content');}}><span className="item-eyebrow">{r.question_id ? <code>{r.question_id}</code> : `실행 ${offset+i+1}`} · {stageStatusLabel(r.status)}</span><strong>{name(r)}</strong><small>{r.duration_ms!=null?durationLabel(r.duration_ms):stageLabel(r.operator||'')}</small></button>)}</div>
+  {row?<div className="content-split stage-reader"><div className="item-list" aria-label="단계 실행 목록">{rows.map((r,i)=><button type="button" key={offset+i} className="item-option" aria-pressed={selected===i} onClick={()=>{setRouteParams({stageRow:offset+i,stageChunk:null,stageGroup:null,stageReading:null});revealReader('.stage-reader .selected-content');}}><span className="item-eyebrow">{r.question_id ? <code>{r.question_id}</code> : `실행 ${offset+i+1}`} · {stageStatusLabel(r.status)}</span><strong>{name(r)}</strong><small>{r.duration_ms!=null?durationLabel(r.duration_ms):stageLabel(r.operator||'')}</small></button>)}</div>
    <article className="selected-content"><div className="selected-content-heading"><h3>{name(row)}</h3>{row.duration_ms != null
       ? <Tag>{durationLabel(row.duration_ms)}</Tag>
       : row.status && <Tag tone={JOB_STATUS_TONES[stageStatus(row.status)]}>{stageStatusLabel(row.status)}</Tag>}</div>{row.error&&<FriendlyError><p>{row.error}</p></FriendlyError>}
+    {row.question_id && <QuestionFlow id={id} question={row.question_id} repeat={row.repeat||0}/>}
     <TabBar label="단계 데이터 종류" value={tab} onChange={setTab}
     options={[['input','입력'],['output','출력'],['config','설정']]}/>
-    <section className="stage-data reader-scroll" aria-busy={full.loading} aria-label={{input:'실제 입력',output:'실제 출력',config:'실행 설정'}[tab]} key={`${offset}-${selected}-${tab}`}><h4 className="sr-only">{{input:'입력',output:'출력',config:'설정'}[tab]}</h4><LoadState loading={full.loading} error={full.error} retry={full.reload}>선택한 실행의 전체 입출력을 읽는 중입니다.</LoadState>{!full.loading&&!full.error&&<StageEvidence row={row} tab={tab} id={id} info={info}/>}</section>{fullTarget&&<a className="text-action question-stage-link" href={recordTabHref(id,fullTarget[0],fullTarget[0]==="questions" && row.question_id && new URLSearchParams(location.search).get("questionId")!==row.question_id ? {questionSearch:row.question_id,questionId:row.question_id,questionPage:1,rank:null} : {})}>{fullTarget[1]} →</a>}
+    <section ref={io} tabIndex={-1} className="stage-data reader-scroll" aria-busy={full.loading} aria-label={{input:'실제 입력',output:'실제 출력',config:'실행 설정'}[tab]} key={`${offset}-${selected}-${tab}`}><h4 className="sr-only">{{input:'입력',output:'출력',config:'설정'}[tab]}</h4><LoadState loading={full.loading} error={full.error} retry={full.reload}>선택한 실행의 전체 입출력을 읽는 중입니다.</LoadState>{!full.loading&&!full.error&&<StageEvidence key={JSON.stringify([params.get("stageChunk"),params.get("stageGroup")])} row={row} tab={tab} id={id} info={info}
+      initialChunk={params.get("stageChunk")} initialGroup={params.get("stageGroup")}/>}</section>{fullTarget&&<a className="text-action question-stage-link" href={recordTabHref(id,fullTarget[0],fullTarget[0]==="questions" && row.question_id && new URLSearchParams(location.search).get("questionId")!==row.question_id ? {questionSearch:row.question_id,questionId:row.question_id,questionPage:1,rank:null} : {})}>{fullTarget[1]} →</a>}
    </article></div>:!data.loading&&!data.error&&<Empty>선택한 조건의 단계 실행이 없습니다.</Empty>}
-  <Pager offset={offset} total={result?.total} limit={10} onChange={v=>{setOffset(v);setSelected(0);}}/>
+  <Pager offset={offset} total={result?.total} limit={10} onChange={v=>setRouteParams({stageRow:v})}/>
  </Panel>;
 }
 

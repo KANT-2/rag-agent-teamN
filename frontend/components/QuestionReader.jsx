@@ -11,6 +11,7 @@ import { FriendlyError } from "./FriendlyError.jsx";
 import { pageAt as questionPageAt, questionFilter, resetQuestion, resetFlow } from "../lib/question-filters.js";
 import { modes, valueLabel } from "./ChartPrimitives.jsx";
 import { flowLabel, reasonLabel } from "../lib/labels.js";
+import { QuestionFlow } from "./PipelineCharts.jsx";
 
 const PAGE_SIZE = 10;
 export { questionPageAt };
@@ -131,6 +132,7 @@ export function Questions({id,generated,params,active,baseline}) {
       <article ref={reader} tabIndex={-1} className="selected-content question-reader"><code className="eyebrow">{summary.question_id}</code><h3>{summary.question}</h3>
         <LoadState {...detail} retry={detail.reload}>선택한 문항의 근거와 답변을 읽는 중입니다.</LoadState>
         {question && <>{question.error && <FriendlyError><p>{question.error}</p></FriendlyError>}
+          <QuestionFlow id={id} question={question.question_id} repeat={question.repeat || 0}/>
           <TabBar label="문항 결과 종류" value={view} options={options} onChange={answerView=>setRouteParams({answerView})}/>
           {view==="answer" ? <><AnswerGrade row={question}/><div className="reader-scroll"><CitedAnswer id={id} row={question}/></div></> :
             view==="reference" ? <div className="reader-scroll"><DocumentText text={question.reference_answer}/></div> :

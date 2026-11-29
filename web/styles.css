@@ -2044,6 +2044,28 @@ small, .field-note { font-size: var(--text-small); line-height: 1.65; }
 .viz-inspect, .viz-point-detail p, .viz-outcomes { font-size: var(--text-small); color: var(--ink-2); }
 .viz-inspect { min-height: 1.6em; }
 .viz-caption { display: block; }
+.viz-funnel-step {
+  display: grid; grid-template-columns: minmax(0, var(--viz-funnel-label)) minmax(0,1fr) minmax(0,var(--viz-hist-width));
+  gap: var(--space-2) var(--space-6); align-items: center; padding: var(--space-3) 0; border-top: var(--border);
+}
+.viz-retention a { display: grid; gap: var(--space-1); color: var(--ink); text-decoration: none; }
+.viz-retention a:hover strong { text-decoration: underline; }
+.viz-retention strong { font-family: var(--numeric); font-size: var(--text-section); }
+.viz-retention svg, .viz-loss-stack { display: block; width: 100%; height: var(--space-3); }
+.viz-track { fill: var(--sunken); }
+.viz-count-bar { fill: var(--viz-top5); }
+.viz-histogram svg { display: block; width: 100%; height: var(--space-8); border-bottom: var(--border); }
+.viz-axis-caption { display: flex; justify-content: space-between; gap: var(--space-1); font-size: var(--text-micro); }
+.viz-loss { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; font-size: var(--text-small); }
+.viz-loss-keys .btn { min-height: var(--control-compact); }
+.viz-loss-stack { max-width: var(--viz-funnel-label); }
+.viz-loss-keys { flex-basis: 100%; }
+.viz-loss-keys i { width: var(--space-3); height: var(--space-3); background: currentColor; }
+.viz-scroll-hint { font-size: var(--text-caption); color: var(--ink-2); }
+.viz-flow-scroll { overflow-x: auto; min-width: 0; max-width: 100%; border: var(--border); border-radius: var(--radius-sm); padding-block: var(--space-2); }
+.viz-bump { display: block; max-width: none; }
+.viz-stage-node rect { fill: var(--sunken); stroke: var(--rule-strong); }
+.viz-stage-node:hover rect, .viz-stage-node:focus-visible rect { stroke: var(--link); }
 .viz-bump text, .viz-slope text { fill: var(--ink); font-family: var(--sans); font-size: var(--viz-flow-label); }
 .viz-stage-node text, .viz-axis-title { font-weight: 650; }
 .viz-bump .viz-subtext, .viz-axis text { fill: var(--ink-2); font-weight: normal; }
@@ -2052,7 +2074,17 @@ small, .field-note { font-size: var(--text-small); line-height: 1.65; }
 .viz-bump .viz-bump-line, .viz-slope-line, .viz-current-line, .viz-drop-cross {
   fill: none; stroke: currentColor; stroke-width: var(--viz-stroke);
 }
-.viz-filter-note { background: var(--sunken); padding: var(--space-3); border-radius: var(--radius-sm); }
+.viz-bump .viz-bump-line { fill: none; }
+.viz-bump-point { stroke: var(--surface); }
+.viz-point-label { stroke: none; }
+.viz-point-detail, .viz-filter-note {
+  background: var(--sunken); padding: var(--space-3); border-radius: var(--radius-sm);
+}
+.viz-point-detail .actions { margin-top: var(--space-2); font-size: var(--text-small); }
+.question-flow { border-block: var(--border); padding-block: var(--space-4); margin-block: var(--space-4); }
+.viz-outcomes { list-style: none; padding: 0; margin: 0; }
+.viz-outcomes li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
+.viz-outcomes strong { color: var(--ink); }
 .viz-slope-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: center; gap: var(--space-4); }
 .viz-slope { display: block; width: 100%; max-height: calc(var(--space-20) * 3); }
 .viz-slope-detail { min-width: 0; display: grid; gap: var(--space-2); justify-items: start; }
@@ -2063,9 +2095,13 @@ small, .field-note { font-size: var(--text-small); line-height: 1.65; }
 @media (max-width: 48em) {
   .viz-cohort { grid-template-columns: minmax(0,1fr); gap: var(--space-1); }
   .viz-cohort small { display: inline; margin-left: var(--space-2); }
+  .viz-funnel-step { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: var(--space-2) var(--space-4); }
+  .viz-funnel-label, .viz-loss { grid-column: 1 / -1; }
+  .viz-funnel-label { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-2); }
   .viz-slope-layout { grid-template-columns: minmax(0,1fr); }
 }
 
+.stage-exclusion-reason { display: block; color: var(--ink-2); overflow-wrap: anywhere; }
 
 .viz-slope-key, .viz-slope-key span { display: flex; align-items: center; gap: var(--space-2); }
 .viz-slope-key { gap: var(--space-4); font-size: var(--text-caption); color: var(--ink-2); }

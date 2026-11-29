@@ -1,21 +1,12 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
-import { useSearchQuery } from "../lib/search.js";
+import { useLayoutEffect, useRef } from "react";
+import { useRoutedSearch } from "../lib/search.js";
 import { Field, TextInput } from "./form.jsx";
 import { Pager } from "./Pager.jsx";
 import { SourceDocument } from "./ParsedPage.jsx";
 import { Empty, TabBar, Tag } from "./ui.jsx";
 
 export function ReaderToolbar({ search, active, children, count }) {
-  const { bind, query, setInput } = useSearchQuery(search.value);
-  const lastQuery = useRef(query);
-
-  // Keep the IME draft local. A document change or a restored URL can replace it.
-  useEffect(() => { setInput(search.value); }, [search.value, setInput]);
-  useEffect(() => {
-    if (!active || query === lastQuery.current) return;
-    lastQuery.current = query;
-    if (query !== search.value) search.onChange(query);
-  }, [active, query, search]);
+  const bind = useRoutedSearch(search.value, search.onChange, active);
 
   return <div className="reader-toolbar">
     <Field label={search.label} className="reader-search">
