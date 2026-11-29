@@ -329,3 +329,40 @@ def paired_page(path: Path, offset: int, limit: int, query: str, group: str, cha
                 indices.append(i)
     return {"kind": "paired_questions", "items": selected_rows(path, indices[offset:offset + limit]),
             "offset": offset, "total": len(indices), "groups": sorted(groups), "change_counts": counts}
+
+
+@lru_cache(maxsize=32)
+def _condition_measures(path: str) -> list:
+    rows = iter_jsonl(path)
+    first = next(rows, {})
+    if not isinstance(first, dict):
+        return []
+    conditions = [key.removesuffix("_complete") for key in first if key.endswith("_complete")
+                  and key.removesuffix("_complete") + "_prompt_tokens" in first
+                  and key.removesuffix("_complete") + "_sources" in first]
+    if not conditions:
+        return []
+    from itertools import chain
+    totals = {key: dict(condition=key, complete=0, scored=0, sources=0, source_rows=0,
+                        tokens=0, token_rows=0) for key in conditions}
+    for row in chain([first], rows):
+        for key, measure in totals.items():
+            complete = row.get(key + "_complete")
+            if isinstance(complete, bool):
+                measure["complete"] += complete
+                measure["scored"] += 1
+            for field, total, count in (("_sources", "sources", "source_rows"), ("_prompt_tokens", "tokens", "token_rows")):
+                value = row.get(key + field)
+                if type(value) in (int, float):
+                    measure[total] += value
+                    measure[count] += 1
+    return list(totals.values())
+
+
+def condition_measures(record: dict) -> dict | None:
+    for name in record["manifest"]["files"]:
+        if name.startswith("files/") and name.endswith(".jsonl"):
+            rows = _condition_measures(str(store.file_path(record["record_id"], name)))
+            if rows:
+                return {"path": name, "rows": rows}
+    return None

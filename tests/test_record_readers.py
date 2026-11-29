@@ -67,3 +67,12 @@ def test_paired_report_filters_preserve_unscored_rows_and_total(tmp_path, monkey
     assert all_rows["change_counts"] == dict(improved=2, regressed=1, unscored=1, same=1)
     for query in ("특수", "Q4"):
         assert report_views.paired_page(path, 0, 1, query, "0", "improved")["items"] == [rows[4]]
+
+
+def test_report_condition_counts_use_each_observed_population(tmp_path):
+    path = write_rows(tmp_path / "report", [
+        {"before_ce_complete": None, "before_ce_sources": 5, "before_ce_prompt_tokens": None},
+        {"before_ce_complete": True, "before_ce_sources": None, "before_ce_prompt_tokens": 100},
+        {"before_ce_complete": False, "before_ce_sources": 7, "before_ce_prompt_tokens": 0}])
+    assert report_views._condition_measures(str(path)) == [
+        dict(condition="before_ce", complete=1, scored=2, sources=12, source_rows=2, tokens=100, token_rows=2)]

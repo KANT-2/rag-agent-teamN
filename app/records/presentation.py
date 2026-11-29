@@ -136,6 +136,7 @@ def overview(record_id: str) -> dict:
     return {"category": category, "category_label": CATEGORIES.get(category, "첨부 기록"), "views": views,
             "description": m.get("hypothesis") or meta.get("purpose") or meta.get("hypothesis") or "",
             "question": source.get("question") or meta.get("question"), "counts": counts,
+            "condition_measures": report_views.condition_measures(record) if category == "web_experiment_published" else None,
             "paired_material": paired, "parent_comparison": comparison, "context_coverage": coverage,
             "notes": bounded(notes), "config": bounded(config), "stage": meta.get("stage"),
             "committed_verification": _committed_verification(record),
