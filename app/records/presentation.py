@@ -399,9 +399,8 @@ def _map(record, baseline):
 def _filtered_positions(record, facet, value, stage, baseline, query):
     query = query.casefold()
     data = _map(record, baseline)
-    if facet in {"retained", "loss", "stage_rank", "evidence_rank"}:
-        _, members = pipeline_views.aggregate(pipeline_views.sources(record))
-        selected = set(members.get((stage, facet, value), ()))
+    if facet in {"retained", "loss", "stage_loss", "stage_rank", "evidence_rank", "stage_band", "evidence_band"}:
+        selected = pipeline_views.selected_positions(pipeline_views.sources(record), stage, facet, value)
         items = (r for r in data["items"] if r["position"] in selected)
     elif facet in data["counts"]:
         items = (r for r in data["items"] if r[facet] == value)

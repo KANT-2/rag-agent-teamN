@@ -21,5 +21,6 @@ export function filteredHref(id, stage, facet, value) {
 }
 export const pageAt = position => Math.floor(position/10)+1;
 export const rankText = rank => rank == null ? "없음" : rank+"위";
+export const stageBandLabel = band => band === "miss" ? "근거 없음" : band === "21+" ? "21위 이상" : band+"위";
 export const rankChanged = row => row.rank_change==="improved" || row.rank_change==="regressed";
 export const inRankCell = (row,from,to) => rankChanged(row) && row.before_rank_band===from && row.rank_band===to;

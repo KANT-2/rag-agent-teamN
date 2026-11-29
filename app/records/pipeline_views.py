@@ -16,6 +16,20 @@ _ENVELOPE = re.compile(rb'^\s*\{\s*"question_id"\s*:\s*("(?:[^"\\]|\\.)*")\s*,\s
 _LABEL = re.compile(r"\[(C\d+)\]")
 _SKIP = {"document_processing", "query_processing", "query_embedding", "rag_pipeline", "llm_generation"}
 _UNKNOWN = "기록되지 않음"
+_RANK_BANDS = (("1", 1), ("2–3", 3), ("4–5", 5), ("6–10", 10), ("11–20", 20))
+_BAND_KEYS = [key for key, _ in _RANK_BANDS] + ["21+", "miss"]
+
+
+def _rank_band(rank):
+    rank = int(rank)
+    return next((key for key, upper in _RANK_BANDS if rank <= upper), "21+")
+
+
+def _rank_bins(ranks, missing):
+    bins = Counter(miss=missing)
+    for rank, count in ranks.items():
+        bins[_rank_band(rank)] += count
+    return bins
 
 
 @lru_cache(maxsize=128)
@@ -197,6 +211,8 @@ def _project(stages, gold):
         stage["first"] = first if first and all(r is None or r >= first for r in stage["unknown"]) else None
         stage["retained"] = bool(ranks)
         stage["measured"] = bool(ranks or gold and all(p["state"] != "unknown" for p in points))
+        stage["loss_measured"] = bool(upstream) and stage["measured"] and (
+            any(s["retained"] for s in upstream) or all(s["measured"] for s in upstream))
         # A question contributes once even if multiple pages/candidates disappeared for different reasons.
         stage["loss"] = " + ".join(sorted(lost_reasons)) if lost_reasons and stage["measured"] and not ranks else None
     return [{k: v for k, v in s.items() if k not in {"hits", "unknown", "excluded"}} for s in stages]
@@ -303,9 +319,10 @@ def aggregate(src):
                 item = by_stage.setdefault(name, {"key": name, "seq": s["seq"], "kind": s["kind"],
                     "parents": s["parents"], "recorded": 0, "measured": 0, "retained": 0,
                     "ranks": Counter(), "evidence_ranks": Counter(), "evidence_questions": Counter(),
-                    "evidence_measured": 0, "losses": Counter()})
+                    "evidence_measured": 0, "evidence_missing": 0, "loss_measured": 0, "losses": Counter()})
                 item["recorded"] += s["count"] is not None
                 item["measured"] += s["measured"]
+                item["loss_measured"] += s["loss_measured"]
                 if s["retained"]:
                     item["retained"] += 1
                     members[name, "retained", "yes"].append(position)
@@ -313,8 +330,14 @@ def aggregate(src):
                         item["ranks"][rank] += 1
                         members[name, "stage_rank", str(rank)].append(position)
                 if s["kind"] != "citation":
+                    if s["measured"] and not s["retained"]:
+                        members[name, "stage_rank", "miss"].append(position)
                     evidence = [p["rank"] for p in s["points"] if p["state"] == "found" and not p.get("earlier_unknown")]
                     item["evidence_measured"] += sum(p["state"] != "unknown" for p in s["points"])
+                    missing = sum(p["state"] in {"miss", "dropped"} for p in s["points"])
+                    if missing:
+                        item["evidence_missing"] += missing
+                        members[name, "evidence_rank", "miss"].append(position)
                     item["evidence_ranks"].update(evidence)
                     item["evidence_questions"].update(set(evidence))
                     for r in set(evidence):
@@ -323,4 +346,22 @@ def aggregate(src):
                     item["losses"][s["loss"]] += 1
                     members[name, "loss", s["loss"]].append(position)
     ordered = sorted(by_stage.values(), key=lambda s: s["seq"])
-    return {"total": len(cases), "labeled": sum(bool(c.gold) for c in cases.values()), "stages": ordered}, members
+    for stage in ordered:
+        if stage["kind"] != "citation":
+            stage["rank_bins"] = _rank_bins(stage["ranks"], stage["measured"] - stage["retained"])
+            stage["evidence_bins"] = _rank_bins(stage["evidence_ranks"], stage["evidence_missing"])
+    return {"total": len(cases), "labeled": sum(bool(c.gold) for c in cases.values()),
+            "rank_bands": _BAND_KEYS, "stages": ordered}, members
+
+
+def selected_positions(src, stage, facet, value):
+    _, members = aggregate(src)
+    if facet == "stage_loss" and value == "all":
+        return {p for (name, field, _), positions in members.items()
+                if name == stage and field == "loss" for p in positions}
+    field = {"stage_band": "stage_rank", "evidence_band": "evidence_rank"}.get(facet)
+    if field and value != "miss":
+        return {p for (name, key, rank), positions in members.items()
+                if name == stage and key == field and rank != "miss" and _rank_band(rank) == value
+                for p in positions}
+    return set(members.get((stage, field or facet, value), ()))

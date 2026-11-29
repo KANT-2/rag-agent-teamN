@@ -8,7 +8,7 @@ import { Field, Select } from "./form.jsx";
 import { Empty, LoadState, Panel, SectionHeading, TabBar, Tag } from "./ui.jsx";
 import { FriendlyError } from "./FriendlyError.jsx";
 
-import { pageAt as questionPageAt, questionFilter, resetQuestion, resetFlow } from "../lib/question-filters.js";
+import { pageAt as questionPageAt, questionFilter, resetQuestion, resetFlow, stageBandLabel } from "../lib/question-filters.js";
 import { modes, valueLabel } from "./ChartPrimitives.jsx";
 import { flowLabel, reasonLabel } from "../lib/labels.js";
 import { QuestionFlow } from "./PipelineCharts.jsx";
@@ -111,7 +111,9 @@ export function Questions({id,generated,params,active,baseline}) {
       reader.current.focus({preventScroll:true}); reader.current.scrollIntoView({block:"start"});
     }
   },[active,reading,question?.question_id,questionId,repeat]);
-  const filterLabel=filter.path ? flowLabel(filter.path)+" · "+(filter.facet==="retained"?"정답 근거 잔존":filter.facet==="loss"?"탈락 · "+reasonLabel(filter.value):filter.value+"위") :
+  const flowLabels = {retained:"정답 근거 잔존", stage_loss:"이 단계에서 탈락",
+    loss:"이 단계에서 탈락 · "+reasonLabel(filter.value || "")};
+  const filterLabel=filter.path ? flowLabel(filter.path)+" · "+(flowLabels[filter.facet] || stageBandLabel(filter.value)) :
     modes[filter.facet]?.[0]+" · "+valueLabel(filter.facet,filter.value);
   const options = [["sources",`검색 근거 ${sources.length}개`],...(question?.answer?[["answer","생성 답변"]]:[]),
     ...(question?.reference_answer?[["reference","참고 답변"]]:[])];

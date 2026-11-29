@@ -71,24 +71,33 @@ def test_parallel_inputs_losses_missing_trace_and_actual_citation_mapping(replay
     data = view("pipeline")
     assert data["total"] == 2 and data["labeled"] == 1
     assert data["stages"][2]["ranks"] == {1: 1} and data["stages"][2]["measured"] == 1
+    assert data["stages"][0]["rank_bins"] == {"4–5": 1, "miss": 0}
+    assert data["stages"][0]["evidence_bins"] == {"4–5": 1, "miss": 1}
+    for band in ("4–5", "miss"):
+        result = view("questions", path="dense_retrieval", facet="evidence_band", value=band)
+        assert [r["question_id"] for r in result["items"]] == ["q"]
 
 
 def test_loss_filter_counts_questions_once_and_preserves_absent_reasons(replay):
-    rows = [{"question_id": q, "question": q, "gold_chunk_ids": ["a", "b"]} for q in ["first", "second"]]
+    rows = [{"question_id": q, "question": q, "gold_chunk_ids": ["a", "b"]} for q in ["first", "second", "third"]]
     def stage(q, seq, **out):
         return {"question_id": q, "seq": seq, "output": out}
     replay("r", {"results.jsonl": rows, "stages/dense_retrieval.jsonl": [
         stage(r["question_id"], 1, results=[{"chunk_id": "a"}, {"chunk_id": "b"}]) for r in reversed(rows)],
         "stages/min_score.jsonl": [stage("second", 2, results=[], excluded=[
-            {"chunk_id": "a", "reason": "below_min_score(0.2)"}])]})
+            {"chunk_id": "a", "reason": "below_min_score(0.2)"}]),
+            stage("third", 2, results=[], excluded=[])]})
     data = presentation.content("r", "pipeline")
     stage = next(s for s in data["stages"] if s["key"] == "min_score")
     reason = "below_min_score + 기록되지 않음"
-    assert (stage["measured"], stage["retained"], stage["losses"]) == (1, 0, {reason: 1})
+    assert (stage["measured"], stage["retained"], stage["losses"]) == (2, 0, {reason: 1, "기록되지 않음": 1})
     page = presentation.content("r", "questions", path="min_score", facet="loss", value=reason)
     assert page["total"] == 1 and page["items"][0]["question_id"] == "second"
+    assert stage["loss_measured"] == 2
+    assert presentation.content("r", "questions", path="min_score", facet="stage_loss", value="all")["total"] == 2
+    assert presentation.content("r", "questions", path="min_score", facet="stage_band", value="miss")["total"] == 2
     flow = presentation.content("r", "question_flow", question_id="first")
-    assert flow["stages"][0]["row"] == 1
+    assert flow["stages"][0]["row"] == 2
     assert flow["stages"][1]["points"][0]["state"] == "unknown"
 
 
@@ -116,6 +125,8 @@ def test_anchor_chunk_basis_and_evidence_histogram_keep_original_question_denomi
     agg = presentation.content("r", "pipeline")["stages"][0]
     assert agg["ranks"] == {1: 1} and agg["evidence_ranks"] == {1: 2}
     assert agg["evidence_measured"] == 2 and agg["evidence_questions"] == {1: 1}
+    assert agg["evidence_bins"]["1"] == 2
+    assert presentation.content("r", "questions", path="dense", facet="evidence_band", value="1")["total"] == 1
     assert presentation.content("r", "questions", path="dense", facet="evidence_rank", value="1")["total"] == 1
     flow = presentation.content("r", "question_flow", question_id="q", basis="matched_chunks")
     assert flow["matched_chunks"] == 1 and flow["gold"][0]["chunk_id"] == "anchor"
@@ -138,3 +149,4 @@ def test_unidentified_candidate_cannot_establish_an_exact_first_rank(replay):
     assert stage["first"] is None
     agg = presentation.content("r", "pipeline")["stages"][0]
     assert agg["retained"] == agg["measured"] == 1 and not agg["ranks"] and not agg["evidence_ranks"]
+    assert agg["rank_bins"] == agg["evidence_bins"] == {"miss": 0}

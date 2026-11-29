@@ -1,108 +1,13 @@
-import { useId, useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { useReplayContent } from "../lib/hooks.js";
-import { flowLabel, reasonLabel } from "../lib/labels.js";
-import { filteredHref } from "../lib/question-filters.js";
-import { chunkHref, navigate, recordTabHref } from "../lib/router.js";
-import { Button, LoadState, Panel, SectionHeading, TabBar } from "./ui.jsx";
+import { flowLabel } from "../lib/labels.js";
+import { chunkHref, recordTabHref } from "../lib/router.js";
+import { Button, LoadState, TabBar } from "./ui.jsx";
 import { markProps, RankAxis, rankTicks, usePlotWidth } from "./ChartPrimitives.jsx";
 
 const countLabel = (s, unit="개") => s?.count==null?"기록되지 않음":s.count+unit;
-const difference = (a,b) => (a-b>0?"+":"")+(a-b);
 const stageHref = (id,s,tab,chunk,group) => recordTabHref(id,"stages",{stagePath:s.path,stageRow:s.row,
   stageView:tab,stageSearch:null,stageReading:"io",stageChunk:chunk,stageGroup:group});
-
-function Histogram({stage,parent,maxRank,maxCount,onRank,perEvidence}) {
-  const [cursor,setCursor]=useState(0);
-  const field=perEvidence?"evidence_ranks":"ranks",unit=perEvidence?"개":"문항";
-  const bins=Object.entries(stage[field]);
-  if(!bins.length) return <span className="proof-caption">{stage.kind==="citation"?"인용 여부":stage.measured?"정답 근거 없음":"기록되지 않음"}</span>;
-  const peak=Math.max(...bins.map(([,n])=>n)), leaders=bins.filter(([,n])=>n===peak).map(([r])=>r+"위");
-  const ranks=leaders.length<=2?leaders.join("·"):leaders[0]+` 외 ${leaders.length-1}개 순위`;
-  const step=180/maxRank;
-  return <div className="viz-histogram"><svg role="group" aria-label={flowLabel(stage.key)+(perEvidence?" 개별 근거 순위별 개수":" 첫 근거 순위별 문항 수")}
-    viewBox="0 0 180 64" preserveAspectRatio="none">
-    {bins.map(([rank,n],i)=>{
-      const label=`${rank}위 · ${perEvidence?"근거 ":""}${n}${unit}`+(perEvidence?` · ${stage.evidence_questions[rank]}문항`:"")+(parent?.measured?` · 부모 ${parent[field][rank] || 0}${unit}`:"");
-      const height=62*n/maxCount;
-      return <g key={rank} {...markProps(i,label,()=>onRank(rank),Math.min(cursor,bins.length-1),setCursor)}>
-        <rect className="viz-hit-target" x={(rank-1)*step} y="0" width={step} height="64"/>
-        <rect className="viz-count-bar" x={(rank-1)*step} y={64-height} width={step*0.85} height={height}/>
-      </g>;
-    })}</svg><div className="viz-axis-caption"><span>1위</span>{maxRank>1&&<span>{maxRank}위</span>}</div>
-    <span className="viz-caption" title={leaders.join(" · ")}>가장 많은 순위 구간 · {ranks} {leaders.length>1?"각 ":""}{peak}{unit}</span></div>;
-}
-
-const lossCount = stage => Object.values(stage.losses).reduce((sum,n)=>sum+n,0);
-
-function RetentionFunnel({id,stages,total,stepId}) {
-  const largest=Math.max(...stages.map(lossCount));
-  const countWidth=String(total).length+"ch";
-  return <table className="viz-retained-table">
-    <caption>잔존 폭 기준 {total}문항 · 이어진 막대는 연속 단계</caption>
-    <thead><tr><th scope="col">검색 단계</th><th scope="col">근거 잔존</th><th scope="col">모두 탈락</th></tr></thead>
-    <tbody>{stages.map((s,i)=>{
-      const loss=lossCount(s), peak=loss>0 && loss===largest;
-      const linked=i>0 && s.parents.length===1 && s.parents[0]===stages[i-1].key && stages[i-1].measured>0;
-      return <tr key={s.key} className={peak?"viz-peak-loss":undefined}><th scope="row">{flowLabel(s.key)}
-        {s.measured>0 && s.measured<total && <small className="viz-caption">{s.measured}문항 평가</small>}</th>
-        <td>{s.measured>0 ? <a href={filteredHref(id,s.key,"retained","yes")} aria-label={`${flowLabel(s.key)} · 근거 잔존 ${s.retained}문항 보기`}>
-          <svg aria-hidden="true" viewBox={`0 0 ${total} 24`} preserveAspectRatio="none">
-            <rect className="viz-count-bar" x={(total-s.retained)/2} y={linked?0:3} width={s.retained} height={linked?24:21}/>
-          </svg><strong style={{width:countWidth}}>{s.retained}</strong></a> : <span className="viz-caption">{s.recorded?"판별 불가":"미기록"}</span>}</td>
-        <td>{loss>0 ? <a href={"#"+stepId(s.key)} aria-label={`${flowLabel(s.key)} 모두 탈락 ${loss}문항 · 사유 보기`}>
-          {peak && <small>최다 </small>}{loss}</a> : s.measured>0?"0":"—"}</td></tr>;
-    })}</tbody></table>;
-}
-
-function LossReasons({stage,parent,onLoss}) {
-  const losses=Object.entries(stage.losses);
-  if(!losses.length) return null;
-  return <div className="viz-loss"><span>모두 탈락 <strong>{lossCount(stage)}</strong>문항</span>
-    <div className="viz-loss-keys">{losses.map(([reason,n])=><Button size="small" key={reason}
-      data-tip={reason+(parent?.measured?` · 부모 ${parent.losses[reason] || 0}문항`:"")}
-      onClick={()=>onLoss(reason)}>{reasonLabel(reason)} {n}</Button>)}</div>
-  </div>;
-}
-
-export function PipelineSummary({id,baseline,reportParent=false}) {
-  const [distribution,setDistribution]=useState("questions"), perEvidence=distribution==="evidence";
-  const state=useReplayContent(id,"pipeline"), previous=useReplayContent(baseline,"pipeline",{}, {enabled:!!baseline});
-  const data=state.data, parent=previous.data, stages=data?.stages || [];
-  const histograms=stages.map(s=>perEvidence?s.evidence_ranks:s.ranks);
-  const maxRank=Math.max(1,...histograms.flatMap(bins=>Object.keys(bins).map(Number)));
-  const maxCount=Math.max(1,...histograms.flatMap(bins=>Object.values(bins)));
-  const uid=useId(), stepId=key=>uid+"-"+key;
-  const byKey=new Map(parent?.stages.map(s=>[s.key,s]));
-  const parentOnly=parent?.stages.filter(s=>s.recorded && !stages.some(current=>current.key===s.key));
-  return <Panel className="viz-panel pipeline-summary"><SectionHeading title="단계별 정답 근거 잔존"
-    description={data && `전체 ${data.total}문항 중 정답 쪽·청크가 지정된 ${data.labeled}문항`}/>
-    <LoadState {...state} retry={state.reload}>단계별 후보와 제외 사유를 집계하는 중입니다.</LoadState>
-    {baseline && <LoadState {...previous} retry={previous.reload}>부모의 단계 집계를 읽는 중입니다.</LoadState>}
-    {data && <>{reportParent && <p className="proof-caption">부모의 문항별 단계가 기록되지 않음</p>}
-      {data.labeled>0 && stages.some(s=>s.measured>0) && <RetentionFunnel id={id} stages={stages} total={data.labeled} stepId={stepId}/>}
-      {data.labeled>0 && <TabBar label="순위 분포 집계 단위" value={distribution} onChange={setDistribution}
-        options={[["questions","문항별 첫 근거"],["evidence","개별 정답 근거"]]}/>}
-      {histograms.some(bins=>Object.keys(bins).length>0) && <p className="viz-caption">단계별 순위 분포 · 가로 {maxRank===1?"1":"1–"+maxRank}위 · 세로 0–{maxCount}{perEvidence?"개 근거":"문항"}</p>}
-      {stages.length>0 ? <div className="viz-funnel">{stages.map(s=>{
-        const p=byKey.get(s.key), name=flowLabel(s.key), open=(facet,value)=>navigate(filteredHref(id,s.key,facet,value));
-        return <section className="viz-funnel-step" key={s.key} id={stepId(s.key)}><div className="viz-funnel-label"><h3>{name}</h3>
-          <small>{s.parents.length>1?s.parents.map(flowLabel).join(" + "):s.kind==="retrieve"?"검색기 출력":
-            s.parents.length?flowLabel(s.parents[0])+" 이후":"검색 결과"}</small></div>
-          <div className="viz-retention">{s.measured>0 ? <a href={filteredHref(id,s.key,"retained","yes")}
-            aria-label={`${name} · 정답 근거 잔존 ${s.retained}문항 보기`}>
-            <span><strong>{s.retained}</strong> / {s.measured}문항</span>
-            </a> : <span className="proof-caption">{s.recorded?`순위 판별 불가 · 출력 ${s.recorded}문항`:"기록되지 않음"}</span>}
-            {baseline && parent && <small>{p?.measured?`부모 ${p.retained} / ${p.measured}문항`+(s.measured?` · Δ ${difference(s.retained,p.retained)}`:""):"부모 기록되지 않음"}</small>}
-          </div><div className="viz-ranks"><span className="viz-caption">{s.kind==="citation"?"답변 사용":perEvidence?
-              `순위 확인 ${Object.values(s.evidence_ranks).reduce((a,b)=>a+b,0)} / ${s.evidence_measured}개 근거`:
-              `첫 근거 순위 · ${Object.values(s.ranks).reduce((a,b)=>a+b,0)}문항`}</span>
-            <Histogram stage={s} parent={p} maxRank={maxRank} maxCount={maxCount} perEvidence={perEvidence} onRank={rank=>open(perEvidence?"evidence_rank":"stage_rank",rank)}/></div>
-          <LossReasons stage={s} parent={p} onLoss={reason=>open("loss",reason)}/>
-        </section>;
-      })}</div> : <p className="proof-caption">문항별 검색 단계가 기록되지 않음</p>}
-      {!!parentOnly?.length && <p className="proof-caption">부모에만 기록된 단계 · {parentOnly.map(s=>`${flowLabel(s.key)} ${s.retained}/${s.measured}문항`).join(" · ")}</p>}
-    </>}</Panel>;
-}
 
 const goldLabel = g => g.chunk_id || (g.source_file+" · "+g.page+"쪽");
 const evidenceState = (s,p) => !p || p.state==="unknown"?"기록되지 않음":p.state==="miss"?
