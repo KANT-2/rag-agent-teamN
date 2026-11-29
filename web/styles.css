@@ -119,7 +119,7 @@
   --viz-flow-label: var(--text-micro);
   --viz-stroke: 2px;
   --viz-funnel-label: 9rem;
-  --viz-hist-width: 12rem;
+  --viz-hist-height: var(--space-16);
   --chart-before: #acb8ca;
   --tooltip-width: 20rem;
   --dialog-width: 32.5rem;
@@ -2057,23 +2057,35 @@ small, .field-note { font-size: var(--text-small); line-height: 1.65; }
 .viz-inspect, .viz-point-detail p, .viz-outcomes { font-size: var(--text-small); color: var(--ink-2); }
 .viz-inspect { min-height: 1.6em; }
 .viz-caption { display: block; }
-.viz-funnel-step {
-  display: grid; grid-template-columns: minmax(0, var(--viz-funnel-label)) minmax(0,1fr) minmax(0,var(--viz-hist-width));
-  gap: var(--space-2) var(--space-6); align-items: center; padding: var(--space-3) 0; border-top: var(--border);
+.viz-retained-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.viz-retained-table caption { text-align: start; color: var(--ink-2); font-size: var(--text-caption); }
+.viz-retained-table th { text-align: start; padding-block: var(--space-1); font-size: var(--text-caption); }
+.viz-retained-table thead th { border-bottom: var(--border); color: var(--ink-2); }
+.viz-retained-table th:first-child { width: var(--viz-funnel-label); }
+.viz-retained-table :is(th,td):last-child { width: var(--space-16); text-align: end; }
+.viz-retained-table td { padding: 0; position: relative; }
+.viz-retained-table td:nth-child(2) a {
+  position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: stretch;
+  gap: var(--space-2); color: var(--ink); text-align: end; text-decoration: none;
 }
-.viz-retention a { display: grid; gap: var(--space-1); color: var(--ink); text-decoration: none; }
+.viz-retained-table td:nth-child(2) strong { align-self: center; min-width: 3ch; }
+.viz-retained-table td:nth-child(2) a:hover strong { text-decoration: underline; }
+.viz-retained-table svg { display: block; width: 100%; height: 100%; }
+.viz-retained-table .viz-peak-loss :is(th,td:last-child a,td:last-child small) { color: var(--crit-text); font-weight: 700; }
+.viz-retained-table .viz-peak-loss td:last-child { background: var(--danger-wash); border-radius: var(--radius-xs); }
+.viz-funnel-step {
+  scroll-margin-block-start: var(--space-20); display: grid;
+  grid-template-columns: minmax(0,var(--viz-funnel-label)) minmax(0,var(--reader-list-width)) minmax(0,1fr);
+  gap: var(--space-2) var(--space-6); align-items: start; padding: var(--space-3) 0; border-top: var(--border);
+}
+.viz-retention a { color: var(--ink); text-decoration: none; }
 .viz-retention a:hover strong { text-decoration: underline; }
 .viz-retention strong { font-family: var(--numeric); font-size: var(--text-section); }
-.viz-retention svg, .viz-loss-stack { display: block; width: 100%; height: var(--space-3); }
-.viz-track { fill: var(--sunken); }
 .viz-count-bar { fill: var(--link); }
-.viz-histogram svg { display: block; width: 100%; height: var(--space-8); border-bottom: var(--border); }
-.viz-axis-caption { display: flex; justify-content: space-between; gap: var(--space-1); font-size: var(--text-micro); }
+.viz-histogram svg { display: block; width: 100%; height: var(--viz-hist-height); border-bottom: var(--border); }
+.viz-axis-caption { display: flex; justify-content: space-between; font-size: var(--text-micro); }
 .viz-loss { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; font-size: var(--text-small); }
 .viz-loss-keys .btn { min-height: var(--control-compact); }
-.viz-loss-stack { max-width: var(--viz-funnel-label); }
-.viz-loss-keys { flex-basis: 100%; }
-.viz-loss-keys i { width: var(--space-3); height: var(--space-3); background: currentColor; }
 .viz-scroll-hint { font-size: var(--text-caption); color: var(--ink-2); }
 .viz-flow-scroll { overflow-x: auto; min-width: 0; max-width: 100%; border: var(--border); border-radius: var(--radius-sm); padding-block: var(--space-2); }
 .viz-bump { display: block; max-width: none; }
@@ -2107,8 +2119,9 @@ small, .field-note { font-size: var(--text-small); line-height: 1.65; }
 .viz-line-hit { fill: none; stroke: transparent; stroke-width: 14; }
 @media (max-width: 48em) {
   .viz-cohorts { grid-template-columns: minmax(0,1fr); }
-  .viz-funnel-step { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: var(--space-2) var(--space-4); }
-  .viz-funnel-label, .viz-loss { grid-column: 1 / -1; }
+  .viz-retained-table th:first-child { width: 30%; }
+  .viz-funnel-step { grid-template-columns: minmax(0,1fr) auto; gap: var(--space-2) var(--space-4); }
+  .viz-ranks, .viz-loss { grid-column: 1 / -1; }
   .viz-funnel-label { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-2); }
   .viz-slope-layout { grid-template-columns: minmax(0,1fr); }
 }
