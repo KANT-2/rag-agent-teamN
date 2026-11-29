@@ -35,3 +35,8 @@ def context_coverage(path: str) -> dict:
             scored += 1
             complete += value
     return {"complete": complete, "scored": scored, "total": total}
+
+
+@lru_cache(maxsize=16)
+def positions(path: str) -> dict:
+    return {(row.get("question_id"), row.get("repeat") or 0): i for i, row in enumerate(iter_jsonl(path))}

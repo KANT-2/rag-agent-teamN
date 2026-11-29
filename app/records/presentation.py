@@ -228,11 +228,17 @@ def _merge_question_chunks(question: dict, chunks: dict) -> None:
     question["retrieved"] = [{**chunks.get(row.get("chunk_id"), {}), **row} for row in question["retrieved"]]
 
 
-def _questions(record: dict, offset: int, limit: int, query: str, complete: bool, summary_only: bool) -> dict:
+def _questions(record: dict, offset: int, limit: int, query: str, complete: bool, summary_only: bool,
+               question_id: str = "", repeat: int = 0) -> dict:
     if "results.jsonl" not in record["manifest"]["files"]:
         return _empty_page(offset=offset, limit=limit)
     path = store.file_path(record["record_id"], "results.jsonl")
-    result = page_jsonl(path, offset, 1 if complete else limit, query=query)
+    if question_id:
+        position = question_views.positions(str(path)).get((question_id, repeat))
+        items = [] if position is None or offset else page_jsonl(path, position, 1)["items"]
+        result = {"items": items, "offset": offset, "limit": limit, "total": int(position is not None)}
+    else:
+        result = page_jsonl(path, offset, 1 if complete else limit, query=query)
     raw_rows = result["items"]
     result["items"] = [_question(row, complete=complete) for row in raw_rows]
     if complete:
@@ -375,14 +381,15 @@ def _reports(record: dict, path: str, offset: int, limit: int, query: str,
 def content(record_id: str, view: str, *, path: str = "", offset: int = 0, limit: int = 20,
             query: str = "", document: str = "", page: int = 1, pdf_page: int | None = None,
             level: str = "", complete: bool = False, summary_only: bool = False, node: str = "", include_catalog: bool = True,
-            run_index: int = 0, collection: str = "", group: str = "", change: str = "") -> dict:
+            run_index: int = 0, collection: str = "", group: str = "", change: str = "",
+            question_id: str = "", repeat: int = 0) -> dict:
     record, _, config, payload = _context(record_id)
     if view == "documents":
         return document_views.documents(record, payload, document, page, pdf_page)
     if view == "chunks":
         return _chunks(record, payload, offset, limit, query, level)
     if view == "questions":
-        return _questions(record, offset, limit, query, complete, summary_only)
+        return _questions(record, offset, limit, query, complete, summary_only, question_id, repeat)
     if view in ("work_runs", "work_items"):
         source = str(store.file_path(record_id, "outputs.jsonl"))
         if view == "work_runs":

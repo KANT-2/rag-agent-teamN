@@ -116,6 +116,7 @@ def record_view(record_id: str):
 @router.get("/{record_id}/content")
 def record_content(record_id: str, view: str, path: str = "", q: str = "", document: str = "", node: str = "",
                    page: Annotated[int, Query(ge=1)] = 1, pdf_page: Annotated[int | None, Query(ge=1)] = None,
+                   question_id: str = "", repeat: Annotated[int, Query(ge=0)] = 0,
                    run_index: Annotated[int, Query(ge=0)] = 0, collection: str = "", group: str = "", change: str = "",
                    level: str = "", complete: bool = False, summary_only: bool = False, include_catalog: bool = True,
                    offset: Annotated[int, Query(ge=0)] = 0,
@@ -125,7 +126,8 @@ def record_content(record_id: str, view: str, path: str = "", q: str = "", docum
         return presentation.content(record_id, view, path=path, offset=offset, limit=limit,
                                     query=q, document=document, page=page, pdf_page=pdf_page, level=level, complete=complete,
                                     summary_only=summary_only, node=node, include_catalog=include_catalog,
-                                    run_index=run_index, collection=collection, group=group, change=change)
+                                    run_index=run_index, collection=collection, group=group, change=change,
+                                    question_id=question_id, repeat=repeat)
 
 
 @router.get("/{record_id}/text")
