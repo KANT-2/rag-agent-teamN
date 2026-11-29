@@ -1,63 +1,21 @@
 import {EmbeddingCoordinates} from './EmbeddingCoordinates.jsx';
-import {ParsedBlocks,SourceComparison,SourceDocument,useWideDocumentLayout,normalizeOriginalDocuments} from './ParsedPage.jsx';
+import {SourceComparison} from './ParsedPage.jsx';
 import {AnalysisReport,StudyOverview,MaterialReader} from './AnalysisReports.jsx';
 import {StageEvidence} from './StageEvidence.jsx';
 import {VectorHeatmap} from './EvidenceCharts.jsx';
-import {SettingsInspector} from './SettingsInspector.jsx';
-import {Modal} from './Modal.jsx';
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api.js";
 import { useAsync, useQueryPage, useReplayContent } from "../lib/hooks.js";
 import { useSearchQuery } from "../lib/search.js";
-import { setRouteParams } from "../lib/router.js";
 import { durationLabel } from "../lib/format.js";
-import { Button, Empty, LoadState } from "./ui.jsx";
+import { Empty, LoadState } from "./ui.jsx";
 import { Field, Select, TextInput } from "./form.jsx";
 import { Pager } from "./Pager.jsx";
 import { fieldLabel, stageLabel } from "../lib/labels.js";
 import { DocumentText, StructuredData } from "./ResultData.jsx";
 
-const PAGE = 20;
 const revealReader = selector => {if(matchMedia('(max-width:760px)').matches)requestAnimationFrame(()=>document.querySelector(selector)?.scrollIntoView({block:'start',behavior:'smooth'}));};
-const levelLabel = value => ({group:'근거 묶음',window:'겹침을 포함한 구간',chunk:'검색 청크'}[value] || value);
 const pathOf = (id,path) => `/api/replays/${encodeURIComponent(id)}/files/${path}`;
-export function Documents({id,info}) {
- const originalDocs=normalizeOriginalDocuments(info.original_document_details??info.original_documents,id);
- const names=[...new Set([...(info.documents||[]).map(d=>d.file||d.source_file),...(info.document_stats||[]).map(d=>d.source_file),...originalDocs.map(d=>d.source_file)].filter(Boolean))],params=new URLSearchParams(location.search);
- const [document,setDocument]=useState(params.get('document')||names.find(n=>!/qsg/i.test(n))||names[0]||''),[page,setPage]=useState(Number(params.get('page'))||1),[mode,setMode]=useState('parsed'),[settings,setSettings]=useState(false);
- const find=useSearchQuery(''),wide=useWideDocumentLayout();
- const data=useReplayContent(id,'documents',{document,pdf_page:page}),result=data.data;
- const original=originalDocs.find(d=>d.source_file===(result?.document||document)),maxPage=original?.pages||result?.pdf_pages_max||1;
- const choosePage=n=>{const next=Math.max(1,Math.min(maxPage,Math.trunc(Number(n)||1)));setPage(next);setRouteParams({page:next,document:result?.document||document});};
- const changeDocument=value=>{setDocument(value);setPage(1);find.clear();setRouteParams({document:value,page:1});};
- const roleLabel=role=>({cover:'표지',toc:'목차',navigation:'탐색',body:'본문'}[role]||'본문');
- const item=result?.item||{},sourceFile=result?.document||document;
- useEffect(()=>{if(result&&page>maxPage)setPage(maxPage);},[result,page,maxPage]);
- return <div className="evidence-v3 parsed-document-view original-parsed-view"><section className="panel"><div className="panel-heading"><div><h2>파싱 결과와 원본 PDF</h2><p>문서와 실제 PDF 쪽을 고르면 파싱된 내용과 원본 페이지를 함께 확인합니다.</p></div><Button onClick={()=>setSettings(true)}>파싱 설정</Button></div>
- <div className="document-toolbar"><Field label="문서"><Select value={sourceFile} onChange={e=>changeDocument(e.target.value)}>{(result?.documents||names.map(source_file=>({source_file}))).map(d=><option key={d.source_file} value={d.source_file}>{d.source_file}{originalDocs.find(o=>o.source_file===d.source_file)?.pages?` · ${originalDocs.find(o=>o.source_file===d.source_file).pages}쪽`:d.pages?` · 파싱 ${d.pages}쪽`:''}</option>)}</Select></Field><div className="document-page-control"><Button disabled={page<=1} onClick={()=>choosePage(page-1)} aria-label="이전 PDF 페이지">이전</Button><label>PDF <input aria-label="PDF 페이지" type="number" min="1" max={maxPage} value={page} onChange={e=>choosePage(e.target.value)}/><span>/ {result?maxPage:'—'}쪽</span></label><Button disabled={!result||page>=maxPage} onClick={()=>choosePage(page+1)} aria-label="다음 PDF 페이지">다음</Button></div></div>
- <LoadState loading={data.loading} error={data.error} retry={data.reload}>파싱된 페이지를 읽는 중입니다.</LoadState>
- {result&&<div className="page-browser"><aside className="page-outline"><TextInput type="search" aria-label="파싱 페이지 찾기" {...find.bind} placeholder="제목 또는 쪽 번호 찾기"/><div className="page-outline-list">{(result.navigation||[]).filter(n=>!find.query||`${n.pdf_page} ${n.title}`.includes(find.query)).map(n=><button type="button" key={n.page} aria-current={page===n.pdf_page?'page':undefined} onClick={()=>choosePage(n.pdf_page)}><span>{n.pdf_page}</span><div><small>{roleLabel(n.role)}</small><strong>{n.title||`PDF ${n.pdf_page}쪽`}</strong></div></button>)}</div></aside><div className="parsed-comparison-main"><header className="document-page-heading"><strong>PDF {page}쪽 {item.pdf_page&&<span className="subtle-badge">{roleLabel(item.page_role)}</span>}</strong><span>{item.blocks?.length||0}개 의미 블록</span></header><div className="reader-tabs parsed-view-tabs">{[['parsed','파싱 결과'],['structure','블록 구조'],['pdf','원본 PDF']].map(([key,label])=><button className={key==='pdf'?'mobile-pdf-tab':''} key={key} type="button" aria-pressed={mode===key} onClick={()=>setMode(key)}>{label}</button>)}</div>
- <div className={`parsed-original-columns mobile-${mode==='pdf'?'pdf':'result'}`}><article className="parsed-page-detail">
- {item.pdf_page?mode==='structure'?<div className="block-structure-list reader-scroll">{(item.blocks||[]).map((b,i)=><article key={i}><span className="block-index">{i+1}</span><div><span className="subtle-badge">{{heading:'제목',paragraph:'본문',procedure:'절차',table_row:'표 행',warning:'주의',figure:'그림 설명'}[b.kind]||b.kind}</span><DocumentText text={b.text}/>{b.applicable_models?.length>0&&<p className="block-condition">적용 모델: {b.applicable_models.join(', ')}</p>}</div></article>)}</div>:<div className="parsed-page-body reader-scroll"><ParsedBlocks item={item}/></div>:<div className="original-unavailable"><strong>PDF {page}쪽의 파싱 결과가 없습니다.</strong><p>이 기록에는 일부 페이지만 파싱되어 있습니다. 원본 PDF에서 해당 쪽을 확인할 수 있습니다.</p></div>}
- </article><aside className="parsed-original-pane"><SourceDocument key={sourceFile} id={id} sourceFile={sourceFile} pages={[page]} selectedPage={page} onPageChange={choosePage} originalDocuments={originalDocs} active={wide||mode==='pdf'} showModeTabs={false} showPageControls={false}/></aside></div></div></div>}
- </section><Modal id="parsing-settings" open={settings} title="실행에 사용한 파싱 설정" onClose={()=>setSettings(false)}><SettingsInspector config={info.config} initial="parse"/></Modal></div>;
-}
-
-export function Chunks({id,info,initialQuery=''}) {
- const search=useSearchQuery(initialQuery),query=search.query;
- const [selected,setSelected]=useState(0),[settings,setSettings]=useState(false);
- const [level,setLevel]=useState(initialQuery?'':info.config?.indexes?.[0]?.level||'');
- const [offset,setOffset]=useQueryPage(JSON.stringify([query,level]));
- const data=useReplayContent(id,'chunks',{q:query,offset,limit:PAGE,level});
- useEffect(()=>setSelected(0),[query,level]);
- const rows=data.data?.items||[],chunk=rows[Math.min(selected,rows.length-1)];
- const highlight=(chunk?.text||'').split('\n').find(t=>t.length>35&&!/^[#|>]/.test(t))?.slice(0,35)||'';
- return <section className="panel evidence-v3 chunk-comparison"><div className="panel-heading"><div><h2>청크와 실제 문서 비교</h2><p>청크를 고르면 같은 페이지의 파싱 원문 또는 PDF와 나란히 볼 수 있습니다.</p></div><Button onClick={()=>setSettings(true)}>청킹 설정</Button></div><div className="evidence-toolbar"><Field label="청크 검색"><TextInput type="search" aria-label="청크 검색" {...search.bind} placeholder="청크 본문, ID, 문서명"/></Field><Field label="청크 종류"><Select value={level} onChange={e=>setLevel(e.target.value)}><option value="">모든 계층</option>{(info.config?.chunking?.levels||[]).map(l=><option value={l.name} key={l.name}>{levelLabel(l.name)}</option>)}</Select></Field><span className="subtle-badge">{(data.data?.total||0).toLocaleString('ko')}개</span></div>
- <LoadState loading={data.loading} error={data.error} retry={data.reload}>청크와 출처를 읽는 중입니다.</LoadState>
- {chunk?<div className="content-split"><div className="item-list" aria-label="청크 목록">{rows.map((r,i)=><button type="button" key={r.chunk_id||i} className="item-option" aria-pressed={selected===i} onClick={()=>{setSelected(i);revealReader('.comparison-result');}}><span className="item-eyebrow">{levelLabel(r.level)} · PDF {(r.pdf_pages||[]).join(', ')}쪽</span><strong>{r.section_title||r.text?.replace(/^#+\s*/,'').slice(0,75)}</strong><small>{r.source_file}</small></button>)}</div><div className="selected-content"><SourceComparison key={chunk.chunk_id} id={id} sourceFile={chunk.source_file} pages={chunk.pdf_pages} highlight={highlight} label="청크" originalDocuments={info.original_document_details??info.original_documents}><section><div className="selected-content-heading"><div><span className="eyebrow">생성된 청크</span><h3>{chunk.section_title||levelLabel(chunk.level)}</h3></div><span className="subtle-badge">{chunk.token_count?.toLocaleString('ko')||'—'}토큰</span></div><p className="evidence-source">{chunk.source_file} · PDF {(chunk.pdf_pages||[]).join(', ')}쪽</p><div className="chunk-body reader-scroll"><DocumentText text={chunk.text}/></div><footer className="reader-provenance"><span>{levelLabel(chunk.level)}</span><span>원문 범위 {chunk.char_start}–{chunk.char_end}</span></footer></section></SourceComparison></div></div>:!data.loading&&<Empty>조건에 맞는 청크가 없습니다.</Empty>}
- <Pager offset={offset} total={data.data?.total} onChange={v=>{setOffset(v);setSelected(0);}}/><Modal id="chunk-settings" open={settings} title="실행에 사용한 청킹 설정" onClose={()=>setSettings(false)}><SettingsInspector config={info.config} initial="chunking"/></Modal></section>;
-}
-
 function QuestionSources({question,id}) {
  const [selected,setSelected]=useState(0);
  const sources=question.retrieved||[],source=sources[Math.min(selected,sources.length-1)];
