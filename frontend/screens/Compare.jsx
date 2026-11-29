@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { Field, Select, TextInput } from "../components/form.jsx";
-import { Button, Empty, LoadState, Loading, PageHeader, Panel, SectionHeading, Table, Tag } from "../components/ui.jsx";
+import { Button, Empty, LoadState, Loading, PageHeader, Panel, SectionHeading, TabBar, Table, Tag } from "../components/ui.jsx";
 import { MetricLabel } from "../components/MetricLabel.jsx";
 import { deltaDirection, fmtDelta, fmtMetric, formatValue } from "../lib/format.js";
 import { fieldLabel, METRICS } from "../lib/labels.js";
-import { DocumentText } from "../components/ResultData.jsx";
+import { AnswerComparison } from "../components/AnswerComparison.jsx";
+import { ConditionDiff } from "../components/ConditionDiff.jsx";
+import { PairedExplorer } from "../components/AnalysisReports.jsx";
 import { Pager } from "../components/Pager.jsx";
 import { Modal } from "../components/Modal.jsx";
 import { useSearchQuery } from "../lib/search.js";
 import { api } from "../lib/api.js";
-import { useAsync, useReplayContent } from "../lib/hooks.js";
+import { useAsync } from "../lib/hooks.js";
 import { recordHref, volatileMetric } from "../lib/records.js";
 import { href, setRouteParams, useRoute } from "../lib/router.js";
 
@@ -20,7 +22,7 @@ function Picker({a,b,records}) {
 }
 function MetricComparison({metrics}) {
  const [all,setAll]=useState(false);
- const primary = METRICS.map(metric => metric.key).filter(key => metrics[key]);
+ const primary = METRICS.map(metric => metric.key).filter(key => metrics[key]?.delta != null);
  const completeKeys = [...primary, ...Object.keys(metrics).filter(key =>
    !METRICS.some(metric => metric.key === key) && metrics[key].delta !== null && !volatileMetric(key))];
  const keys=all?completeKeys:primary.length?primary:completeKeys.slice(0,6);
@@ -45,31 +47,39 @@ function conditionName(path){
 }
 function SettingsComparison({diff,available,a,b}) {
  const rows=Object.entries(diff||{});
- return <Panel className="settings-comparison"><SectionHeading title="달라진 실험 조건" description="단계별로 달라진 값만 나란히 표시합니다."><Tag>{rows.length}개</Tag></SectionHeading>{available&&(available.a===false||available.b===false)?<p className="notice">{available.a===false&&available.b===false?'두 실험 모두':available.a===false?'기준 실험에':'비교 실험에'} 실행 설정이 기록되어 있지 않아 같은 조건인지 확인할 수 없습니다.</p>:rows.length?<Table className="condition-comparison-table"><thead><tr><th>단계 · 조건</th><th>기준 실험</th><th>비교 실험</th></tr></thead><tbody>{rows.map(([path,[left,right]])=>{const [stage,label]=conditionName(path);return <tr key={path}><th scope="row" title={path}><span>{stage}</span><strong>{label}</strong></th><td data-label="기준 실험"><ConditionValue value={left} path={path} id={a}/></td><td data-label="비교 실험"><ConditionValue value={right} path={path} id={b}/></td></tr>;})}</tbody></Table>:<p className="muted">{available?.a&&available?.b?'기록된 실행 설정의 값이 같습니다.':'비교할 실행 설정 차이가 기록되어 있지 않습니다.'}</p>}</Panel>;
+ return <Panel className="settings-comparison" id="comparison-settings"><SectionHeading title="달라진 실험 조건" description="단계별로 달라진 값만 나란히 표시합니다."><a className="text-action" href="#comparison-questions">문항별 변화로 이동 ↓</a><Tag>{rows.length}개</Tag></SectionHeading>{available&&(available.a===false||available.b===false)?<p className="notice">{available.a===false&&available.b===false?'두 실험 모두':available.a===false?'기준 실험에':'비교 실험에'} 실행 설정이 기록되어 있지 않아 같은 조건인지 확인할 수 없습니다.</p>:rows.length?<Table className="condition-comparison-table"><thead><tr><th>단계 · 조건</th><th>기준 실험</th><th>비교 실험</th></tr></thead><tbody>{rows.map(([path,[left,right]])=>{const [stage,label]=conditionName(path);return <tr key={path}><th scope="row" title={path}><span>{stage}</span><strong>{label}</strong></th>{typeof left==="string" && typeof right==="string" && !path.includes("content_ref")?<td className="diff-cell" colSpan={2}><ConditionDiff before={left} after={right} pattern={path.endsWith(".pattern")}/></td>:<><td data-label="기준 실험"><ConditionValue value={left} path={path} id={a}/></td><td data-label="비교 실험"><ConditionValue value={right} path={path} id={b}/></td></>}</tr>;})}</tbody></Table>:<p className="muted">{available?.a&&available?.b?'기록된 실행 설정의 값이 같습니다.':'비교할 실행 설정 차이가 기록되어 있지 않습니다.'}</p>}</Panel>;
 }
-function QuestionEvidence({recordId,change,label}){
- const [source,setSource]=useState(0);
- const query = useReplayContent(recordId, 'questions', { q: change.question_id, offset: 0, limit: 50 });
- const row=query.data?.items?.find(item=>item.question_id===change.question_id&&Number(item.repeat||0)===change.repeat),evidence=row?.retrieved||[],chosen=evidence[Math.min(source,evidence.length-1)];
- return <section><h3>{label}</h3><LoadState loading={query.loading} error={query.error} retry={query.reload}>이 문항의 실제 근거를 읽는 중입니다.</LoadState>{row&&<><p className="comparison-source-rank">첫 정답 근거 {row.has_gold?(row.first_gold_rank?`${row.first_gold_rank}위`:'찾지 못함'):'평가 라벨 없음'}</p>{evidence.length>0?<><Field label={`${label} 검색 근거`}><Select value={source} onChange={e=>setSource(Number(e.target.value))}>{evidence.map((item,i)=><option value={i} key={i}>{item.rank||i+1}위 · {item.source_file||'문서 정보 없음'} · PDF {(item.pdf_pages||[item.pdf_page]).filter(Boolean).join(', ')}쪽</option>)}</Select></Field><div className="comparison-source-body reader-scroll"><DocumentText text={chosen?.text||'이 근거에는 본문이 저장되어 있지 않습니다.'}/></div></>:<Empty>저장된 검색 근거가 없습니다.</Empty>}{row.answer&&<div className="comparison-source-answer"><h4>생성 답변</h4><DocumentText text={row.answer}/></div>}<Button size="small" href={recordHref(recordId)+'&tab=questions&q='+encodeURIComponent(change.question_id)}>실제 근거·답변 보기</Button></>}{!row&&!query.loading&&!query.error&&<Empty>해당 문항의 상세 결과가 없습니다.</Empty>}</section>;
+function ReportComparison({data}) {
+ const source = [data.b,data.a].find(side=>side.paired_material);
+ const reports = source || [data.b,data.a].find(side=>side.has_reports);
+ const parentReport = data.a.category === "web_experiment_published";
+ return <Panel id="comparison-questions"><SectionHeading title="공통 평가 문항 0개" description={parentReport ?
+   "기준 기록은 분석 보고서이며 개별 실행 결과가 없습니다. 두 기록의 문항을 직접 대조할 수 없습니다." :
+   "두 기록에 같은 문항 ID와 반복 회차의 평가 결과가 없습니다."}/>
+   <p>기준에만 있는 문항 {data.questions.counts.only_a}개 · 비교에만 있는 문항 {data.questions.counts.only_b}개</p>
+   {reports && <Button href={href("records",{id:reports.record_id,tab:"reports",material:reports.paired_material})}>{source?"문항별 전후 분석 자료 열기":"기록된 분석 자료 열기"}</Button>}
+   {source && <><h3>기록에 저장된 근거 전후 비교</h3><PairedExplorer id={source.record_id} path={source.paired_material}/></>}
+   <a className="text-action" href="#comparison-settings">설정 차이로 이동</a>
+ </Panel>;
 }
-function ChangedQuestions({questions,a,b,offset,onPage,search,loading}) {
+function ChangedQuestions({questions,a,b,offset,onPage,search,loading,transition,onTransition}) {
  const [detail,setDetail]=useState(null),{counts,changes}=questions;
  const rank=(change,i)=>change.has_gold?.[i]===false?'평가 없음':change.first_gold_rank[i]?`${change.first_gold_rank[i]}위`:'없음';
- return <Panel className="changed-questions"><SectionHeading title="문항별 변화" description={<>공통 {questions.common??'—'}문항 중 결과가 달라진 {questions.all_changes??questions.total??changes.length}문항입니다.</>}/><div className="comparison-counts">{[['검색 개선',counts.improved,'positive'],['검색 저하',counts.regressed,'negative'],['검색 순서 변경',counts.retrieval_changed],['답변 변경',counts.answer_changed]].map(([label,n,tone])=><div key={label}><span>{label}</span><strong className={tone||''}>{n}</strong></div>)}</div><p className="proof-caption">검색 개선·저하는 첫 정답 근거가 나온 순위의 변화입니다. 생성 답변의 정답 판정과 별개입니다.</p><div className="search-control"><TextInput type="search" aria-label="비교 문항 검색" placeholder="질문 또는 문항 ID 검색" {...search.bind}/></div>{loading&&changes.length>0&&<Loading>선택한 문항 페이지를 읽는 중입니다.</Loading>}
- {changes.length?<><Table className="question-change-table" busy={loading}><thead><tr><th>문항</th><th className="num">기준 정답 순위</th><th className="num">비교 정답 순위</th><th>변화 · 상세</th></tr></thead><tbody>{changes.map(change=><tr key={`${change.question_id}-${change.repeat}`}><td><span className="comparison-question-text" title={change.question}>{change.question}</span></td><td className="num" data-label="기준 정답 순위">{rank(change,0)}</td><td className="num" data-label="비교 정답 순위">{rank(change,1)}</td><td><div className="question-change-actions">{change.direction==='improved'?<Tag tone="ok">개선</Tag>:change.direction==='regressed'?<Tag tone="err">저하</Tag>:<Tag>{change.answer_changed?'답변 변경':'검색 변경'}</Tag>}<button type="button" className="text-action" onClick={()=>setDetail(change)} aria-label={`문항 상세 · ${change.question}`}>상세</button></div></td></tr>)}</tbody></Table><Pager offset={questions.offset??offset} total={questions.total??changes.length} limit={20} onChange={onPage}/></>:loading?<Loading>문항별 변화 페이지를 읽고 있습니다.</Loading>:<Empty><strong>{search.query?'검색 조건에 맞는 변경 문항이 없습니다.':'공통 문항에서 달라진 결과가 없습니다.'}</strong>{(counts.only_a>0||counts.only_b>0)&&<p>기준에만 있는 문항 {counts.only_a}개 · 비교에만 있는 문항 {counts.only_b}개</p>}</Empty>}
- <Modal size="comparison" id="comparison-question" open={!!detail} title="문항별 실제 근거 대조" onClose={()=>setDetail(null)}>{detail&&<><p className="comparison-detail-question">{detail.question}</p><p className="proof-caption">문항 <code>{detail.question_id}</code> · 반복 {detail.repeat+1}회</p><div className="comparison-detail-columns"><QuestionEvidence key={a+detail.question_id} recordId={a} change={detail} label="기준 실험"/><QuestionEvidence key={b+detail.question_id} recordId={b} change={detail} label="비교 실험"/></div></>}</Modal>
+ return <Panel className="changed-questions" id="comparison-questions"><SectionHeading title="문항별 변화" description={<>공통 {questions.common??'—'}문항 중 결과가 달라진 {questions.all_changes??questions.total??changes.length}문항입니다.</>}><a className="text-action" href="#comparison-settings">설정 차이로 이동 ↑</a></SectionHeading><div className="comparison-counts">{[['검색 개선',counts.improved,'positive'],['검색 저하',counts.regressed,'negative'],['검색 순서 변경',counts.retrieval_changed],['답변 변경',counts.answer_changed]].map(([label,n,tone])=><div key={label}><span>{label}</span><strong className={tone||''}>{n}</strong></div>)}</div><p className="proof-caption">검색 개선·저하는 첫 정답 근거가 나온 순위의 변화입니다. 생성 답변의 정답 판정과 별개입니다.</p><TabBar label="답변 정오 변화" value={transition} onChange={onTransition} options={[["","전체 변화",questions.all_changes],["corrected","오답→정답 (교정)",counts.corrected],["answer_regressed","정답→오답 (회귀)",counts.answer_regressed]]}/><div className="search-control"><TextInput type="search" aria-label="비교 문항 검색" placeholder="질문 또는 문항 ID 검색" {...search.bind}/></div>{loading&&changes.length>0&&<Loading>선택한 문항 페이지를 읽는 중입니다.</Loading>}
+ {changes.length?<><Table className="question-change-table" busy={loading}><thead><tr><th>문항</th><th className="num">기준 정답 순위</th><th className="num">비교 정답 순위</th><th>변화 · 상세</th></tr></thead><tbody>{changes.map(change=><tr key={`${change.question_id}-${change.repeat}`}><td><span className="comparison-question-text" title={change.question}>{change.question}</span></td><td className="num" data-label="기준 정답 순위">{rank(change,0)}</td><td className="num" data-label="비교 정답 순위">{rank(change,1)}</td><td><div className="question-change-actions">{change.answer_transition && <Tag tone={change.answer_transition==="corrected"?"ok":"err"}>{change.answer_transition==="corrected"?"교정":"회귀"}</Tag>}{change.direction==='improved'?<Tag tone="ok">개선</Tag>:change.direction==='regressed'?<Tag tone="err">저하</Tag>:change.answer_changed||change.retrieval_changed?<Tag>{change.answer_changed?'답변 변경':'검색 변경'}</Tag>:null}<button type="button" className="text-action" onClick={()=>setDetail(change)} aria-label={`문항 상세 · ${change.question}`}>상세</button></div></td></tr>)}</tbody></Table><Pager offset={questions.offset??offset} total={questions.total??changes.length} limit={20} onChange={onPage}/></>:loading?<Loading>문항별 변화 페이지를 읽고 있습니다.</Loading>:<Empty><strong>{search.query||transition?'검색 조건에 맞는 변경 문항이 없습니다.':'공통 문항에서 달라진 결과가 없습니다.'}</strong>{(counts.only_a>0||counts.only_b>0)&&<p>기준에만 있는 문항 {counts.only_a}개 · 비교에만 있는 문항 {counts.only_b}개</p>}</Empty>}
+ <Modal size="comparison" id="comparison-question" open={!!detail} title="문항별 실제 근거 대조" onClose={()=>setDetail(null)}>{detail&&<><p className="comparison-detail-question">{detail.question}</p><p className="proof-caption">문항 <code>{detail.question_id}</code> · 반복 {detail.repeat+1}회</p><AnswerComparison a={a} b={b} change={detail}/></>}</Modal>
  </Panel>;
 }
 export function Compare({active}) {
  const {params}=useRoute(),a=params.get('a'),b=params.get('b');
- const search=useSearchQuery(),pageKey=`${a}|${b}|${search.query}`,pairKey=`${a}|${b}`;
+ const [transition,setTransition]=useState("");
+ const search=useSearchQuery(),pageKey=`${a}|${b}|${search.query}|${transition}`,pairKey=`${a}|${b}`;
  const sectionRef=useRef(null),[visiblePair,setVisiblePair]=useState('');
  const [page,setPage]=useState({key:'',offset:0}),offset=page.key===pageKey?page.offset:0;
  const catalog=useAsync(signal=>api('/replays',{signal,query:{scope:'experiments',limit:200,compact:true}}),[],{enabled:active});
- const result=useAsync(signal=>api('/replays/compare',{signal,query:{a,b,limit:20,summary_only:true}}),[a,b],{enabled:!!(active&&a&&b),keep:true});
+ const result=useAsync(signal=>api('/replays/compare',{signal,query:{a,b,limit:20,summary_only:true,include_judgements:true}}),[a,b],{enabled:!!(active&&a&&b),keep:true});
  const data=result.data?.a?.record_id===a&&result.data?.b?.record_id===b?result.data:undefined;
- const pages=useAsync(signal=>api('/replays/compare',{signal,query:{a,b,offset,limit:20,q:search.query,questions_only:true}}),[a,b,offset,search.query],{enabled:!!(active&&a&&b&&visiblePair===pairKey),keep:true});
+ const pages=useAsync(signal=>api('/replays/compare',{signal,query:{a,b,offset,limit:20,q:search.query,questions_only:true,include_judgements:true,answer_transition:transition}}),[a,b,offset,search.query,transition],{enabled:!!(active&&a&&b&&visiblePair===pairKey&&data?.questions.common>0),keep:false});
  const questions=pages.data?.a?.record_id===a&&pages.data?.b?.record_id===b?pages.data.questions:data?.questions;
  useEffect(()=>{if(!data||!sectionRef.current)return;const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting))setVisiblePair(pairKey);},{rootMargin:'200px'});observer.observe(sectionRef.current);return()=>observer.disconnect();},[pairKey,Boolean(data)]);
  return <section id="view-compare" className="view-section lab-page compare-page"><PageHeader
@@ -80,6 +90,6 @@ export function Compare({active}) {
   />
   <Picker key={`${a}-${b}`} a={a} b={b} records={catalog.data?.records||[]}/><LoadState loading={result.loading} error={result.error} retry={result.reload}>두 실험을 비교하는 중입니다.</LoadState>
   {!a&&!b&&<Panel className="compare-empty"><Empty><div className="compare-empty-symbol" aria-hidden="true"><i/><i/></div><h2>어떤 변경이 효과가 있었나요?</h2><p>위에서 기준 실험과 비교할 실험을 선택하세요.<br/>파싱·청킹·검색 조건과 문항별 결과를 함께 비교합니다.</p></Empty></Panel>}
-  {data&&<div className="evidence-stack"><div className="comparison-records">{[['A','기준 실험',data.a],['B','비교 실험',data.b]].map(([letter,label,r])=><Panel as="article" key={letter}><span className="compare-letter">{letter}</span><div><p className="eyebrow">{label}</p><h2><a href={recordHref(r.record_id)}>{r.title}</a></h2><p>{r.dataset_name||'분석 보고서'}</p></div></Panel>)}</div>{data.dataset_comparison==='unknown'?<p className="notice">질문셋 버전 정보가 없어 동일한 문항 구성인지 확인할 수 없습니다.</p>:!data.same_dataset&&<p className="notice">서로 다른 데이터셋의 기록입니다. 점수 차이는 동일한 문항에 대한 비교가 아닐 수 있습니다.</p>}<MetricComparison metrics={data.metrics}/><SettingsComparison diff={data.config} available={data.config_available} a={a} b={b}/><div ref={sectionRef}>{pages.error&&<LoadState error={pages.error} retry={pages.reload}/>}<ChangedQuestions questions={questions||data.questions} a={a} b={b} offset={offset} onPage={next=>setPage({key:pageKey,offset:next})} search={search} loading={pages.loading||visiblePair!==pairKey}/></div></div>}
+  {data&&<div className="evidence-stack"><div className="comparison-records">{[['A','기준 실험',data.a],['B','비교 실험',data.b]].map(([letter,label,r])=><Panel as="article" key={letter}><span className="compare-letter">{letter}</span><div><p className="eyebrow">{label}</p><h2><a href={recordHref(r.record_id)}>{r.title}</a></h2><p>{r.dataset_name||'분석 보고서'}</p></div></Panel>)}</div>{data.dataset_comparison==='unknown'?<p className="notice">질문셋 버전 정보가 없어 동일한 문항 구성인지 확인할 수 없습니다.</p>:!data.same_dataset&&<p className="notice">서로 다른 데이터셋의 기록입니다. 점수 차이는 동일한 문항에 대한 비교가 아닐 수 있습니다.</p>}{data.questions.common===0 && <ReportComparison data={data}/>}<MetricComparison metrics={data.metrics}/><SettingsComparison diff={data.config} available={data.config_available} a={a} b={b}/>{data.questions.common>0&&<div ref={sectionRef}>{pages.error&&<LoadState error={pages.error} retry={pages.reload}/>}<ChangedQuestions questions={questions||data.questions} a={a} b={b} offset={offset} onPage={next=>setPage({key:pageKey,offset:next})} search={search} transition={transition} onTransition={setTransition} loading={pages.loading||visiblePair!==pairKey}/></div>}</div>}
  </section>;
 }

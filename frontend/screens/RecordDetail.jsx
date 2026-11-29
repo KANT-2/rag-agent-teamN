@@ -11,7 +11,8 @@ import { Modal } from "../components/Modal.jsx";
 import { Field, TextArea } from "../components/form.jsx";
 import { Button, LoadState, PageHeader, Panel, SectionHeading, TabBar, Tag } from "../components/ui.jsx";
 import { Chunks, Documents, Vectors } from "../components/RecordReaders.jsx";
-import { Questions, Stages, Reports } from "../components/RecordEvidence.jsx";
+import { Questions } from "../components/QuestionReader.jsx";
+import { Stages, Reports } from "../components/RecordEvidence.jsx";
 import { ConditionMeasures, RawFields } from "../components/ReportMeasures.jsx";
 import { WorkResults } from "../components/WorkResults.jsx";
 import { DocumentText, StructuredData } from "../components/ResultData.jsx";
@@ -20,7 +21,7 @@ import { creatorLabel, fmtTime, formatValue, pusherLabel, shortSha, sizeLabel } 
 import { useAsync } from "../lib/hooks.js";
 import { useJobs } from "../lib/jobs.js";
 import { recordHref } from "../lib/records.js";
-import { href, setRouteParams, useScreenParams } from "../lib/router.js";
+import { href, navigate, recordTabHref, useScreenParams } from "../lib/router.js";
 
 function Notes({notes}) {
  const [open,setOpen]=useState(false);
@@ -39,8 +40,8 @@ function Overview({record,info,onTab}) {
  const verdict = note?.verdict || note?.content?.verdict, decision = note?.decision || note?.content?.decision;
  const reason = note?.content?.decision_rationale?.replace(/재현(?:용)?\s+커밋\s+[a-f0-9]{40}\.?/g, "").trim();
  return <div className="evidence-stack"><Panel className="decision-summary"><SectionHeading title="기록된 판단">
-   <Tag>{verdict ? formatValue(verdict,"verdict") : "결과 판단 미기록"}</Tag>
-   <Tag>{decision ? "채택 판단 · "+formatValue(decision,"decision") : "채택 판단 미기록"}</Tag>
+   {(verdict || decision) && <Tag>{verdict ? formatValue(verdict,"verdict") : "결과 판단 미기록"}</Tag>}
+   {(verdict || decision) && <Tag>{decision ? "채택 판단 · "+formatValue(decision,"decision") : "채택 판단 미기록"}</Tag>}
  </SectionHeading><p>{reason || (verdict || decision ? "판단 이유 미기록" : "판단 미기록")}</p></Panel>
  {info.condition_measures && <Panel><SectionHeading title="비교 조건별 결과" description="충족 수는 평가 가능 문항 기준입니다. 근거 수와 입력 토큰은 값이 저장된 문항의 평균입니다."/><ConditionMeasures rows={info.condition_measures.rows} aggregate/></Panel>}
  <MetricCards metrics={record.metrics} coverage={info.context_coverage} overview/>
@@ -103,7 +104,7 @@ export function RecordDetail({id,active,onBack,picking=false,returnRecord=''}) {
  const tabs=[['overview','결과 요약'],['documents','파싱'],['chunks','청킹'],['vectors','임베딩'],['questions','문항·검색 결과'],['stages','단계별 입출력'],['work','작업 결과'],['reports','분석 자료'],['reproduction',m.kind==='evaluation'?'재현·제출':'설정·파일']].filter(([key])=>['overview','reproduction'].includes(key)||available.has(key));
  const requested={config:available.has('documents')?'documents':'reproduction',code:'reproduction'}[params.get('tab')]||params.get('tab')||'overview';
  const tab=tabs.some(([key])=>key===requested)?requested:'overview';
- const onTab=key=>setRouteParams({tab:key==='overview'?null:key});
+ const onTab=key=>navigate(recordTabHref(id,key==="overview"?null:key),{replace:true});
  const canReproduce=m.kind==='evaluation'&&m.files['config.yaml']&&m.files['dataset.jsonl']&&m.code?.commit&&!record.reproduction_of;
  return <section ref={pageRef} id="view-records" className="view-section lab-page detail-page">
   <PageHeader
@@ -122,8 +123,8 @@ export function RecordDetail({id,active,onBack,picking=false,returnRecord=''}) {
    {tab==='documents'&&<Documents id={id} info={info} params={params} active={active}/>}
    {tab==='chunks'&&<Chunks id={id} info={info} params={params} active={active}/>}
    {tab==='vectors'&&<Vectors id={id} files={m.files} info={info} params={params} active={active}/>}
-   {tab==='questions'&&<Questions id={id} generated={m.generate} initialQuery={params.get('q')||''}/>}
-   {tab==='stages'&&<Stages id={id} info={info} initialQuery={params.get('q')||''}/>}
+   {tab==='questions'&&<Questions id={id} generated={m.generate} params={params} active={active}/>}
+   {tab==='stages'&&<Stages id={id} info={info} initialQuery={params.get('stageSearch')??params.get('q')??''}/>}
    {tab==='reports'&&<Reports id={id} info={info} initialPath={params.get("material") || ""}/>}
    {tab==='work'&&<WorkResults id={id}/>}
    {tab==='reproduction'&&<Reproduction record={record} info={info} returnTo={href('records',{id,tab:'reproduction',purpose:picking?'submission':null,return_record:picking?returnRecord:null})} onChange={result=>{if(result)detail.set(current=>({...current,...result}));detail.reload();}} onReproduce={reproduce} requesting={requesting}/>}

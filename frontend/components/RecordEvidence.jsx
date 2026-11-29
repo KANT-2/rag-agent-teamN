@@ -1,7 +1,7 @@
+import { recordTabHref } from "../lib/router.js";
 import { FriendlyError } from "./FriendlyError.jsx";
 import {AnalysisReport,StudyOverview,MaterialReader,PairedExplorer} from './AnalysisReports.jsx';
 import {StageEvidence} from './StageEvidence.jsx';
-import {Modal} from './Modal.jsx';
 import { useEffect, useRef, useState } from "react";
 import { useQueryPage, useReplayContent } from "../lib/hooks.js";
 import { useSearchQuery } from "../lib/search.js";
@@ -14,38 +14,6 @@ import { DocumentText, StructuredData } from "./ResultData.jsx";
 
 const revealReader = selector => {if(matchMedia('(max-width:760px)').matches)requestAnimationFrame(()=>document.querySelector(selector)?.scrollIntoView({block:'start',behavior:'smooth'}));};
 const pathOf = (id,path) => `/api/replays/${encodeURIComponent(id)}/files/${path}`;
-function QuestionSources({question,id}) {
- const [selected,setSelected]=useState(0);
- const sources=question.retrieved||[],source=sources[Math.min(selected,sources.length-1)];
- return source?<div className="question-source-reader"><div className="source-rank-picker" aria-label="검색된 근거 선택">{sources.map((r,i)=><button key={i} type="button" aria-pressed={selected===i} onClick={()=>setSelected(i)}><strong>{r.rank||i+1}위</strong><span>PDF {(r.pdf_pages||[r.pdf_page]).filter(Boolean).join(', ')}쪽</span></button>)}</div>
-  <div className="source-detail"><div className="section-heading"><div><h4>{source.section_title||source.source_file}</h4><p className="evidence-source">{source.source_file} · PDF {(source.pdf_pages||[source.pdf_page]).filter(Boolean).join(', ')}쪽{source.score!=null?` · 점수 ${Number(source.score).toFixed(4)}`:''}</p></div><a className="text-action evidence-chunk-link" href={`/records?id=${id}&tab=chunks&q=${encodeURIComponent(source.chunk_id)}`}>청크와 출처 보기 →</a></div><div className="source-body reader-scroll" key={selected}><DocumentText text={source.text||'이 실행에는 근거 본문이 저장되지 않았습니다. 청크와 출처에서 확인하세요.'}/></div></div>
- </div>:<Empty>저장된 검색 근거가 없습니다.</Empty>;
-}
-
-export function Questions({id,generated,initialQuery=''}) {
- const search=useSearchQuery(initialQuery),query=search.query;
- const [selected,setSelected]=useState(0),[tab,setTab]=useState('sources');
- const [offset,setOffset]=useQueryPage(query);
- const data=useReplayContent(id,'questions',{q:query,offset,limit:10,summary_only:true});
- useEffect(()=>setSelected(0),[query]);
- const rows=data.data?.items||[],summary=rows[Math.min(selected,rows.length-1)];
- const full=useReplayContent(id,'questions',{q:query,offset:offset+Math.max(0,Math.min(selected,rows.length-1)),limit:1,complete:true},{enabled:rows.length>0});
- const question=full.data?.items?.[0]||(summary?{...summary,retrieved:[]}:null);
- return <Panel><SectionHeading title="문항별 결과" description={generated?'질문을 고르면 검색 근거와 답변을 확인할 수 있습니다.':'답변 생성을 생략한 검색 평가입니다. 문항을 골라 검색 근거를 확인하세요.'}><Tag>{(data.data?.total||0).toLocaleString('ko')}문항</Tag></SectionHeading>
-  <div className="search-control"><TextInput type="search" aria-label="문항 검색" {...search.bind} placeholder="질문 또는 문항 ID 검색"/></div>
-  <LoadState loading={data.loading} error={data.error} retry={data.reload}>문항 결과를 불러오는 중입니다.</LoadState>
-  {question&&<div className="content-split question-split"><div className="item-list" aria-label="문항 목록">{rows.map((r,i)=><button type="button" key={r.run_id||r.question_id||i} className="item-option" aria-pressed={selected===i} onClick={()=>{setSelected(i);revealReader('.question-reader');}}><span className="item-eyebrow">{r.question_id ? <code>{r.question_id}</code> : `문항 ${offset+i+1}`}</span><strong>{r.question}</strong><small>{r.error?'실행 오류':r.has_gold?(r.first_gold_rank?`첫 정답 근거 ${r.first_gold_rank}위`:'정답 근거를 찾지 못함'):'검색 결과 저장'}</small></button>)}</div>
-   <article className="selected-content question-reader"><p className="eyebrow">{question.question_id ? <code>{question.question_id}</code> : '질문'}</p><h3 className="question-title">{question.question}</h3>{question.error&&<FriendlyError><p>{question.error}</p></FriendlyError>}
-    <LoadState loading={full.loading} error={full.error} retry={full.reload}>선택한 문항의 근거와 답변을 읽는 중입니다.</LoadState>{!full.loading&&!full.error&&<><TabBar label="문항 결과 종류" value={tab} onChange={setTab}
-    options={[['sources',`검색 근거 ${question.retrieved.length}개`],...(question.answer?[['answer','생성 답변']]:[]),...(question.reference_answer?[['reference','참고 답변']]:[])]}/>
-    {tab==='answer'&&question.answer?<div className="reader-scroll"><DocumentText text={question.answer}/></div>:tab==='reference'&&question.reference_answer?<div className="reader-scroll"><DocumentText text={question.reference_answer}/></div>:<QuestionSources key={question.question_id+'-'+question.repeat} id={id} question={question}/>}
-    </>}<a className="text-action question-stage-link" href={`/records?id=${id}&tab=stages&q=${encodeURIComponent(question.question_id)}`}>이 문항의 단계별 입출력 보기 →</a>
-   </article></div>}
-  {!question&&!data.loading&&!data.error&&<Empty>검색 조건에 맞는 문항이 없습니다.</Empty>}
-  <Pager offset={offset} total={data.data?.total} limit={10} onChange={v=>{setOffset(v);setSelected(0);}}/>
- </Panel>;
-}
-
 const stageStatus = value => value === 'ok' ? 'done' : value;
 const stageStatusLabel = value => JOB_STATUS_LABELS[stageStatus(value)] || value;
 
@@ -71,7 +39,7 @@ export function Stages({id,info={},initialQuery=''}) {
       : row.status && <Tag tone={JOB_STATUS_TONES[stageStatus(row.status)]}>{stageStatusLabel(row.status)}</Tag>}</div>{row.error&&<FriendlyError><p>{row.error}</p></FriendlyError>}
     <TabBar label="단계 데이터 종류" value={tab} onChange={setTab}
     options={[['input','입력'],['output','출력'],['config','설정']]}/>
-    <section className="stage-data reader-scroll" aria-busy={full.loading} aria-label={{input:'실제 입력',output:'실제 출력',config:'실행 설정'}[tab]} key={`${offset}-${selected}-${tab}`}><h4 className="sr-only">{{input:'입력',output:'출력',config:'설정'}[tab]}</h4><LoadState loading={full.loading} error={full.error} retry={full.reload}>선택한 실행의 전체 입출력을 읽는 중입니다.</LoadState>{!full.loading&&!full.error&&<StageEvidence row={row} tab={tab} id={id} info={info}/>}</section>{fullTarget&&<a className="text-action question-stage-link" href={`/records?id=${id}&tab=${fullTarget[0]}${row.question_id?`&q=${encodeURIComponent(row.question_id)}`:''}`}>{fullTarget[1]} →</a>}
+    <section className="stage-data reader-scroll" aria-busy={full.loading} aria-label={{input:'실제 입력',output:'실제 출력',config:'실행 설정'}[tab]} key={`${offset}-${selected}-${tab}`}><h4 className="sr-only">{{input:'입력',output:'출력',config:'설정'}[tab]}</h4><LoadState loading={full.loading} error={full.error} retry={full.reload}>선택한 실행의 전체 입출력을 읽는 중입니다.</LoadState>{!full.loading&&!full.error&&<StageEvidence row={row} tab={tab} id={id} info={info}/>}</section>{fullTarget&&<a className="text-action question-stage-link" href={recordTabHref(id,fullTarget[0],fullTarget[0]==="questions" && row.question_id && new URLSearchParams(location.search).get("questionId")!==row.question_id ? {questionSearch:row.question_id,questionId:row.question_id,questionPage:1,rank:null} : {})}>{fullTarget[1]} →</a>}
    </article></div>:!data.loading&&!data.error&&<Empty>선택한 조건의 단계 실행이 없습니다.</Empty>}
   <Pager offset={offset} total={result?.total} limit={10} onChange={v=>{setOffset(v);setSelected(0);}}/>
  </Panel>;
@@ -106,6 +74,6 @@ export function Reports({id,info={},initialPath=''}) {
     options={catalog.map(choice => [choice.path, choice.label])}/>}
  <LoadState loading={data.loading} error={data.error} retry={data.reload}>분석 결과를 읽는 중입니다.</LoadState>
  {paired?<PairedExplorer key={path} id={id} path={path}/>:showMaterial&&result&&!data.loading&&!data.error&&<div className="report-view-content" key={result.path+'-'+JSON.stringify(node)+'-'+offset}>{independent&&!path?<StudyOverview study={study||result} info={info} onOpenMaterial={choose}/>:materialView?<MaterialReader result={result} recordId={id} path={path} query={rowSearch.query} onNode={goNode} onExpand={()=>setFullText(true)}/>:<AnalysisReport result={result} id={id} info={info}/>}</div>}
- {!paired&&showMaterial&&(!independent||path)&&<Pager offset={offset} total={result?.total} onChange={setOffset}/>}</Panel>;
+ {!paired&&result?.kind!=="paired_questions"&&showMaterial&&(!independent||path)&&<Pager offset={offset} total={result?.total} onChange={setOffset}/>}</Panel>;
 }
 

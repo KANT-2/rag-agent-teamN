@@ -52,16 +52,16 @@ export function StructuredData({ data, depth = 0, primary = false }) {
   </div>;
 }
 
-function Inline({ text }) {
+function Inline({ text, renderInline = value => value }) {
   return String(text).split(/(\[[^\]]+\]\(https?:\/\/[^\s)]+\)|\*\*[^*]+\*\*|`[^`]+`)/g).map((part,i)=>{
     const link=part.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);
     if(link)return <a key={i} href={link[2]} target="_blank" rel="noreferrer">{link[1]}</a>;
-    if(part.startsWith('**'))return <strong key={i}>{part.slice(2,-2)}</strong>;
+    if(part.startsWith('**'))return <strong key={i}>{renderInline(part.slice(2,-2))}</strong>;
     if(part.startsWith('`'))return <code key={i}>{part.slice(1,-1)}</code>;
-    return part;
+    return renderInline(part);
   });
 }
-export function DocumentText({ text = "" }) {
+export function DocumentText({ text = "", renderInline }) {
   const lines = String(text).split("\n");
   const blocks = [];
   for (let i = 0; i < lines.length; i++) {
@@ -83,15 +83,15 @@ export function DocumentText({ text = "" }) {
         return values.length > 0 && values.every(value => /^[+−±-]?[$₩]?[\d,.]+(?:%p?|\s*ms)?$/.test(value));
       });
       blocks.push(<Table className="document-table" key={i}>
-        <thead><tr>{header.map((cell, k) => <th key={k} className={numeric[k] ? "num" : undefined}><Inline text={cell}/></th>)}</tr></thead>
-        <tbody>{body.map((row, j) => <tr key={j}>{row.map((cell, k) => <td key={k} className={numeric[k] ? "num" : undefined}><Inline text={cell}/></td>)}</tr>)}</tbody>
+        <thead><tr>{header.map((cell, k) => <th key={k} className={numeric[k] ? "num" : undefined}><Inline renderInline={renderInline} text={cell}/></th>)}</tr></thead>
+        <tbody>{body.map((row, j) => <tr key={j}>{row.map((cell, k) => <td key={k} className={numeric[k] ? "num" : undefined}><Inline renderInline={renderInline} text={cell}/></td>)}</tr>)}</tbody>
       </Table>);
       continue;
     }
     const heading = line.match(/^(#{1,6})\s+(.*)/);
-    if (heading) { const Tag = heading[1].length <= 2 ? "h3" : "h4"; blocks.push(<Tag key={i}><Inline text={heading[2]} /></Tag>); continue; }
-    if (/^[-*]\s/.test(line)) { const items = [line.slice(2)]; while (i + 1 < lines.length && /^[-*]\s/.test(lines[i + 1])) items.push(lines[++i].slice(2)); blocks.push(<ul key={i}>{items.map((s, j) => <li key={j}><Inline text={s} /></li>)}</ul>); continue; }
-    blocks.push(<p key={i}><Inline text={line} /></p>);
+    if (heading) { const Tag = heading[1].length <= 2 ? "h3" : "h4"; blocks.push(<Tag key={i}><Inline renderInline={renderInline} text={heading[2]} /></Tag>); continue; }
+    if (/^[-*]\s/.test(line)) { const items = [line.slice(2)]; while (i + 1 < lines.length && /^[-*]\s/.test(lines[i + 1])) items.push(lines[++i].slice(2)); blocks.push(<ul key={i}>{items.map((s, j) => <li key={j}><Inline renderInline={renderInline} text={s} /></li>)}</ul>); continue; }
+    blocks.push(<p key={i}><Inline renderInline={renderInline} text={line} /></p>);
   }
   return <div className="document-text">{blocks}</div>;
 }

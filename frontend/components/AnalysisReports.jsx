@@ -1,4 +1,5 @@
-import { ConditionMeasures, ReportRow, RawFields } from "./ReportMeasures.jsx";
+import { chunkHref } from "../lib/router.js";
+import { ConditionMeasures, ReportRow } from "./ReportMeasures.jsx";
 import { MetricLabel } from "./MetricLabel.jsx";
 import { fieldLabel, fieldUnit, metricHelp } from "../lib/labels.js";
 import {useState} from 'react';
@@ -57,7 +58,7 @@ function PairedQuestions({rows=[],id}){
  const [selected,setSelected]=useState(0);const row=rows[Math.min(selected,rows.length-1)];
  if(!row)return <Empty>선택한 조건에 맞는 비교 문항이 없습니다.</Empty>;
  const change=r=>typeof r.previous?.complete!=='boolean'||typeof r.new?.complete!=='boolean'?'근거 충족 여부 미평가':r.previous.complete===r.new.complete?'충족 여부 유지':r.new.complete?'근거 충족으로 개선':'근거 부족으로 변경';
- return <div><p className="proof-caption">현재 실행에서 사용한 근거와 입력 토큰을 비교합니다. 근거 충족 여부는 생성 답변의 정답 판정과 별개입니다.</p><div className="content-split paired-question-reader"><div className="item-list" aria-label="비교할 문항">{rows.map((r,i)=><button key={r.id||i} type="button" className="item-option" aria-pressed={selected===i} onClick={()=>setSelected(i)}><small title={r.id}>{GROUP_LABELS[r.group]||'비교 문항'}</small><strong>{r.question}</strong><span>{change(r)}</span></button>)}</div><article className="selected-content"><code>{row.id||row.question_id}</code><h3>{row.question}</h3><div className="paired-state">{[['previous','이전'],['new','현재']].map(([key,label])=><div key={key}><span>{label}</span><strong>{coverage(row[key]?.complete)}</strong><small>입력 {number(row[key]?.input)}토큰 · 근거 {number(row[key]?.count)}개</small></div>)}</div><h4>현재 실행에 사용한 실제 근거</h4>{row.sources?.length?<Table className="analysis-table" scrollClassName="reader-scroll"><thead><tr><th>문서</th><th className="num">PDF 쪽</th><th><span className="sr-only">근거 확인</span></th></tr></thead><tbody>{row.sources.map((s,i)=><tr key={i}><td>{s.source_file||'문서 정보 없음'}</td><td className="num">{s.pdf_page??'—'}</td><td>{s.source||s.chunk_id?<a className="text-action" href={`/records?id=${id}&tab=chunks&q=${encodeURIComponent(s.source||s.chunk_id)}`}>문서와 대조</a>:<span>출처 연결 없음</span>}</td></tr>)}</tbody></Table>:<p className="proof-caption">이 문항에는 실제 근거 목록이 기록되어 있지 않습니다.</p>}</article></div></div>;
+ return <div><p className="proof-caption">현재 실행에서 사용한 근거와 입력 토큰을 비교합니다. 근거 충족 여부는 생성 답변의 정답 판정과 별개입니다.</p><div className="content-split paired-question-reader"><div className="item-list" aria-label="비교할 문항">{rows.map((r,i)=><button key={r.id||i} type="button" className="item-option" aria-pressed={selected===i} onClick={()=>setSelected(i)}><small title={r.id}>{GROUP_LABELS[r.group]||'비교 문항'}</small><strong>{r.question}</strong><span>{change(r)}</span></button>)}</div><article className="selected-content"><code>{row.id||row.question_id}</code><h3>{row.question}</h3><div className="paired-state">{[['previous','이전'],['new','현재']].map(([key,label])=><div key={key}><span>{label}</span><strong>{coverage(row[key]?.complete)}</strong><small>입력 {number(row[key]?.input)}토큰 · 근거 {number(row[key]?.count)}개</small></div>)}</div><h4>현재 실행에 사용한 실제 근거</h4>{row.sources?.length?<Table className="analysis-table" scrollClassName="reader-scroll"><thead><tr><th>문서</th><th className="num">PDF 쪽</th><th><span className="sr-only">근거 확인</span></th></tr></thead><tbody>{row.sources.map((s,i)=><tr key={i}><td>{s.source_file||'문서 정보 없음'}</td><td className="num">{s.pdf_page??'—'}</td><td>{s.source||s.chunk_id?<a className="text-action" href={chunkHref(id,s.source||s.chunk_id,s.pdf_page)}>문서와 대조</a>:<span>출처 연결 없음</span>}</td></tr>)}</tbody></Table>:<p className="proof-caption">이 문항에는 실제 근거 목록이 기록되어 있지 않습니다.</p>}</article></div></div>;
 }
 function EvaluationMetrics({data,id}){
  return <div><MetricCards metrics={data.metrics}/><p>문항 {data.questions?.toLocaleString('ko')}개에 대한 평가 결과입니다.</p><Button href={`/records?id=${id}&tab=questions`}>문항별 결과와 실제 근거 보기</Button></div>;
@@ -87,7 +88,7 @@ export function AnalysisReport({result,id,info={}}){
  if(result.kind==='paired_summary')return <PairedSummary data={result} info={info}/>;
  if(result.kind==='verification')return <VerificationEvidence proof={result.verification} id={id}/>;
  if(result.kind==='configuration')return <ConfigurationReport data={result}/>;
- if(result.kind==='paired_questions')return <PairedQuestions rows={result.items} id={id}/>;
+ if(result.kind==='paired_questions')return <PairedExplorer id={id} path={result.path}/>;
  if(result.kind==='evaluation')return <EvaluationMetrics data={result} id={id}/>;
  if(result.text)return <DocumentText text={result.text}/>;
  return <GenericReport data={result.data||result.items||[]}/>;

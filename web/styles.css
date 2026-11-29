@@ -1959,3 +1959,17 @@ small, .field-note { font-size: var(--text-small); line-height: 1.65; }
 .page-jump, .page-jump label { display: inline-flex; gap: var(--space-2); align-items: center; }
 .page-jump .ui-input { width: var(--space-16); min-height: var(--control-compact); }
 .result-pagination > div { align-items: center; }
+
+.answer-grade { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); margin-block: var(--space-2); }
+.answer-grade > span:last-child:not(.tag) { color: var(--ink-2); font-size: var(--text-caption); }
+.question-source-reader .ui-field { margin-top: var(--space-3); }
+.condition-diff { display: grid; gap: var(--space-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.condition-diff ins { color: var(--good-text); background: var(--success-wash); }
+.condition-diff del { color: var(--crit-text); background: var(--danger-wash); }
+.condition-diff :is(del, ins) + :is(del, ins)::before { content: " … "; color: var(--ink-3); }
+.condition-diff summary { color: var(--link); }
+.condition-comparison-table .diff-cell { grid-column: 1 / -1; }
+.condition-comparison-table .diff-cell::before { display: none; }
+#comparison-settings, #comparison-questions { scroll-margin-top: var(--space-20); }
+.comparison-evidence { min-width: 0; }
+.condition-measures :is(td, th) { overflow-wrap: anywhere; white-space: normal; }
