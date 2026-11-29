@@ -30,7 +30,11 @@ const fullKey = n => n.op ? n.slot+"."+n.op : n.slot;
 
 export function literal(value) {
   if (value===undefined) return "설정 없음";
-  if (typeof value==="string") return value==="" ? '""' : value;
+  if (value===null) return "없음";
+  if (typeof value==="boolean") return value ? "예" : "아니오";
+  if (typeof value==="number") return value.toLocaleString("ko", { maximumFractionDigits: 5 });
+  if (typeof value==="string") return value==="" ? "빈 문자열" : value;
+  if (Array.isArray(value) && value.every(v => v===null || typeof v!=="object")) return value.length ? value.map(literal).join(", ") : "없음";
   return JSON.stringify(value);
 }
 
