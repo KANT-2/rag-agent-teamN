@@ -37,3 +37,14 @@ def test_generation_groups_by_source_and_preserves_order(monkeypatch):
         '설명 첫 문서\n장\n첫 문서','설명 다른 문서\n장\n다른 문서','설명 뒤 문단\n장\n뒤 문단']
     assert len(seen)==2 and '다른 문서' not in seen[0]['document_context']
     assert '첫 문서' in seen[0]['document_context'] and '뒤 문단' in seen[0]['document_context']
+
+
+def test_incomplete_context_batch_uses_exact_schema(monkeypatch):
+    formats=[]
+    def request(url, *, json, headers, timeout):
+        formats.append(json['response_format']['type'])
+        answer='{"1":"첫 항목"}' if len(formats)==1 else '{"1":"첫 항목","2":"둘째 항목"}'
+        return SimpleNamespace(status_code=200,json=lambda:{'choices':[{'finish_reason':'stop','message':{'content':answer}}]})
+    monkeypatch.setattr(generation,'post_with_retry',request)
+    assert generation.generate_batch([],2,'test','http://localhost','test')==['첫 항목','둘째 항목']
+    assert formats==['json_object','json_schema']

@@ -54,20 +54,27 @@ def contextual_messages(chunks, start, count, overview):
 
 
 def generate_batch(messages, size, model, url, key):
-    payload=dict(model=model,messages=messages,reasoning_effort='none',max_completion_tokens=144*size+128,
-                 response_format={'type':'json_object'})
-    response=post_with_retry(url.rstrip('/')+'/chat/completions',json=payload,headers={'Authorization':'Bearer '+key},timeout=180)
-    if response.status_code!=200:
-        raise RuntimeError(f'문서 맥락 생성 요청 실패 (HTTP {response.status_code})')
-    data=response.json();choice=data['choices'][0]
-    prefixes=json.loads(choice['message']['content'])
-    labels={str(i) for i in range(1,size+1)}
-    if choice['finish_reason']!='stop' or not isinstance(prefixes,dict) or set(prefixes)!=labels:
-        raise ValueError('문서 맥락 개수가 대상 청크와 일치하지 않습니다.')
-    values=[prefixes[str(i)] for i in range(1,size+1)]
-    if any(not isinstance(v,str) or not v.strip() or len(v)>1200 for v in values):
-        raise ValueError('빈 문서 맥락 또는 허용 길이를 초과한 문서 맥락입니다.')
-    return [v.strip().replace('\n',' ') for v in values]
+    labels=[str(i) for i in range(1,size+1)]
+    schema={'type':'object','properties':{label:{'type':'string'} for label in labels},
+            'required':labels,'additionalProperties':False}
+    formats=[{'type':'json_object'},{'type':'json_schema','json_schema':{'name':'chunk_contexts','strict':True,'schema':schema}}]
+    for response_format in formats:
+        payload=dict(model=model,messages=messages,reasoning_effort='none',max_completion_tokens=144*size+128,
+                     response_format=response_format)
+        response=post_with_retry(url.rstrip('/')+'/chat/completions',json=payload,headers={'Authorization':'Bearer '+key},timeout=180)
+        if response.status_code!=200:
+            raise RuntimeError(f'문서 맥락 생성 요청 실패 (HTTP {response.status_code})')
+        choice=response.json()['choices'][0]
+        try:
+            prefixes=json.loads(choice['message']['content'])
+        except (TypeError,ValueError):
+            continue
+        if choice['finish_reason']!='stop' or not isinstance(prefixes,dict) or set(prefixes)!=set(labels):
+            continue
+        values=[prefixes[label] for label in labels]
+        if all(isinstance(v,str) and v.strip() and len(v)<=1200 for v in values):
+            return [' '.join(v.splitlines()).strip() for v in values]
+    raise ValueError('생성된 설명과 원본 청크 번호를 일대일로 검증하지 못했습니다.')
 
 
 @operator('represent','generate_chunk_context','문서에서 검색용 청크 맥락 생성',GenerateContextParams,
