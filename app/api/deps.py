@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Annotated, Any
@@ -26,6 +27,10 @@ from app.storage import credentials, personal_openai
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 
+def public_record_reading() -> bool:
+    return os.getenv("RAG_PUBLIC_RECORDS") == "1"
+
+
 def browser_access(request: Request) -> None:
     """Google 세션과 같은 출처로 브라우저 API에 접근한다. 폐기한 개인 키는 인증하지 않는다."""
     token = bearer_token(request)
@@ -33,6 +38,8 @@ def browser_access(request: Request) -> None:
         raise HTTPException(401, "개인 실험실 API 키는 폐기되었습니다. 브라우저에서 Google로 로그인해 주세요.",
                             headers={"WWW-Authenticate": "Bearer"})
     google = google_settings(request)
+    if google is None and public_record_reading():
+        raise HTTPException(401, "관리 기능은 로그인한 계정으로만 사용할 수 있습니다.")
     if google is not None:
         if not google_user(request):
             raise HTTPException(401, "Google 로그인이 필요합니다.")

@@ -4,6 +4,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Request, Response
 
 from app.api.auth import google_settings, google_subject, google_user
+from app.api.deps import public_record_reading
 from app.config import get_settings
 from app.storage import personal_openai, team_members
 
@@ -20,6 +21,8 @@ def session(request: Request, response: Response) -> dict:
         subject = google_subject(request)
         info.update(google_enabled=True, google_user=user["email"] if user else None,
                     personal_openai=bool(subject and personal_openai.configured(subject)))
-    if not google or info.get("google_user"):
+    if public_record_reading():
+        info.update(public_records=True, authentication_required=False)
+    if (not google and not info.get("public_records")) or info.get("google_user"):
         info["profile"] = team_members.profile(info.get("google_user") or "local")
     return info

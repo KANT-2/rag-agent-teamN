@@ -9,14 +9,23 @@ from fastapi.responses import FileResponse
 from pathlib import Path
 from pydantic import BaseModel, Field
 
-from app.api.deps import OpenAIKey, Owner, browser_access, browser_session_only, http_errors
+from app.api.deps import OpenAIKey, Owner, browser_access, browser_session_only, http_errors, public_record_reading
 from app.records import store
 from app.records.document_views import original_file
 from app.records.execution import RunRequest
 
 
+_PUBLISHED_READS = {
+    "list_records", "summary", "datasets", "settings_schema", "compare", "detail",
+    "rows", "record_view", "record_content", "text", "vectors", "vector_projection",
+    "manifest", "download", "original", "shared_asset", "reproduction_plan", "original_page_image",
+}
+
+
 def record_access(request: Request) -> None:
-    """실험 기록은 브라우저 세션으로 읽고 변경한다."""
+    """게시한 자료는 공개 열람 모드에서 읽을 수 있다. 작업과 관리는 세션 권한을 따른다."""
+    if public_record_reading() and request.method in {"GET", "HEAD"} and request.scope["route"].name in _PUBLISHED_READS:
+        return
     browser_access(request)
 
 router = APIRouter(prefix="/records", dependencies=[Depends(record_access)])

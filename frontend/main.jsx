@@ -98,7 +98,7 @@ function App() {
     applyTheme(savedTheme());
     api("/session").then(async (data) => {
       session.set({ ...data, loaded: true });
-      if (!data.authentication_required || data.google_user) {
+      if ((!data.public_records && !data.authentication_required) || data.google_user) {
         const members = await api("/team-members").catch(() => []);
         setMemberNames(members);
         session.set(state => ({ ...state, members }));
@@ -113,8 +113,8 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (allowed) pollJobs();
-  }, [allowed]);
+    if (allowed && (!sess.public_records || sess.google_user)) pollJobs();
+  }, [allowed, sess.public_records, sess.google_user]);
 
   useEffect(() => {
     if (screen !== view || (screen === "jobs" && location.pathname !== "/jobs")) navigate(href(screen, Object.fromEntries(params)), { replace: true });
