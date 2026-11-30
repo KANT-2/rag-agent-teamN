@@ -17,11 +17,15 @@ class StructuredPageParams(BudgetParams):
 _APPENDIX = re.compile(r"(?m)^## 같은 페이지의 PDF 원문[ \t]*$")
 
 
-def _structured_part(hit, idx, protect_appendix):
+def _original_page(hit, idx):
     original = idx.by_id.get(hit.chunk_id)
-    if (hit.level != "page" or len(hit.pdf_pages) != 1 or hit.table is not None or hit.char_start is None
-            or original is None or original.text != hit.text or original.char_start != hit.char_start
-            or original.source_file != hit.source_file or original.pdf_pages != hit.pdf_pages):
+    return (hit.level == "page" and len(hit.pdf_pages) == 1 and hit.table is None and hit.char_start is not None
+            and original is not None and original.text == hit.text and original.char_start == hit.char_start
+            and original.source_file == hit.source_file and original.pdf_pages == hit.pdf_pages)
+
+
+def _structured_part(hit, idx, protect_appendix):
+    if not _original_page(hit, idx):
         return None
     marker = _APPENDIX.search(hit.text)
     if marker is None or not hit.text[marker.end():].strip():
@@ -44,10 +48,14 @@ def _structured_part(hit, idx, protect_appendix):
 @operator("context", "structured_page_budget", "정리 본문을 먼저 담고 PDF 원문 복원", StructuredPageParams,
           "같은 쪽의 전사본이 붙은 페이지는 정리 본문으로 먼저 예산을 배분하고, 남은 토큰에 들어가면 원래 페이지 전체를 복원합니다.")
 def structured_page_budget(hits, p: StructuredPageParams, ctx):
+    return _pack_page_parts(hits, p, ctx, lambda hit: _structured_part(hit, ctx.idx, p.protect_appendix_match))
+
+
+def _pack_page_parts(hits, p, ctx, select_part):
     candidates = []
     originals = {}
     for hit in hits:
-        excerpt = _structured_part(hit, ctx.idx, p.protect_appendix_match)
+        excerpt = select_part(hit)
         if excerpt is not None:
             originals[excerpt.chunk_id] = hit
             hit = hit.model_copy(update={"chunk_id": excerpt.chunk_id, "text": excerpt.text,
