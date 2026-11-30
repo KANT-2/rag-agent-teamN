@@ -58,6 +58,13 @@ class LoadedIndex:
     def vectors(self) -> np.ndarray:
         return read_array(f"indexes/{self.index_version}/vectors.npy")
 
+    @cached_property
+    def cosine_vectors(self) -> np.ndarray:
+        """Unit-length passage rows for exact cosine comparisons across index views."""
+        matrix = self.vectors().astype(np.float32, copy=False)
+        norms = np.linalg.norm(matrix, axis=1, keepdims=True)
+        return np.divide(matrix, norms, out=np.zeros_like(matrix), where=norms != 0)
+
     # --- 계층 -----------------------------------------------------------
     @cached_property
     def _by_level(self) -> dict[str, list[Chunk]]:
