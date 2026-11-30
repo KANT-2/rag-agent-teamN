@@ -19,13 +19,13 @@ from app.operators import operator
 from app.schemas.models import SearchResult
 
 
-class _Base(BaseModel):
+class RetrieverParams(BaseModel):
     index: str = Field("chunk", title="인덱스", json_schema_extra={"x-ref": "index"})
     top_k: int | None = Field(None, ge=1, le=500, title="후보 수", description="비우면 검색 단계의 Top-K")
     weight: float = Field(1.0, ge=0, le=10, title="융합 가중치", description="검색기가 둘 이상일 때 융합에서의 비중")
 
 
-class DenseParams(_Base):
+class DenseParams(RetrieverParams):
     exact: bool = Field(False, title="정확 검색", description="HNSW 대신 전수 비교. 느리지만 정확합니다.")
 
 
@@ -41,7 +41,7 @@ def dense(q, p: DenseParams, ctx) -> list[SearchResult]:
             for i, h in enumerate(hits, start=1) if h["chunk_id"] in ctx.idx.by_id]
 
 
-class BM25Params(_Base):
+class BM25Params(RetrieverParams):
     k1: float = Field(1.5, ge=0, le=10, title="k1", description="단어 빈도 포화 정도")
     b: float = Field(0.75, ge=0, le=1, title="b", description="문서 길이 보정 (0~1)")
     tokenizer: Literal["kiwi", "kiwi_v3", "whitespace", "char_bigram"] = Field("kiwi", title="토크나이저",

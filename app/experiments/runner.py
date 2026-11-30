@@ -241,7 +241,11 @@ def _warmup(cfg: PipelineConfig, iv: str, openai_api_key: str | None = None) -> 
         if slot == "retrieve" and op.needs_embedding:
             embedder = idx.indexes[step.params["index"]].embedder
             embed = operators.get("embed", embedder.op)
-            embed.fn(embed.parse(embedder.params), ctx).embed_query("warmup")
+            params = embed.parse(embedder.params)
+            # Remote embeddings have no local model to load. A synthetic request is billable
+            # even when every real question is already present in the embedding cache.
+            if not embed.is_provider_scoped(params):
+                embed.fn(params, ctx).embed_query("warmup")
         if op.warmup is not None:
             op.warmup(op.parse(step.params), idx)
     return (time.perf_counter() - t0) * 1000
