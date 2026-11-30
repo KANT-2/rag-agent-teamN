@@ -1,0 +1,2781 @@
+{
+  "schema": "luna_causal_glyph_evaluation_v1",
+  "audit_date": "2026-11-25",
+  "review_method": "AI-assisted direct source PDF/native text/render and actual saved provider response review; not official or human-approved gold",
+  "scope": "Three separate source-glyph diagnostics, two targets and one existing successful menu-path control; fixed development400, prior failure43, and holdout100 unchanged.",
+  "dataset": {
+    "path": "data/eval/luna_causal_glyph_extra_20261125.jsonl",
+    "sha256": "fc8bde2d5b2a7c3b5648e592d93f06f7b01c64c2803d526e7eef1b3f9500a613"
+  },
+  "script": {
+    "path": "scripts/review_luna_glyph_diagnostics.py",
+    "sha256": "5111fc68765007d8f10d19620363800e507c083dd4971f6da4cfad91ec9d17ac"
+  },
+  "experiment_driver": {
+    "path": "scripts/audit_luna_glyph_diagnostics.py",
+    "sha256": "f2d162f19e667df5eaecb7dc505d3b69181b6c0a38778149158a15c3dfcf586e"
+  },
+  "source_document": {
+    "path": "/workspace/brother-rag-lab/data/pdfs/laser_dcpl2508dw.pdf",
+    "sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+    "physical_page": 528,
+    "printed_page": "521",
+    "render_path": "artifacts/trace-full-audit/review1-renders/laser-p528.png",
+    "source_graphics": [
+      {
+        "physical_pdf_page": 528,
+        "printed_page": "521",
+        "visual_region_pdf_points": [
+          68.5877914428711,
+          356.93316650390625,
+          88.51002502441406,
+          374.93316650390625
+        ],
+        "image_alt_text_is_descriptive": true,
+        "official_ui_name_inferred": false,
+        "model_scope": "HL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW",
+        "evidence_stage": "native PDF has drawn icons; native extracted text lacks them; historical saved cleaned and current input lack them; actual Luna image inputs/raw output unverified",
+        "graphic_kind": "vector drawing"
+      },
+      {
+        "physical_pdf_page": 528,
+        "printed_page": "521",
+        "visual_region_pdf_points": [
+          349.65,
+          392.43,
+          374.69,
+          410.44
+        ],
+        "image_alt_text_is_descriptive": true,
+        "official_ui_name_inferred": false,
+        "model_scope": "HL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW",
+        "evidence_stage": "native PDF has drawn icons; native extracted text lacks them; historical saved cleaned and current input lack them; actual Luna image inputs/raw output unverified",
+        "graphic_kind": "embedded raster image"
+      }
+    ]
+  },
+  "historical_provenance": {
+    "original_luna_request": "unverified",
+    "original_luna_raw_response": "unverified",
+    "preserved_cleaned_is_not_raw_response": true,
+    "new_rag_requests_and_raw_responses_preserved": true,
+    "first_observable_loss": "Graphic absent from native extracted text and preserved cleaned text. The PDF rendering contains both symbols. Missing historical requests prevent identification of the first Luna-internal stage."
+  },
+  "data_intervention": {
+    "manifest": {
+      "path": "docs/data/luna-causal-icon-corrections-2026-11-25.json",
+      "sha256": "6584458f13b6b7ab0d15720d49a0042c758f82fc80f2d6c91f14d90d14d86a7e"
+    },
+    "version": "luna-causal-laser-icons-20261125-v1",
+    "before": {
+      "path": "artifacts/causal-inputs/combined-v1.json",
+      "sha256": "57fc06e41cd1c21f7be0e9defc8cb3e26c1978bc28757d4afbc845d06f5060d9"
+    },
+    "after": {
+      "path": "artifacts/causal-inputs/combined-v2.json",
+      "sha256": "9d6e2baec4c931e6bf9be063d4466725aec113ca10d4c3a2faf753836cc08f3b"
+    },
+    "compared_effective_page_fields": [
+      "source_file",
+      "pdf_page",
+      "text",
+      "blocks",
+      "section_path",
+      "page_role"
+    ],
+    "effective_changed_pages": [
+      {
+        "source_file": "laser_dcpl2508dw.pdf",
+        "pdf_page": 528,
+        "changed_fields": [
+          "text"
+        ]
+      }
+    ],
+    "provenance_metadata_changed_pages": [],
+    "exact_spans": [
+      {
+        "before": "3. 를 누릅니다.",
+        "after": "3. [집 모양 아이콘]을 누릅니다."
+      },
+      {
+        "before": "LCD에서 을 누른 다음 `[ 토너 수명 ]` 을 누릅니다.",
+        "after": "LCD에서 [검은 세로 막대 모양 아이콘]을 누른 다음 `[ 토너 수명 ]` 을 누릅니다."
+      }
+    ],
+    "before_page_text_sha256": "2f4ec4c843df348ac9d5b7d1de03abf983fe1aa955c9bc1c252883cd858693f1",
+    "after_page_text_sha256": "06f1bdcff30c91bb1278301f8e31af1ed8363447bd343328ee006e879de72539",
+    "code_change_in_this_comparison": false
+  },
+  "fixed_conditions": {
+    "common_retrieval_signature": "68da3807fce69c7ce9db086703616fcc6004320e3ccb2157cbd34538222603b3",
+    "config": {
+      "name": "luna-causal-fixed-te3small",
+      "mode": "rag",
+      "chunking": {
+        "skip_front_matter": true,
+        "stream": {
+          "op": "document_v1",
+          "params": {
+            "scope_policy": "brother_models_v1",
+            "scope_pattern": null,
+            "exclude_roles": [
+              "cover",
+              "toc",
+              "navigation"
+            ]
+          }
+        },
+        "levels": [
+          {
+            "name": "page",
+            "within": null,
+            "steps": [
+              {
+                "op": "split_pages",
+                "params": {}
+              }
+            ]
+          },
+          {
+            "name": "chunk",
+            "within": "page",
+            "steps": [
+              {
+                "op": "structured",
+                "params": {
+                  "size": 900,
+                  "unit": "chars",
+                  "oversize": "keep"
+                }
+              },
+              {
+                "op": "merge_scoped",
+                "params": {
+                  "min_size": 80,
+                  "max_size": 1600,
+                  "unit": "chars",
+                  "same_page": true,
+                  "protect_blocks": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "indexes": [
+        {
+          "name": "chunk",
+          "level": "chunk",
+          "represent": {
+            "op": "text",
+            "params": {
+              "section_path": true,
+              "path_tail": 0,
+              "models": false,
+              "max_chars": 0
+            }
+          },
+          "embedder": {
+            "op": "openai",
+            "params": {
+              "batch_size": 128,
+              "normalize": true,
+              "model": "text-embedding-3-small",
+              "dim": null
+            }
+          }
+        }
+      ],
+      "query": [
+        {
+          "op": "normalize",
+          "params": {
+            "lowercase": false
+          }
+        },
+        {
+          "op": "detect_models",
+          "params": {}
+        }
+      ],
+      "retrieval": [
+        {
+          "name": "search",
+          "retrievers": [
+            {
+              "op": "dense",
+              "params": {
+                "index": "chunk",
+                "top_k": 30,
+                "weight": 1.0,
+                "exact": true
+              }
+            },
+            {
+              "op": "bm25",
+              "params": {
+                "index": "chunk",
+                "top_k": 30,
+                "weight": 1.0,
+                "k1": 1.5,
+                "b": 0.75,
+                "tokenizer": "kiwi_v3",
+                "idf": "lucene",
+                "model_terms": "filter_only"
+              }
+            }
+          ],
+          "fuse": {
+            "op": "rrf",
+            "params": {
+              "k": 60
+            }
+          },
+          "top_k": 40,
+          "scope": null,
+          "use_model_filter": true
+        }
+      ],
+      "post": [
+        {
+          "op": "mmr",
+          "params": {
+            "lambda_": 0.85,
+            "top_k": null
+          }
+        },
+        {
+          "op": "expand_parent",
+          "params": {
+            "level": "page"
+          }
+        }
+      ],
+      "context": {
+        "op": "budget",
+        "params": {
+          "top_k": 24,
+          "max_tokens": 30000,
+          "order": "relevance",
+          "dedupe": true
+        }
+      },
+      "prompt": {
+        "op": "document_qa",
+        "params": {
+          "version": "v1"
+        }
+      },
+      "generation": {
+        "op": "openai",
+        "params": {
+          "model": "gpt-6-luna",
+          "temperature": null,
+          "max_output_tokens": 16000,
+          "retry_without_reasoning": false
+        }
+      },
+      "validation": [
+        {
+          "op": "citations",
+          "params": {}
+        }
+      ],
+      "cache": {
+        "enabled": false,
+        "pdf_parsing": "bypass",
+        "embedding": "read_write",
+        "index": "write",
+        "query_embedding": "bypass",
+        "retrieval": "bypass",
+        "reranking": "bypass",
+        "llm_generation": "bypass",
+        "summary": "bypass"
+      }
+    },
+    "query_vectors": {
+      "path": "artifacts/causal-glyph/query-vectors.npz",
+      "sha256": "ea0461e7f0dbf36b9be98fb9e772a9761a249a397b348bada69dbff3cb0940c3"
+    },
+    "query_vectors_metadata": {
+      "path": "artifacts/causal-glyph/query-vectors.json",
+      "sha256": "7e18125df71fa75bf5bf83fa664c82f67b14b2f8309a83d2ceff80245e77d67b"
+    },
+    "query_vectors_identical": true,
+    "generation_conditions": {
+      "mode": "rag",
+      "query": [
+        {
+          "op": "normalize",
+          "params": {
+            "lowercase": false
+          }
+        },
+        {
+          "op": "detect_models",
+          "params": {}
+        }
+      ],
+      "prompt": {
+        "op": "document_qa",
+        "params": {
+          "version": "v1"
+        }
+      },
+      "generation": {
+        "op": "openai",
+        "params": {
+          "model": "gpt-6-luna",
+          "temperature": null,
+          "max_output_tokens": 16000,
+          "retry_without_reasoning": false
+        }
+      },
+      "validation": [
+        {
+          "op": "citations_locators_v1",
+          "params": {}
+        }
+      ]
+    },
+    "generation_conditions_sha256": "7041b140a6ebfcaf462449bb9c3a6ca8380f60c0bc84bade7b25748a9a700bc5",
+    "code_hashes_equal": true,
+    "document_vectors_note": "Document vectors/index versions change as a consequence of the two source span replacements; embedding model, algorithm and dimension remain fixed. Query vectors are identical and reused.",
+    "before_index": "idx_b8f4650839",
+    "after_index": "idx_4495f37954",
+    "dense_top_k": 30,
+    "bm25_top_k": 30,
+    "context_top_k": 24,
+    "not_final_depth100_context40_experiment": true
+  },
+  "aggregate": {
+    "questions": 3,
+    "target_questions": 2,
+    "success_controls": 1,
+    "actual_generation_calls": 6,
+    "actual_http_attempts": 6,
+    "successful_http_status_200": 6,
+    "generation_retry_count": 0,
+    "generation_embedding_calls": 0,
+    "query_embedding_batches": 1,
+    "before": {
+      "hit_at_5_count": 3,
+      "hit_at_5": 1.0,
+      "mrr_at_5": 1.0,
+      "context_required_facts_complete_count": 1,
+      "strict_answer_correct_count": 1,
+      "partial_count": 1,
+      "incorrect_count": 1,
+      "citation_locator_accurate_count": 3,
+      "target_glyph_correct_count": 0,
+      "control_correct_count": 1
+    },
+    "after": {
+      "hit_at_5_count": 3,
+      "hit_at_5": 1.0,
+      "mrr_at_5": 1.0,
+      "context_required_facts_complete_count": 3,
+      "strict_answer_correct_count": 3,
+      "partial_count": 0,
+      "incorrect_count": 0,
+      "citation_locator_accurate_count": 3,
+      "target_glyph_correct_count": 2,
+      "control_correct_count": 1
+    },
+    "claim_scope": "Observed targeted diagnostic counts only. Retrieval100% is not answer100%. No corpus-wide answer accuracy claim or confidence interval from n=3."
+  },
+  "questions": [
+    {
+      "question_id": "luna-glyph-extra-01",
+      "question": "MFC-L2885DW에서 토너 카트리지의 남은 수명을 확인하려면 LCD에서 어떤 모양의 버튼을 누른 다음 어떤 항목을 선택해야 하나요?",
+      "diagnostic_role": "target",
+      "source_facts": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 528,
+          "printed_page": "521",
+          "annotation_kind": "auditor_summary",
+          "annotation": "검은 세로 막대 모양의 그림 버튼을 누른 다음 [토너 수명]을 선택한다.",
+          "review_method": "direct_original_pdf_raster_and_native_text",
+          "source_graphic_bbox_pdf_points": [
+            349.6522521972656,
+            392.43316650390625,
+            374.6835021972656,
+            410.43316650390625
+          ]
+        }
+      ],
+      "reference_answer": "검은 세로 막대 모양의 그림 버튼을 누른 다음 [토너 수명]을 선택한다.",
+      "variants": {
+        "before": {
+          "generation_artifact": {
+            "path": "artifacts/causal-glyph/before/generations/luna-glyph-extra-01.json",
+            "sha256": "f64f16d54c5c2dbe5903a3ec196399b74bfc792f70a2b18aef1cea8189251610"
+          },
+          "trace_id": "tr_glyph_generate_before_luna-glyph-extra-01",
+          "retrieval_trace_id": "tr_glyph_retrieve_before_luna-glyph-extra-01",
+          "index_version": "idx_b8f4650839",
+          "answer": "[근거 부족] LCD에서 **[토너] 버튼**을 누른 다음 **[토너 수명]**을 선택하면 됩니다.[C1][C2] 다만 자료에는 버튼의 구체적인 그림 모양은 설명되어 있지 않습니다. [토너] 메뉴는 남은 토너 수명을 표시한다고 안내되어 있습니다.[C3]",
+          "generated_response_kind": "actual_openai_generation",
+          "provider_request_model": "gpt-6-luna",
+          "provider_reported_model": "gpt-6-luna",
+          "answer_judgement": "partial",
+          "answer_accuracy_eligible": true,
+          "strict_answer_correct": false,
+          "semantic_reason": "메뉴 [토너 수명]과 토너 메뉴 설명은 맞지만 질문의 필수 항목인 검은 세로 막대 모양을 답하지 못했다. 답변의 자료상 모양 미확인 문구는 제공 문맥에 대해서는 맞으나 원본 PDF에는 모양이 있다.",
+          "required_answer_facts_complete": false,
+          "unsupported_affirmative_facts": [],
+          "original_pdf_answerable": true,
+          "provided_context_contains_required_facts": false,
+          "first_relevant_rank": 1,
+          "hit_at_5": true,
+          "reciprocal_rank_at_5": 1.0,
+          "final_context_required_evidence_complete": false,
+          "required_evidence_on_exact_source_page_complete": false,
+          "citations": [
+            {
+              "label": "C1",
+              "chunk_id": "laser_dcpl2508dw-pag016847-00503",
+              "source_file": "laser_dcpl2508dw.pdf",
+              "physical_pdf_pages": [
+                528
+              ],
+              "printed_pages": [
+                "521"
+              ],
+              "locator_resolves": true,
+              "source_supports_stated_affirmative_facts": true
+            },
+            {
+              "label": "C2",
+              "chunk_id": "laser_dcpl2508dw-pag016847-00557",
+              "source_file": "laser_dcpl2508dw.pdf",
+              "physical_pdf_pages": [
+                585
+              ],
+              "printed_pages": [
+                "578"
+              ],
+              "locator_resolves": true,
+              "source_supports_stated_affirmative_facts": true
+            },
+            {
+              "label": "C3",
+              "chunk_id": "laser_dcpl2508dw-pag016847-00020",
+              "source_file": "laser_dcpl2508dw.pdf",
+              "physical_pdf_pages": [
+                28
+              ],
+              "printed_pages": [
+                "21"
+              ],
+              "locator_resolves": true,
+              "source_supports_stated_affirmative_facts": true
+            }
+          ],
+          "all_used_citation_locators_accurate": true,
+          "target_evidence_citation_physical_page": 528,
+          "target_evidence_citation_printed_page": "521",
+          "page_number_explicitly_written_in_answer": false,
+          "citation_judgement": "C1 label resolves to physical PDF528 / printed521; additional before01 C2=585/578 and C3=28/21 support stated menu facts. Missing required glyph facts are scored in answer/context completeness, not locator accuracy.",
+          "first_failure_stage": "parsing_representation_missing_graphic_before_retrieval",
+          "first_failure_stage_precision": "Original PDF rendering contains symbol; native extracted text and preserved cleaned/current-v1 text omit it. Original Luna image request and raw response remain unverified; cannot attribute the first historical loss to Luna itself.",
+          "http_attempts": [
+            {
+              "sequence": 1,
+              "retry_attempt": 1,
+              "status_code": 200,
+              "error_type": null,
+              "latency_ms": 4689.202
+            }
+          ],
+          "provider_usage": {
+            "generation_calls": 1,
+            "embedding_calls": 0,
+            "input_tokens": 15343,
+            "output_tokens": 468
+          },
+          "provider_request_sha256_canonical": "0e78c881e57596a0123bceee2c21ac846e04cd217ca5d620518cee92aa74ed91",
+          "provider_raw_response_sha256_canonical": "d0234a811c5ac9dfd738911eaa4b5138ff458abc20823cf6d3591e304468d41e",
+          "validator_status": "insufficient_evidence",
+          "judgement_basis": "independent semantic comparison with original PDF native text and render; not validator status"
+        },
+        "after": {
+          "generation_artifact": {
+            "path": "artifacts/causal-glyph/after/generations/luna-glyph-extra-01.json",
+            "sha256": "4de571f8bfd5d0ccd2396cdb65c20e9c45bdf94f5dfe045ecaa78343c190c45f"
+          },
+          "trace_id": "tr_glyph_generate_after_luna-glyph-extra-01",
+          "retrieval_trace_id": "tr_glyph_retrieve_after_luna-glyph-extra-01",
+          "index_version": "idx_4495f37954",
+          "answer": "LCD에서 **검은 세로 막대 모양 아이콘**을 누른 다음 **[토너 수명]**을 선택하면 됩니다. [C1]",
+          "generated_response_kind": "actual_openai_generation",
+          "provider_request_model": "gpt-6-luna",
+          "provider_reported_model": "gpt-6-luna",
+          "answer_judgement": "correct",
+          "answer_accuracy_eligible": true,
+          "strict_answer_correct": true,
+          "semantic_reason": "원본 PDF528의 필요한 사실을 모두 충족한다. 두 대상 문항은 복원된 그림 외형을 정확하게 답하고 대조 문항은 기존 메뉴 경로를 유지한다.",
+          "required_answer_facts_complete": true,
+          "unsupported_affirmative_facts": [],
+          "original_pdf_answerable": true,
+          "provided_context_contains_required_facts": true,
+          "first_relevant_rank": 1,
+          "hit_at_5": true,
+          "reciprocal_rank_at_5": 1.0,
+          "final_context_required_evidence_complete": true,
+          "required_evidence_on_exact_source_page_complete": true,
+          "citations": [
+            {
+              "label": "C1",
+              "chunk_id": "laser_dcpl2508dw-pag016847-00503",
+              "source_file": "laser_dcpl2508dw.pdf",
+              "physical_pdf_pages": [
+                528
+              ],
+              "printed_pages": [
+                "521"
+              ],
+              "locator_resolves": true,
+              "source_supports_stated_affirmative_facts": true
+            }
+          ],
+          "all_used_citation_locators_accurate": true,
+          "target_evidence_citation_physical_page": 528,
+          "target_evidence_citation_printed_page": "521",
+          "page_number_explicitly_written_in_answer": false,
+          "citation_judgement": "C1 label resolves to physical PDF528 / printed521; additional before01 C2=585/578 and C3=28/21 support stated menu facts. Missing required glyph facts are scored in answer/context completeness, not locator accuracy.",
+          "first_failure_stage": "none",
+          "first_failure_stage_precision": "Original PDF rendering contains symbol; native extracted text and preserved cleaned/current-v1 text omit it. Original Luna image request and raw response remain unverified; cannot attribute the first historical loss to Luna itself.",
+          "http_attempts": [
+            {
+              "sequence": 1,
+              "retry_attempt": 1,
+              "status_code": 200,
+              "error_type": null,
+              "latency_ms": 1771.959
+            }
+          ],
+          "provider_usage": {
+            "generation_calls": 1,
+            "embedding_calls": 0,
+            "input_tokens": 15362,
+            "output_tokens": 91
+          },
+          "provider_request_sha256_canonical": "d71036852f858eda6542ec5068638026cef882c3245017a5613ac717e880cb61",
+          "provider_raw_response_sha256_canonical": "976852e818f5e79d1f878180d0c9b94135342d21d64e807e4bea7ba51dcc97b5",
+          "validator_status": "valid",
+          "judgement_basis": "independent semantic comparison with original PDF native text and render; not validator status"
+        }
+      },
+      "causal_comparison": {
+        "effective_input_two_exact_spans_only": true,
+        "generation_settings_identical": true,
+        "provider_request_differing_leaf_paths": [
+          "/messages/1/content"
+        ],
+        "system_prompt_identical": true,
+        "provider_user_message_only_two_span_difference": false,
+        "context_count_each": 24,
+        "context_chunk_set_identical": true,
+        "context_order_identical": false,
+        "context_top5_identical": true,
+        "target_C1_identical": true,
+        "changed_text_chunk_ids": [
+          "laser_dcpl2508dw-pag016847-00503"
+        ],
+        "context_moved_positions": [
+          {
+            "position": 21,
+            "before_chunk": "laser_dcpl2508dw-pag016847-00424",
+            "after_chunk": "laser_dcpl2508dw-pag016847-00386",
+            "before_pages": [
+              446
+            ],
+            "after_pages": [
+              407
+            ]
+          },
+          {
+            "position": 22,
+            "before_chunk": "laser_dcpl2508dw-pag016847-00386",
+            "after_chunk": "laser_dcpl2508dw-pag016847-00424",
+            "before_pages": [
+              407
+            ],
+            "after_pages": [
+              446
+            ]
+          }
+        ],
+        "context_before_chunk_ids": [
+          "laser_dcpl2508dw-pag016847-00503",
+          "laser_dcpl2508dw-pag016847-00557",
+          "laser_dcpl2508dw-pag016847-00020",
+          "laser_dcpl2508dw-pag016847-00478",
+          "laser_dcpl2508dw-pag016847-00528",
+          "laser_dcpl2508dw-pag016847-00014",
+          "laser_dcpl2508dw-pag016847-00427",
+          "laser_dcpl2508dw-pag016847-00579",
+          "laser_dcpl2508dw-pag016847-00485",
+          "laser_dcpl2508dw-pag016847-00017",
+          "laser_dcpl2508dw-pag016847-00560",
+          "laser_dcpl2508dw-pag016847-00487",
+          "laser_dcpl2508dw-pag016847-00486",
+          "laser_dcpl2508dw-pag016847-00491",
+          "laser_dcpl2508dw-pag016847-00523",
+          "laser_dcpl2508dw-pag016847-00539",
+          "laser_dcpl2508dw-pag016847-00501",
+          "laser_dcpl2508dw-pag016847-00022",
+          "laser_dcpl2508dw-pag016847-00013",
+          "laser_dcpl2508dw-pag016847-00561",
+          "laser_dcpl2508dw-pag016847-00424",
+          "laser_dcpl2508dw-pag016847-00386",
+          "laser_dcpl2508dw-pag016847-00139",
+          "laser_dcpl2508dw-pag016847-00426"
+        ],
+        "context_after_chunk_ids": [
+          "laser_dcpl2508dw-pag016847-00503",
+          "laser_dcpl2508dw-pag016847-00557",
+          "laser_dcpl2508dw-pag016847-00020",
+          "laser_dcpl2508dw-pag016847-00478",
+          "laser_dcpl2508dw-pag016847-00528",
+          "laser_dcpl2508dw-pag016847-00014",
+          "laser_dcpl2508dw-pag016847-00427",
+          "laser_dcpl2508dw-pag016847-00579",
+          "laser_dcpl2508dw-pag016847-00485",
+          "laser_dcpl2508dw-pag016847-00017",
+          "laser_dcpl2508dw-pag016847-00560",
+          "laser_dcpl2508dw-pag016847-00487",
+          "laser_dcpl2508dw-pag016847-00486",
+          "laser_dcpl2508dw-pag016847-00491",
+          "laser_dcpl2508dw-pag016847-00523",
+          "laser_dcpl2508dw-pag016847-00539",
+          "laser_dcpl2508dw-pag016847-00501",
+          "laser_dcpl2508dw-pag016847-00022",
+          "laser_dcpl2508dw-pag016847-00013",
+          "laser_dcpl2508dw-pag016847-00561",
+          "laser_dcpl2508dw-pag016847-00386",
+          "laser_dcpl2508dw-pag016847-00424",
+          "laser_dcpl2508dw-pag016847-00139",
+          "laser_dcpl2508dw-pag016847-00426"
+        ],
+        "other_derived_context_metadata_changes": {
+          "laser_dcpl2508dw-pag016847-00503": [
+            "char_end",
+            "token_count"
+          ],
+          "laser_dcpl2508dw-pag016847-00557": [
+            "char_end",
+            "char_start"
+          ],
+          "laser_dcpl2508dw-pag016847-00528": [
+            "char_end",
+            "char_start"
+          ],
+          "laser_dcpl2508dw-pag016847-00579": [
+            "char_end",
+            "char_start"
+          ],
+          "laser_dcpl2508dw-pag016847-00560": [
+            "char_end",
+            "char_start"
+          ],
+          "laser_dcpl2508dw-pag016847-00523": [
+            "char_end",
+            "char_start"
+          ],
+          "laser_dcpl2508dw-pag016847-00539": [
+            "char_end",
+            "char_start"
+          ],
+          "laser_dcpl2508dw-pag016847-00561": [
+            "char_end",
+            "char_start"
+          ]
+        },
+        "stage_rank_comparison": [
+          {
+            "stage_name": "dense_retrieval",
+            "before_count": 30,
+            "after_count": 30,
+            "same_order": true,
+            "same_set": true,
+            "top5_same_order": true,
+            "different_positions": [],
+            "before_chunk_ids": [
+              "laser_dcpl2508dw-chu6ca062-00982",
+              "laser_dcpl2508dw-chu6ca062-00029",
+              "laser_dcpl2508dw-chu6ca062-01108",
+              "laser_dcpl2508dw-chu6ca062-00024",
+              "laser_dcpl2508dw-chu6ca062-00946",
+              "laser_dcpl2508dw-chu6ca062-00965",
+              "laser_dcpl2508dw-chu6ca062-01117",
+              "laser_dcpl2508dw-chu6ca062-01063",
+              "laser_dcpl2508dw-chu6ca062-01024",
+              "laser_dcpl2508dw-chu6ca062-00035",
+              "laser_dcpl2508dw-chu6ca062-00773",
+              "laser_dcpl2508dw-chu6ca062-00018",
+              "laser_dcpl2508dw-chu6ca062-00221",
+              "laser_dcpl2508dw-chu6ca062-00372",
+              "laser_dcpl2508dw-chu6ca062-01119",
+              "laser_dcpl2508dw-chu6ca062-00468",
+              "laser_dcpl2508dw-chu6ca062-00048",
+              "laser_dcpl2508dw-chu6ca062-01065",
+              "laser_dcpl2508dw-chu6ca062-00020",
+              "laser_dcpl2508dw-chu6ca062-01155",
+              "laser_dcpl2508dw-chu6ca062-01193",
+              "laser_dcpl2508dw-chu6ca062-01200",
+              "laser_dcpl2508dw-chu6ca062-01037",
+              "laser_dcpl2508dw-chu6ca062-00765",
+              "laser_dcpl2508dw-chu6ca062-01116",
+              "laser_dcpl2508dw-chu6ca062-00228",
+              "laser_dcpl2508dw-chu6ca062-01161",
+              "laser_dcpl2508dw-chu6ca062-01041",
+              "laser_dcpl2508dw-chu6ca062-00245",
+              "laser_dcpl2508dw-chu6ca062-00356"
+            ],
+            "after_chunk_ids": [
+              "laser_dcpl2508dw-chu6ca062-00982",
+              "laser_dcpl2508dw-chu6ca062-00029",
+              "laser_dcpl2508dw-chu6ca062-01108",
+              "laser_dcpl2508dw-chu6ca062-00024",
+              "laser_dcpl2508dw-chu6ca062-00946",
+              "laser_dcpl2508dw-chu6ca062-00965",
+              "laser_dcpl2508dw-chu6ca062-01117",
+              "laser_dcpl2508dw-chu6ca062-01063",
+              "laser_dcpl2508dw-chu6ca062-01024",
+              "laser_dcpl2508dw-chu6ca062-00035",
+              "laser_dcpl2508dw-chu6ca062-00773",
+              "laser_dcpl2508dw-chu6ca062-00018",
+              "laser_dcpl2508dw-chu6ca062-00221",
+              "laser_dcpl2508dw-chu6ca062-00372",
+              "laser_dcpl2508dw-chu6ca062-01119",
+              "laser_dcpl2508dw-chu6ca062-00468",
+              "laser_dcpl2508dw-chu6ca062-00048",
+              "laser_dcpl2508dw-chu6ca062-01065",
+              "laser_dcpl2508dw-chu6ca062-00020",
+              "laser_dcpl2508dw-chu6ca062-01155",
+              "laser_dcpl2508dw-chu6ca062-01193",
+              "laser_dcpl2508dw-chu6ca062-01200",
+              "laser_dcpl2508dw-chu6ca062-01037",
+              "laser_dcpl2508dw-chu6ca062-00765",
+              "laser_dcpl2508dw-chu6ca062-01116",
+              "laser_dcpl2508dw-chu6ca062-00228",
+              "laser_dcpl2508dw-chu6ca062-01161",
+              "laser_dcpl2508dw-chu6ca062-01041",
+              "laser_dcpl2508dw-chu6ca062-00245",
+              "laser_dcpl2508dw-chu6ca062-00356"
+            ]
+          },
+          {
+            "stage_name": "bm25_retrieval",
+            "before_count": 30,
+            "after_count": 30,
+            "same_order": false,
+            "same_set": false,
+            "top5_same_order": true,
+            "different_positions": [
+              30
+            ],
+            "before_chunk_ids": [
+              "laser_dcpl2508dw-chu6ca062-00982",
+              "laser_dcpl2508dw-chu6ca062-01171",
+              "laser_dcpl2508dw-chu6ca062-00845",
+              "laser_dcpl2508dw-chu6ca062-01108",
+              "laser_dcpl2508dw-chu6ca062-01037",
+              "laser_dcpl2508dw-chu6ca062-00956",
+              "laser_dcpl2508dw-chu6ca062-00958",
+              "laser_dcpl2508dw-chu6ca062-00846",
+              "laser_dcpl2508dw-chu6ca062-00957",
+              "laser_dcpl2508dw-chu6ca062-00980",
+              "laser_dcpl2508dw-chu6ca062-00960",
+              "laser_dcpl2508dw-chu6ca062-00978",
+              "laser_dcpl2508dw-chu6ca062-00839",
+              "laser_dcpl2508dw-chu6ca062-00029",
+              "laser_dcpl2508dw-chu6ca062-00844",
+              "laser_dcpl2508dw-chu6ca062-00020",
+              "laser_dcpl2508dw-chu6ca062-00946",
+              "laser_dcpl2508dw-chu6ca062-00892",
+              "laser_dcpl2508dw-chu6ca062-00898",
+              "laser_dcpl2508dw-chu6ca062-00976",
+              "laser_dcpl2508dw-chu6ca062-00955",
+              "laser_dcpl2508dw-chu6ca062-00938",
+              "laser_dcpl2508dw-chu6ca062-00961",
+              "laser_dcpl2508dw-chu6ca062-01110",
+              "laser_dcpl2508dw-chu6ca062-01212",
+              "laser_dcpl2508dw-chu6ca062-00937",
+              "laser_dcpl2508dw-chu6ca062-00891",
+              "laser_dcpl2508dw-chu6ca062-01213",
+              "laser_dcpl2508dw-chu6ca062-00890",
+              "QSG-LASER-CVL2480-chu6ca062-00002"
+            ],
+            "after_chunk_ids": [
+              "laser_dcpl2508dw-chu6ca062-00982",
+              "laser_dcpl2508dw-chu6ca062-01171",
+              "laser_dcpl2508dw-chu6ca062-00845",
+              "laser_dcpl2508dw-chu6ca062-01108",
+              "laser_dcpl2508dw-chu6ca062-01037",
+              "laser_dcpl2508dw-chu6ca062-00956",
+              "laser_dcpl2508dw-chu6ca062-00958",
+              "laser_dcpl2508dw-chu6ca062-00846",
+              "laser_dcpl2508dw-chu6ca062-00957",
+              "laser_dcpl2508dw-chu6ca062-00980",
+              "laser_dcpl2508dw-chu6ca062-00960",
+              "laser_dcpl2508dw-chu6ca062-00978",
+              "laser_dcpl2508dw-chu6ca062-00839",
+              "laser_dcpl2508dw-chu6ca062-00029",
+              "laser_dcpl2508dw-chu6ca062-00844",
+              "laser_dcpl2508dw-chu6ca062-00020",
+              "laser_dcpl2508dw-chu6ca062-00946",
+              "laser_dcpl2508dw-chu6ca062-00892",
+              "laser_dcpl2508dw-chu6ca062-00898",
+              "laser_dcpl2508dw-chu6ca062-00976",
+              "laser_dcpl2508dw-chu6ca062-00955",
+              "laser_dcpl2508dw-chu6ca062-00938",
+              "laser_dcpl2508dw-chu6ca062-00961",
+              "laser_dcpl2508dw-chu6ca062-01110",
+              "laser_dcpl2508dw-chu6ca062-01212",
+              "laser_dcpl2508dw-chu6ca062-00937",
+              "laser_dcpl2508dw-chu6ca062-00891",
+              "laser_dcpl2508dw-chu6ca062-01213",
+              "laser_dcpl2508dw-chu6ca062-00890",
+              "laser_dcpl2508dw-chu6ca062-00895"
+            ]
+          },
+          {
+            "stage_name": "rrf_fusion",
+            "before_count": 40,
+            "after_count": 40,
+            "same_order": true,
+            "same_set": true,
+            "top5_same_order": true,
+            "different_positions": [],
+            "before_chunk_ids": [
+              "laser_dcpl2508dw-chu6ca062-00982",
+              "laser_dcpl2508dw-chu6ca062-01108",
+              "laser_dcpl2508dw-chu6ca062-00029",
+              "laser_dcpl2508dw-chu6ca062-00946",
+              "laser_dcpl2508dw-chu6ca062-01037",
+              "laser_dcpl2508dw-chu6ca062-00020",
+              "laser_dcpl2508dw-chu6ca062-01171",
+              "laser_dcpl2508dw-chu6ca062-00845",
+              "laser_dcpl2508dw-chu6ca062-00024",
+              "laser_dcpl2508dw-chu6ca062-00956",
+              "laser_dcpl2508dw-chu6ca062-00965",
+              "laser_dcpl2508dw-chu6ca062-00958",
+              "laser_dcpl2508dw-chu6ca062-01117",
+              "laser_dcpl2508dw-chu6ca062-00846",
+              "laser_dcpl2508dw-chu6ca062-01063",
+              "laser_dcpl2508dw-chu6ca062-00957",
+              "laser_dcpl2508dw-chu6ca062-01024",
+              "laser_dcpl2508dw-chu6ca062-00035",
+              "laser_dcpl2508dw-chu6ca062-00980",
+              "laser_dcpl2508dw-chu6ca062-00773",
+              "laser_dcpl2508dw-chu6ca062-00960",
+              "laser_dcpl2508dw-chu6ca062-00018",
+              "laser_dcpl2508dw-chu6ca062-00978",
+              "laser_dcpl2508dw-chu6ca062-00221",
+              "laser_dcpl2508dw-chu6ca062-00839",
+              "laser_dcpl2508dw-chu6ca062-00372",
+              "laser_dcpl2508dw-chu6ca062-00844",
+              "laser_dcpl2508dw-chu6ca062-01119",
+              "laser_dcpl2508dw-chu6ca062-00468",
+              "laser_dcpl2508dw-chu6ca062-00048",
+              "laser_dcpl2508dw-chu6ca062-00892",
+              "laser_dcpl2508dw-chu6ca062-01065",
+              "laser_dcpl2508dw-chu6ca062-00898",
+              "laser_dcpl2508dw-chu6ca062-00976",
+              "laser_dcpl2508dw-chu6ca062-01155",
+              "laser_dcpl2508dw-chu6ca062-00955",
+              "laser_dcpl2508dw-chu6ca062-01193",
+              "laser_dcpl2508dw-chu6ca062-00938",
+              "laser_dcpl2508dw-chu6ca062-01200",
+              "laser_dcpl2508dw-chu6ca062-00961"
+            ],
+            "after_chunk_ids": [
+              "laser_dcpl2508dw-chu6ca062-00982",
+              "laser_dcpl2508dw-chu6ca062-01108",
+              "laser_dcpl2508dw-chu6ca062-00029",
+              "laser_dcpl2508dw-chu6ca062-00946",
+              "laser_dcpl2508dw-chu6ca062-01037",
+              "laser_dcpl2508dw-chu6ca062-00020",
+              "laser_dcpl2508dw-chu6ca062-01171",
+              "laser_dcpl2508dw-chu6ca062-00845",
+              "laser_dcpl2508dw-chu6ca062-00024",
+              "laser_dcpl2508dw-chu6ca062-00956",
+              "laser_dcpl2508dw-chu6ca062-00965",
+              "laser_dcpl2508dw-chu6ca062-00958",
+              "laser_dcpl2508dw-chu6ca062-01117",
+              "laser_dcpl2508dw-chu6ca062-00846",
+              "laser_dcpl2508dw-chu6ca062-01063",
+              "laser_dcpl2508dw-chu6ca062-00957",
+              "laser_dcpl2508dw-chu6ca062-01024",
+              "laser_dcpl2508dw-chu6ca062-00035",
+              "laser_dcpl2508dw-chu6ca062-00980",
+              "laser_dcpl2508dw-chu6ca062-00773",
+              "laser_dcpl2508dw-chu6ca062-00960",
+              "laser_dcpl2508dw-chu6ca062-00018",
+              "laser_dcpl2508dw-chu6ca062-00978",
+              "laser_dcpl2508dw-chu6ca062-00221",
+              "laser_dcpl2508dw-chu6ca062-00839",
+              "laser_dcpl2508dw-chu6ca062-00372",
+              "laser_dcpl2508dw-chu6ca062-00844",
+              "laser_dcpl2508dw-chu6ca062-01119",
+              "laser_dcpl2508dw-chu6ca062-00468",
+              "laser_dcpl2508dw-chu6ca062-00048",
+              "laser_dcpl2508dw-chu6ca062-00892",
+              "laser_dcpl2508dw-chu6ca062-01065",
+              "laser_dcpl2508dw-chu6ca062-00898",
+              "laser_dcpl2508dw-chu6ca062-00976",
+              "laser_dcpl2508dw-chu6ca062-01155",
+              "laser_dcpl2508dw-chu6ca062-00955",
+              "laser_dcpl2508dw-chu6ca062-01193",
+              "laser_dcpl2508dw-chu6ca062-00938",
+              "laser_dcpl2508dw-chu6ca062-01200",
+              "laser_dcpl2508dw-chu6ca062-00961"
+            ]
+          },
+          {
+            "stage_name": "mmr",
+            "before_count": 40,
+            "after_count": 40,
+            "same_order": false,
+            "same_set": true,
+            "top5_same_order": true,
+            "different_positions": [
+              23,
+              24,
+              37,
+              38
+            ],
+            "before_chunk_ids": [
+              "laser_dcpl2508dw-chu6ca062-00982",
+              "laser_dcpl2508dw-chu6ca062-01108",
+              "laser_dcpl2508dw-chu6ca062-00029",
+              "laser_dcpl2508dw-chu6ca062-00946",
+              "laser_dcpl2508dw-chu6ca062-01037",
+              "laser_dcpl2508dw-chu6ca062-00020",
+              "laser_dcpl2508dw-chu6ca062-00845",
+              "laser_dcpl2508dw-chu6ca062-01171",
+              "laser_dcpl2508dw-chu6ca062-00956",
+              "laser_dcpl2508dw-chu6ca062-00024",
+              "laser_dcpl2508dw-chu6ca062-01117",
+              "laser_dcpl2508dw-chu6ca062-00958",
+              "laser_dcpl2508dw-chu6ca062-00846",
+              "laser_dcpl2508dw-chu6ca062-00957",
+              "laser_dcpl2508dw-chu6ca062-00965",
+              "laser_dcpl2508dw-chu6ca062-00980",
+              "laser_dcpl2508dw-chu6ca062-01024",
+              "laser_dcpl2508dw-chu6ca062-01063",
+              "laser_dcpl2508dw-chu6ca062-00978",
+              "laser_dcpl2508dw-chu6ca062-00035",
+              "laser_dcpl2508dw-chu6ca062-00018",
+              "laser_dcpl2508dw-chu6ca062-01119",
+              "laser_dcpl2508dw-chu6ca062-00839",
+              "laser_dcpl2508dw-chu6ca062-00773",
+              "laser_dcpl2508dw-chu6ca062-00221",
+              "laser_dcpl2508dw-chu6ca062-00844",
+              "laser_dcpl2508dw-chu6ca062-00892",
+              "laser_dcpl2508dw-chu6ca062-01065",
+              "laser_dcpl2508dw-chu6ca062-00372",
+              "laser_dcpl2508dw-chu6ca062-00468",
+              "laser_dcpl2508dw-chu6ca062-00898",
+              "laser_dcpl2508dw-chu6ca062-00938",
+              "laser_dcpl2508dw-chu6ca062-01193",
+              "laser_dcpl2508dw-chu6ca062-01155",
+              "laser_dcpl2508dw-chu6ca062-01200",
+              "laser_dcpl2508dw-chu6ca062-00960",
+              "laser_dcpl2508dw-chu6ca062-00961",
+              "laser_dcpl2508dw-chu6ca062-00048",
+              "laser_dcpl2508dw-chu6ca062-00955",
+              "laser_dcpl2508dw-chu6ca062-00976"
+            ],
+            "after_chunk_ids": [
+              "laser_dcpl2508dw-chu6ca062-00982",
+              "laser_dcpl2508dw-chu6ca062-01108",
+              "laser_dcpl2508dw-chu6ca062-00029",
+              "laser_dcpl2508dw-chu6ca062-00946",
+              "laser_dcpl2508dw-chu6ca062-01037",
+              "laser_dcpl2508dw-chu6ca062-00020",
+              "laser_dcpl2508dw-chu6ca062-00845",
+              "laser_dcpl2508dw-chu6ca062-01171",
+              "laser_dcpl2508dw-chu6ca062-00956",
+              "laser_dcpl2508dw-chu6ca062-00024",
+              "laser_dcpl2508dw-chu6ca062-01117",
+              "laser_dcpl2508dw-chu6ca062-00958",
+              "laser_dcpl2508dw-chu6ca062-00846",
+              "laser_dcpl2508dw-chu6ca062-00957",
+              "laser_dcpl2508dw-chu6ca062-00965",
+              "laser_dcpl2508dw-chu6ca062-00980",
+              "laser_dcpl2508dw-chu6ca062-01024",
+              "laser_dcpl2508dw-chu6ca062-01063",
+              "laser_dcpl2508dw-chu6ca062-00978",
+              "laser_dcpl2508dw-chu6ca062-00035",
+              "laser_dcpl2508dw-chu6ca062-00018",
+              "laser_dcpl2508dw-chu6ca062-01119",
+              "laser_dcpl2508dw-chu6ca062-00773",
+              "laser_dcpl2508dw-chu6ca062-00839",
+              "laser_dcpl2508dw-chu6ca062-00221",
+              "laser_dcpl2508dw-chu6ca062-00844",
+              "laser_dcpl2508dw-chu6ca062-00892",
+              "laser_dcpl2508dw-chu6ca062-01065",
+              "laser_dcpl2508dw-chu6ca062-00372",
+              "laser_dcpl2508dw-chu6ca062-00468",
+              "laser_dcpl2508dw-chu6ca062-00898",
+              "laser_dcpl2508dw-chu6ca062-00938",
+              "laser_dcpl2508dw-chu6ca062-01193",
+              "laser_dcpl2508dw-chu6ca062-01155",
+              "laser_dcpl2508dw-chu6ca062-01200",
+              "laser_dcpl2508dw-chu6ca062-00960",
+              "laser_dcpl2508dw-chu6ca062-00048",
+              "laser_dcpl2508dw-chu6ca062-00961",
+              "laser_dcpl2508dw-chu6ca062-00955",
+              "laser_dcpl2508dw-chu6ca062-00976"
+            ]
+          },
+          {
+            "stage_name": "expand_parent",
+            "before_count": 38,
+            "after_count": 38,
+            "same_order": false,
+            "same_set": true,
+            "top5_same_order": true,
+            "different_positions": [
+              21,
+              22,
+              35,
+              36
+            ],
+            "before_chunk_ids": [
+              "laser_dcpl2508dw-pag016847-00503",
+              "laser_dcpl2508dw-pag016847-00557",
+              "laser_dcpl2508dw-pag016847-00020",
+              "laser_dcpl2508dw-pag016847-00478",
+              "laser_dcpl2508dw-pag016847-00528",
+              "laser_dcpl2508dw-pag016847-00014",
+              "laser_dcpl2508dw-pag016847-00427",
+              "laser_dcpl2508dw-pag016847-00579",
+              "laser_dcpl2508dw-pag016847-00485",
+              "laser_dcpl2508dw-pag016847-00017",
+              "laser_dcpl2508dw-pag016847-00560",
+              "laser_dcpl2508dw-pag016847-00487",
+              "laser_dcpl2508dw-pag016847-00486",
+              "laser_dcpl2508dw-pag016847-00491",
+              "laser_dcpl2508dw-pag016847-00523",
+              "laser_dcpl2508dw-pag016847-00539",
+              "laser_dcpl2508dw-pag016847-00501",
+              "laser_dcpl2508dw-pag016847-00022",
+              "laser_dcpl2508dw-pag016847-00013",
+              "laser_dcpl2508dw-pag016847-00561",
+              "laser_dcpl2508dw-pag016847-00424",
+              "laser_dcpl2508dw-pag016847-00386",
+              "laser_dcpl2508dw-pag016847-00139",
+              "laser_dcpl2508dw-pag016847-00426",
+              "laser_dcpl2508dw-pag016847-00453",
+              "laser_dcpl2508dw-pag016847-00541",
+              "laser_dcpl2508dw-pag016847-00187",
+              "laser_dcpl2508dw-pag016847-00228",
+              "laser_dcpl2508dw-pag016847-00456",
+              "laser_dcpl2508dw-pag016847-00474",
+              "laser_dcpl2508dw-pag016847-00592",
+              "laser_dcpl2508dw-pag016847-00573",
+              "laser_dcpl2508dw-pag016847-00595",
+              "laser_dcpl2508dw-pag016847-00489",
+              "laser_dcpl2508dw-pag016847-00490",
+              "laser_dcpl2508dw-pag016847-00033",
+              "laser_dcpl2508dw-pag016847-00484",
+              "laser_dcpl2508dw-pag016847-00499"
+            ],
+            "after_chunk_ids": [
+              "laser_dcpl2508dw-pag016847-00503",
+              "laser_dcpl2508dw-pag016847-00557",
+              "laser_dcpl2508dw-pag016847-00020",
+              "laser_dcpl2508dw-pag016847-00478",
+              "laser_dcpl2508dw-pag016847-00528",
+              "laser_dcpl2508dw-pag016847-00014",
+              "laser_dcpl2508dw-pag016847-00427",
+              "laser_dcpl2508dw-pag016847-00579",
+              "laser_dcpl2508dw-pag016847-00485",
+              "laser_dcpl2508dw-pag016847-00017",
+              "laser_dcpl2508dw-pag016847-00560",
+              "laser_dcpl2508dw-pag016847-00487",
+              "laser_dcpl2508dw-pag016847-00486",
+              "laser_dcpl2508dw-pag016847-00491",
+              "laser_dcpl2508dw-pag016847-00523",
+              "laser_dcpl2508dw-pag016847-00539",
+              "laser_dcpl2508dw-pag016847-00501",
+              "laser_dcpl2508dw-pag016847-00022",
+              "laser_dcpl2508dw-pag016847-00013",
+              "laser_dcpl2508dw-pag016847-00561",
+              "laser_dcpl2508dw-pag016847-00386",
+              "laser_dcpl2508dw-pag016847-00424",
+              "laser_dcpl2508dw-pag016847-00139",
+              "laser_dcpl2508dw-pag016847-00426",
+              "laser_dcpl2508dw-pag016847-00453",
+              "laser_dcpl2508dw-pag016847-00541",
+              "laser_dcpl2508dw-pag016847-00187",
+              "laser_dcpl2508dw-pag016847-00228",
+              "laser_dcpl2508dw-pag016847-00456",
+              "laser_dcpl2508dw-pag016847-00474",
+              "laser_dcpl2508dw-pag016847-00592",
+              "laser_dcpl2508dw-pag016847-00573",
+              "laser_dcpl2508dw-pag016847-00595",
+              "laser_dcpl2508dw-pag016847-00489",
+              "laser_dcpl2508dw-pag016847-00033",
+              "laser_dcpl2508dw-pag016847-00490",
+              "laser_dcpl2508dw-pag016847-00484",
+              "laser_dcpl2508dw-pag016847-00499"
+            ]
+          },
+          {
+            "stage_name": "context_assembly",
+            "before_count": 24,
+            "after_count": 24,
+            "same_order": false,
+            "same_set": true,
+            "top5_same_order": true,
+            "different_positions": [
+              21,
+              22
+            ],
+            "before_chunk_ids": [
+              "laser_dcpl2508dw-pag016847-00503",
+              "laser_dcpl2508dw-pag016847-00557",
+              "laser_dcpl2508dw-pag016847-00020",
+              "laser_dcpl2508dw-pag016847-00478",
+              "laser_dcpl2508dw-pag016847-00528",
+              "laser_dcpl2508dw-pag016847-00014",
+              "laser_dcpl2508dw-pag016847-00427",
+              "laser_dcpl2508dw-pag016847-00579",
+              "laser_dcpl2508dw-pag016847-00485",
+              "laser_dcpl2508dw-pag016847-00017",
+              "laser_dcpl2508dw-pag016847-00560",
+              "laser_dcpl2508dw-pag016847-00487",
+              "laser_dcpl2508dw-pag016847-00486",
+              "laser_dcpl2508dw-pag016847-00491",
+              "laser_dcpl2508dw-pag016847-00523",
+              "laser_dcpl2508dw-pag016847-00539",
+              "laser_dcpl2508dw-pag016847-00501",
+              "laser_dcpl2508dw-pag016847-00022",
+              "laser_dcpl2508dw-pag016847-00013",
+              "laser_dcpl2508dw-pag016847-00561",
+              "laser_dcpl2508dw-pag016847-00424",
+              "laser_dcpl2508dw-pag016847-00386",
+              "laser_dcpl2508dw-pag016847-00139",
+              "laser_dcpl2508dw-pag016847-00426"
+            ],
+            "after_chunk_ids": [
+              "laser_dcpl2508dw-pag016847-00503",
+              "laser_dcpl2508dw-pag016847-00557",
+              "laser_dcpl2508dw-pag016847-00020",
+              "laser_dcpl2508dw-pag016847-00478",
+              "laser_dcpl2508dw-pag016847-00528",
+              "laser_dcpl2508dw-pag016847-00014",
+              "laser_dcpl2508dw-pag016847-00427",
+              "laser_dcpl2508dw-pag016847-00579",
+              "laser_dcpl2508dw-pag016847-00485",
+              "laser_dcpl2508dw-pag016847-00017",
+              "laser_dcpl2508dw-pag016847-00560",
+              "laser_dcpl2508dw-pag016847-00487",
+              "laser_dcpl2508dw-pag016847-00486",
+              "laser_dcpl2508dw-pag016847-00491",
+              "laser_dcpl2508dw-pag016847-00523",
+              "laser_dcpl2508dw-pag016847-00539",
+              "laser_dcpl2508dw-pag016847-00501",
+              "laser_dcpl2508dw-pag016847-00022",
+              "laser_dcpl2508dw-pag016847-00013",
+              "laser_dcpl2508dw-pag016847-00561",
+              "laser_dcpl2508dw-pag016847-00386",
+              "laser_dcpl2508dw-pag016847-00424",
+              "laser_dcpl2508dw-pag016847-00139",
+              "laser_dcpl2508dw-pag016847-00426"
+            ]
+          }
+        ],
+        "interpretation": "Single source-input intervention with the full actual pipeline. For targets 01/02, downstream MMR reorders lower-ranked unchanged contexts. Therefore this is not a fully fixed-message text-only generation experiment; no additional calls were made to separate wording from order. Control03 differs by exactly two source spans in its actual provider payload."
+      }
+    },
+    {
+      "question_id": "luna-glyph-extra-02",
+      "question": "MFC-L2885DW에서 [부품 수명] 화면으로 드럼의 남은 수명을 확인한 후 나갈 때 어떤 모양의 기호를 눌러야 하나요?",
+      "diagnostic_role": "target",
+      "source_facts": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 528,
+          "printed_page": "521",
+          "annotation_kind": "auditor_summary",
+          "annotation": "집 모양 기호를 누른다.",
+          "review_method": "direct_original_pdf_raster_and_native_text",
+          "source_graphic_bbox_pdf_points": [
+            68.5877914428711,
+            356.93316650390625,
+            88.51002502441406,
+            374.93316650390625
+          ]
+        }
+      ],
+      "reference_answer": "집 모양 기호를 누른다.",
+      "variants": {
+        "before": {
+          "generation_artifact": {
+            "path": "artifacts/causal-glyph/before/generations/luna-glyph-extra-02.json",
+            "sha256": "0290861ac67a5f97cb7be091091efe146adbec8767b2bddd79ec4f65631079e1"
+          },
+          "trace_id": "tr_glyph_generate_before_luna-glyph-extra-02",
+          "retrieval_trace_id": "tr_glyph_retrieve_before_luna-glyph-extra-02",
+          "index_version": "idx_b8f4650839",
+          "answer": "[근거 부족] MFC-L2885DW에서는 `[설정]` > `[모든 설정]` > `[기기 정보]` > `[부품 수명]`으로 들어가면 LCD에 드럼의 대략적인 남은 수명이 표시됩니다. [C1] 다만 확인 후 나가는 3단계는 눌러야 할 기호가 자료에 표시되지 않아, 그 모양은 확인할 수 없습니다. [C1]",
+          "generated_response_kind": "actual_openai_generation",
+          "provider_request_model": "gpt-6-luna",
+          "provider_reported_model": "gpt-6-luna",
+          "answer_judgement": "incorrect",
+          "answer_accuracy_eligible": true,
+          "strict_answer_correct": false,
+          "semantic_reason": "질문이 요구한 집 모양 기호를 답하지 못했다. 부품 수명 메뉴 경로라는 부수 사실은 맞다. 제공 문맥에는 기호가 없어 기권했지만 원본에는 답이 있으므로 원본 기준의 적절한 기권으로 계산하지 않는다.",
+          "required_answer_facts_complete": false,
+          "unsupported_affirmative_facts": [],
+          "original_pdf_answerable": true,
+          "provided_context_contains_required_facts": false,
+          "first_relevant_rank": 1,
+          "hit_at_5": true,
+          "reciprocal_rank_at_5": 1.0,
+          "final_context_required_evidence_complete": false,
+          "required_evidence_on_exact_source_page_complete": false,
+          "citations": [
+            {
+              "label": "C1",
+              "chunk_id": "laser_dcpl2508dw-pag016847-00503",
+              "source_file": "laser_dcpl2508dw.pdf",
+              "physical_pdf_pages": [
+                528
+              ],
+              "printed_pages": [
+                "521"
+              ],
+              "locator_resolves": true,
+              "source_supports_stated_affirmative_facts": true
+            }
+          ],
+          "all_used_citation_locators_accurate": true,
+          "target_evidence_citation_physical_page": 528,
+          "target_evidence_citation_printed_page": "521",
+          "page_number_explicitly_written_in_answer": false,
+          "citation_judgement": "C1 label resolves to physical PDF528 / printed521; additional before01 C2=585/578 and C3=28/21 support stated menu facts. Missing required glyph facts are scored in answer/context completeness, not locator accuracy.",
+          "first_failure_stage": "parsing_representation_missing_graphic_before_retrieval",
+          "first_failure_stage_precision": "Original PDF rendering contains symbol; native extracted text and preserved cleaned/current-v1 text omit it. Original Luna image request and raw response remain unverified; cannot attribute the first historical loss to Luna itself.",
+          "http_attempts": [
+            {
+              "sequence": 1,
+              "retry_attempt": 1,
+              "status_code": 200,
+              "error_type": null,
+              "latency_ms": 3218.859
+            }
+          ],
+          "provider_usage": {
+            "generation_calls": 1,
+            "embedding_calls": 0,
+            "input_tokens": 15310,
+            "output_tokens": 293
+          },
+          "provider_request_sha256_canonical": "5fe6c1a7c1c036eea1705b28e73b40aef9624f085dbc372539b500c87349db17",
+          "provider_raw_response_sha256_canonical": "80c4e1a2dc30e415c6263d81c59549f78029c2c487e365f76bc41a7bc3007493",
+          "validator_status": "insufficient_evidence",
+          "judgement_basis": "independent semantic comparison with original PDF native text and render; not validator status"
+        },
+        "after": {
+          "generation_artifact": {
+            "path": "artifacts/causal-glyph/after/generations/luna-glyph-extra-02.json",
+            "sha256": "7dc8170e18000f08af74a5e56e102d93c3e89b270c6e8180e755d9dcde011dcc"
+          },
+          "trace_id": "tr_glyph_generate_after_luna-glyph-extra-02",
+          "retrieval_trace_id": "tr_glyph_retrieve_after_luna-glyph-extra-02",
+          "index_version": "idx_4495f37954",
+          "answer": "드럼의 남은 수명을 확인한 뒤 나가려면 **집 모양 아이콘**을 누르세요. [C1]",
+          "generated_response_kind": "actual_openai_generation",
+          "provider_request_model": "gpt-6-luna",
+          "provider_reported_model": "gpt-6-luna",
+          "answer_judgement": "correct",
+          "answer_accuracy_eligible": true,
+          "strict_answer_correct": true,
+          "semantic_reason": "원본 PDF528의 필요한 사실을 모두 충족한다. 두 대상 문항은 복원된 그림 외형을 정확하게 답하고 대조 문항은 기존 메뉴 경로를 유지한다.",
+          "required_answer_facts_complete": true,
+          "unsupported_affirmative_facts": [],
+          "original_pdf_answerable": true,
+          "provided_context_contains_required_facts": true,
+          "first_relevant_rank": 1,
+          "hit_at_5": true,
+          "reciprocal_rank_at_5": 1.0,
+          "final_context_required_evidence_complete": true,
+          "required_evidence_on_exact_source_page_complete": true,
+          "citations": [
+            {
+              "label": "C1",
+              "chunk_id": "laser_dcpl2508dw-pag016847-00503",
+              "source_file": "laser_dcpl2508dw.pdf",
+              "physical_pdf_pages": [
+                528
+              ],
+              "printed_pages": [
+                "521"
+              ],
+              "locator_resolves": true,
+              "source_supports_stated_affirmative_facts": true
+            }
+          ],
+          "all_used_citation_locators_accurate": true,
+          "target_evidence_citation_physical_page": 528,
+          "target_evidence_citation_printed_page": "521",
+          "page_number_explicitly_written_in_answer": false,
+          "citation_judgement": "C1 label resolves to physical PDF528 / printed521; additional before01 C2=585/578 and C3=28/21 support stated menu facts. Missing required glyph facts are scored in answer/context completeness, not locator accuracy.",
+          "first_failure_stage": "none",
+          "first_failure_stage_precision": "Original PDF rendering contains symbol; native extracted text and preserved cleaned/current-v1 text omit it. Original Luna image request and raw response remain unverified; cannot attribute the first historical loss to Luna itself.",
+          "http_attempts": [
+            {
+              "sequence": 1,
+              "retry_attempt": 1,
+              "status_code": 200,
+              "error_type": null,
+              "latency_ms": 1397.836
+            }
+          ],
+          "provider_usage": {
+            "generation_calls": 1,
+            "embedding_calls": 0,
+            "input_tokens": 15329,
+            "output_tokens": 76
+          },
+          "provider_request_sha256_canonical": "4a8355d542c8fc19a1d08baa399417262f95c1c199152cabb32a28d05848770b",
+          "provider_raw_response_sha256_canonical": "1e31746e761d9dc8702bca09fa14cd37213d57df007869b6ac116a703afae08b",
+          "validator_status": "valid",
+          "judgement_basis": "independent semantic comparison with original PDF native text and render; not validator status"
+        }
+      },
+      "causal_comparison": {
+        "effective_input_two_exact_spans_only": true,
+        "generation_settings_identical": true,
+        "provider_request_differing_leaf_paths": [
+          "/messages/1/content"
+        ],
+        "system_prompt_identical": true,
+        "provider_user_message_only_two_span_difference": false,
+        "context_count_each": 24,
+        "context_chunk_set_identical": true,
+        "context_order_identical": false,
+        "context_top5_identical": true,
+        "target_C1_identical": true,
+        "changed_text_chunk_ids": [
+          "laser_dcpl2508dw-pag016847-00503"
+        ],
+        "context_moved_positions": [
+          {
+            "position": 12,
+            "before_chunk": "laser_dcpl2508dw-pag016847-00453",
+            "after_chunk": "laser_dcpl2508dw-pag016847-00386",
+            "before_pages": [
+              476
+            ],
+            "after_pages": [
+              407
+            ]
+          },
+          {
+            "position": 13,
+            "before_chunk": "laser_dcpl2508dw-pag016847-00386",
+            "after_chunk": "laser_dcpl2508dw-pag016847-00453",
+            "before_pages": [
+              407
+            ],
+            "after_pages": [
+              476
+            ]
+          },
+          {
+            "position": 19,
+            "before_chunk": "laser_dcpl2508dw-pag016847-00560",
+            "after_chunk": "laser_dcpl2508dw-pag016847-00521",
+            "before_pages": [
+              588
+            ],
+            "after_pages": [
+              547
+            ]
+          },
+          {
+            "position": 20,
+            "before_chunk": "laser_dcpl2508dw-pag016847-00521",
+            "after_chunk": "laser_dcpl2508dw-pag016847-00560",
+            "before_pages": [
+              547
+            ],
+            "after_pages": [
+              588
+            ]
+          }
+        ],
+        "context_before_chunk_ids": [
+          "laser_dcpl2508dw-pag016847-00503",
+          "laser_dcpl2508dw-pag016847-00478",
+          "laser_dcpl2508dw-pag016847-00014",
+          "laser_dcpl2508dw-pag016847-00491",
+          "laser_dcpl2508dw-pag016847-00020",
+          "laser_dcpl2508dw-pag016847-00557",
+          "laser_dcpl2508dw-pag016847-00022",
+          "laser_dcpl2508dw-pag016847-00490",
+          "laser_dcpl2508dw-pag016847-00484",
+          "laser_dcpl2508dw-pag016847-00424",
+          "laser_dcpl2508dw-pag016847-00485",
+          "laser_dcpl2508dw-pag016847-00453",
+          "laser_dcpl2508dw-pag016847-00386",
+          "laser_dcpl2508dw-pag016847-00013",
+          "laser_dcpl2508dw-pag016847-00566",
+          "laser_dcpl2508dw-pag016847-00595",
+          "laser_dcpl2508dw-pag016847-00523",
+          "laser_dcpl2508dw-pag016847-00384",
+          "laser_dcpl2508dw-pag016847-00560",
+          "laser_dcpl2508dw-pag016847-00521",
+          "laser_dcpl2508dw-pag016847-00487",
+          "laser_dcpl2508dw-pag016847-00187",
+          "laser_dcpl2508dw-pag016847-00579",
+          "laser_dcpl2508dw-pag016847-00445"
+        ],
+        "context_after_chunk_ids": [
+          "laser_dcpl2508dw-pag016847-00503",
+          "laser_dcpl2508dw-pag016847-00478",
+          "laser_dcpl2508dw-pag016847-00014",
+          "laser_dcpl2508dw-pag016847-00491",
+          "laser_dcpl2508dw-pag016847-00020",
+          "laser_dcpl2508dw-pag016847-00557",
+          "laser_dcpl2508dw-pag016847-00022",
+          "laser_dcpl2508dw-pag016847-00490",
+          "laser_dcpl2508dw-pag016847-00484",
+          "laser_dcpl2508dw-pag016847-00424",
+          "laser_dcpl2508dw-pag016847-00485",
+          "laser_dcpl2508dw-pag016847-00386",
+          "laser_dcpl2508dw-pag016847-00453",
+          "laser_dcpl2508dw-pag016847-00013",
+          "laser_dcpl2508dw-pag016847-00566",
+          "laser_dcpl2508dw-pag016847-00595",
+          "laser_dcpl2508dw-pag016847-00523",
+          "laser_dcpl2508dw-pag016847-00384",
+          "laser_dcpl2508dw-pag016847-00521",
+          "laser_dcpl2508dw-pag016847-00560",
+          "laser_dcpl2508dw-pag016847-00487",
+          "laser_dcpl2508dw-pag016847-00187",
+          "laser_dcpl2508dw-pag016847-00579",
+          "laser_dcpl2508dw-pag016847-00445"
+        ],
+        "other_derived_context_metadata_changes": {
+          "laser_dcpl2508dw-pag016847-00503": [
+            "char_end",
+            "token_count"
+          ],
+          "laser_dcpl2508dw-pag016847-00557": [
+            "char_end",
+            "char_start"
+          ],
+          "laser_dcpl2508dw-pag016847-00566": [
+            "char_end",
+            "char_start"
+          ],
+          "laser_dcpl2508dw-pag016847-00595": [
+            "char_end",
+            "char_start"
+          ],
+          "laser_dcpl2508dw-pag016847-00523": [
+            "char_end",
+            "char_start"
+          ],
+          "laser_dcpl2508dw-pag016847-00560": [
+            "char_end",
+            "char_start"
+          ],
+          "laser_dcpl2508dw-pag016847-00521": [
+            "char_end",
+            "char_start"
+          ],
+          "laser_dcpl2508dw-pag016847-00579": [
+            "char_end",
+            "char_start"
+          ]
+        },
+        "stage_rank_comparison": [
+          {
+            "stage_name": "dense_retrieval",
+            "before_count": 30,
+            "after_count": 30,
+            "same_order": true,
+            "same_set": true,
+            "top5_same_order": true,
+            "different_positions": [],
+            "before_chunk_ids": [
+              "laser_dcpl2508dw-chu6ca062-00982",
+              "laser_dcpl2508dw-chu6ca062-00946",
+              "laser_dcpl2508dw-chu6ca062-00965",
+              "laser_dcpl2508dw-chu6ca062-00035",
+              "laser_dcpl2508dw-chu6ca062-00773",
+              "laser_dcpl2508dw-chu6ca062-00765",
+              "laser_dcpl2508dw-chu6ca062-01024",
+              "laser_dcpl2508dw-chu6ca062-00018",
+              "laser_dcpl2508dw-chu6ca062-01018",
+              "laser_dcpl2508dw-chu6ca062-01200",
+              "laser_dcpl2508dw-chu6ca062-00372",
+              "laser_dcpl2508dw-chu6ca062-00769",
+              "laser_dcpl2508dw-chu6ca062-01117",
+              "laser_dcpl2508dw-chu6ca062-00020",
+              "laser_dcpl2508dw-chu6ca062-01052",
+              "laser_dcpl2508dw-chu6ca062-00024",
+              "laser_dcpl2508dw-chu6ca062-00029",
+              "laser_dcpl2508dw-chu6ca062-00370",
+              "laser_dcpl2508dw-chu6ca062-01041",
+              "laser_dcpl2508dw-chu6ca062-00027",
+              "laser_dcpl2508dw-chu6ca062-00257",
+              "laser_dcpl2508dw-chu6ca062-00048",
+              "laser_dcpl2508dw-chu6ca062-00195",
+              "laser_dcpl2508dw-chu6ca062-00356",
+              "laser_dcpl2508dw-chu6ca062-01108",
+              "laser_dcpl2508dw-chu6ca062-01193",
+              "laser_dcpl2508dw-chu6ca062-00853",
+              "laser_dcpl2508dw-chu6ca062-00849",
+              "laser_dcpl2508dw-chu6ca062-00221",
+              "laser_dcpl2508dw-chu6ca062-01039"
+            ],
+            "after_chunk_ids": [
+              "laser_dcpl2508dw-chu6ca062-00982",
+              "laser_dcpl2508dw-chu6ca062-00946",
+              "laser_dcpl2508dw-chu6ca062-00965",
+              "laser_dcpl2508dw-chu6ca062-00035",
+              "laser_dcpl2508dw-chu6ca062-00773",
+              "laser_dcpl2508dw-chu6ca062-00765",
+              "laser_dcpl2508dw-chu6ca062-01024",
+              "laser_dcpl2508dw-chu6ca062-00018",
+              "laser_dcpl2508dw-chu6ca062-01018",
+              "laser_dcpl2508dw-chu6ca062-01200",
+              "laser_dcpl2508dw-chu6ca062-00372",
+              "laser_dcpl2508dw-chu6ca062-00769",
+              "laser_dcpl2508dw-chu6ca062-01117",
+              "laser_dcpl2508dw-chu6ca062-00020",
+              "laser_dcpl2508dw-chu6ca062-01052",
+              "laser_dcpl2508dw-chu6ca062-00024",
+              "laser_dcpl2508dw-chu6ca062-00029",
+              "laser_dcpl2508dw-chu6ca062-00370",
+              "laser_dcpl2508dw-chu6ca062-01041",
+              "laser_dcpl2508dw-chu6ca062-00027",
+              "laser_dcpl2508dw-chu6ca062-00257",
+              "laser_dcpl2508dw-chu6ca062-00048",
+              "laser_dcpl2508dw-chu6ca062-00195",
+              "laser_dcpl2508dw-chu6ca062-00356",
+              "laser_dcpl2508dw-chu6ca062-01108",
+              "laser_dcpl2508dw-chu6ca062-01193",
+              "laser_dcpl2508dw-chu6ca062-00853",
+              "laser_dcpl2508dw-chu6ca062-00849",
+              "laser_dcpl2508dw-chu6ca062-00221",
+              "laser_dcpl2508dw-chu6ca062-01039"
+            ]
+          },
+          {
+            "stage_name": "bm25_retrieval",
+            "before_count": 30,
+            "after_count": 30,
+            "same_order": true,
+            "same_set": true,
+            "top5_same_order": true,
+            "different_positions": [],
+            "before_chunk_ids": [
+              "laser_dcpl2508dw-chu6ca062-00982",
+              "laser_dcpl2508dw-chu6ca062-00980",
+              "laser_dcpl2508dw-chu6ca062-00955",
+              "laser_dcpl2508dw-chu6ca062-00946",
+              "laser_dcpl2508dw-chu6ca062-01134",
+              "laser_dcpl2508dw-chu6ca062-00961",
+              "laser_dcpl2508dw-chu6ca062-00840",
+              "laser_dcpl2508dw-chu6ca062-00956",
+              "laser_dcpl2508dw-chu6ca062-00893",
+              "laser_dcpl2508dw-chu6ca062-00020",
+              "laser_dcpl2508dw-chu6ca062-01171",
+              "laser_dcpl2508dw-chu6ca062-00891",
+              "laser_dcpl2508dw-chu6ca062-00894",
+              "laser_dcpl2508dw-chu6ca062-00958",
+              "laser_dcpl2508dw-chu6ca062-00881",
+              "laser_dcpl2508dw-chu6ca062-00029",
+              "laser_dcpl2508dw-chu6ca062-00895",
+              "laser_dcpl2508dw-chu6ca062-00892",
+              "laser_dcpl2508dw-chu6ca062-00896",
+              "laser_dcpl2508dw-chu6ca062-00890",
+              "laser_dcpl2508dw-chu6ca062-00846",
+              "laser_dcpl2508dw-chu6ca062-00897",
+              "laser_dcpl2508dw-chu6ca062-01037",
+              "laser_dcpl2508dw-chu6ca062-01108",
+              "laser_dcpl2508dw-chu6ca062-00960",
+              "laser_dcpl2508dw-chu6ca062-00965",
+              "QSG-LASER-CVL2480-chu6ca062-00001",
+              "laser_dcpl2508dw-chu6ca062-00978",
+              "laser_dcpl2508dw-chu6ca062-01215",
+              "laser_dcpl2508dw-chu6ca062-00001"
+            ],
+            "after_chunk_ids": [
+              "laser_dcpl2508dw-chu6ca062-00982",
+              "laser_dcpl2508dw-chu6ca062-00980",
+              "laser_dcpl2508dw-chu6ca062-00955",
+              "laser_dcpl2508dw-chu6ca062-00946",
+              "laser_dcpl2508dw-chu6ca062-01134",
+              "laser_dcpl2508dw-chu6ca062-00961",
+              "laser_dcpl2508dw-chu6ca062-00840",
+              "laser_dcpl2508dw-chu6ca062-00956",
+              "laser_dcpl2508dw-chu6ca062-00893",
+              "laser_dcpl2508dw-chu6ca062-00020",
+              "laser_dcpl2508dw-chu6ca062-01171",
+              "laser_dcpl2508dw-chu6ca062-00891",
+              "laser_dcpl2508dw-chu6ca062-00894",
+              "laser_dcpl2508dw-chu6ca062-00958",
+              "laser_dcpl2508dw-chu6ca062-00881",
+              "laser_dcpl2508dw-chu6ca062-00029",
+              "laser_dcpl2508dw-chu6ca062-00895",
+              "laser_dcpl2508dw-chu6ca062-00892",
+              "laser_dcpl2508dw-chu6ca062-00896",
+              "laser_dcpl2508dw-chu6ca062-00890",
+              "laser_dcpl2508dw-chu6ca062-00846",
+              "laser_dcpl2508dw-chu6ca062-00897",
+              "laser_dcpl2508dw-chu6ca062-01037",
+              "laser_dcpl2508dw-chu6ca062-01108",
+              "laser_dcpl2508dw-chu6ca062-00960",
+              "laser_dcpl2508dw-chu6ca062-00965",
+              "QSG-LASER-CVL2480-chu6ca062-00001",
+              "laser_dcpl2508dw-chu6ca062-00978",
+              "laser_dcpl2508dw-chu6ca062-01215",
+              "laser_dcpl2508dw-chu6ca062-00001"
+            ]
+          },
+          {
+            "stage_name": "rrf_fusion",
+            "before_count": 40,
+            "after_count": 40,
+            "same_order": true,
+            "same_set": true,
+            "top5_same_order": true,
+            "different_positions": [],
+            "before_chunk_ids": [
+              "laser_dcpl2508dw-chu6ca062-00982",
+              "laser_dcpl2508dw-chu6ca062-00946",
+              "laser_dcpl2508dw-chu6ca062-00020",
+              "laser_dcpl2508dw-chu6ca062-00965",
+              "laser_dcpl2508dw-chu6ca062-00029",
+              "laser_dcpl2508dw-chu6ca062-01108",
+              "laser_dcpl2508dw-chu6ca062-00980",
+              "laser_dcpl2508dw-chu6ca062-00955",
+              "laser_dcpl2508dw-chu6ca062-00035",
+              "laser_dcpl2508dw-chu6ca062-00773",
+              "laser_dcpl2508dw-chu6ca062-01134",
+              "laser_dcpl2508dw-chu6ca062-00765",
+              "laser_dcpl2508dw-chu6ca062-00961",
+              "laser_dcpl2508dw-chu6ca062-00840",
+              "laser_dcpl2508dw-chu6ca062-01024",
+              "laser_dcpl2508dw-chu6ca062-00018",
+              "laser_dcpl2508dw-chu6ca062-00956",
+              "laser_dcpl2508dw-chu6ca062-00893",
+              "laser_dcpl2508dw-chu6ca062-01018",
+              "laser_dcpl2508dw-chu6ca062-01200",
+              "laser_dcpl2508dw-chu6ca062-00372",
+              "laser_dcpl2508dw-chu6ca062-01171",
+              "laser_dcpl2508dw-chu6ca062-00769",
+              "laser_dcpl2508dw-chu6ca062-00891",
+              "laser_dcpl2508dw-chu6ca062-00894",
+              "laser_dcpl2508dw-chu6ca062-01117",
+              "laser_dcpl2508dw-chu6ca062-00958",
+              "laser_dcpl2508dw-chu6ca062-00881",
+              "laser_dcpl2508dw-chu6ca062-01052",
+              "laser_dcpl2508dw-chu6ca062-00024",
+              "laser_dcpl2508dw-chu6ca062-00895",
+              "laser_dcpl2508dw-chu6ca062-00370",
+              "laser_dcpl2508dw-chu6ca062-00892",
+              "laser_dcpl2508dw-chu6ca062-00896",
+              "laser_dcpl2508dw-chu6ca062-01041",
+              "laser_dcpl2508dw-chu6ca062-00027",
+              "laser_dcpl2508dw-chu6ca062-00890",
+              "laser_dcpl2508dw-chu6ca062-00257",
+              "laser_dcpl2508dw-chu6ca062-00846",
+              "laser_dcpl2508dw-chu6ca062-00048"
+            ],
+            "after_chunk_ids": [
+              "laser_dcpl2508dw-chu6ca062-00982",
+              "laser_dcpl2508dw-chu6ca062-00946",
+              "laser_dcpl2508dw-chu6ca062-00020",
+              "laser_dcpl2508dw-chu6ca062-00965",
+              "laser_dcpl2508dw-chu6ca062-00029",
+              "laser_dcpl2508dw-chu6ca062-01108",
+              "laser_dcpl2508dw-chu6ca062-00980",
+              "laser_dcpl2508dw-chu6ca062-00955",
+              "laser_dcpl2508dw-chu6ca062-00035",
+              "laser_dcpl2508dw-chu6ca062-00773",
+              "laser_dcpl2508dw-chu6ca062-01134",
+              "laser_dcpl2508dw-chu6ca062-00765",
+              "laser_dcpl2508dw-chu6ca062-00961",
+              "laser_dcpl2508dw-chu6ca062-00840",
+              "laser_dcpl2508dw-chu6ca062-01024",
+              "laser_dcpl2508dw-chu6ca062-00018",
+              "laser_dcpl2508dw-chu6ca062-00956",
+              "laser_dcpl2508dw-chu6ca062-00893",
+              "laser_dcpl2508dw-chu6ca062-01018",
+              "laser_dcpl2508dw-chu6ca062-01200",
+              "laser_dcpl2508dw-chu6ca062-00372",
+              "laser_dcpl2508dw-chu6ca062-01171",
+              "laser_dcpl2508dw-chu6ca062-00769",
+              "laser_dcpl2508dw-chu6ca062-00891",
+              "laser_dcpl2508dw-chu6ca062-00894",
+              "laser_dcpl2508dw-chu6ca062-01117",
+              "laser_dcpl2508dw-chu6ca062-00958",
+              "laser_dcpl2508dw-chu6ca062-00881",
+              "laser_dcpl2508dw-chu6ca062-01052",
+              "laser_dcpl2508dw-chu6ca062-00024",
+              "laser_dcpl2508dw-chu6ca062-00895",
+              "laser_dcpl2508dw-chu6ca062-00370",
+              "laser_dcpl2508dw-chu6ca062-00892",
+              "laser_dcpl2508dw-chu6ca062-00896",
+              "laser_dcpl2508dw-chu6ca062-01041",
+              "laser_dcpl2508dw-chu6ca062-00027",
+              "laser_dcpl2508dw-chu6ca062-00890",
+              "laser_dcpl2508dw-chu6ca062-00257",
+              "laser_dcpl2508dw-chu6ca062-00846",
+              "laser_dcpl2508dw-chu6ca062-00048"
+            ]
+          },
+          {
+            "stage_name": "mmr",
+            "before_count": 40,
+            "after_count": 40,
+            "same_order": false,
+            "same_set": true,
+            "top5_same_order": true,
+            "different_positions": [
+              13,
+              14,
+              20,
+              21
+            ],
+            "before_chunk_ids": [
+              "laser_dcpl2508dw-chu6ca062-00982",
+              "laser_dcpl2508dw-chu6ca062-00946",
+              "laser_dcpl2508dw-chu6ca062-00020",
+              "laser_dcpl2508dw-chu6ca062-00965",
+              "laser_dcpl2508dw-chu6ca062-00029",
+              "laser_dcpl2508dw-chu6ca062-01108",
+              "laser_dcpl2508dw-chu6ca062-00980",
+              "laser_dcpl2508dw-chu6ca062-00035",
+              "laser_dcpl2508dw-chu6ca062-00961",
+              "laser_dcpl2508dw-chu6ca062-00955",
+              "laser_dcpl2508dw-chu6ca062-00840",
+              "laser_dcpl2508dw-chu6ca062-00956",
+              "laser_dcpl2508dw-chu6ca062-00893",
+              "laser_dcpl2508dw-chu6ca062-00773",
+              "laser_dcpl2508dw-chu6ca062-00018",
+              "laser_dcpl2508dw-chu6ca062-01134",
+              "laser_dcpl2508dw-chu6ca062-01200",
+              "laser_dcpl2508dw-chu6ca062-01024",
+              "laser_dcpl2508dw-chu6ca062-00765",
+              "laser_dcpl2508dw-chu6ca062-01117",
+              "laser_dcpl2508dw-chu6ca062-01018",
+              "laser_dcpl2508dw-chu6ca062-00958",
+              "laser_dcpl2508dw-chu6ca062-00372",
+              "laser_dcpl2508dw-chu6ca062-01171",
+              "laser_dcpl2508dw-chu6ca062-00881",
+              "laser_dcpl2508dw-chu6ca062-00894",
+              "laser_dcpl2508dw-chu6ca062-00891",
+              "laser_dcpl2508dw-chu6ca062-00370",
+              "laser_dcpl2508dw-chu6ca062-00024",
+              "laser_dcpl2508dw-chu6ca062-00896",
+              "laser_dcpl2508dw-chu6ca062-00846",
+              "laser_dcpl2508dw-chu6ca062-00895",
+              "laser_dcpl2508dw-chu6ca062-01052",
+              "laser_dcpl2508dw-chu6ca062-00890",
+              "laser_dcpl2508dw-chu6ca062-01041",
+              "laser_dcpl2508dw-chu6ca062-00769",
+              "laser_dcpl2508dw-chu6ca062-00892",
+              "laser_dcpl2508dw-chu6ca062-00027",
+              "laser_dcpl2508dw-chu6ca062-00257",
+              "laser_dcpl2508dw-chu6ca062-00048"
+            ],
+            "after_chunk_ids": [
+              "laser_dcpl2508dw-chu6ca062-00982",
+              "laser_dcpl2508dw-chu6ca062-00946",
+              "laser_dcpl2508dw-chu6ca062-00020",
+              "laser_dcpl2508dw-chu6ca062-00965",
+              "laser_dcpl2508dw-chu6ca062-00029",
+              "laser_dcpl2508dw-chu6ca062-01108",
+              "laser_dcpl2508dw-chu6ca062-00980",
+              "laser_dcpl2508dw-chu6ca062-00035",
+              "laser_dcpl2508dw-chu6ca062-00961",
+              "laser_dcpl2508dw-chu6ca062-00955",
+              "laser_dcpl2508dw-chu6ca062-00840",
+              "laser_dcpl2508dw-chu6ca062-00956",
+              "laser_dcpl2508dw-chu6ca062-00773",
+              "laser_dcpl2508dw-chu6ca062-00893",
+              "laser_dcpl2508dw-chu6ca062-00018",
+              "laser_dcpl2508dw-chu6ca062-01134",
+              "laser_dcpl2508dw-chu6ca062-01200",
+              "laser_dcpl2508dw-chu6ca062-01024",
+              "laser_dcpl2508dw-chu6ca062-00765",
+              "laser_dcpl2508dw-chu6ca062-01018",
+              "laser_dcpl2508dw-chu6ca062-01117",
+              "laser_dcpl2508dw-chu6ca062-00958",
+              "laser_dcpl2508dw-chu6ca062-00372",
+              "laser_dcpl2508dw-chu6ca062-01171",
+              "laser_dcpl2508dw-chu6ca062-00881",
+              "laser_dcpl2508dw-chu6ca062-00894",
+              "laser_dcpl2508dw-chu6ca062-00891",
+              "laser_dcpl2508dw-chu6ca062-00370",
+              "laser_dcpl2508dw-chu6ca062-00024",
+              "laser_dcpl2508dw-chu6ca062-00896",
+              "laser_dcpl2508dw-chu6ca062-00846",
+              "laser_dcpl2508dw-chu6ca062-00895",
+              "laser_dcpl2508dw-chu6ca062-01052",
+              "laser_dcpl2508dw-chu6ca062-00890",
+              "laser_dcpl2508dw-chu6ca062-01041",
+              "laser_dcpl2508dw-chu6ca062-00769",
+              "laser_dcpl2508dw-chu6ca062-00892",
+              "laser_dcpl2508dw-chu6ca062-00027",
+              "laser_dcpl2508dw-chu6ca062-00257",
+              "laser_dcpl2508dw-chu6ca062-00048"
+            ]
+          },
+          {
+            "stage_name": "expand_parent",
+            "before_count": 35,
+            "after_count": 35,
+            "same_order": false,
+            "same_set": true,
+            "top5_same_order": true,
+            "different_positions": [
+              12,
+              13,
+              19,
+              20
+            ],
+            "before_chunk_ids": [
+              "laser_dcpl2508dw-pag016847-00503",
+              "laser_dcpl2508dw-pag016847-00478",
+              "laser_dcpl2508dw-pag016847-00014",
+              "laser_dcpl2508dw-pag016847-00491",
+              "laser_dcpl2508dw-pag016847-00020",
+              "laser_dcpl2508dw-pag016847-00557",
+              "laser_dcpl2508dw-pag016847-00022",
+              "laser_dcpl2508dw-pag016847-00490",
+              "laser_dcpl2508dw-pag016847-00484",
+              "laser_dcpl2508dw-pag016847-00424",
+              "laser_dcpl2508dw-pag016847-00485",
+              "laser_dcpl2508dw-pag016847-00453",
+              "laser_dcpl2508dw-pag016847-00386",
+              "laser_dcpl2508dw-pag016847-00013",
+              "laser_dcpl2508dw-pag016847-00566",
+              "laser_dcpl2508dw-pag016847-00595",
+              "laser_dcpl2508dw-pag016847-00523",
+              "laser_dcpl2508dw-pag016847-00384",
+              "laser_dcpl2508dw-pag016847-00560",
+              "laser_dcpl2508dw-pag016847-00521",
+              "laser_dcpl2508dw-pag016847-00487",
+              "laser_dcpl2508dw-pag016847-00187",
+              "laser_dcpl2508dw-pag016847-00579",
+              "laser_dcpl2508dw-pag016847-00445",
+              "laser_dcpl2508dw-pag016847-00454",
+              "laser_dcpl2508dw-pag016847-00452",
+              "laser_dcpl2508dw-pag016847-00017",
+              "laser_dcpl2508dw-pag016847-00455",
+              "laser_dcpl2508dw-pag016847-00427",
+              "laser_dcpl2508dw-pag016847-00533",
+              "laser_dcpl2508dw-pag016847-00529",
+              "laser_dcpl2508dw-pag016847-00385",
+              "laser_dcpl2508dw-pag016847-00019",
+              "laser_dcpl2508dw-pag016847-00150",
+              "laser_dcpl2508dw-pag016847-00033"
+            ],
+            "after_chunk_ids": [
+              "laser_dcpl2508dw-pag016847-00503",
+              "laser_dcpl2508dw-pag016847-00478",
+              "laser_dcpl2508dw-pag016847-00014",
+              "laser_dcpl2508dw-pag016847-00491",
+              "laser_dcpl2508dw-pag016847-00020",
+              "laser_dcpl2508dw-pag016847-00557",
+              "laser_dcpl2508dw-pag016847-00022",
+              "laser_dcpl2508dw-pag016847-00490",
+              "laser_dcpl2508dw-pag016847-00484",
+              "laser_dcpl2508dw-pag016847-00424",
+              "laser_dcpl2508dw-pag016847-00485",
+              "laser_dcpl2508dw-pag016847-00386",
+              "laser_dcpl2508dw-pag016847-00453",
+              "laser_dcpl2508dw-pag016847-00013",
+              "laser_dcpl2508dw-pag016847-00566",
+              "laser_dcpl2508dw-pag016847-00595",
+              "laser_dcpl2508dw-pag016847-00523",
+              "laser_dcpl2508dw-pag016847-00384",
+              "laser_dcpl2508dw-pag016847-00521",
+              "laser_dcpl2508dw-pag016847-00560",
+              "laser_dcpl2508dw-pag016847-00487",
+              "laser_dcpl2508dw-pag016847-00187",
+              "laser_dcpl2508dw-pag016847-00579",
+              "laser_dcpl2508dw-pag016847-00445",
+              "laser_dcpl2508dw-pag016847-00454",
+              "laser_dcpl2508dw-pag016847-00452",
+              "laser_dcpl2508dw-pag016847-00017",
+              "laser_dcpl2508dw-pag016847-00455",
+              "laser_dcpl2508dw-pag016847-00427",
+              "laser_dcpl2508dw-pag016847-00533",
+              "laser_dcpl2508dw-pag016847-00529",
+              "laser_dcpl2508dw-pag016847-00385",
+              "laser_dcpl2508dw-pag016847-00019",
+              "laser_dcpl2508dw-pag016847-00150",
+              "laser_dcpl2508dw-pag016847-00033"
+            ]
+          },
+          {
+            "stage_name": "context_assembly",
+            "before_count": 24,
+            "after_count": 24,
+            "same_order": false,
+            "same_set": true,
+            "top5_same_order": true,
+            "different_positions": [
+              12,
+              13,
+              19,
+              20
+            ],
+            "before_chunk_ids": [
+              "laser_dcpl2508dw-pag016847-00503",
+              "laser_dcpl2508dw-pag016847-00478",
+              "laser_dcpl2508dw-pag016847-00014",
+              "laser_dcpl2508dw-pag016847-00491",
+              "laser_dcpl2508dw-pag016847-00020",
+              "laser_dcpl2508dw-pag016847-00557",
+              "laser_dcpl2508dw-pag016847-00022",
+              "laser_dcpl2508dw-pag016847-00490",
+              "laser_dcpl2508dw-pag016847-00484",
+              "laser_dcpl2508dw-pag016847-00424",
+              "laser_dcpl2508dw-pag016847-00485",
+              "laser_dcpl2508dw-pag016847-00453",
+              "laser_dcpl2508dw-pag016847-00386",
+              "laser_dcpl2508dw-pag016847-00013",
+              "laser_dcpl2508dw-pag016847-00566",
+              "laser_dcpl2508dw-pag016847-00595",
+              "laser_dcpl2508dw-pag016847-00523",
+              "laser_dcpl2508dw-pag016847-00384",
+              "laser_dcpl2508dw-pag016847-00560",
+              "laser_dcpl2508dw-pag016847-00521",
+              "laser_dcpl2508dw-pag016847-00487",
+              "laser_dcpl2508dw-pag016847-00187",
+              "laser_dcpl2508dw-pag016847-00579",
+              "laser_dcpl2508dw-pag016847-00445"
+            ],
+            "after_chunk_ids": [
+              "laser_dcpl2508dw-pag016847-00503",
+              "laser_dcpl2508dw-pag016847-00478",
+              "laser_dcpl2508dw-pag016847-00014",
+              "laser_dcpl2508dw-pag016847-00491",
+              "laser_dcpl2508dw-pag016847-00020",
+              "laser_dcpl2508dw-pag016847-00557",
+              "laser_dcpl2508dw-pag016847-00022",
+              "laser_dcpl2508dw-pag016847-00490",
+              "laser_dcpl2508dw-pag016847-00484",
+              "laser_dcpl2508dw-pag016847-00424",
+              "laser_dcpl2508dw-pag016847-00485",
+              "laser_dcpl2508dw-pag016847-00386",
+              "laser_dcpl2508dw-pag016847-00453",
+              "laser_dcpl2508dw-pag016847-00013",
+              "laser_dcpl2508dw-pag016847-00566",
+              "laser_dcpl2508dw-pag016847-00595",
+              "laser_dcpl2508dw-pag016847-00523",
+              "laser_dcpl2508dw-pag016847-00384",
+              "laser_dcpl2508dw-pag016847-00521",
+              "laser_dcpl2508dw-pag016847-00560",
+              "laser_dcpl2508dw-pag016847-00487",
+              "laser_dcpl2508dw-pag016847-00187",
+              "laser_dcpl2508dw-pag016847-00579",
+              "laser_dcpl2508dw-pag016847-00445"
+            ]
+          }
+        ],
+        "interpretation": "Single source-input intervention with the full actual pipeline. For targets 01/02, downstream MMR reorders lower-ranked unchanged contexts. Therefore this is not a fully fixed-message text-only generation experiment; no additional calls were made to separate wording from order. Control03 differs by exactly two source spans in its actual provider payload."
+      }
+    },
+    {
+      "question_id": "luna-glyph-extra-03",
+      "question": "HL-L2464DW에서 토너 또는 드럼의 남은 수명을 확인하려면 어떤 메뉴 경로로 들어가야 하나요?",
+      "diagnostic_role": "success_control",
+      "source_facts": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 528,
+          "printed_page": "521",
+          "annotation_kind": "auditor_summary",
+          "annotation": "메뉴 > 기기 정보 > 부품 수명 > 토너 또는 드럼을 선택한다.",
+          "review_method": "direct_original_pdf_raster_and_native_text",
+          "source_graphic_bbox_pdf_points": null
+        }
+      ],
+      "reference_answer": "메뉴 > 기기 정보 > 부품 수명 > 토너 또는 드럼을 선택한다.",
+      "variants": {
+        "before": {
+          "generation_artifact": {
+            "path": "artifacts/causal-glyph/before/generations/luna-glyph-extra-03.json",
+            "sha256": "76c06f7e5a6e568f4073d6426cfc7cd44d9dbbddc8a94617caec9253f95de722"
+          },
+          "trace_id": "tr_glyph_generate_before_luna-glyph-extra-03",
+          "retrieval_trace_id": "tr_glyph_retrieve_before_luna-glyph-extra-03",
+          "index_version": "idx_b8f4650839",
+          "answer": "HL-L2464DW에서 **메뉴 → [기기 정보] → [부품 수명] → [토너] 또는 [드럼]** 순서로 들어가세요. 각 항목은 ▲/▼로 선택하고 OK를 누릅니다. LCD에 남은 수명이 대략적으로 표시됩니다. [C1]",
+          "generated_response_kind": "actual_openai_generation",
+          "provider_request_model": "gpt-6-luna",
+          "provider_reported_model": "gpt-6-luna",
+          "answer_judgement": "correct",
+          "answer_accuracy_eligible": true,
+          "strict_answer_correct": true,
+          "semantic_reason": "질문에 필요한 메뉴 > 기기 정보 > 부품 수명 > 토너 또는 드럼 경로와 OK 조작을 정확하게 설명했다.",
+          "required_answer_facts_complete": true,
+          "unsupported_affirmative_facts": [],
+          "original_pdf_answerable": true,
+          "provided_context_contains_required_facts": true,
+          "first_relevant_rank": 1,
+          "hit_at_5": true,
+          "reciprocal_rank_at_5": 1.0,
+          "final_context_required_evidence_complete": true,
+          "required_evidence_on_exact_source_page_complete": true,
+          "citations": [
+            {
+              "label": "C1",
+              "chunk_id": "laser_dcpl2508dw-pag016847-00503",
+              "source_file": "laser_dcpl2508dw.pdf",
+              "physical_pdf_pages": [
+                528
+              ],
+              "printed_pages": [
+                "521"
+              ],
+              "locator_resolves": true,
+              "source_supports_stated_affirmative_facts": true
+            }
+          ],
+          "all_used_citation_locators_accurate": true,
+          "target_evidence_citation_physical_page": 528,
+          "target_evidence_citation_printed_page": "521",
+          "page_number_explicitly_written_in_answer": false,
+          "citation_judgement": "C1 label resolves to physical PDF528 / printed521; additional before01 C2=585/578 and C3=28/21 support stated menu facts. Missing required glyph facts are scored in answer/context completeness, not locator accuracy.",
+          "first_failure_stage": "none",
+          "first_failure_stage_precision": "Original PDF rendering contains symbol; native extracted text and preserved cleaned/current-v1 text omit it. Original Luna image request and raw response remain unverified; cannot attribute the first historical loss to Luna itself.",
+          "http_attempts": [
+            {
+              "sequence": 1,
+              "retry_attempt": 1,
+              "status_code": 200,
+              "error_type": null,
+              "latency_ms": 2029.466
+            }
+          ],
+          "provider_usage": {
+            "generation_calls": 1,
+            "embedding_calls": 0,
+            "input_tokens": 15782,
+            "output_tokens": 178
+          },
+          "provider_request_sha256_canonical": "e1359acc0a7998a55ecd7fdf351e3d8f6a600d52224498ba399296661b3e8e4b",
+          "provider_raw_response_sha256_canonical": "9ff8cc1473716cced51498b3b3c83df188dee995d3f4902954e9820591675c89",
+          "validator_status": "valid",
+          "judgement_basis": "independent semantic comparison with original PDF native text and render; not validator status"
+        },
+        "after": {
+          "generation_artifact": {
+            "path": "artifacts/causal-glyph/after/generations/luna-glyph-extra-03.json",
+            "sha256": "8298b189bf623268f956c4ef5f0cb85a9be6c0e1de3259d99eed891ca03bda1c"
+          },
+          "trace_id": "tr_glyph_generate_after_luna-glyph-extra-03",
+          "retrieval_trace_id": "tr_glyph_retrieve_after_luna-glyph-extra-03",
+          "index_version": "idx_4495f37954",
+          "answer": "HL-L2464DW에서 **[메뉴] > [기기 정보] > [부품 수명]**으로 들어간 뒤 **[토너]** 또는 **[드럼]**을 선택하고 **[OK]**를 누르세요. LCD에 남은 수명이 대략적으로 표시됩니다. 확인을 마치려면 **[중지/나가기]**를 누릅니다. [C1]",
+          "generated_response_kind": "actual_openai_generation",
+          "provider_request_model": "gpt-6-luna",
+          "provider_reported_model": "gpt-6-luna",
+          "answer_judgement": "correct",
+          "answer_accuracy_eligible": true,
+          "strict_answer_correct": true,
+          "semantic_reason": "원본 PDF528의 필요한 사실을 모두 충족한다. 두 대상 문항은 복원된 그림 외형을 정확하게 답하고 대조 문항은 기존 메뉴 경로를 유지한다.",
+          "required_answer_facts_complete": true,
+          "unsupported_affirmative_facts": [],
+          "original_pdf_answerable": true,
+          "provided_context_contains_required_facts": true,
+          "first_relevant_rank": 1,
+          "hit_at_5": true,
+          "reciprocal_rank_at_5": 1.0,
+          "final_context_required_evidence_complete": true,
+          "required_evidence_on_exact_source_page_complete": true,
+          "citations": [
+            {
+              "label": "C1",
+              "chunk_id": "laser_dcpl2508dw-pag016847-00503",
+              "source_file": "laser_dcpl2508dw.pdf",
+              "physical_pdf_pages": [
+                528
+              ],
+              "printed_pages": [
+                "521"
+              ],
+              "locator_resolves": true,
+              "source_supports_stated_affirmative_facts": true
+            }
+          ],
+          "all_used_citation_locators_accurate": true,
+          "target_evidence_citation_physical_page": 528,
+          "target_evidence_citation_printed_page": "521",
+          "page_number_explicitly_written_in_answer": false,
+          "citation_judgement": "C1 label resolves to physical PDF528 / printed521; additional before01 C2=585/578 and C3=28/21 support stated menu facts. Missing required glyph facts are scored in answer/context completeness, not locator accuracy.",
+          "first_failure_stage": "none",
+          "first_failure_stage_precision": "Original PDF rendering contains symbol; native extracted text and preserved cleaned/current-v1 text omit it. Original Luna image request and raw response remain unverified; cannot attribute the first historical loss to Luna itself.",
+          "http_attempts": [
+            {
+              "sequence": 1,
+              "retry_attempt": 1,
+              "status_code": 200,
+              "error_type": null,
+              "latency_ms": 1840.858
+            }
+          ],
+          "provider_usage": {
+            "generation_calls": 1,
+            "embedding_calls": 0,
+            "input_tokens": 15801,
+            "output_tokens": 164
+          },
+          "provider_request_sha256_canonical": "5740b16892f204d69df93fc21ec3f10a0885cb6dd89c0b9ea43656ef7038783a",
+          "provider_raw_response_sha256_canonical": "848e496757395233c80ae1fd90a59bc008a2b45ff092e410e882ade2c2656cd0",
+          "validator_status": "valid",
+          "judgement_basis": "independent semantic comparison with original PDF native text and render; not validator status"
+        }
+      },
+      "causal_comparison": {
+        "effective_input_two_exact_spans_only": true,
+        "generation_settings_identical": true,
+        "provider_request_differing_leaf_paths": [
+          "/messages/1/content"
+        ],
+        "system_prompt_identical": true,
+        "provider_user_message_only_two_span_difference": true,
+        "context_count_each": 24,
+        "context_chunk_set_identical": true,
+        "context_order_identical": true,
+        "context_top5_identical": true,
+        "target_C1_identical": true,
+        "changed_text_chunk_ids": [
+          "laser_dcpl2508dw-pag016847-00503"
+        ],
+        "context_moved_positions": [],
+        "context_before_chunk_ids": [
+          "laser_dcpl2508dw-pag016847-00503",
+          "laser_dcpl2508dw-pag016847-00496",
+          "laser_dcpl2508dw-pag016847-00478",
+          "laser_dcpl2508dw-pag016847-00490",
+          "laser_dcpl2508dw-pag016847-00423",
+          "laser_dcpl2508dw-pag016847-00555",
+          "laser_dcpl2508dw-pag016847-00487",
+          "laser_dcpl2508dw-pag016847-00070",
+          "laser_dcpl2508dw-pag016847-00421",
+          "laser_dcpl2508dw-pag016847-00491",
+          "laser_dcpl2508dw-pag016847-00485",
+          "laser_dcpl2508dw-pag016847-00286",
+          "laser_dcpl2508dw-pag016847-00498",
+          "laser_dcpl2508dw-pag016847-00489",
+          "laser_dcpl2508dw-pag016847-00452",
+          "laser_dcpl2508dw-pag016847-00253",
+          "laser_dcpl2508dw-pag016847-00021",
+          "laser_dcpl2508dw-pag016847-00284",
+          "laser_dcpl2508dw-pag016847-00420",
+          "laser_dcpl2508dw-pag016847-00526",
+          "laser_dcpl2508dw-pag016847-00129",
+          "laser_dcpl2508dw-pag016847-00550",
+          "laser_dcpl2508dw-pag016847-00261",
+          "laser_dcpl2508dw-pag016847-00454"
+        ],
+        "context_after_chunk_ids": [
+          "laser_dcpl2508dw-pag016847-00503",
+          "laser_dcpl2508dw-pag016847-00496",
+          "laser_dcpl2508dw-pag016847-00478",
+          "laser_dcpl2508dw-pag016847-00490",
+          "laser_dcpl2508dw-pag016847-00423",
+          "laser_dcpl2508dw-pag016847-00555",
+          "laser_dcpl2508dw-pag016847-00487",
+          "laser_dcpl2508dw-pag016847-00070",
+          "laser_dcpl2508dw-pag016847-00421",
+          "laser_dcpl2508dw-pag016847-00491",
+          "laser_dcpl2508dw-pag016847-00485",
+          "laser_dcpl2508dw-pag016847-00286",
+          "laser_dcpl2508dw-pag016847-00498",
+          "laser_dcpl2508dw-pag016847-00489",
+          "laser_dcpl2508dw-pag016847-00452",
+          "laser_dcpl2508dw-pag016847-00253",
+          "laser_dcpl2508dw-pag016847-00021",
+          "laser_dcpl2508dw-pag016847-00284",
+          "laser_dcpl2508dw-pag016847-00420",
+          "laser_dcpl2508dw-pag016847-00526",
+          "laser_dcpl2508dw-pag016847-00129",
+          "laser_dcpl2508dw-pag016847-00550",
+          "laser_dcpl2508dw-pag016847-00261",
+          "laser_dcpl2508dw-pag016847-00454"
+        ],
+        "other_derived_context_metadata_changes": {
+          "laser_dcpl2508dw-pag016847-00503": [
+            "char_end",
+            "token_count"
+          ],
+          "laser_dcpl2508dw-pag016847-00555": [
+            "char_end",
+            "char_start"
+          ],
+          "laser_dcpl2508dw-pag016847-00526": [
+            "char_end",
+            "char_start"
+          ],
+          "laser_dcpl2508dw-pag016847-00550": [
+            "char_end",
+            "char_start"
+          ]
+        },
+        "stage_rank_comparison": [
+          {
+            "stage_name": "dense_retrieval",
+            "before_count": 30,
+            "after_count": 30,
+            "same_order": true,
+            "same_set": true,
+            "top5_same_order": true,
+            "different_positions": [],
+            "before_chunk_ids": [
+              "laser_dcpl2508dw-chu6ca062-00981",
+              "laser_dcpl2508dw-chu6ca062-00945",
+              "laser_dcpl2508dw-chu6ca062-00100",
+              "laser_dcpl2508dw-chu6ca062-00582",
+              "laser_dcpl2508dw-chu6ca062-00964",
+              "laser_dcpl2508dw-chu6ca062-00513",
+              "laser_dcpl2508dw-chu6ca062-00972",
+              "laser_dcpl2508dw-chu6ca062-00576",
+              "laser_dcpl2508dw-chu6ca062-01031",
+              "laser_dcpl2508dw-chu6ca062-00779",
+              "laser_dcpl2508dw-chu6ca062-00060",
+              "laser_dcpl2508dw-chu6ca062-00566",
+              "laser_dcpl2508dw-chu6ca062-00057",
+              "laser_dcpl2508dw-chu6ca062-00031",
+              "laser_dcpl2508dw-chu6ca062-00202",
+              "laser_dcpl2508dw-chu6ca062-00528",
+              "laser_dcpl2508dw-chu6ca062-00194",
+              "laser_dcpl2508dw-chu6ca062-01090",
+              "laser_dcpl2508dw-chu6ca062-01062",
+              "laser_dcpl2508dw-chu6ca062-01002",
+              "laser_dcpl2508dw-chu6ca062-00047",
+              "laser_dcpl2508dw-chu6ca062-00191",
+              "laser_dcpl2508dw-chu6ca062-00531",
+              "laser_dcpl2508dw-chu6ca062-01034",
+              "laser_dcpl2508dw-chu6ca062-00125",
+              "laser_dcpl2508dw-chu6ca062-00563",
+              "QSG-LASER-CVL2480-chu6ca062-00000",
+              "laser_dcpl2508dw-chu6ca062-00209",
+              "laser_dcpl2508dw-chu6ca062-00949",
+              "laser_dcpl2508dw-chu6ca062-00121"
+            ],
+            "after_chunk_ids": [
+              "laser_dcpl2508dw-chu6ca062-00981",
+              "laser_dcpl2508dw-chu6ca062-00945",
+              "laser_dcpl2508dw-chu6ca062-00100",
+              "laser_dcpl2508dw-chu6ca062-00582",
+              "laser_dcpl2508dw-chu6ca062-00964",
+              "laser_dcpl2508dw-chu6ca062-00513",
+              "laser_dcpl2508dw-chu6ca062-00972",
+              "laser_dcpl2508dw-chu6ca062-00576",
+              "laser_dcpl2508dw-chu6ca062-01031",
+              "laser_dcpl2508dw-chu6ca062-00779",
+              "laser_dcpl2508dw-chu6ca062-00060",
+              "laser_dcpl2508dw-chu6ca062-00566",
+              "laser_dcpl2508dw-chu6ca062-00057",
+              "laser_dcpl2508dw-chu6ca062-00031",
+              "laser_dcpl2508dw-chu6ca062-00202",
+              "laser_dcpl2508dw-chu6ca062-00528",
+              "laser_dcpl2508dw-chu6ca062-00194",
+              "laser_dcpl2508dw-chu6ca062-01090",
+              "laser_dcpl2508dw-chu6ca062-01062",
+              "laser_dcpl2508dw-chu6ca062-01002",
+              "laser_dcpl2508dw-chu6ca062-00047",
+              "laser_dcpl2508dw-chu6ca062-00191",
+              "laser_dcpl2508dw-chu6ca062-00531",
+              "laser_dcpl2508dw-chu6ca062-01034",
+              "laser_dcpl2508dw-chu6ca062-00125",
+              "laser_dcpl2508dw-chu6ca062-00563",
+              "QSG-LASER-CVL2480-chu6ca062-00000",
+              "laser_dcpl2508dw-chu6ca062-00209",
+              "laser_dcpl2508dw-chu6ca062-00949",
+              "laser_dcpl2508dw-chu6ca062-00121"
+            ]
+          },
+          {
+            "stage_name": "bm25_retrieval",
+            "before_count": 30,
+            "after_count": 30,
+            "same_order": true,
+            "same_set": true,
+            "top5_same_order": true,
+            "different_positions": [],
+            "before_chunk_ids": [
+              "laser_dcpl2508dw-chu6ca062-00981",
+              "laser_dcpl2508dw-chu6ca062-01104",
+              "laser_dcpl2508dw-chu6ca062-00961",
+              "laser_dcpl2508dw-chu6ca062-00980",
+              "laser_dcpl2508dw-chu6ca062-00838",
+              "laser_dcpl2508dw-chu6ca062-00972",
+              "laser_dcpl2508dw-chu6ca062-00833",
+              "laser_dcpl2508dw-chu6ca062-00958",
+              "laser_dcpl2508dw-chu6ca062-00960",
+              "laser_dcpl2508dw-chu6ca062-00956",
+              "laser_dcpl2508dw-chu6ca062-00974",
+              "laser_dcpl2508dw-chu6ca062-00945",
+              "laser_dcpl2508dw-chu6ca062-00890",
+              "laser_dcpl2508dw-chu6ca062-00957",
+              "laser_dcpl2508dw-chu6ca062-00831",
+              "laser_dcpl2508dw-chu6ca062-00837",
+              "laser_dcpl2508dw-chu6ca062-00955",
+              "laser_dcpl2508dw-chu6ca062-00892",
+              "laser_dcpl2508dw-chu6ca062-00894",
+              "laser_dcpl2508dw-chu6ca062-00895",
+              "laser_dcpl2508dw-chu6ca062-00970",
+              "laser_dcpl2508dw-chu6ca062-00891",
+              "laser_dcpl2508dw-chu6ca062-00896",
+              "laser_dcpl2508dw-chu6ca062-00898",
+              "laser_dcpl2508dw-chu6ca062-00966",
+              "laser_dcpl2508dw-chu6ca062-01212",
+              "laser_dcpl2508dw-chu6ca062-00881",
+              "laser_dcpl2508dw-chu6ca062-00938",
+              "laser_dcpl2508dw-chu6ca062-01213",
+              "laser_dcpl2508dw-chu6ca062-00893"
+            ],
+            "after_chunk_ids": [
+              "laser_dcpl2508dw-chu6ca062-00981",
+              "laser_dcpl2508dw-chu6ca062-01104",
+              "laser_dcpl2508dw-chu6ca062-00961",
+              "laser_dcpl2508dw-chu6ca062-00980",
+              "laser_dcpl2508dw-chu6ca062-00838",
+              "laser_dcpl2508dw-chu6ca062-00972",
+              "laser_dcpl2508dw-chu6ca062-00833",
+              "laser_dcpl2508dw-chu6ca062-00958",
+              "laser_dcpl2508dw-chu6ca062-00960",
+              "laser_dcpl2508dw-chu6ca062-00956",
+              "laser_dcpl2508dw-chu6ca062-00974",
+              "laser_dcpl2508dw-chu6ca062-00945",
+              "laser_dcpl2508dw-chu6ca062-00890",
+              "laser_dcpl2508dw-chu6ca062-00957",
+              "laser_dcpl2508dw-chu6ca062-00831",
+              "laser_dcpl2508dw-chu6ca062-00837",
+              "laser_dcpl2508dw-chu6ca062-00955",
+              "laser_dcpl2508dw-chu6ca062-00892",
+              "laser_dcpl2508dw-chu6ca062-00894",
+              "laser_dcpl2508dw-chu6ca062-00895",
+              "laser_dcpl2508dw-chu6ca062-00970",
+              "laser_dcpl2508dw-chu6ca062-00891",
+              "laser_dcpl2508dw-chu6ca062-00896",
+              "laser_dcpl2508dw-chu6ca062-00898",
+              "laser_dcpl2508dw-chu6ca062-00966",
+              "laser_dcpl2508dw-chu6ca062-01212",
+              "laser_dcpl2508dw-chu6ca062-00881",
+              "laser_dcpl2508dw-chu6ca062-00938",
+              "laser_dcpl2508dw-chu6ca062-01213",
+              "laser_dcpl2508dw-chu6ca062-00893"
+            ]
+          },
+          {
+            "stage_name": "rrf_fusion",
+            "before_count": 40,
+            "after_count": 40,
+            "same_order": true,
+            "same_set": true,
+            "top5_same_order": true,
+            "different_positions": [],
+            "before_chunk_ids": [
+              "laser_dcpl2508dw-chu6ca062-00981",
+              "laser_dcpl2508dw-chu6ca062-00972",
+              "laser_dcpl2508dw-chu6ca062-00945",
+              "laser_dcpl2508dw-chu6ca062-01104",
+              "laser_dcpl2508dw-chu6ca062-00100",
+              "laser_dcpl2508dw-chu6ca062-00961",
+              "laser_dcpl2508dw-chu6ca062-00582",
+              "laser_dcpl2508dw-chu6ca062-00980",
+              "laser_dcpl2508dw-chu6ca062-00838",
+              "laser_dcpl2508dw-chu6ca062-00964",
+              "laser_dcpl2508dw-chu6ca062-00513",
+              "laser_dcpl2508dw-chu6ca062-00833",
+              "laser_dcpl2508dw-chu6ca062-00576",
+              "laser_dcpl2508dw-chu6ca062-00958",
+              "laser_dcpl2508dw-chu6ca062-00960",
+              "laser_dcpl2508dw-chu6ca062-01031",
+              "laser_dcpl2508dw-chu6ca062-00779",
+              "laser_dcpl2508dw-chu6ca062-00956",
+              "laser_dcpl2508dw-chu6ca062-00060",
+              "laser_dcpl2508dw-chu6ca062-00974",
+              "laser_dcpl2508dw-chu6ca062-00566",
+              "laser_dcpl2508dw-chu6ca062-00057",
+              "laser_dcpl2508dw-chu6ca062-00890",
+              "laser_dcpl2508dw-chu6ca062-00031",
+              "laser_dcpl2508dw-chu6ca062-00957",
+              "laser_dcpl2508dw-chu6ca062-00202",
+              "laser_dcpl2508dw-chu6ca062-00831",
+              "laser_dcpl2508dw-chu6ca062-00528",
+              "laser_dcpl2508dw-chu6ca062-00837",
+              "laser_dcpl2508dw-chu6ca062-00194",
+              "laser_dcpl2508dw-chu6ca062-00955",
+              "laser_dcpl2508dw-chu6ca062-00892",
+              "laser_dcpl2508dw-chu6ca062-01090",
+              "laser_dcpl2508dw-chu6ca062-00894",
+              "laser_dcpl2508dw-chu6ca062-01062",
+              "laser_dcpl2508dw-chu6ca062-00895",
+              "laser_dcpl2508dw-chu6ca062-01002",
+              "laser_dcpl2508dw-chu6ca062-00047",
+              "laser_dcpl2508dw-chu6ca062-00970",
+              "laser_dcpl2508dw-chu6ca062-00191"
+            ],
+            "after_chunk_ids": [
+              "laser_dcpl2508dw-chu6ca062-00981",
+              "laser_dcpl2508dw-chu6ca062-00972",
+              "laser_dcpl2508dw-chu6ca062-00945",
+              "laser_dcpl2508dw-chu6ca062-01104",
+              "laser_dcpl2508dw-chu6ca062-00100",
+              "laser_dcpl2508dw-chu6ca062-00961",
+              "laser_dcpl2508dw-chu6ca062-00582",
+              "laser_dcpl2508dw-chu6ca062-00980",
+              "laser_dcpl2508dw-chu6ca062-00838",
+              "laser_dcpl2508dw-chu6ca062-00964",
+              "laser_dcpl2508dw-chu6ca062-00513",
+              "laser_dcpl2508dw-chu6ca062-00833",
+              "laser_dcpl2508dw-chu6ca062-00576",
+              "laser_dcpl2508dw-chu6ca062-00958",
+              "laser_dcpl2508dw-chu6ca062-00960",
+              "laser_dcpl2508dw-chu6ca062-01031",
+              "laser_dcpl2508dw-chu6ca062-00779",
+              "laser_dcpl2508dw-chu6ca062-00956",
+              "laser_dcpl2508dw-chu6ca062-00060",
+              "laser_dcpl2508dw-chu6ca062-00974",
+              "laser_dcpl2508dw-chu6ca062-00566",
+              "laser_dcpl2508dw-chu6ca062-00057",
+              "laser_dcpl2508dw-chu6ca062-00890",
+              "laser_dcpl2508dw-chu6ca062-00031",
+              "laser_dcpl2508dw-chu6ca062-00957",
+              "laser_dcpl2508dw-chu6ca062-00202",
+              "laser_dcpl2508dw-chu6ca062-00831",
+              "laser_dcpl2508dw-chu6ca062-00528",
+              "laser_dcpl2508dw-chu6ca062-00837",
+              "laser_dcpl2508dw-chu6ca062-00194",
+              "laser_dcpl2508dw-chu6ca062-00955",
+              "laser_dcpl2508dw-chu6ca062-00892",
+              "laser_dcpl2508dw-chu6ca062-01090",
+              "laser_dcpl2508dw-chu6ca062-00894",
+              "laser_dcpl2508dw-chu6ca062-01062",
+              "laser_dcpl2508dw-chu6ca062-00895",
+              "laser_dcpl2508dw-chu6ca062-01002",
+              "laser_dcpl2508dw-chu6ca062-00047",
+              "laser_dcpl2508dw-chu6ca062-00970",
+              "laser_dcpl2508dw-chu6ca062-00191"
+            ]
+          },
+          {
+            "stage_name": "mmr",
+            "before_count": 40,
+            "after_count": 40,
+            "same_order": true,
+            "same_set": true,
+            "top5_same_order": true,
+            "different_positions": [],
+            "before_chunk_ids": [
+              "laser_dcpl2508dw-chu6ca062-00981",
+              "laser_dcpl2508dw-chu6ca062-00972",
+              "laser_dcpl2508dw-chu6ca062-00945",
+              "laser_dcpl2508dw-chu6ca062-00961",
+              "laser_dcpl2508dw-chu6ca062-00980",
+              "laser_dcpl2508dw-chu6ca062-00838",
+              "laser_dcpl2508dw-chu6ca062-01104",
+              "laser_dcpl2508dw-chu6ca062-00958",
+              "laser_dcpl2508dw-chu6ca062-00100",
+              "laser_dcpl2508dw-chu6ca062-00833",
+              "laser_dcpl2508dw-chu6ca062-00964",
+              "laser_dcpl2508dw-chu6ca062-00956",
+              "laser_dcpl2508dw-chu6ca062-00582",
+              "laser_dcpl2508dw-chu6ca062-00974",
+              "laser_dcpl2508dw-chu6ca062-00960",
+              "laser_dcpl2508dw-chu6ca062-00890",
+              "laser_dcpl2508dw-chu6ca062-00513",
+              "laser_dcpl2508dw-chu6ca062-00031",
+              "laser_dcpl2508dw-chu6ca062-00576",
+              "laser_dcpl2508dw-chu6ca062-00831",
+              "laser_dcpl2508dw-chu6ca062-00837",
+              "laser_dcpl2508dw-chu6ca062-01031",
+              "laser_dcpl2508dw-chu6ca062-00202",
+              "laser_dcpl2508dw-chu6ca062-01090",
+              "laser_dcpl2508dw-chu6ca062-00528",
+              "laser_dcpl2508dw-chu6ca062-00894",
+              "laser_dcpl2508dw-chu6ca062-00892",
+              "laser_dcpl2508dw-chu6ca062-00955",
+              "laser_dcpl2508dw-chu6ca062-00779",
+              "laser_dcpl2508dw-chu6ca062-00194",
+              "laser_dcpl2508dw-chu6ca062-00057",
+              "laser_dcpl2508dw-chu6ca062-00895",
+              "laser_dcpl2508dw-chu6ca062-00970",
+              "laser_dcpl2508dw-chu6ca062-00060",
+              "laser_dcpl2508dw-chu6ca062-00957",
+              "laser_dcpl2508dw-chu6ca062-00566",
+              "laser_dcpl2508dw-chu6ca062-00047",
+              "laser_dcpl2508dw-chu6ca062-01062",
+              "laser_dcpl2508dw-chu6ca062-01002",
+              "laser_dcpl2508dw-chu6ca062-00191"
+            ],
+            "after_chunk_ids": [
+              "laser_dcpl2508dw-chu6ca062-00981",
+              "laser_dcpl2508dw-chu6ca062-00972",
+              "laser_dcpl2508dw-chu6ca062-00945",
+              "laser_dcpl2508dw-chu6ca062-00961",
+              "laser_dcpl2508dw-chu6ca062-00980",
+              "laser_dcpl2508dw-chu6ca062-00838",
+              "laser_dcpl2508dw-chu6ca062-01104",
+              "laser_dcpl2508dw-chu6ca062-00958",
+              "laser_dcpl2508dw-chu6ca062-00100",
+              "laser_dcpl2508dw-chu6ca062-00833",
+              "laser_dcpl2508dw-chu6ca062-00964",
+              "laser_dcpl2508dw-chu6ca062-00956",
+              "laser_dcpl2508dw-chu6ca062-00582",
+              "laser_dcpl2508dw-chu6ca062-00974",
+              "laser_dcpl2508dw-chu6ca062-00960",
+              "laser_dcpl2508dw-chu6ca062-00890",
+              "laser_dcpl2508dw-chu6ca062-00513",
+              "laser_dcpl2508dw-chu6ca062-00031",
+              "laser_dcpl2508dw-chu6ca062-00576",
+              "laser_dcpl2508dw-chu6ca062-00831",
+              "laser_dcpl2508dw-chu6ca062-00837",
+              "laser_dcpl2508dw-chu6ca062-01031",
+              "laser_dcpl2508dw-chu6ca062-00202",
+              "laser_dcpl2508dw-chu6ca062-01090",
+              "laser_dcpl2508dw-chu6ca062-00528",
+              "laser_dcpl2508dw-chu6ca062-00894",
+              "laser_dcpl2508dw-chu6ca062-00892",
+              "laser_dcpl2508dw-chu6ca062-00955",
+              "laser_dcpl2508dw-chu6ca062-00779",
+              "laser_dcpl2508dw-chu6ca062-00194",
+              "laser_dcpl2508dw-chu6ca062-00057",
+              "laser_dcpl2508dw-chu6ca062-00895",
+              "laser_dcpl2508dw-chu6ca062-00970",
+              "laser_dcpl2508dw-chu6ca062-00060",
+              "laser_dcpl2508dw-chu6ca062-00957",
+              "laser_dcpl2508dw-chu6ca062-00566",
+              "laser_dcpl2508dw-chu6ca062-00047",
+              "laser_dcpl2508dw-chu6ca062-01062",
+              "laser_dcpl2508dw-chu6ca062-01002",
+              "laser_dcpl2508dw-chu6ca062-00191"
+            ]
+          },
+          {
+            "stage_name": "expand_parent",
+            "before_count": 37,
+            "after_count": 37,
+            "same_order": true,
+            "same_set": true,
+            "top5_same_order": true,
+            "different_positions": [],
+            "before_chunk_ids": [
+              "laser_dcpl2508dw-pag016847-00503",
+              "laser_dcpl2508dw-pag016847-00496",
+              "laser_dcpl2508dw-pag016847-00478",
+              "laser_dcpl2508dw-pag016847-00490",
+              "laser_dcpl2508dw-pag016847-00423",
+              "laser_dcpl2508dw-pag016847-00555",
+              "laser_dcpl2508dw-pag016847-00487",
+              "laser_dcpl2508dw-pag016847-00070",
+              "laser_dcpl2508dw-pag016847-00421",
+              "laser_dcpl2508dw-pag016847-00491",
+              "laser_dcpl2508dw-pag016847-00485",
+              "laser_dcpl2508dw-pag016847-00286",
+              "laser_dcpl2508dw-pag016847-00498",
+              "laser_dcpl2508dw-pag016847-00489",
+              "laser_dcpl2508dw-pag016847-00452",
+              "laser_dcpl2508dw-pag016847-00253",
+              "laser_dcpl2508dw-pag016847-00021",
+              "laser_dcpl2508dw-pag016847-00284",
+              "laser_dcpl2508dw-pag016847-00420",
+              "laser_dcpl2508dw-pag016847-00526",
+              "laser_dcpl2508dw-pag016847-00129",
+              "laser_dcpl2508dw-pag016847-00550",
+              "laser_dcpl2508dw-pag016847-00261",
+              "laser_dcpl2508dw-pag016847-00454",
+              "laser_dcpl2508dw-pag016847-00453",
+              "laser_dcpl2508dw-pag016847-00484",
+              "laser_dcpl2508dw-pag016847-00389",
+              "laser_dcpl2508dw-pag016847-00125",
+              "laser_dcpl2508dw-pag016847-00041",
+              "laser_dcpl2508dw-pag016847-00495",
+              "laser_dcpl2508dw-pag016847-00042",
+              "laser_dcpl2508dw-pag016847-00486",
+              "laser_dcpl2508dw-pag016847-00279",
+              "laser_dcpl2508dw-pag016847-00033",
+              "laser_dcpl2508dw-pag016847-00539",
+              "laser_dcpl2508dw-pag016847-00515",
+              "laser_dcpl2508dw-pag016847-00124"
+            ],
+            "after_chunk_ids": [
+              "laser_dcpl2508dw-pag016847-00503",
+              "laser_dcpl2508dw-pag016847-00496",
+              "laser_dcpl2508dw-pag016847-00478",
+              "laser_dcpl2508dw-pag016847-00490",
+              "laser_dcpl2508dw-pag016847-00423",
+              "laser_dcpl2508dw-pag016847-00555",
+              "laser_dcpl2508dw-pag016847-00487",
+              "laser_dcpl2508dw-pag016847-00070",
+              "laser_dcpl2508dw-pag016847-00421",
+              "laser_dcpl2508dw-pag016847-00491",
+              "laser_dcpl2508dw-pag016847-00485",
+              "laser_dcpl2508dw-pag016847-00286",
+              "laser_dcpl2508dw-pag016847-00498",
+              "laser_dcpl2508dw-pag016847-00489",
+              "laser_dcpl2508dw-pag016847-00452",
+              "laser_dcpl2508dw-pag016847-00253",
+              "laser_dcpl2508dw-pag016847-00021",
+              "laser_dcpl2508dw-pag016847-00284",
+              "laser_dcpl2508dw-pag016847-00420",
+              "laser_dcpl2508dw-pag016847-00526",
+              "laser_dcpl2508dw-pag016847-00129",
+              "laser_dcpl2508dw-pag016847-00550",
+              "laser_dcpl2508dw-pag016847-00261",
+              "laser_dcpl2508dw-pag016847-00454",
+              "laser_dcpl2508dw-pag016847-00453",
+              "laser_dcpl2508dw-pag016847-00484",
+              "laser_dcpl2508dw-pag016847-00389",
+              "laser_dcpl2508dw-pag016847-00125",
+              "laser_dcpl2508dw-pag016847-00041",
+              "laser_dcpl2508dw-pag016847-00495",
+              "laser_dcpl2508dw-pag016847-00042",
+              "laser_dcpl2508dw-pag016847-00486",
+              "laser_dcpl2508dw-pag016847-00279",
+              "laser_dcpl2508dw-pag016847-00033",
+              "laser_dcpl2508dw-pag016847-00539",
+              "laser_dcpl2508dw-pag016847-00515",
+              "laser_dcpl2508dw-pag016847-00124"
+            ]
+          },
+          {
+            "stage_name": "context_assembly",
+            "before_count": 24,
+            "after_count": 24,
+            "same_order": true,
+            "same_set": true,
+            "top5_same_order": true,
+            "different_positions": [],
+            "before_chunk_ids": [
+              "laser_dcpl2508dw-pag016847-00503",
+              "laser_dcpl2508dw-pag016847-00496",
+              "laser_dcpl2508dw-pag016847-00478",
+              "laser_dcpl2508dw-pag016847-00490",
+              "laser_dcpl2508dw-pag016847-00423",
+              "laser_dcpl2508dw-pag016847-00555",
+              "laser_dcpl2508dw-pag016847-00487",
+              "laser_dcpl2508dw-pag016847-00070",
+              "laser_dcpl2508dw-pag016847-00421",
+              "laser_dcpl2508dw-pag016847-00491",
+              "laser_dcpl2508dw-pag016847-00485",
+              "laser_dcpl2508dw-pag016847-00286",
+              "laser_dcpl2508dw-pag016847-00498",
+              "laser_dcpl2508dw-pag016847-00489",
+              "laser_dcpl2508dw-pag016847-00452",
+              "laser_dcpl2508dw-pag016847-00253",
+              "laser_dcpl2508dw-pag016847-00021",
+              "laser_dcpl2508dw-pag016847-00284",
+              "laser_dcpl2508dw-pag016847-00420",
+              "laser_dcpl2508dw-pag016847-00526",
+              "laser_dcpl2508dw-pag016847-00129",
+              "laser_dcpl2508dw-pag016847-00550",
+              "laser_dcpl2508dw-pag016847-00261",
+              "laser_dcpl2508dw-pag016847-00454"
+            ],
+            "after_chunk_ids": [
+              "laser_dcpl2508dw-pag016847-00503",
+              "laser_dcpl2508dw-pag016847-00496",
+              "laser_dcpl2508dw-pag016847-00478",
+              "laser_dcpl2508dw-pag016847-00490",
+              "laser_dcpl2508dw-pag016847-00423",
+              "laser_dcpl2508dw-pag016847-00555",
+              "laser_dcpl2508dw-pag016847-00487",
+              "laser_dcpl2508dw-pag016847-00070",
+              "laser_dcpl2508dw-pag016847-00421",
+              "laser_dcpl2508dw-pag016847-00491",
+              "laser_dcpl2508dw-pag016847-00485",
+              "laser_dcpl2508dw-pag016847-00286",
+              "laser_dcpl2508dw-pag016847-00498",
+              "laser_dcpl2508dw-pag016847-00489",
+              "laser_dcpl2508dw-pag016847-00452",
+              "laser_dcpl2508dw-pag016847-00253",
+              "laser_dcpl2508dw-pag016847-00021",
+              "laser_dcpl2508dw-pag016847-00284",
+              "laser_dcpl2508dw-pag016847-00420",
+              "laser_dcpl2508dw-pag016847-00526",
+              "laser_dcpl2508dw-pag016847-00129",
+              "laser_dcpl2508dw-pag016847-00550",
+              "laser_dcpl2508dw-pag016847-00261",
+              "laser_dcpl2508dw-pag016847-00454"
+            ]
+          }
+        ],
+        "interpretation": "Single source-input intervention with the full actual pipeline. For targets 01/02, downstream MMR reorders lower-ranked unchanged contexts. Therefore this is not a fully fixed-message text-only generation experiment; no additional calls were made to separate wording from order. Control03 differs by exactly two source spans in its actual provider payload."
+      }
+    }
+  ],
+  "limits": [
+    "One stochastic generation per question and condition; no repeated attempts chosen for favorable outcomes.",
+    "Targets01/02 have lower-ranked context permutations despite identical context sets and unchanged top5. This does not isolate text-only generation effect independently from downstream ordering.",
+    "The tests evaluate an image-derived descriptive text repair; they do not prove original Luna multimodal parsing capabilities or historical request contents.",
+    "Source-specific alt text is not an inferred official UI name. It belongs in hash-guarded data, not common code.",
+    "Physical source page accuracy is resolved through citation labels; the model answers do not explicitly print the page numbers.",
+    "Fixed holdout contents were not read to create or tune this diagnostic.",
+    "This isolated experiment made no deployment or Portal submission; current production state may include work from independent sessions."
+  ],
+  "artifacts": {
+    "before": {
+      "build": {
+        "path": "artifacts/causal-glyph/before/build.json",
+        "sha256": "3890ec0337b83b1b1780a8373ed3967e0bc02818f185bcc4adeb5b0ba1584b2a"
+      },
+      "retrieval_manifest": {
+        "path": "artifacts/causal-glyph/before/retrieval-manifest.json",
+        "sha256": "cd5744418407a721df229eec1005606807312ab5a5fa596da8df185ad2e9f3b0"
+      },
+      "retrieval_cases": {
+        "path": "artifacts/causal-glyph/before/retrieval-cases.jsonl",
+        "sha256": "cdfb8a2f70aede430c2e245005b6a2611c9bf766ae07eff1c14d0a0d89d7dc36"
+      },
+      "retrieval_traces": {
+        "path": "artifacts/causal-glyph/before/retrieval-traces.jsonl",
+        "sha256": "adbe13a9a0ce2393e5535fbbedcc8ba5c2574f0e4916418ac50c8c0e43735bf9"
+      },
+      "generation_summary": {
+        "path": "artifacts/causal-glyph/before/generation-summary.json",
+        "sha256": "9bf2d3b3de6dec4891a6f0b4951683e1bc2c3807bcb32b5b967fe2e3880ceaac"
+      }
+    },
+    "after": {
+      "build": {
+        "path": "artifacts/causal-glyph/after/build.json",
+        "sha256": "77f2d987b7085414c1ed7a56a68975b626715d88b870cb8189d2037b066df8a5"
+      },
+      "retrieval_manifest": {
+        "path": "artifacts/causal-glyph/after/retrieval-manifest.json",
+        "sha256": "8f2380694ea570a4c288abd32dc77d5a47f8b145bffd34cf66805976c5986dfc"
+      },
+      "retrieval_cases": {
+        "path": "artifacts/causal-glyph/after/retrieval-cases.jsonl",
+        "sha256": "2dc227ee4ad904eb303b01ba9386b7fe92c5ac2155fdbf1b0e2a311fa9d9c4aa"
+      },
+      "retrieval_traces": {
+        "path": "artifacts/causal-glyph/after/retrieval-traces.jsonl",
+        "sha256": "1bbf0b5a8709987e7ebea9111f5ea8ea678b9a019c6750d0c659d6d530a3cae5"
+      },
+      "generation_summary": {
+        "path": "artifacts/causal-glyph/after/generation-summary.json",
+        "sha256": "f48ce88c23a45b928cd74f39be326f0dda3cd303abf706058629dba81cc12185"
+      }
+    }
+  }
+}

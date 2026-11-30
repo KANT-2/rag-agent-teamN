@@ -1,0 +1,12 @@
+id,target,severity,symptom,evidence,status
+F1,D layout,중대(텍스트 손실),그림을 표로 오인해 표 영역 안 절차 문장 제외 → 잉크젯 PDF 325쪽 3·4단계 문장 소실,failures.md#F1; test_layout_keeps_steps_next_to_figures (xfail); logs/experiment/layout_side_effects.log,미수정
+F2,"A pymupdf, B pdfplumber",보통(부분 모델 조각),"줄바꿈된 '>>' 안내줄 둘째 줄(DCP-T835DW, MFC-L2920DW)을 모델 소제목으로 오인 — 잉크젯 405·420, 레이저 41·142",failures.md#F2; test_wrapped_navigation_line_is_not_a_model_header (pymupdf strict xfail),미수정
+F3,공통 A·B·C·D (스트림 규칙),중대(모델 혼입),"'관련 모델:' 상자를 범위로 쓰지 않음 → MFC 전용 쪽에 DCP 혼입(잉크젯 19·325), 두 줄 상자는 A·B 첫 줄 모델 누락(레이저 52·172)",failures.md#F3; comparison.csv 조건 사례,"미수정, 파서 교체로 해결 안 됨"
+F4,C pymupdf4llm,중대(모델 혼입),"Markdown 제목(#####)이 붙은 모델 소제목 미인식 → 혼입 12건, 잉크젯 405·420 MFC 절차가 DCP 범위",failures.md#F4; comparison.csv 모델명 사례,미수정
+F5,B pdfplumber,보통(순서·셀 손상),"다단 표 셀 줄이 열끼리 섞임 — 잉크젯 300쪽 [Size Mismatch] 행, 61쪽 행 제목",failures.md#F5,미수정
+F6,C pymupdf4llm,보통(셀 연결 오류),병합 셀 표의 행이 쪼개져 모델명이 다른 행에 붙음 — 잉크젯 61쪽,failures.md#F6,미수정
+F7,D layout,보통(열 제목 손실),"두 줄 머리행 표에서 열 제목을 잃음(용도: 예, 열 5…) — 잉크젯 60쪽",failures.md#F7,미수정
+F8,"C pymupdf4llm, D layout",보통(값 분리),세로 병합 셀 값이 아래 행으로 전파되지 않음 — 잉크젯 67·61쪽,failures.md#F8,미수정
+F9,"B pdfplumber, D layout",경미(잡음),"두 줄 머리말 경로 둘째 줄이 본문 첫 줄로 남음(B 63/99쪽, D 65/101쪽, 휴리스틱 집계)",failures.md#F9; logs/experiment/layout_side_effects.log,미수정
+F10,C pymupdf4llm,보통(텍스트 손실),표 일부 열 내용 누락 — 잉크젯 157쪽 설명 열 11줄,failures.md#F10; logs/experiment/coverage.log,미수정
+F11,B pdfplumber,중대(모델 누락),표의 모델 셀 한 줄이 소제목이 되어 뒤 본문 전체가 MFC-L2920DW 하나로 좁혀짐 — 레이저 172쪽,failures.md#F11,미수정

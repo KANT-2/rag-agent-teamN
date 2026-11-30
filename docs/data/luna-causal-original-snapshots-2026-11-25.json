@@ -1,0 +1,59 @@
+{
+  "schema": "stored_cleaned_source_snapshots_v1",
+  "created_at_utc": "2026-11-25T08:04:17.857823+00:00",
+  "source_db": "/workspace/brother-rag-lab/artifacts/prod-20261123-7a5df82/lab.sqlite3",
+  "access": "read-only/query-only; exactly four hash-pinned artifacts.payload reads; no other table exported",
+  "snapshots": [
+    {
+      "source_file": "QSG-INKJET-CVT830.pdf",
+      "source_pdf_sha256": "9c48b9b77861f38384c260dc3156bbc616ab35d113d21de8aad74b7b90891c10",
+      "source_archive_path": "parsed/QSG-INKJET-CVT830__idx_33ef8cf44fa07548.jsonl",
+      "source_archive_sha256": "a7c7debda980a7e52411ab6c96fa616b43b15ec02e1482da9612b72d71215875",
+      "snapshot_path": "artifacts/causal-originals/QSG-INKJET-CVT830__idx_33ef8cf44fa07548.jsonl",
+      "snapshot_bytes": 91207,
+      "snapshot_sha256": "a7c7debda980a7e52411ab6c96fa616b43b15ec02e1482da9612b72d71215875",
+      "classification": "stored_cleaned_archive_not_raw_model_response",
+      "original_model_request": "unverified",
+      "original_model_raw_response": "unverified"
+    },
+    {
+      "source_file": "QSG-LASER-CVL2480.pdf",
+      "source_pdf_sha256": "46ae3f930e39901434c11ebaf7dd18d31102f2bff567b783cf2aa074eb1ee43b",
+      "source_archive_path": "parsed/QSG-LASER-CVL2480__idx_33ef8cf44fa07548.jsonl",
+      "source_archive_sha256": "15c0d6c892639704de4fa0e4e3eb67ace0302c5e8f6c2ef229c9cffa8bc879e6",
+      "snapshot_path": "artifacts/causal-originals/QSG-LASER-CVL2480__idx_33ef8cf44fa07548.jsonl",
+      "snapshot_bytes": 57476,
+      "snapshot_sha256": "15c0d6c892639704de4fa0e4e3eb67ace0302c5e8f6c2ef229c9cffa8bc879e6",
+      "classification": "stored_cleaned_archive_not_raw_model_response",
+      "original_model_request": "unverified",
+      "original_model_raw_response": "unverified"
+    },
+    {
+      "source_file": "inkjet_dcpt830dw.pdf",
+      "source_pdf_sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+      "source_archive_path": "parsed/inkjet_dcpt830dw__idx_33ef8cf44fa07548.jsonl",
+      "source_archive_sha256": "3023350d7202dd1385fd371070b70953f47e4e4da735feddf11badcfe71513a4",
+      "snapshot_path": "artifacts/causal-originals/inkjet_dcpt830dw__idx_33ef8cf44fa07548.jsonl",
+      "snapshot_bytes": 5943600,
+      "snapshot_sha256": "3023350d7202dd1385fd371070b70953f47e4e4da735feddf11badcfe71513a4",
+      "classification": "stored_cleaned_archive_not_raw_model_response",
+      "original_model_request": "unverified",
+      "original_model_raw_response": "unverified"
+    },
+    {
+      "source_file": "laser_dcpl2508dw.pdf",
+      "source_pdf_sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+      "source_archive_path": "parsed/laser_dcpl2508dw__idx_33ef8cf44fa07548.jsonl",
+      "source_archive_sha256": "aa4e9f9aa06c89ea949babf789688d4e2874399d27a38d19286d5cffd4990740",
+      "snapshot_path": "artifacts/causal-originals/laser_dcpl2508dw__idx_33ef8cf44fa07548.jsonl",
+      "snapshot_bytes": 9099642,
+      "snapshot_sha256": "aa4e9f9aa06c89ea949babf789688d4e2874399d27a38d19286d5cffd4990740",
+      "classification": "stored_cleaned_archive_not_raw_model_response",
+      "original_model_request": "unverified",
+      "original_model_raw_response": "unverified"
+    }
+  ],
+  "production_db_exported": false,
+  "pdf_binary_exported": false,
+  "old_artifacts_modified": false
+}

@@ -1,0 +1,301 @@
+{
+  "schema": "golden_search_preservation_v1",
+  "observed_at_utc": "2026-11-25T11:04:46.286718+00:00",
+  "worktree": "/workspace/brother-rag-lab/artifacts/.experiments/golden-search-20261125",
+  "branch": "audit/golden-search-20261125",
+  "starting_head": "8e0ccca3ee27ec3ff565774fcfe8a0ba0ead798c",
+  "main_current_head": "cb0b26b7b561dc765fc883e486cfa6f384b00783",
+  "main_change_note": "Other agents continued main; this experiment made no main writes. Existing dirty deployment document and untracked agent directory were not altered.",
+  "previous_worktree_head": "8e0ccca3ee27ec3ff565774fcfe8a0ba0ead798c",
+  "previous_worktree_status": "",
+  "fixed_files": [
+    {
+      "path": "/workspace/brother-rag-lab/data/eval/golden_500_20261125.jsonl",
+      "expected_sha256": "1a239b4fbb32eec6320cc915f6315b2597ac0d33a3e3f674e578b5e5fdd24ef6",
+      "actual_sha256": "1a239b4fbb32eec6320cc915f6315b2597ac0d33a3e3f674e578b5e5fdd24ef6",
+      "unchanged": true,
+      "contents_interpreted": false,
+      "isolated_sha256": "1a239b4fbb32eec6320cc915f6315b2597ac0d33a3e3f674e578b5e5fdd24ef6",
+      "isolated_matches": true
+    },
+    {
+      "path": "/workspace/brother-rag-lab/data/eval/golden_500_dev_20261125.jsonl",
+      "expected_sha256": "912f9cce9c1211b0faa558524bf0f3ce08239cf30244c71e711e57ae8e6045f8",
+      "actual_sha256": "912f9cce9c1211b0faa558524bf0f3ce08239cf30244c71e711e57ae8e6045f8",
+      "unchanged": true,
+      "contents_interpreted": false,
+      "isolated_sha256": "912f9cce9c1211b0faa558524bf0f3ce08239cf30244c71e711e57ae8e6045f8",
+      "isolated_matches": true
+    },
+    {
+      "path": "/workspace/brother-rag-lab/data/eval/golden_500_holdout_20261125.jsonl",
+      "expected_sha256": "99a660bca564213eb9eda33fc19671259118ac51bcafdb6545326697a76df255",
+      "actual_sha256": "99a660bca564213eb9eda33fc19671259118ac51bcafdb6545326697a76df255",
+      "unchanged": true,
+      "contents_interpreted": false,
+      "isolated_sha256": "99a660bca564213eb9eda33fc19671259118ac51bcafdb6545326697a76df255",
+      "isolated_matches": true
+    },
+    {
+      "path": "/workspace/brother-rag-lab/data/eval/audit_20261124.jsonl",
+      "expected_sha256": "8186fec5822386b7a9eb3db7f9f41bdf5f1f900d8ebb1d6deebad3d558ae105d",
+      "actual_sha256": "8186fec5822386b7a9eb3db7f9f41bdf5f1f900d8ebb1d6deebad3d558ae105d",
+      "unchanged": true,
+      "contents_interpreted": false,
+      "isolated_sha256": "8186fec5822386b7a9eb3db7f9f41bdf5f1f900d8ebb1d6deebad3d558ae105d",
+      "isolated_matches": true
+    },
+    {
+      "path": "/workspace/brother-rag-lab/data/eval/audit_controls_20261124.jsonl",
+      "expected_sha256": "dfbb5c2dde5a04550114ab6d95a8ea94037d4a9f69d111d5e9719f6aec3dcb8b",
+      "actual_sha256": "dfbb5c2dde5a04550114ab6d95a8ea94037d4a9f69d111d5e9719f6aec3dcb8b",
+      "unchanged": true,
+      "contents_interpreted": false,
+      "isolated_sha256": "dfbb5c2dde5a04550114ab6d95a8ea94037d4a9f69d111d5e9719f6aec3dcb8b",
+      "isolated_matches": true
+    },
+    {
+      "path": "/workspace/brother-rag-lab/artifacts/.recoveries/golden93-XZj3QjRj/reconstructed-input.json",
+      "expected_sha256": "802ec563153c2b57bd1ec31f0323a2227d5dd787c0c694d500c9600054da5924",
+      "actual_sha256": "802ec563153c2b57bd1ec31f0323a2227d5dd787c0c694d500c9600054da5924",
+      "unchanged": true,
+      "contents_interpreted": false
+    },
+    {
+      "path": "/workspace/brother-rag-lab/data/pdfs/QSG-INKJET-CVT830.pdf",
+      "expected_sha256": "9c48b9b77861f38384c260dc3156bbc616ab35d113d21de8aad74b7b90891c10",
+      "actual_sha256": "9c48b9b77861f38384c260dc3156bbc616ab35d113d21de8aad74b7b90891c10",
+      "unchanged": true,
+      "contents_interpreted": false
+    },
+    {
+      "path": "/workspace/brother-rag-lab/data/pdfs/QSG-LASER-CVL2480.pdf",
+      "expected_sha256": "46ae3f930e39901434c11ebaf7dd18d31102f2bff567b783cf2aa074eb1ee43b",
+      "actual_sha256": "46ae3f930e39901434c11ebaf7dd18d31102f2bff567b783cf2aa074eb1ee43b",
+      "unchanged": true,
+      "contents_interpreted": false
+    },
+    {
+      "path": "/workspace/brother-rag-lab/data/pdfs/inkjet_dcpt830dw.pdf",
+      "expected_sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+      "actual_sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+      "unchanged": true,
+      "contents_interpreted": false
+    },
+    {
+      "path": "/workspace/brother-rag-lab/data/pdfs/laser_dcpl2508dw.pdf",
+      "expected_sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+      "actual_sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+      "unchanged": true,
+      "contents_interpreted": false
+    }
+  ],
+  "fixed_files_all_match": true,
+  "app_core_diff_paths": [],
+  "generation_api_calls_this_round": 0,
+  "production_writes_this_round": 0,
+  "deploy_or_portal_submission_this_round": false,
+  "limit": "This checks preserved files. It does not assert that unrelated agents made no changes to the live database or main repository.",
+  "preservation_extension_observed_at_utc": "2026-11-25T11:09:34.536262+00:00",
+  "original_cleaned_archives": [
+    {
+      "source_file": "QSG-INKJET-CVT830.pdf",
+      "artifact_path": "parsed/QSG-INKJET-CVT830__idx_33ef8cf44fa07548.jsonl",
+      "original_location": "/workspace/brother-rag-lab/artifacts/prod-20261123-7a5df82/lab.sqlite3::artifacts.path",
+      "initial_sha256": "a7c7debda980a7e52411ab6c96fa616b43b15ec02e1482da9612b72d71215875",
+      "previous_observed_sha256": "a7c7debda980a7e52411ab6c96fa616b43b15ec02e1482da9612b72d71215875",
+      "classification": "stored_cleaned_archive_not_raw_model_response",
+      "filesystem_materialization_present": false,
+      "contents_interpreted": false,
+      "current_sha256": "a7c7debda980a7e52411ab6c96fa616b43b15ec02e1482da9612b72d71215875",
+      "bytes": 91207,
+      "status": "unchanged"
+    },
+    {
+      "source_file": "QSG-LASER-CVL2480.pdf",
+      "artifact_path": "parsed/QSG-LASER-CVL2480__idx_33ef8cf44fa07548.jsonl",
+      "original_location": "/workspace/brother-rag-lab/artifacts/prod-20261123-7a5df82/lab.sqlite3::artifacts.path",
+      "initial_sha256": "15c0d6c892639704de4fa0e4e3eb67ace0302c5e8f6c2ef229c9cffa8bc879e6",
+      "previous_observed_sha256": "15c0d6c892639704de4fa0e4e3eb67ace0302c5e8f6c2ef229c9cffa8bc879e6",
+      "classification": "stored_cleaned_archive_not_raw_model_response",
+      "filesystem_materialization_present": false,
+      "contents_interpreted": false,
+      "current_sha256": "15c0d6c892639704de4fa0e4e3eb67ace0302c5e8f6c2ef229c9cffa8bc879e6",
+      "bytes": 57476,
+      "status": "unchanged"
+    },
+    {
+      "source_file": "inkjet_dcpt830dw.pdf",
+      "artifact_path": "parsed/inkjet_dcpt830dw__idx_33ef8cf44fa07548.jsonl",
+      "original_location": "/workspace/brother-rag-lab/artifacts/prod-20261123-7a5df82/lab.sqlite3::artifacts.path",
+      "initial_sha256": "3023350d7202dd1385fd371070b70953f47e4e4da735feddf11badcfe71513a4",
+      "previous_observed_sha256": "3023350d7202dd1385fd371070b70953f47e4e4da735feddf11badcfe71513a4",
+      "classification": "stored_cleaned_archive_not_raw_model_response",
+      "filesystem_materialization_present": false,
+      "contents_interpreted": false,
+      "current_sha256": "3023350d7202dd1385fd371070b70953f47e4e4da735feddf11badcfe71513a4",
+      "bytes": 5943600,
+      "status": "unchanged"
+    },
+    {
+      "source_file": "laser_dcpl2508dw.pdf",
+      "artifact_path": "parsed/laser_dcpl2508dw__idx_33ef8cf44fa07548.jsonl",
+      "original_location": "/workspace/brother-rag-lab/artifacts/prod-20261123-7a5df82/lab.sqlite3::artifacts.path",
+      "initial_sha256": "aa4e9f9aa06c89ea949babf789688d4e2874399d27a38d19286d5cffd4990740",
+      "previous_observed_sha256": "aa4e9f9aa06c89ea949babf789688d4e2874399d27a38d19286d5cffd4990740",
+      "classification": "stored_cleaned_archive_not_raw_model_response",
+      "filesystem_materialization_present": false,
+      "contents_interpreted": false,
+      "current_sha256": "aa4e9f9aa06c89ea949babf789688d4e2874399d27a38d19286d5cffd4990740",
+      "bytes": 9099642,
+      "status": "unchanged"
+    }
+  ],
+  "original_manual_input_blobs": [
+    {
+      "declared_original_input_sha256": "2a7ee870e1013d824bddb36170ebc65db5a732319794feb1b06367c9914faf49",
+      "previous_observed_payload_sha256": "2a7ee870e1013d824bddb36170ebc65db5a732319794feb1b06367c9914faf49",
+      "original_location": "/workspace/brother-rag-lab/artifacts/prod-20261123-7a5df82/lab.sqlite3::input_blobs.sha256",
+      "classification": "saved_manual_parse_input_blob_not_verified_original_Luna_request",
+      "contents_interpreted": false,
+      "current_payload_sha256": "2a7ee870e1013d824bddb36170ebc65db5a732319794feb1b06367c9914faf49",
+      "chars": 952835,
+      "bytes": 1697266,
+      "status": "unchanged_hash_identity"
+    },
+    {
+      "declared_original_input_sha256": "6651216f2a0dc5b5929ec67fe6e2de524559b3f53149440e61d4c9bd51d78d80",
+      "previous_observed_payload_sha256": "6651216f2a0dc5b5929ec67fe6e2de524559b3f53149440e61d4c9bd51d78d80",
+      "original_location": "/workspace/brother-rag-lab/artifacts/prod-20261123-7a5df82/lab.sqlite3::input_blobs.sha256",
+      "classification": "saved_manual_parse_input_blob_not_verified_original_Luna_request",
+      "contents_interpreted": false,
+      "current_payload_sha256": "6651216f2a0dc5b5929ec67fe6e2de524559b3f53149440e61d4c9bd51d78d80",
+      "chars": 563194,
+      "bytes": 999522,
+      "status": "unchanged_hash_identity"
+    },
+    {
+      "declared_original_input_sha256": "73f0cf05341f8383975adfc37f451657b760a6994bae89f259686f04ae47ddfc",
+      "previous_observed_payload_sha256": "73f0cf05341f8383975adfc37f451657b760a6994bae89f259686f04ae47ddfc",
+      "original_location": "/workspace/brother-rag-lab/artifacts/prod-20261123-7a5df82/lab.sqlite3::input_blobs.sha256",
+      "classification": "saved_manual_parse_input_blob_not_verified_original_Luna_request",
+      "contents_interpreted": false,
+      "current_payload_sha256": "73f0cf05341f8383975adfc37f451657b760a6994bae89f259686f04ae47ddfc",
+      "chars": 365967,
+      "bytes": 663233,
+      "status": "unchanged_hash_identity"
+    },
+    {
+      "declared_original_input_sha256": "829958e844432e3d6cd95fc214b6f2a8a22694e75b072ca24214141c01918860",
+      "previous_observed_payload_sha256": "829958e844432e3d6cd95fc214b6f2a8a22694e75b072ca24214141c01918860",
+      "original_location": "/workspace/brother-rag-lab/artifacts/prod-20261123-7a5df82/lab.sqlite3::input_blobs.sha256",
+      "classification": "saved_manual_parse_input_blob_not_verified_original_Luna_request",
+      "contents_interpreted": false,
+      "current_payload_sha256": "829958e844432e3d6cd95fc214b6f2a8a22694e75b072ca24214141c01918860",
+      "chars": 8273,
+      "bytes": 14944,
+      "status": "unchanged_hash_identity"
+    },
+    {
+      "declared_original_input_sha256": "fa4fdd176b6d441dc2bcd436659a614a89fa851dfc367ca72556a45d83c4bbd2",
+      "previous_observed_payload_sha256": "fa4fdd176b6d441dc2bcd436659a614a89fa851dfc367ca72556a45d83c4bbd2",
+      "original_location": "/workspace/brother-rag-lab/artifacts/prod-20261123-7a5df82/lab.sqlite3::input_blobs.sha256",
+      "classification": "saved_manual_parse_input_blob_not_verified_original_Luna_request",
+      "contents_interpreted": false,
+      "current_payload_sha256": "fa4fdd176b6d441dc2bcd436659a614a89fa851dfc367ca72556a45d83c4bbd2",
+      "chars": 4447,
+      "bytes": 8613,
+      "status": "unchanged_hash_identity"
+    }
+  ],
+  "operating_config_files": [
+    {
+      "path": "/workspace/brother-rag-lab/configs/baseline.yaml",
+      "relative_path": "configs/baseline.yaml",
+      "expected_sha256": "15ece352e200ada9a96b91d3d812dbb8d7d8f1af3150aba731670dcac2b0d434",
+      "prior_observed_sha256": "15ece352e200ada9a96b91d3d812dbb8d7d8f1af3150aba731670dcac2b0d434",
+      "current_sha256": "15ece352e200ada9a96b91d3d812dbb8d7d8f1af3150aba731670dcac2b0d434",
+      "unchanged": true,
+      "comparison_basis": "tracked_blob_at_initial_HEAD_not_separate_runtime_snapshot",
+      "contents_interpreted": false,
+      "scope": "Tracked configuration file bytes, not a fresh assertion about live per-user/DB/runtime settings."
+    },
+    {
+      "path": "/workspace/brother-rag-lab/configs/general-documents.yaml",
+      "relative_path": "configs/general-documents.yaml",
+      "expected_sha256": "fe26205c72336799031dcbf2041ef6a7f270d55532e30e1558b02fcf9638c233",
+      "prior_observed_sha256": "fe26205c72336799031dcbf2041ef6a7f270d55532e30e1558b02fcf9638c233",
+      "current_sha256": "fe26205c72336799031dcbf2041ef6a7f270d55532e30e1558b02fcf9638c233",
+      "unchanged": true,
+      "comparison_basis": "tracked_blob_at_initial_HEAD_not_separate_runtime_snapshot",
+      "contents_interpreted": false,
+      "scope": "Tracked configuration file bytes, not a fresh assertion about live per-user/DB/runtime settings."
+    }
+  ],
+  "round2_saved_production_setting_reference": {
+    "path": "artifacts/golden-search-eval/production-setting-reference.json",
+    "reference_file_sha256": "d3335260c8c262a98e926554ce129cda64a1290da7cea9181fccfd0d7899bf67",
+    "observed_at_utc_in_saved_reference": "2026-11-25T09:56:36.338315+00:00",
+    "submission_id": "sub_20261125085624_ac4fd032",
+    "index_version": "idx_4495f37954",
+    "commit_sha": "9edddc1ceaeed68f00c9f49b11bff3b0f8a9a949",
+    "config_hash": "a793133a13ce",
+    "activated_at": "2026-11-25T08:56:24.939845+00:00",
+    "selected_configuration_canonical_sha256": "0a1003f4ebe9b28cb3537967d5a7856320fe91bfc1eb94b049c334f4fe69b6bd",
+    "generation_configuration_canonical_sha256": "8e87447fa5a111bacb0796591af8ea514ab3ab5e149e4c24195498c3ce354bfb",
+    "prior_preservation_snapshot_latest_submission": {
+      "submission_id": "sub_20261124093819_09e11350",
+      "index_version": "idx_e1e26a0e548d2fbd",
+      "commit_sha": "d87a049352d08ce0976d47fc3598e91f06e6f966",
+      "config_hash": "a054e1a6cb3c",
+      "activated_at": "2026-11-24T09:38:19.808633+00:00"
+    },
+    "snapshot_identity_differs_from_prior": true,
+    "initial_independent_reference_file_hash_available": false,
+    "current_live_runtime_configuration_requeried": false,
+    "comparison_status": "Saved reference differs from the older preserved submission snapshot; these are observations at different times, not evidence that this experiment deployed or modified production.",
+    "attribution": "Unrelated agents/sessions may have changed main or live settings. Actor and current runtime state are not inferred or queried here.",
+    "main_head_note": "The parent preservation check observed main at cb0b26b7b561dc765fc883e486cfa6f384b00783. This external main advancement is not attributed to this isolated experiment."
+  },
+  "original_luna_transport_verification": {
+    "actual_original_model_request": "unverified",
+    "actual_original_raw_model_response": "unverified",
+    "saved_cleaned_archives_are_not_raw_model_responses": true,
+    "saved_manual_input_blobs_are_not_verified_original_model_requests": true
+  },
+  "source_subset_verification": {
+    "source_db": "/workspace/brother-rag-lab/artifacts/prod-20261123-7a5df82/lab.sqlite3",
+    "mode": "SQLite URI mode=ro; PRAGMA query_only=ON; explicit read transaction then rollback",
+    "selected_artifact_paths": [
+      "parsed/QSG-INKJET-CVT830__idx_33ef8cf44fa07548.jsonl",
+      "parsed/QSG-LASER-CVL2480__idx_33ef8cf44fa07548.jsonl",
+      "parsed/inkjet_dcpt830dw__idx_33ef8cf44fa07548.jsonl",
+      "parsed/laser_dcpl2508dw__idx_33ef8cf44fa07548.jsonl"
+    ],
+    "selected_input_blob_sha256": [
+      "2a7ee870e1013d824bddb36170ebc65db5a732319794feb1b06367c9914faf49",
+      "6651216f2a0dc5b5929ec67fe6e2de524559b3f53149440e61d4c9bd51d78d80",
+      "73f0cf05341f8383975adfc37f451657b760a6994bae89f259686f04ae47ddfc",
+      "829958e844432e3d6cd95fc214b6f2a8a22694e75b072ca24214141c01918860",
+      "fa4fdd176b6d441dc2bcd436659a614a89fa851dfc367ca72556a45d83c4bbd2"
+    ],
+    "select_statements": 9,
+    "artifacts_matching_initial_hash": 4,
+    "input_blobs_matching_declared_hash": 5,
+    "tables_read": [
+      "artifacts (four exact path keys only)",
+      "input_blobs (five exact SHA keys only)"
+    ],
+    "users_auth_migration_or_credentials_tables_read": false,
+    "production_database_writes": 0,
+    "checkpoints": 0,
+    "new_payload_copies_created": 0,
+    "payload_contents_printed_or_interpreted": false
+  },
+  "preservation_extension_basis": {
+    "previous_receipt_path": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-preservation-2026-11-25.json",
+    "previous_receipt_sha256": "79fd2bf5b8e4d0b3025f7fbc0122cb4be83fba8ec67fb55ff506bf570b7850dc",
+    "parent_receipt_sha256_before_extension": "f8aff5dc7fcb1e4b401d8d17fa9a3b03ed7d43c74961838c796193598c1395a0",
+    "limit": "No whole production DB equality claim or current live-submission preservation claim. Only listed original payloads and tracked config bytes were compared."
+  }
+}

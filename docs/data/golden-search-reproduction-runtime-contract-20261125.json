@@ -1,0 +1,44 @@
+{
+  "schema": "golden_search_reproduction_runtime_contract_v1",
+  "created_at_utc": "2026-11-25T10:45:54.694980+00:00",
+  "python_version": "3.14.7 (main, Aug 10 2026, 00:00:00) [GCC 16.1.1 20260515 (Red Hat 16.1.1-2)]",
+  "python_executable": "/workspace/brother-rag-lab/.venv/bin/python",
+  "platform": "linux",
+  "machine": "x86_64",
+  "installed_packages": {
+    "numpy": "2.5.5",
+    "pydantic": "2.14.4",
+    "PyMuPDF": "2.1",
+    "qdrant-client": "1.20.0",
+    "kiwipiepy": "0.24.1",
+    "kiwipiepy-model": "0.24.0",
+    "rank-bm25": "0.2.2",
+    "openai": null,
+    "httpx": "0.28.1",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.23.0",
+    "sentence-transformers": "6.3.0"
+  },
+  "requirements_sha256": "fc327fade8177c94c89680b251cc318ddbfd221640a3625e06d59deb997f8a7c",
+  "tokenizer_contract": {
+    "package": "tiktoken",
+    "version": "0.12.0",
+    "encoding": "o200k_base",
+    "n_vocab": 200019,
+    "cached_files": {
+      "tokenizer-cache/fb374d419588a4632f3f557e76b4b70aebbca790": "446a9538cb6c348e3516120d7c08b09f57c36495e2acfffe59a5bf8b0cfb1a2d"
+    },
+    "purpose": "Fixed local prompt-content token proxy; not provider-billed usage",
+    "generation_api_calls": 0
+  },
+  "network_calls": 0,
+  "note": "Use the existing dev-server venv or matching installed packages. Vendored tiktoken is archived. Selected replay uses only restored passage/query vectors and requires no external reranker model weights. Rejected MiniLM historical probe has a separate cache fingerprint manifest.",
+  "selected_external_models_required": [],
+  "rejected_optional_model_dependencies": [
+    {
+      "model": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "required_for_selected_replay": false,
+      "manifest_path": "artifacts/golden-search-eval/single_model_minilm/local-model-manifest.json"
+    }
+  ]
+}

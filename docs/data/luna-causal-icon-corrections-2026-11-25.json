@@ -1,0 +1,63 @@
+{
+  "schema": "verified_pdf_data_corrections_v1",
+  "data_version": "luna-causal-laser-icons-20261125-v1",
+  "source_file": "laser_dcpl2508dw.pdf",
+  "source_sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+  "required_input_sha256": "57fc06e41cd1c21f7be0e9defc8cb3e26c1978bc28757d4afbc845d06f5060d9",
+  "parent_input_path": "artifacts/causal-inputs/combined-v1.json",
+  "review_method": "Root inspected original PDF raster (both icons) and native text; descriptive alt text only. AI-assisted review.",
+  "historical_source_modified": false,
+  "scope": "Two exact missing-icon spans on physical528 only. No model scope, numeric fact, page, section path or blocks changed.",
+  "corrections": [
+    {
+      "id": "laser-p528-home-icon",
+      "type": "replace_exact_span",
+      "pdf_page": 528,
+      "text_sha256": "2f4ec4c843df348ac9d5b7d1de03abf983fe1aa955c9bc1c252883cd858693f1",
+      "exact_old_span": "3. 를 누릅니다.",
+      "replacement": "3. [집 모양 아이콘]을 누릅니다.",
+      "reason": "집 모양의 홈 기호가 원본 렌더의 3번 단계에 있고 텍스트층과 저장 정제본에서 빈칸이다.",
+      "source_evidence": {
+        "physical_pdf_page": 528,
+        "printed_page": "521",
+        "visual_region_pdf_points": [
+          68.5877914428711,
+          356.93316650390625,
+          88.51002502441406,
+          374.93316650390625
+        ],
+        "image_alt_text_is_descriptive": true,
+        "official_ui_name_inferred": false,
+        "model_scope": "HL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW",
+        "evidence_stage": "native PDF has drawn icons; native extracted text lacks them; historical saved cleaned and current input lack them; actual Luna image inputs/raw output unverified",
+        "graphic_kind": "vector drawing"
+      }
+    },
+    {
+      "id": "laser-p528-toner-icon",
+      "type": "replace_exact_span",
+      "pdf_page": 528,
+      "text_sha256": "2f4ec4c843df348ac9d5b7d1de03abf983fe1aa955c9bc1c252883cd858693f1",
+      "exact_old_span": "LCD에서 을 누른 다음 `[ 토너 수명 ]` 을 누릅니다.",
+      "replacement": "LCD에서 [검은 세로 막대 모양 아이콘]을 누른 다음 `[ 토너 수명 ]` 을 누릅니다.",
+      "reason": "원본 렌더에는 LCD에서 누를 검은 세로 막대 모양 버튼이 있으나 텍스트층과 저장 정제본에는 빠져 있다. 공식 버튼명을 추정하지 않고 외형만 기술한다.",
+      "source_evidence": {
+        "physical_pdf_page": 528,
+        "printed_page": "521",
+        "visual_region_pdf_points": [
+          349.65,
+          392.43,
+          374.69,
+          410.44
+        ],
+        "image_alt_text_is_descriptive": true,
+        "official_ui_name_inferred": false,
+        "model_scope": "HL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW",
+        "evidence_stage": "native PDF has drawn icons; native extracted text lacks them; historical saved cleaned and current input lack them; actual Luna image inputs/raw output unverified",
+        "graphic_kind": "embedded raster image"
+      }
+    }
+  ],
+  "section_path_updates": [],
+  "result_page_text_sha256": "06f1bdcff30c91bb1278301f8e31af1ed8363447bd343328ee006e879de72539"
+}

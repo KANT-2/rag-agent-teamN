@@ -1,0 +1,2422 @@
+{
+  "dataset_sha256": "e6bc7508e16278e22af2d9e74819c268ab14fb637fce4482ebfe7b00e817ad72",
+  "cohort_storage_key": "workbench2",
+  "historical_vs_current_note": "Ink refill is already complete in current baseline; not a new improvement. Paper jam remains incomplete under the four-page mandatory procedure rubric.",
+  "variants": {
+    "baseline": {
+      "metrics": {
+        "n_cases": 2,
+        "errors": 0,
+        "page_metric_denominator": 2,
+        "hit_at_5_count": 1,
+        "hit_at_5": 0.5,
+        "mrr_at_5": 0.5,
+        "context_page_hit_count": 2,
+        "evidence_unit_denominator": 7,
+        "matched_evidence_units": 5,
+        "evidence_unit_recall": 0.7142857142857143,
+        "context_complete_case_denominator": 2,
+        "context_complete_cases": 1,
+        "exact_single_page_evidence_units": 5,
+        "exact_single_page_complete_cases": 1,
+        "ambiguous_context_records": 0,
+        "answer_generation_calls": 0,
+        "answer_accuracy": null,
+        "actual_answer_citation_accuracy": null
+      },
+      "query_vectors_sha256": "e2bfa97f2e84d06fdb29fb1482c2e08f3f36419bae0b867c4f00edadcce1dc36",
+      "cases": [
+        {
+          "question_id": "workbench-trace-inkfill",
+          "trace_id": "tr_causal_baseline_workbench2_904236f96817",
+          "first_relevant_rank": 1,
+          "literal_evidence": {
+            "n_evidence_units": 3,
+            "n_matched_evidence_units": 3,
+            "evidence_unit_recall": 1.0,
+            "evidence_complete": true,
+            "evidence_matches": [
+              {
+                "unit_id": "workbench-trace-inkfill-1",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00371",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      372
+                    ]
+                  }
+                ]
+              },
+              {
+                "unit_id": "workbench-trace-inkfill-2",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00372",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      373
+                    ]
+                  }
+                ]
+              },
+              {
+                "unit_id": "workbench-trace-inkfill-3",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00373",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      374
+                    ]
+                  }
+                ]
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "exact_page_evidence": {
+            "n_evidence_units": 3,
+            "n_matched_evidence_units": 3,
+            "evidence_unit_recall": 1.0,
+            "evidence_complete": true,
+            "evidence_matches": [
+              {
+                "unit_id": "workbench-trace-inkfill-1",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00371",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      372
+                    ]
+                  }
+                ]
+              },
+              {
+                "unit_id": "workbench-trace-inkfill-2",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00372",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      373
+                    ]
+                  }
+                ]
+              },
+              {
+                "unit_id": "workbench-trace-inkfill-3",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00373",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      374
+                    ]
+                  }
+                ]
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "gold_units": [
+            {
+              "unit_id": "workbench-trace-inkfill-1",
+              "description": "원본 물리 페이지의 필수 절차를 최종 문맥에서 확인",
+              "required_models": [],
+              "alternatives": [
+                {
+                  "source_file": "inkjet_dcpt830dw.pdf",
+                  "pdf_pages": [
+                    372
+                  ],
+                  "all_of": [
+                    "잉크 탱크 커버",
+                    "엽니다"
+                  ]
+                }
+              ]
+            },
+            {
+              "unit_id": "workbench-trace-inkfill-2",
+              "description": "원본 물리 페이지의 필수 절차를 최종 문맥에서 확인",
+              "required_models": [],
+              "alternatives": [
+                {
+                  "source_file": "inkjet_dcpt830dw.pdf",
+                  "pdf_pages": [
+                    373
+                  ],
+                  "all_of": [
+                    "병의 구멍",
+                    "병을 핀에 밀어",
+                    "자동으로 탱크에 채워"
+                  ]
+                }
+              ]
+            },
+            {
+              "unit_id": "workbench-trace-inkfill-3",
+              "description": "원본 물리 페이지의 필수 절차를 최종 문맥에서 확인",
+              "required_models": [],
+              "alternatives": [
+                {
+                  "source_file": "inkjet_dcpt830dw.pdf",
+                  "pdf_pages": [
+                    374
+                  ],
+                  "all_of": [
+                    "최대 라인",
+                    "잉크 탱크를 밀봉",
+                    "잉크 도트 카운터"
+                  ]
+                }
+              ]
+            }
+          ],
+          "stage_ranks": [
+            {
+              "stage": "query_processing",
+              "results_on_required_pages": []
+            },
+            {
+              "stage": "dense_retrieval",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00636",
+                  "rank": 1,
+                  "pdf_pages": [
+                    374
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00634",
+                  "rank": 2,
+                  "pdf_pages": [
+                    372
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00635",
+                  "rank": 3,
+                  "pdf_pages": [
+                    373
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": "bm25_retrieval",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00636",
+                  "rank": 2,
+                  "pdf_pages": [
+                    374
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00635",
+                  "rank": 3,
+                  "pdf_pages": [
+                    373
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00634",
+                  "rank": 12,
+                  "pdf_pages": [
+                    372
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": "rrf_fusion",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00636",
+                  "rank": 1,
+                  "pdf_pages": [
+                    374
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00635",
+                  "rank": 3,
+                  "pdf_pages": [
+                    373
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00634",
+                  "rank": 5,
+                  "pdf_pages": [
+                    372
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": "mmr",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00636",
+                  "rank": 1,
+                  "pdf_pages": [
+                    374
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00635",
+                  "rank": 3,
+                  "pdf_pages": [
+                    373
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00634",
+                  "rank": 5,
+                  "pdf_pages": [
+                    372
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": "expand_parent",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00373",
+                  "rank": 1,
+                  "pdf_pages": [
+                    374
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00372",
+                  "rank": 3,
+                  "pdf_pages": [
+                    373
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00371",
+                  "rank": 5,
+                  "pdf_pages": [
+                    372
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": "context_assembly",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00373",
+                  "rank": 1,
+                  "pdf_pages": [
+                    374
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00372",
+                  "rank": 3,
+                  "pdf_pages": [
+                    373
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00371",
+                  "rank": 5,
+                  "pdf_pages": [
+                    372
+                  ]
+                }
+              ]
+            }
+          ],
+          "selected_required_page_context": [
+            {
+              "chunk_id": "inkjet_dcpt830dw-pag016847-00373",
+              "source_file": "inkjet_dcpt830dw.pdf",
+              "pdf_pages": [
+                374
+              ],
+              "printed_pages": [
+                "368"
+              ],
+              "section_title": "잉크 탱크 다시 채우기",
+              "applicable_models": [
+                "DCP-T530DW",
+                "DCP-T535DW",
+                "DCP-T536DW",
+                "DCP-T730DW",
+                "DCP-T735DW",
+                "DCP-T830DW",
+                "DCP-T835DW",
+                "MFC-T930DW",
+                "MFC-T935DW"
+              ],
+              "text": "## 중요\n\n잉크가 최대 주입 표시 위의 최대 라인을 초과하지 않도록 주의하십시오.\n\n# 참고\n\n   - 잉크 탱크를 다시 채울 때 잉크가 흐르지 않도록 주의하십시오.\n\n   - 최대 라인을 초과하지 않는 경우 잉크병에 잉크를 가득 채우십시오.\n\n6. 완료되면 잉크가 쏟아지지 않도록 노즐을 천천히 당기면서 병을 제거합니다.\n\n7. 잉크병 캡을 조입니다.\n\n# 참고\n\n   - 잉크병에 잉크가 남아 있다면 캡을 단단히 밀봉하고 잉크병을 서늘하고 어두운 장소의 평평한 표면에 똑바로 세워 보관합니다.\n\n   - 잉크병을 기울이거나 옆으로 보관하지 마십시오. 새어나올 수 있습니다.\n\n8. 잉크 커버 안쪽의 캡을 제거하고 잉크 탱크를 밀봉합니다.\n\n9. 다시 채울 각각의 잉크 탱크마다 이러한 단계를 반복하십시오.\n\n10. 잉크 탱크 커버를 닫습니다.\n\n잉크 탱크 커버를 열었다 닫을 경우 잉크 탱크가 채워졌는지 여부를 확인하도록 LCD에 메시지가 나타날 수 있습니다.\n\n- 잉크 탱크를 다시 채운 경우 `[Yes ( 예 )]` 를 선택하여 다시 채운 색상의 잉크 도트 카운터를 재설정합니다.\n\n- • 잉크 탱크를 다시 채우지 않은 경우 `[No ( 아니오 )]` 를 선택해야 합니다.",
+              "token_count": 178,
+              "vector_row": null,
+              "char_start": 226386,
+              "char_end": 226992,
+              "model_scope_basis": "document_default",
+              "level": "page",
+              "expanded_from": [
+                "inkjet_dcpt830dw-chu6ca062-00636"
+              ]
+            },
+            {
+              "chunk_id": "inkjet_dcpt830dw-pag016847-00372",
+              "source_file": "inkjet_dcpt830dw.pdf",
+              "pdf_pages": [
+                373
+              ],
+              "printed_pages": [
+                "367"
+              ],
+              "section_title": "잉크 탱크 다시 채우기",
+              "applicable_models": [
+                "DCP-T530DW",
+                "DCP-T535DW",
+                "DCP-T536DW",
+                "DCP-T730DW",
+                "DCP-T735DW",
+                "DCP-T830DW",
+                "DCP-T835DW",
+                "MFC-T930DW",
+                "MFC-T935DW"
+              ],
+              "text": "2. 그림에 표시된 대로 다시 채울 색상의 잉크 탱크 캡을 제거하고 커버 뒤쪽의 내부에 놓습니다.\n\n# 참고\n\n잉크 탱크 캡을 취급할 때 잉크를 만지지 않도록 주의하십시오.\n\n3. 잉크병의 캡을 분리합니다.\n\n2\n1\n\n## 중요\n\n잉크병을 흔들지 마십시오. 피부나 옷에 잉크가 묻으면 비누를 풀거나 세제를 탄 물로 씻어내십시오.\n\n4. 잉크 탱크 탭의 색상이 다시 채울 잉크 색상과 일치하는지 확인하십시오.\n\n- (1)과 같이 잉크 탱크의 핀이 병의 구멍에 삽입되도록 병을 정렬합니다.\n\n- 캡이 잉크 탱크 표면과 수평이 될 때까지 (2)에 표시된 각도로 병을 핀에 밀어 넣습니다.\n\n- (처음 삽입할 때 딸깍 소리가 납니다.)\n\n1 2\n\n5. 올바른 위치에 있으면 병이 스스로 중심을 잡고 잉크가 자동으로 탱크에 채워집니다. 잉크가 자동으로 채워지지 않거나 너무 느리게 채워진다면 조심스럽게 병을 분리했다가 다시 삽입하십시오.",
+              "token_count": 141,
+              "vector_row": null,
+              "char_start": 225922,
+              "char_end": 226386,
+              "model_scope_basis": "document_default",
+              "level": "page",
+              "expanded_from": [
+                "inkjet_dcpt830dw-chu6ca062-00635"
+              ]
+            },
+            {
+              "chunk_id": "inkjet_dcpt830dw-pag016847-00371",
+              "source_file": "inkjet_dcpt830dw.pdf",
+              "pdf_pages": [
+                372
+              ],
+              "printed_pages": [
+                "366"
+              ],
+              "section_title": "잉크 탱크 다시 채우기",
+              "applicable_models": [
+                "DCP-T530DW",
+                "DCP-T535DW",
+                "DCP-T536DW",
+                "DCP-T730DW",
+                "DCP-T735DW",
+                "DCP-T830DW",
+                "DCP-T835DW",
+                "MFC-T930DW",
+                "MFC-T935DW"
+              ],
+              "text": "## 잉크 탱크 다시 채우기\n\n반드시 잉크 탱크의 창(1)을 통해 육안으로 실제 남아 있는 잉크량을 확인해야 합니다. 남아 있는 잉크 레벨이 최소 보급 표시 아래 최소 라인 (2) 이하에 위치할 경우 잉크 탱크를 다시 채우십시오.\n\n1\n2\n\n잉크가 최소 라인이면 공기로 인한 건조 및 프린트 헤드 어셈블리 손상을 방지해야 합니다. 남아 있는 잉크 잔량이 최소 라인 이하인 경우 잉크 탱크를 다시 채우십시오.\n\n# 주의\n\n잉크가 눈에 들어간 경우 즉시 물로 헹구십시오. 그대로 둘 경우 안구 충혈이나 가벼운 염증을 초래할 수 있습니다. 이상이 있을 경우 의사의 진찰을 받으십시오.\n\n### 중요\n\n- 안정적인 인쇄 품질과 성능을 보장하려면 정품 Brother 공급품을 사용하는 것이 좋습니다. 모든 비정품 공급품이 품질 문제를 일으키는 것은 아니지만 일부 비정품 공급품이 인쇄 품질에 부정적인 영향을 미치거나 제품 오작동을 유발할 수 있습니다. Brother는 제품이 보증 대상에 포함되더라도 비정품 공급품으로 인해 손상이 발생했다는 사실이 입증되면 제품 수리 비용을 청구할 수 있습니다.\n\n- 비품 모델 번호는 국가 및 지역에 따라 다릅니다. 자세한 내용은 go.brother/original을 방문하십시오.\n\n- 라벨에서 잉크병 모델 이름을 확인합니다. 잘못된 잉크를 사용할 경우 제품을 손상시킬 수 있습니다.\n\nBTD100BK\nBTD100CMY\nBT6000BK\nBT6001BK\nBT6009BK\nBTD60BK\nBT5000CMY\nBT5001CMY\nBT5009CMY\n\n1. 잉크 탱크 커버 (1)를 엽니다.\n\n1",
+              "token_count": 217,
+              "vector_row": null,
+              "char_start": 225132,
+              "char_end": 225922,
+              "model_scope_basis": "document_default",
+              "level": "page",
+              "expanded_from": [
+                "inkjet_dcpt830dw-chu6ca062-00634"
+              ]
+            }
+          ]
+        },
+        {
+          "question_id": "workbench-trace-paperjam",
+          "trace_id": "tr_causal_baseline_workbench2_d1fc8dfa454a",
+          "first_relevant_rank": 15,
+          "literal_evidence": {
+            "n_evidence_units": 4,
+            "n_matched_evidence_units": 2,
+            "evidence_unit_recall": 0.5,
+            "evidence_complete": false,
+            "evidence_matches": [
+              {
+                "unit_id": "workbench-trace-paperjam-1",
+                "matched": false,
+                "records": []
+              },
+              {
+                "unit_id": "workbench-trace-paperjam-2",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00321",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      322
+                    ]
+                  }
+                ]
+              },
+              {
+                "unit_id": "workbench-trace-paperjam-3",
+                "matched": false,
+                "records": []
+              },
+              {
+                "unit_id": "workbench-trace-paperjam-4",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00323",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      324
+                    ]
+                  }
+                ]
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "exact_page_evidence": {
+            "n_evidence_units": 4,
+            "n_matched_evidence_units": 2,
+            "evidence_unit_recall": 0.5,
+            "evidence_complete": false,
+            "evidence_matches": [
+              {
+                "unit_id": "workbench-trace-paperjam-1",
+                "matched": false,
+                "records": []
+              },
+              {
+                "unit_id": "workbench-trace-paperjam-2",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00321",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      322
+                    ]
+                  }
+                ]
+              },
+              {
+                "unit_id": "workbench-trace-paperjam-3",
+                "matched": false,
+                "records": []
+              },
+              {
+                "unit_id": "workbench-trace-paperjam-4",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00323",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      324
+                    ]
+                  }
+                ]
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "gold_units": [
+            {
+              "unit_id": "workbench-trace-paperjam-1",
+              "description": "원본 물리 페이지의 필수 절차를 최종 문맥에서 확인",
+              "required_models": [
+                "DCP-T830DW"
+              ],
+              "alternatives": [
+                {
+                  "source_file": "inkjet_dcpt830dw.pdf",
+                  "pdf_pages": [
+                    321
+                  ],
+                  "all_of": [
+                    "전기 콘센트에서",
+                    "플러그",
+                    "2개의 녹색 레버"
+                  ]
+                }
+              ]
+            },
+            {
+              "unit_id": "workbench-trace-paperjam-2",
+              "description": "원본 물리 페이지의 필수 절차를 최종 문맥에서 확인",
+              "required_models": [
+                "DCP-T830DW"
+              ],
+              "alternatives": [
+                {
+                  "source_file": "inkjet_dcpt830dw.pdf",
+                  "pdf_pages": [
+                    322
+                  ],
+                  "all_of": [
+                    "인코더 스트립",
+                    "만지지"
+                  ]
+                }
+              ]
+            },
+            {
+              "unit_id": "workbench-trace-paperjam-3",
+              "description": "원본 물리 페이지의 필수 절차를 최종 문맥에서 확인",
+              "required_models": [
+                "DCP-T830DW"
+              ],
+              "alternatives": [
+                {
+                  "source_file": "inkjet_dcpt830dw.pdf",
+                  "pdf_pages": [
+                    323
+                  ],
+                  "all_of": [
+                    "걸림 해제 커버",
+                    "천천히 빼냅니다"
+                  ]
+                }
+              ]
+            },
+            {
+              "unit_id": "workbench-trace-paperjam-4",
+              "description": "원본 물리 페이지의 필수 절차를 최종 문맥에서 확인",
+              "required_models": [
+                "DCP-T830DW"
+              ],
+              "alternatives": [
+                {
+                  "source_file": "inkjet_dcpt830dw.pdf",
+                  "pdf_pages": [
+                    324
+                  ],
+                  "all_of": [
+                    "전원 코드를 다시 연결"
+                  ]
+                }
+              ]
+            }
+          ],
+          "stage_ranks": [
+            {
+              "stage": "query_processing",
+              "results_on_required_pages": []
+            },
+            {
+              "stage": "dense_retrieval",
+              "results_on_required_pages": []
+            },
+            {
+              "stage": "bm25_retrieval",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00557",
+                  "rank": 7,
+                  "pdf_pages": [
+                    324
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00555",
+                  "rank": 10,
+                  "pdf_pages": [
+                    322
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00554",
+                  "rank": 20,
+                  "pdf_pages": [
+                    321
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00556",
+                  "rank": 24,
+                  "pdf_pages": [
+                    323
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": "rrf_fusion",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00557",
+                  "rank": 16,
+                  "pdf_pages": [
+                    324
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00555",
+                  "rank": 20,
+                  "pdf_pages": [
+                    322
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00554",
+                  "rank": 38,
+                  "pdf_pages": [
+                    321
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": "mmr",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00557",
+                  "rank": 16,
+                  "pdf_pages": [
+                    324
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00555",
+                  "rank": 17,
+                  "pdf_pages": [
+                    322
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00554",
+                  "rank": 38,
+                  "pdf_pages": [
+                    321
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": "expand_parent",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00323",
+                  "rank": 15,
+                  "pdf_pages": [
+                    324
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00321",
+                  "rank": 16,
+                  "pdf_pages": [
+                    322
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00320",
+                  "rank": 32,
+                  "pdf_pages": [
+                    321
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": "context_assembly",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00323",
+                  "rank": 15,
+                  "pdf_pages": [
+                    324
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00321",
+                  "rank": 16,
+                  "pdf_pages": [
+                    322
+                  ]
+                }
+              ]
+            }
+          ],
+          "selected_required_page_context": [
+            {
+              "chunk_id": "inkjet_dcpt830dw-pag016847-00323",
+              "source_file": "inkjet_dcpt830dw.pdf",
+              "pdf_pages": [
+                324
+              ],
+              "printed_pages": [
+                "318"
+              ],
+              "section_title": "제품에서 용지가 걸림(용지 걸림)",
+              "applicable_models": [
+                "DCP-T830DW",
+                "DCP-T835DW"
+              ],
+              "text": "14. 제자리에서 찰칵 소리가 날 때까지 용지 지지대(1)를 당겨 꺼낸 다음 용지 지지 플랩(2)을 펼칩니다.\n\n2\n1\n\n15. 전원 코드를 다시 연결합니다.\n\n관련 내용:\n\n- 용지가 다용도 용지함 안쪽 및 내부에서 걸림(용지 걸림/안쪽/MP 걸림)",
+              "token_count": 54,
+              "vector_row": null,
+              "char_start": 194056,
+              "char_end": 194197,
+              "model_scope_basis": "explicit",
+              "level": "page",
+              "expanded_from": [
+                "inkjet_dcpt830dw-chu6ca062-00557"
+              ]
+            },
+            {
+              "chunk_id": "inkjet_dcpt830dw-pag016847-00321",
+              "source_file": "inkjet_dcpt830dw.pdf",
+              "pdf_pages": [
+                322
+              ],
+              "printed_pages": [
+                "316"
+              ],
+              "section_title": "제품에서 용지가 걸림(용지 걸림)",
+              "applicable_models": [
+                "DCP-T830DW",
+                "DCP-T835DW"
+              ],
+              "text": "7. 걸린 용지(1)를 제품 밖으로 서서히 꺼냅니다.\n\n1\n\n8. 프린트 헤드를 이동하여 이 영역에 남아 있는 용지를 꺼냅니다(필요한 경우). 제품 모서리 (1) 및 (2)에 걸린 용지가 남아 있지 않은지 확인합니다.\n\n2\n1\n\n# 중요\n\n- 제품 너비 (1)을 따라 늘어져 있는 얇은 플라스틱 스트립인 인코더 스트립을 만지지 마십시오. 만질 경우 제품을 손상시킬 수 있습니다.\n\n1\n\n- 그림 (2)와 같이 오른쪽 모서리에 있는 경우에는 프린트 헤드를 이동할 수 없습니다. 다음 단계를 수행합니다.\n\n- a. 스캐너 커버를 닫고 나서 전원 코드를 다시 연결합니다.\n\n- b. 스캐너 커버를 다시 열고 나서 프린트 헤드가 중앙으로 이동할 때까지 중지/나가기 버튼을 누르고 있습니다.\n\n   - c. 전원에서 제품의 플러그를 뽑고 걸린 용지를 제거하십시오.\n\n2\n3\n\n- 프린트 헤드 아래에 용지가 걸린 경우 전원에서 제품의 플러그를 뽑고 프린트 헤드를 이동하여 용지를 꺼냅니다.",
+              "token_count": 160,
+              "vector_row": null,
+              "char_start": 193292,
+              "char_end": 193784,
+              "model_scope_basis": "explicit",
+              "level": "page",
+              "expanded_from": [
+                "inkjet_dcpt830dw-chu6ca062-00555"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "combined_v2": {
+      "metrics": {
+        "n_cases": 2,
+        "errors": 0,
+        "page_metric_denominator": 2,
+        "hit_at_5_count": 1,
+        "hit_at_5": 0.5,
+        "mrr_at_5": 0.5,
+        "context_page_hit_count": 2,
+        "evidence_unit_denominator": 7,
+        "matched_evidence_units": 5,
+        "evidence_unit_recall": 0.7142857142857143,
+        "context_complete_case_denominator": 2,
+        "context_complete_cases": 1,
+        "exact_single_page_evidence_units": 5,
+        "exact_single_page_complete_cases": 1,
+        "ambiguous_context_records": 0,
+        "answer_generation_calls": 0,
+        "answer_accuracy": null,
+        "actual_answer_citation_accuracy": null
+      },
+      "query_vectors_sha256": "e2bfa97f2e84d06fdb29fb1482c2e08f3f36419bae0b867c4f00edadcce1dc36",
+      "cases": [
+        {
+          "question_id": "workbench-trace-inkfill",
+          "trace_id": "tr_causal_combined_v2_workbench2_904236f96817",
+          "first_relevant_rank": 1,
+          "literal_evidence": {
+            "n_evidence_units": 3,
+            "n_matched_evidence_units": 3,
+            "evidence_unit_recall": 1.0,
+            "evidence_complete": true,
+            "evidence_matches": [
+              {
+                "unit_id": "workbench-trace-inkfill-1",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00362",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      372
+                    ]
+                  }
+                ]
+              },
+              {
+                "unit_id": "workbench-trace-inkfill-2",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00363",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      373
+                    ]
+                  }
+                ]
+              },
+              {
+                "unit_id": "workbench-trace-inkfill-3",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00364",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      374
+                    ]
+                  }
+                ]
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "exact_page_evidence": {
+            "n_evidence_units": 3,
+            "n_matched_evidence_units": 3,
+            "evidence_unit_recall": 1.0,
+            "evidence_complete": true,
+            "evidence_matches": [
+              {
+                "unit_id": "workbench-trace-inkfill-1",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00362",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      372
+                    ]
+                  }
+                ]
+              },
+              {
+                "unit_id": "workbench-trace-inkfill-2",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00363",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      373
+                    ]
+                  }
+                ]
+              },
+              {
+                "unit_id": "workbench-trace-inkfill-3",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00364",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      374
+                    ]
+                  }
+                ]
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "gold_units": [
+            {
+              "unit_id": "workbench-trace-inkfill-1",
+              "description": "원본 물리 페이지의 필수 절차를 최종 문맥에서 확인",
+              "required_models": [],
+              "alternatives": [
+                {
+                  "source_file": "inkjet_dcpt830dw.pdf",
+                  "pdf_pages": [
+                    372
+                  ],
+                  "all_of": [
+                    "잉크 탱크 커버",
+                    "엽니다"
+                  ]
+                }
+              ]
+            },
+            {
+              "unit_id": "workbench-trace-inkfill-2",
+              "description": "원본 물리 페이지의 필수 절차를 최종 문맥에서 확인",
+              "required_models": [],
+              "alternatives": [
+                {
+                  "source_file": "inkjet_dcpt830dw.pdf",
+                  "pdf_pages": [
+                    373
+                  ],
+                  "all_of": [
+                    "병의 구멍",
+                    "병을 핀에 밀어",
+                    "자동으로 탱크에 채워"
+                  ]
+                }
+              ]
+            },
+            {
+              "unit_id": "workbench-trace-inkfill-3",
+              "description": "원본 물리 페이지의 필수 절차를 최종 문맥에서 확인",
+              "required_models": [],
+              "alternatives": [
+                {
+                  "source_file": "inkjet_dcpt830dw.pdf",
+                  "pdf_pages": [
+                    374
+                  ],
+                  "all_of": [
+                    "최대 라인",
+                    "잉크 탱크를 밀봉",
+                    "잉크 도트 카운터"
+                  ]
+                }
+              ]
+            }
+          ],
+          "stage_ranks": [
+            {
+              "stage": "query_processing",
+              "results_on_required_pages": []
+            },
+            {
+              "stage": "dense_retrieval",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00619",
+                  "rank": 1,
+                  "pdf_pages": [
+                    374
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00617",
+                  "rank": 2,
+                  "pdf_pages": [
+                    372
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00618",
+                  "rank": 3,
+                  "pdf_pages": [
+                    373
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": "bm25_retrieval",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00619",
+                  "rank": 2,
+                  "pdf_pages": [
+                    374
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00618",
+                  "rank": 3,
+                  "pdf_pages": [
+                    373
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00617",
+                  "rank": 12,
+                  "pdf_pages": [
+                    372
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": "rrf_fusion",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00619",
+                  "rank": 1,
+                  "pdf_pages": [
+                    374
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00618",
+                  "rank": 3,
+                  "pdf_pages": [
+                    373
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00617",
+                  "rank": 5,
+                  "pdf_pages": [
+                    372
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": "mmr",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00619",
+                  "rank": 1,
+                  "pdf_pages": [
+                    374
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00618",
+                  "rank": 3,
+                  "pdf_pages": [
+                    373
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00617",
+                  "rank": 5,
+                  "pdf_pages": [
+                    372
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": "expand_parent",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00364",
+                  "rank": 1,
+                  "pdf_pages": [
+                    374
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00363",
+                  "rank": 3,
+                  "pdf_pages": [
+                    373
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00362",
+                  "rank": 5,
+                  "pdf_pages": [
+                    372
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": "context_assembly",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00364",
+                  "rank": 1,
+                  "pdf_pages": [
+                    374
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00363",
+                  "rank": 3,
+                  "pdf_pages": [
+                    373
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00362",
+                  "rank": 5,
+                  "pdf_pages": [
+                    372
+                  ]
+                }
+              ]
+            }
+          ],
+          "selected_required_page_context": [
+            {
+              "chunk_id": "inkjet_dcpt830dw-pag016847-00364",
+              "source_file": "inkjet_dcpt830dw.pdf",
+              "pdf_pages": [
+                374
+              ],
+              "printed_pages": [
+                "368"
+              ],
+              "section_title": "잉크 탱크 다시 채우기",
+              "applicable_models": [
+                "DCP-T530DW",
+                "DCP-T535DW",
+                "DCP-T536DW",
+                "DCP-T730DW",
+                "DCP-T735DW",
+                "DCP-T830DW",
+                "DCP-T835DW",
+                "MFC-T930DW",
+                "MFC-T935DW"
+              ],
+              "text": "## 중요\n\n잉크가 최대 주입 표시 위의 최대 라인을 초과하지 않도록 주의하십시오.\n\n# 참고\n\n   - 잉크 탱크를 다시 채울 때 잉크가 흐르지 않도록 주의하십시오.\n\n   - 최대 라인을 초과하지 않는 경우 잉크병에 잉크를 가득 채우십시오.\n\n6. 완료되면 잉크가 쏟아지지 않도록 노즐을 천천히 당기면서 병을 제거합니다.\n\n7. 잉크병 캡을 조입니다.\n\n# 참고\n\n   - 잉크병에 잉크가 남아 있다면 캡을 단단히 밀봉하고 잉크병을 서늘하고 어두운 장소의 평평한 표면에 똑바로 세워 보관합니다.\n\n   - 잉크병을 기울이거나 옆으로 보관하지 마십시오. 새어나올 수 있습니다.\n\n8. 잉크 커버 안쪽의 캡을 제거하고 잉크 탱크를 밀봉합니다.\n\n9. 다시 채울 각각의 잉크 탱크마다 이러한 단계를 반복하십시오.\n\n10. 잉크 탱크 커버를 닫습니다.\n\n잉크 탱크 커버를 열었다 닫을 경우 잉크 탱크가 채워졌는지 여부를 확인하도록 LCD에 메시지가 나타날 수 있습니다.\n\n- 잉크 탱크를 다시 채운 경우 `[Yes ( 예 )]` 를 선택하여 다시 채운 색상의 잉크 도트 카운터를 재설정합니다.\n\n- • 잉크 탱크를 다시 채우지 않은 경우 `[No ( 아니오 )]` 를 선택해야 합니다.",
+              "token_count": 178,
+              "vector_row": null,
+              "char_start": 216287,
+              "char_end": 216893,
+              "model_scope_basis": "document_default",
+              "level": "page",
+              "expanded_from": [
+                "inkjet_dcpt830dw-chu6ca062-00619"
+              ]
+            },
+            {
+              "chunk_id": "inkjet_dcpt830dw-pag016847-00363",
+              "source_file": "inkjet_dcpt830dw.pdf",
+              "pdf_pages": [
+                373
+              ],
+              "printed_pages": [
+                "367"
+              ],
+              "section_title": "잉크 탱크 다시 채우기",
+              "applicable_models": [
+                "DCP-T530DW",
+                "DCP-T535DW",
+                "DCP-T536DW",
+                "DCP-T730DW",
+                "DCP-T735DW",
+                "DCP-T830DW",
+                "DCP-T835DW",
+                "MFC-T930DW",
+                "MFC-T935DW"
+              ],
+              "text": "2. 그림에 표시된 대로 다시 채울 색상의 잉크 탱크 캡을 제거하고 커버 뒤쪽의 내부에 놓습니다.\n\n# 참고\n\n잉크 탱크 캡을 취급할 때 잉크를 만지지 않도록 주의하십시오.\n\n3. 잉크병의 캡을 분리합니다.\n\n2\n1\n\n## 중요\n\n잉크병을 흔들지 마십시오. 피부나 옷에 잉크가 묻으면 비누를 풀거나 세제를 탄 물로 씻어내십시오.\n\n4. 잉크 탱크 탭의 색상이 다시 채울 잉크 색상과 일치하는지 확인하십시오.\n\n- (1)과 같이 잉크 탱크의 핀이 병의 구멍에 삽입되도록 병을 정렬합니다.\n\n- 캡이 잉크 탱크 표면과 수평이 될 때까지 (2)에 표시된 각도로 병을 핀에 밀어 넣습니다.\n\n- (처음 삽입할 때 딸깍 소리가 납니다.)\n\n1 2\n\n5. 올바른 위치에 있으면 병이 스스로 중심을 잡고 잉크가 자동으로 탱크에 채워집니다. 잉크가 자동으로 채워지지 않거나 너무 느리게 채워진다면 조심스럽게 병을 분리했다가 다시 삽입하십시오.",
+              "token_count": 141,
+              "vector_row": null,
+              "char_start": 215823,
+              "char_end": 216287,
+              "model_scope_basis": "document_default",
+              "level": "page",
+              "expanded_from": [
+                "inkjet_dcpt830dw-chu6ca062-00618"
+              ]
+            },
+            {
+              "chunk_id": "inkjet_dcpt830dw-pag016847-00362",
+              "source_file": "inkjet_dcpt830dw.pdf",
+              "pdf_pages": [
+                372
+              ],
+              "printed_pages": [
+                "366"
+              ],
+              "section_title": "잉크 탱크 다시 채우기",
+              "applicable_models": [
+                "DCP-T530DW",
+                "DCP-T535DW",
+                "DCP-T536DW",
+                "DCP-T730DW",
+                "DCP-T735DW",
+                "DCP-T830DW",
+                "DCP-T835DW",
+                "MFC-T930DW",
+                "MFC-T935DW"
+              ],
+              "text": "## 잉크 탱크 다시 채우기\n\n반드시 잉크 탱크의 창(1)을 통해 육안으로 실제 남아 있는 잉크량을 확인해야 합니다. 남아 있는 잉크 레벨이 최소 보급 표시 아래 최소 라인 (2) 이하에 위치할 경우 잉크 탱크를 다시 채우십시오.\n\n1\n2\n\n잉크가 최소 라인이면 공기로 인한 건조 및 프린트 헤드 어셈블리 손상을 방지해야 합니다. 남아 있는 잉크 잔량이 최소 라인 이하인 경우 잉크 탱크를 다시 채우십시오.\n\n# 주의\n\n잉크가 눈에 들어간 경우 즉시 물로 헹구십시오. 그대로 둘 경우 안구 충혈이나 가벼운 염증을 초래할 수 있습니다. 이상이 있을 경우 의사의 진찰을 받으십시오.\n\n### 중요\n\n- 안정적인 인쇄 품질과 성능을 보장하려면 정품 Brother 공급품을 사용하는 것이 좋습니다. 모든 비정품 공급품이 품질 문제를 일으키는 것은 아니지만 일부 비정품 공급품이 인쇄 품질에 부정적인 영향을 미치거나 제품 오작동을 유발할 수 있습니다. Brother는 제품이 보증 대상에 포함되더라도 비정품 공급품으로 인해 손상이 발생했다는 사실이 입증되면 제품 수리 비용을 청구할 수 있습니다.\n\n- 비품 모델 번호는 국가 및 지역에 따라 다릅니다. 자세한 내용은 go.brother/original을 방문하십시오.\n\n- 라벨에서 잉크병 모델 이름을 확인합니다. 잘못된 잉크를 사용할 경우 제품을 손상시킬 수 있습니다.\n\nBTD100BK\nBTD100CMY\nBT6000BK\nBT6001BK\nBT6009BK\nBTD60BK\nBT5000CMY\nBT5001CMY\nBT5009CMY\n\n1. 잉크 탱크 커버 (1)를 엽니다.\n\n1",
+              "token_count": 217,
+              "vector_row": null,
+              "char_start": 215033,
+              "char_end": 215823,
+              "model_scope_basis": "document_default",
+              "level": "page",
+              "expanded_from": [
+                "inkjet_dcpt830dw-chu6ca062-00617"
+              ]
+            }
+          ]
+        },
+        {
+          "question_id": "workbench-trace-paperjam",
+          "trace_id": "tr_causal_combined_v2_workbench2_d1fc8dfa454a",
+          "first_relevant_rank": 14,
+          "literal_evidence": {
+            "n_evidence_units": 4,
+            "n_matched_evidence_units": 2,
+            "evidence_unit_recall": 0.5,
+            "evidence_complete": false,
+            "evidence_matches": [
+              {
+                "unit_id": "workbench-trace-paperjam-1",
+                "matched": false,
+                "records": []
+              },
+              {
+                "unit_id": "workbench-trace-paperjam-2",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00312",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      322
+                    ]
+                  }
+                ]
+              },
+              {
+                "unit_id": "workbench-trace-paperjam-3",
+                "matched": false,
+                "records": []
+              },
+              {
+                "unit_id": "workbench-trace-paperjam-4",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00314",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      324
+                    ]
+                  }
+                ]
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "exact_page_evidence": {
+            "n_evidence_units": 4,
+            "n_matched_evidence_units": 2,
+            "evidence_unit_recall": 0.5,
+            "evidence_complete": false,
+            "evidence_matches": [
+              {
+                "unit_id": "workbench-trace-paperjam-1",
+                "matched": false,
+                "records": []
+              },
+              {
+                "unit_id": "workbench-trace-paperjam-2",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00312",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      322
+                    ]
+                  }
+                ]
+              },
+              {
+                "unit_id": "workbench-trace-paperjam-3",
+                "matched": false,
+                "records": []
+              },
+              {
+                "unit_id": "workbench-trace-paperjam-4",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00314",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      324
+                    ]
+                  }
+                ]
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "gold_units": [
+            {
+              "unit_id": "workbench-trace-paperjam-1",
+              "description": "원본 물리 페이지의 필수 절차를 최종 문맥에서 확인",
+              "required_models": [
+                "DCP-T830DW"
+              ],
+              "alternatives": [
+                {
+                  "source_file": "inkjet_dcpt830dw.pdf",
+                  "pdf_pages": [
+                    321
+                  ],
+                  "all_of": [
+                    "전기 콘센트에서",
+                    "플러그",
+                    "2개의 녹색 레버"
+                  ]
+                }
+              ]
+            },
+            {
+              "unit_id": "workbench-trace-paperjam-2",
+              "description": "원본 물리 페이지의 필수 절차를 최종 문맥에서 확인",
+              "required_models": [
+                "DCP-T830DW"
+              ],
+              "alternatives": [
+                {
+                  "source_file": "inkjet_dcpt830dw.pdf",
+                  "pdf_pages": [
+                    322
+                  ],
+                  "all_of": [
+                    "인코더 스트립",
+                    "만지지"
+                  ]
+                }
+              ]
+            },
+            {
+              "unit_id": "workbench-trace-paperjam-3",
+              "description": "원본 물리 페이지의 필수 절차를 최종 문맥에서 확인",
+              "required_models": [
+                "DCP-T830DW"
+              ],
+              "alternatives": [
+                {
+                  "source_file": "inkjet_dcpt830dw.pdf",
+                  "pdf_pages": [
+                    323
+                  ],
+                  "all_of": [
+                    "걸림 해제 커버",
+                    "천천히 빼냅니다"
+                  ]
+                }
+              ]
+            },
+            {
+              "unit_id": "workbench-trace-paperjam-4",
+              "description": "원본 물리 페이지의 필수 절차를 최종 문맥에서 확인",
+              "required_models": [
+                "DCP-T830DW"
+              ],
+              "alternatives": [
+                {
+                  "source_file": "inkjet_dcpt830dw.pdf",
+                  "pdf_pages": [
+                    324
+                  ],
+                  "all_of": [
+                    "전원 코드를 다시 연결"
+                  ]
+                }
+              ]
+            }
+          ],
+          "stage_ranks": [
+            {
+              "stage": "query_processing",
+              "results_on_required_pages": []
+            },
+            {
+              "stage": "dense_retrieval",
+              "results_on_required_pages": []
+            },
+            {
+              "stage": "bm25_retrieval",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00540",
+                  "rank": 6,
+                  "pdf_pages": [
+                    324
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00538",
+                  "rank": 9,
+                  "pdf_pages": [
+                    322
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00537",
+                  "rank": 20,
+                  "pdf_pages": [
+                    321
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00539",
+                  "rank": 24,
+                  "pdf_pages": [
+                    323
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": "rrf_fusion",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00540",
+                  "rank": 16,
+                  "pdf_pages": [
+                    324
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00538",
+                  "rank": 20,
+                  "pdf_pages": [
+                    322
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00537",
+                  "rank": 38,
+                  "pdf_pages": [
+                    321
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": "mmr",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00540",
+                  "rank": 15,
+                  "pdf_pages": [
+                    324
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00538",
+                  "rank": 17,
+                  "pdf_pages": [
+                    322
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00537",
+                  "rank": 38,
+                  "pdf_pages": [
+                    321
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": "expand_parent",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00314",
+                  "rank": 14,
+                  "pdf_pages": [
+                    324
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00312",
+                  "rank": 16,
+                  "pdf_pages": [
+                    322
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00311",
+                  "rank": 32,
+                  "pdf_pages": [
+                    321
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": "context_assembly",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00314",
+                  "rank": 14,
+                  "pdf_pages": [
+                    324
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00312",
+                  "rank": 16,
+                  "pdf_pages": [
+                    322
+                  ]
+                }
+              ]
+            }
+          ],
+          "selected_required_page_context": [
+            {
+              "chunk_id": "inkjet_dcpt830dw-pag016847-00314",
+              "source_file": "inkjet_dcpt830dw.pdf",
+              "pdf_pages": [
+                324
+              ],
+              "printed_pages": [
+                "318"
+              ],
+              "section_title": "제품에서 용지가 걸림(용지 걸림)",
+              "applicable_models": [
+                "DCP-T830DW",
+                "DCP-T835DW"
+              ],
+              "text": "14. 제자리에서 찰칵 소리가 날 때까지 용지 지지대(1)를 당겨 꺼낸 다음 용지 지지 플랩(2)을 펼칩니다.\n\n2\n1\n\n15. 전원 코드를 다시 연결합니다.\n\n관련 내용:\n\n- 용지가 다용도 용지함 안쪽 및 내부에서 걸림(용지 걸림/안쪽/MP 걸림)",
+              "token_count": 54,
+              "vector_row": null,
+              "char_start": 183957,
+              "char_end": 184098,
+              "model_scope_basis": "explicit",
+              "level": "page",
+              "expanded_from": [
+                "inkjet_dcpt830dw-chu6ca062-00540"
+              ]
+            },
+            {
+              "chunk_id": "inkjet_dcpt830dw-pag016847-00312",
+              "source_file": "inkjet_dcpt830dw.pdf",
+              "pdf_pages": [
+                322
+              ],
+              "printed_pages": [
+                "316"
+              ],
+              "section_title": "제품에서 용지가 걸림(용지 걸림)",
+              "applicable_models": [
+                "DCP-T830DW",
+                "DCP-T835DW"
+              ],
+              "text": "7. 걸린 용지(1)를 제품 밖으로 서서히 꺼냅니다.\n\n1\n\n8. 프린트 헤드를 이동하여 이 영역에 남아 있는 용지를 꺼냅니다(필요한 경우). 제품 모서리 (1) 및 (2)에 걸린 용지가 남아 있지 않은지 확인합니다.\n\n2\n1\n\n# 중요\n\n- 제품 너비 (1)을 따라 늘어져 있는 얇은 플라스틱 스트립인 인코더 스트립을 만지지 마십시오. 만질 경우 제품을 손상시킬 수 있습니다.\n\n1\n\n- 그림 (2)와 같이 오른쪽 모서리에 있는 경우에는 프린트 헤드를 이동할 수 없습니다. 다음 단계를 수행합니다.\n\n- a. 스캐너 커버를 닫고 나서 전원 코드를 다시 연결합니다.\n\n- b. 스캐너 커버를 다시 열고 나서 프린트 헤드가 중앙으로 이동할 때까지 중지/나가기 버튼을 누르고 있습니다.\n\n   - c. 전원에서 제품의 플러그를 뽑고 걸린 용지를 제거하십시오.\n\n2\n3\n\n- 프린트 헤드 아래에 용지가 걸린 경우 전원에서 제품의 플러그를 뽑고 프린트 헤드를 이동하여 용지를 꺼냅니다.",
+              "token_count": 160,
+              "vector_row": null,
+              "char_start": 183193,
+              "char_end": 183685,
+              "model_scope_basis": "explicit",
+              "level": "page",
+              "expanded_from": [
+                "inkjet_dcpt830dw-chu6ca062-00538"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "combined_v2_depth100_context40": {
+      "metrics": {
+        "n_cases": 2,
+        "errors": 0,
+        "page_metric_denominator": 2,
+        "hit_at_5_count": 1,
+        "hit_at_5": 0.5,
+        "mrr_at_5": 0.5,
+        "context_page_hit_count": 2,
+        "evidence_unit_denominator": 7,
+        "matched_evidence_units": 5,
+        "evidence_unit_recall": 0.7142857142857143,
+        "context_complete_case_denominator": 2,
+        "context_complete_cases": 1,
+        "exact_single_page_evidence_units": 5,
+        "exact_single_page_complete_cases": 1,
+        "ambiguous_context_records": 0,
+        "answer_generation_calls": 0,
+        "answer_accuracy": null,
+        "actual_answer_citation_accuracy": null
+      },
+      "query_vectors_sha256": "e2bfa97f2e84d06fdb29fb1482c2e08f3f36419bae0b867c4f00edadcce1dc36",
+      "cases": [
+        {
+          "question_id": "workbench-trace-inkfill",
+          "trace_id": "tr_causal_combined_v2_depth100_context40_workbench2_904236f96817",
+          "first_relevant_rank": 1,
+          "literal_evidence": {
+            "n_evidence_units": 3,
+            "n_matched_evidence_units": 3,
+            "evidence_unit_recall": 1.0,
+            "evidence_complete": true,
+            "evidence_matches": [
+              {
+                "unit_id": "workbench-trace-inkfill-1",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00362",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      372
+                    ]
+                  }
+                ]
+              },
+              {
+                "unit_id": "workbench-trace-inkfill-2",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00363",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      373
+                    ]
+                  }
+                ]
+              },
+              {
+                "unit_id": "workbench-trace-inkfill-3",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00364",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      374
+                    ]
+                  }
+                ]
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "exact_page_evidence": {
+            "n_evidence_units": 3,
+            "n_matched_evidence_units": 3,
+            "evidence_unit_recall": 1.0,
+            "evidence_complete": true,
+            "evidence_matches": [
+              {
+                "unit_id": "workbench-trace-inkfill-1",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00362",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      372
+                    ]
+                  }
+                ]
+              },
+              {
+                "unit_id": "workbench-trace-inkfill-2",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00363",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      373
+                    ]
+                  }
+                ]
+              },
+              {
+                "unit_id": "workbench-trace-inkfill-3",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00364",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      374
+                    ]
+                  }
+                ]
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "gold_units": [
+            {
+              "unit_id": "workbench-trace-inkfill-1",
+              "description": "원본 물리 페이지의 필수 절차를 최종 문맥에서 확인",
+              "required_models": [],
+              "alternatives": [
+                {
+                  "source_file": "inkjet_dcpt830dw.pdf",
+                  "pdf_pages": [
+                    372
+                  ],
+                  "all_of": [
+                    "잉크 탱크 커버",
+                    "엽니다"
+                  ]
+                }
+              ]
+            },
+            {
+              "unit_id": "workbench-trace-inkfill-2",
+              "description": "원본 물리 페이지의 필수 절차를 최종 문맥에서 확인",
+              "required_models": [],
+              "alternatives": [
+                {
+                  "source_file": "inkjet_dcpt830dw.pdf",
+                  "pdf_pages": [
+                    373
+                  ],
+                  "all_of": [
+                    "병의 구멍",
+                    "병을 핀에 밀어",
+                    "자동으로 탱크에 채워"
+                  ]
+                }
+              ]
+            },
+            {
+              "unit_id": "workbench-trace-inkfill-3",
+              "description": "원본 물리 페이지의 필수 절차를 최종 문맥에서 확인",
+              "required_models": [],
+              "alternatives": [
+                {
+                  "source_file": "inkjet_dcpt830dw.pdf",
+                  "pdf_pages": [
+                    374
+                  ],
+                  "all_of": [
+                    "최대 라인",
+                    "잉크 탱크를 밀봉",
+                    "잉크 도트 카운터"
+                  ]
+                }
+              ]
+            }
+          ],
+          "stage_ranks": [
+            {
+              "stage": "query_processing",
+              "results_on_required_pages": []
+            },
+            {
+              "stage": "dense_retrieval",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00619",
+                  "rank": 1,
+                  "pdf_pages": [
+                    374
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00617",
+                  "rank": 2,
+                  "pdf_pages": [
+                    372
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00618",
+                  "rank": 3,
+                  "pdf_pages": [
+                    373
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": "bm25_retrieval",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00619",
+                  "rank": 2,
+                  "pdf_pages": [
+                    374
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00618",
+                  "rank": 3,
+                  "pdf_pages": [
+                    373
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00617",
+                  "rank": 12,
+                  "pdf_pages": [
+                    372
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": "rrf_fusion",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00619",
+                  "rank": 1,
+                  "pdf_pages": [
+                    374
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00618",
+                  "rank": 3,
+                  "pdf_pages": [
+                    373
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00617",
+                  "rank": 5,
+                  "pdf_pages": [
+                    372
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": "mmr",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00619",
+                  "rank": 1,
+                  "pdf_pages": [
+                    374
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00618",
+                  "rank": 3,
+                  "pdf_pages": [
+                    373
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00617",
+                  "rank": 5,
+                  "pdf_pages": [
+                    372
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": "expand_parent",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00364",
+                  "rank": 1,
+                  "pdf_pages": [
+                    374
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00363",
+                  "rank": 3,
+                  "pdf_pages": [
+                    373
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00362",
+                  "rank": 5,
+                  "pdf_pages": [
+                    372
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": "context_assembly",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00364",
+                  "rank": 1,
+                  "pdf_pages": [
+                    374
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00363",
+                  "rank": 3,
+                  "pdf_pages": [
+                    373
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00362",
+                  "rank": 5,
+                  "pdf_pages": [
+                    372
+                  ]
+                }
+              ]
+            }
+          ],
+          "selected_required_page_context": [
+            {
+              "chunk_id": "inkjet_dcpt830dw-pag016847-00364",
+              "source_file": "inkjet_dcpt830dw.pdf",
+              "pdf_pages": [
+                374
+              ],
+              "printed_pages": [
+                "368"
+              ],
+              "section_title": "잉크 탱크 다시 채우기",
+              "applicable_models": [
+                "DCP-T530DW",
+                "DCP-T535DW",
+                "DCP-T536DW",
+                "DCP-T730DW",
+                "DCP-T735DW",
+                "DCP-T830DW",
+                "DCP-T835DW",
+                "MFC-T930DW",
+                "MFC-T935DW"
+              ],
+              "text": "## 중요\n\n잉크가 최대 주입 표시 위의 최대 라인을 초과하지 않도록 주의하십시오.\n\n# 참고\n\n   - 잉크 탱크를 다시 채울 때 잉크가 흐르지 않도록 주의하십시오.\n\n   - 최대 라인을 초과하지 않는 경우 잉크병에 잉크를 가득 채우십시오.\n\n6. 완료되면 잉크가 쏟아지지 않도록 노즐을 천천히 당기면서 병을 제거합니다.\n\n7. 잉크병 캡을 조입니다.\n\n# 참고\n\n   - 잉크병에 잉크가 남아 있다면 캡을 단단히 밀봉하고 잉크병을 서늘하고 어두운 장소의 평평한 표면에 똑바로 세워 보관합니다.\n\n   - 잉크병을 기울이거나 옆으로 보관하지 마십시오. 새어나올 수 있습니다.\n\n8. 잉크 커버 안쪽의 캡을 제거하고 잉크 탱크를 밀봉합니다.\n\n9. 다시 채울 각각의 잉크 탱크마다 이러한 단계를 반복하십시오.\n\n10. 잉크 탱크 커버를 닫습니다.\n\n잉크 탱크 커버를 열었다 닫을 경우 잉크 탱크가 채워졌는지 여부를 확인하도록 LCD에 메시지가 나타날 수 있습니다.\n\n- 잉크 탱크를 다시 채운 경우 `[Yes ( 예 )]` 를 선택하여 다시 채운 색상의 잉크 도트 카운터를 재설정합니다.\n\n- • 잉크 탱크를 다시 채우지 않은 경우 `[No ( 아니오 )]` 를 선택해야 합니다.",
+              "token_count": 178,
+              "vector_row": null,
+              "char_start": 216287,
+              "char_end": 216893,
+              "model_scope_basis": "document_default",
+              "level": "page",
+              "expanded_from": [
+                "inkjet_dcpt830dw-chu6ca062-00619"
+              ]
+            },
+            {
+              "chunk_id": "inkjet_dcpt830dw-pag016847-00363",
+              "source_file": "inkjet_dcpt830dw.pdf",
+              "pdf_pages": [
+                373
+              ],
+              "printed_pages": [
+                "367"
+              ],
+              "section_title": "잉크 탱크 다시 채우기",
+              "applicable_models": [
+                "DCP-T530DW",
+                "DCP-T535DW",
+                "DCP-T536DW",
+                "DCP-T730DW",
+                "DCP-T735DW",
+                "DCP-T830DW",
+                "DCP-T835DW",
+                "MFC-T930DW",
+                "MFC-T935DW"
+              ],
+              "text": "2. 그림에 표시된 대로 다시 채울 색상의 잉크 탱크 캡을 제거하고 커버 뒤쪽의 내부에 놓습니다.\n\n# 참고\n\n잉크 탱크 캡을 취급할 때 잉크를 만지지 않도록 주의하십시오.\n\n3. 잉크병의 캡을 분리합니다.\n\n2\n1\n\n## 중요\n\n잉크병을 흔들지 마십시오. 피부나 옷에 잉크가 묻으면 비누를 풀거나 세제를 탄 물로 씻어내십시오.\n\n4. 잉크 탱크 탭의 색상이 다시 채울 잉크 색상과 일치하는지 확인하십시오.\n\n- (1)과 같이 잉크 탱크의 핀이 병의 구멍에 삽입되도록 병을 정렬합니다.\n\n- 캡이 잉크 탱크 표면과 수평이 될 때까지 (2)에 표시된 각도로 병을 핀에 밀어 넣습니다.\n\n- (처음 삽입할 때 딸깍 소리가 납니다.)\n\n1 2\n\n5. 올바른 위치에 있으면 병이 스스로 중심을 잡고 잉크가 자동으로 탱크에 채워집니다. 잉크가 자동으로 채워지지 않거나 너무 느리게 채워진다면 조심스럽게 병을 분리했다가 다시 삽입하십시오.",
+              "token_count": 141,
+              "vector_row": null,
+              "char_start": 215823,
+              "char_end": 216287,
+              "model_scope_basis": "document_default",
+              "level": "page",
+              "expanded_from": [
+                "inkjet_dcpt830dw-chu6ca062-00618"
+              ]
+            },
+            {
+              "chunk_id": "inkjet_dcpt830dw-pag016847-00362",
+              "source_file": "inkjet_dcpt830dw.pdf",
+              "pdf_pages": [
+                372
+              ],
+              "printed_pages": [
+                "366"
+              ],
+              "section_title": "잉크 탱크 다시 채우기",
+              "applicable_models": [
+                "DCP-T530DW",
+                "DCP-T535DW",
+                "DCP-T536DW",
+                "DCP-T730DW",
+                "DCP-T735DW",
+                "DCP-T830DW",
+                "DCP-T835DW",
+                "MFC-T930DW",
+                "MFC-T935DW"
+              ],
+              "text": "## 잉크 탱크 다시 채우기\n\n반드시 잉크 탱크의 창(1)을 통해 육안으로 실제 남아 있는 잉크량을 확인해야 합니다. 남아 있는 잉크 레벨이 최소 보급 표시 아래 최소 라인 (2) 이하에 위치할 경우 잉크 탱크를 다시 채우십시오.\n\n1\n2\n\n잉크가 최소 라인이면 공기로 인한 건조 및 프린트 헤드 어셈블리 손상을 방지해야 합니다. 남아 있는 잉크 잔량이 최소 라인 이하인 경우 잉크 탱크를 다시 채우십시오.\n\n# 주의\n\n잉크가 눈에 들어간 경우 즉시 물로 헹구십시오. 그대로 둘 경우 안구 충혈이나 가벼운 염증을 초래할 수 있습니다. 이상이 있을 경우 의사의 진찰을 받으십시오.\n\n### 중요\n\n- 안정적인 인쇄 품질과 성능을 보장하려면 정품 Brother 공급품을 사용하는 것이 좋습니다. 모든 비정품 공급품이 품질 문제를 일으키는 것은 아니지만 일부 비정품 공급품이 인쇄 품질에 부정적인 영향을 미치거나 제품 오작동을 유발할 수 있습니다. Brother는 제품이 보증 대상에 포함되더라도 비정품 공급품으로 인해 손상이 발생했다는 사실이 입증되면 제품 수리 비용을 청구할 수 있습니다.\n\n- 비품 모델 번호는 국가 및 지역에 따라 다릅니다. 자세한 내용은 go.brother/original을 방문하십시오.\n\n- 라벨에서 잉크병 모델 이름을 확인합니다. 잘못된 잉크를 사용할 경우 제품을 손상시킬 수 있습니다.\n\nBTD100BK\nBTD100CMY\nBT6000BK\nBT6001BK\nBT6009BK\nBTD60BK\nBT5000CMY\nBT5001CMY\nBT5009CMY\n\n1. 잉크 탱크 커버 (1)를 엽니다.\n\n1",
+              "token_count": 217,
+              "vector_row": null,
+              "char_start": 215033,
+              "char_end": 215823,
+              "model_scope_basis": "document_default",
+              "level": "page",
+              "expanded_from": [
+                "inkjet_dcpt830dw-chu6ca062-00617"
+              ]
+            }
+          ]
+        },
+        {
+          "question_id": "workbench-trace-paperjam",
+          "trace_id": "tr_causal_combined_v2_depth100_context40_workbench2_d1fc8dfa454a",
+          "first_relevant_rank": 14,
+          "literal_evidence": {
+            "n_evidence_units": 4,
+            "n_matched_evidence_units": 2,
+            "evidence_unit_recall": 0.5,
+            "evidence_complete": false,
+            "evidence_matches": [
+              {
+                "unit_id": "workbench-trace-paperjam-1",
+                "matched": false,
+                "records": []
+              },
+              {
+                "unit_id": "workbench-trace-paperjam-2",
+                "matched": false,
+                "records": []
+              },
+              {
+                "unit_id": "workbench-trace-paperjam-3",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00313",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      323
+                    ]
+                  }
+                ]
+              },
+              {
+                "unit_id": "workbench-trace-paperjam-4",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00314",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      324
+                    ]
+                  }
+                ]
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "exact_page_evidence": {
+            "n_evidence_units": 4,
+            "n_matched_evidence_units": 2,
+            "evidence_unit_recall": 0.5,
+            "evidence_complete": false,
+            "evidence_matches": [
+              {
+                "unit_id": "workbench-trace-paperjam-1",
+                "matched": false,
+                "records": []
+              },
+              {
+                "unit_id": "workbench-trace-paperjam-2",
+                "matched": false,
+                "records": []
+              },
+              {
+                "unit_id": "workbench-trace-paperjam-3",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00313",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      323
+                    ]
+                  }
+                ]
+              },
+              {
+                "unit_id": "workbench-trace-paperjam-4",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00314",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      324
+                    ]
+                  }
+                ]
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "gold_units": [
+            {
+              "unit_id": "workbench-trace-paperjam-1",
+              "description": "원본 물리 페이지의 필수 절차를 최종 문맥에서 확인",
+              "required_models": [
+                "DCP-T830DW"
+              ],
+              "alternatives": [
+                {
+                  "source_file": "inkjet_dcpt830dw.pdf",
+                  "pdf_pages": [
+                    321
+                  ],
+                  "all_of": [
+                    "전기 콘센트에서",
+                    "플러그",
+                    "2개의 녹색 레버"
+                  ]
+                }
+              ]
+            },
+            {
+              "unit_id": "workbench-trace-paperjam-2",
+              "description": "원본 물리 페이지의 필수 절차를 최종 문맥에서 확인",
+              "required_models": [
+                "DCP-T830DW"
+              ],
+              "alternatives": [
+                {
+                  "source_file": "inkjet_dcpt830dw.pdf",
+                  "pdf_pages": [
+                    322
+                  ],
+                  "all_of": [
+                    "인코더 스트립",
+                    "만지지"
+                  ]
+                }
+              ]
+            },
+            {
+              "unit_id": "workbench-trace-paperjam-3",
+              "description": "원본 물리 페이지의 필수 절차를 최종 문맥에서 확인",
+              "required_models": [
+                "DCP-T830DW"
+              ],
+              "alternatives": [
+                {
+                  "source_file": "inkjet_dcpt830dw.pdf",
+                  "pdf_pages": [
+                    323
+                  ],
+                  "all_of": [
+                    "걸림 해제 커버",
+                    "천천히 빼냅니다"
+                  ]
+                }
+              ]
+            },
+            {
+              "unit_id": "workbench-trace-paperjam-4",
+              "description": "원본 물리 페이지의 필수 절차를 최종 문맥에서 확인",
+              "required_models": [
+                "DCP-T830DW"
+              ],
+              "alternatives": [
+                {
+                  "source_file": "inkjet_dcpt830dw.pdf",
+                  "pdf_pages": [
+                    324
+                  ],
+                  "all_of": [
+                    "전원 코드를 다시 연결"
+                  ]
+                }
+              ]
+            }
+          ],
+          "stage_ranks": [
+            {
+              "stage": "query_processing",
+              "results_on_required_pages": []
+            },
+            {
+              "stage": "dense_retrieval",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00540",
+                  "rank": 64,
+                  "pdf_pages": [
+                    324
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00539",
+                  "rank": 91,
+                  "pdf_pages": [
+                    323
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": "bm25_retrieval",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00540",
+                  "rank": 6,
+                  "pdf_pages": [
+                    324
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00538",
+                  "rank": 9,
+                  "pdf_pages": [
+                    322
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00537",
+                  "rank": 20,
+                  "pdf_pages": [
+                    321
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00539",
+                  "rank": 24,
+                  "pdf_pages": [
+                    323
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": "rrf_fusion",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00540",
+                  "rank": 14,
+                  "pdf_pages": [
+                    324
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00539",
+                  "rank": 28,
+                  "pdf_pages": [
+                    323
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": "mmr",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00540",
+                  "rank": 15,
+                  "pdf_pages": [
+                    324
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-chu6ca062-00539",
+                  "rank": 26,
+                  "pdf_pages": [
+                    323
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": "expand_parent",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00314",
+                  "rank": 14,
+                  "pdf_pages": [
+                    324
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00313",
+                  "rank": 25,
+                  "pdf_pages": [
+                    323
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": "context_assembly",
+              "results_on_required_pages": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00314",
+                  "rank": 14,
+                  "pdf_pages": [
+                    324
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00313",
+                  "rank": 25,
+                  "pdf_pages": [
+                    323
+                  ]
+                }
+              ]
+            }
+          ],
+          "selected_required_page_context": [
+            {
+              "chunk_id": "inkjet_dcpt830dw-pag016847-00314",
+              "source_file": "inkjet_dcpt830dw.pdf",
+              "pdf_pages": [
+                324
+              ],
+              "printed_pages": [
+                "318"
+              ],
+              "section_title": "제품에서 용지가 걸림(용지 걸림)",
+              "applicable_models": [
+                "DCP-T830DW",
+                "DCP-T835DW"
+              ],
+              "text": "14. 제자리에서 찰칵 소리가 날 때까지 용지 지지대(1)를 당겨 꺼낸 다음 용지 지지 플랩(2)을 펼칩니다.\n\n2\n1\n\n15. 전원 코드를 다시 연결합니다.\n\n관련 내용:\n\n- 용지가 다용도 용지함 안쪽 및 내부에서 걸림(용지 걸림/안쪽/MP 걸림)",
+              "token_count": 54,
+              "vector_row": null,
+              "char_start": 183957,
+              "char_end": 184098,
+              "model_scope_basis": "explicit",
+              "level": "page",
+              "expanded_from": [
+                "inkjet_dcpt830dw-chu6ca062-00540"
+              ]
+            },
+            {
+              "chunk_id": "inkjet_dcpt830dw-pag016847-00313",
+              "source_file": "inkjet_dcpt830dw.pdf",
+              "pdf_pages": [
+                323
+              ],
+              "printed_pages": [
+                "317"
+              ],
+              "section_title": "제품에서 용지가 걸림(용지 걸림)",
+              "applicable_models": [
+                "DCP-T830DW",
+                "DCP-T835DW"
+              ],
+              "text": "그림 (3)에 표시된 것처럼 삼각형 표시가 있는 오목한 부위를 잡고 프린트 헤드를 이동합니다. • 피부나 옷에 잉크가 묻으면 비누를 풀거나 세제를 탄 물로 즉시 씻어내십시오.\n\n9. 양손으로 스캐너 커버를 천천히 닫습니다.\n\n10. 양쪽 레버 (1)를 돌린 다음 제품 뒤쪽에서 걸림 해제 커버를 엽니다.\n\n1\n\n11. 걸린 용지를 제품에서 천천히 빼냅니다.\n\n12. 용지 걸림 해제 커버를 닫습니다. 커버가 완전히 닫혔는지 확인합니다.\n\n13. 제품에 용지함을 다시 확실하게 넣습니다.",
+              "token_count": 85,
+              "vector_row": null,
+              "char_start": 183685,
+              "char_end": 183957,
+              "model_scope_basis": "explicit",
+              "level": "page",
+              "expanded_from": [
+                "inkjet_dcpt830dw-chu6ca062-00539"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "same_query_vectors_all_arms": true,
+  "generation_calls": 0,
+  "no_new_semantic_fix_claimed": true
+}

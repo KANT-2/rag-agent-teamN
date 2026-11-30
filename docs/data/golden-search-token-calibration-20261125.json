@@ -1,0 +1,543 @@
+{
+  "kind": "historical_saved_usage_calibration_not_new_api_calls",
+  "model": "gpt-6-luna",
+  "encoding": "o200k_base",
+  "tokenizer_version": "0.12.0",
+  "n": 65,
+  "difference_summary": {
+    "min": 10,
+    "max": 10,
+    "mean": 10,
+    "median": 10,
+    "distinct": [
+      10
+    ]
+  },
+  "limitations": [
+    "The residual is observed only for these saved text requests and this model/configuration.",
+    "It is not a universal provider framing guarantee."
+  ],
+  "api_calls": 0,
+  "rows": [
+    {
+      "trace_id": "tr_20261125090256_6b6d9429",
+      "audit_id": "newtrace-001",
+      "content_tokens_o200k": 15644,
+      "saved_provider_input_tokens": 15654,
+      "difference": 10,
+      "saved_provider_output_tokens": 786
+    },
+    {
+      "trace_id": "tr_20261125090337_a5973a34",
+      "audit_id": "newtrace-002",
+      "content_tokens_o200k": 13633,
+      "saved_provider_input_tokens": 13643,
+      "difference": 10,
+      "saved_provider_output_tokens": 73
+    },
+    {
+      "trace_id": "tr_20261125090412_b39d9be0",
+      "audit_id": "newtrace-003",
+      "content_tokens_o200k": 14664,
+      "saved_provider_input_tokens": 14674,
+      "difference": 10,
+      "saved_provider_output_tokens": 93
+    },
+    {
+      "trace_id": "tr_20261125090439_a9e84fe8",
+      "audit_id": "newtrace-004",
+      "content_tokens_o200k": 17065,
+      "saved_provider_input_tokens": 17075,
+      "difference": 10,
+      "saved_provider_output_tokens": 214
+    },
+    {
+      "trace_id": "tr_20261125090547_dfe421b3",
+      "audit_id": "newtrace-005",
+      "content_tokens_o200k": 11980,
+      "saved_provider_input_tokens": 11990,
+      "difference": 10,
+      "saved_provider_output_tokens": 46
+    },
+    {
+      "trace_id": "tr_20261125090616_1fb4b3cb",
+      "audit_id": "newtrace-006",
+      "content_tokens_o200k": 13147,
+      "saved_provider_input_tokens": 13157,
+      "difference": 10,
+      "saved_provider_output_tokens": 401
+    },
+    {
+      "trace_id": "tr_20261125091031_1f07513f",
+      "audit_id": "newtrace-006",
+      "content_tokens_o200k": 13147,
+      "saved_provider_input_tokens": 13157,
+      "difference": 10,
+      "saved_provider_output_tokens": 333
+    },
+    {
+      "trace_id": "tr_20261125090621_4a0b0dc0",
+      "audit_id": "newtrace-007",
+      "content_tokens_o200k": 16569,
+      "saved_provider_input_tokens": 16579,
+      "difference": 10,
+      "saved_provider_output_tokens": 135
+    },
+    {
+      "trace_id": "tr_20261125091036_4525d170",
+      "audit_id": "newtrace-007",
+      "content_tokens_o200k": 16569,
+      "saved_provider_input_tokens": 16579,
+      "difference": 10,
+      "saved_provider_output_tokens": 96
+    },
+    {
+      "trace_id": "tr_20261125090624_e8556abe",
+      "audit_id": "newtrace-008",
+      "content_tokens_o200k": 12994,
+      "saved_provider_input_tokens": 13004,
+      "difference": 10,
+      "saved_provider_output_tokens": 94
+    },
+    {
+      "trace_id": "tr_20261125091039_855e3b26",
+      "audit_id": "newtrace-008",
+      "content_tokens_o200k": 12994,
+      "saved_provider_input_tokens": 13004,
+      "difference": 10,
+      "saved_provider_output_tokens": 93
+    },
+    {
+      "trace_id": "tr_20261125090627_3d2632b7",
+      "audit_id": "newtrace-009",
+      "content_tokens_o200k": 14491,
+      "saved_provider_input_tokens": 14501,
+      "difference": 10,
+      "saved_provider_output_tokens": 128
+    },
+    {
+      "trace_id": "tr_20261125091041_8e1904ac",
+      "audit_id": "newtrace-009",
+      "content_tokens_o200k": 14491,
+      "saved_provider_input_tokens": 14501,
+      "difference": 10,
+      "saved_provider_output_tokens": 104
+    },
+    {
+      "trace_id": "tr_20261125090630_716d7cc1",
+      "audit_id": "newtrace-010",
+      "content_tokens_o200k": 13388,
+      "saved_provider_input_tokens": 13398,
+      "difference": 10,
+      "saved_provider_output_tokens": 167
+    },
+    {
+      "trace_id": "tr_20261125091044_b99f2509",
+      "audit_id": "newtrace-010",
+      "content_tokens_o200k": 13388,
+      "saved_provider_input_tokens": 13398,
+      "difference": 10,
+      "saved_provider_output_tokens": 168
+    },
+    {
+      "trace_id": "tr_20261125090633_2ffb41d1",
+      "audit_id": "newtrace-011",
+      "content_tokens_o200k": 14933,
+      "saved_provider_input_tokens": 14943,
+      "difference": 10,
+      "saved_provider_output_tokens": 134
+    },
+    {
+      "trace_id": "tr_20261125091047_2f88cdfa",
+      "audit_id": "newtrace-011",
+      "content_tokens_o200k": 14933,
+      "saved_provider_input_tokens": 14943,
+      "difference": 10,
+      "saved_provider_output_tokens": 143
+    },
+    {
+      "trace_id": "tr_20261125090636_5655d3e3",
+      "audit_id": "newtrace-012",
+      "content_tokens_o200k": 13942,
+      "saved_provider_input_tokens": 13952,
+      "difference": 10,
+      "saved_provider_output_tokens": 37
+    },
+    {
+      "trace_id": "tr_20261125091050_5cc80738",
+      "audit_id": "newtrace-012",
+      "content_tokens_o200k": 13942,
+      "saved_provider_input_tokens": 13952,
+      "difference": 10,
+      "saved_provider_output_tokens": 33
+    },
+    {
+      "trace_id": "tr_20261125090638_11d353fa",
+      "audit_id": "newtrace-013",
+      "content_tokens_o200k": 17617,
+      "saved_provider_input_tokens": 17627,
+      "difference": 10,
+      "saved_provider_output_tokens": 170
+    },
+    {
+      "trace_id": "tr_20261125091052_4c4767b9",
+      "audit_id": "newtrace-013",
+      "content_tokens_o200k": 17617,
+      "saved_provider_input_tokens": 17627,
+      "difference": 10,
+      "saved_provider_output_tokens": 130
+    },
+    {
+      "trace_id": "tr_20261125090641_a2bac99a",
+      "audit_id": "newtrace-014",
+      "content_tokens_o200k": 14887,
+      "saved_provider_input_tokens": 14897,
+      "difference": 10,
+      "saved_provider_output_tokens": 100
+    },
+    {
+      "trace_id": "tr_20261125091055_99e12c8b",
+      "audit_id": "newtrace-014",
+      "content_tokens_o200k": 14887,
+      "saved_provider_input_tokens": 14897,
+      "difference": 10,
+      "saved_provider_output_tokens": 114
+    },
+    {
+      "trace_id": "tr_20261125090644_be273cf9",
+      "audit_id": "newtrace-015",
+      "content_tokens_o200k": 14829,
+      "saved_provider_input_tokens": 14839,
+      "difference": 10,
+      "saved_provider_output_tokens": 164
+    },
+    {
+      "trace_id": "tr_20261125091100_696ad0f4",
+      "audit_id": "newtrace-015",
+      "content_tokens_o200k": 14829,
+      "saved_provider_input_tokens": 14839,
+      "difference": 10,
+      "saved_provider_output_tokens": 166
+    },
+    {
+      "trace_id": "tr_20261125090647_39696a19",
+      "audit_id": "newtrace-016",
+      "content_tokens_o200k": 11683,
+      "saved_provider_input_tokens": 11693,
+      "difference": 10,
+      "saved_provider_output_tokens": 94
+    },
+    {
+      "trace_id": "tr_20261125091105_8bdbec43",
+      "audit_id": "newtrace-016",
+      "content_tokens_o200k": 11683,
+      "saved_provider_input_tokens": 11693,
+      "difference": 10,
+      "saved_provider_output_tokens": 99
+    },
+    {
+      "trace_id": "tr_20261125090650_01872e07",
+      "audit_id": "newtrace-017",
+      "content_tokens_o200k": 14295,
+      "saved_provider_input_tokens": 14305,
+      "difference": 10,
+      "saved_provider_output_tokens": 213
+    },
+    {
+      "trace_id": "tr_20261125091109_8f986620",
+      "audit_id": "newtrace-017",
+      "content_tokens_o200k": 14295,
+      "saved_provider_input_tokens": 14305,
+      "difference": 10,
+      "saved_provider_output_tokens": 328
+    },
+    {
+      "trace_id": "tr_20261125090653_27ea7bab",
+      "audit_id": "newtrace-018",
+      "content_tokens_o200k": 13339,
+      "saved_provider_input_tokens": 13349,
+      "difference": 10,
+      "saved_provider_output_tokens": 150
+    },
+    {
+      "trace_id": "tr_20261125091114_404cfa43",
+      "audit_id": "newtrace-018",
+      "content_tokens_o200k": 13339,
+      "saved_provider_input_tokens": 13349,
+      "difference": 10,
+      "saved_provider_output_tokens": 160
+    },
+    {
+      "trace_id": "tr_20261125090656_9f663c82",
+      "audit_id": "newtrace-019",
+      "content_tokens_o200k": 14891,
+      "saved_provider_input_tokens": 14901,
+      "difference": 10,
+      "saved_provider_output_tokens": 133
+    },
+    {
+      "trace_id": "tr_20261125091118_9fdf378c",
+      "audit_id": "newtrace-019",
+      "content_tokens_o200k": 14891,
+      "saved_provider_input_tokens": 14901,
+      "difference": 10,
+      "saved_provider_output_tokens": 124
+    },
+    {
+      "trace_id": "tr_20261125090658_fbfb81d9",
+      "audit_id": "newtrace-020",
+      "content_tokens_o200k": 11860,
+      "saved_provider_input_tokens": 11870,
+      "difference": 10,
+      "saved_provider_output_tokens": 74
+    },
+    {
+      "trace_id": "tr_20261125091121_87b278a6",
+      "audit_id": "newtrace-020",
+      "content_tokens_o200k": 11860,
+      "saved_provider_input_tokens": 11870,
+      "difference": 10,
+      "saved_provider_output_tokens": 42
+    },
+    {
+      "trace_id": "tr_20261125090701_1baa6648",
+      "audit_id": "newtrace-021",
+      "content_tokens_o200k": 15095,
+      "saved_provider_input_tokens": 15105,
+      "difference": 10,
+      "saved_provider_output_tokens": 30
+    },
+    {
+      "trace_id": "tr_20261125091123_aee1230f",
+      "audit_id": "newtrace-021",
+      "content_tokens_o200k": 15095,
+      "saved_provider_input_tokens": 15105,
+      "difference": 10,
+      "saved_provider_output_tokens": 30
+    },
+    {
+      "trace_id": "tr_20261125090703_88b67472",
+      "audit_id": "newtrace-022",
+      "content_tokens_o200k": 11039,
+      "saved_provider_input_tokens": 11049,
+      "difference": 10,
+      "saved_provider_output_tokens": 85
+    },
+    {
+      "trace_id": "tr_20261125091126_ac925823",
+      "audit_id": "newtrace-022",
+      "content_tokens_o200k": 11039,
+      "saved_provider_input_tokens": 11049,
+      "difference": 10,
+      "saved_provider_output_tokens": 46
+    },
+    {
+      "trace_id": "tr_20261125090705_b4a139a0",
+      "audit_id": "newtrace-023",
+      "content_tokens_o200k": 14646,
+      "saved_provider_input_tokens": 14656,
+      "difference": 10,
+      "saved_provider_output_tokens": 120
+    },
+    {
+      "trace_id": "tr_20261125091131_f31b537a",
+      "audit_id": "newtrace-023",
+      "content_tokens_o200k": 14646,
+      "saved_provider_input_tokens": 14656,
+      "difference": 10,
+      "saved_provider_output_tokens": 84
+    },
+    {
+      "trace_id": "tr_20261125090708_ae13f9ef",
+      "audit_id": "newtrace-024",
+      "content_tokens_o200k": 10920,
+      "saved_provider_input_tokens": 10930,
+      "difference": 10,
+      "saved_provider_output_tokens": 155
+    },
+    {
+      "trace_id": "tr_20261125091134_a6f4476b",
+      "audit_id": "newtrace-024",
+      "content_tokens_o200k": 10920,
+      "saved_provider_input_tokens": 10930,
+      "difference": 10,
+      "saved_provider_output_tokens": 240
+    },
+    {
+      "trace_id": "tr_20261125090711_103eb3a3",
+      "audit_id": "newtrace-025",
+      "content_tokens_o200k": 11986,
+      "saved_provider_input_tokens": 11996,
+      "difference": 10,
+      "saved_provider_output_tokens": 67
+    },
+    {
+      "trace_id": "tr_20261125091138_8b2708b8",
+      "audit_id": "newtrace-025",
+      "content_tokens_o200k": 11986,
+      "saved_provider_input_tokens": 11996,
+      "difference": 10,
+      "saved_provider_output_tokens": 93
+    },
+    {
+      "trace_id": "tr_20261125090713_f16a353c",
+      "audit_id": "newtrace-026",
+      "content_tokens_o200k": 12552,
+      "saved_provider_input_tokens": 12562,
+      "difference": 10,
+      "saved_provider_output_tokens": 117
+    },
+    {
+      "trace_id": "tr_20261125091142_822b9c38",
+      "audit_id": "newtrace-026",
+      "content_tokens_o200k": 12552,
+      "saved_provider_input_tokens": 12562,
+      "difference": 10,
+      "saved_provider_output_tokens": 94
+    },
+    {
+      "trace_id": "tr_20261125090716_ad53e67e",
+      "audit_id": "newtrace-027",
+      "content_tokens_o200k": 14146,
+      "saved_provider_input_tokens": 14156,
+      "difference": 10,
+      "saved_provider_output_tokens": 127
+    },
+    {
+      "trace_id": "tr_20261125091147_f22191dd",
+      "audit_id": "newtrace-027",
+      "content_tokens_o200k": 14146,
+      "saved_provider_input_tokens": 14156,
+      "difference": 10,
+      "saved_provider_output_tokens": 114
+    },
+    {
+      "trace_id": "tr_20261125090718_98a39c9f",
+      "audit_id": "newtrace-028",
+      "content_tokens_o200k": 14644,
+      "saved_provider_input_tokens": 14654,
+      "difference": 10,
+      "saved_provider_output_tokens": 101
+    },
+    {
+      "trace_id": "tr_20261125091152_d596d139",
+      "audit_id": "newtrace-028",
+      "content_tokens_o200k": 14644,
+      "saved_provider_input_tokens": 14654,
+      "difference": 10,
+      "saved_provider_output_tokens": 106
+    },
+    {
+      "trace_id": "tr_20261125090721_6a8f0dbd",
+      "audit_id": "newtrace-029",
+      "content_tokens_o200k": 14519,
+      "saved_provider_input_tokens": 14529,
+      "difference": 10,
+      "saved_provider_output_tokens": 324
+    },
+    {
+      "trace_id": "tr_20261125091155_28d48309",
+      "audit_id": "newtrace-029",
+      "content_tokens_o200k": 14519,
+      "saved_provider_input_tokens": 14529,
+      "difference": 10,
+      "saved_provider_output_tokens": 184
+    },
+    {
+      "trace_id": "tr_20261125090725_3e57c58b",
+      "audit_id": "newtrace-030",
+      "content_tokens_o200k": 13952,
+      "saved_provider_input_tokens": 13962,
+      "difference": 10,
+      "saved_provider_output_tokens": 234
+    },
+    {
+      "trace_id": "tr_20261125091159_0afc7a6e",
+      "audit_id": "newtrace-030",
+      "content_tokens_o200k": 13952,
+      "saved_provider_input_tokens": 13962,
+      "difference": 10,
+      "saved_provider_output_tokens": 234
+    },
+    {
+      "trace_id": "tr_20261125090729_122e71cd",
+      "audit_id": "newtrace-031",
+      "content_tokens_o200k": 14898,
+      "saved_provider_input_tokens": 14908,
+      "difference": 10,
+      "saved_provider_output_tokens": 290
+    },
+    {
+      "trace_id": "tr_20261125091202_26e496fc",
+      "audit_id": "newtrace-031",
+      "content_tokens_o200k": 14898,
+      "saved_provider_input_tokens": 14908,
+      "difference": 10,
+      "saved_provider_output_tokens": 210
+    },
+    {
+      "trace_id": "tr_20261125090733_ab5d4ccd",
+      "audit_id": "newtrace-032",
+      "content_tokens_o200k": 11854,
+      "saved_provider_input_tokens": 11864,
+      "difference": 10,
+      "saved_provider_output_tokens": 91
+    },
+    {
+      "trace_id": "tr_20261125091208_4b4a0d6b",
+      "audit_id": "newtrace-032",
+      "content_tokens_o200k": 11854,
+      "saved_provider_input_tokens": 11864,
+      "difference": 10,
+      "saved_provider_output_tokens": 82
+    },
+    {
+      "trace_id": "tr_20261125090735_3141529d",
+      "audit_id": "newtrace-033",
+      "content_tokens_o200k": 15200,
+      "saved_provider_input_tokens": 15210,
+      "difference": 10,
+      "saved_provider_output_tokens": 100
+    },
+    {
+      "trace_id": "tr_20261125091210_76836781",
+      "audit_id": "newtrace-033",
+      "content_tokens_o200k": 15200,
+      "saved_provider_input_tokens": 15210,
+      "difference": 10,
+      "saved_provider_output_tokens": 115
+    },
+    {
+      "trace_id": "tr_20261125090737_da56eb85",
+      "audit_id": "newtrace-034",
+      "content_tokens_o200k": 11582,
+      "saved_provider_input_tokens": 11592,
+      "difference": 10,
+      "saved_provider_output_tokens": 88
+    },
+    {
+      "trace_id": "tr_20261125091215_4169b43a",
+      "audit_id": "newtrace-034",
+      "content_tokens_o200k": 11582,
+      "saved_provider_input_tokens": 11592,
+      "difference": 10,
+      "saved_provider_output_tokens": 83
+    },
+    {
+      "trace_id": "tr_20261125090740_0e69a74e",
+      "audit_id": "newtrace-035",
+      "content_tokens_o200k": 10374,
+      "saved_provider_input_tokens": 10384,
+      "difference": 10,
+      "saved_provider_output_tokens": 191
+    },
+    {
+      "trace_id": "tr_20261125091218_a84e1b0c",
+      "audit_id": "newtrace-035",
+      "content_tokens_o200k": 10374,
+      "saved_provider_input_tokens": 10384,
+      "difference": 10,
+      "saved_provider_output_tokens": 156
+    }
+  ]
+}

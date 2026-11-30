@@ -1,0 +1,22 @@
+{
+  "schema": "golden_search_later_trace_metadata_census_v1",
+  "cutoff_exclusive": "2026-11-25T09:27:35.428098+00:00",
+  "observed_at_inclusive": "2026-11-25T10:58:37.616721+00:00",
+  "source_db": "/workspace/brother-rag-lab/artifacts/prod-20261123-7a5df82/lab.sqlite3",
+  "scope": "Only COUNT/MIN/MAX and aggregate status of query_processing/llm_generation stage_traces; no question, answer, artifact, user, auth or migration-table data read.",
+  "new_query_generation_aggregate": [],
+  "latest_overall_query_generation": [
+    {
+      "stage_name": "llm_generation",
+      "latest_start_time": "2026-11-25T09:12:19.260642+00:00"
+    },
+    {
+      "stage_name": "query_processing",
+      "latest_start_time": "2026-11-25T09:12:18.255042+00:00"
+    }
+  ],
+  "read_only_uri": true,
+  "query_only": true,
+  "transaction_snapshot": true,
+  "production_writes": 0
+}

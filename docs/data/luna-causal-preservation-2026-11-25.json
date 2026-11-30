@@ -1,0 +1,472 @@
+{
+  "schema": "isolated_audit_preservation_snapshot_v1",
+  "observed_at_utc": "2026-11-25T07:15:38.601914+00:00",
+  "workspace": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125",
+  "main_repository": "/workspace/brother-rag-lab",
+  "source_db": "/workspace/brother-rag-lab/artifacts/prod-20261123-7a5df82/lab.sqlite3",
+  "database_access": "sqlite URI mode=ro; PRAGMA query_only=ON; explicit read transaction then rollback",
+  "initial_hash_basis": "Initial turn records supplied by root; no separate initial preservation snapshot existed. PDF/archive hashes come from this audit earlier provenance snapshot.",
+  "fixed_file_comparisons": [
+    {
+      "relative_path": "docs/production-rollout.md",
+      "main_path": "/workspace/brother-rag-lab/docs/production-rollout.md",
+      "initial_sha256": "66b82676007bd5fb738142db05be993385a1f816fe574b89ff6109f9f69e04f1",
+      "current_sha256": "66b82676007bd5fb738142db05be993385a1f816fe574b89ff6109f9f69e04f1",
+      "status": "unchanged",
+      "basis": "root_initial_turn_record",
+      "contents_analyzed": false
+    },
+    {
+      "relative_path": "data/eval/golden_500_20261125.jsonl",
+      "main_path": "/workspace/brother-rag-lab/data/eval/golden_500_20261125.jsonl",
+      "initial_sha256": "1a239b4fbb32eec6320cc915f6315b2597ac0d33a3e3f674e578b5e5fdd24ef6",
+      "current_sha256": "1a239b4fbb32eec6320cc915f6315b2597ac0d33a3e3f674e578b5e5fdd24ef6",
+      "status": "unchanged",
+      "basis": "root_initial_turn_record",
+      "contents_analyzed": false,
+      "isolated_copy_sha256": "1a239b4fbb32eec6320cc915f6315b2597ac0d33a3e3f674e578b5e5fdd24ef6",
+      "isolated_copy_matches_initial": true
+    },
+    {
+      "relative_path": "data/eval/golden_500_dev_20261125.jsonl",
+      "main_path": "/workspace/brother-rag-lab/data/eval/golden_500_dev_20261125.jsonl",
+      "initial_sha256": "912f9cce9c1211b0faa558524bf0f3ce08239cf30244c71e711e57ae8e6045f8",
+      "current_sha256": "912f9cce9c1211b0faa558524bf0f3ce08239cf30244c71e711e57ae8e6045f8",
+      "status": "unchanged",
+      "basis": "root_initial_turn_record",
+      "contents_analyzed": false,
+      "isolated_copy_sha256": "912f9cce9c1211b0faa558524bf0f3ce08239cf30244c71e711e57ae8e6045f8",
+      "isolated_copy_matches_initial": true
+    },
+    {
+      "relative_path": "data/eval/golden_500_holdout_20261125.jsonl",
+      "main_path": "/workspace/brother-rag-lab/data/eval/golden_500_holdout_20261125.jsonl",
+      "initial_sha256": "99a660bca564213eb9eda33fc19671259118ac51bcafdb6545326697a76df255",
+      "current_sha256": "99a660bca564213eb9eda33fc19671259118ac51bcafdb6545326697a76df255",
+      "status": "unchanged",
+      "basis": "root_initial_turn_record",
+      "contents_analyzed": false,
+      "isolated_copy_sha256": "99a660bca564213eb9eda33fc19671259118ac51bcafdb6545326697a76df255",
+      "isolated_copy_matches_initial": true
+    },
+    {
+      "relative_path": "data/eval/audit_20261124.jsonl",
+      "main_path": "/workspace/brother-rag-lab/data/eval/audit_20261124.jsonl",
+      "initial_sha256": "8186fec5822386b7a9eb3db7f9f41bdf5f1f900d8ebb1d6deebad3d558ae105d",
+      "current_sha256": "8186fec5822386b7a9eb3db7f9f41bdf5f1f900d8ebb1d6deebad3d558ae105d",
+      "status": "unchanged",
+      "basis": "root_initial_turn_record",
+      "contents_analyzed": false,
+      "isolated_copy_sha256": "8186fec5822386b7a9eb3db7f9f41bdf5f1f900d8ebb1d6deebad3d558ae105d",
+      "isolated_copy_matches_initial": true
+    },
+    {
+      "relative_path": "data/eval/audit_controls_20261124.jsonl",
+      "main_path": "/workspace/brother-rag-lab/data/eval/audit_controls_20261124.jsonl",
+      "initial_sha256": "dfbb5c2dde5a04550114ab6d95a8ea94037d4a9f69d111d5e9719f6aec3dcb8b",
+      "current_sha256": "dfbb5c2dde5a04550114ab6d95a8ea94037d4a9f69d111d5e9719f6aec3dcb8b",
+      "status": "unchanged",
+      "basis": "root_initial_turn_record",
+      "contents_analyzed": false,
+      "isolated_copy_sha256": "dfbb5c2dde5a04550114ab6d95a8ea94037d4a9f69d111d5e9719f6aec3dcb8b",
+      "isolated_copy_matches_initial": true
+    },
+    {
+      "relative_path": "artifacts/.recoveries/golden93-XZj3QjRj/reconstructed-input.json",
+      "main_path": "/workspace/brother-rag-lab/artifacts/.recoveries/golden93-XZj3QjRj/reconstructed-input.json",
+      "initial_sha256": "802ec563153c2b57bd1ec31f0323a2227d5dd787c0c694d500c9600054da5924",
+      "current_sha256": "802ec563153c2b57bd1ec31f0323a2227d5dd787c0c694d500c9600054da5924",
+      "status": "unchanged",
+      "basis": "root_initial_turn_record",
+      "contents_analyzed": false
+    },
+    {
+      "relative_path": "data/pdfs/QSG-INKJET-CVT830.pdf",
+      "main_path": "/workspace/brother-rag-lab/data/pdfs/QSG-INKJET-CVT830.pdf",
+      "initial_sha256": "9c48b9b77861f38384c260dc3156bbc616ab35d113d21de8aad74b7b90891c10",
+      "current_sha256": "9c48b9b77861f38384c260dc3156bbc616ab35d113d21de8aad74b7b90891c10",
+      "status": "unchanged",
+      "basis": "source_provenance_initial_audit",
+      "contents_analyzed": false
+    },
+    {
+      "relative_path": "data/pdfs/QSG-LASER-CVL2480.pdf",
+      "main_path": "/workspace/brother-rag-lab/data/pdfs/QSG-LASER-CVL2480.pdf",
+      "initial_sha256": "46ae3f930e39901434c11ebaf7dd18d31102f2bff567b783cf2aa074eb1ee43b",
+      "current_sha256": "46ae3f930e39901434c11ebaf7dd18d31102f2bff567b783cf2aa074eb1ee43b",
+      "status": "unchanged",
+      "basis": "source_provenance_initial_audit",
+      "contents_analyzed": false
+    },
+    {
+      "relative_path": "data/pdfs/inkjet_dcpt830dw.pdf",
+      "main_path": "/workspace/brother-rag-lab/data/pdfs/inkjet_dcpt830dw.pdf",
+      "initial_sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+      "current_sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+      "status": "unchanged",
+      "basis": "source_provenance_initial_audit",
+      "contents_analyzed": false
+    },
+    {
+      "relative_path": "data/pdfs/laser_dcpl2508dw.pdf",
+      "main_path": "/workspace/brother-rag-lab/data/pdfs/laser_dcpl2508dw.pdf",
+      "initial_sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+      "current_sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+      "status": "unchanged",
+      "basis": "source_provenance_initial_audit",
+      "contents_analyzed": false
+    }
+  ],
+  "original_cleaned_archives": [
+    {
+      "source_file": "QSG-INKJET-CVT830.pdf",
+      "artifact_path": "parsed/QSG-INKJET-CVT830__idx_33ef8cf44fa07548.jsonl",
+      "initial_sha256": "a7c7debda980a7e52411ab6c96fa616b43b15ec02e1482da9612b72d71215875",
+      "current_sha256": "a7c7debda980a7e52411ab6c96fa616b43b15ec02e1482da9612b72d71215875",
+      "status": "unchanged",
+      "classification": "stored_cleaned_archive_not_raw_model_response"
+    },
+    {
+      "source_file": "QSG-LASER-CVL2480.pdf",
+      "artifact_path": "parsed/QSG-LASER-CVL2480__idx_33ef8cf44fa07548.jsonl",
+      "initial_sha256": "15c0d6c892639704de4fa0e4e3eb67ace0302c5e8f6c2ef229c9cffa8bc879e6",
+      "current_sha256": "15c0d6c892639704de4fa0e4e3eb67ace0302c5e8f6c2ef229c9cffa8bc879e6",
+      "status": "unchanged",
+      "classification": "stored_cleaned_archive_not_raw_model_response"
+    },
+    {
+      "source_file": "inkjet_dcpt830dw.pdf",
+      "artifact_path": "parsed/inkjet_dcpt830dw__idx_33ef8cf44fa07548.jsonl",
+      "initial_sha256": "3023350d7202dd1385fd371070b70953f47e4e4da735feddf11badcfe71513a4",
+      "current_sha256": "3023350d7202dd1385fd371070b70953f47e4e4da735feddf11badcfe71513a4",
+      "status": "unchanged",
+      "classification": "stored_cleaned_archive_not_raw_model_response"
+    },
+    {
+      "source_file": "laser_dcpl2508dw.pdf",
+      "artifact_path": "parsed/laser_dcpl2508dw__idx_33ef8cf44fa07548.jsonl",
+      "initial_sha256": "aa4e9f9aa06c89ea949babf789688d4e2874399d27a38d19286d5cffd4990740",
+      "current_sha256": "aa4e9f9aa06c89ea949babf789688d4e2874399d27a38d19286d5cffd4990740",
+      "status": "unchanged",
+      "classification": "stored_cleaned_archive_not_raw_model_response"
+    }
+  ],
+  "original_manual_input_blobs": [
+    {
+      "declared_original_input_sha256": "2a7ee870e1013d824bddb36170ebc65db5a732319794feb1b06367c9914faf49",
+      "current_payload_sha256": "2a7ee870e1013d824bddb36170ebc65db5a732319794feb1b06367c9914faf49",
+      "chars": 952835,
+      "status": "unchanged_hash_identity"
+    },
+    {
+      "declared_original_input_sha256": "6651216f2a0dc5b5929ec67fe6e2de524559b3f53149440e61d4c9bd51d78d80",
+      "current_payload_sha256": "6651216f2a0dc5b5929ec67fe6e2de524559b3f53149440e61d4c9bd51d78d80",
+      "chars": 563194,
+      "status": "unchanged_hash_identity"
+    },
+    {
+      "declared_original_input_sha256": "73f0cf05341f8383975adfc37f451657b760a6994bae89f259686f04ae47ddfc",
+      "current_payload_sha256": "73f0cf05341f8383975adfc37f451657b760a6994bae89f259686f04ae47ddfc",
+      "chars": 365967,
+      "status": "unchanged_hash_identity"
+    },
+    {
+      "declared_original_input_sha256": "829958e844432e3d6cd95fc214b6f2a8a22694e75b072ca24214141c01918860",
+      "current_payload_sha256": "829958e844432e3d6cd95fc214b6f2a8a22694e75b072ca24214141c01918860",
+      "chars": 8273,
+      "status": "unchanged_hash_identity"
+    },
+    {
+      "declared_original_input_sha256": "fa4fdd176b6d441dc2bcd436659a614a89fa851dfc367ca72556a45d83c4bbd2",
+      "current_payload_sha256": "fa4fdd176b6d441dc2bcd436659a614a89fa851dfc367ca72556a45d83c4bbd2",
+      "chars": 4447,
+      "status": "unchanged_hash_identity"
+    }
+  ],
+  "operating_config_files": [
+    {
+      "relative_path": "configs/baseline.yaml",
+      "current_sha256": "15ece352e200ada9a96b91d3d812dbb8d7d8f1af3150aba731670dcac2b0d434",
+      "comparison_sha256": "15ece352e200ada9a96b91d3d812dbb8d7d8f1af3150aba731670dcac2b0d434",
+      "comparison_basis": "tracked_blob_at_initial_HEAD_not_separate_runtime_snapshot",
+      "status": "matches_initial_tracked_blob"
+    },
+    {
+      "relative_path": "configs/general-documents.yaml",
+      "current_sha256": "fe26205c72336799031dcbf2041ef6a7f270d55532e30e1558b02fcf9638c233",
+      "comparison_sha256": "fe26205c72336799031dcbf2041ef6a7f270d55532e30e1558b02fcf9638c233",
+      "comparison_basis": "tracked_blob_at_initial_HEAD_not_separate_runtime_snapshot",
+      "status": "matches_initial_tracked_blob"
+    }
+  ],
+  "operating_stage_settings_snapshot": {
+    "row_count": 0,
+    "canonical_rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "initial_snapshot_available": false,
+    "preservation_comparison": "unverified_no_initial_table_hash",
+    "rows": []
+  },
+  "existing_submissions_snapshot": {
+    "row_count": 4,
+    "canonical_rows_sha256": "c48f6e71621d55bd0a64fea9ecbd8f443867ed97bf9dbe8cdde772c59c2ce105",
+    "rows": [
+      {
+        "submission_id": "sub_20261123093616_45283afb",
+        "index_version": "idx_db61f86ea3",
+        "commit_sha": "87fe1fc1cfc13c43a7a7e1c84270d4932e788016",
+        "config_hash": "a30bbfc4ff24",
+        "stored_config_bytes_sha256": "aba70ba7efb6520a53235075408c57f37e7c54a95f67bfd381d25e2f4c2c9816",
+        "activated_at": "2026-11-23T09:36:16.429957+00:00",
+        "finished_at": "2026-11-23T09:58:07.781485+00:00",
+        "row_sha256": "82e4420430a4bf5a4ce21e29c7b7c70baf5071a76fae80fe337591a74dd37cff"
+      },
+      {
+        "submission_id": "sub_20261124091311_db1c304a",
+        "index_version": "idx_3e2ad23ebbdbfe8d",
+        "commit_sha": "d87a049352d08ce0976d47fc3598e91f06e6f966",
+        "config_hash": "af6330cf0b09",
+        "stored_config_bytes_sha256": "b19b9bc6f54405f9dbec4cafa4b85c1f88246b6bdf3e69bb1d7c9ac87fa0beeb",
+        "activated_at": "2026-11-24T09:13:11.573008+00:00",
+        "finished_at": "2026-11-24T09:25:37.346128+00:00",
+        "row_sha256": "68473cce7f82452cb07587b618fcea7a80213f2fabddc965163235e2ca7a21fc"
+      },
+      {
+        "submission_id": "sub_20261124092548_771637b7",
+        "index_version": "idx_e1e26a0e548d2fbd",
+        "commit_sha": "d87a049352d08ce0976d47fc3598e91f06e6f966",
+        "config_hash": "cf7d522198f6",
+        "stored_config_bytes_sha256": "0f8b8f36cde7188118ae13643711c381ef036f09be01916e94f811cda260626e",
+        "activated_at": "2026-11-24T09:25:48.635654+00:00",
+        "finished_at": "2026-11-24T09:35:06.545816+00:00",
+        "row_sha256": "8a18e489bdddda1b612e3a1c430c5cf3aa13ad2d3930d4036246a0fe9d69aed2"
+      },
+      {
+        "submission_id": "sub_20261124093819_09e11350",
+        "index_version": "idx_e1e26a0e548d2fbd",
+        "commit_sha": "d87a049352d08ce0976d47fc3598e91f06e6f966",
+        "config_hash": "a054e1a6cb3c",
+        "stored_config_bytes_sha256": "5cedf5366c6bf624ce173238ee9a0af78ac56472779d48fcbcb8f8b8355d32cb",
+        "activated_at": "2026-11-24T09:38:19.808633+00:00",
+        "finished_at": "2026-11-25T04:51:57.740130+00:00",
+        "row_sha256": "a8b8971f521be2ddaee6c1b5051e0de537d363e9599fb841f3387ceb60bf6a90"
+      }
+    ],
+    "initial_snapshot_available": false,
+    "preservation_comparison": "unverified_no_initial_table_hash",
+    "not_submitted_by_this_audit": true
+  },
+  "operating_index_heads_snapshot": {
+    "row_count": 15,
+    "canonical_rows_sha256": "e88ad24cd9898581861d7e8ff83dbaab1841e2e6232c587cef1411ccefdc3994",
+    "initial_snapshot_available": false,
+    "preservation_comparison": "unverified_no_initial_table_hash"
+  },
+  "repository_state": {
+    "initial_main_head": "959248a0c522d7c9c2ebe32777aff56abecdc05c",
+    "current_main_head": "9edddc1ceaeed68f00c9f49b11bff3b0f8a9a949",
+    "main_head_changed_since_initial": true,
+    "isolated_head": "959248a0c522d7c9c2ebe32777aff56abecdc05c",
+    "isolated_branch": "audit/luna-causal-20261125",
+    "main_working_tree_status": [
+      "M docs/production-rollout.md",
+      "?? .claude/"
+    ],
+    "interpretation": "Main HEAD and uncommitted files can change due to other concurrent work. A global change is not proof this isolated audit deployed or edited main. This audit did not deploy, submit, push, or write production DB."
+  },
+  "isolated_common_core_comparison": {
+    "tracked_file_count": 28,
+    "unchanged": true,
+    "files": [
+      {
+        "relative_path": "app/core/__init__.py",
+        "initial_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "current_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "unchanged": true
+      },
+      {
+        "relative_path": "app/core/chunking/__init__.py",
+        "initial_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "current_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "unchanged": true
+      },
+      {
+        "relative_path": "app/core/chunking/chunkers.py",
+        "initial_sha256": "712a007fae2b35a9ecf8b96298a5bbc77fa1fbeeaa9632a7af58c8a5b3315765",
+        "current_sha256": "712a007fae2b35a9ecf8b96298a5bbc77fa1fbeeaa9632a7af58c8a5b3315765",
+        "unchanged": true
+      },
+      {
+        "relative_path": "app/core/chunking/stream.py",
+        "initial_sha256": "7a68fa6d47456564d1cc3d1f51de2cb184e88a778cb5d122d8c146b4bd0423f1",
+        "current_sha256": "7a68fa6d47456564d1cc3d1f51de2cb184e88a778cb5d122d8c146b4bd0423f1",
+        "unchanged": true
+      },
+      {
+        "relative_path": "app/core/embedding/__init__.py",
+        "initial_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "current_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "unchanged": true
+      },
+      {
+        "relative_path": "app/core/embedding/embedders.py",
+        "initial_sha256": "91584e70373ee9abee83098db1c2501ee78eef2200aa24bb610e1fc3967e27f7",
+        "current_sha256": "91584e70373ee9abee83098db1c2501ee78eef2200aa24bb610e1fc3967e27f7",
+        "unchanged": true
+      },
+      {
+        "relative_path": "app/core/fusion/__init__.py",
+        "initial_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "current_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "unchanged": true
+      },
+      {
+        "relative_path": "app/core/fusion/normalize.py",
+        "initial_sha256": "33684664f31243da0bc396901d8161c552283fd8b70d014590d96a8c62adfdcb",
+        "current_sha256": "33684664f31243da0bc396901d8161c552283fd8b70d014590d96a8c62adfdcb",
+        "unchanged": true
+      },
+      {
+        "relative_path": "app/core/fusion/rrf.py",
+        "initial_sha256": "f5ce9f694570f6d1b400cbfb039dc7635bebbf3c42b253f38886b0dc8bc99dd7",
+        "current_sha256": "f5ce9f694570f6d1b400cbfb039dc7635bebbf3c42b253f38886b0dc8bc99dd7",
+        "unchanged": true
+      },
+      {
+        "relative_path": "app/core/generation/__init__.py",
+        "initial_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "current_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "unchanged": true
+      },
+      {
+        "relative_path": "app/core/generation/context.py",
+        "initial_sha256": "0017e69eb4da00b16b525fcfbc316c7345bb058babf0bbb3725b8f0561721bb8",
+        "current_sha256": "0017e69eb4da00b16b525fcfbc316c7345bb058babf0bbb3725b8f0561721bb8",
+        "unchanged": true
+      },
+      {
+        "relative_path": "app/core/generation/prompts.py",
+        "initial_sha256": "cca555ff9bd221aba8fb52f315329ea1b56cad5b13cafe537dfcf5b81c421e98",
+        "current_sha256": "cca555ff9bd221aba8fb52f315329ea1b56cad5b13cafe537dfcf5b81c421e98",
+        "unchanged": true
+      },
+      {
+        "relative_path": "app/core/generation/providers.py",
+        "initial_sha256": "529923ffc28ed5064509828b82d508dcc881000efb094f17579835169b05a986",
+        "current_sha256": "529923ffc28ed5064509828b82d508dcc881000efb094f17579835169b05a986",
+        "unchanged": true
+      },
+      {
+        "relative_path": "app/core/http.py",
+        "initial_sha256": "7f8765fa647ed03d7f4841263f573d1d9f738d68ae7f32da8e9b8b7a23ab31e8",
+        "current_sha256": "7f8765fa647ed03d7f4841263f573d1d9f738d68ae7f32da8e9b8b7a23ab31e8",
+        "unchanged": true
+      },
+      {
+        "relative_path": "app/core/parsing/__init__.py",
+        "initial_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "current_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "unchanged": true
+      },
+      {
+        "relative_path": "app/core/parsing/models_detect.py",
+        "initial_sha256": "74412984ab6d7a682295d71c31e612639a8c8872189f078b088b5eb3149b0981",
+        "current_sha256": "74412984ab6d7a682295d71c31e612639a8c8872189f078b088b5eb3149b0981",
+        "unchanged": true
+      },
+      {
+        "relative_path": "app/core/parsing/pdf_assets.py",
+        "initial_sha256": "32544b98cd791379681ca2760cb3ed581b57ab5201006815ba9ee13056ef3aa0",
+        "current_sha256": "32544b98cd791379681ca2760cb3ed581b57ab5201006815ba9ee13056ef3aa0",
+        "unchanged": true
+      },
+      {
+        "relative_path": "app/core/parsing/pdf_figures.py",
+        "initial_sha256": "a0417e124cadefc6719bb655a7db79c818ca829700faea93b4a579eba7b93c11",
+        "current_sha256": "a0417e124cadefc6719bb655a7db79c818ca829700faea93b4a579eba7b93c11",
+        "unchanged": true
+      },
+      {
+        "relative_path": "app/core/parsing/pymupdf_parser.py",
+        "initial_sha256": "11226e70435693441bb79418e63f13f875877f5cbb64009613675e4e0891897c",
+        "current_sha256": "11226e70435693441bb79418e63f13f875877f5cbb64009613675e4e0891897c",
+        "unchanged": true
+      },
+      {
+        "relative_path": "app/core/parsing/repair.py",
+        "initial_sha256": "2844584254f19315dd62c134eb292cb2e7194d3c57ce58c577b38473b9ef7992",
+        "current_sha256": "2844584254f19315dd62c134eb292cb2e7194d3c57ce58c577b38473b9ef7992",
+        "unchanged": true
+      },
+      {
+        "relative_path": "app/core/parsing/structured.py",
+        "initial_sha256": "eae58770bfdf96a6cee0a8af37e00147066df93cb405f64a2f913ebdccc852a1",
+        "current_sha256": "eae58770bfdf96a6cee0a8af37e00147066df93cb405f64a2f913ebdccc852a1",
+        "unchanged": true
+      },
+      {
+        "relative_path": "app/core/reranking/__init__.py",
+        "initial_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "current_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "unchanged": true
+      },
+      {
+        "relative_path": "app/core/reranking/cross_encoder.py",
+        "initial_sha256": "6b88784805085c0b75ebe53f628cb4e43600f5c1c809119501bce10b41cc7e59",
+        "current_sha256": "6b88784805085c0b75ebe53f628cb4e43600f5c1c809119501bce10b41cc7e59",
+        "unchanged": true
+      },
+      {
+        "relative_path": "app/core/retrieval/__init__.py",
+        "initial_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "current_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "unchanged": true
+      },
+      {
+        "relative_path": "app/core/retrieval/bm25.py",
+        "initial_sha256": "85ded55d45dc27bd90270015e2abded0f80ab595c8de38843253dfbc9b8b7bab",
+        "current_sha256": "85ded55d45dc27bd90270015e2abded0f80ab595c8de38843253dfbc9b8b7bab",
+        "unchanged": true
+      },
+      {
+        "relative_path": "app/core/retrieval/tokenizer.py",
+        "initial_sha256": "c2817e2b4c1b9f3bef74ac01d8c29a1c8c4e03352087b9fc86d1a47848138b18",
+        "current_sha256": "c2817e2b4c1b9f3bef74ac01d8c29a1c8c4e03352087b9fc86d1a47848138b18",
+        "unchanged": true
+      },
+      {
+        "relative_path": "app/core/validation/__init__.py",
+        "initial_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "current_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "unchanged": true
+      },
+      {
+        "relative_path": "app/core/validation/citations.py",
+        "initial_sha256": "af32f0b7683c27125c86429b41217815c9f5599a5edc92430e9b6a03a1296fe0",
+        "current_sha256": "af32f0b7683c27125c86429b41217815c9f5599a5edc92430e9b6a03a1296fe0",
+        "unchanged": true
+      }
+    ]
+  },
+  "preexisting_claude_directory": {
+    "present": true,
+    "file_count": 4166,
+    "current_inventory_sha256": "3d8480a2414957a88cb6662e2364d3715b9ef3f51ec153031ce6ef71be35b6d7",
+    "initial_hash_available": false,
+    "preservation_comparison": "unverified_no_initial_hash",
+    "contents_analyzed": false
+  },
+  "scope_limits": [
+    "Existing submission and operating setting rows have a current reproducible hash but no initial row/table hash, so bit-for-bit preservation across the entire session is unverified.",
+    "The production DB file is mutable during other sessions. No misleading whole-file DB equality claim is made; selected table hashes are from one consistent read transaction.",
+    "Holdout bytes were hashed only; holdout question/answer content and holdout results were not parsed or evaluated by this preservation check.",
+    "Already-correct current p67/p157 section paths were not changed and no duplicate data version was created."
+  ],
+  "actions_by_this_subagent": {
+    "production_database_writes": 0,
+    "main_repository_file_writes": 0,
+    "deployments": 0,
+    "portal_submissions": 0,
+    "git_pushes": 0,
+    "raw_luna_receipts_reconstructed_as_original": false
+  }
+}

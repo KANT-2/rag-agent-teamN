@@ -1,0 +1,18 @@
+{
+  "schema": "causal_reproduction_pack_report_v1",
+  "archive": "artifacts/luna-causal-reproduction-2026-11-25.tar.xz",
+  "archive_bytes": 52117100,
+  "archive_sha256": "722dcb0328fbee761ebe387623413e3793856710650d3f482fd10cbcef23b1d7",
+  "files": 330,
+  "objects": 2346,
+  "unique_object_bytes": 2118430853,
+  "raw_restored_bytes": 2181674118,
+  "restore_verified": true,
+  "production_database_exported": false,
+  "pdf_binaries_exported": false,
+  "restore_receipt_path": "docs/data/luna-causal-bundle-restore-report-2026-11-25.json",
+  "restore_receipt_sha256": "853465e523f31b9eccf0805ebebddc7e7c9ce8de0b67768a12f2adfa71829633",
+  "pipeline_replay_receipt_path": "docs/data/luna-causal-bundle-replay-report-2026-11-25.json",
+  "pipeline_replay_receipt_sha256": "30b29a3feb0e5a4178a8af4b9af10e536414d27090c26349dbc96abf3d16f931",
+  "pipeline_replay_all_43_context_and_metric_fields_equal": true
+}

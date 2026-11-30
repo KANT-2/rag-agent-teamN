@@ -1,0 +1,331 @@
+{
+  "cohort": "separate_new_diagnostics_3",
+  "requested_model": "gpt-6-luna",
+  "embedding_model": "text-embedding-3-small",
+  "scope": "new experiment requests/responses, not historical Luna parsing receipts",
+  "variants": {
+    "baseline": {
+      "variant": "baseline",
+      "questions": 3,
+      "generation_calls": 3,
+      "embedding_calls": 0,
+      "input_tokens": 50792,
+      "output_tokens": 453,
+      "conditions_sha256": "7041b140a6ebfcaf462449bb9c3a6ca8380f60c0bc84bade7b25748a9a700bc5",
+      "reported_models": [
+        "gpt-6-luna"
+      ],
+      "answer_accuracy": null,
+      "requires_semantic_review": true,
+      "limitations": [
+        "Three diagnostic questions are not an overall accuracy benchmark.",
+        "Single stochastic generations cannot establish an answer-quality causal effect.",
+        "Validation status alone does not establish answer or citation entailment."
+      ]
+    },
+    "combined": {
+      "variant": "combined",
+      "questions": 3,
+      "generation_calls": 3,
+      "embedding_calls": 0,
+      "input_tokens": 50279,
+      "output_tokens": 487,
+      "conditions_sha256": "7041b140a6ebfcaf462449bb9c3a6ca8380f60c0bc84bade7b25748a9a700bc5",
+      "reported_models": [
+        "gpt-6-luna"
+      ],
+      "answer_accuracy": null,
+      "requires_semantic_review": true,
+      "limitations": [
+        "Three diagnostic questions are not an overall accuracy benchmark.",
+        "Single stochastic generations cannot establish an answer-quality causal effect.",
+        "Validation status alone does not establish answer or citation entailment."
+      ]
+    }
+  },
+  "cases": [
+    {
+      "variant": "baseline",
+      "question_id": "luna-trace-extra-01",
+      "question": "MFC-L2885DW를 한국에서 구입했을 때 제품과 함께 제공되는 인박스 토너의 대략적인 수명은 몇 페이지입니까?",
+      "answer": "[근거 부족] MFC-L2885DW를 한국에서 구입했을 때 인박스 토너의 대략적인 수명은 자료에서 확인할 수 없습니다. 기타 국가 표의 약 1,200페이지 항목은 한국을 제외하고, 한국의 약 3,000페이지 항목에는 MFC-L2805DW만 기재되어 있습니다. [C1]",
+      "raw_file": "artifacts/causal-eval/generations/baseline/luna-trace-extra-01.json",
+      "raw_file_sha256": "01324cf425940729420b8277388eaefc93ca5523ba11ed7e82cc766e525d790e",
+      "trace_id": "tr_causal_generate_baseline_fcb8cc96d9e4",
+      "retrieval_trace_id": "tr_causal_baseline_extra_fcb8cc96d9e4",
+      "context_sha256": "aa96645f1f38772bfa0ca361c459b9fca65aa4616b53d71b16f6f8d76c6247f8",
+      "generation_parameters": {
+        "model": "gpt-6-luna",
+        "max_completion_tokens": 16000
+      },
+      "provider_reported_model": "gpt-6-luna",
+      "validation": {
+        "citations": [
+          {
+            "chunk_id": "laser_dcpl2508dw-pag016847-00629",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_page": 630,
+            "printed_page": "623",
+            "exists_in_context": true,
+            "model_applicable": true,
+            "notes": []
+          }
+        ],
+        "has_citations": true,
+        "all_citations_exist": true,
+        "all_models_applicable": true,
+        "declared_insufficient": true,
+        "pages_match": null,
+        "status": "insufficient_evidence",
+        "notes": []
+      },
+      "provider_usage": {
+        "generation_calls": 1,
+        "embedding_calls": 0,
+        "input_tokens": 17877,
+        "output_tokens": 236
+      },
+      "answer_correct": null,
+      "citation_semantic_correct": null
+    },
+    {
+      "variant": "baseline",
+      "question_id": "luna-trace-extra-02",
+      "question": "한국에서 판매되는 MFC-L2805DW에 기본 제공되는 인박스 토너의 대략적인 수명은 몇 페이지입니까?",
+      "answer": "한국에서 판매되는 MFC-L2805DW의 기본 제공 인박스 토너 수명은 **약 3,000페이지**입니다. 기준은 A4/Letter 단면 페이지입니다. [C1]",
+      "raw_file": "artifacts/causal-eval/generations/baseline/luna-trace-extra-02.json",
+      "raw_file_sha256": "8af193ace289fcc1ce1f6eeab7f72dd559f60d2284ad2c168a856fbb728f7b47",
+      "trace_id": "tr_causal_generate_baseline_81fc0f8a59c0",
+      "retrieval_trace_id": "tr_causal_baseline_extra_81fc0f8a59c0",
+      "context_sha256": "adc538646f1b388e3e59f490a50177e2a29cb008c641baa76af613a660ebe63c",
+      "generation_parameters": {
+        "model": "gpt-6-luna",
+        "max_completion_tokens": 16000
+      },
+      "provider_reported_model": "gpt-6-luna",
+      "validation": {
+        "citations": [
+          {
+            "chunk_id": "laser_dcpl2508dw-pag016847-00629",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_page": 630,
+            "printed_page": "623",
+            "exists_in_context": true,
+            "model_applicable": true,
+            "notes": []
+          }
+        ],
+        "has_citations": true,
+        "all_citations_exist": true,
+        "all_models_applicable": true,
+        "declared_insufficient": false,
+        "pages_match": null,
+        "status": "valid",
+        "notes": []
+      },
+      "provider_usage": {
+        "generation_calls": 1,
+        "embedding_calls": 0,
+        "input_tokens": 16795,
+        "output_tokens": 137
+      },
+      "answer_correct": null,
+      "citation_semantic_correct": null
+    },
+    {
+      "variant": "baseline",
+      "question_id": "luna-trace-extra-03",
+      "question": "HL-L2464DW 토너 카트리지의 예상 수명은 어떤 국제 표준에 따른 값인가요?",
+      "answer": "HL-L2464DW 토너 카트리지의 예상 수명은 **ISO/IEC 19752**에 따라 산정된 값입니다. [C1]",
+      "raw_file": "artifacts/causal-eval/generations/baseline/luna-trace-extra-03.json",
+      "raw_file_sha256": "82bf93d8b38e8e77462d95cd433eef30d4f25c2544a74bcaf7c0ab0fa2d702c5",
+      "trace_id": "tr_causal_generate_baseline_88d28ed23f37",
+      "retrieval_trace_id": "tr_causal_baseline_extra_88d28ed23f37",
+      "context_sha256": "9e8380d8632eb8b64d0850c70980a231d9c6ac869775d4e9a816b1a9485c8fff",
+      "generation_parameters": {
+        "model": "gpt-6-luna",
+        "max_completion_tokens": 16000
+      },
+      "provider_reported_model": "gpt-6-luna",
+      "validation": {
+        "citations": [
+          {
+            "chunk_id": "laser_dcpl2508dw-pag016847-00629",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_page": 630,
+            "printed_page": "623",
+            "exists_in_context": true,
+            "model_applicable": true,
+            "notes": []
+          }
+        ],
+        "has_citations": true,
+        "all_citations_exist": true,
+        "all_models_applicable": true,
+        "declared_insufficient": false,
+        "pages_match": null,
+        "status": "valid",
+        "notes": []
+      },
+      "provider_usage": {
+        "generation_calls": 1,
+        "embedding_calls": 0,
+        "input_tokens": 16120,
+        "output_tokens": 80
+      },
+      "answer_correct": null,
+      "citation_semantic_correct": null
+    },
+    {
+      "variant": "combined",
+      "question_id": "luna-trace-extra-01",
+      "question": "MFC-L2885DW를 한국에서 구입했을 때 제품과 함께 제공되는 인박스 토너의 대략적인 수명은 몇 페이지입니까?",
+      "answer": "[근거 부족] 문서에는 한국에서 MFC-L2885DW와 함께 제공되는 인박스 토너의 페이지 수가 명시되어 있지 않습니다. 기타 국가 표의 약 1,200페이지 인박스 토너 항목은 한국을 제외하고, 약 3,000페이지 항목의 한국 모델은 MFC-L2805DW로만 기재되어 있습니다. [C1]",
+      "raw_file": "artifacts/causal-eval/generations/combined/luna-trace-extra-01.json",
+      "raw_file_sha256": "c0700431473b950942f5d7824a7576cd6c4e4e472b2ce50c36ec3e54e8dd0c24",
+      "trace_id": "tr_causal_generate_combined_fcb8cc96d9e4",
+      "retrieval_trace_id": "tr_causal_combined_extra_fcb8cc96d9e4",
+      "context_sha256": "8969181a471e5a12b6551aa7e7cc01981ee98e6fb25769f63914c3883936af1d",
+      "generation_parameters": {
+        "model": "gpt-6-luna",
+        "max_completion_tokens": 16000
+      },
+      "provider_reported_model": "gpt-6-luna",
+      "validation": {
+        "citations": [
+          {
+            "chunk_id": "laser_dcpl2508dw-pag016847-00600",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_page": 630,
+            "printed_page": "623",
+            "exists_in_context": true,
+            "model_applicable": true,
+            "notes": []
+          }
+        ],
+        "has_citations": true,
+        "all_citations_exist": true,
+        "all_models_applicable": true,
+        "declared_insufficient": true,
+        "pages_match": null,
+        "status": "insufficient_evidence",
+        "notes": []
+      },
+      "provider_usage": {
+        "generation_calls": 1,
+        "embedding_calls": 0,
+        "input_tokens": 17364,
+        "output_tokens": 214
+      },
+      "answer_correct": null,
+      "citation_semantic_correct": null
+    },
+    {
+      "variant": "combined",
+      "question_id": "luna-trace-extra-02",
+      "question": "한국에서 판매되는 MFC-L2805DW에 기본 제공되는 인박스 토너의 대략적인 수명은 몇 페이지입니까?",
+      "answer": "한국에서 판매되는 MFC-L2805DW의 기본 제공 인박스 토너 수명은 **약 3,000페이지**입니다. 기준은 A4/Letter 단면 페이지입니다. [C1]",
+      "raw_file": "artifacts/causal-eval/generations/combined/luna-trace-extra-02.json",
+      "raw_file_sha256": "4853c33e6c9a35daed9f987f02b0191bd5ff2e6357192cfba9adf91d9eecd042",
+      "trace_id": "tr_causal_generate_combined_81fc0f8a59c0",
+      "retrieval_trace_id": "tr_causal_combined_extra_81fc0f8a59c0",
+      "context_sha256": "76809d4c39b50a88c8d3302eac4bb32965364e59b621394e4837199b2af98664",
+      "generation_parameters": {
+        "model": "gpt-6-luna",
+        "max_completion_tokens": 16000
+      },
+      "provider_reported_model": "gpt-6-luna",
+      "validation": {
+        "citations": [
+          {
+            "chunk_id": "laser_dcpl2508dw-pag016847-00600",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_page": 630,
+            "printed_page": "623",
+            "exists_in_context": true,
+            "model_applicable": true,
+            "notes": []
+          }
+        ],
+        "has_citations": true,
+        "all_citations_exist": true,
+        "all_models_applicable": true,
+        "declared_insufficient": false,
+        "pages_match": null,
+        "status": "valid",
+        "notes": []
+      },
+      "provider_usage": {
+        "generation_calls": 1,
+        "embedding_calls": 0,
+        "input_tokens": 16795,
+        "output_tokens": 144
+      },
+      "answer_correct": null,
+      "citation_semantic_correct": null
+    },
+    {
+      "variant": "combined",
+      "question_id": "luna-trace-extra-03",
+      "question": "HL-L2464DW 토너 카트리지의 예상 수명은 어떤 국제 표준에 따른 값인가요?",
+      "answer": "HL-L2464DW 토너 카트리지의 예상 수명은 **ISO/IEC 19752**를 기준으로 합니다. [C1][C6]",
+      "raw_file": "artifacts/causal-eval/generations/combined/luna-trace-extra-03.json",
+      "raw_file_sha256": "677391686c1c20b8af1db3067b00c73b60b80f6dba8f5ed6f734468785454353",
+      "trace_id": "tr_causal_generate_combined_88d28ed23f37",
+      "retrieval_trace_id": "tr_causal_combined_extra_88d28ed23f37",
+      "context_sha256": "109d396e0125cbf56a7e9cd25a77d46aa4d2562f091023180a0dc63d18572ccd",
+      "generation_parameters": {
+        "model": "gpt-6-luna",
+        "max_completion_tokens": 16000
+      },
+      "provider_reported_model": "gpt-6-luna",
+      "validation": {
+        "citations": [
+          {
+            "chunk_id": "laser_dcpl2508dw-pag016847-00600",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_page": 630,
+            "printed_page": "623",
+            "exists_in_context": true,
+            "model_applicable": true,
+            "notes": []
+          },
+          {
+            "chunk_id": "laser_dcpl2508dw-pag016847-00485",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_page": 508,
+            "printed_page": "501",
+            "exists_in_context": true,
+            "model_applicable": true,
+            "notes": []
+          }
+        ],
+        "has_citations": true,
+        "all_citations_exist": true,
+        "all_models_applicable": true,
+        "declared_insufficient": false,
+        "pages_match": null,
+        "status": "valid",
+        "notes": []
+      },
+      "provider_usage": {
+        "generation_calls": 1,
+        "embedding_calls": 0,
+        "input_tokens": 16120,
+        "output_tokens": 129
+      },
+      "answer_correct": null,
+      "citation_semantic_correct": null
+    }
+  ],
+  "answer_accuracy": null,
+  "citation_accuracy": null,
+  "review_status": "root_semantic_review_required",
+  "limitations": [
+    "Only three diagnostic questions per variant; not accuracy on dev400 or holdout100.",
+    "A single stochastic generation per question cannot establish a quality effect.",
+    "Validator valid status is separate from correctness."
+  ],
+  "identical_generation_conditions_sha256": "7041b140a6ebfcaf462449bb9c3a6ca8380f60c0bc84bade7b25748a9a700bc5",
+  "total_generation_calls": 6
+}

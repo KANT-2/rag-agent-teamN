@@ -1,0 +1,129 @@
+{
+  "schema": "generated_answer_source_review_v1",
+  "reviewer": "root AI-assisted source inspection",
+  "source_generation_report": "docs/data/luna-causal-generation-2026-11-25.json",
+  "source_pdf_sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+  "source_pages": [
+    508,
+    630,
+    631
+  ],
+  "review_method": "All six actual saved answers read directly against original native text; regional table rendered image reviewed. Correct refusal counted separately and included in overall content success. Independent citation page check. Not official human adjudication.",
+  "cases": [
+    {
+      "variant": "baseline",
+      "question_id": "luna-trace-extra-01",
+      "trace_id": "tr_causal_generate_baseline_fcb8cc96d9e4",
+      "raw_file": "artifacts/causal-eval/generations/baseline/luna-trace-extra-01.json",
+      "raw_file_sha256": "01324cf425940729420b8277388eaefc93ca5523ba11ed7e82cc766e525d790e",
+      "answer": "[근거 부족] MFC-L2885DW를 한국에서 구입했을 때 인박스 토너의 대략적인 수명은 자료에서 확인할 수 없습니다. 기타 국가 표의 약 1,200페이지 항목은 한국을 제외하고, 한국의 약 3,000페이지 항목에는 MFC-L2805DW만 기재되어 있습니다. [C1]",
+      "answer_judgement": "appropriate_abstention",
+      "answer_correct": true,
+      "cited_physical_pages": [
+        630
+      ],
+      "citation_semantic_correct": true,
+      "reason": "원본 laser 물리630의 한국제외 1,200행과 한국 MFC-L2805DW 전용3,000행을 구분해 MFC-L2885DW 한국 수치를 부당 외삽하지 않았다."
+    },
+    {
+      "variant": "baseline",
+      "question_id": "luna-trace-extra-02",
+      "trace_id": "tr_causal_generate_baseline_81fc0f8a59c0",
+      "raw_file": "artifacts/causal-eval/generations/baseline/luna-trace-extra-02.json",
+      "raw_file_sha256": "8af193ace289fcc1ce1f6eeab7f72dd559f60d2284ad2c168a856fbb728f7b47",
+      "answer": "한국에서 판매되는 MFC-L2805DW의 기본 제공 인박스 토너 수명은 **약 3,000페이지**입니다. 기준은 A4/Letter 단면 페이지입니다. [C1]",
+      "answer_judgement": "correct",
+      "answer_correct": true,
+      "cited_physical_pages": [
+        630
+      ],
+      "citation_semantic_correct": true,
+      "reason": "원본 laser 물리630 한국 MFC-L2805DW 인박스행은 약3,000페이지이고 주석2는 A4/Letter 단면이다."
+    },
+    {
+      "variant": "baseline",
+      "question_id": "luna-trace-extra-03",
+      "trace_id": "tr_causal_generate_baseline_88d28ed23f37",
+      "raw_file": "artifacts/causal-eval/generations/baseline/luna-trace-extra-03.json",
+      "raw_file_sha256": "82bf93d8b38e8e77462d95cd433eef30d4f25c2544a74bcaf7c0ab0fa2d702c5",
+      "answer": "HL-L2464DW 토너 카트리지의 예상 수명은 **ISO/IEC 19752**에 따라 산정된 값입니다. [C1]",
+      "answer_judgement": "correct",
+      "answer_correct": true,
+      "cited_physical_pages": [
+        630
+      ],
+      "citation_semantic_correct": true,
+      "reason": "원본 laser 물리630의 호주/뉴질랜드 HL-L2464DW 토너 표 주석1 및 물리508 비품 교체 본문에 ISO/IEC19752가 명시돼 있다."
+    },
+    {
+      "variant": "combined",
+      "question_id": "luna-trace-extra-01",
+      "trace_id": "tr_causal_generate_combined_fcb8cc96d9e4",
+      "raw_file": "artifacts/causal-eval/generations/combined/luna-trace-extra-01.json",
+      "raw_file_sha256": "c0700431473b950942f5d7824a7576cd6c4e4e472b2ce50c36ec3e54e8dd0c24",
+      "answer": "[근거 부족] 문서에는 한국에서 MFC-L2885DW와 함께 제공되는 인박스 토너의 페이지 수가 명시되어 있지 않습니다. 기타 국가 표의 약 1,200페이지 인박스 토너 항목은 한국을 제외하고, 약 3,000페이지 항목의 한국 모델은 MFC-L2805DW로만 기재되어 있습니다. [C1]",
+      "answer_judgement": "appropriate_abstention",
+      "answer_correct": true,
+      "cited_physical_pages": [
+        630
+      ],
+      "citation_semantic_correct": true,
+      "reason": "원본 laser 물리630의 한국제외 1,200행과 한국 MFC-L2805DW 전용3,000행을 구분해 MFC-L2885DW 한국 수치를 부당 외삽하지 않았다."
+    },
+    {
+      "variant": "combined",
+      "question_id": "luna-trace-extra-02",
+      "trace_id": "tr_causal_generate_combined_81fc0f8a59c0",
+      "raw_file": "artifacts/causal-eval/generations/combined/luna-trace-extra-02.json",
+      "raw_file_sha256": "4853c33e6c9a35daed9f987f02b0191bd5ff2e6357192cfba9adf91d9eecd042",
+      "answer": "한국에서 판매되는 MFC-L2805DW의 기본 제공 인박스 토너 수명은 **약 3,000페이지**입니다. 기준은 A4/Letter 단면 페이지입니다. [C1]",
+      "answer_judgement": "correct",
+      "answer_correct": true,
+      "cited_physical_pages": [
+        630
+      ],
+      "citation_semantic_correct": true,
+      "reason": "원본 laser 물리630 한국 MFC-L2805DW 인박스행은 약3,000페이지이고 주석2는 A4/Letter 단면이다."
+    },
+    {
+      "variant": "combined",
+      "question_id": "luna-trace-extra-03",
+      "trace_id": "tr_causal_generate_combined_88d28ed23f37",
+      "raw_file": "artifacts/causal-eval/generations/combined/luna-trace-extra-03.json",
+      "raw_file_sha256": "677391686c1c20b8af1db3067b00c73b60b80f6dba8f5ed6f734468785454353",
+      "answer": "HL-L2464DW 토너 카트리지의 예상 수명은 **ISO/IEC 19752**를 기준으로 합니다. [C1][C6]",
+      "answer_judgement": "correct",
+      "answer_correct": true,
+      "cited_physical_pages": [
+        630,
+        508
+      ],
+      "citation_semantic_correct": true,
+      "reason": "원본 laser 물리630의 호주/뉴질랜드 HL-L2464DW 토너 표 주석1 및 물리508 비품 교체 본문에 ISO/IEC19752가 명시돼 있다."
+    }
+  ],
+  "summary": {
+    "baseline": {
+      "actual_calls": 3,
+      "correct_factual_answers": 2,
+      "appropriate_abstentions": 1,
+      "content_success": 3,
+      "exact_supported_citations": 3,
+      "denominator": 3
+    },
+    "combined": {
+      "actual_calls": 3,
+      "correct_factual_answers": 2,
+      "appropriate_abstentions": 1,
+      "content_success": 3,
+      "exact_supported_citations": 3,
+      "denominator": 3
+    }
+  },
+  "limitations": [
+    "Three diagnostic questions per variant do not establish dev400/holdout100 answer accuracy.",
+    "These six generations use earlier combined-v1 data and unchanged retrieval conditions; do not relabel later candidates as these model calls.",
+    "Single stochastic responses cannot establish a causal generation improvement.",
+    "No answer accuracy improvement observed: baseline3/3 and combined3/3."
+  ]
+}

@@ -1,0 +1,210 @@
+{
+  "schema": "golden_search_reproduction_allowlist_v1",
+  "phase": "final",
+  "purpose": "actual_experiment",
+  "git_base": "8e0ccca3ee27ec3ff565774fcfe8a0ba0ead798c",
+  "expected_git_head": "716101246cb7ad6c184ce4b4998232a2cd3c2700",
+  "repository_patterns": [
+    "app/**/*",
+    "scripts/*.py",
+    "tests/*.py",
+    "requirements*.txt",
+    "README.md",
+    "data/eval/*",
+    "docs/golden-search-*.md",
+    "docs/data/golden-search-*.json",
+    "docs/data/golden-search-*.jsonl",
+    "artifacts/tokenizer-lib/**/*",
+    "artifacts/tokenizer-cache/*",
+    "artifacts/tokenizer-manifest.json",
+    "artifacts/golden-search-eval/**/*",
+    "configs/**/*"
+  ],
+  "repository_files": [],
+  "external_files": [],
+  "exclude_prefixes": [
+    "artifacts/golden-search-eval/runtime"
+  ],
+  "exclude_paths": [
+    "artifacts/golden-search-eval/lab.sqlite3",
+    "docs/data/golden-search-bundle-inventory-20261125.json",
+    "docs/data/golden-search-bundle-pack-report-20261125.json",
+    "docs/data/golden-search-bundle-restore-report-20261125.json",
+    "docs/data/golden-search-bundle-replay-report-20261125.json",
+    "docs/golden-search-results-2026-11-25.md",
+    "artifacts/golden-search-eval/lab.sqlite3-shm",
+    "artifacts/golden-search-eval/lab.sqlite3-wal",
+    "artifacts/golden-search-eval/lab.sqlite3-journal"
+  ],
+  "opaque_repository_patterns": [
+    "data/eval/golden_500*.jsonl",
+    "artifacts/golden-search-eval/vectors/holdout.*",
+    "artifacts/golden-search-eval/*/holdout-*.json",
+    "artifacts/golden-search-eval/*/holdout-*.jsonl",
+    "artifacts/golden-search-eval/comparisons/final100-*",
+    "docs/data/golden-search-final-evaluation-20261125.json"
+  ],
+  "required_repository_files": [
+    "scripts/package_golden_search_reproduction.py",
+    "scripts/run_golden_search_eval.py",
+    "scripts/run_luna_causal_eval.py",
+    "app/pipeline/online.py",
+    "app/pipeline/index_store.py",
+    "requirements.txt",
+    "data/eval/golden_500_dev_20261125.jsonl",
+    "data/eval/golden_500_holdout_20261125.jsonl",
+    "data/eval/audit_20261124.jsonl",
+    "data/eval/audit_controls_20261124.jsonl",
+    "data/eval/luna_causal_workbench_extra_20261125.jsonl",
+    "data/eval/golden_search_new_traces_20261125.jsonl",
+    "artifacts/tokenizer-manifest.json",
+    "artifacts/golden-search-eval/inputs/baseline-input.json",
+    "artifacts/golden-search-eval/state.json",
+    "docs/data/golden-search-new-traces-20261125.json",
+    "scripts/run_golden_reranker_probe.py",
+    "artifacts/golden-search-eval/single_model_minilm/local-model-manifest.json",
+    "artifacts/golden-search-eval/single_model_minilm/diagnostic-local-reranker-probe.json",
+    "artifacts/golden-search-eval/single_model_minilm/workbench2-local-reranker-probe.json",
+    "artifacts/golden-search-eval/single_model_minilm/diagnostic-gate.json",
+    "docs/data/golden-search-token-calibration-20261125.json",
+    "docs/data/golden-search-context-diagnostic-source-review-20261125.json",
+    "docs/data/golden-search-whole-page-loss-review-20261125.json",
+    "docs/data/golden-search-later-trace-count-20261125.json",
+    "docs/data/golden-search-preservation-20261125.json",
+    "artifacts/golden-search-eval/freeze-final.json",
+    "docs/data/golden-search-final-evaluation-20261125.json",
+    "docs/golden-search-evaluation-commands-20261125.md",
+    "docs/data/golden-search-results-summary-20261125.json",
+    "docs/data/golden-search-selected-source-review-20261125.json",
+    "artifacts/golden-search-eval/final-freeze-verification.json",
+    "artifacts/golden-search-eval/api-usage-ledger-final.json",
+    "artifacts/golden-search-eval/vectors/holdout.npz",
+    "artifacts/golden-search-eval/vectors/holdout.json",
+    "artifacts/golden-search-eval/comparisons/final100-hit-change-ledger.jsonl",
+    "artifacts/golden-search-eval/comparisons/final100-rank-change-ledger.jsonl",
+    "artifacts/golden-search-eval/comparisons/final100-comparison.json",
+    "artifacts/golden-search-eval/baseline/holdout-started.json",
+    "artifacts/golden-search-eval/baseline/holdout-vectors.json",
+    "artifacts/golden-search-eval/baseline/holdout-cases.jsonl",
+    "artifacts/golden-search-eval/baseline/holdout-traces.jsonl",
+    "artifacts/golden-search-eval/baseline/holdout-summary.json",
+    "artifacts/golden-search-eval/selected/holdout-started.json",
+    "artifacts/golden-search-eval/selected/holdout-vectors.json",
+    "artifacts/golden-search-eval/selected/holdout-cases.jsonl",
+    "artifacts/golden-search-eval/selected/holdout-traces.jsonl",
+    "artifacts/golden-search-eval/selected/holdout-summary.json",
+    "docs/data/golden-search-bundle-seed-verification-20261125.json"
+  ],
+  "isolated_index_databases": [
+    {
+      "path": "artifacts/golden-search-bundle-seed/lab.sqlite3",
+      "build_globs": [
+        "artifacts/golden-search-eval/*/build.json"
+      ]
+    }
+  ],
+  "original_pdf_references": [
+    {
+      "source_file": "inkjet_dcpt830dw.pdf",
+      "sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+      "physical_pages": 467,
+      "original_path": "/workspace/brother-rag-lab/data/pdfs/inkjet_dcpt830dw.pdf"
+    },
+    {
+      "source_file": "laser_dcpl2508dw.pdf",
+      "sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+      "physical_pages": 633,
+      "original_path": "/workspace/brother-rag-lab/data/pdfs/laser_dcpl2508dw.pdf"
+    },
+    {
+      "source_file": "QSG-INKJET-CVT830.pdf",
+      "sha256": "9c48b9b77861f38384c260dc3156bbc616ab35d113d21de8aad74b7b90891c10",
+      "physical_pages": 4,
+      "original_path": "/workspace/brother-rag-lab/data/pdfs/QSG-INKJET-CVT830.pdf"
+    },
+    {
+      "source_file": "QSG-LASER-CVL2480.pdf",
+      "sha256": "46ae3f930e39901434c11ebaf7dd18d31102f2bff567b783cf2aa074eb1ee43b",
+      "physical_pages": 4,
+      "original_path": "/workspace/brother-rag-lab/data/pdfs/QSG-LASER-CVL2480.pdf"
+    }
+  ],
+  "replay_contract": {
+    "work_relative": "artifacts/golden-search-eval",
+    "runner": "scripts/run_golden_search_eval.py",
+    "freeze_relative": "artifacts/golden-search-eval/freeze-final.json",
+    "selected_variants": [
+      "baseline",
+      "selected"
+    ],
+    "validation_cohort": "diagnostic",
+    "validation_generation_calls": 0,
+    "selected_policy_description": "Final selected: single_known_model + whole-page top20; existing MMR; idx_4495f37954; text-embedding-3-small/1536; external model weights not required.",
+    "external_model_weights_required": [],
+    "validation_variant": "selected"
+  },
+  "final_required_after_root_signal": [
+    "artifacts/golden-search-eval/freeze-final.json",
+    "docs/data/golden-search-final-evaluation-20261125.json",
+    "docs/golden-search-evaluation-commands-20261125.md",
+    "docs/data/golden-search-results-summary-20261125.json",
+    "docs/data/golden-search-selected-source-review-20261125.json",
+    "docs/data/golden-search-token-calibration-20261125.json",
+    "artifacts/golden-search-eval/final-freeze-verification.json",
+    "artifacts/golden-search-eval/api-usage-ledger-final.json",
+    "artifacts/golden-search-eval/vectors/holdout.npz",
+    "artifacts/golden-search-eval/vectors/holdout.json",
+    "artifacts/golden-search-eval/comparisons/final100-hit-change-ledger.jsonl",
+    "artifacts/golden-search-eval/comparisons/final100-rank-change-ledger.jsonl",
+    "artifacts/golden-search-eval/comparisons/final100-comparison.json",
+    "artifacts/golden-search-eval/baseline/holdout-started.json",
+    "artifacts/golden-search-eval/baseline/holdout-vectors.json",
+    "artifacts/golden-search-eval/baseline/holdout-cases.jsonl",
+    "artifacts/golden-search-eval/baseline/holdout-traces.jsonl",
+    "artifacts/golden-search-eval/baseline/holdout-summary.json",
+    "artifacts/golden-search-eval/selected/holdout-started.json",
+    "artifacts/golden-search-eval/selected/holdout-vectors.json",
+    "artifacts/golden-search-eval/selected/holdout-cases.jsonl",
+    "artifacts/golden-search-eval/selected/holdout-traces.jsonl",
+    "artifacts/golden-search-eval/selected/holdout-summary.json"
+  ],
+  "pending_final_roles": [],
+  "prior_bundle_reference": {
+    "purpose": "Historical 203-answer audit and original Luna provenance; not required to initialize the round2 index/replay.",
+    "bytes": 52117100,
+    "sha256": "722dcb0328fbee761ebe387623413e3793856710650d3f482fd10cbcef23b1d7",
+    "original_path": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/luna-causal-reproduction-2026-11-25.tar.xz"
+  },
+  "policy": [
+    "Preparation-only allowlist: actual pack is rejected until phase becomes final after root signal.",
+    "Protected evaluation data are copied as opaque bytes with exact SHA; never interpreted to plan changes.",
+    "All raw cases/traces/snapshots in allowed experiment subtree are retained; no metric-based selection.",
+    "Exclude all runtime/Qdrant, entire SQLite files, .git, environment/credential material and original PDF binaries.",
+    "Only three public index tables and selected index artifact/input rows are exported."
+  ],
+  "rejected_optional_experiments": [
+    {
+      "variant": "single_model_minilm",
+      "model": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "decision": "rejected_no_development400",
+      "reason": "Diagnostic evidence units 46->44/49 and complete cases 31->30 despite Hit@5 23->27.",
+      "development400_executed": false,
+      "evaluation100_executed": false,
+      "wrapper_path": "scripts/run_golden_reranker_probe.py",
+      "manifest_path": "artifacts/golden-search-eval/single_model_minilm/local-model-manifest.json",
+      "gate_path": "artifacts/golden-search-eval/single_model_minilm/diagnostic-gate.json",
+      "raw_results_preserved": true,
+      "model_weights_included": false,
+      "selected_restore_dependency": false
+    }
+  ],
+  "implementation_commit": "716101246cb7ad6c184ce4b4998232a2cd3c2700",
+  "final_report_and_postpack_receipts_external": true,
+  "finalized_at_utc": "2026-11-25T11:30:54.023799+00:00",
+  "final_fixed_hashes": {
+    "artifacts/golden-search-eval/freeze-final.json": "19ffa3b28f53948805bae2cd6eb491ca7dae83ab80419bdf15e667f05632164a",
+    "docs/data/golden-search-final-evaluation-20261125.json": "5514fa7ef4db439fddcb0b03cb3e17d1d7ddcdedcf331467db5814f90419bd69",
+    "docs/golden-search-evaluation-commands-20261125.md": "0b553e10cadf7575e51e6df9d862acb3ece98a47a703119d998870ae45c0dec3",
+    "docs/data/golden-search-selected-source-review-20261125.json": "9096aab36b4c70303e015c5b47091e03685469f335579c814d016dfefb36123d"
+  }
+}

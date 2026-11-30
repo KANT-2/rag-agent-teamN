@@ -1,0 +1,2238 @@
+{
+  "schema": "causal_reproduction_inventory_v1",
+  "created_at_unix": 1795595102.6546545,
+  "phase": "inventory_only_no_export",
+  "files": [
+    {
+      "path": "repo/docs/luna-causal-audit-2026-11-25.md",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/luna-causal-audit-2026-11-25.md",
+      "role": "repository_file",
+      "bytes": 42128,
+      "sha256": "3a8f89f41cc20c102c6a450219a4b095f72786c902a2d74d1cd51d8266548198"
+    },
+    {
+      "path": "repo/docs/luna-causal-full-review-1-2026-11-25.md",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/luna-causal-full-review-1-2026-11-25.md",
+      "role": "repository_file",
+      "bytes": 101320,
+      "sha256": "51ffa6f4a75ee0fad3545b03a6f04c4ac4d1a62d141bc39fd34a8687e2324a4f"
+    },
+    {
+      "path": "repo/docs/luna-causal-full-review-2-2026-11-25.md",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/luna-causal-full-review-2-2026-11-25.md",
+      "role": "repository_file",
+      "bytes": 41517,
+      "sha256": "bcfb1ce4f339b0ef5066d9a4a154805bc96856b3aebce2fecd17c75340d16bdc"
+    },
+    {
+      "path": "repo/docs/luna-causal-glyph-evaluation-2026-11-25.md",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/luna-causal-glyph-evaluation-2026-11-25.md",
+      "role": "repository_file",
+      "bytes": 11227,
+      "sha256": "c4d8aafbbc20899c74d3f2c508bc26b008c27e740cbb6132c035b2da21af72ec"
+    },
+    {
+      "path": "repo/docs/luna-causal-preservation-2026-11-25.md",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/luna-causal-preservation-2026-11-25.md",
+      "role": "repository_file",
+      "bytes": 3518,
+      "sha256": "d904069a7456911e8abb834d1e4e0df719cba338baa156ff9e6a52b983bb54d1"
+    },
+    {
+      "path": "repo/docs/luna-causal-provenance-2026-11-25.md",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/luna-causal-provenance-2026-11-25.md",
+      "role": "repository_file",
+      "bytes": 5287,
+      "sha256": "5fc3d12e5338083328e9a9192e80622b692d2f66b8c6f43c2d262f59ca6e52f5"
+    },
+    {
+      "path": "repo/docs/luna-causal-reproduction-bundle-2026-11-25.md",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/luna-causal-reproduction-bundle-2026-11-25.md",
+      "role": "repository_file",
+      "bytes": 8469,
+      "sha256": "58aa12f68da7b31bff973a85032156ba663e34b1f22a5188568de4f3995d4259"
+    },
+    {
+      "path": "repo/docs/luna-causal-trace-abstentions-2026-11-25.md",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/luna-causal-trace-abstentions-2026-11-25.md",
+      "role": "repository_file",
+      "bytes": 3823,
+      "sha256": "e2062b969d80db8191724f0f4be6ecd51a6997cec66b43dd6f0dbc4c4a0642e3"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-all-trace-review-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-all-trace-review-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 1629,
+      "sha256": "0854d8c395d11ce2c42b1f5a2b8402728c4c853d076e8915f602927a93cb8c48"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-bundle-allowlist-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-bundle-allowlist-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 7059,
+      "sha256": "f03e54de0727f1a4c0e7c3be5d22fff6e4fabc280f983549c18306d3ed827bc8"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-bundle-size-plan-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-bundle-size-plan-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 729,
+      "sha256": "53708b0f939ac600b14276322a430a73bac5086e13fdf706833bacb9b53f801d"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-bundle-tests-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-bundle-tests-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 846,
+      "sha256": "ec64b259ea19487d2258e8e69954678370df0089655644dcf645955e6093fe5e"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-cases-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-cases-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 106193,
+      "sha256": "7c9d2c3a84b17ab5c057858608ff7c4b55519bdce34410bbb43341a5d53d04da"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-citation-replay-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-citation-replay-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 2881,
+      "sha256": "0bf7acfe068ee1b39ed4a8e14a76f60e5dc7e079a38c2a193c99ac448907a5db"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-component-tests-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-component-tests-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 24327,
+      "sha256": "2c6683e98f260b0f3b3172082fcfdafd02f75a86f2f8ea44ed51ac825081e329"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-data-corrections-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-data-corrections-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 2614,
+      "sha256": "49810738820f410a4139fefc7bd97e8e6b1d189d0515a17aa7717e78fe3958e6"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-evaluation-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-evaluation-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 83939,
+      "sha256": "f075eb775dd890214ed96ad53995d38888b4e56950b232243990180eb59c06e1"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-evaluation-combined-input-check-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-evaluation-combined-input-check-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 1071,
+      "sha256": "cdec7cde93e602f3bb39e036cb997bdf78bcd46eac95fae624c39e13ae79fab1"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-evaluation-conditions-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-evaluation-conditions-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 9727,
+      "sha256": "eed8c3c30e7e9bf46a9c1063b35777b65db9887b58eab8ecb0cfb100d8ae8ed6"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-evaluation-final-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-evaluation-final-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 576975,
+      "sha256": "6ddb81d0d6070f5b1466dc4cc4ed97c72b25b71cba41d690c6d40cff8e96497b"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-evaluation-query-settings-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-evaluation-query-settings-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 4303866,
+      "sha256": "12ae9f2a4787c5a5b8def91e239a24b14c99bdb16db6c6fd3123c6f4ea9b3afe"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-evaluation-roles-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-evaluation-roles-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 12928,
+      "sha256": "859527dc3e7cb7b8fe0e1961b51d883a14baeab442c60063ce1cf10aa9494db0"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-evaluation-v2-input-check-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-evaluation-v2-input-check-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 86524,
+      "sha256": "831830c49770dc1cec70e955473dc42d304429ee77bdf3a1628ccf607d283205"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-evaluation-workbench2-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-evaluation-workbench2-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 92370,
+      "sha256": "3c5bd3e94a457e87aacced7b77001c9159a9443ac7c98e261e43d9c413854024"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-full-review-0-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-full-review-0-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 253180,
+      "sha256": "44789a1212a70614323e9f37cc4c6dc6ced1ee79110fc05a44daef387060d53d"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-full-review-0-notes-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-full-review-0-notes-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 21557,
+      "sha256": "afc63ae3f5bcbd6057244a0e8a0104441395069a99ee5455887fffa7d86cd487"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-full-review-1-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-full-review-1-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 962773,
+      "sha256": "37a5c8597ddfa50f6cca27265a9bb1b1457c147568efec68e9e9b8b211c0247a"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-full-review-2-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-full-review-2-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 737382,
+      "sha256": "6b14c024effa275b5078427e62cc125bc4532703caa52c534b7f8e8f861cfd06"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-full-trace-review-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-full-trace-review-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 3527,
+      "sha256": "ef26c8ea9c67bcb1f73a473822ecba42fe637f9ab3bf247bbad82027b0a209b9"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-generation-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-generation-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 13427,
+      "sha256": "ece32c0c2e8beaa074ebda37870d4490e71d7904415a2432e66b842330bad463"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-generation-source-review-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-generation-source-review-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 6741,
+      "sha256": "abd7f5604e4127440b1e1279ccd76de0c6188102d9de9f62a536b74eb53c39ed"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-glyph-evaluation-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-glyph-evaluation-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 122600,
+      "sha256": "e45859d6b0cf090d9d4df25f1e6ea15453f8106c4ef47a4b6c8b747fb9410db7"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-holdout-semantic-review-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-holdout-semantic-review-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 101118,
+      "sha256": "668e034a7ff1333046cd2d411c73fde48cc3bcbd35b5f2d4a1f9aa6d635f65c4"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-icon-corrections-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-icon-corrections-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 3308,
+      "sha256": "6584458f13b6b7ab0d15720d49a0042c758f82fc80f2d6c91f14d90d14d86a7e"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-offline-trace-census-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-offline-trace-census-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 845121,
+      "sha256": "2eb1ab06c3fa340aa718c286d601d5166403137d0327c63a2883e715685132c7"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-original-snapshots-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-original-snapshots-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 3350,
+      "sha256": "020d72977dfa122ec903e8ebe6f0e0b96c81818eb20cc82d25c17009242aab07"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-page-roles-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-page-roles-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 140860,
+      "sha256": "56137cae531ffd791eb6595d2f9b832cde1ee72365f302561134ec9ad8de9bfa"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-preservation-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-preservation-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 23496,
+      "sha256": "79fd2bf5b8e4d0b3025f7fbc0122cb4be83fba8ec67fb55ff506bf570b7850dc"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-provenance-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-provenance-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 1388559,
+      "sha256": "71fedbdc41b33cc4fa1b93e70993104a2c8ee13d48f6084aa3d2bd6c6e59f722"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-semantic-evidence-review-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-semantic-evidence-review-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 339283,
+      "sha256": "1eeedbd9cb68bdc7e6da00655441f0a764f1fe1362b9bec266e6ee063cd429bb"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-trace-abstentions-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-trace-abstentions-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 1026797,
+      "sha256": "de6439d2645f9f2f02cc92e04e409b3c12a6698519464604118ac3334a361f6e"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-workbench-citation-replay-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-workbench-citation-replay-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 1390,
+      "sha256": "7605b59aa4ea6eb930449ee959cb070a0035dda73b843428c4c1f4a8bc301616"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-workbench-full-review-2026-11-25.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-workbench-full-review-2026-11-25.json",
+      "role": "repository_file",
+      "bytes": 2840279,
+      "sha256": "cf58750fa966108bcf1f09b0668bad891fa68abbf0a47c5550f002e524192e22"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-citation-replay-cases-2026-11-25.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-citation-replay-cases-2026-11-25.jsonl",
+      "role": "repository_file",
+      "bytes": 914779,
+      "sha256": "7883cbad58f73df634d1177eea4231f77757483fc98359c69fceb50f24a48654"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-full-trace-review-cases-2026-11-25.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-full-trace-review-cases-2026-11-25.jsonl",
+      "role": "repository_file",
+      "bytes": 343170,
+      "sha256": "2e946768eeceb18481b9c48421b1a17cd5c03a11d5453962c1e50d90d5a217c9"
+    },
+    {
+      "path": "repo/docs/data/luna-causal-workbench-citation-replay-cases-2026-11-25.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-workbench-citation-replay-cases-2026-11-25.jsonl",
+      "role": "repository_file",
+      "bytes": 109604,
+      "sha256": "aa7f191cd0b64a0ef199f57f9b1ed96325687d761fad1cf8b1173516ce39ed46"
+    },
+    {
+      "path": "repo/artifacts/causal-inputs/combined-v1-report.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-inputs/combined-v1-report.json",
+      "role": "repository_file",
+      "bytes": 3763493,
+      "sha256": "b16308a0ebb5f9e20f54a5b50ca36e305bbc3fc7acc37156ddd5f1747c6ea6ed"
+    },
+    {
+      "path": "repo/artifacts/causal-inputs/combined-v1.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-inputs/combined-v1.json",
+      "role": "repository_file",
+      "bytes": 3727464,
+      "sha256": "57fc06e41cd1c21f7be0e9defc8cb3e26c1978bc28757d4afbc845d06f5060d9"
+    },
+    {
+      "path": "repo/artifacts/causal-inputs/combined-v2-report.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-inputs/combined-v2-report.json",
+      "role": "repository_file",
+      "bytes": 1452688,
+      "sha256": "3567bb69a99f5241bc6b5068361aa13982d7bc5483445ed3bb18507cd2f9c399"
+    },
+    {
+      "path": "repo/artifacts/causal-inputs/combined-v2.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-inputs/combined-v2.json",
+      "role": "repository_file",
+      "bytes": 3727525,
+      "sha256": "9d6e2baec4c931e6bf9be063d4466725aec113ca10d4c3a2faf753836cc08f3b"
+    },
+    {
+      "path": "repo/artifacts/causal-inputs/deskew-v1-report.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-inputs/deskew-v1-report.json",
+      "role": "repository_file",
+      "bytes": 708,
+      "sha256": "133aecde142c92ca6580d42ee1bb5af1fb7b454c641ef29f15035f64e08cb1b4"
+    },
+    {
+      "path": "repo/artifacts/causal-inputs/deskew-v1.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-inputs/deskew-v1.json",
+      "role": "repository_file",
+      "bytes": 1700747,
+      "sha256": "64f7146db696bfce32c759564ba78b2e72da4d489fa904fba86ec9884eef6ad3"
+    },
+    {
+      "path": "repo/artifacts/causal-inputs/roles-v1-report.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-inputs/roles-v1-report.json",
+      "role": "repository_file",
+      "bytes": 1433490,
+      "sha256": "9c96f0d2e7c6132933de411283634161741eaa280314fd93f37cd9c55e592626"
+    },
+    {
+      "path": "repo/artifacts/causal-inputs/roles-v1.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-inputs/roles-v1.json",
+      "role": "repository_file",
+      "bytes": 1802843,
+      "sha256": "79fe59a695f5837d5a28b781ae2cc772a0504f08717af8027a59bbca5d71315f"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/development-literal-misses.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/development-literal-misses.json",
+      "role": "repository_file",
+      "bytes": 120178,
+      "sha256": "d97b3981d190d1ec40d9551b7cdaa5da1534dd9c4ac5504542a065b9ee55d8ff"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/final-three-arm-freeze.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/final-three-arm-freeze.json",
+      "role": "repository_file",
+      "bytes": 19855,
+      "sha256": "640b8f0df17b6c99f994c22ee31bcedd02bf22313afc5c494f4e394b6873b1b6"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/provider-probe.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/provider-probe.json",
+      "role": "repository_file",
+      "bytes": 31634,
+      "sha256": "a67c2b846848b1472cb1eb38d92fc531a746e3f3791e77a17504ff4e4cee8964"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/query-vectors-dev.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/query-vectors-dev.json",
+      "role": "repository_file",
+      "bytes": 101377,
+      "sha256": "0396a4de2aca12a3c4ad352be7cf83cfeea00cb4223a86c73a37ae883f8d36f1"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/query-vectors-diagnostic.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/query-vectors-diagnostic.json",
+      "role": "repository_file",
+      "bytes": 11590,
+      "sha256": "93eb09940b299bcc2c143e83533ea2ff7f611ea6e5fc01daf6bc0419dcaa0560"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/query-vectors-extra.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/query-vectors-extra.json",
+      "role": "repository_file",
+      "bytes": 1038,
+      "sha256": "d81558c74507323c540a4a0dccfdc77eca52c36d5234019adf867d89185427fe"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/query-vectors-holdout.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/query-vectors-holdout.json",
+      "role": "repository_file",
+      "bytes": 25593,
+      "sha256": "c581f0277e32feffc17a08de6a6b9116a3202bb1967e3272677bf28c339dd802"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/query-vectors-workbench2.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/query-vectors-workbench2.json",
+      "role": "repository_file",
+      "bytes": 646,
+      "sha256": "492740d622455931025bd9ddd1bbcc9aa725894dd75148f2f0835250fab5c9e8"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/seed.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/seed.json",
+      "role": "repository_file",
+      "bytes": 184,
+      "sha256": "30abf24c5884cf4b2031dffa511a38a7d537a1ce79fce71faf025bc96ad54ad5"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/query-vectors-dev.npz",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/query-vectors-dev.npz",
+      "role": "repository_file",
+      "bytes": 2231694,
+      "sha256": "a3be03f3a5f9ea66e2844a67448e9493e483495fe37c541555900f88cb3680dd"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/query-vectors-diagnostic.npz",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/query-vectors-diagnostic.npz",
+      "role": "repository_file",
+      "bytes": 241151,
+      "sha256": "b935d9be4bc601c9e908485fe015c90d797aa24ca389990119ab29fb7422b56c"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/query-vectors-extra.npz",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/query-vectors-extra.npz",
+      "role": "repository_file",
+      "bytes": 17044,
+      "sha256": "e1c35804fd6f4717a505c1e457d30d20979eb86d01581b9da784f9c4b396764d"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/query-vectors-holdout.npz",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/query-vectors-holdout.npz",
+      "role": "repository_file",
+      "bytes": 556913,
+      "sha256": "590c223b58111bff2afa6e13a8bad6f3b39493dfc4ed9cf706ffae7e6d92f167"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/query-vectors-workbench2.npz",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/query-vectors-workbench2.npz",
+      "role": "repository_file",
+      "bytes": 11248,
+      "sha256": "e2bfa97f2e84d06fdb29fb1482c2e08f3f36419bae0b867c4f00edadcce1dc36"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/baseline/build.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/baseline/build.json",
+      "role": "repository_file",
+      "bytes": 27978,
+      "sha256": "d393630fbd25ca6bda76ea58a117265224f3633369e9b12e7971662bccb13c99"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined/build.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined/build.json",
+      "role": "repository_file",
+      "bytes": 28176,
+      "sha256": "a6170c43e29756b9d28c5fc215b9ff66a6143736ea4ecd504bc5f9523d1d2629"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_depth100/build.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_depth100/build.json",
+      "role": "repository_file",
+      "bytes": 28845,
+      "sha256": "9596b09c4382b0980efc58a105f93acdfbc326453e1cb245c714c05370be038c"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_depth100_context40/build.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_depth100_context40/build.json",
+      "role": "repository_file",
+      "bytes": 28703,
+      "sha256": "781b6ce3c6b284d4a27e1bed5ab58fb9ec3e7a4f71c16b9d5b8969594ee5c178"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2/build.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2/build.json",
+      "role": "repository_file",
+      "bytes": 28179,
+      "sha256": "13fc922231dddd7d9e2da24ebc0141c63aebedabfbf5978e2ed96935da266b44"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2_depth100_context40/build.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2_depth100_context40/build.json",
+      "role": "repository_file",
+      "bytes": 28934,
+      "sha256": "dac2dc2fcc7355129db8cb9423aa49dae5492dce4d366f678f9891b16f8c95cd"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/deskew/build.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/deskew/build.json",
+      "role": "repository_file",
+      "bytes": 27994,
+      "sha256": "d16826ee9d7dffbb9e2468f5659f08bca87c5cded3679bac18f59a2ef88da38d"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/roles/build.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/roles/build.json",
+      "role": "repository_file",
+      "bytes": 28170,
+      "sha256": "69462287347aace66ca338e1e980dc4bea8901b7a1043fd9e7c7d7eebb283b62"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/baseline/config.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/baseline/config.json",
+      "role": "repository_file",
+      "bytes": 3955,
+      "sha256": "0a77c236cbafbbb5785c472f1586280a41f43e16611102852aa66f7695b622f9"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined/config.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined/config.json",
+      "role": "repository_file",
+      "bytes": 3956,
+      "sha256": "8ac040b0b00201fac1a3d06498d514ef8eb83ce76170556d1b12661f1ddf8a1c"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_depth100/config.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_depth100/config.json",
+      "role": "repository_file",
+      "bytes": 3958,
+      "sha256": "5d7bc1ccd10adee6c3d8165f46477defc7a9778286ccf1376ebf3703899e6eb8"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_depth100_context40/config.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_depth100_context40/config.json",
+      "role": "repository_file",
+      "bytes": 3958,
+      "sha256": "5fc1675777ee7e7f96c6c436d17a2ab23fcc17561e4e566c8ccac2ae0e36a589"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2/config.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2/config.json",
+      "role": "repository_file",
+      "bytes": 3956,
+      "sha256": "e5abced87038193a1dbd7d3122a94be1ec4e6bad5325513ae6f110ad40979822"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2_depth100_context40/config.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2_depth100_context40/config.json",
+      "role": "repository_file",
+      "bytes": 3958,
+      "sha256": "b50a5f2d4d859cb033fb35044b655dd38a377b9a16bbc8899ac3abd89525d5e4"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/deskew/config.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/deskew/config.json",
+      "role": "repository_file",
+      "bytes": 3955,
+      "sha256": "f55cf5a1f14b57fff28caeb931f0b847a9486d231e62699506d4e85576b198d6"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/roles/config.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/roles/config.json",
+      "role": "repository_file",
+      "bytes": 3956,
+      "sha256": "6b975413c5874d92557a90682cff98ef3add7b69034dd1a2b2ca9a179c87cdca"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/baseline/dev-cases.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/baseline/dev-cases.jsonl",
+      "role": "repository_file",
+      "bytes": 59579256,
+      "sha256": "c4f42891c86e3c78afd904cf78a8a6a0a529b6f68a4f4d0a361e2051b1e27720"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/baseline/diagnostic-cases.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/baseline/diagnostic-cases.jsonl",
+      "role": "repository_file",
+      "bytes": 6279150,
+      "sha256": "e79a98e38207e725cac9b5a5c373571ed14a0847a44e7f5f8c670eff98859559"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/baseline/extra-cases.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/baseline/extra-cases.jsonl",
+      "role": "repository_file",
+      "bytes": 492466,
+      "sha256": "e3683698be6abb93cb735d5c3d456394f6e1848c0e148a59ad22c7861833571e"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/baseline/holdout-cases.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/baseline/holdout-cases.jsonl",
+      "role": "repository_file",
+      "bytes": 14931606,
+      "sha256": "65ff99a0b6de83d46b155547ade4d4561ecbd678e332637c4246a41640f7996d"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/baseline/workbench2-cases.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/baseline/workbench2-cases.jsonl",
+      "role": "repository_file",
+      "bytes": 276613,
+      "sha256": "52a49b7b0c115ce2064e497b6a9db4edda8284e2c80631e4ad9e0c2a660685f4"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined/dev-cases.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined/dev-cases.jsonl",
+      "role": "repository_file",
+      "bytes": 58556287,
+      "sha256": "7de56fab948b98d16ad9019724324b95b7dbf04555ce45a0a6e30ea789317ecb"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined/diagnostic-cases.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined/diagnostic-cases.jsonl",
+      "role": "repository_file",
+      "bytes": 6279803,
+      "sha256": "dffa6d503fcaad0443bfeab7b8e790a9048ec07d5aae17deaad23fd47aca50cb"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined/extra-cases.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined/extra-cases.jsonl",
+      "role": "repository_file",
+      "bytes": 489265,
+      "sha256": "7d06dc3c577834394ecd439a52fae652539f66109d0e758cb614aca6c747b0e1"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_depth100/dev-cases.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_depth100/dev-cases.jsonl",
+      "role": "repository_file",
+      "bytes": 63856965,
+      "sha256": "eaec03c12632badefbcc146a3c23c28de9f5c5e0b8b8fd5496912720ea357e11"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_depth100/diagnostic-cases.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_depth100/diagnostic-cases.jsonl",
+      "role": "repository_file",
+      "bytes": 6888295,
+      "sha256": "9905e2086efb5b9cce4ae9995b6981eb6c0154e3ea1a56fe6779c5978a17ebf0"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_depth100_context40/dev-cases.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_depth100_context40/dev-cases.jsonl",
+      "role": "repository_file",
+      "bytes": 72386838,
+      "sha256": "39088ab877c2bb3c550c95860e0cbf5526e83926527ca4952156010bfb13f54c"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_depth100_context40/diagnostic-cases.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_depth100_context40/diagnostic-cases.jsonl",
+      "role": "repository_file",
+      "bytes": 7766353,
+      "sha256": "87209ff779147423089b2883eea55a5fa25e16a503f774c06ca77a974d67adff"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2/dev-cases.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2/dev-cases.jsonl",
+      "role": "repository_file",
+      "bytes": 58554200,
+      "sha256": "78b13994c66b0e42c294b0b9bc64b720da25c96fce8c25468b75e4fb45e7bdde"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2/diagnostic-cases.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2/diagnostic-cases.jsonl",
+      "role": "repository_file",
+      "bytes": 6280369,
+      "sha256": "cce37447a8d51feb706213fcb6d323fe6736be7a86c9d933296b6b580b675d49"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2/holdout-cases.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2/holdout-cases.jsonl",
+      "role": "repository_file",
+      "bytes": 14637485,
+      "sha256": "aaa9af5a990f126f0a5256fb5f4cfd661d2fff9ea1ce3104ab3768056f4528d2"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2/workbench2-cases.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2/workbench2-cases.jsonl",
+      "role": "repository_file",
+      "bytes": 273570,
+      "sha256": "73b171f752f9c3f294b30f878fa56da1cf6ea3c468a50e84dcd469ac1f010f52"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2_depth100_context40/dev-cases.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2_depth100_context40/dev-cases.jsonl",
+      "role": "repository_file",
+      "bytes": 72401107,
+      "sha256": "03c858f33a4d1a46b8ad1f12ba0af4f2250f946c5363314e65141640c087caf1"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2_depth100_context40/diagnostic-cases.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2_depth100_context40/diagnostic-cases.jsonl",
+      "role": "repository_file",
+      "bytes": 7766845,
+      "sha256": "11369dbb03e0cf97fbafb1971b4efbf0deb1f3e5f040d53fc3f7bb732fe4ad51"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2_depth100_context40/holdout-cases.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2_depth100_context40/holdout-cases.jsonl",
+      "role": "repository_file",
+      "bytes": 18157345,
+      "sha256": "dab30a15ffffa66f7dd2f3455186419555f9aa7fa30c76d209d98f9e55b3e687"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2_depth100_context40/workbench2-cases.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2_depth100_context40/workbench2-cases.jsonl",
+      "role": "repository_file",
+      "bytes": 360797,
+      "sha256": "5cb55ee8045186c2f2057ed1db1859cdf64ecc029bb93a57ed9bcc17a33805d7"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/deskew/dev-cases.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/deskew/dev-cases.jsonl",
+      "role": "repository_file",
+      "bytes": 59574793,
+      "sha256": "9390cea1a3537cc861b2dbddd9fac60a7cb6d97bbb8162595f1ccc472a5dff22"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/deskew/diagnostic-cases.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/deskew/diagnostic-cases.jsonl",
+      "role": "repository_file",
+      "bytes": 6279076,
+      "sha256": "5fcd30bd5da2c066f8c6a69b59ef6e016f3dfdc9af06d1d077e4d1e4719bcc9f"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/roles/dev-cases.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/roles/dev-cases.jsonl",
+      "role": "repository_file",
+      "bytes": 58552723,
+      "sha256": "3502c56bade77cecc0b49d478195b661d2b8d863af51d51852e2e1a6ddad92e1"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/roles/diagnostic-cases.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/roles/diagnostic-cases.jsonl",
+      "role": "repository_file",
+      "bytes": 6279679,
+      "sha256": "290a403eb0191b5355939210696c4126f2bf7e7860b347e6fde6711ba4ee376d"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/baseline/dev-traces.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/baseline/dev-traces.jsonl",
+      "role": "repository_file",
+      "bytes": 110187765,
+      "sha256": "6469fc56e8c1789577179d71e49e998c5920f21e21dea5a22a337780be73dbe3"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/baseline/diagnostic-traces.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/baseline/diagnostic-traces.jsonl",
+      "role": "repository_file",
+      "bytes": 11578500,
+      "sha256": "e2385f6757836146470b3f106b41103e85a1c36791516b69f0f9024b017f993a"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/baseline/extra-traces.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/baseline/extra-traces.jsonl",
+      "role": "repository_file",
+      "bytes": 870544,
+      "sha256": "56ea082e5b8bead6794f96d116371c327b6c6ce265dd6fe01eb8e4978e00bfb7"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/baseline/holdout-traces.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/baseline/holdout-traces.jsonl",
+      "role": "repository_file",
+      "bytes": 27744883,
+      "sha256": "044ae5fe4d5059a60266ea458dd93045dbb7aba8a5a0d38c17c562369baff0d0"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/baseline/workbench2-traces.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/baseline/workbench2-traces.jsonl",
+      "role": "repository_file",
+      "bytes": 527451,
+      "sha256": "1276bf9406e47254feeec64d7afeac4ba2be4b225c93e7ae98f416d9d346dccf"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined/dev-traces.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined/dev-traces.jsonl",
+      "role": "repository_file",
+      "bytes": 109814189,
+      "sha256": "4d48aa12f38c7eca6c104f21b540f94bacbceb1f7c97cadeb017166c24311e4b"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined/diagnostic-traces.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined/diagnostic-traces.jsonl",
+      "role": "repository_file",
+      "bytes": 11587662,
+      "sha256": "d747557c71d40a601a0da02ab2a06b93af234a4206faa44e4985e8b2444cd2ea"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined/extra-traces.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined/extra-traces.jsonl",
+      "role": "repository_file",
+      "bytes": 868912,
+      "sha256": "ba16dfe0343f1fa78dfea1a416c5a97b27e2460c129ade07b9eb4c427a6bd6e4"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_depth100/dev-traces.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_depth100/dev-traces.jsonl",
+      "role": "repository_file",
+      "bytes": 180984485,
+      "sha256": "89369c8fbcf00b47349701ae5a53ebf322ba805a59e10b9795160260512a6959"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_depth100/diagnostic-traces.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_depth100/diagnostic-traces.jsonl",
+      "role": "repository_file",
+      "bytes": 19019945,
+      "sha256": "a63e2257c2566ca14f051e26bfdc7bf9f13a5489872e60e9009704fec4285d2c"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_depth100_context40/dev-traces.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_depth100_context40/dev-traces.jsonl",
+      "role": "repository_file",
+      "bytes": 189512984,
+      "sha256": "cb7780595a01e1e02e7f607734efa85f0ddbd903cc1b265286957d5d408bdeb0"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_depth100_context40/diagnostic-traces.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_depth100_context40/diagnostic-traces.jsonl",
+      "role": "repository_file",
+      "bytes": 19897562,
+      "sha256": "abd76eb0349cdd112d4b8532de2364b2eee8dec88d8da862cbed15627ce63fb1"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2/dev-traces.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2/dev-traces.jsonl",
+      "role": "repository_file",
+      "bytes": 109812909,
+      "sha256": "e1881ce5149d3d942882037b07fb1aade28dd8d081f99c8818ce8df1b9333879"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2/diagnostic-traces.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2/diagnostic-traces.jsonl",
+      "role": "repository_file",
+      "bytes": 11588470,
+      "sha256": "ef3fd5f98151cb809014bb37976add79126d99f34b352ae8516c5079f9d7d17c"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2/holdout-traces.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2/holdout-traces.jsonl",
+      "role": "repository_file",
+      "bytes": 27636143,
+      "sha256": "063821f9ae2b24e9a38e17598d93c892e950896f472374821cbb74e234850042"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2/workbench2-traces.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2/workbench2-traces.jsonl",
+      "role": "repository_file",
+      "bytes": 526174,
+      "sha256": "eaa03fff377c4cf9b7b5a4de94b1b7de3c375a08681529a5fe505a396cf30590"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2_depth100_context40/dev-traces.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2_depth100_context40/dev-traces.jsonl",
+      "role": "repository_file",
+      "bytes": 189525746,
+      "sha256": "be3ec4b211bfd10776b0e04bfd5fabeffa11abffe504ca9d9a170cb7b124331e"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2_depth100_context40/diagnostic-traces.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2_depth100_context40/diagnostic-traces.jsonl",
+      "role": "repository_file",
+      "bytes": 19898388,
+      "sha256": "c946a1da81f32ef2f19595d84bdfa621876435da5bf6f336fc7dbdf1765d90e5"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2_depth100_context40/holdout-traces.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2_depth100_context40/holdout-traces.jsonl",
+      "role": "repository_file",
+      "bytes": 47658664,
+      "sha256": "9f5512e9cc823b7aaab93d75c26bef6d30ec242d30b1544b2d967382231b5928"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2_depth100_context40/workbench2-traces.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2_depth100_context40/workbench2-traces.jsonl",
+      "role": "repository_file",
+      "bytes": 859409,
+      "sha256": "f00a3edf78830cf5a44a432a57f75431112dfe992aa2c066f998075878cce57d"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/deskew/dev-traces.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/deskew/dev-traces.jsonl",
+      "role": "repository_file",
+      "bytes": 110185484,
+      "sha256": "e79ef2444d6036321da7e2009e4590ede811e402b2c73de8f602ffa2cbdd05bd"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/deskew/diagnostic-traces.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/deskew/diagnostic-traces.jsonl",
+      "role": "repository_file",
+      "bytes": 11578420,
+      "sha256": "f32eaca3b26cc3540582dd018c23d8df4b44792c1f6ff5403b953ec81e11b59a"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/roles/dev-traces.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/roles/dev-traces.jsonl",
+      "role": "repository_file",
+      "bytes": 109811993,
+      "sha256": "642377ef91ee5114f34d86627b586b23b53245da4a6e44132f683297cf5e0038"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/roles/diagnostic-traces.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/roles/diagnostic-traces.jsonl",
+      "role": "repository_file",
+      "bytes": 11587520,
+      "sha256": "32fd4ee6bf7a61a9ee9199726d5bc764b08445628928bbe3b69d8f9b2d9022b0"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/baseline/dev-summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/baseline/dev-summary.json",
+      "role": "repository_file",
+      "bytes": 18687,
+      "sha256": "85953b8fc7b0f0c08a01ecf2b8f4e39dc67faf13b09ee1836147b2b3c69765f3"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/baseline/diagnostic-summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/baseline/diagnostic-summary.json",
+      "role": "repository_file",
+      "bytes": 18909,
+      "sha256": "62d5503c4c6d9d00ce75bbda4e5ff7c995d88162b98bcdb5bce6936b0445313e"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/baseline/extra-summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/baseline/extra-summary.json",
+      "role": "repository_file",
+      "bytes": 18936,
+      "sha256": "cb3edc8231e8034ee8a4feda1a228155aedb6ab5cc94b36ae59e8d4be7d6707b"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/baseline/holdout-summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/baseline/holdout-summary.json",
+      "role": "repository_file",
+      "bytes": 18826,
+      "sha256": "1266664b97a8e686877165285002113599245f4cb0767ea8ea2f107bf08b2d66"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/baseline/workbench2-summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/baseline/workbench2-summary.json",
+      "role": "repository_file",
+      "bytes": 18708,
+      "sha256": "0a0c26c4917afcc5b5e670fc10817b42a09149647bac26d28c5dc16e8d8eabab"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined/dev-summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined/dev-summary.json",
+      "role": "repository_file",
+      "bytes": 18978,
+      "sha256": "2d2d8753553e6c57671477ffad83ccfb8fa07edd18df6425bad018cb873f3bf4"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined/diagnostic-summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined/diagnostic-summary.json",
+      "role": "repository_file",
+      "bytes": 19189,
+      "sha256": "e96fbd79d98b894b73be0c368a09b2c1277b69739dc801641821972046a19eda"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined/extra-summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined/extra-summary.json",
+      "role": "repository_file",
+      "bytes": 18936,
+      "sha256": "6fc1f355918c5a598d36d990e744afd4c07ff99234383de5fe22620737e8c505"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_depth100/dev-summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_depth100/dev-summary.json",
+      "role": "repository_file",
+      "bytes": 18995,
+      "sha256": "3cd1dd80263972b3babd40d2acce38d2e5d5712ccf08c985423a333e590b355d"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_depth100/diagnostic-summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_depth100/diagnostic-summary.json",
+      "role": "repository_file",
+      "bytes": 19208,
+      "sha256": "9e37a985132fb9daf4b5daca999c4c8726daa3450e787635f7dc0b7c7eeeca2d"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_depth100_context40/dev-summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_depth100_context40/dev-summary.json",
+      "role": "repository_file",
+      "bytes": 19047,
+      "sha256": "c385ffcfa21597eb4a59a61dc7256244655425d6709235a38d2d7f7dc208b440"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_depth100_context40/diagnostic-summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_depth100_context40/diagnostic-summary.json",
+      "role": "repository_file",
+      "bytes": 19266,
+      "sha256": "42cd57e72b95353b532c3493901dc58a4106e3a142703fa0e80d930f2e9c3aec"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2/dev-summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2/dev-summary.json",
+      "role": "repository_file",
+      "bytes": 18984,
+      "sha256": "bb8c58f6744d29b25db8e3e2ba04fb6a927810d7ce33f9c4860f01dad6c3e8c3"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2/diagnostic-summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2/diagnostic-summary.json",
+      "role": "repository_file",
+      "bytes": 19195,
+      "sha256": "63a6467dbdc036a41d3cecf5c04f6b2f32f3c021e2eee07bf460271e184d74f1"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2/holdout-summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2/holdout-summary.json",
+      "role": "repository_file",
+      "bytes": 18832,
+      "sha256": "d7e9fb7c38a5ac5bfcc3698d148c2ff865e28e01403d376a3a06644adf67ff75"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2/workbench2-summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2/workbench2-summary.json",
+      "role": "repository_file",
+      "bytes": 18714,
+      "sha256": "90b4a80d89ec2b5f703041e31e909fb9b66e1704d041eeae751f928268c23b08"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2_depth100_context40/dev-summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2_depth100_context40/dev-summary.json",
+      "role": "repository_file",
+      "bytes": 19053,
+      "sha256": "576cd3d88c1c6c91b58b5b3c88124e0388b51f366df22b5481139fc1470dea21"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2_depth100_context40/diagnostic-summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2_depth100_context40/diagnostic-summary.json",
+      "role": "repository_file",
+      "bytes": 19272,
+      "sha256": "2afa43a863a77c2b1c1e50aacd4bfc66a480a0f36186791eb0add1bba3ab077f"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2_depth100_context40/holdout-summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2_depth100_context40/holdout-summary.json",
+      "role": "repository_file",
+      "bytes": 18870,
+      "sha256": "f0a5977f838945831bef87c3eb58a8e3519e4565d6eb6cf25b12e6542d0861d8"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2_depth100_context40/workbench2-summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2_depth100_context40/workbench2-summary.json",
+      "role": "repository_file",
+      "bytes": 18752,
+      "sha256": "a7ce0428e4d4be135cf35132d44037fc635469804a24a6640819506dbd8c4d4e"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/deskew/dev-summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/deskew/dev-summary.json",
+      "role": "repository_file",
+      "bytes": 18683,
+      "sha256": "e33c317af788529e419843cd0bc3a90414149c82b666f5f8798fef53d06d3c5c"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/deskew/diagnostic-summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/deskew/diagnostic-summary.json",
+      "role": "repository_file",
+      "bytes": 18905,
+      "sha256": "d1b9c3669149281eed17615d931a99c52d6d024b23684a7607150f9ec0b2964c"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/roles/dev-summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/roles/dev-summary.json",
+      "role": "repository_file",
+      "bytes": 18972,
+      "sha256": "86a0070e931493c76e489c4b72a336785852eac9d8b334b3c82955c838c476bf"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/roles/diagnostic-summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/roles/diagnostic-summary.json",
+      "role": "repository_file",
+      "bytes": 19183,
+      "sha256": "10a10a5a8abfc8758957845dcd904b8dec96d91497cca031eceeb3049dbb03d2"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/generations/baseline/config.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/generations/baseline/config.json",
+      "role": "repository_file",
+      "bytes": 17465,
+      "sha256": "967e602fe2d96920c22fdb1369109b32d26f2b3f306aa75275a501e402fa21cf"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/generations/baseline/luna-trace-extra-01.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/generations/baseline/luna-trace-extra-01.json",
+      "role": "repository_file",
+      "bytes": 197116,
+      "sha256": "01324cf425940729420b8277388eaefc93ca5523ba11ed7e82cc766e525d790e"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/generations/baseline/luna-trace-extra-02.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/generations/baseline/luna-trace-extra-02.json",
+      "role": "repository_file",
+      "bytes": 189980,
+      "sha256": "8af193ace289fcc1ce1f6eeab7f72dd559f60d2284ad2c168a856fbb728f7b47"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/generations/baseline/luna-trace-extra-03.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/generations/baseline/luna-trace-extra-03.json",
+      "role": "repository_file",
+      "bytes": 178839,
+      "sha256": "82bf93d8b38e8e77462d95cd433eef30d4f25c2544a74bcaf7c0ab0fa2d702c5"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/generations/baseline/summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/generations/baseline/summary.json",
+      "role": "repository_file",
+      "bytes": 606,
+      "sha256": "3d26e5add38d5491fe55affc326a9429aaa24496141d89edc35dd67c866e5d18"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/generations/combined/config.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/generations/combined/config.json",
+      "role": "repository_file",
+      "bytes": 17465,
+      "sha256": "820c40f75516fb8ec211f9cc2f09c653e0f4decbf3353fa026b20d9fade42d4a"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/generations/combined/luna-trace-extra-01.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/generations/combined/luna-trace-extra-01.json",
+      "role": "repository_file",
+      "bytes": 190755,
+      "sha256": "c0700431473b950942f5d7824a7576cd6c4e4e472b2ce50c36ec3e54e8dd0c24"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/generations/combined/luna-trace-extra-02.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/generations/combined/luna-trace-extra-02.json",
+      "role": "repository_file",
+      "bytes": 189974,
+      "sha256": "4853c33e6c9a35daed9f987f02b0191bd5ff2e6357192cfba9adf91d9eecd042"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/generations/combined/luna-trace-extra-03.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/generations/combined/luna-trace-extra-03.json",
+      "role": "repository_file",
+      "bytes": 179164,
+      "sha256": "677391686c1c20b8af1db3067b00c73b60b80f6dba8f5ed6f734468785454353"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/generations/combined/summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/generations/combined/summary.json",
+      "role": "repository_file",
+      "bytes": 606,
+      "sha256": "28b01dc68e37126c6cd019588bd8d2c9cbcf39f55a90ec0491b3afae51b62c0d"
+    },
+    {
+      "path": "repo/artifacts/trace-full-audit/audit34-depth-probe.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/trace-full-audit/audit34-depth-probe.json",
+      "role": "repository_file",
+      "bytes": 37532,
+      "sha256": "db319eb40f6e6fbe0098aca13fcce38b191e1bde712cf4d599d540d7a923590c"
+    },
+    {
+      "path": "repo/artifacts/trace-full-audit/audit34-ranking-diagnostic.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/trace-full-audit/audit34-ranking-diagnostic.json",
+      "role": "repository_file",
+      "bytes": 3738,
+      "sha256": "4e08e171a87fa307fdc37de53a2109bc4960985683a3db8e91eeef125f3bd3e7"
+    },
+    {
+      "path": "repo/artifacts/trace-full-audit/packet-0-absence-search.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/trace-full-audit/packet-0-absence-search.json",
+      "role": "repository_file",
+      "bytes": 1110,
+      "sha256": "a2cb668c4929da9c4ad5375ed9db25828ee876e379a23fd4e0e34aa6c86c60ae"
+    },
+    {
+      "path": "repo/artifacts/trace-full-audit/packet-0-index.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/trace-full-audit/packet-0-index.json",
+      "role": "repository_file",
+      "bytes": 9509,
+      "sha256": "4b07f351a0a5596c6822bafce70d385bb22e081197dc2dd6a1857fde9ca77e02"
+    },
+    {
+      "path": "repo/artifacts/trace-full-audit/packet-0-source-pages.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/trace-full-audit/packet-0-source-pages.json",
+      "role": "repository_file",
+      "bytes": 65990,
+      "sha256": "057012d7c55f6b374a81e697c168874a5ca85bb31f3254ce7b0db4580130e44f"
+    },
+    {
+      "path": "repo/artifacts/trace-full-audit/packet-1-index.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/trace-full-audit/packet-1-index.json",
+      "role": "repository_file",
+      "bytes": 9204,
+      "sha256": "4b9313f6348aed43a6d79f1dc7a08b19c49d320793fa86d8386ce179346cbbec"
+    },
+    {
+      "path": "repo/artifacts/trace-full-audit/packet-2-index.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/trace-full-audit/packet-2-index.json",
+      "role": "repository_file",
+      "bytes": 9677,
+      "sha256": "1a48fe3e41f4c9fc6af10ab3a7abc5c9f0c2560e5ec3d52817fe30c9e1823c3a"
+    },
+    {
+      "path": "repo/artifacts/trace-full-audit/workbench-jam-input-pages.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/trace-full-audit/workbench-jam-input-pages.json",
+      "role": "repository_file",
+      "bytes": 8556,
+      "sha256": "fdded34fe401b66b3431e98e45e1d0444041f44bd2dab274918342d2d8a87d8f"
+    },
+    {
+      "path": "repo/artifacts/trace-full-audit/workbench-packet.summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/trace-full-audit/workbench-packet.summary.json",
+      "role": "repository_file",
+      "bytes": 715,
+      "sha256": "f1ea1517ff8a8f0cb2df6572c32de35ae9eceec7ed311e138a86a6ca6115cabc"
+    },
+    {
+      "path": "repo/artifacts/trace-full-audit/workbench-prior-review-links.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/trace-full-audit/workbench-prior-review-links.json",
+      "role": "repository_file",
+      "bytes": 2904,
+      "sha256": "1e436ca50dd979beec6e1fda99dd4a22593f07815cda5e2492b6eed6f6b3e654"
+    },
+    {
+      "path": "repo/artifacts/trace-full-audit/workbench-source-pages.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/trace-full-audit/workbench-source-pages.json",
+      "role": "repository_file",
+      "bytes": 16773,
+      "sha256": "74828d6d735aa6a2509d6eced8fb46b3cdb581ec9473339b0fca815027fe6427"
+    },
+    {
+      "path": "repo/artifacts/trace-full-audit/audit34-depth-probe-traces.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/trace-full-audit/audit34-depth-probe-traces.jsonl",
+      "role": "repository_file",
+      "bytes": 5745971,
+      "sha256": "a896226545240c42dac7efcb543b4f850fb579f21158968aeb96ee49911e78a3"
+    },
+    {
+      "path": "repo/artifacts/trace-full-audit/packet-0.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/trace-full-audit/packet-0.jsonl",
+      "role": "repository_file",
+      "bytes": 9548284,
+      "sha256": "42822a508d0c68d5cf2d581e41a070322b36e0c5c8c71e3563fb4d89b5b757ec"
+    },
+    {
+      "path": "repo/artifacts/trace-full-audit/packet-1.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/trace-full-audit/packet-1.jsonl",
+      "role": "repository_file",
+      "bytes": 11374635,
+      "sha256": "a18a24c29c92b61e538d96c877f42c1fd9997cba4e70281b9e5fe8d338851a5d"
+    },
+    {
+      "path": "repo/artifacts/trace-full-audit/packet-2.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/trace-full-audit/packet-2.jsonl",
+      "role": "repository_file",
+      "bytes": 11297631,
+      "sha256": "4d60735fa02f727223c414a17544403a76d089828dfc76f69f20466c364ef178"
+    },
+    {
+      "path": "repo/artifacts/trace-full-audit/workbench-packet.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/trace-full-audit/workbench-packet.jsonl",
+      "role": "repository_file",
+      "bytes": 2120776,
+      "sha256": "a75e9f49dbf4db537e2797a9137b4471417c17e7fd254b88b1f95338b86490bf"
+    },
+    {
+      "path": "repo/artifacts/causal-originals/QSG-INKJET-CVT830__idx_33ef8cf44fa07548.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-originals/QSG-INKJET-CVT830__idx_33ef8cf44fa07548.jsonl",
+      "role": "repository_file",
+      "bytes": 91207,
+      "sha256": "a7c7debda980a7e52411ab6c96fa616b43b15ec02e1482da9612b72d71215875"
+    },
+    {
+      "path": "repo/artifacts/causal-originals/QSG-LASER-CVL2480__idx_33ef8cf44fa07548.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-originals/QSG-LASER-CVL2480__idx_33ef8cf44fa07548.jsonl",
+      "role": "repository_file",
+      "bytes": 57476,
+      "sha256": "15c0d6c892639704de4fa0e4e3eb67ace0302c5e8f6c2ef229c9cffa8bc879e6"
+    },
+    {
+      "path": "repo/artifacts/causal-originals/inkjet_dcpt830dw__idx_33ef8cf44fa07548.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-originals/inkjet_dcpt830dw__idx_33ef8cf44fa07548.jsonl",
+      "role": "repository_file",
+      "bytes": 5943600,
+      "sha256": "3023350d7202dd1385fd371070b70953f47e4e4da735feddf11badcfe71513a4"
+    },
+    {
+      "path": "repo/artifacts/causal-originals/laser_dcpl2508dw__idx_33ef8cf44fa07548.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-originals/laser_dcpl2508dw__idx_33ef8cf44fa07548.jsonl",
+      "role": "repository_file",
+      "bytes": 9099642,
+      "sha256": "aa4e9f9aa06c89ea949babf789688d4e2874399d27a38d19286d5cffd4990740"
+    },
+    {
+      "path": "repo/artifacts/causal-glyph/query-vectors.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-glyph/query-vectors.json",
+      "role": "repository_file",
+      "bytes": 1414,
+      "sha256": "7e18125df71fa75bf5bf83fa664c82f67b14b2f8309a83d2ceff80245e77d67b"
+    },
+    {
+      "path": "repo/artifacts/causal-glyph/source-snapshot.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-glyph/source-snapshot.json",
+      "role": "repository_file",
+      "bytes": 287,
+      "sha256": "a19636ecd365e04b37c91e4275bbbc8d63a2d91fcbf8a7740b1b9b46ab1e82fd"
+    },
+    {
+      "path": "repo/artifacts/causal-glyph/query-vectors.npz",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-glyph/query-vectors.npz",
+      "role": "repository_file",
+      "bytes": 16680,
+      "sha256": "ea0461e7f0dbf36b9be98fb9e772a9761a249a397b348bada69dbff3cb0940c3"
+    },
+    {
+      "path": "repo/artifacts/causal-glyph/after/build.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-glyph/after/build.json",
+      "role": "repository_file",
+      "bytes": 28180,
+      "sha256": "77f2d987b7085414c1ed7a56a68975b626715d88b870cb8189d2037b066df8a5"
+    },
+    {
+      "path": "repo/artifacts/causal-glyph/after/generation-summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-glyph/after/generation-summary.json",
+      "role": "repository_file",
+      "bytes": 544,
+      "sha256": "f48ce88c23a45b928cd74f39be326f0dda3cd303abf706058629dba81cc12185"
+    },
+    {
+      "path": "repo/artifacts/causal-glyph/after/retrieval-manifest.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-glyph/after/retrieval-manifest.json",
+      "role": "repository_file",
+      "bytes": 21499,
+      "sha256": "8f2380694ea570a4c288abd32dc77d5a47f8b145bffd34cf66805976c5986dfc"
+    },
+    {
+      "path": "repo/artifacts/causal-glyph/after/source-build.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-glyph/after/source-build.json",
+      "role": "repository_file",
+      "bytes": 212,
+      "sha256": "91891f04218d8fac38083e74e4d8fe8cb4286e41999436b1f1d9266e73027f54"
+    },
+    {
+      "path": "repo/artifacts/causal-glyph/before/build.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-glyph/before/build.json",
+      "role": "repository_file",
+      "bytes": 28177,
+      "sha256": "3890ec0337b83b1b1780a8373ed3967e0bc02818f185bcc4adeb5b0ba1584b2a"
+    },
+    {
+      "path": "repo/artifacts/causal-glyph/before/generation-summary.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-glyph/before/generation-summary.json",
+      "role": "repository_file",
+      "bytes": 545,
+      "sha256": "9bf2d3b3de6dec4891a6f0b4951683e1bc2c3807bcb32b5b967fe2e3880ceaac"
+    },
+    {
+      "path": "repo/artifacts/causal-glyph/before/retrieval-manifest.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-glyph/before/retrieval-manifest.json",
+      "role": "repository_file",
+      "bytes": 21499,
+      "sha256": "cd5744418407a721df229eec1005606807312ab5a5fa596da8df185ad2e9f3b0"
+    },
+    {
+      "path": "repo/artifacts/causal-glyph/before/source-build.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-glyph/before/source-build.json",
+      "role": "repository_file",
+      "bytes": 209,
+      "sha256": "26f98921594ad726565cebe48785ef584ef7a722279fa6c1f517a30d115d3e22"
+    },
+    {
+      "path": "repo/artifacts/causal-glyph/after/retrieval-cases.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-glyph/after/retrieval-cases.jsonl",
+      "role": "repository_file",
+      "bytes": 502761,
+      "sha256": "2dc227ee4ad904eb303b01ba9386b7fe92c5ac2155fdbf1b0e2a311fa9d9c4aa"
+    },
+    {
+      "path": "repo/artifacts/causal-glyph/after/retrieval-traces.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-glyph/after/retrieval-traces.jsonl",
+      "role": "repository_file",
+      "bytes": 885790,
+      "sha256": "1bbf0b5a8709987e7ebea9111f5ea8ea678b9a019c6750d0c659d6d530a3cae5"
+    },
+    {
+      "path": "repo/artifacts/causal-glyph/before/retrieval-cases.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-glyph/before/retrieval-cases.jsonl",
+      "role": "repository_file",
+      "bytes": 501772,
+      "sha256": "cdfb8a2f70aede430c2e245005b6a2611c9bf766ae07eff1c14d0a0d89d7dc36"
+    },
+    {
+      "path": "repo/artifacts/causal-glyph/before/retrieval-traces.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-glyph/before/retrieval-traces.jsonl",
+      "role": "repository_file",
+      "bytes": 885171,
+      "sha256": "adbe13a9a0ce2393e5535fbbedcc8ba5c2574f0e4916418ac50c8c0e43735bf9"
+    },
+    {
+      "path": "repo/artifacts/causal-glyph/after/generations/luna-glyph-extra-01.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-glyph/after/generations/luna-glyph-extra-01.json",
+      "role": "repository_file",
+      "bytes": 180043,
+      "sha256": "4de571f8bfd5d0ccd2396cdb65c20e9c45bdf94f5dfe045ecaa78343c190c45f"
+    },
+    {
+      "path": "repo/artifacts/causal-glyph/after/generations/luna-glyph-extra-02.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-glyph/after/generations/luna-glyph-extra-02.json",
+      "role": "repository_file",
+      "bytes": 177350,
+      "sha256": "7dc8170e18000f08af74a5e56e102d93c3e89b270c6e8180e755d9dcde011dcc"
+    },
+    {
+      "path": "repo/artifacts/causal-glyph/after/generations/luna-glyph-extra-03.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-glyph/after/generations/luna-glyph-extra-03.json",
+      "role": "repository_file",
+      "bytes": 186846,
+      "sha256": "8298b189bf623268f956c4ef5f0cb85a9be6c0e1de3259d99eed891ca03bda1c"
+    },
+    {
+      "path": "repo/artifacts/causal-glyph/before/generations/luna-glyph-extra-01.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-glyph/before/generations/luna-glyph-extra-01.json",
+      "role": "repository_file",
+      "bytes": 180813,
+      "sha256": "f64f16d54c5c2dbe5903a3ec196399b74bfc792f70a2b18aef1cea8189251610"
+    },
+    {
+      "path": "repo/artifacts/causal-glyph/before/generations/luna-glyph-extra-02.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-glyph/before/generations/luna-glyph-extra-02.json",
+      "role": "repository_file",
+      "bytes": 177660,
+      "sha256": "0290861ac67a5f97cb7be091091efe146adbec8767b2bddd79ec4f65631079e1"
+    },
+    {
+      "path": "repo/artifacts/causal-glyph/before/generations/luna-glyph-extra-03.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-glyph/before/generations/luna-glyph-extra-03.json",
+      "role": "repository_file",
+      "bytes": 186582,
+      "sha256": "76c06f7e5a6e568f4073d6426cfc7cd44d9dbbddc8a94617caec9253f95de722"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/baseline/holdout-started.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/baseline/holdout-started.json",
+      "role": "repository_file",
+      "bytes": 223,
+      "sha256": "211d8ca7cf8907800108c3be0023950b0ad72c15f697b8bdce40ed2227926374"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2/holdout-started.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2/holdout-started.json",
+      "role": "repository_file",
+      "bytes": 223,
+      "sha256": "1061719acbabb1f94fbf226de738ba4ebfcfa11c4d4d571431067616e721c188"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/combined_v2_depth100_context40/holdout-started.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/combined_v2_depth100_context40/holdout-started.json",
+      "role": "repository_file",
+      "bytes": 223,
+      "sha256": "f48d2e42f90db714fc3288112bbb8010aa6aca2366f18031b251d871273d7cff"
+    },
+    {
+      "path": "repo/data/eval/luna_causal_glyph_extra_20261125.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/data/eval/luna_causal_glyph_extra_20261125.jsonl",
+      "role": "repository_file",
+      "bytes": 6799,
+      "sha256": "fc8bde2d5b2a7c3b5648e592d93f06f7b01c64c2803d526e7eef1b3f9500a613"
+    },
+    {
+      "path": "repo/data/eval/luna_causal_trace_extra_20261125.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/data/eval/luna_causal_trace_extra_20261125.jsonl",
+      "role": "repository_file",
+      "bytes": 8326,
+      "sha256": "7630cd9a40630a7d0de167cf0a2a1f3cc60b30e9301ff6f193c73fdeb36b210d"
+    },
+    {
+      "path": "repo/data/eval/luna_causal_workbench_extra_20261125.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/data/eval/luna_causal_workbench_extra_20261125.jsonl",
+      "role": "repository_file",
+      "bytes": 9659,
+      "sha256": "e6bc7508e16278e22af2d9e74819c268ab14fb637fce4482ebfe7b00e817ad72"
+    },
+    {
+      "path": "repo/scripts/audit_luna_cases.py",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/scripts/audit_luna_cases.py",
+      "role": "repository_file",
+      "bytes": 16142,
+      "sha256": "24a9ef24ef6aa45eb5d33704c57af4da7c205070ed33e278a4cbadbe2f29712f"
+    },
+    {
+      "path": "repo/scripts/audit_luna_glyph_diagnostics.py",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/scripts/audit_luna_glyph_diagnostics.py",
+      "role": "repository_file",
+      "bytes": 14236,
+      "sha256": "f2d162f19e667df5eaecb7dc505d3b69181b6c0a38778149158a15c3dfcf586e"
+    },
+    {
+      "path": "repo/scripts/audit_luna_provenance.py",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/scripts/audit_luna_provenance.py",
+      "role": "repository_file",
+      "bytes": 18281,
+      "sha256": "e5ea10c6ef8f94452532cf4f640e99d40d15cc8ff3458d787a3fc2f0c1016537"
+    },
+    {
+      "path": "repo/scripts/consolidate_luna_trace_review.py",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/scripts/consolidate_luna_trace_review.py",
+      "role": "repository_file",
+      "bytes": 7980,
+      "sha256": "b4f16e7a212642714571121c796df954e5b610e163d9492376ab776a65222bee"
+    },
+    {
+      "path": "repo/scripts/derive_luna_causal_query_variant.py",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/scripts/derive_luna_causal_query_variant.py",
+      "role": "repository_file",
+      "bytes": 3213,
+      "sha256": "4bafa1e1dc3acf4872736da2509916d10402d958de14c36078bcc344a8a8af63"
+    },
+    {
+      "path": "repo/scripts/generate_luna_causal_diagnostics.py",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/scripts/generate_luna_causal_diagnostics.py",
+      "role": "repository_file",
+      "bytes": 7389,
+      "sha256": "ac4b5ec8b2aba6e37c32bffa4f6c0a73ab2fb1a9ba38384ad8c0f5344b7959c8"
+    },
+    {
+      "path": "repo/scripts/review_luna_glyph_diagnostics.py",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/scripts/review_luna_glyph_diagnostics.py",
+      "role": "repository_file",
+      "bytes": 26155,
+      "sha256": "5111fc68765007d8f10d19620363800e507c083dd4971f6da4cfad91ec9d17ac"
+    },
+    {
+      "path": "repo/scripts/run_luna_causal_eval.py",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/scripts/run_luna_causal_eval.py",
+      "role": "repository_file",
+      "bytes": 27426,
+      "sha256": "adccb413b9e00d5b1c5c6f4050d6d3a78cad8b3c7d11b6afc0395a8cc6df6125"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/inkjet_dcpt830dw-p0025.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/inkjet_dcpt830dw-p0025.png",
+      "role": "repository_file",
+      "bytes": 15598,
+      "sha256": "d72400e843caf63bb648109b041f06e289552f7d4a62c3a55b65b6e478b9f7cc"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/inkjet_dcpt830dw-p0280.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/inkjet_dcpt830dw-p0280.png",
+      "role": "repository_file",
+      "bytes": 12808,
+      "sha256": "b0068d9542991dbdeb76eed796e62dd08b0afb8b725d2282c5c93344b833d013"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/inkjet_dcpt830dw-p0283.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/inkjet_dcpt830dw-p0283.png",
+      "role": "repository_file",
+      "bytes": 12838,
+      "sha256": "164b3fb661110e330247cdf75ddac67d297e006b5261c06d5ea0c222a572b8c6"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/inkjet_dcpt830dw-p0449.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/inkjet_dcpt830dw-p0449.png",
+      "role": "repository_file",
+      "bytes": 13625,
+      "sha256": "cda0c4011d54ae36b164c113b7e95b05866d340f070d2e4ea22eeb02a4498d29"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/laser_dcpl2508dw-p0053.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/laser_dcpl2508dw-p0053.png",
+      "role": "repository_file",
+      "bytes": 10789,
+      "sha256": "6eb7fa0878b5f8d951609ea57664a11851f6bc4c47777c0aef55e8a74b371ac9"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/laser_dcpl2508dw-p0115.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/laser_dcpl2508dw-p0115.png",
+      "role": "repository_file",
+      "bytes": 12676,
+      "sha256": "6a86cb322eff1b5c611a6b4962982b1bc18f047112c339be7f645bb96d5aab1d"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/laser_dcpl2508dw-p0125.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/laser_dcpl2508dw-p0125.png",
+      "role": "repository_file",
+      "bytes": 15474,
+      "sha256": "fb4f00a796b489870bb799253c97e7c9046ea27a74ebbe4570e18b0561abf3ab"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/laser_dcpl2508dw-p0134.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/laser_dcpl2508dw-p0134.png",
+      "role": "repository_file",
+      "bytes": 10454,
+      "sha256": "930e6a013554b5ed8e54e6f493f64880713ae9540cac133f50c8ac034a36158a"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/laser_dcpl2508dw-p0137.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/laser_dcpl2508dw-p0137.png",
+      "role": "repository_file",
+      "bytes": 10536,
+      "sha256": "0b805aabfe27de0db9fbe8077dddb2699429258ebeb8e1e4e19f28548ae6d6c5"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/laser_dcpl2508dw-p0162.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/laser_dcpl2508dw-p0162.png",
+      "role": "repository_file",
+      "bytes": 10943,
+      "sha256": "8226331e63fe88847753222f92ca81ecfc5cd6608bb9cdf2231eabf452d517a5"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/laser_dcpl2508dw-p0164.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/laser_dcpl2508dw-p0164.png",
+      "role": "repository_file",
+      "bytes": 13011,
+      "sha256": "63c13fad2e56da9b301199a3301ff539d143ee9b74c1b10ebbe2b1fd7a757dc4"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/laser_dcpl2508dw-p0193.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/laser_dcpl2508dw-p0193.png",
+      "role": "repository_file",
+      "bytes": 11469,
+      "sha256": "bd46872c88ae40e6d881e0be1dcfe77f5cd0b9f2f61a269c6d1d9505efcb5d80"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/laser_dcpl2508dw-p0195.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/laser_dcpl2508dw-p0195.png",
+      "role": "repository_file",
+      "bytes": 11458,
+      "sha256": "9018988a1b16cebd0e62400e025ed5f6638939433d4639e74ffe9f19d5df93a3"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/laser_dcpl2508dw-p0226.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/laser_dcpl2508dw-p0226.png",
+      "role": "repository_file",
+      "bytes": 11921,
+      "sha256": "a05e344bc2c3b06cce35c25d2df22f4888140b7001ebee2c1d4e67c594e68789"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/laser_dcpl2508dw-p0258.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/laser_dcpl2508dw-p0258.png",
+      "role": "repository_file",
+      "bytes": 13061,
+      "sha256": "351f01658aff8f7711d8ce2e00184ee86fa965d44f3992d5fb3bf81c1bf2d4ca"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/laser_dcpl2508dw-p0265.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/laser_dcpl2508dw-p0265.png",
+      "role": "repository_file",
+      "bytes": 14602,
+      "sha256": "816011d65fd30151aab4d2ea925c0ea51d1f7445ea0006bd2ed4faef3e04f032"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/laser_dcpl2508dw-p0320.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/laser_dcpl2508dw-p0320.png",
+      "role": "repository_file",
+      "bytes": 10580,
+      "sha256": "ef6b8d26f9979a14c27f30270898fb9fb234957c06eed114b2719579f6f83409"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/laser_dcpl2508dw-p0419.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/laser_dcpl2508dw-p0419.png",
+      "role": "repository_file",
+      "bytes": 12808,
+      "sha256": "ca39d61456a3b8ca31ab02be85fe54414530b687c53e9e761379e7051640f22d"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/laser_dcpl2508dw-p0464.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/laser_dcpl2508dw-p0464.png",
+      "role": "repository_file",
+      "bytes": 11144,
+      "sha256": "6094ec321701f82661a6c89eda6ed63515dc517432e2c220272ac861e4651c62"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/laser_dcpl2508dw-p0509.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/laser_dcpl2508dw-p0509.png",
+      "role": "repository_file",
+      "bytes": 15985,
+      "sha256": "38d9d8bd2213dbf80560d26c0d683adcd0a475c7ca3b3bcc2a59ca12f3baa15f"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/laser_dcpl2508dw-p0517.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/laser_dcpl2508dw-p0517.png",
+      "role": "repository_file",
+      "bytes": 18807,
+      "sha256": "b173e3f7b46d15dc21435ffe88d247be1939437348be60bd1fd0e233b3512b16"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/laser_dcpl2508dw-p0539.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/laser_dcpl2508dw-p0539.png",
+      "role": "repository_file",
+      "bytes": 11222,
+      "sha256": "3f5aab5fac03a3da132aa8674a31ab7d72af338f30ec7bec70643120c4011e4c"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/laser_dcpl2508dw-p0556.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/laser_dcpl2508dw-p0556.png",
+      "role": "repository_file",
+      "bytes": 11190,
+      "sha256": "6541a02f47ff5ab3742427010e75fb6085ca25de5d63e3f700b8ea8b29754e14"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/laser_dcpl2508dw-p0577.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/laser_dcpl2508dw-p0577.png",
+      "role": "repository_file",
+      "bytes": 11537,
+      "sha256": "f6fe5698e21e9c1e5eca8e3def8df311a3dd1baf2eab561e7c129e8d61c9c448"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/laser_dcpl2508dw-p0595.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/laser_dcpl2508dw-p0595.png",
+      "role": "repository_file",
+      "bytes": 11610,
+      "sha256": "61e0d273aa2e49f3b9ec2c070928a21d8407fdb29277184c91280cbc1be54f13"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/laser_dcpl2508dw-p0616.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/laser_dcpl2508dw-p0616.png",
+      "role": "repository_file",
+      "bytes": 13751,
+      "sha256": "fbddcbd2382fe7cd61854e7b1395ff82d5010ef50a019a01bd35709ba85e5203"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/navigation-contact-1.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/navigation-contact-1.png",
+      "role": "repository_file",
+      "bytes": 57729,
+      "sha256": "02312cf8cd4ea820056f66ccea091fe6987655c81b999b55d770d5815ee377a2"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/navigation-contact-2.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/navigation-contact-2.png",
+      "role": "repository_file",
+      "bytes": 46067,
+      "sha256": "4329bc16227185131cb5558c727853d24adee44ed9e36c3f82e8de1c9ca48ae0"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/navigation-contact-3.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/navigation-contact-3.png",
+      "role": "repository_file",
+      "bytes": 55234,
+      "sha256": "39056e7040ecc685a88ba95c32a3b097d9fe277b1f156aab871e53b197c2a684"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/navigation-contact-4.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/navigation-contact-4.png",
+      "role": "repository_file",
+      "bytes": 17801,
+      "sha256": "fdc3540ce60270ee5d42b952cf3242e41389762771d2c13a2b3b1c6dff33fd4a"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/roles-body-1.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/roles-body-1.png",
+      "role": "repository_file",
+      "bytes": 273536,
+      "sha256": "fe4c555efce81a7aba9a750cc15fdefe9eafa3ede5f930d0c7bd17d314937c7c"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/roles-cover-1.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/roles-cover-1.png",
+      "role": "repository_file",
+      "bytes": 85061,
+      "sha256": "5439a640347686680355664a62f9d1e22756e13cf9038341bf8aa3d0c1ad2c75"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/roles-toc-1.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/roles-toc-1.png",
+      "role": "repository_file",
+      "bytes": 562476,
+      "sha256": "b886ec5807cb64db05dca840ae8fb2f8cc52e45b23196744f7e23ffa56eefdd7"
+    },
+    {
+      "path": "repo/artifacts/provenance-renders/roles-toc-2.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/provenance-renders/roles-toc-2.png",
+      "role": "repository_file",
+      "bytes": 497921,
+      "sha256": "022d83a3ee4e977357f2086588650b96c28a7f3207a432436cded6fc49460c98"
+    },
+    {
+      "path": "repo/artifacts/trace-full-audit/review1-renders/inkjet-p456.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/trace-full-audit/review1-renders/inkjet-p456.png",
+      "role": "repository_file",
+      "bytes": 86463,
+      "sha256": "ee446798af4aad594ca3ec642fa3f91c9b95073a13a19bce88af95ccb0fcf57b"
+    },
+    {
+      "path": "repo/artifacts/trace-full-audit/review1-renders/laser-p132.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/trace-full-audit/review1-renders/laser-p132.png",
+      "role": "repository_file",
+      "bytes": 55067,
+      "sha256": "7bcf7f798d8f51a94a6dc2fe99b8ae890cfecd97c90e178d2786843b4305bb4f"
+    },
+    {
+      "path": "repo/artifacts/trace-full-audit/review1-renders/laser-p528.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/trace-full-audit/review1-renders/laser-p528.png",
+      "role": "repository_file",
+      "bytes": 24170,
+      "sha256": "d3b3b5219a2838a5f60862da0879c9ca54b6f6fa0aa915270a08c6197619cbf1"
+    },
+    {
+      "path": "repo/artifacts/trace-full-audit/review1-renders/laser-p626.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/trace-full-audit/review1-renders/laser-p626.png",
+      "role": "repository_file",
+      "bytes": 75551,
+      "sha256": "f1edb387acab98d59a5d727be9ff415e0d4bdacc73e3c2a9b770f722cb98c2a7"
+    },
+    {
+      "path": "repo/artifacts/trace-full-audit/review2-renders/inkjet-p459-trays.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/trace-full-audit/review2-renders/inkjet-p459-trays.png",
+      "role": "repository_file",
+      "bytes": 85009,
+      "sha256": "13287b5e27e6134cbaab0b06e55ac12ea89a48ddeeef9e26c9d0d782d82a701d"
+    },
+    {
+      "path": "repo/artifacts/trace-full-audit/review2-renders/inkjet-p67.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/trace-full-audit/review2-renders/inkjet-p67.png",
+      "role": "repository_file",
+      "bytes": 50585,
+      "sha256": "dbf4c5b6f3ca6d8b109c19c144851208710f033c02a860b9e478ccbe2feb4dbf"
+    },
+    {
+      "path": "repo/artifacts/trace-full-audit/review2-renders/laser-p622-copy.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/trace-full-audit/review2-renders/laser-p622-copy.png",
+      "role": "repository_file",
+      "bytes": 34158,
+      "sha256": "df185ed9f9d8981b00cdc5a0dbed63babea34a0fd255fe03cc62699ccfaed608"
+    },
+    {
+      "path": "repo/artifacts/trace-full-audit/review2-renders/laser-p623-copy.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/trace-full-audit/review2-renders/laser-p623-copy.png",
+      "role": "repository_file",
+      "bytes": 13506,
+      "sha256": "de29db85cb3031c0e6b5dc576bb09e0615fbf45162ae32196a8e3c6ff6074e28"
+    },
+    {
+      "path": "repo/artifacts/trace-full-audit/review2-renders/laser-p630-inbox.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/trace-full-audit/review2-renders/laser-p630-inbox.png",
+      "role": "repository_file",
+      "bytes": 47784,
+      "sha256": "fd6806f4f6700fade9eb8f927f9295ab697c00c201effef06f1ee2f86f15396f"
+    },
+    {
+      "path": "repo/artifacts/trace-full-audit/review2-renders/laser-p630-lower.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/trace-full-audit/review2-renders/laser-p630-lower.png",
+      "role": "repository_file",
+      "bytes": 92329,
+      "sha256": "d8c54acc150160ccc5b5128ff6f3988a57866ccd2662b74acdd1cc45df9f4e75"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/semantic-renders/button-glyph-map.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/semantic-renders/button-glyph-map.png",
+      "role": "repository_file",
+      "bytes": 43801,
+      "sha256": "a96311e2582c835286de098eef5a025b9f73b7e28324ec5a8b4120b5399b38be"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/semantic-renders/button-glyph-native-render.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/semantic-renders/button-glyph-native-render.png",
+      "role": "repository_file",
+      "bytes": 254746,
+      "sha256": "183ccbeb5ecb84c0c00eb939a21e6cc277ff441e95da421ccb6c4a8a07674a32"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/semantic-renders/holdout-glyph-map.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/semantic-renders/holdout-glyph-map.png",
+      "role": "repository_file",
+      "bytes": 15193,
+      "sha256": "ea1ea213d286137d4283b2fdcfee31255ef34325d7fb5efee44bdb71b4a4efcb"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/semantic-renders/holdout-laser400-table.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/semantic-renders/holdout-laser400-table.png",
+      "role": "repository_file",
+      "bytes": 21786,
+      "sha256": "39f44ad715e1fa738477c3415f4687dc7ef1b797749a796562da14c69489bced"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/semantic-renders/native-b.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/semantic-renders/native-b.png",
+      "role": "repository_file",
+      "bytes": 866,
+      "sha256": "c8279db453ee90ff5d8feaf6c6d37dcfb625ba2b8977f6d97084ed47e63d3511"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/semantic-renders/button-glyph-native-render.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/semantic-renders/button-glyph-native-render.json",
+      "role": "repository_file",
+      "bytes": 8159,
+      "sha256": "4e9f9e92af585ee3266fdd94df0813c3e696f84e4b58dcd6a8864f03cdf180db"
+    },
+    {
+      "path": "repo/artifacts/causal-eval/semantic-renders/holdout-glyph-map.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/causal-eval/semantic-renders/holdout-glyph-map.json",
+      "role": "repository_file",
+      "bytes": 1486,
+      "sha256": "bea90efcf15e9ea4614994ec7d5b1f6f95bed065be5884e013f57024e3d5fa9c"
+    },
+    {
+      "path": "repo/artifacts/evidence/laser-528-buttons.png",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/evidence/laser-528-buttons.png",
+      "role": "repository_file",
+      "bytes": 24324,
+      "sha256": "8597f001e5af059016793ec032edc8918853e77ed5cd5b3bc478d3616f48cd70"
+    },
+    {
+      "path": "repo/app/operators/citation_locator_ops.py",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/app/operators/citation_locator_ops.py",
+      "role": "repository_file",
+      "bytes": 6595,
+      "sha256": "ee29ab0bf48971c55c7d206c2510a7c1e6bee684ab7f35d867c9d220e452e438"
+    },
+    {
+      "path": "repo/scripts/package_causal_reproduction.py",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/scripts/package_causal_reproduction.py",
+      "role": "repository_file",
+      "bytes": 26352,
+      "sha256": "6189db10721b8058aacb4e2beb4d4521d42ee52ecc173d50ead97efef27b78ac"
+    },
+    {
+      "path": "repo/scripts/version_external_input.py",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/scripts/version_external_input.py",
+      "role": "repository_file",
+      "bytes": 18397,
+      "sha256": "0dba9e1cc746d62f6abad3b18e41c6b07cd8e0ddd2e9324955c6df7ea7cc30a4"
+    },
+    {
+      "path": "repo/scripts/audit_trace_abstentions.py",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/scripts/audit_trace_abstentions.py",
+      "role": "repository_file",
+      "bytes": 18459,
+      "sha256": "05c8bb96c786561f4e7fe5462c7039abfa46326aede0dc69b24303fad5ff1b4c"
+    },
+    {
+      "path": "repo/scripts/audit_workbench_traces.py",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/scripts/audit_workbench_traces.py",
+      "role": "repository_file",
+      "bytes": 5551,
+      "sha256": "bf8a6e03b389bfcfb57972fa4d285390e4c70e07c6890ac7dcadf7cbfcc962b4"
+    },
+    {
+      "path": "repo/scripts/replay_citation_locators.py",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/scripts/replay_citation_locators.py",
+      "role": "repository_file",
+      "bytes": 8443,
+      "sha256": "31deefceae1cdc3649a41b23138292ed1251b004bf28fae7c802070fb961518c"
+    },
+    {
+      "path": "repo/scripts/replay_workbench_citation_locators.py",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/scripts/replay_workbench_citation_locators.py",
+      "role": "repository_file",
+      "bytes": 4292,
+      "sha256": "8f182736a8cfbe096180e99b5f3beb5d86f6247d8f483ede6e34be0a00045dee"
+    },
+    {
+      "path": "repo/tests/test_citation_locators.py",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/tests/test_citation_locators.py",
+      "role": "repository_file",
+      "bytes": 5956,
+      "sha256": "fc9d760f784da50676fcbaada43b3fbb7de29d42ba9ef160533da16c34d2bcbe"
+    },
+    {
+      "path": "repo/tests/test_external_input_versioning.py",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/tests/test_external_input_versioning.py",
+      "role": "repository_file",
+      "bytes": 11313,
+      "sha256": "43cb540bbee2792951cfea3785a0d3ff4234ce0ae2accb4ddfede22b5944745a"
+    },
+    {
+      "path": "repo/tests/test_external_input_corrections.py",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/tests/test_external_input_corrections.py",
+      "role": "repository_file",
+      "bytes": 8855,
+      "sha256": "a3153d06c99e6955ef2ed78378e953d764d8114948b1d50fddb04d8afae4d488"
+    },
+    {
+      "path": "repo/tests/test_citation_page_boundaries.py",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/tests/test_citation_page_boundaries.py",
+      "role": "repository_file",
+      "bytes": 2555,
+      "sha256": "a2695349340f1a2919c6a29d2bff2801d332f361033664942e0fbea74719e6b9"
+    },
+    {
+      "path": "repo/tests/test_citation_page_resolution.py",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/tests/test_citation_page_resolution.py",
+      "role": "repository_file",
+      "bytes": 5352,
+      "sha256": "0937971c99c0eaa08cb480de98654b426cc4f6e7453a423a760d59ed81f9a74d"
+    },
+    {
+      "path": "repo/data/eval/golden_500_20261125.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/data/eval/golden_500_20261125.jsonl",
+      "role": "repository_file",
+      "bytes": 1536391,
+      "sha256": "1a239b4fbb32eec6320cc915f6315b2597ac0d33a3e3f674e578b5e5fdd24ef6"
+    },
+    {
+      "path": "repo/data/eval/golden_500_dev_20261125.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/data/eval/golden_500_dev_20261125.jsonl",
+      "role": "repository_file",
+      "bytes": 1228542,
+      "sha256": "912f9cce9c1211b0faa558524bf0f3ce08239cf30244c71e711e57ae8e6045f8"
+    },
+    {
+      "path": "repo/data/eval/golden_500_holdout_20261125.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/data/eval/golden_500_holdout_20261125.jsonl",
+      "role": "repository_file",
+      "bytes": 307849,
+      "sha256": "99a660bca564213eb9eda33fc19671259118ac51bcafdb6545326697a76df255"
+    },
+    {
+      "path": "repo/data/eval/audit_20261124.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/data/eval/audit_20261124.jsonl",
+      "role": "repository_file",
+      "bytes": 112849,
+      "sha256": "8186fec5822386b7a9eb3db7f9f41bdf5f1f900d8ebb1d6deebad3d558ae105d"
+    },
+    {
+      "path": "repo/data/eval/audit_controls_20261124.jsonl",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/data/eval/audit_controls_20261124.jsonl",
+      "role": "repository_file",
+      "bytes": 3738,
+      "sha256": "dfbb5c2dde5a04550114ab6d95a8ea94037d4a9f69d111d5e9719f6aec3dcb8b"
+    },
+    {
+      "path": "repo/artifacts/holdout-exclusions.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/holdout-exclusions.json",
+      "role": "repository_file",
+      "bytes": 9046,
+      "sha256": "516a35641c58100fcc3272359163bae965051995a9ba9de960d4ae1713ebde9a"
+    },
+    {
+      "path": "repo/artifacts/trace-full-audit/citation-version-correction-tests.xml",
+      "source": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125/artifacts/trace-full-audit/citation-version-correction-tests.xml",
+      "role": "repository_file",
+      "bytes": 15886,
+      "sha256": "d29681ad252a912f8e7b6ef7ce674ca908659fcaa2e6f53a12448fa875cc79e3"
+    },
+    {
+      "path": "inputs/reconstructed-baseline.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.recoveries/golden93-XZj3QjRj/reconstructed-input.json",
+      "role": "exact_reconstructed_baseline",
+      "bytes": 1700750,
+      "sha256": "802ec563153c2b57bd1ec31f0323a2227d5dd787c0c694d500c9600054da5924"
+    },
+    {
+      "path": "source-configs/recovery-config.json",
+      "source": "/workspace/brother-rag-lab/artifacts/.recoveries/golden-eval-EC7LGC27/config.json",
+      "role": "source_configuration",
+      "bytes": 4114,
+      "sha256": "722d271b7b51dc9dc2f2564f03534d6c7281795753acac8360963fa3d26998d5"
+    }
+  ],
+  "missing_required_files": [],
+  "raw_selected_file_bytes": 2046230389,
+  "isolated_index_artifacts": [
+    {
+      "source": "artifacts/causal-eval/lab.sqlite3",
+      "indexes": [
+        "idx_309ff7a08a",
+        "idx_4495f37954",
+        "idx_7d435d3a30",
+        "idx_b8f4650839",
+        "idx_c8143dd743"
+      ],
+      "artifacts": [
+        {
+          "path": "indexes/idx_309ff7a08a/chunks.jsonl",
+          "bytes": 5600562
+        },
+        {
+          "path": "indexes/idx_309ff7a08a/docs.jsonl",
+          "bytes": 1533884
+        },
+        {
+          "path": "indexes/idx_309ff7a08a/manifest.json",
+          "bytes": 3866
+        },
+        {
+          "path": "indexes/idx_309ff7a08a/repr.jsonl",
+          "bytes": 1855840
+        },
+        {
+          "path": "indexes/idx_309ff7a08a/vector_manifest.jsonl",
+          "bytes": 3107561
+        },
+        {
+          "path": "indexes/idx_309ff7a08a/vectors.npy",
+          "bytes": 12828800
+        },
+        {
+          "path": "indexes/idx_4495f37954/chunks.jsonl",
+          "bytes": 5444156
+        },
+        {
+          "path": "indexes/idx_4495f37954/docs.jsonl",
+          "bytes": 1493740
+        },
+        {
+          "path": "indexes/idx_4495f37954/manifest.json",
+          "bytes": 3866
+        },
+        {
+          "path": "indexes/idx_4495f37954/repr.jsonl",
+          "bytes": 1808925
+        },
+        {
+          "path": "indexes/idx_4495f37954/vector_manifest.jsonl",
+          "bytes": 3025579
+        },
+        {
+          "path": "indexes/idx_4495f37954/vectors.npy",
+          "bytes": 12454016
+        },
+        {
+          "path": "indexes/idx_7d435d3a30/chunks.jsonl",
+          "bytes": 5600566
+        },
+        {
+          "path": "indexes/idx_7d435d3a30/docs.jsonl",
+          "bytes": 1533886
+        },
+        {
+          "path": "indexes/idx_7d435d3a30/manifest.json",
+          "bytes": 3866
+        },
+        {
+          "path": "indexes/idx_7d435d3a30/repr.jsonl",
+          "bytes": 1855842
+        },
+        {
+          "path": "indexes/idx_7d435d3a30/vector_manifest.jsonl",
+          "bytes": 3107563
+        },
+        {
+          "path": "indexes/idx_7d435d3a30/vectors.npy",
+          "bytes": 12828800
+        },
+        {
+          "path": "indexes/idx_b8f4650839/chunks.jsonl",
+          "bytes": 5444033
+        },
+        {
+          "path": "indexes/idx_b8f4650839/docs.jsonl",
+          "bytes": 1493679
+        },
+        {
+          "path": "indexes/idx_b8f4650839/manifest.json",
+          "bytes": 3866
+        },
+        {
+          "path": "indexes/idx_b8f4650839/repr.jsonl",
+          "bytes": 1808864
+        },
+        {
+          "path": "indexes/idx_b8f4650839/vector_manifest.jsonl",
+          "bytes": 3025518
+        },
+        {
+          "path": "indexes/idx_b8f4650839/vectors.npy",
+          "bytes": 12454016
+        },
+        {
+          "path": "indexes/idx_c8143dd743/chunks.jsonl",
+          "bytes": 5444037
+        },
+        {
+          "path": "indexes/idx_c8143dd743/docs.jsonl",
+          "bytes": 1493681
+        },
+        {
+          "path": "indexes/idx_c8143dd743/manifest.json",
+          "bytes": 3866
+        },
+        {
+          "path": "indexes/idx_c8143dd743/repr.jsonl",
+          "bytes": 1808866
+        },
+        {
+          "path": "indexes/idx_c8143dd743/vector_manifest.jsonl",
+          "bytes": 3025520
+        },
+        {
+          "path": "indexes/idx_c8143dd743/vectors.npy",
+          "bytes": 12454016
+        }
+      ]
+    }
+  ],
+  "original_pdf_references": [
+    {
+      "source_file": "QSG-INKJET-CVT830.pdf",
+      "source_path": "/workspace/brother-rag-lab/data/pdfs/QSG-INKJET-CVT830.pdf",
+      "sha256": "9c48b9b77861f38384c260dc3156bbc616ab35d113d21de8aad74b7b90891c10",
+      "included_bytes": false
+    },
+    {
+      "source_file": "QSG-LASER-CVL2480.pdf",
+      "source_path": "/workspace/brother-rag-lab/data/pdfs/QSG-LASER-CVL2480.pdf",
+      "sha256": "46ae3f930e39901434c11ebaf7dd18d31102f2bff567b783cf2aa074eb1ee43b",
+      "included_bytes": false
+    },
+    {
+      "source_file": "inkjet_dcpt830dw.pdf",
+      "source_path": "/workspace/brother-rag-lab/data/pdfs/inkjet_dcpt830dw.pdf",
+      "sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+      "included_bytes": false
+    },
+    {
+      "source_file": "laser_dcpl2508dw.pdf",
+      "source_path": "/workspace/brother-rag-lab/data/pdfs/laser_dcpl2508dw.pdf",
+      "sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+      "included_bytes": false
+    }
+  ],
+  "excluded": [
+    "production DB",
+    "entire isolated DB",
+    "credential/auth/cache tables",
+    "environment/key/token files",
+    "Qdrant storage",
+    "original PDF binaries"
+  ],
+  "compression_plan": "Whole-file SHA256 dedup + exact float32-row dedup; tar.xz/LZMA2 64 MiB dictionary. Final size measured only after pack.",
+  "pending_final_files": [],
+  "archive_created": false
+}

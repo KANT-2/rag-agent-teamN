@@ -1,0 +1,8 @@
+{
+  "schema": "golden_search_reproduction_restore_report_v1",
+  "archive_sha256": "eb63370a2fe341ddecf36b1e2ae39533d5c565ff9f75a3db1df262f0ee287c32",
+  "restored_file_count": 1287,
+  "every_file_original_byte_sha256_verified": true,
+  "database_hydrated": true,
+  "destination": "artifacts/golden-search-byte-verification"
+}

@@ -1,0 +1,1192 @@
+[
+ {
+  "parser": "layout",
+  "chunks": 2188,
+  "build_seconds": 96.2,
+  "modes": {
+   "model_filter": {
+    "hit@5": 0.864,
+    "mrr@5": 0.754,
+    "wrong_model_chunks_in_top5": 0,
+    "gold_hidden_by_filter": 0,
+    "rows": [
+     {
+      "question_id": "pdev-01",
+      "rank": 1,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[405]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[371]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[364]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[348, 349]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[60]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-02",
+      "rank": 1,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[405]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[371]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[364]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[348, 349]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[390]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-03",
+      "rank": 1,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[420]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[420]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[246]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[255]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[414]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-04",
+      "rank": null,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[60]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[460, 461]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[460]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[12]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[463]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-05",
+      "rank": 4,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[13]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[136, 137]:HL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/M",
+       "laser:[55]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[142]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[131]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF"
+      ]
+     },
+     {
+      "question_id": "pdev-06",
+      "rank": 1,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[142]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[131]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[142]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/MFC-L2800DW/MFC-L2805DW",
+       "laser:[140]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[138]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF"
+      ]
+     },
+     {
+      "question_id": "pdev-07",
+      "rank": 1,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[41]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[602]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[61]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[136, 137]:HL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/M",
+       "laser:[154]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF"
+      ]
+     },
+     {
+      "question_id": "pdev-08",
+      "rank": 1,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[49]:HL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/M",
+       "laser:[41]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[49]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[50]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[514]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF"
+      ]
+     },
+     {
+      "question_id": "pdev-09",
+      "rank": 2,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[157]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[223]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[157]:MFC-L2800DW/MFC-L2805DW",
+       "laser:[321, 322]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[325]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF"
+      ]
+     },
+     {
+      "question_id": "pdev-10",
+      "rank": 1,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[223]:MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920D",
+       "laser:[224]:MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920D",
+       "laser:[157]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[223]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[227]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF"
+      ]
+     },
+     {
+      "question_id": "pdev-11",
+      "rank": 1,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[172]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[173]:MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920D",
+       "laser:[173]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[179]:MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920D",
+       "laser:[176]:MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920D"
+      ]
+     },
+     {
+      "question_id": "pdev-12",
+      "rank": null,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[30]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[59]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[44, 45]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[48, 49, 50]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[45, 46]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-13",
+      "rank": null,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[47, 48]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[80]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[29]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[50]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[55]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-14",
+      "rank": 1,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[67]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[67]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[155]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[63]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[51]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-15",
+      "rank": 1,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[51]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[51]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[58]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[105]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[29]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-16",
+      "rank": 3,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[317]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[306]:MFC-T930DW/MFC-T935DW",
+       "inkjet:[325, 326]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[330, 331, 332]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[337, 338]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-17",
+      "rank": 1,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[260]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[357]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[362]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[259]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[238]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-18",
+      "rank": 1,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[300]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[496]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[299]:HL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/M",
+       "laser:[497]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[279, 280]:HL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/M"
+      ]
+     },
+     {
+      "question_id": "pdev-19",
+      "rank": 1,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[52, 53]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[52]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[460]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[334]:MFC-L2800DW/MFC-L2805DW",
+       "laser:[51]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF"
+      ]
+     },
+     {
+      "question_id": "pdev-20",
+      "rank": 1,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[55]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[37]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[61]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[178]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[559]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF"
+      ]
+     },
+     {
+      "question_id": "pdev-21",
+      "rank": 2,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[13]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[29]:MFC-L2800DW/MFC-L2805DW",
+       "laser:[136]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/MFC-L2800DW/MFC-L2805DW",
+       "laser:[140]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/MFC-L2800DW/MFC-L2805DW",
+       "laser:[30]:MFC-L2800DW/MFC-L2805DW"
+      ]
+     },
+     {
+      "question_id": "pdev-22",
+      "rank": 1,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[19]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[19]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[403]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[425]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[24, 25]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     }
+    ]
+   },
+   "no_filter": {
+    "hit@5": 0.818,
+    "mrr@5": 0.617,
+    "wrong_model_chunks_in_top5": 53,
+    "gold_hidden_by_filter": 0,
+    "rows": [
+     {
+      "question_id": "pdev-01",
+      "rank": 1,
+      "wrong_model_in_top5": 2,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[405]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[299, 300]:",
+       "inkjet:[371]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[347, 348]:",
+       "inkjet:[364]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-02",
+      "rank": 1,
+      "wrong_model_in_top5": 1,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[405]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[371]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[347, 348]:",
+       "inkjet:[364]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[348, 349]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-03",
+      "rank": 1,
+      "wrong_model_in_top5": 3,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[420]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[420]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[546]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[546]:MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920D",
+       "laser:[105]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF"
+      ]
+     },
+     {
+      "question_id": "pdev-04",
+      "rank": null,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[60]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[460, 461]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[460]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[12]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[463]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-05",
+      "rank": null,
+      "wrong_model_in_top5": 4,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[13]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "inkjet:[158, 159]:",
+       "inkjet:[157, 158]:",
+       "inkjet:[60]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[460, 461]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-06",
+      "rank": 1,
+      "wrong_model_in_top5": 2,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[142]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "inkjet:[148]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[131]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[142]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/MFC-L2800DW/MFC-L2805DW",
+       "inkjet:[144]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-07",
+      "rank": 1,
+      "wrong_model_in_top5": 2,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[41]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[136]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/MFC-L2800DW/MFC-L2805DW",
+       "laser:[602]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[61]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "inkjet:[342]:"
+      ]
+     },
+     {
+      "question_id": "pdev-08",
+      "rank": 2,
+      "wrong_model_in_top5": 4,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[53]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[49]:HL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/M",
+       "inkjet:[60]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[431]:",
+       "inkjet:[158]:"
+      ]
+     },
+     {
+      "question_id": "pdev-09",
+      "rank": 4,
+      "wrong_model_in_top5": 2,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[195]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[166]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[157]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[223]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[157]:MFC-L2800DW/MFC-L2805DW"
+      ]
+     },
+     {
+      "question_id": "pdev-10",
+      "rank": 1,
+      "wrong_model_in_top5": 2,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[223]:MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920D",
+       "laser:[223]:MFC-L2800DW/MFC-L2805DW",
+       "laser:[224]:MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920D",
+       "laser:[157]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "inkjet:[195]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-11",
+      "rank": 1,
+      "wrong_model_in_top5": 3,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[172]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[173]:MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920D",
+       "inkjet:[176]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[352]:",
+       "inkjet:[177]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-12",
+      "rank": null,
+      "wrong_model_in_top5": 2,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[30]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[55]:MFC-T930DW/MFC-T935DW",
+       "inkjet:[59]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[44, 45]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[53, 54]:MFC-T930DW/MFC-T935DW"
+      ]
+     },
+     {
+      "question_id": "pdev-13",
+      "rank": null,
+      "wrong_model_in_top5": 1,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[47, 48]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[80]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[29]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[38]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "inkjet:[50]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-14",
+      "rank": 1,
+      "wrong_model_in_top5": 2,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[67]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[67]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[55]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "inkjet:[155]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[156]:MFC-T930DW/MFC-T935DW"
+      ]
+     },
+     {
+      "question_id": "pdev-15",
+      "rank": 1,
+      "wrong_model_in_top5": 2,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[51]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[55]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "inkjet:[51]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[345]:",
+       "inkjet:[58]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-16",
+      "rank": 3,
+      "wrong_model_in_top5": 2,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[317]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[306]:MFC-T930DW/MFC-T935DW",
+       "inkjet:[325, 326]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[468, 469]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "inkjet:[304, 305]:"
+      ]
+     },
+     {
+      "question_id": "pdev-17",
+      "rank": 1,
+      "wrong_model_in_top5": 2,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[260]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[300]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "inkjet:[357]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[362]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[299]:HL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/M"
+      ]
+     },
+     {
+      "question_id": "pdev-18",
+      "rank": 4,
+      "wrong_model_in_top5": 4,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[357]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[362]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[260]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[300]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "inkjet:[260]:"
+      ]
+     },
+     {
+      "question_id": "pdev-19",
+      "rank": 2,
+      "wrong_model_in_top5": 4,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[459]:",
+       "laser:[52, 53]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "inkjet:[64]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[31, 32, 33]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[52]:"
+      ]
+     },
+     {
+      "question_id": "pdev-20",
+      "rank": 2,
+      "wrong_model_in_top5": 4,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[51]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[55]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "inkjet:[345]:",
+       "laser:[589]:",
+       "inkjet:[105]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-21",
+      "rank": 4,
+      "wrong_model_in_top5": 2,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[13]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "inkjet:[60]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[460, 461]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[29]:MFC-L2800DW/MFC-L2805DW",
+       "laser:[136]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/MFC-L2800DW/MFC-L2805DW"
+      ]
+     },
+     {
+      "question_id": "pdev-22",
+      "rank": 1,
+      "wrong_model_in_top5": 3,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[19]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[27]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[22, 23, 24]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "inkjet:[19]:",
+       "inkjet:[19]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ {
+  "parser": "pymupdf",
+  "chunks": 2012,
+  "build_seconds": 1.6,
+  "modes": {
+   "model_filter": {
+    "hit@5": 0.864,
+    "mrr@5": 0.659,
+    "wrong_model_chunks_in_top5": 0,
+    "gold_hidden_by_filter": 0,
+    "rows": [
+     {
+      "question_id": "pdev-01",
+      "rank": 1,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[405]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[371]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[349]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[364]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[347]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-02",
+      "rank": 1,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[405]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[371]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[349]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[347]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[364]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-03",
+      "rank": 1,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[420]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[420]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[431]:DCP-T835DW",
+       "inkjet:[414]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[443]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-04",
+      "rank": 4,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[60]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[12]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[60]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[420]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[420]:MFC-T930DW/MFC-T935DW"
+      ]
+     },
+     {
+      "question_id": "pdev-05",
+      "rank": 3,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[13]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[136, 137]:HL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/M",
+       "laser:[142]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[146, 147]:HL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/M",
+       "laser:[131]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF"
+      ]
+     },
+     {
+      "question_id": "pdev-06",
+      "rank": 1,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[142]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[145, 146]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/MFC-L2800DW/MFC-L2805DW",
+       "laser:[142]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/MFC-L2800DW/MFC-L2805DW",
+       "laser:[131]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[610]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF"
+      ]
+     },
+     {
+      "question_id": "pdev-07",
+      "rank": 1,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[41]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[61]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[589]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[580]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[570]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF"
+      ]
+     },
+     {
+      "question_id": "pdev-08",
+      "rank": 1,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[49]:HL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/M",
+       "laser:[585, 586]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[568]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[41]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[578]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF"
+      ]
+     },
+     {
+      "question_id": "pdev-09",
+      "rank": 4,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[157]:MFC-L2800DW/MFC-L2805DW",
+       "laser:[221]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[218]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[223]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[227]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF"
+      ]
+     },
+     {
+      "question_id": "pdev-10",
+      "rank": 1,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[223]:MFC-L2880DWXL/MFC-L2920DW",
+       "laser:[158]:MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920D",
+       "laser:[224]:MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920D",
+       "laser:[157]:MFC-L2880DWXL/MFC-L2920DW",
+       "laser:[225, 226]:MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920D"
+      ]
+     },
+     {
+      "question_id": "pdev-11",
+      "rank": null,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[173]:MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920D",
+       "laser:[179]:MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920D",
+       "laser:[176]:MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920D",
+       "laser:[180]:MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920D",
+       "laser:[178]:MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920D"
+      ]
+     },
+     {
+      "question_id": "pdev-12",
+      "rank": null,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[44, 45]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[30]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[59]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[45, 46]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[300]:DCP-T536DW/DCP-T730DW"
+      ]
+     },
+     {
+      "question_id": "pdev-13",
+      "rank": null,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[47, 48]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[29]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[80]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[306]:MFC-T930DW/MFC-T935DW",
+       "inkjet:[49, 50]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-14",
+      "rank": 1,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[67]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[51]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[155]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[63]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[458]:DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW"
+      ]
+     },
+     {
+      "question_id": "pdev-15",
+      "rank": 1,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[51]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[67]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[58]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[107]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[29]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-16",
+      "rank": 2,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[317]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[325, 326]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[301]:MFC-T930DW/MFC-T935DW",
+       "inkjet:[306]:MFC-T930DW/MFC-T935DW",
+       "inkjet:[330, 331]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-17",
+      "rank": 3,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[362]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[357]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[260]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[259]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[238]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-18",
+      "rank": 1,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[300]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[497]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[299]:HL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/M",
+       "laser:[279, 280]:HL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/M",
+       "laser:[496]:HL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/M"
+      ]
+     },
+     {
+      "question_id": "pdev-19",
+      "rank": 2,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[54]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[52]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[334]:MFC-L2800DW/MFC-L2805DW",
+       "laser:[51]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[122]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF"
+      ]
+     },
+     {
+      "question_id": "pdev-20",
+      "rank": 1,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[55]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[37]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[589]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[579, 580]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[571]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF"
+      ]
+     },
+     {
+      "question_id": "pdev-21",
+      "rank": 3,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[13]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[136]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/MFC-L2800DW/MFC-L2805DW",
+       "laser:[29]:MFC-L2800DW/MFC-L2805DW",
+       "laser:[29, 30]:MFC-L2800DW/MFC-L2805DW",
+       "laser:[30]:MFC-L2800DW/MFC-L2805DW"
+      ]
+     },
+     {
+      "question_id": "pdev-22",
+      "rank": 1,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[19]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[403, 404]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[231, 232]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[425]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[241]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     }
+    ]
+   },
+   "no_filter": {
+    "hit@5": 0.773,
+    "mrr@5": 0.58,
+    "wrong_model_chunks_in_top5": 52,
+    "gold_hidden_by_filter": 0,
+    "rows": [
+     {
+      "question_id": "pdev-01",
+      "rank": 1,
+      "wrong_model_in_top5": 1,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[405]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[299, 300]:DCP-T536DW/DCP-T730DW",
+       "inkjet:[371]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[349]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[364]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-02",
+      "rank": 1,
+      "wrong_model_in_top5": 0,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[405]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[371]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[349]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[347]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[364]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-03",
+      "rank": 1,
+      "wrong_model_in_top5": 2,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[420]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[420]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[546]:MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920D",
+       "inkjet:[431]:DCP-T835DW",
+       "laser:[105]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF"
+      ]
+     },
+     {
+      "question_id": "pdev-04",
+      "rank": null,
+      "wrong_model_in_top5": 3,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[60]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[12]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[460, 461]:DCP-T730DW",
+       "inkjet:[463]:DCP-T730DW",
+       "laser:[13]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF"
+      ]
+     },
+     {
+      "question_id": "pdev-05",
+      "rank": null,
+      "wrong_model_in_top5": 4,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[13]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "inkjet:[157, 158]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[60]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[144]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[159]:MFC-T930DW/MFC-T935DW"
+      ]
+     },
+     {
+      "question_id": "pdev-06",
+      "rank": 1,
+      "wrong_model_in_top5": 2,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[142]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[145, 146]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/MFC-L2800DW/MFC-L2805DW",
+       "inkjet:[148]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[159]:MFC-T930DW/MFC-T935DW",
+       "laser:[142]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/MFC-L2800DW/MFC-L2805DW"
+      ]
+     },
+     {
+      "question_id": "pdev-07",
+      "rank": 1,
+      "wrong_model_in_top5": 1,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[41]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[136]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/MFC-L2800DW/MFC-L2805DW",
+       "laser:[61]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[589]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "laser:[580]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF"
+      ]
+     },
+     {
+      "question_id": "pdev-08",
+      "rank": 2,
+      "wrong_model_in_top5": 3,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[53]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[49]:HL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/M",
+       "inkjet:[431]:DCP-T835DW",
+       "inkjet:[158, 159]:MFC-T930DW/MFC-T935DW",
+       "laser:[585, 586]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF"
+      ]
+     },
+     {
+      "question_id": "pdev-09",
+      "rank": 2,
+      "wrong_model_in_top5": 4,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[195]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[223]:MFC-L2880DWXL/MFC-L2920DW",
+       "inkjet:[166]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[157]:MFC-L2880DWXL/MFC-L2920DW",
+       "laser:[157]:MFC-L2800DW/MFC-L2805DW"
+      ]
+     },
+     {
+      "question_id": "pdev-10",
+      "rank": 1,
+      "wrong_model_in_top5": 1,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[223]:MFC-L2880DWXL/MFC-L2920DW",
+       "laser:[158]:MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920D",
+       "laser:[224]:MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920D",
+       "laser:[157]:MFC-L2880DWXL/MFC-L2920DW",
+       "inkjet:[195]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-11",
+      "rank": 2,
+      "wrong_model_in_top5": 4,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[173]:MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920D",
+       "laser:[172]:MFC-L2880DWXL/MFC-L2920DW",
+       "inkjet:[176]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[177]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[481]:MFC-L2880DWXL/MFC-L2920DW"
+      ]
+     },
+     {
+      "question_id": "pdev-12",
+      "rank": null,
+      "wrong_model_in_top5": 1,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[44, 45]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[30]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[55]:MFC-T930DW/MFC-T935DW",
+       "inkjet:[59]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[45, 46]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-13",
+      "rank": null,
+      "wrong_model_in_top5": 1,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[47, 48]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[29]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[80]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[306]:MFC-T930DW/MFC-T935DW",
+       "laser:[38]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF"
+      ]
+     },
+     {
+      "question_id": "pdev-14",
+      "rank": 1,
+      "wrong_model_in_top5": 2,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[67]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[55]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "inkjet:[51]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[155]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[156]:MFC-T930DW/MFC-T935DW"
+      ]
+     },
+     {
+      "question_id": "pdev-15",
+      "rank": 1,
+      "wrong_model_in_top5": 2,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[51]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[67]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[55]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "inkjet:[58]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[598]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF"
+      ]
+     },
+     {
+      "question_id": "pdev-16",
+      "rank": 2,
+      "wrong_model_in_top5": 1,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[317]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[325, 326]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[468, 469]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "inkjet:[301]:MFC-T930DW/MFC-T935DW",
+       "inkjet:[306]:MFC-T930DW/MFC-T935DW"
+      ]
+     },
+     {
+      "question_id": "pdev-17",
+      "rank": 4,
+      "wrong_model_in_top5": 2,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[362]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[357]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[300]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "inkjet:[260]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[299]:HL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/M"
+      ]
+     },
+     {
+      "question_id": "pdev-18",
+      "rank": 2,
+      "wrong_model_in_top5": 3,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[357]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[300]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "inkjet:[260]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[362]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[497]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF"
+      ]
+     },
+     {
+      "question_id": "pdev-19",
+      "rank": 2,
+      "wrong_model_in_top5": 5,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[64]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[52]:MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW",
+       "laser:[52, 53]:MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW",
+       "inkjet:[459]:DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW",
+       "inkjet:[66]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-20",
+      "rank": 2,
+      "wrong_model_in_top5": 4,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[51]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[55]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "inkjet:[67]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[107]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[105]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-21",
+      "rank": null,
+      "wrong_model_in_top5": 3,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "laser:[13]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MF",
+       "inkjet:[60]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "inkjet:[20]:MFC-T930DW/MFC-T935DW",
+       "laser:[136]:HL-L2464DW/DCP-L2605DW/DCP-L2640DW/MFC-L2800DW/MFC-L2805DW",
+       "inkjet:[12]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     },
+     {
+      "question_id": "pdev-22",
+      "rank": 1,
+      "wrong_model_in_top5": 3,
+      "gold_hidden_by_filter": false,
+      "top5": [
+       "inkjet:[19]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T",
+       "laser:[23, 24]:MFC-L2880DWXL/MFC-L2920DW",
+       "laser:[27]:MFC-L2880DWXL/MFC-L2920DW",
+       "laser:[22, 23]:MFC-L2880DWXL/MFC-L2920DW",
+       "inkjet:[403, 404]:DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T"
+      ]
+     }
+    ]
+   }
+  }
+ }
+]

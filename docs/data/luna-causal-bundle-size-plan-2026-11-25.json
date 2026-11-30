@@ -1,0 +1,24 @@
+{
+  "schema": "causal_reproduction_size_estimate_v1",
+  "inventory_only": true,
+  "selected_indexes": [
+    "idx_7d435d3a30",
+    "idx_b8f4650839",
+    "idx_4495f37954",
+    "idx_309ff7a08a",
+    "idx_c8143dd743"
+  ],
+  "passage_matrix_bytes_before_dedup": 63019648,
+  "matrix_rows_before_dedup": 10257,
+  "unique_exact_float32_rows": 2024,
+  "unique_float32_bytes": 12435456,
+  "selected_file_bytes_at_inventory": 1865301951,
+  "whole_file_dedup_bytes_at_inventory": 1865301951,
+  "compression": "tar.xz LZMA2 preset6 dictionary64MiB",
+  "estimated_final_archive_mib_range": [
+    25,
+    60
+  ],
+  "estimate_status": "rough_unverified_compression_not_run; complete traces take priority over size",
+  "archive_created": false
+}

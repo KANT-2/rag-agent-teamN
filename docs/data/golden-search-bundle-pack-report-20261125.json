@@ -1,0 +1,15 @@
+{
+  "schema": "golden_search_reproduction_pack_report_v1",
+  "archive": "artifacts/golden-search-reproduction-20261125.tar.xz",
+  "archive_bytes": 64365720,
+  "archive_sha256": "eb63370a2fe341ddecf36b1e2ae39533d5c565ff9f75a3db1df262f0ee287c32",
+  "files": 1287,
+  "objects": 3175,
+  "unique_object_bytes": 3253428011,
+  "raw_restored_bytes": 3257795745,
+  "restore_verified": false,
+  "production_database_exported": false,
+  "pdf_binaries_exported": false,
+  "raw_trace_files": 502,
+  "query_vectors_preserved_as_exact_original_npz_bytes": true
+}

@@ -1,0 +1,1908 @@
+{
+  "schema": "luna_causal_content_cases_v1",
+  "created_date": "2026-11-25",
+  "source_database_readonly": "/workspace/brother-rag-lab/artifacts/prod-20261123-7a5df82/lab.sqlite3",
+  "source_code": "959248a",
+  "inputs": {
+    "baseline_sha256": "2a7ee870e1013d824bddb36170ebc65db5a732319794feb1b06367c9914faf49",
+    "reconstructed_sha256": "802ec563153c2b57bd1ec31f0323a2227d5dd787c0c694d500c9600054da5924"
+  },
+  "holdout_opened": false,
+  "new_generation_calls": 0,
+  "source_writes": 0,
+  "cases": [
+    {
+      "case_id": "new-inkjet-158-autodeskew",
+      "question_ids": [
+        "gold500-inkjet-079"
+      ],
+      "source": {
+        "file": "inkjet_dcpt830dw.pdf",
+        "physical_pdf_page": 158,
+        "printed_page": "152",
+        "sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+        "native_text": "[Auto Deskew (자동 디\n스큐)]\n비딱한 복사본을 수정하려면 선택합니다.\n문서가 3도 미만으로 기울어진 경우에만 사용할 수 있습니다.",
+        "visual_review": "direct raster review of upper table on 2026-11-25",
+        "model_heading_pdf_page": 157
+      },
+      "fact": "The DCP Auto Deskew option corrects tilted copies only when the document tilt is less than 3 degrees.",
+      "first_observed_corruption": {
+        "artifact": "parsed/inkjet_dcpt830dw__idx_33ef8cf44fa07548.jsonl",
+        "field": "restoration.content_markdown",
+        "page_id": "luna-v3:inkjet_dcpt830dw:8887de50224f:0158",
+        "text": "[Auto Deskew ( 자동 디 비딱한 복사본을 수정하려면 선택합니다.\n스큐 )] 문서가 3도 미만으로 기울어진 경우에만 사용할 수 있습니다.",
+        "status": "The menu-name cell and description cell are interleaved.",
+        "historical_model_input_and_raw_output": "not_available_in_this_inspection; stored cleaned Markdown is not a raw model response"
+      },
+      "upstream_saved_raw_text": {
+        "field": "raw_text",
+        "contains_native_quote": true,
+        "meaning": "Saved PDF extraction, not Luna request payload."
+      },
+      "downstream": {
+        "imported_block_kind": "paragraph",
+        "imported_block_contains_corruption": true,
+        "baseline_input_contains_corruption": true,
+        "reconstructed_input_contains_corruption": true
+      },
+      "minimal_correction": {
+        "before_page_sha256": "5ea3a993c293171306812ed300a1d88a910281276cd1dd5e89ec2e8818e6d8f1",
+        "after_page_sha256": "db114ea9b802b6858dc36328bcf982214b4042068c5c104eae0de256845610c2",
+        "old": "[Auto Deskew ( 자동 디 비딱한 복사본을 수정하려면 선택합니다.\n스큐 )] 문서가 3도 미만으로 기울어진 경우에만 사용할 수 있습니다.",
+        "new": "[Auto Deskew (자동 디스큐)]: 비딱한 복사본을 수정하려면 선택합니다.\n문서가 3도 미만으로 기울어진 경우에만 사용할 수 있습니다.",
+        "unchanged_prefix_and_suffix": true,
+        "replacement_count": 1,
+        "fact_scope_and_page_unchanged": true
+      },
+      "original_success_controls": [
+        "gold500-inkjet-077",
+        "gold500-inkjet-078",
+        "gold500-inkjet-080"
+      ],
+      "trace_id": null,
+      "trace_note": "Golden development question has no historical generation trace asserted; new matched experiment traces are in the root experiment report.",
+      "classification": "stored_cleaned_table_cell_interleave"
+    },
+    {
+      "case_id": "audit-01",
+      "conclusion": {
+        "first_observed_bad_output": "stored imported table_row block",
+        "classification": "table_header_consumption_and_final_context_exclusion",
+        "observed_path": "PDF456 says printer type=inkjet; cleaned Markdown preserves the row; imported block uses printer-type/inkjet as column labels. Dense rank2, post-fusion rank9, context top5 excludes it; final answer abstains and cites PDF461.",
+        "causal_limit": "Both table distortion and context exclusion are observed. This trace alone cannot assign the failure to only one."
+      },
+      "question": "DCP-T830DW는 어떤 방식의 프린터입니까?",
+      "source_file": "inkjet_dcpt830dw.pdf",
+      "source_sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+      "first_stage_to_inspect": "imported_structured_blocks",
+      "explanation": "Saved cleaned page456 contains printer-type/inkjet first row, but import treats it as a header; retrieval/context can also exclude the page. These are separate causal edges.",
+      "pages": [
+        {
+          "physical_pdf_page": 456,
+          "printed_page": "450",
+          "source_native_text": " Home > 부록 > 사양\n사양\n>> 일반 사양\n>> 문서 크기 사양\n>> 인쇄 용지 사양\n>> 팩스 사양\n>> 복사 사양\n>> USB 플래시 드라이브 사양\n>> 스캐너 사양\n>> 프린터 사양\n>> 인터페이스 사양\n>>  네트워크 사양\n>> 컴퓨터 요구 사항 사양\n일반 사양\n프린터 유형\n잉크젯\n프린트 헤드\n흑백\n피에조, 210 노즐 x 1 포함\n컬러\n피에조, 70 노즐 x 3 포함 (DCP-T530DW/DCP-T535DW/\nDCP-T536DW)\n피에조, 210 노즐 x 3 포함 (DCP-T730DW/DCP-T735DW/\nDCP-T830DW/DCP-T835DW/MFC-T930DW/\nMFC-T935DW)\n메모리 용량\n128MB\n액정 크리스탈 디스플레이(LCD)\n•\nDCP-T530DW/DCP-T535DW/DCP-T536DW/\nDCP-T730DW/DCP-T735DW/DCP-T830DW/\nDCP-T835DW\n1열 LCD\n•\nMFC-T930DW/MFC-T935DW 1\n4.5cm(1.8인치) TFT 컬러 LCD\n전원\nAC 220 - 240V 50/60Hz\n소비 전력 2\n•\nDCP-T530DW/DCP-T535DW/DCP-T536DW\n복사 3: 약 16W\n대기 4: 약 2.5W\n절전 4: 약 0.6W\n전원 Off 4 5: 약 0.15W\n•\nDCP-T730DW/DCP-T735DW\n복사 3: 약 16W\n대기 4: 약 2.5W\n절전 4: 약 0.6W\n전원 Off 4 5: 약 0.15W\n•\nDCP-T830DW/DCP-T835DW\n복사 3: 약 16W\n대기 4: 약 3.0W\n절전 4: 약 0.8W\n전원 Off 4 5: 약 0.10W\n•\nMFC-T930DW/MFC-T935DW\n복사 3: 약 16W\n대기 4: 약 3.5W\n절전 4: 약 0.9W\n450\n",
+          "stored_artifact": "parsed/inkjet_dcpt830dw__idx_33ef8cf44fa07548.jsonl",
+          "saved_cleaned_text": "# 사양\n\n>> 일반 사양\n\n- >> 문서 크기 사양\n\n- >> 인쇄 용지 사양\n\n- >> 팩스 사양\n\n- >> 복사 사양\n\n- >> USB 플래시 드라이브 사양\n\n- >> 스캐너 사양\n\n- >> 프린터 사양\n\n- >> 인터페이스 사양\n\n- >>  네트워크 사양\n\n- >> 컴퓨터 요구 사항 사양\n\n## 일반 사양\n\n| 프린터 유형 | 프린터 유형 | 잉크젯 |\n| --- | --- | --- |\n| 프린트 헤드 | 흑백 | 피에조, 210 노즐 x 1 포함 |\n| 프린트 헤드 | 컬러 | 피에조, 70 노즐 x 3 포함 (DCP-T530DW/DCP-T535DW/DCP-T536DW) 피에조, 210 노즐 x 3 포함 (DCP-T730DW/DCP-T735DW/DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW) |\n| 메모리 용량 | 메모리 용량 | 128MB |\n| 액정 크리스탈 디스플레이(LCD) | 액정 크리스탈 디스플레이(LCD) | • DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T830DW/DCP-T835DW 1열 LCD • MFC-T930DW/MFC-T935DW 1 4.5cm(1.8인치) TFT 컬러 LCD |\n| 전원 | 전원 | AC 220 - 240V 50/60Hz |\n| 소비 전력 2 | 소비 전력 2 | • DCP-T530DW/DCP-T535DW/DCP-T536DW 복사 3: 약 16W 대기 4: 약 2.5W 절전 4: 약 0.6W 전원 Off 4 5: 약 0.15W • DCP-T730DW/DCP-T735DW 복사 3: 약 16W 대기 4: 약 2.5W 절전 4: 약 0.6W 전원 Off 4 5: 약 0.15W • DCP-T830DW/DCP-T835DW 복사 3: 약 16W 대기 4: 약 3.0W 절전 4: 약 0.8W 전원 Off 4 5: 약 0.10W • MFC-T930DW/MFC-T935DW 복사 3: 약 16W 대기 4: 약 3.5W 절전 4: 약 0.9W |\n",
+          "imported_blocks": [
+            {
+              "kind": "heading",
+              "text": "사양",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": ">> 일반 사양",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": "- >> 문서 크기 사양",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": "- >> 인쇄 용지 사양",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": "- >> 팩스 사양",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": "- >> 복사 사양",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": "- >> USB 플래시 드라이브 사양",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": "- >> 스캐너 사양",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": "- >> 프린터 사양",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": "- >> 인터페이스 사양",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": "- >>  네트워크 사양",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": "- >> 컴퓨터 요구 사항 사양",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "heading",
+              "text": "일반 사양",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "table_row",
+              "text": "프린터 유형: 프린트 헤드\n프린터 유형: 흑백\n잉크젯: 피에조, 210 노즐 x 1 포함",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": "luna-v3:inkjet_dcpt830dw:8887de50224f:0456:table-456-1"
+            },
+            {
+              "kind": "table_row",
+              "text": "프린터 유형: 프린트 헤드\n프린터 유형: 컬러\n잉크젯: 피에조, 70 노즐 x 3 포함 (DCP-T530DW/DCP-T535DW/DCP-T536DW) 피에조, 210 노즐 x 3 포함 (DCP-T730DW/DCP-T735DW/DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW)",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": "luna-v3:inkjet_dcpt830dw:8887de50224f:0456:table-456-1"
+            },
+            {
+              "kind": "table_row",
+              "text": "프린터 유형: 메모리 용량\n프린터 유형: 메모리 용량\n잉크젯: 128MB",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": "luna-v3:inkjet_dcpt830dw:8887de50224f:0456:table-456-1"
+            },
+            {
+              "kind": "table_row",
+              "text": "프린터 유형: 액정 크리스탈 디스플레이(LCD)\n프린터 유형: 액정 크리스탈 디스플레이(LCD)\n잉크젯: • DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T830DW/DCP-T835DW 1열 LCD • MFC-T930DW/MFC-T935DW 1 4.5cm(1.8인치) TFT 컬러 LCD",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": "luna-v3:inkjet_dcpt830dw:8887de50224f:0456:table-456-1"
+            },
+            {
+              "kind": "table_row",
+              "text": "프린터 유형: 전원\n프린터 유형: 전원\n잉크젯: AC 220 - 240V 50/60Hz",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": "luna-v3:inkjet_dcpt830dw:8887de50224f:0456:table-456-1"
+            },
+            {
+              "kind": "table_row",
+              "text": "프린터 유형: 소비 전력 2\n프린터 유형: 소비 전력 2\n잉크젯: • DCP-T530DW/DCP-T535DW/DCP-T536DW 복사 3: 약 16W 대기 4: 약 2.5W 절전 4: 약 0.6W 전원 Off 4 5: 약 0.15W • DCP-T730DW/DCP-T735DW 복사 3: 약 16W 대기 4: 약 2.5W 절전 4: 약 0.6W 전원 Off 4 5: 약 0.15W • DCP-T830DW/DCP-T835DW 복사 3: 약 16W 대기 4: 약 3.0W 절전 4: 약 0.8W 전원 Off 4 5: 약 0.10W • MFC-T930DW/MFC-T935DW 복사 3: 약 16W 대기 4: 약 3.5W 절전 4: 약 0.9W",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": "luna-v3:inkjet_dcpt830dw:8887de50224f:0456:table-456-1"
+            }
+          ],
+          "saved_section_path": [
+            "부록"
+          ],
+          "reconstructed_text": "# 사양\n\n>> 일반 사양\n\n- >> 문서 크기 사양\n\n- >> 인쇄 용지 사양\n\n- >> 팩스 사양\n\n- >> 복사 사양\n\n- >> USB 플래시 드라이브 사양\n\n- >> 스캐너 사양\n\n- >> 프린터 사양\n\n- >> 인터페이스 사양\n\n- >>  네트워크 사양\n\n- >> 컴퓨터 요구 사항 사양\n\n## 일반 사양\n\n| 프린터 유형 | 프린터 유형 | 잉크젯 |\n| --- | --- | --- |\n| 프린트 헤드 | 흑백 | 피에조, 210 노즐 x 1 포함 |\n| 프린트 헤드 | 컬러 | 피에조, 70 노즐 x 3 포함 (DCP-T530DW/DCP-T535DW/DCP-T536DW) 피에조, 210 노즐 x 3 포함 (DCP-T730DW/DCP-T735DW/DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW) |\n| 메모리 용량 | 메모리 용량 | 128MB |\n| 액정 크리스탈 디스플레이(LCD) | 액정 크리스탈 디스플레이(LCD) | • DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T830DW/DCP-T835DW 1열 LCD • MFC-T930DW/MFC-T935DW 1 4.5cm(1.8인치) TFT 컬러 LCD |\n| 전원 | 전원 | AC 220 - 240V 50/60Hz |\n| 소비 전력 2 | 소비 전력 2 | • DCP-T530DW/DCP-T535DW/DCP-T536DW 복사 3: 약 16W 대기 4: 약 2.5W 절전 4: 약 0.6W 전원 Off 4 5: 약 0.15W • DCP-T730DW/DCP-T735DW 복사 3: 약 16W 대기 4: 약 2.5W 절전 4: 약 0.6W 전원 Off 4 5: 약 0.15W • DCP-T830DW/DCP-T835DW 복사 3: 약 16W 대기 4: 약 3.0W 절전 4: 약 0.8W 전원 Off 4 5: 약 0.10W • MFC-T930DW/MFC-T935DW 복사 3: 약 16W 대기 4: 약 3.5W 절전 4: 약 0.9W |\n",
+          "reconstructed_section_path": [
+            "부록",
+            "사양"
+          ]
+        }
+      ],
+      "historical_chain": {
+        "trace_id": "tr_20261124100324_9d40443d",
+        "run_id": "run_20261124100324_db117142",
+        "result_path": "runs/run_20261124100324_db117142.json",
+        "index_version": "idx_e1e26a0e548d2fbd",
+        "pipeline_config_hash": "a054e1a6cb3c",
+        "stage_gold_page_hits": {
+          "dense": [
+            {
+              "rank": 2,
+              "chunk_id": "inkjet_dcpt830dw-chufbe614-00411",
+              "pdf_pages": [
+                456
+              ],
+              "required_source_text": "사양\n\n>> 일반 사양\n\n- >> 문서 크기 사양\n\n- >> 인쇄 용지 사양\n\n- >> 팩스 사양\n\n- >> 복사 사양\n\n- >> USB 플래시 드라이브 사양\n\n- >> 스캐너 사양\n\n- >> 프린터 사양\n\n- >> 인터페이스 사양\n\n- >>  네트워크 사양\n\n- >> 컴퓨터 요구 사항 사양\n\n일반 사양\n\n프린터 유형: 프린트 헤드\n프린터 유형: 흑백\n잉크젯: 피에조, 210 노즐 x 1 포함\n\n프린터 유형: 프린트 헤드\n프린터 유형: 컬러\n잉크젯: 피에조, 70 노즐 x 3 포함 (DCP-T530DW/DCP-T535DW/DCP-T536DW) 피에조, 210 노즐 x 3 포함 (DCP-T730DW/DCP-T735DW/DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW)\n\n프린터 유형: 메모리 용량\n프린터 유형: 메모리 용량\n잉크젯: 128MB\n\n프린터 유형: 액정 크리스탈 디스플레이(LCD)\n프린터 유형: 액정 크리스탈 디스플레이(LCD)\n잉크젯: • DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T830DW/DCP-T835DW 1열 LCD • MFC-T930DW/MFC-T935DW 1 4.5cm(1.8인치) TFT 컬러 LCD\n\n프린터 유형: 전원\n프린터 유형: 전원\n잉크젯: AC 220 - 240V 50/60Hz\n\n프린터 유형: 소비 전력 2\n프린터 유형: 소비 전력 2\n잉크젯: • DCP-T530DW/DCP-T535DW/DCP-T536DW 복사 3: 약 16W 대기 4: 약 2.5W 절전 4: 약 0.6W 전원 Off 4 5: 약 0.15W • DCP-T730DW/DCP-T735DW 복사 3: 약 16W 대기 4: 약 2.5W 절전 4: 약 0.6W 전원 Off 4 5: 약 0.15W • DCP-T830DW/DCP-T835DW 복사 3: 약 16W 대기 4: 약 3.0W 절전 4: 약 0.8W 전원 Off 4 5: 약 0.10W • MFC-T930DW/MFC-T935DW 복사 3: 약 16W 대기 4: 약 3.5W 절전 4: 약 0.9W"
+            }
+          ],
+          "bm25": [],
+          "post_retrieval": [
+            {
+              "rank": 9,
+              "chunk_id": "inkjet_dcpt830dw-chufbe614-00411",
+              "pdf_pages": [
+                456
+              ],
+              "required_source_text": "사양\n\n>> 일반 사양\n\n- >> 문서 크기 사양\n\n- >> 인쇄 용지 사양\n\n- >> 팩스 사양\n\n- >> 복사 사양\n\n- >> USB 플래시 드라이브 사양\n\n- >> 스캐너 사양\n\n- >> 프린터 사양\n\n- >> 인터페이스 사양\n\n- >>  네트워크 사양\n\n- >> 컴퓨터 요구 사항 사양\n\n일반 사양\n\n프린터 유형: 프린트 헤드\n프린터 유형: 흑백\n잉크젯: 피에조, 210 노즐 x 1 포함\n\n프린터 유형: 프린트 헤드\n프린터 유형: 컬러\n잉크젯: 피에조, 70 노즐 x 3 포함 (DCP-T530DW/DCP-T535DW/DCP-T536DW) 피에조, 210 노즐 x 3 포함 (DCP-T730DW/DCP-T735DW/DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW)\n\n프린터 유형: 메모리 용량\n프린터 유형: 메모리 용량\n잉크젯: 128MB\n\n프린터 유형: 액정 크리스탈 디스플레이(LCD)\n프린터 유형: 액정 크리스탈 디스플레이(LCD)\n잉크젯: • DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T830DW/DCP-T835DW 1열 LCD • MFC-T930DW/MFC-T935DW 1 4.5cm(1.8인치) TFT 컬러 LCD\n\n프린터 유형: 전원\n프린터 유형: 전원\n잉크젯: AC 220 - 240V 50/60Hz\n\n프린터 유형: 소비 전력 2\n프린터 유형: 소비 전력 2\n잉크젯: • DCP-T530DW/DCP-T535DW/DCP-T536DW 복사 3: 약 16W 대기 4: 약 2.5W 절전 4: 약 0.6W 전원 Off 4 5: 약 0.15W • DCP-T730DW/DCP-T735DW 복사 3: 약 16W 대기 4: 약 2.5W 절전 4: 약 0.6W 전원 Off 4 5: 약 0.15W • DCP-T830DW/DCP-T835DW 복사 3: 약 16W 대기 4: 약 3.0W 절전 4: 약 0.8W 전원 Off 4 5: 약 0.10W • MFC-T930DW/MFC-T935DW 복사 3: 약 16W 대기 4: 약 3.5W 절전 4: 약 0.9W"
+            }
+          ],
+          "final_context": []
+        },
+        "final_context_pages": [
+          {
+            "chunk_id": "inkjet_dcpt830dw-chufbe614-00415",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              460
+            ]
+          },
+          {
+            "chunk_id": "inkjet_dcpt830dw-chufbe614-00416",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              461
+            ]
+          },
+          {
+            "chunk_id": "inkjet_dcpt830dw-chufbe614-00048",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              60
+            ]
+          },
+          {
+            "chunk_id": "inkjet_dcpt830dw-chufbe614-00418",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              463
+            ]
+          },
+          {
+            "chunk_id": "inkjet_dcpt830dw-chufbe614-00036",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              47
+            ]
+          }
+        ],
+        "indexed_gold_page_chunks_artifact": "indexes/idx_e1e26a0e548d2fbd/chunks.jsonl",
+        "indexed_gold_page_chunks": [
+          {
+            "chunk_id": "inkjet_dcpt830dw-chufbe614-00411",
+            "document_id": "inkjet_dcpt830dw",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              456
+            ],
+            "printed_pages": [
+              "450"
+            ],
+            "section_title": "부록",
+            "section_path": [
+              "부록"
+            ],
+            "text": "사양\n\n>> 일반 사양\n\n- >> 문서 크기 사양\n\n- >> 인쇄 용지 사양\n\n- >> 팩스 사양\n\n- >> 복사 사양\n\n- >> USB 플래시 드라이브 사양\n\n- >> 스캐너 사양\n\n- >> 프린터 사양\n\n- >> 인터페이스 사양\n\n- >>  네트워크 사양\n\n- >> 컴퓨터 요구 사항 사양\n\n일반 사양\n\n프린터 유형: 프린트 헤드\n프린터 유형: 흑백\n잉크젯: 피에조, 210 노즐 x 1 포함\n\n프린터 유형: 프린트 헤드\n프린터 유형: 컬러\n잉크젯: 피에조, 70 노즐 x 3 포함 (DCP-T530DW/DCP-T535DW/DCP-T536DW) 피에조, 210 노즐 x 3 포함 (DCP-T730DW/DCP-T735DW/DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW)\n\n프린터 유형: 메모리 용량\n프린터 유형: 메모리 용량\n잉크젯: 128MB\n\n프린터 유형: 액정 크리스탈 디스플레이(LCD)\n프린터 유형: 액정 크리스탈 디스플레이(LCD)\n잉크젯: • DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T830DW/DCP-T835DW 1열 LCD • MFC-T930DW/MFC-T935DW 1 4.5cm(1.8인치) TFT 컬러 LCD\n\n프린터 유형: 전원\n프린터 유형: 전원\n잉크젯: AC 220 - 240V 50/60Hz\n\n프린터 유형: 소비 전력 2\n프린터 유형: 소비 전력 2\n잉크젯: • DCP-T530DW/DCP-T535DW/DCP-T536DW 복사 3: 약 16W 대기 4: 약 2.5W 절전 4: 약 0.6W 전원 Off 4 5: 약 0.15W • DCP-T730DW/DCP-T735DW 복사 3: 약 16W 대기 4: 약 2.5W 절전 4: 약 0.6W 전원 Off 4 5: 약 0.15W • DCP-T830DW/DCP-T835DW 복사 3: 약 16W 대기 4: 약 3.0W 절전 4: 약 0.8W 전원 Off 4 5: 약 0.10W • MFC-T930DW/MFC-T935DW 복사 3: 약 16W 대기 4: 약 3.5W 절전 4: 약 0.9W",
+            "char_start": 276659,
+            "char_end": 277699,
+            "token_count": 399,
+            "chunk_index": 411,
+            "method": "split_pages+merge_small",
+            "applicable_models": [
+              "DCP-T530DW",
+              "DCP-T535DW",
+              "DCP-T536DW",
+              "DCP-T730DW",
+              "DCP-T735DW",
+              "DCP-T830DW",
+              "DCP-T835DW",
+              "MFC-T930DW",
+              "MFC-T935DW"
+            ],
+            "model_scope_basis": "document_default",
+            "vector_row": 986,
+            "level": "chunk",
+            "parent_id": null,
+            "child_ids": [],
+            "content_types": [
+              "heading",
+              "paragraph",
+              "table_row"
+            ],
+            "conditions": []
+          }
+        ],
+        "citations": [
+          {
+            "chunk_id": "inkjet_dcpt830dw-chufbe614-00416",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_page": 461,
+            "printed_page": "455",
+            "exists_in_context": true,
+            "model_applicable": true,
+            "notes": []
+          }
+        ],
+        "observed_answer": "[근거 부족] 제공된 근거에는 DCP-T830DW의 인쇄 방식(예: 잉크젯 또는 레이저)이 명시되어 있지 않아 확인할 수 없습니다.[C2]\n\n**출처**\n- inkjet_dcpt830dw.pdf · PDF 461쪽 (인쇄 페이지 455) · inkjet_dcpt830dw-chufbe614-00416",
+        "validation_status": "insufficient_evidence",
+        "caution": "Gold-page hit does not prove the required row or model relation survived."
+      },
+      "new_visual_review": false
+    },
+    {
+      "case_id": "audit-34",
+      "conclusion": {
+        "first_observed_bad_output": "stored cleaned content_markdown and section_path",
+        "classification": "model_header_deleted_then_retrieval_miss",
+        "observed_path": "PDF258/raw_text has DCP heading. Cleaned text removes it and records model_jump_continuation_removed; section_path points to previous Wi-Fi Direct section. Stored indexed text retains WLAN steps but no DCP heading. No PDF258 chunk in either top30 retriever or final context; final answer fully abstains.",
+        "causal_limit": "Original Luna request and raw response are unverified; do not distinguish model loss from pre/post-processing by assumption."
+      },
+      "question": "DCP-T730DW와 MFC-T930DW에서 와이파이 기능 자체를 켜거나 끄려면 각각 어떤 메뉴를 골라야 하나요?",
+      "source_file": "inkjet_dcpt830dw.pdf",
+      "source_sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+      "first_stage_to_inspect": "stored_cleaned_model_header_and_section_path",
+      "explanation": "PDF258 DCP heading is removed in stored cleaned Markdown (extraction_noise model_jump_continuation_removed); original section_path is one section behind. Reconstructed input restores both, but a retrieval failure can remain.",
+      "pages": [
+        {
+          "physical_pdf_page": 258,
+          "printed_page": "252",
+          "source_native_text": " Home > 네트워크 > 무선 네트워크 설정 > 무선 LAN 실행/해제\n무선 LAN 실행/해제\n>> DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T830DW/\nDCP-T835DW\n>> MFC-T930DW/MFC-T935DW\nDCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/\nDCP-T830DW/DCP-T835DW\n1. Wi-Fi을 누릅니다.\n2. a 또는 b을 눌러 다음을 선택합니다.\na. [WLAN Enable (WLAN 활성화)]을 선택합니다. OK를 누릅니다.\nb. [On (설정)] 또는 [Off (해제)]를 선택합니다. OK을 누릅니다.\nMFC-T930DW/MFC-T935DW\n1. 설정을 누릅니다.\n2. a 또는 b를 눌러 선택합니다.\na. [네트워크]을 선택합니다. OK를 누릅니다.\nb. [WLAN(Wi-Fi)]을 선택합니다. OK을 누릅니다.\nc.\n[WLAN 활성화]을 선택합니다. OK을 누릅니다.\nd. [설정] 또는 [해제]를 선택합니다. OK을 누릅니다.\n  관련 정보\n• 무선 네트워크 설정\n \n252\n",
+          "stored_artifact": "parsed/inkjet_dcpt830dw__idx_33ef8cf44fa07548.jsonl",
+          "saved_cleaned_text": "# 무선 LAN 실행/해제\n\n1. Wi-Fi 을 누릅니다.\n\n2. ▲ 또는 ▼ 을 눌러 다음을 선택합니다.\n\n- a. `[WLAN Enable (WLAN 활성화 )]` 을 선택합니다. OK 를 누릅니다.\n\n- b. `[On ( 설정 )]` 또는 `[Off ( 해제 )]` 를 선택합니다. OK 을 누릅니다.\n\n## MFC-T930DW/MFC-T935DW\n\n1. 설정 을 누릅니다.\n\n2. ▲ 또는 ▼ 를 눌러 선택합니다.\n\n- a. `[ 네트워크 ]` 을 선택합니다. OK 를 누릅니다.\n\n- b. `[WLAN(Wi-Fi)]` 을 선택합니다. OK 을 누릅니다.\n\n   - c. `[WLAN 활성화 ]` 을 선택합니다. OK 을 누릅니다.\n\n- d. `[ 설정 ]` 또는 `[ 해제 ]` 를 선택합니다. OK 을 누릅니다.\n",
+          "imported_blocks": [
+            {
+              "kind": "heading",
+              "text": "무선 LAN 실행/해제",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "procedure",
+              "text": "1. Wi-Fi 을 누릅니다.",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "procedure",
+              "text": "2. ▲ 또는 ▼ 을 눌러 다음을 선택합니다.",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": "- a. `[WLAN Enable (WLAN 활성화 )]` 을 선택합니다. OK 를 누릅니다.",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": "- b. `[On ( 설정 )]` 또는 `[Off ( 해제 )]` 를 선택합니다. OK 을 누릅니다.",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "heading",
+              "text": "MFC-T930DW/MFC-T935DW",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "procedure",
+              "text": "1. 설정 을 누릅니다.",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "procedure",
+              "text": "2. ▲ 또는 ▼ 를 눌러 선택합니다.",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": "- a. `[ 네트워크 ]` 을 선택합니다. OK 를 누릅니다.",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": "- b. `[WLAN(Wi-Fi)]` 을 선택합니다. OK 을 누릅니다.",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": "   - c. `[WLAN 활성화 ]` 을 선택합니다. OK 을 누릅니다.",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": "- d. `[ 설정 ]` 또는 `[ 해제 ]` 를 선택합니다. OK 을 누릅니다.",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            }
+          ],
+          "saved_section_path": [
+            "네트워크",
+            "무선 네트워크 설정",
+            "Wi-Fi Direct® 사용",
+            "수동으로 Wi-Fi Direct 네트워크 구성"
+          ],
+          "reconstructed_text": "# 무선 LAN 실행/해제\n\nDCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/\nDCP-T830DW/DCP-T835DW\n\n1. Wi-Fi 을 누릅니다.\n\n2. ▲ 또는 ▼ 을 눌러 다음을 선택합니다.\n\n- a. `[WLAN Enable (WLAN 활성화 )]` 을 선택합니다. OK 를 누릅니다.\n\n- b. `[On ( 설정 )]` 또는 `[Off ( 해제 )]` 를 선택합니다. OK 을 누릅니다.\n\n## MFC-T930DW/MFC-T935DW\n\n1. 설정 을 누릅니다.\n\n2. ▲ 또는 ▼ 를 눌러 선택합니다.\n\n- a. `[ 네트워크 ]` 을 선택합니다. OK 를 누릅니다.\n\n- b. `[WLAN(Wi-Fi)]` 을 선택합니다. OK 을 누릅니다.\n\n   - c. `[WLAN 활성화 ]` 을 선택합니다. OK 을 누릅니다.\n\n- d. `[ 설정 ]` 또는 `[ 해제 ]` 를 선택합니다. OK 을 누릅니다.\n",
+          "reconstructed_section_path": [
+            "네트워크",
+            "무선 네트워크 설정",
+            "무선 LAN 실행/해제"
+          ]
+        }
+      ],
+      "historical_chain": {
+        "trace_id": "tr_20261124100524_ea22193b",
+        "run_id": "run_20261124100524_bbcbc4e7",
+        "result_path": "runs/run_20261124100524_bbcbc4e7.json",
+        "index_version": "idx_e1e26a0e548d2fbd",
+        "pipeline_config_hash": "a054e1a6cb3c",
+        "stage_gold_page_hits": {
+          "dense": [],
+          "bm25": [],
+          "post_retrieval": [],
+          "final_context": []
+        },
+        "final_context_pages": [
+          {
+            "chunk_id": "inkjet_dcpt830dw-chufbe614-00415",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              460
+            ]
+          },
+          {
+            "chunk_id": "QSG-INKJET-CVT830-chufbe614-00003",
+            "source_file": "QSG-INKJET-CVT830.pdf",
+            "pdf_pages": [
+              5
+            ]
+          },
+          {
+            "chunk_id": "inkjet_dcpt830dw-chufbe614-00416",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              461
+            ]
+          },
+          {
+            "chunk_id": "inkjet_dcpt830dw-chufbe614-00048",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              60
+            ]
+          },
+          {
+            "chunk_id": "inkjet_dcpt830dw-chufbe614-00013",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              20
+            ]
+          }
+        ],
+        "indexed_gold_page_chunks_artifact": "indexes/idx_e1e26a0e548d2fbd/chunks.jsonl",
+        "indexed_gold_page_chunks": [
+          {
+            "chunk_id": "inkjet_dcpt830dw-chufbe614-00232",
+            "document_id": "inkjet_dcpt830dw",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              258
+            ],
+            "printed_pages": [
+              "252"
+            ],
+            "section_title": "수동으로 Wi-Fi Direct 네트워크 구성",
+            "section_path": [
+              "네트워크",
+              "무선 네트워크 설정",
+              "Wi-Fi Direct® 사용",
+              "수동으로 Wi-Fi Direct 네트워크 구성"
+            ],
+            "text": "무선 LAN 실행/해제\n\n1. Wi-Fi 을 누릅니다.\n\n2. ▲ 또는 ▼ 을 눌러 다음을 선택합니다.\n\n- a. `[WLAN Enable (WLAN 활성화 )]` 을 선택합니다. OK 를 누릅니다.\n\n- b. `[On ( 설정 )]` 또는 `[Off ( 해제 )]` 를 선택합니다. OK 을 누릅니다.\n\nMFC-T930DW/MFC-T935DW\n\n1. 설정 을 누릅니다.\n\n2. ▲ 또는 ▼ 를 눌러 선택합니다.\n\n- a. `[ 네트워크 ]` 을 선택합니다. OK 를 누릅니다.\n\n- b. `[WLAN(Wi-Fi)]` 을 선택합니다. OK 을 누릅니다.\n\n- c. `[WLAN 활성화 ]` 을 선택합니다. OK 을 누릅니다.\n\n- d. `[ 설정 ]` 또는 `[ 해제 ]` 를 선택합니다. OK 을 누릅니다.",
+            "char_start": 139390,
+            "char_end": 139788,
+            "token_count": 164,
+            "chunk_index": 232,
+            "method": "split_pages+merge_small",
+            "applicable_models": [
+              "DCP-T530DW",
+              "DCP-T535DW",
+              "DCP-T536DW",
+              "DCP-T730DW",
+              "DCP-T735DW",
+              "DCP-T830DW",
+              "DCP-T835DW",
+              "MFC-T930DW",
+              "MFC-T935DW"
+            ],
+            "model_scope_basis": "document_default",
+            "vector_row": 807,
+            "level": "chunk",
+            "parent_id": null,
+            "child_ids": [],
+            "content_types": [
+              "heading",
+              "procedure",
+              "paragraph"
+            ],
+            "conditions": []
+          }
+        ],
+        "citations": [],
+        "observed_answer": "[근거 부족]\n제공된 근거에는 두 모델의 Wi‑Fi 기능을 켜거나 끄는 메뉴 경로가 없어, 각각 어떤 메뉴를 선택해야 하는지 확인할 수 없습니다.",
+        "validation_status": "insufficient_evidence",
+        "caution": "Gold-page hit does not prove the required row or model relation survived."
+      },
+      "new_visual_review": false
+    },
+    {
+      "case_id": "audit-31",
+      "conclusion": {
+        "first_observed_bad_output": "retrieval candidate selection; text facts survive",
+        "classification": "retrieval_fusion_exclusion",
+        "observed_path": "PDF67 scan row says all paper sizes, top/bottom1mm, left/right1mm; stored index preserves the row. Dense rank10, BM25 outside top30, fusion output lacks it, final context lacks it; final answer abstains.",
+        "causal_limit": "Section metadata was shifted in the saved parse, but its isolated ranking effect is not established by this trace."
+      },
+      "question": "DCP-T835DW로 문서를 스캔하면 종이 가장자리가 얼마만큼 빠진 채로 읽히나요? 위아래·좌우 여백 기준으로 알려 주세요.",
+      "source_file": "inkjet_dcpt830dw.pdf",
+      "source_sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+      "first_stage_to_inspect": "retrieval_or_context_selection",
+      "explanation": "Check exact source page67 and stored run stage ranks; an answerable source can be missed downstream without parsing being the cause.",
+      "pages": [
+        {
+          "physical_pdf_page": 67,
+          "printed_page": "61",
+          "source_native_text": " Home > 페이지 프린트 방식 > 문서 공급 > 스캔 불가능 영역\n스캔 불가능 영역\n페이지의 스캔 불가능 영역은 사용 중인 응용 프로그램의 설정에 따라 다릅니다. 아래 그림은 일반적인 스캔 불\n가능 영역을 나타냅니다.\n용도\n문서 크기\n상단 (1)\n하단 (3)\n왼쪽 (2)\n오른쪽 (4)\n팩스 1\nA4\n3mm\n3mm 2\nLetter\n4mm\nLegal\n복사\n모든 용지 크기\n3mm\n3mm\n스캔\n1mm\n1mm\n1\nMFC-T930DW/MFC-T935DW 전용\n2\nADF를 사용할 경우 스캔 불가능 영역은 1mm입니다.\n  관련 정보\n• 문서 공급\n \n61\n",
+          "stored_artifact": "parsed/inkjet_dcpt830dw__idx_33ef8cf44fa07548.jsonl",
+          "saved_cleaned_text": "# 스캔 불가능 영역\n\n페이지의 스캔 불가능 영역은 사용 중인 응용 프로그램의 설정에 따라 다릅니다. 아래 그림은 일반적인 스캔 불가능 영역을 나타냅니다.\n\n| 열 1 | 열 2 | 열 3 | 열 4 |\n| --- | --- | --- | --- |\n| 용도 | 문서 크기 | 상단 (1) 하단 (3) | 왼쪽 (2) 오른쪽 (4) |\n| 팩스 1 | A4 | 3mm | 3mm 2 |\n| 팩스 1 | Letter | 3mm | 4mm |\n| 팩스 1 | Legal | 3mm | 4mm |\n| 복사 | 모든 용지 크기 | 3mm | 3mm |\n| 스캔 | 모든 용지 크기 | 1mm | 1mm |\n\n- 1 MFC-T930DW/MFC-T935DW 전용\n\n- 2 ADF를 사용할 경우 스캔 불가능 영역은 1mm입니다.\n",
+          "imported_blocks": [
+            {
+              "kind": "heading",
+              "text": "스캔 불가능 영역",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": "페이지의 스캔 불가능 영역은 사용 중인 응용 프로그램의 설정에 따라 다릅니다. 아래 그림은 일반적인 스캔 불가능 영역을 나타냅니다.",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "table_row",
+              "text": "열 1: 용도\n열 2: 문서 크기\n열 3: 상단 (1) 하단 (3)\n열 4: 왼쪽 (2) 오른쪽 (4)",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": "luna-v3:inkjet_dcpt830dw:8887de50224f:0067:table-67-1"
+            },
+            {
+              "kind": "table_row",
+              "text": "열 1: 팩스 1\n열 2: A4\n열 3: 3mm\n열 4: 3mm 2",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": "luna-v3:inkjet_dcpt830dw:8887de50224f:0067:table-67-1"
+            },
+            {
+              "kind": "table_row",
+              "text": "열 1: 팩스 1\n열 2: Letter\n열 3: 3mm\n열 4: 4mm",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": "luna-v3:inkjet_dcpt830dw:8887de50224f:0067:table-67-1"
+            },
+            {
+              "kind": "table_row",
+              "text": "열 1: 팩스 1\n열 2: Legal\n열 3: 3mm\n열 4: 4mm",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": "luna-v3:inkjet_dcpt830dw:8887de50224f:0067:table-67-1"
+            },
+            {
+              "kind": "table_row",
+              "text": "열 1: 복사\n열 2: 모든 용지 크기\n열 3: 3mm\n열 4: 3mm",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": "luna-v3:inkjet_dcpt830dw:8887de50224f:0067:table-67-1"
+            },
+            {
+              "kind": "table_row",
+              "text": "열 1: 스캔\n열 2: 모든 용지 크기\n열 3: 1mm\n열 4: 1mm",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": "luna-v3:inkjet_dcpt830dw:8887de50224f:0067:table-67-1"
+            },
+            {
+              "kind": "paragraph",
+              "text": "- 1 MFC-T930DW/MFC-T935DW 전용",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": "- 2 ADF를 사용할 경우 스캔 불가능 영역은 1mm입니다.",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            }
+          ],
+          "saved_section_path": [
+            "페이지 프린트 방식",
+            "문서 공급",
+            "스캐너 유리에 문서 적재"
+          ],
+          "reconstructed_text": "# 스캔 불가능 영역\n\n페이지의 스캔 불가능 영역은 사용 중인 응용 프로그램의 설정에 따라 다릅니다. 아래 그림은 일반적인 스캔 불가능 영역을 나타냅니다.\n\n| 열 1 | 열 2 | 열 3 | 열 4 |\n| --- | --- | --- | --- |\n| 용도 | 문서 크기 | 상단 (1) 하단 (3) | 왼쪽 (2) 오른쪽 (4) |\n| 팩스 1 | A4 | 3mm | 3mm 2 |\n| 팩스 1 | Letter | 3mm | 4mm |\n| 팩스 1 | Legal | 3mm | 4mm |\n| 복사 | 모든 용지 크기 | 3mm | 3mm |\n| 스캔 | 모든 용지 크기 | 1mm | 1mm |\n\n- 1 MFC-T930DW/MFC-T935DW 전용\n\n- 2 ADF를 사용할 경우 스캔 불가능 영역은 1mm입니다.\n",
+          "reconstructed_section_path": [
+            "페이지 프린트 방식",
+            "문서 공급",
+            "스캔 불가능 영역"
+          ]
+        }
+      ],
+      "historical_chain": {
+        "trace_id": "tr_20261124100407_1c6065ba",
+        "run_id": "run_20261124100407_4e89ca77",
+        "result_path": "runs/run_20261124100407_4e89ca77.json",
+        "index_version": "idx_e1e26a0e548d2fbd",
+        "pipeline_config_hash": "a054e1a6cb3c",
+        "stage_gold_page_hits": {
+          "dense": [
+            {
+              "rank": 10,
+              "chunk_id": "inkjet_dcpt830dw-chufbe614-00053",
+              "pdf_pages": [
+                67
+              ],
+              "required_source_text": "스캔 불가능 영역\n\n페이지의 스캔 불가능 영역은 사용 중인 응용 프로그램의 설정에 따라 다릅니다. 아래 그림은 일반적인 스캔 불가능 영역을 나타냅니다.\n\n열 1: 용도\n열 2: 문서 크기\n열 3: 상단 (1) 하단 (3)\n열 4: 왼쪽 (2) 오른쪽 (4)\n\n열 1: 팩스 1\n열 2: A4\n열 3: 3mm\n열 4: 3mm 2\n\n열 1: 팩스 1\n열 2: Letter\n열 3: 3mm\n열 4: 4mm\n\n열 1: 팩스 1\n열 2: Legal\n열 3: 3mm\n열 4: 4mm\n\n열 1: 복사\n열 2: 모든 용지 크기\n열 3: 3mm\n열 4: 3mm\n\n열 1: 스캔\n열 2: 모든 용지 크기\n열 3: 1mm\n열 4: 1mm\n\n- 1 MFC-T930DW/MFC-T935DW 전용\n\n- 2 ADF를 사용할 경우 스캔 불가능 영역은 1mm입니다."
+            }
+          ],
+          "bm25": [],
+          "post_retrieval": [],
+          "final_context": []
+        },
+        "final_context_pages": [
+          {
+            "chunk_id": "inkjet_dcpt830dw-chufbe614-00415",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              460
+            ]
+          },
+          {
+            "chunk_id": "QSG-INKJET-CVT830-chufbe614-00003",
+            "source_file": "QSG-INKJET-CVT830.pdf",
+            "pdf_pages": [
+              5
+            ]
+          },
+          {
+            "chunk_id": "inkjet_dcpt830dw-chufbe614-00071",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              86
+            ]
+          },
+          {
+            "chunk_id": "inkjet_dcpt830dw-chufbe614-00048",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              60
+            ]
+          },
+          {
+            "chunk_id": "inkjet_dcpt830dw-chufbe614-00288",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              316
+            ]
+          }
+        ],
+        "indexed_gold_page_chunks_artifact": "indexes/idx_e1e26a0e548d2fbd/chunks.jsonl",
+        "indexed_gold_page_chunks": [
+          {
+            "chunk_id": "inkjet_dcpt830dw-chufbe614-00053",
+            "document_id": "inkjet_dcpt830dw",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              67
+            ],
+            "printed_pages": [
+              "61"
+            ],
+            "section_title": "스캐너 유리에 문서 적재",
+            "section_path": [
+              "페이지 프린트 방식",
+              "문서 공급",
+              "스캐너 유리에 문서 적재"
+            ],
+            "text": "스캔 불가능 영역\n\n페이지의 스캔 불가능 영역은 사용 중인 응용 프로그램의 설정에 따라 다릅니다. 아래 그림은 일반적인 스캔 불가능 영역을 나타냅니다.\n\n열 1: 용도\n열 2: 문서 크기\n열 3: 상단 (1) 하단 (3)\n열 4: 왼쪽 (2) 오른쪽 (4)\n\n열 1: 팩스 1\n열 2: A4\n열 3: 3mm\n열 4: 3mm 2\n\n열 1: 팩스 1\n열 2: Letter\n열 3: 3mm\n열 4: 4mm\n\n열 1: 팩스 1\n열 2: Legal\n열 3: 3mm\n열 4: 4mm\n\n열 1: 복사\n열 2: 모든 용지 크기\n열 3: 3mm\n열 4: 3mm\n\n열 1: 스캔\n열 2: 모든 용지 크기\n열 3: 1mm\n열 4: 1mm\n\n- 1 MFC-T930DW/MFC-T935DW 전용\n\n- 2 ADF를 사용할 경우 스캔 불가능 영역은 1mm입니다.",
+            "char_start": 34285,
+            "char_end": 34698,
+            "token_count": 164,
+            "chunk_index": 53,
+            "method": "split_pages+merge_small",
+            "applicable_models": [
+              "DCP-T530DW",
+              "DCP-T535DW",
+              "DCP-T536DW",
+              "DCP-T730DW",
+              "DCP-T735DW",
+              "DCP-T830DW",
+              "DCP-T835DW",
+              "MFC-T930DW",
+              "MFC-T935DW"
+            ],
+            "model_scope_basis": "document_default",
+            "vector_row": 628,
+            "level": "chunk",
+            "parent_id": null,
+            "child_ids": [],
+            "content_types": [
+              "heading",
+              "paragraph",
+              "table_row"
+            ],
+            "conditions": []
+          }
+        ],
+        "citations": [],
+        "observed_answer": "[근거 부족] 제공된 근거에는 DCP-T835DW에서 스캔할 때 위·아래·좌·우 가장자리에서 잘리는 여백 수치가 없어 확인할 수 없습니다.",
+        "validation_status": "insufficient_evidence",
+        "caution": "Gold-page hit does not prove the required row or model relation survived."
+      },
+      "new_visual_review": false
+    },
+    {
+      "case_id": "audit-11",
+      "conclusion": {
+        "first_observed_bad_output": "final context excludes the numeric step chunk",
+        "classification": "small_chunk_procedure_fragmentation_and_context_omission",
+        "observed_path": "PDF422 full page and indexed chunk02701 preserve10s/30s/1/2/3/5min. Context rank2 includes only title chunk02698, with no numeric options. Page hit is true but required maximum5min is missing; final answer abstains.",
+        "causal_limit": "The required text was retained in the index. Parsing deletion is not the cause of the missing numeric fact."
+      },
+      "question": "MFC-T930DW 화면 불빛이 금방 꺼지는데, 조작하지 않을 때 화면이 밝게 유지되는 시간을 최대 얼마까지 늘릴 수 있나요?",
+      "source_file": "inkjet_dcpt830dw.pdf",
+      "source_sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+      "first_stage_to_inspect": "chunk_or_context_selection",
+      "explanation": "Original LCD timeout values are on PDF422; the historical final context may include the page while excluding the numeric options. A page hit alone is insufficient.",
+      "pages": [
+        {
+          "physical_pdf_page": 422,
+          "printed_page": "416",
+          "source_native_text": " Home > 제품 설정 > 제어판에서 제품 설정 변경 > 일반 설정 > LCD 백라이트 On 유지 시간 변경\nLCD 백라이트 On 유지 시간 변경\n관련 모델: MFC-T930DW/MFC-T935DW\nLCD 백라이트 On 유지 시간을 설정합니다.\n1. 설정을 누릅니다.\n2. a 또는 b를 눌러 선택합니다.\na. [일반 설정]을 선택합니다. OK를 누릅니다.\nb. [LCD 설정]를 선택합니다. OK를 누릅니다.\nc.\n[조명타이머]를 선택합니다. OK를 누릅니다.\nd. [10초], [30초], [1분], [2분], [3분] 또는 [5분]을 선택합니다. OK를 누릅니다.\n3. 중지/나가기을 누릅니다.\n  관련 정보\n• 일반 설정\n \n416\n",
+          "stored_artifact": "parsed/inkjet_dcpt830dw__idx_33ef8cf44fa07548.jsonl",
+          "saved_cleaned_text": "# LCD 백라이트 On 유지 시간 변경\n\n관련 모델 : MFC-T930DW/MFC-T935DW\n\nLCD 백라이트 On 유지 시간을 설정합니다.\n\n1. 설정 을 누릅니다.\n\n2. ▲ 또는 ▼ 를 눌러 선택합니다.\n\n- a. `[ 일반 설정 ]` 을 선택합니다. OK 를 누릅니다.\n\n- b. `[LCD 설정 ]` 를 선택합니다. OK 를 누릅니다.\n\n   - c. `[ 조명타이머 ]` 를 선택합니다. OK 를 누릅니다.\n\n- d. `[10 초 ]` , `[30 초 ]` , `[1 분 ]` , `[2 분 ]` , `[3 분 ]` 또는 `[5 분 ]` 을 선택합니다. OK 를 누릅니다.\n\n3. 중지/나가기 을 누릅니다.\n",
+          "imported_blocks": [
+            {
+              "kind": "heading",
+              "text": "LCD 백라이트 On 유지 시간 변경",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": "관련 모델 : MFC-T930DW/MFC-T935DW",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": "LCD 백라이트 On 유지 시간을 설정합니다.",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "procedure",
+              "text": "1. 설정 을 누릅니다.",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "procedure",
+              "text": "2. ▲ 또는 ▼ 를 눌러 선택합니다.",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": "- a. `[ 일반 설정 ]` 을 선택합니다. OK 를 누릅니다.",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": "- b. `[LCD 설정 ]` 를 선택합니다. OK 를 누릅니다.",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": "   - c. `[ 조명타이머 ]` 를 선택합니다. OK 를 누릅니다.",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": "- d. `[10 초 ]` , `[30 초 ]` , `[1 분 ]` , `[2 분 ]` , `[3 분 ]` 또는 `[5 분 ]` 을 선택합니다. OK 를 누릅니다.",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "procedure",
+              "text": "3. 중지/나가기 을 누릅니다.",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            }
+          ],
+          "saved_section_path": [
+            "제품 설정",
+            "제어판에서 제품 설정 변경",
+            "일반 설정",
+            "LCD 백라이트 밝기 조정"
+          ],
+          "reconstructed_text": "# LCD 백라이트 On 유지 시간 변경\n\n관련 모델 : MFC-T930DW/MFC-T935DW\n\nLCD 백라이트 On 유지 시간을 설정합니다.\n\n1. 설정 을 누릅니다.\n\n2. ▲ 또는 ▼ 를 눌러 선택합니다.\n\n- a. `[ 일반 설정 ]` 을 선택합니다. OK 를 누릅니다.\n\n- b. `[LCD 설정 ]` 를 선택합니다. OK 를 누릅니다.\n\n   - c. `[ 조명타이머 ]` 를 선택합니다. OK 를 누릅니다.\n\n- d. `[10 초 ]` , `[30 초 ]` , `[1 분 ]` , `[2 분 ]` , `[3 분 ]` 또는 `[5 분 ]` 을 선택합니다. OK 를 누릅니다.\n\n3. 중지/나가기 을 누릅니다.\n",
+          "reconstructed_section_path": [
+            "제품 설정",
+            "제어판에서 제품 설정 변경",
+            "일반 설정",
+            "LCD 백라이트 On 유지 시간 변경"
+          ]
+        }
+      ],
+      "historical_chain": {
+        "trace_id": "tr_20261124091503_0505be5d",
+        "run_id": "run_20261124091503_bce2194e",
+        "result_path": "runs/run_20261124091503_bce2194e.json",
+        "index_version": "idx_3e2ad23ebbdbfe8d",
+        "pipeline_config_hash": "af6330cf0b09",
+        "stage_gold_page_hits": {
+          "dense": [
+            {
+              "rank": 1,
+              "chunk_id": "inkjet_dcpt830dw-chua077c7-02698",
+              "pdf_pages": [
+                422
+              ],
+              "required_source_text": "LCD 백라이트 On 유지 시간 변경\n\n관련 모델 : MFC-T930DW/MFC-T935DW\n\nLCD 백라이트 On 유지 시간을 설정합니다."
+            }
+          ],
+          "bm25": [
+            {
+              "rank": 16,
+              "chunk_id": "inkjet_dcpt830dw-chua077c7-02698",
+              "pdf_pages": [
+                422
+              ],
+              "required_source_text": "LCD 백라이트 On 유지 시간 변경\n\n관련 모델 : MFC-T930DW/MFC-T935DW\n\nLCD 백라이트 On 유지 시간을 설정합니다."
+            }
+          ],
+          "post_retrieval": [
+            {
+              "rank": 2,
+              "chunk_id": "inkjet_dcpt830dw-chua077c7-02698",
+              "pdf_pages": [
+                422
+              ],
+              "required_source_text": "LCD 백라이트 On 유지 시간 변경\n\n관련 모델 : MFC-T930DW/MFC-T935DW\n\nLCD 백라이트 On 유지 시간을 설정합니다."
+            }
+          ],
+          "final_context": [
+            {
+              "rank": 2,
+              "chunk_id": "inkjet_dcpt830dw-chua077c7-02698",
+              "pdf_pages": [
+                422
+              ],
+              "required_source_text": "LCD 백라이트 On 유지 시간 변경\n\n관련 모델 : MFC-T930DW/MFC-T935DW\n\nLCD 백라이트 On 유지 시간을 설정합니다."
+            }
+          ]
+        },
+        "final_context_pages": [
+          {
+            "chunk_id": "inkjet_dcpt830dw-chua077c7-00057",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              19
+            ]
+          },
+          {
+            "chunk_id": "inkjet_dcpt830dw-chua077c7-02698",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              422
+            ]
+          },
+          {
+            "chunk_id": "inkjet_dcpt830dw-chua077c7-02240",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              355
+            ]
+          },
+          {
+            "chunk_id": "inkjet_dcpt830dw-chua077c7-02348",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              370
+            ]
+          },
+          {
+            "chunk_id": "inkjet_dcpt830dw-chua077c7-00200",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              53
+            ]
+          }
+        ],
+        "indexed_gold_page_chunks_artifact": "indexes/idx_3e2ad23ebbdbfe8d/chunks.jsonl",
+        "indexed_gold_page_chunks": [
+          {
+            "chunk_id": "inkjet_dcpt830dw-chua077c7-02698",
+            "document_id": "inkjet_dcpt830dw",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              422
+            ],
+            "printed_pages": [
+              "416"
+            ],
+            "section_title": "LCD 백라이트 밝기 조정",
+            "section_path": [
+              "제품 설정",
+              "제어판에서 제품 설정 변경",
+              "일반 설정",
+              "LCD 백라이트 밝기 조정"
+            ],
+            "text": "LCD 백라이트 On 유지 시간 변경\n\n관련 모델 : MFC-T930DW/MFC-T935DW\n\nLCD 백라이트 On 유지 시간을 설정합니다.",
+            "char_start": 237349,
+            "char_end": 237429,
+            "token_count": 23,
+            "chunk_index": 2698,
+            "method": "split_pages+split_sections+structured+merge_scoped",
+            "applicable_models": [
+              "DCP-T530DW",
+              "DCP-T535DW",
+              "DCP-T536DW",
+              "DCP-T730DW",
+              "DCP-T735DW",
+              "DCP-T830DW",
+              "DCP-T835DW",
+              "MFC-T930DW",
+              "MFC-T935DW"
+            ],
+            "model_scope_basis": "document_default",
+            "vector_row": 2747,
+            "level": "chunk",
+            "parent_id": null,
+            "child_ids": [],
+            "content_types": [
+              "heading",
+              "paragraph"
+            ],
+            "conditions": []
+          },
+          {
+            "chunk_id": "inkjet_dcpt830dw-chua077c7-02699",
+            "document_id": "inkjet_dcpt830dw",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              422
+            ],
+            "printed_pages": [
+              "416"
+            ],
+            "section_title": "LCD 백라이트 밝기 조정",
+            "section_path": [
+              "제품 설정",
+              "제어판에서 제품 설정 변경",
+              "일반 설정",
+              "LCD 백라이트 밝기 조정"
+            ],
+            "text": "1. 설정 을 누릅니다.",
+            "char_start": 237429,
+            "char_end": 237444,
+            "token_count": 6,
+            "chunk_index": 2699,
+            "method": "split_pages+split_sections+structured+merge_scoped",
+            "applicable_models": [
+              "DCP-T530DW",
+              "DCP-T535DW",
+              "DCP-T536DW",
+              "DCP-T730DW",
+              "DCP-T735DW",
+              "DCP-T830DW",
+              "DCP-T835DW",
+              "MFC-T930DW",
+              "MFC-T935DW"
+            ],
+            "model_scope_basis": "document_default",
+            "vector_row": 2748,
+            "level": "chunk",
+            "parent_id": null,
+            "child_ids": [],
+            "content_types": [
+              "procedure"
+            ],
+            "conditions": []
+          },
+          {
+            "chunk_id": "inkjet_dcpt830dw-chua077c7-02700",
+            "document_id": "inkjet_dcpt830dw",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              422
+            ],
+            "printed_pages": [
+              "416"
+            ],
+            "section_title": "LCD 백라이트 밝기 조정",
+            "section_path": [
+              "제품 설정",
+              "제어판에서 제품 설정 변경",
+              "일반 설정",
+              "LCD 백라이트 밝기 조정"
+            ],
+            "text": "2. ▲ 또는 ▼ 를 눌러 선택합니다.",
+            "char_start": 237444,
+            "char_end": 237467,
+            "token_count": 9,
+            "chunk_index": 2700,
+            "method": "split_pages+split_sections+structured+merge_scoped",
+            "applicable_models": [
+              "DCP-T530DW",
+              "DCP-T535DW",
+              "DCP-T536DW",
+              "DCP-T730DW",
+              "DCP-T735DW",
+              "DCP-T830DW",
+              "DCP-T835DW",
+              "MFC-T930DW",
+              "MFC-T935DW"
+            ],
+            "model_scope_basis": "document_default",
+            "vector_row": 2749,
+            "level": "chunk",
+            "parent_id": null,
+            "child_ids": [],
+            "content_types": [
+              "procedure"
+            ],
+            "conditions": []
+          },
+          {
+            "chunk_id": "inkjet_dcpt830dw-chua077c7-02701",
+            "document_id": "inkjet_dcpt830dw",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              422
+            ],
+            "printed_pages": [
+              "416"
+            ],
+            "section_title": "LCD 백라이트 밝기 조정",
+            "section_path": [
+              "제품 설정",
+              "제어판에서 제품 설정 변경",
+              "일반 설정",
+              "LCD 백라이트 밝기 조정"
+            ],
+            "text": "- a. `[ 일반 설정 ]` 을 선택합니다. OK 를 누릅니다.\n\n- b. `[LCD 설정 ]` 를 선택합니다. OK 를 누릅니다.\n\n- c. `[ 조명타이머 ]` 를 선택합니다. OK 를 누릅니다.\n\n- d. `[10 초 ]` , `[30 초 ]` , `[1 분 ]` , `[2 분 ]` , `[3 분 ]` 또는 `[5 분 ]` 을 선택합니다. OK 를 누릅니다.",
+            "char_start": 237467,
+            "char_end": 237674,
+            "token_count": 98,
+            "chunk_index": 2701,
+            "method": "split_pages+split_sections+structured+merge_scoped",
+            "applicable_models": [
+              "DCP-T530DW",
+              "DCP-T535DW",
+              "DCP-T536DW",
+              "DCP-T730DW",
+              "DCP-T735DW",
+              "DCP-T830DW",
+              "DCP-T835DW",
+              "MFC-T930DW",
+              "MFC-T935DW"
+            ],
+            "model_scope_basis": "document_default",
+            "vector_row": 2750,
+            "level": "chunk",
+            "parent_id": null,
+            "child_ids": [],
+            "content_types": [
+              "paragraph"
+            ],
+            "conditions": []
+          },
+          {
+            "chunk_id": "inkjet_dcpt830dw-chua077c7-02702",
+            "document_id": "inkjet_dcpt830dw",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              422
+            ],
+            "printed_pages": [
+              "416"
+            ],
+            "section_title": "LCD 백라이트 밝기 조정",
+            "section_path": [
+              "제품 설정",
+              "제어판에서 제품 설정 변경",
+              "일반 설정",
+              "LCD 백라이트 밝기 조정"
+            ],
+            "text": "3. 중지/나가기 을 누릅니다.",
+            "char_start": 237674,
+            "char_end": 237693,
+            "token_count": 8,
+            "chunk_index": 2702,
+            "method": "split_pages+split_sections+structured+merge_scoped",
+            "applicable_models": [
+              "DCP-T530DW",
+              "DCP-T535DW",
+              "DCP-T536DW",
+              "DCP-T730DW",
+              "DCP-T735DW",
+              "DCP-T830DW",
+              "DCP-T835DW",
+              "MFC-T930DW",
+              "MFC-T935DW"
+            ],
+            "model_scope_basis": "document_default",
+            "vector_row": 2751,
+            "level": "chunk",
+            "parent_id": null,
+            "child_ids": [],
+            "content_types": [
+              "procedure"
+            ],
+            "conditions": []
+          }
+        ],
+        "citations": [
+          {
+            "chunk_id": "inkjet_dcpt830dw-chua077c7-02698",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_page": 422,
+            "printed_page": "416",
+            "exists_in_context": true,
+            "model_applicable": true,
+            "notes": []
+          }
+        ],
+        "observed_answer": "[근거 부족] 제공된 근거로는 LCD 백라이트 유지 시간을 설정할 수 있다는 점만 확인되며, 최대로 설정할 수 있는 시간은 확인할 수 없습니다. [C2]\n\n**출처**\n- inkjet_dcpt830dw.pdf · PDF 422쪽 (인쇄 페이지 416) · inkjet_dcpt830dw-chua077c7-02698",
+        "validation_status": "insufficient_evidence",
+        "caution": "Gold-page hit does not prove the required row or model relation survived."
+      },
+      "new_visual_review": false
+    },
+    {
+      "case_id": "audit-05",
+      "conclusion": {
+        "first_observed_bad_output": "generated answer",
+        "classification": "generation_model_list_misread",
+        "observed_path": "PDF627 and final contextC3 list DCP-L2605DW with PCL6/BR-Script3/PDF1.7. Generator says DCP-L2605DW is not in the list and abstains. This is a direct contradiction of the delivered evidence.",
+        "causal_limit": "A better parse may improve readability but absence of source evidence is not the explanation."
+      },
+      "question": "DCP-L2605DW가 지원하는 프린터 에뮬레이션은 무엇입니까?",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "source_sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+      "first_stage_to_inspect": "model_row_binding_or_generation",
+      "explanation": "PDF627 lists the queried model and its emulation values; determine whether the correct row reached the final context before attributing failure to generation.",
+      "pages": [
+        {
+          "physical_pdf_page": 627,
+          "printed_page": "620",
+          "source_native_text": "스캔 너비\n최대 210 mm\n자동 양면 스캔\n(MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)\n가능 (ADF에서)\n1\nADF 모델만 해당\n2\nWindows 10 및 Windows 11에서 WIA 드라이버를 사용하여 최대 1200 x 1200 dpi 스캔(스캐너 유틸리티를 사용하여 19200 × 19200\ndpi 이하의 해상도 선택 가능).\n프린터 사양\n자동 양면 인쇄\n예\n에뮬레이션\n(DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2805DW/\nMFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)\nPCL6, BR-Script3, PDF 버전 1.7\nResolution(해상도)\n1200 x 1200 dpi 이하\n인쇄 속도 1 2 단면 인쇄 3 •\n(HL-L2464DW)\n분당 최대 28페이지(A4 크기)\n분당 최대 30페이지(Letter 크기)\n•\n(DCP-L2605DW)\n분당 최대 30페이지(A4 크기)\n분당 최대 32페이지(Letter 크기)\n•\n(MFC-L2800DW/MFC-L2820DW)\n분당 최대 32페이지(A4 크기)\n분당 최대 34페이지(Letter 크기)\n•\n(DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2805DW/MFC-L2885DW/\nMFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)\n분당 최대 34페이지(A4 크기)\n분당 최대 36페이지(Letter 크기)\n양면 인쇄\n•\n(HL-L2464DW/DCP-L2605DW)\n최대 15면/분(최대 7.5매/분)(Letter 또는 A4 크기)\n•\n(DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2800DW/MFC-L2805DW/\nMFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/\nMFC-L2920DW)\n최대 16페이지/분(최대 8매/분)(A4 크기)\n최대 17페이지/분(최대 8.5매/분)(Letter 크기)\n첫장 인쇄 시간 4\n23 °C 에서 8.5초 미만\n1\n인쇄 속도는 인쇄하는 문서 종류에 따라 다를 수 있습니다.\n2\n제품이 무선 LAN으로 연결되면 인쇄 속도가 느려질 수 있습니다.\n3\n이러한 인쇄 속도는 단면 인쇄용이며 ISO/IEC 24734 표준에 따라 측정됩니다.\n4\n대기 모드 및 표준 용지함에서.\n인터페이스 사양\nUSB \n유형: USB Type-B 소켓\n버전: USB 2.0 고속 1 2\n길이가 2m 이하의 USB 2.0 인터페이스 케이블을 사용하십시오.\nLAN\n(DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2800DW/MFC-L2805DW/\nMFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)\n10Base-T/100Base-TX 3\n무선 LAN IEEE 802.11a/b/g/n(인프라 모드)\nIEEE 802.11a/g/n(Wi-Fi Direct®)\n620\n",
+          "stored_artifact": "parsed/laser_dcpl2508dw__idx_33ef8cf44fa07548.jsonl",
+          "saved_cleaned_text": "| 항목 | 내용 |\n| --- | --- |\n| 스캔 너비 | 최대 210 mm |\n| 자동 양면 스캔 | (MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW) 가능 (ADF에서) |\n\n- 1 ADF 모델만 해당\n\n- 2 Windows 10 및 Windows 11에서 WIA 드라이버를 사용하여 최대 1200 x 1200 dpi 스캔(스캐너 유틸리티를 사용하여 19200 × 19200 dpi 이하의 해상도 선택 가능).\n\n# 프린터 사양\n\n| 열 1 | 열 2 | 열 3 |\n| --- | --- | --- |\n| 자동 양면 인쇄 | 자동 양면 인쇄 | 예 |\n| 에뮬레이션 | 에뮬레이션 | (DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2805DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW) PCL6, BR-Script3, PDF 버전 1.7 |\n| Resolution(해상도) | Resolution(해상도) | 1200 x 1200 dpi 이하 |\n| 인쇄 속도 1 2 | 단면 인쇄 3 | • (HL-L2464DW) 분당 최대 28페이지(A4 크기) 분당 최대 30페이지(Letter 크기) • (DCP-L2605DW) 분당 최대 30페이지(A4 크기) 분당 최대 32페이지(Letter 크기) • (MFC-L2800DW/MFC-L2820DW) 분당 최대 32페이지(A4 크기) 분당 최대 34페이지(Letter 크기) • (DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2805DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW) 분당 최대 34페이지(A4 크기) 분당 최대 36페이지(Letter 크기) |\n| 인쇄 속도 1 2 | 양면 인쇄 | • (HL-L2464DW/DCP-L2605DW) 최대 15면/분(최대 7.5매/분)(Letter 또는 A4 크기) • (DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2800DW/MFC-L2805DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW) 최대 16페이지/분(최대 8매/분)(A4 크기) 최대 17페이지/분(최대 8.5매/분)(Letter 크기) |\n| 첫장 인쇄 시간 4 | 첫장 인쇄 시간 4 | 23 °C 에서 8.5초 미만 |\n\n- 1 인쇄 속도는 인쇄하는 문서 종류에 따라 다를 수 있습니다.\n\n- 2 제품이 무선 LAN으로 연결되면 인쇄 속도가 느려질 수 있습니다.\n\n- 3 이러한 인쇄 속도는 단면 인쇄용이며 ISO/IEC 24734 표준에 따라 측정됩니다.\n\n- 4 대기 모드 및 표준 용지함에서.\n\n# 인터페이스 사양\n\n| 항목 | 내용 |\n| --- | --- |\n| USB | 유형: USB Type-B 소켓 버전: USB 2.0 고속 1 2 길이가 2m 이하의 USB 2.0 인터페이스 케이블을 사용하십시오. |\n| LAN | (DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2800DW/MFC-L2805DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW) 10Base-T/100Base-TX 3 |\n| 무선 LAN | IEEE 802.11a/b/g/n(인프라 모드) IEEE 802.11a/g/n(Wi-Fi Direct®) |\n",
+          "imported_blocks": [
+            {
+              "kind": "table_row",
+              "text": "항목: 스캔 너비\n내용: 최대 210 mm",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": "luna-v3:laser_dcpl2508dw:b53fe97856eb:0627:table-627-1"
+            },
+            {
+              "kind": "table_row",
+              "text": "항목: 자동 양면 스캔\n내용: (MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW) 가능 (ADF에서)",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": "luna-v3:laser_dcpl2508dw:b53fe97856eb:0627:table-627-1"
+            },
+            {
+              "kind": "paragraph",
+              "text": "- 1 ADF 모델만 해당",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": "- 2 Windows 10 및 Windows 11에서 WIA 드라이버를 사용하여 최대 1200 x 1200 dpi 스캔(스캐너 유틸리티를 사용하여 19200 × 19200 dpi 이하의 해상도 선택 가능).",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "heading",
+              "text": "프린터 사양",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "table_row",
+              "text": "열 1: 자동 양면 인쇄\n열 2: 자동 양면 인쇄\n열 3: 예",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": "luna-v3:laser_dcpl2508dw:b53fe97856eb:0627:table-627-2"
+            },
+            {
+              "kind": "table_row",
+              "text": "열 1: 에뮬레이션\n열 2: 에뮬레이션\n열 3: (DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2805DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW) PCL6, BR-Script3, PDF 버전 1.7",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": "luna-v3:laser_dcpl2508dw:b53fe97856eb:0627:table-627-2"
+            },
+            {
+              "kind": "table_row",
+              "text": "열 1: Resolution(해상도)\n열 2: Resolution(해상도)\n열 3: 1200 x 1200 dpi 이하",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": "luna-v3:laser_dcpl2508dw:b53fe97856eb:0627:table-627-2"
+            },
+            {
+              "kind": "table_row",
+              "text": "열 1: 인쇄 속도 1 2\n열 2: 단면 인쇄 3\n열 3: • (HL-L2464DW) 분당 최대 28페이지(A4 크기) 분당 최대 30페이지(Letter 크기) • (DCP-L2605DW) 분당 최대 30페이지(A4 크기) 분당 최대 32페이지(Letter 크기) • (MFC-L2800DW/MFC-L2820DW) 분당 최대 32페이지(A4 크기) 분당 최대 34페이지(Letter 크기) • (DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2805DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW) 분당 최대 34페이지(A4 크기) 분당 최대 36페이지(Letter 크기)",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": "luna-v3:laser_dcpl2508dw:b53fe97856eb:0627:table-627-2"
+            },
+            {
+              "kind": "table_row",
+              "text": "열 1: 인쇄 속도 1 2\n열 2: 양면 인쇄\n열 3: • (HL-L2464DW/DCP-L2605DW) 최대 15면/분(최대 7.5매/분)(Letter 또는 A4 크기) • (DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2800DW/MFC-L2805DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW) 최대 16페이지/분(최대 8매/분)(A4 크기) 최대 17페이지/분(최대 8.5매/분)(Letter 크기)",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": "luna-v3:laser_dcpl2508dw:b53fe97856eb:0627:table-627-2"
+            },
+            {
+              "kind": "table_row",
+              "text": "열 1: 첫장 인쇄 시간 4\n열 2: 첫장 인쇄 시간 4\n열 3: 23 °C 에서 8.5초 미만",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": "luna-v3:laser_dcpl2508dw:b53fe97856eb:0627:table-627-2"
+            },
+            {
+              "kind": "paragraph",
+              "text": "- 1 인쇄 속도는 인쇄하는 문서 종류에 따라 다를 수 있습니다.",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": "- 2 제품이 무선 LAN으로 연결되면 인쇄 속도가 느려질 수 있습니다.",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": "- 3 이러한 인쇄 속도는 단면 인쇄용이며 ISO/IEC 24734 표준에 따라 측정됩니다.",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "paragraph",
+              "text": "- 4 대기 모드 및 표준 용지함에서.",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "heading",
+              "text": "인터페이스 사양",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": null
+            },
+            {
+              "kind": "table_row",
+              "text": "항목: USB\n내용: 유형: USB Type-B 소켓 버전: USB 2.0 고속 1 2 길이가 2m 이하의 USB 2.0 인터페이스 케이블을 사용하십시오.",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": "luna-v3:laser_dcpl2508dw:b53fe97856eb:0627:table-627-3"
+            },
+            {
+              "kind": "table_row",
+              "text": "항목: LAN\n내용: (DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2800DW/MFC-L2805DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW) 10Base-T/100Base-TX 3",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": "luna-v3:laser_dcpl2508dw:b53fe97856eb:0627:table-627-3"
+            },
+            {
+              "kind": "table_row",
+              "text": "항목: 무선 LAN\n내용: IEEE 802.11a/b/g/n(인프라 모드) IEEE 802.11a/g/n(Wi-Fi Direct®)",
+              "bbox": null,
+              "section_path": null,
+              "applicable_models": null,
+              "conditions": [],
+              "group_id": "luna-v3:laser_dcpl2508dw:b53fe97856eb:0627:table-627-3"
+            }
+          ],
+          "saved_section_path": [
+            "부록",
+            "사양"
+          ],
+          "reconstructed_text": "| 항목 | 내용 |\n| --- | --- |\n| 스캔 너비 | 최대 210 mm |\n| 자동 양면 스캔 | (MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW) 가능 (ADF에서) |\n\n- 1 ADF 모델만 해당\n\n- 2 Windows 10 및 Windows 11에서 WIA 드라이버를 사용하여 최대 1200 x 1200 dpi 스캔(스캐너 유틸리티를 사용하여 19200 × 19200 dpi 이하의 해상도 선택 가능).\n\n# 프린터 사양\n\n| 열 1 | 열 2 | 열 3 |\n| --- | --- | --- |\n| 자동 양면 인쇄 | 자동 양면 인쇄 | 예 |\n| 에뮬레이션 | 에뮬레이션 | (DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2805DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW) PCL6, BR-Script3, PDF 버전 1.7 |\n| Resolution(해상도) | Resolution(해상도) | 1200 x 1200 dpi 이하 |\n| 인쇄 속도 1 2 | 단면 인쇄 3 | • (HL-L2464DW) 분당 최대 28페이지(A4 크기) 분당 최대 30페이지(Letter 크기) • (DCP-L2605DW) 분당 최대 30페이지(A4 크기) 분당 최대 32페이지(Letter 크기) • (MFC-L2800DW/MFC-L2820DW) 분당 최대 32페이지(A4 크기) 분당 최대 34페이지(Letter 크기) • (DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2805DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW) 분당 최대 34페이지(A4 크기) 분당 최대 36페이지(Letter 크기) |\n| 인쇄 속도 1 2 | 양면 인쇄 | • (HL-L2464DW/DCP-L2605DW) 최대 15면/분(최대 7.5매/분)(Letter 또는 A4 크기) • (DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2800DW/MFC-L2805DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW) 최대 16페이지/분(최대 8매/분)(A4 크기) 최대 17페이지/분(최대 8.5매/분)(Letter 크기) |\n| 첫장 인쇄 시간 4 | 첫장 인쇄 시간 4 | 23 °C 에서 8.5초 미만 |\n\n- 1 인쇄 속도는 인쇄하는 문서 종류에 따라 다를 수 있습니다.\n\n- 2 제품이 무선 LAN으로 연결되면 인쇄 속도가 느려질 수 있습니다.\n\n- 3 이러한 인쇄 속도는 단면 인쇄용이며 ISO/IEC 24734 표준에 따라 측정됩니다.\n\n- 4 대기 모드 및 표준 용지함에서.\n\n# 인터페이스 사양\n\n| 항목 | 내용 |\n| --- | --- |\n| USB | 유형: USB Type-B 소켓 버전: USB 2.0 고속 1 2 길이가 2m 이하의 USB 2.0 인터페이스 케이블을 사용하십시오. |\n| LAN | (DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2800DW/MFC-L2805DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW) 10Base-T/100Base-TX 3 |\n| 무선 LAN | IEEE 802.11a/b/g/n(인프라 모드) IEEE 802.11a/g/n(Wi-Fi Direct®) |\n",
+          "reconstructed_section_path": [
+            "부록",
+            "사양"
+          ]
+        }
+      ],
+      "historical_chain": {
+        "trace_id": "tr_20261123093831_96dc7e2f",
+        "run_id": "run_20261123093831_02500587",
+        "result_path": "runs/run_20261123093831_02500587.json",
+        "index_version": "idx_db61f86ea3",
+        "pipeline_config_hash": "a30bbfc4ff24",
+        "stage_gold_page_hits": {
+          "dense": [
+            {
+              "rank": 4,
+              "chunk_id": "laser_dcpl2508dw-chuc58d2d-01108",
+              "pdf_pages": [
+                627
+              ],
+              "required_source_text": "|Resolution(해|상도)|1200 x 1200 dpi 이하|\n|인쇄 속도 <sup>1 2 </sup>|단면 인쇄<sup>3 </sup>|<sup>•</sup><br>(HL-L2464DW)<br>분당 최대 28페이지(A4 크기)<br>분당 최대 30페이지(Letter 크기)<br>•<br>(DCP-L2605DW)<br>분당 최대 30페이지(A4 크기)<br>분당 최대 32페이지(Letter 크기)<br>•<br>(MFC-L2800DW/MFC-L2820DW)<br>분당 최대 32페이지(A4 크기)<br>분당 최대 34페이지(Letter 크기)<br>•<br>(DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2805DW/MFC-L2885DW/<br>MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)<br>분당 최대 34페이지(A4 크기)<br>분당 최대 36페이지(Letter 크기)|"
+            },
+            {
+              "rank": 7,
+              "chunk_id": "laser_dcpl2508dw-chuc58d2d-01107",
+              "pdf_pages": [
+                627
+              ],
+              "required_source_text": "|스캔 너비|최대 210 mm|\n|---|---|\n|자동 양면 스캔|(MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)|\n||가능 (ADF에서)|\n- 1 ADF 모델만 해당\n- 2 Windows 10 및 Windows 11에서 WIA 드라이버를 사용하여 최대 1200 x 1200 dpi 스캔(스캐너 유틸리티를 사용하여 19200 × 19200 dpi 이하의 해상도 선택 가능).\n##### 프린터 사양\n|자동 양면 인|쇄|예|\n|---|---|---|\n|에뮬레이션||(DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2805DW/<br>MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)<br>PCL6, BR-Script3, PDF 버전 1.7|\n|Resolution(해|상도)|1200 x 1200 dpi 이하|"
+            }
+          ],
+          "bm25": [
+            {
+              "rank": 14,
+              "chunk_id": "laser_dcpl2508dw-chuc58d2d-01107",
+              "pdf_pages": [
+                627
+              ],
+              "required_source_text": "|스캔 너비|최대 210 mm|\n|---|---|\n|자동 양면 스캔|(MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)|\n||가능 (ADF에서)|\n- 1 ADF 모델만 해당\n- 2 Windows 10 및 Windows 11에서 WIA 드라이버를 사용하여 최대 1200 x 1200 dpi 스캔(스캐너 유틸리티를 사용하여 19200 × 19200 dpi 이하의 해상도 선택 가능).\n##### 프린터 사양\n|자동 양면 인|쇄|예|\n|---|---|---|\n|에뮬레이션||(DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2805DW/<br>MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)<br>PCL6, BR-Script3, PDF 버전 1.7|\n|Resolution(해|상도)|1200 x 1200 dpi 이하|"
+            }
+          ],
+          "first_stage": [
+            {
+              "rank": 3,
+              "chunk_id": "laser_dcpl2508dw-chuc58d2d-01107",
+              "pdf_pages": [
+                627
+              ],
+              "required_source_text": "|스캔 너비|최대 210 mm|\n|---|---|\n|자동 양면 스캔|(MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)|\n||가능 (ADF에서)|\n- 1 ADF 모델만 해당\n- 2 Windows 10 및 Windows 11에서 WIA 드라이버를 사용하여 최대 1200 x 1200 dpi 스캔(스캐너 유틸리티를 사용하여 19200 × 19200 dpi 이하의 해상도 선택 가능).\n##### 프린터 사양\n|자동 양면 인|쇄|예|\n|---|---|---|\n|에뮬레이션||(DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2805DW/<br>MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)<br>PCL6, BR-Script3, PDF 버전 1.7|\n|Resolution(해|상도)|1200 x 1200 dpi 이하|"
+            },
+            {
+              "rank": 9,
+              "chunk_id": "laser_dcpl2508dw-chuc58d2d-01108",
+              "pdf_pages": [
+                627
+              ],
+              "required_source_text": "|Resolution(해|상도)|1200 x 1200 dpi 이하|\n|인쇄 속도 <sup>1 2 </sup>|단면 인쇄<sup>3 </sup>|<sup>•</sup><br>(HL-L2464DW)<br>분당 최대 28페이지(A4 크기)<br>분당 최대 30페이지(Letter 크기)<br>•<br>(DCP-L2605DW)<br>분당 최대 30페이지(A4 크기)<br>분당 최대 32페이지(Letter 크기)<br>•<br>(MFC-L2800DW/MFC-L2820DW)<br>분당 최대 32페이지(A4 크기)<br>분당 최대 34페이지(Letter 크기)<br>•<br>(DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2805DW/MFC-L2885DW/<br>MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)<br>분당 최대 34페이지(A4 크기)<br>분당 최대 36페이지(Letter 크기)|"
+            }
+          ],
+          "post_retrieval": [
+            {
+              "rank": 3,
+              "chunk_id": "laser_dcpl2508dw-chuc58d2d-01107",
+              "pdf_pages": [
+                627
+              ],
+              "required_source_text": "|스캔 너비|최대 210 mm|\n|---|---|\n|자동 양면 스캔|(MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)|\n||가능 (ADF에서)|\n- 1 ADF 모델만 해당\n- 2 Windows 10 및 Windows 11에서 WIA 드라이버를 사용하여 최대 1200 x 1200 dpi 스캔(스캐너 유틸리티를 사용하여 19200 × 19200 dpi 이하의 해상도 선택 가능).\n##### 프린터 사양\n|자동 양면 인|쇄|예|\n|---|---|---|\n|에뮬레이션||(DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2805DW/<br>MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)<br>PCL6, BR-Script3, PDF 버전 1.7|\n|Resolution(해|상도)|1200 x 1200 dpi 이하|"
+            },
+            {
+              "rank": 9,
+              "chunk_id": "laser_dcpl2508dw-chuc58d2d-01108",
+              "pdf_pages": [
+                627
+              ],
+              "required_source_text": "|Resolution(해|상도)|1200 x 1200 dpi 이하|\n|인쇄 속도 <sup>1 2 </sup>|단면 인쇄<sup>3 </sup>|<sup>•</sup><br>(HL-L2464DW)<br>분당 최대 28페이지(A4 크기)<br>분당 최대 30페이지(Letter 크기)<br>•<br>(DCP-L2605DW)<br>분당 최대 30페이지(A4 크기)<br>분당 최대 32페이지(Letter 크기)<br>•<br>(MFC-L2800DW/MFC-L2820DW)<br>분당 최대 32페이지(A4 크기)<br>분당 최대 34페이지(Letter 크기)<br>•<br>(DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2805DW/MFC-L2885DW/<br>MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)<br>분당 최대 34페이지(A4 크기)<br>분당 최대 36페이지(Letter 크기)|"
+            }
+          ],
+          "final_context": [
+            {
+              "rank": 3,
+              "chunk_id": "laser_dcpl2508dw-chuc58d2d-01107",
+              "pdf_pages": [
+                627
+              ],
+              "required_source_text": "|스캔 너비|최대 210 mm|\n|---|---|\n|자동 양면 스캔|(MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)|\n||가능 (ADF에서)|\n- 1 ADF 모델만 해당\n- 2 Windows 10 및 Windows 11에서 WIA 드라이버를 사용하여 최대 1200 x 1200 dpi 스캔(스캐너 유틸리티를 사용하여 19200 × 19200 dpi 이하의 해상도 선택 가능).\n##### 프린터 사양\n|자동 양면 인|쇄|예|\n|---|---|---|\n|에뮬레이션||(DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2805DW/<br>MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)<br>PCL6, BR-Script3, PDF 버전 1.7|\n|Resolution(해|상도)|1200 x 1200 dpi 이하|"
+            }
+          ]
+        },
+        "final_context_pages": [
+          {
+            "chunk_id": "laser_dcpl2508dw-chuc58d2d-00082",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              70
+            ]
+          },
+          {
+            "chunk_id": "laser_dcpl2508dw-chuc58d2d-00965",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              578
+            ]
+          },
+          {
+            "chunk_id": "laser_dcpl2508dw-chuc58d2d-01107",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              627
+            ]
+          },
+          {
+            "chunk_id": "laser_dcpl2508dw-chuc58d2d-00009",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              13
+            ]
+          },
+          {
+            "chunk_id": "laser_dcpl2508dw-chuc58d2d-00968",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              578,
+              579
+            ]
+          }
+        ],
+        "indexed_gold_page_chunks_artifact": "indexes/idx_db61f86ea3/chunks.jsonl",
+        "indexed_gold_page_chunks": [
+          {
+            "chunk_id": "laser_dcpl2508dw-chuc58d2d-01106",
+            "document_id": "laser_dcpl2508dw",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              626,
+              627
+            ],
+            "printed_pages": [
+              "619",
+              "620"
+            ],
+            "section_title": "사양",
+            "section_path": [
+              "부록",
+              "사양"
+            ],
+            "text": "|복사본 정렬|Yes (예)|\n|복사본 스택|최대 99페이지|\n|해상도|최대 600 x 600 dpi|\n|첫 복사본 출력 시간<sup>1 </sup>|<sup>23 °C 에서 10초 미만</sup>|\n- 1 대기 모드 및 표준 용지함에서.\n##### 스캐너 사양\n|컬러 / 블랙|예/예|\n|---|---|\n|TWAIN 호환|Yes (예)<br>(Windows 10 / Windows 11)|\n|WIA 호환|Yes (예)<br>(Windows 10 / Windows 11)|\n|AirPrint 호환|Yes (예)<br>(macOS v11, v12, v13)|\n|색 심도|•<br>30비트 컬러 처리(입력)<br>•<br>24비트 컬러 처리(출력)|\n|그레이스케일|•<br>10비트 컬러 처리(입력)<br>•<br>8비트 컬러 처리(출력)|\n|Resolution(해상도)<sup>2 </sup>|<sup>•</sup><br>최대 19200 x 19200 dpi (보간법)<br>•<br>최대 1200 x 1200 dpi(스캐너 유리에서)<br>•<br>최대 600 x 600 dpi(ADF에서)<sup>1</sup>|\n|스캔 너비|최대 210 mm|\n|---|---|",
+            "char_start": 465538,
+            "char_end": 466134,
+            "token_count": 296,
+            "chunk_index": 1106,
+            "method": "split_sections+split_model_blocks+recursive",
+            "applicable_models": [
+              "HL-L2464DW",
+              "DCP-L2605DW",
+              "DCP-L2640DW",
+              "HL-L2480DW",
+              "DCP-L2680DW",
+              "MFC-L2800DW",
+              "MFC-L2805DW",
+              "MFC-L2820DW",
+              "MFC-L2885DW",
+              "MFC-L2880DW",
+              "MFC-L2880DWXL",
+              "MFC-L2920DW"
+            ],
+            "model_scope_basis": "document_default",
+            "vector_row": 1851,
+            "level": "chunk",
+            "parent_id": null,
+            "child_ids": []
+          },
+          {
+            "chunk_id": "laser_dcpl2508dw-chuc58d2d-01107",
+            "document_id": "laser_dcpl2508dw",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              627
+            ],
+            "printed_pages": [
+              "620"
+            ],
+            "section_title": "사양",
+            "section_path": [
+              "부록",
+              "사양"
+            ],
+            "text": "|스캔 너비|최대 210 mm|\n|---|---|\n|자동 양면 스캔|(MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)|\n||가능 (ADF에서)|\n- 1 ADF 모델만 해당\n- 2 Windows 10 및 Windows 11에서 WIA 드라이버를 사용하여 최대 1200 x 1200 dpi 스캔(스캐너 유틸리티를 사용하여 19200 × 19200 dpi 이하의 해상도 선택 가능).\n##### 프린터 사양\n|자동 양면 인|쇄|예|\n|---|---|---|\n|에뮬레이션||(DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2805DW/<br>MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)<br>PCL6, BR-Script3, PDF 버전 1.7|\n|Resolution(해|상도)|1200 x 1200 dpi 이하|",
+            "char_start": 466106,
+            "char_end": 466577,
+            "token_count": 186,
+            "chunk_index": 1107,
+            "method": "split_sections+split_model_blocks+recursive",
+            "applicable_models": [
+              "HL-L2464DW",
+              "DCP-L2605DW",
+              "DCP-L2640DW",
+              "HL-L2480DW",
+              "DCP-L2680DW",
+              "MFC-L2800DW",
+              "MFC-L2805DW",
+              "MFC-L2820DW",
+              "MFC-L2885DW",
+              "MFC-L2880DW",
+              "MFC-L2880DWXL",
+              "MFC-L2920DW"
+            ],
+            "model_scope_basis": "document_default",
+            "vector_row": 1852,
+            "level": "chunk",
+            "parent_id": null,
+            "child_ids": []
+          },
+          {
+            "chunk_id": "laser_dcpl2508dw-chuc58d2d-01108",
+            "document_id": "laser_dcpl2508dw",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              627
+            ],
+            "printed_pages": [
+              "620"
+            ],
+            "section_title": "사양",
+            "section_path": [
+              "부록",
+              "사양"
+            ],
+            "text": "|Resolution(해|상도)|1200 x 1200 dpi 이하|\n|인쇄 속도 <sup>1 2 </sup>|단면 인쇄<sup>3 </sup>|<sup>•</sup><br>(HL-L2464DW)<br>분당 최대 28페이지(A4 크기)<br>분당 최대 30페이지(Letter 크기)<br>•<br>(DCP-L2605DW)<br>분당 최대 30페이지(A4 크기)<br>분당 최대 32페이지(Letter 크기)<br>•<br>(MFC-L2800DW/MFC-L2820DW)<br>분당 최대 32페이지(A4 크기)<br>분당 최대 34페이지(Letter 크기)<br>•<br>(DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2805DW/MFC-L2885DW/<br>MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)<br>분당 최대 34페이지(A4 크기)<br>분당 최대 36페이지(Letter 크기)|",
+            "char_start": 466539,
+            "char_end": 467008,
+            "token_count": 214,
+            "chunk_index": 1108,
+            "method": "split_sections+split_model_blocks+recursive",
+            "applicable_models": [
+              "HL-L2464DW",
+              "DCP-L2605DW",
+              "DCP-L2640DW",
+              "HL-L2480DW",
+              "DCP-L2680DW",
+              "MFC-L2800DW",
+              "MFC-L2805DW",
+              "MFC-L2820DW",
+              "MFC-L2885DW",
+              "MFC-L2880DW",
+              "MFC-L2880DWXL",
+              "MFC-L2920DW"
+            ],
+            "model_scope_basis": "document_default",
+            "vector_row": 1853,
+            "level": "chunk",
+            "parent_id": null,
+            "child_ids": []
+          },
+          {
+            "chunk_id": "laser_dcpl2508dw-chuc58d2d-01109",
+            "document_id": "laser_dcpl2508dw",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              627
+            ],
+            "printed_pages": [
+              "620"
+            ],
+            "section_title": "사양",
+            "section_path": [
+              "부록",
+              "사양"
+            ],
+            "text": "||양면 인쇄|•<br>(HL-L2464DW/DCP-L2605DW)<br>최대 15면/분(최대 7.5매/분)(Letter 또는 A4 크기)<br>•<br>(DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2800DW/MFC-L2805DW/<br>MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/<br>MFC-L2920DW)<br>최대 16페이지/분(최대 8매/분)(A4 크기)<br>최대 17페이지/분(최대 8.5매/분)(Letter 크기)|\n|첫장 인쇄 시|간<sup>4</sup>|23 °C 에서 8.5초 미만|\n- 1 인쇄 속도는 인쇄하는 문서 종류에 따라 다를 수 있습니다.\n- 2 제품이 무선 LAN으로 연결되면 인쇄 속도가 느려질 수 있습니다.\n- 3 이러한 인쇄 속도는 단면 인쇄용이며 ISO/IEC 24734 표준에 따라 측정됩니다.\n- 4 대기 모드 및 표준 용지함에서.\n##### 인터페이스 사양\n|USB|유형: USB Type-B 소켓|\n|---|---|\n||버전: USB 2.0 고속<sup>1 2</sup>|\n||길이가 2m 이하의 USB 2.0 인터페이스 케이블을 사용하십시오.|",
+            "char_start": 467008,
+            "char_end": 467607,
+            "token_count": 269,
+            "chunk_index": 1109,
+            "method": "split_sections+split_model_blocks+recursive",
+            "applicable_models": [
+              "HL-L2464DW",
+              "DCP-L2605DW",
+              "DCP-L2640DW",
+              "HL-L2480DW",
+              "DCP-L2680DW",
+              "MFC-L2800DW",
+              "MFC-L2805DW",
+              "MFC-L2820DW",
+              "MFC-L2885DW",
+              "MFC-L2880DW",
+              "MFC-L2880DWXL",
+              "MFC-L2920DW"
+            ],
+            "model_scope_basis": "document_default",
+            "vector_row": 1854,
+            "level": "chunk",
+            "parent_id": null,
+            "child_ids": []
+          },
+          {
+            "chunk_id": "laser_dcpl2508dw-chuc58d2d-01110",
+            "document_id": "laser_dcpl2508dw",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              627,
+              628
+            ],
+            "printed_pages": [
+              "620",
+              "621"
+            ],
+            "section_title": "사양",
+            "section_path": [
+              "부록",
+              "사양"
+            ],
+            "text": "|---|---|\n||버전: USB 2.0 고속<sup>1 2</sup>|\n||길이가 2m 이하의 USB 2.0 인터페이스 케이블을 사용하십시오.|\n|LAN|(DCP-L2605DW/DCP-L2640DW/HL-L2480DW/DCP-L2680DW/MFC-L2800DW/MFC-L2805DW/<br>MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)<br>10Base-T/100Base-TX<sup>3</sup>|\n|무선 LAN|IEEE 802.11a/b/g/n(인프라 모드)|\n||IEEE 802.11a/g/n(Wi-Fi Direct<sup>®</sup>)|\nNFC (MFC-L2885DW/MFC-L2920DW) 예\n- 1 구입하신 제품에는 USB 2.0 Hi-Speed 인터페이스가 있습니다. 본 제품을 USB 1.1 인터페이스가 있는 컴퓨터에 연결할 수도 있습니다.\n- 2 타사 USB 허브 장치는 지원되지 않습니다.\n- 3 스트레이트 쓰루 카테고리 5(이상) 이중 나선 케이블을 사용하십시오.\n##### 지원되는 프로토콜 및 보안 기능\n지원되는 프로토콜 및 보안 기능은 모델에 따라 다릅니다.",
+            "char_start": 467524,
+            "char_end": 468115,
+            "token_count": 236,
+            "chunk_index": 1110,
+            "method": "split_sections+split_model_blocks+recursive",
+            "applicable_models": [
+              "HL-L2464DW",
+              "DCP-L2605DW",
+              "DCP-L2640DW",
+              "HL-L2480DW",
+              "DCP-L2680DW",
+              "MFC-L2800DW",
+              "MFC-L2805DW",
+              "MFC-L2820DW",
+              "MFC-L2885DW",
+              "MFC-L2880DW",
+              "MFC-L2880DWXL",
+              "MFC-L2920DW"
+            ],
+            "model_scope_basis": "document_default",
+            "vector_row": 1855,
+            "level": "chunk",
+            "parent_id": null,
+            "child_ids": []
+          }
+        ],
+        "citations": [
+          {
+            "chunk_id": "laser_dcpl2508dw-chuc58d2d-01107",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_page": 627,
+            "printed_page": "620",
+            "exists_in_context": true,
+            "model_applicable": true,
+            "notes": []
+          },
+          {
+            "chunk_id": "laser_dcpl2508dw-chuc58d2d-00968",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_page": 578,
+            "printed_page": "571",
+            "exists_in_context": true,
+            "model_applicable": true,
+            "notes": []
+          }
+        ],
+        "observed_answer": "[근거 부족] 제공된 사양에는 PCL6, BR-Script3, PDF 버전 1.7이 기재되어 있지만, 해당 항목의 모델 목록에 DCP-L2605DW가 포함되어 있지 않아 이 모델의 지원 여부를 확인할 수 없습니다. [C3] 설정표에는 에뮬레이션 모드를 설정하는 메뉴만 안내되어 있고, 지원하는 종류는 나와 있지 않습니다. [C5]\n\n**출처**\n- laser_dcpl2508dw.pdf · PDF 627쪽 (인쇄 페이지 620) · laser_dcpl2508dw-chuc58d2d-01107\n- laser_dcpl2508dw.pdf · PDF 578쪽 (인쇄 페이지 571) · laser_dcpl2508dw-chuc58d2d-00968",
+        "validation_status": "insufficient_evidence",
+        "caution": "Gold-page hit does not prove the required row or model relation survived."
+      },
+      "new_visual_review": false
+    }
+  ],
+  "metric_warning": "Literal anchors can fail on correct arrow-glyph restoration, Markdown markers, or paraphrases. This report does not reinterpret those failures as answer errors.",
+  "limits": [
+    "Not all 1108 pages have new visual review.",
+    "Historical Luna request/response identity cannot be inferred from a saved cleaned page.",
+    "The inkjet158 correction preserves surrounding diagram/table noise outside the two-line exact span."
+  ]
+}

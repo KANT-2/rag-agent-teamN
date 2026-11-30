@@ -1,0 +1,308 @@
+{
+  "_note": "실제로 측정한 값만. 출처: logs/experiment/*.log, comparison.csv, p2_retrieval.json. 시간은 이 PC 1회 순차 실행.",
+  "fixed_conditions": {
+    "pdfs": {
+      "inkjet_dcpt830dw.pdf": {
+        "pages": 466,
+        "sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287"
+      },
+      "laser_dcpl2508dw.pdf": {
+        "pages": 633,
+        "sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280"
+      }
+    },
+    "parsers": {
+      "A": "pymupdf",
+      "B": "pdfplumber",
+      "C": "pymupdf4llm",
+      "D": "layout"
+    },
+    "parser_params": "각 연산자 기본값",
+    "stream_chunking": "PipelineConfig() 기본값 (섹션 → 모델 블록 → recursive 600)",
+    "p2_retrieval": "BM25(kiwi) top5, 질문 대상 모델 필터, 개발 질문 22개"
+  },
+  "results": {
+    "p1_gold_24pages_89cases": {
+      "모델명": {
+        "cases": 19,
+        "A_pymupdf": {
+          "pass": 15,
+          "partial": 0,
+          "mix": 0
+        },
+        "B_pdfplumber": {
+          "pass": 15,
+          "partial": 0,
+          "mix": 0
+        },
+        "C_pymupdf4llm": {
+          "pass": 7,
+          "partial": 0,
+          "mix": 12
+        },
+        "D_layout": {
+          "pass": 19,
+          "partial": 0,
+          "mix": 0
+        }
+      },
+      "조건·관련모델": {
+        "cases": 8,
+        "A_pymupdf": {
+          "pass": 4,
+          "partial": 0,
+          "mix": 2
+        },
+        "B_pdfplumber": {
+          "pass": 3,
+          "partial": 0,
+          "mix": 2
+        },
+        "C_pymupdf4llm": {
+          "pass": 3,
+          "partial": 0,
+          "mix": 4
+        },
+        "D_layout": {
+          "pass": 4,
+          "partial": 0,
+          "mix": 4
+        }
+      },
+      "표 셀": {
+        "cases": 20,
+        "A_pymupdf": {
+          "pass": 2,
+          "partial": 1,
+          "mix": 0
+        },
+        "B_pdfplumber": {
+          "pass": 2,
+          "partial": 14,
+          "mix": 0
+        },
+        "C_pymupdf4llm": {
+          "pass": 14,
+          "partial": 6,
+          "mix": 0
+        },
+        "D_layout": {
+          "pass": 19,
+          "partial": 0,
+          "mix": 0
+        }
+      },
+      "절차 순서": {
+        "cases": 8,
+        "A_pymupdf": {
+          "pass": 8,
+          "partial": 0,
+          "mix": 0
+        },
+        "B_pdfplumber": {
+          "pass": 7,
+          "partial": 0,
+          "mix": 0
+        },
+        "C_pymupdf4llm": {
+          "pass": 8,
+          "partial": 0,
+          "mix": 0
+        },
+        "D_layout": {
+          "pass": 7,
+          "partial": 0,
+          "mix": 0
+        }
+      },
+      "각주·참고": {
+        "cases": 7,
+        "A_pymupdf": {
+          "pass": 7,
+          "partial": 0,
+          "mix": 0
+        },
+        "B_pdfplumber": {
+          "pass": 7,
+          "partial": 0,
+          "mix": 0
+        },
+        "C_pymupdf4llm": {
+          "pass": 7,
+          "partial": 0,
+          "mix": 0
+        },
+        "D_layout": {
+          "pass": 7,
+          "partial": 0,
+          "mix": 0
+        }
+      },
+      "그림 쪽 텍스트": {
+        "cases": 3,
+        "A_pymupdf": {
+          "pass": 3,
+          "partial": 0,
+          "mix": 0
+        },
+        "B_pdfplumber": {
+          "pass": 3,
+          "partial": 0,
+          "mix": 0
+        },
+        "C_pymupdf4llm": {
+          "pass": 3,
+          "partial": 0,
+          "mix": 0
+        },
+        "D_layout": {
+          "pass": 3,
+          "partial": 0,
+          "mix": 0
+        }
+      },
+      "출처(인쇄·PDF 쪽)": {
+        "cases": 24,
+        "A_pymupdf": {
+          "pass": 24,
+          "partial": 0,
+          "mix": 0
+        },
+        "B_pdfplumber": {
+          "pass": 24,
+          "partial": 0,
+          "mix": 0
+        },
+        "C_pymupdf4llm": {
+          "pass": 24,
+          "partial": 0,
+          "mix": 0
+        },
+        "D_layout": {
+          "pass": 24,
+          "partial": 0,
+          "mix": 0
+        }
+      },
+      "전체": {
+        "cases": 89,
+        "A_pymupdf": {
+          "pass": 63,
+          "partial": 1,
+          "mix": 2
+        },
+        "B_pdfplumber": {
+          "pass": 61,
+          "partial": 14,
+          "mix": 2
+        },
+        "C_pymupdf4llm": {
+          "pass": 66,
+          "partial": 6,
+          "mix": 16
+        },
+        "D_layout": {
+          "pass": 83,
+          "partial": 0,
+          "mix": 4
+        }
+      }
+    },
+    "full_document": {
+      "ms_per_page_inkjet_laser": {
+        "A_pymupdf": [
+          1.0,
+          0.8
+        ],
+        "B_pdfplumber": [
+          46.6,
+          33.7
+        ],
+        "C_pymupdf4llm": [
+          341.7,
+          349.3
+        ],
+        "D_layout": [
+          71.7,
+          100.1
+        ]
+      },
+      "total_seconds_both_pdfs_approx": {
+        "A_pymupdf": 1,
+        "B_pdfplumber": 43,
+        "C_pymupdf4llm": 380,
+        "D_layout": 97
+      },
+      "empty_or_error_pages": {
+        "A_pymupdf": 0,
+        "B_pdfplumber": 0,
+        "C_pymupdf4llm": 0,
+        "D_layout": 0
+      },
+      "missing_lines_vs_A_upper_bound_inkjet_laser": {
+        "B_pdfplumber": [
+          0,
+          15
+        ],
+        "C_pymupdf4llm": [
+          63,
+          50
+        ],
+        "D_layout": [
+          41,
+          54
+        ]
+      },
+      "missing_line_rate_pct_inkjet_laser": {
+        "B_pdfplumber": [
+          0.0,
+          0.13
+        ],
+        "C_pymupdf4llm": [
+          0.79,
+          0.43
+        ],
+        "D_layout": [
+          0.51,
+          0.47
+        ]
+      },
+      "ocr_needed_pages": 0
+    },
+    "p2_retrieval_22q": {
+      "D_layout": {
+        "model_filter": {
+          "hit@5": 0.864,
+          "mrr@5": 0.754
+        },
+        "no_filter": {
+          "hit@5": 0.818,
+          "mrr@5": 0.617
+        },
+        "chunks": 2188
+      },
+      "A_pymupdf": {
+        "model_filter": {
+          "hit@5": 0.864,
+          "mrr@5": 0.659
+        },
+        "no_filter": {
+          "hit@5": 0.773,
+          "mrr@5": 0.58
+        },
+        "chunks": 2012
+      },
+      "per_question_model_filter": {
+        "D_better": 6,
+        "A_better": 3,
+        "tie": 13
+      }
+    },
+    "gate_zero_model_mix_passed": {
+      "A_pymupdf": false,
+      "B_pdfplumber": false,
+      "C_pymupdf4llm": false,
+      "D_layout": false
+    }
+  }
+}

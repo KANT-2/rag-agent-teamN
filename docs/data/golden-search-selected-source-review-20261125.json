@@ -1,0 +1,2907 @@
+{
+  "schema_version": "golden_search_selected_source_review_v1",
+  "created_at_utc": "2026-11-25T11:11:21.570792+00:00",
+  "selected_config": {
+    "path": "artifacts/golden-search-eval/selected/config.json",
+    "sha256": "2e928fc8a669e2dcd2500bf151a67300cdc3ac75939ccac14016170fe7d1dd99",
+    "bytes": 4072
+  },
+  "selected_build": {
+    "path": "artifacts/golden-search-eval/selected/build.json",
+    "sha256": "92f556a9d59bbbe198065be7643a9f9c77caa1b70a6820f649d160a95a691204",
+    "bytes": 29318
+  },
+  "implementation_commit_from_parent": "7161012",
+  "scope": "Exhaustive changed matched-unit sets across dev400 + diagnostic43 + workbench2 + new_traces35 =480. Original-source adjudication of all two new literal losses and audit21 multi-model safety control. This is not a fresh semantic review of every unchanged or already-failing case.",
+  "summary": {
+    "checked_cases": 480,
+    "comparators": [
+      "baseline24",
+      "actual single_model24"
+    ],
+    "new_literal_lost_units": [
+      {
+        "question_id": "audit-08",
+        "unit_id": "groups"
+      },
+      {
+        "question_id": "audit-33",
+        "unit_id": "secure_pin"
+      }
+    ],
+    "new_true_fact_losses_among_all_new_literal_losses": 0,
+    "control_audit21_p528_preserved": true,
+    "same_post_hits_query_filter_and_first20_prefix_vs_single_model_all480": true,
+    "answer_accuracy": null,
+    "answer_generation_calls": 0
+  },
+  "comparisons": {
+    "dev": {
+      "baseline": {
+        "n_cases": 400,
+        "lost_units": [],
+        "gained_units": [
+          {
+            "question_id": "gold500-inkjet-024",
+            "units": [
+              "gold500-inkjet-024-p58"
+            ],
+            "before_trace_id": "tr_golden2_baseline_dev_2915f33bf79f",
+            "after_trace_id": "tr_golden2_selected_dev_2915f33bf79f"
+          }
+        ],
+        "same_post_hits_count": 115,
+        "same_query_input_sha_count": 115,
+        "same_model_filter_count": 400,
+        "selected_equals_parent_first20_context_count": 115
+      },
+      "single_model": {
+        "n_cases": 400,
+        "lost_units": [],
+        "gained_units": [],
+        "same_post_hits_count": 400,
+        "same_query_input_sha_count": 400,
+        "same_model_filter_count": 400,
+        "selected_equals_parent_first20_context_count": 400
+      }
+    },
+    "diagnostic": {
+      "baseline": {
+        "n_cases": 43,
+        "lost_units": [
+          {
+            "question_id": "audit-08",
+            "units": [
+              "groups"
+            ],
+            "before_trace_id": "tr_golden2_baseline_diagnostic_79122c7a4522",
+            "after_trace_id": "tr_golden2_selected_diagnostic_79122c7a4522"
+          },
+          {
+            "question_id": "audit-33",
+            "units": [
+              "secure_pin"
+            ],
+            "before_trace_id": "tr_golden2_baseline_diagnostic_770012ba2780",
+            "after_trace_id": "tr_golden2_selected_diagnostic_770012ba2780"
+          }
+        ],
+        "gained_units": [
+          {
+            "question_id": "audit-31",
+            "units": [
+              "scan_margin"
+            ],
+            "before_trace_id": "tr_golden2_baseline_diagnostic_23309def2a8b",
+            "after_trace_id": "tr_golden2_selected_diagnostic_23309def2a8b"
+          }
+        ],
+        "same_post_hits_count": 7,
+        "same_query_input_sha_count": 7,
+        "same_model_filter_count": 43,
+        "selected_equals_parent_first20_context_count": 7
+      },
+      "single_model": {
+        "n_cases": 43,
+        "lost_units": [
+          {
+            "question_id": "audit-08",
+            "units": [
+              "groups"
+            ],
+            "before_trace_id": "tr_golden2_single_model_diagnostic_79122c7a4522",
+            "after_trace_id": "tr_golden2_selected_diagnostic_79122c7a4522"
+          },
+          {
+            "question_id": "audit-33",
+            "units": [
+              "secure_pin"
+            ],
+            "before_trace_id": "tr_golden2_single_model_diagnostic_770012ba2780",
+            "after_trace_id": "tr_golden2_selected_diagnostic_770012ba2780"
+          }
+        ],
+        "gained_units": [],
+        "same_post_hits_count": 43,
+        "same_query_input_sha_count": 43,
+        "same_model_filter_count": 43,
+        "selected_equals_parent_first20_context_count": 43
+      }
+    },
+    "workbench2": {
+      "baseline": {
+        "n_cases": 2,
+        "lost_units": [],
+        "gained_units": [
+          {
+            "question_id": "workbench-trace-paperjam",
+            "units": [
+              "workbench-trace-paperjam-1",
+              "workbench-trace-paperjam-3"
+            ],
+            "before_trace_id": "tr_golden2_baseline_workbench2_d1fc8dfa454a",
+            "after_trace_id": "tr_golden2_selected_workbench2_d1fc8dfa454a"
+          }
+        ],
+        "same_post_hits_count": 1,
+        "same_query_input_sha_count": 1,
+        "same_model_filter_count": 2,
+        "selected_equals_parent_first20_context_count": 1
+      },
+      "single_model": {
+        "n_cases": 2,
+        "lost_units": [],
+        "gained_units": [],
+        "same_post_hits_count": 2,
+        "same_query_input_sha_count": 2,
+        "same_model_filter_count": 2,
+        "selected_equals_parent_first20_context_count": 2
+      }
+    },
+    "new_traces": {
+      "baseline": {
+        "n_cases": 35,
+        "lost_units": [],
+        "gained_units": [],
+        "same_post_hits_count": 8,
+        "same_query_input_sha_count": 8,
+        "same_model_filter_count": 35,
+        "selected_equals_parent_first20_context_count": 8
+      },
+      "single_model": {
+        "n_cases": 35,
+        "lost_units": [],
+        "gained_units": [],
+        "same_post_hits_count": 35,
+        "same_query_input_sha_count": 35,
+        "same_model_filter_count": 35,
+        "selected_equals_parent_first20_context_count": 35
+      }
+    }
+  },
+  "selected_fixed_metrics_unchanged": {
+    "dev": {
+      "n_cases": 400,
+      "errors": 0,
+      "page_metric_denominator": 400,
+      "hit_at_5_count": 367,
+      "hit_at_5": 0.9175,
+      "mrr_at_5": 0.7445,
+      "context_page_hit_count": 398,
+      "evidence_unit_denominator": 435,
+      "matched_evidence_units": 403,
+      "evidence_unit_recall": 0.9264367816091954,
+      "context_complete_case_denominator": 400,
+      "context_complete_cases": 369,
+      "exact_single_page_evidence_units": 403,
+      "exact_single_page_complete_cases": 369,
+      "ambiguous_context_records": 0,
+      "answer_generation_calls": 0,
+      "answer_accuracy": null,
+      "actual_answer_citation_accuracy": null
+    },
+    "diagnostic": {
+      "n_cases": 43,
+      "errors": 0,
+      "page_metric_denominator": 33,
+      "hit_at_5_count": 23,
+      "hit_at_5": 0.696969696969697,
+      "mrr_at_5": 0.42626262626262623,
+      "context_page_hit_count": 30,
+      "evidence_unit_denominator": 49,
+      "matched_evidence_units": 44,
+      "evidence_unit_recall": 0.8979591836734694,
+      "context_complete_case_denominator": 33,
+      "context_complete_cases": 29,
+      "exact_single_page_evidence_units": 44,
+      "exact_single_page_complete_cases": 29,
+      "ambiguous_context_records": 0,
+      "answer_generation_calls": 0,
+      "answer_accuracy": null,
+      "actual_answer_citation_accuracy": null
+    },
+    "workbench2": {
+      "n_cases": 2,
+      "errors": 0,
+      "page_metric_denominator": 2,
+      "hit_at_5_count": 2,
+      "hit_at_5": 1.0,
+      "mrr_at_5": 0.75,
+      "context_page_hit_count": 2,
+      "evidence_unit_denominator": 7,
+      "matched_evidence_units": 7,
+      "evidence_unit_recall": 1.0,
+      "context_complete_case_denominator": 2,
+      "context_complete_cases": 2,
+      "exact_single_page_evidence_units": 7,
+      "exact_single_page_complete_cases": 2,
+      "ambiguous_context_records": 0,
+      "answer_generation_calls": 0,
+      "answer_accuracy": null,
+      "actual_answer_citation_accuracy": null
+    },
+    "new_traces": {
+      "n_cases": 35,
+      "errors": 0,
+      "page_metric_denominator": 32,
+      "hit_at_5_count": 28,
+      "hit_at_5": 0.875,
+      "mrr_at_5": 0.7458333333333333,
+      "context_page_hit_count": 32,
+      "evidence_unit_denominator": 48,
+      "matched_evidence_units": 48,
+      "evidence_unit_recall": 1.0,
+      "context_complete_case_denominator": 32,
+      "context_complete_cases": 32,
+      "exact_single_page_evidence_units": 48,
+      "exact_single_page_complete_cases": 32,
+      "ambiguous_context_records": 0,
+      "answer_generation_calls": 0,
+      "answer_accuracy": null,
+      "actual_answer_citation_accuracy": null
+    }
+  },
+  "cases": [
+    {
+      "question_id": "audit-08",
+      "question": "MFC-L2885DW의 팩스 주소록에는 최대 몇 개의 위치를 저장할 수 있고, 그룹은 최대 몇 개까지 만들 수 있습니까?",
+      "semantic_judgement": "required_facts_preserved",
+      "new_true_fact_loss": false,
+      "review": {
+        "lost_unit": "groups",
+        "lost_page": 626,
+        "fact_pages": [
+          223,
+          625
+        ],
+        "reason": "최대 그룹20은 actual selected C1=p223의 MFC-L2885DW 행에 명시되고, 주소록200 위치는 C19=p625에 유지된다. p626의 고정 앵커만 빠졌으며 두 필수 사실은 모두 남는다.",
+        "fact_checks": [
+          "MFC-L2885DW 모델 행의 최대 그룹 수20",
+          "주소록200위치"
+        ],
+        "first_changed_stage": "Direct single_model24 -> selected20: p626 at parent C22 is excluded by beyond_top_k(20). Alternative p223 C1 remains."
+      },
+      "observations": {
+        "baseline": {
+          "trace_id": "tr_golden2_baseline_diagnostic_79122c7a4522",
+          "rank": 11,
+          "frozen_context_score": {
+            "n_evidence_units": 2,
+            "n_matched_evidence_units": 2,
+            "evidence_unit_recall": 1.0,
+            "evidence_complete": true,
+            "evidence_matches": [
+              {
+                "unit_id": "address_slots",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "laser_dcpl2508dw-pag016847-00595",
+                    "source_file": "laser_dcpl2508dw.pdf",
+                    "pdf_pages": [
+                      625
+                    ]
+                  }
+                ]
+              },
+              {
+                "unit_id": "groups",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "laser_dcpl2508dw-pag016847-00596",
+                    "source_file": "laser_dcpl2508dw.pdf",
+                    "pdf_pages": [
+                      626
+                    ]
+                  }
+                ]
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "relevant_records": [
+            {
+              "label": "C1",
+              "record": {
+                "chunk_id": "laser_dcpl2508dw-pag016847-00206",
+                "source_file": "laser_dcpl2508dw.pdf",
+                "pdf_pages": [
+                  223
+                ],
+                "printed_pages": [
+                  "216"
+                ],
+                "section_title": "동보 전송 그룹 설정",
+                "applicable_models": [
+                  "HL-L2464DW",
+                  "DCP-L2605DW",
+                  "DCP-L2640DW",
+                  "HL-L2480DW",
+                  "DCP-L2680DW",
+                  "MFC-L2800DW",
+                  "MFC-L2805DW",
+                  "MFC-L2820DW",
+                  "MFC-L2885DW",
+                  "MFC-L2880DW",
+                  "MFC-L2880DWXL",
+                  "MFC-L2920DW"
+                ],
+                "text": "## 동보 전송 그룹 설정\n\n관련 모델 : MFC-L2800DW/MFC-L2805DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW\n\n하나의 팩스 메시지를 여러 팩스 번호로 동시에 보내려면 동보 전송 그룹을 만듭니다. 모델에 따라 기기의 주소록, 바로 가기 또는 단축 다이얼에 동보 전송 그룹을 저장할 수 있습니다.\n\n먼저 주소록에 각 팩스 번호를 저장해야 합니다. 그런 다음 그룹에 있는 번호로 포함할 수 있습니다. 각 그룹은 주소록(일부 모델에서 바로 가기 또는 단축 다이얼) 번호를 사용합니다.\n\n| 열 1 | 열 2 | 열 3 |\n| --- | --- | --- |\n| 적용 가능한 모델 | 최대 그룹 수 | 그룹 내 최대 개수 |\n| MFC-L2800DW/MFC-L2805DW | 20 | 209 |\n| MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW | 20 | 199 |\n\n### MFC-L2800DW/MFC-L2805DW\n\n1. ( 팩스 )를 누릅니다.\n\n2. ▲ 를 세 번 누릅니다.\n\n3. ▲ 또는 ▼ 를 눌러 `[ 그룹 설정 ]` 옵션을 표시한 다음 OK 를 누릅니다.\n\n4. 다음 중 하나를 수행합니다.\n\n- 그룹을 단축 다이얼 위치에 저장하려면\n\n   를 누른 다음 3자리 단축 다이얼 위치를 입력하고 OK 를 누릅니다.\n\n- 그룹을 바로 가기 위치에 저장하려면\n\n   바로가기 버튼을 길게 누른 다음 다이얼 패드를 사용하여 한 자리 숫자의 바로 가기 번호를 입력합니다.\n\n5. 다이얼 패드를 사용하여 그룹 번호(01에서 20)를 입력한 다음 OK 를 누릅니다.\n\n# 참고\n\n인터넷 팩스(I-Fax) 및 해당 설정을 선택할 수 있습니다.\n\n(특정 모델에서 인터넷 FAX 기능 및 이메일로 스캔 서버 기능을 사용하려면 인터넷 FAX를 다운로드해야합니다.)\n\n6. 그룹에 번호 추가:\n\n- 단축 다이얼 번호를 추가하려면\n\n   를 누른 다음 3자리 단축 다이얼 위치를 입력합니다.\n\n- 바로 가기 번호를 추가하려면\n\n   바로가기 버튼을 길게 누른 다음 다이얼 패드를 사용하여 한 자리 숫자의 바로 가기 번호를 입력합니다. LCD에서 #가 있는 선택된 단축 다이얼 번호와 *가 있는 바로 가기 번호를 표시합니다(예 : *006, #009).\n\n7. 번호 추가가 끝나면 OK 를 누릅니다.\n\n8. 다이얼패드를 사용하여 그룹 이름(최대 16자)을 입력합니다.\n\n9. OK 을 누릅니다.\n\n10. 중지/나가기 을 누릅니다.",
+                "token_count": 425,
+                "vector_row": null,
+                "char_start": 128863,
+                "char_end": 130131,
+                "model_scope_basis": "document_default",
+                "level": "page",
+                "expanded_from": [
+                  "laser_dcpl2508dw-chu6ca062-00413"
+                ]
+              },
+              "text_sha256": "ab0cf151af3514c30dac76409b8726eda0e0c8e7951b5adb302730e9ebeac85f",
+              "equals_v2_page_after_strip": true
+            },
+            {
+              "label": "C19",
+              "record": {
+                "chunk_id": "laser_dcpl2508dw-pag016847-00595",
+                "source_file": "laser_dcpl2508dw.pdf",
+                "pdf_pages": [
+                  625
+                ],
+                "printed_pages": [
+                  "618"
+                ],
+                "section_title": "사양",
+                "applicable_models": [
+                  "HL-L2464DW",
+                  "DCP-L2605DW",
+                  "DCP-L2640DW",
+                  "HL-L2480DW",
+                  "DCP-L2680DW",
+                  "MFC-L2800DW",
+                  "MFC-L2805DW",
+                  "MFC-L2820DW",
+                  "MFC-L2885DW",
+                  "MFC-L2880DW",
+                  "MFC-L2880DWXL",
+                  "MFC-L2920DW"
+                ],
+                "text": "| 용지 입력 | 용지함 (표준) | 용지 무게 | 60 - 163 g/m2 1 |\n| --- | --- | --- | --- |\n| 용지 입력 | 용지함 (표준) | 최대 용지 용량 | 일반 용지(80 g/m2) 최대 250매 |\n| 용지 입력 | 수동 급지 슬롯 | 용지 유형 | 일반 용지, 얇은 용지, 두꺼운 용지, 더 두꺼운 용지, 재생 용지, 본드지, 라벨 용지, 봉투용지, 얇은 봉투, 두꺼운 봉투 |\n| 용지 입력 | 수동 급지 슬롯 | 용지 크기 | • 너비: 76.2~215.9 mm • 길이: 127~355.6 mm • 봉투: COM-10, DL, C5, Monarch |\n| 용지 입력 | 수동 급지 슬롯 | 용지 무게 | 60 - 230 g/m2 |\n| 용지 입력 | 수동 급지 슬롯 | 최대 용지 용량 | 한 번에 한 장씩 |\n| 용지 출력 2 | 페이스다운 배지용지함 | 페이스다운 배지용지함 | 최대 120매 (페이스다운 배지용지함으로 페이스다운 전달) 3 |\n| 용지 출력 2 | 페이스업 배지용지함 | 페이스업 배지용지함 | 1매(위를 향하면서 페이스업 배지용지함으로 전달) |\n| 양면 | 자동 양면 인쇄 | 용지 유형 | 일반 용지, 얇은 용지, 재생 용지 |\n| 양면 | 자동 양면 인쇄 | 용지 크기 | A4 |\n| 양면 | 자동 양면 인쇄 | 용지 무게 | 60 - 105 g/m2 |\n\n- 1 용지가 105 g/m² 이상인 경우 뒷면 커버를 열어 페이스업 배지용지함을 사용합니다.\n\n- 2 라벨의 경우 얼룩이 지는 것을 방지하려면 인쇄된 페이지가 제품에서 배출된 즉시 배지용지함에서 꺼내는 것이 좋습니다.\n\n- 3 적절하고 습하지 않은 환경에서는 80 g/m² 로 계산됩니다. 실제 출력 용지함 용량은 환경 조건에 따라 달라질 수 있습니다.\n\n## 팩스 사양\n\n# 참고\n\n### 이 기능은 MFC 모델에서 사용할 수 있습니다.\n\n| 열 1 | 열 2 | 열 3 |\n| --- | --- | --- |\n| 호환성 | 호환성 | ITU-T 수퍼 그룹 3 |\n| 코딩 체계 | 코딩 체계 | MH / MR / MMR / JBIG |\n| 모뎀 속도 | 모뎀 속도 | 33,600 bps(자동 폴백) |\n| 양면 인쇄 수신 | 양면 인쇄 수신 | (MFC-L2800DW/MFC-L2805DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW) Yes (예) |\n| 자동 양면 송신 | 자동 양면 송신 | (MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW) 가능 (ADF에서) |\n| 스캔 너비 | 스캔 너비 | 최대 208 mm |\n| 인쇄 너비 | 인쇄 너비 | 최대 207.4 mm |\n| 회색조 | 회색조 | 8비트/256레벨 |\n| 해상도 | 가로 | 203 dpi |\n| 해상도 | 세로 | 표준: 98 dpi 정밀: 196 dpi 초정밀: 392 dpi 사진: 196 dpi |\n| 주소록 | 주소록 | (MFC-L2800DW/MFC-L2805DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW) 200 위치 |",
+                "token_count": 592,
+                "vector_row": null,
+                "char_start": 442246,
+                "char_end": 443827,
+                "model_scope_basis": "document_default",
+                "level": "page",
+                "expanded_from": [
+                  "laser_dcpl2508dw-chu6ca062-01200"
+                ]
+              },
+              "text_sha256": "3898f7e73dd7fb2cbadfa17f9c4a1098686c9719f937233dcaee8c74baa12fe8",
+              "equals_v2_page_after_strip": true
+            }
+          ],
+          "annotated_page_records": [
+            {
+              "label": "C11",
+              "chunk_id": "laser_dcpl2508dw-pag016847-00596",
+              "pdf_pages": [
+                626
+              ]
+            }
+          ],
+          "query_processing": {
+            "stage_name": "query_processing",
+            "operator": null,
+            "input": {
+              "question": "MFC-L2885DW의 팩스 주소록에는 최대 몇 개의 위치를 저장할 수 있고, 그룹은 최대 몇 개까지 만들 수 있습니까?"
+            },
+            "config": {
+              "steps": [
+                {
+                  "op": "normalize",
+                  "params": {
+                    "lowercase": false
+                  }
+                },
+                {
+                  "op": "detect_models",
+                  "params": {}
+                }
+              ]
+            },
+            "output": {
+              "raw_question": "MFC-L2885DW의 팩스 주소록에는 최대 몇 개의 위치를 저장할 수 있고, 그룹은 최대 몇 개까지 만들 수 있습니까?",
+              "normalized": "MFC-L2885DW의 팩스 주소록에는 최대 몇 개의 위치를 저장할 수 있고, 그룹은 최대 몇 개까지 만들 수 있습니까?",
+              "detected_models": [
+                "MFC-L2885DW"
+              ],
+              "model_filter": [
+                "MFC-L2885DW"
+              ],
+              "top_k": 40,
+              "steps": [
+                {
+                  "op": "normalize",
+                  "label": "공백 정리",
+                  "before": "MFC-L2885DW의 팩스 주소록에는 최대 몇 개의 위치를 저장할 수 있고, 그룹은 최대 몇 개까지 만들 수 있습니까?",
+                  "after": "MFC-L2885DW의 팩스 주소록에는 최대 몇 개의 위치를 저장할 수 있고, 그룹은 최대 몇 개까지 만들 수 있습니까?",
+                  "detected_models": []
+                },
+                {
+                  "op": "detect_models",
+                  "label": "모델명 찾기",
+                  "before": "MFC-L2885DW의 팩스 주소록에는 최대 몇 개의 위치를 저장할 수 있고, 그룹은 최대 몇 개까지 만들 수 있습니까?",
+                  "after": "MFC-L2885DW의 팩스 주소록에는 최대 몇 개의 위치를 저장할 수 있고, 그룹은 최대 몇 개까지 만들 수 있습니까?",
+                  "detected_models": [
+                    "MFC-L2885DW"
+                  ]
+                }
+              ]
+            },
+            "summary": {},
+            "duration_ms": 0.17527300224173814
+          },
+          "prompt_headers": [
+            {
+              "label": "C1",
+              "header": "[C1] Section: 동보 전송 그룹 설정\nApplicable entities: HL-L2464DW, DCP-L2605DW, DCP-L2640DW, HL-L2480DW, DCP-L2680DW, MFC-L2800DW, MFC-L2805DW, MFC-L2820DW, MFC-L2885DW, MFC-L2880DW, MFC-L2880DWXL, MFC-L2920DW\n내용:\n"
+            },
+            {
+              "label": "C19",
+              "header": "[C19] Section: 사양\nApplicable entities: HL-L2464DW, DCP-L2605DW, DCP-L2640DW, HL-L2480DW, DCP-L2680DW, MFC-L2800DW, MFC-L2805DW, MFC-L2820DW, MFC-L2885DW, MFC-L2880DW, MFC-L2880DWXL, MFC-L2920DW\n내용:\n"
+            }
+          ],
+          "excluded": [
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00464",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00597",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00452",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00209",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00149",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00523",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00172",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00237",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00239",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00168",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00175",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00089",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00327",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00177",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00487",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00253",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01155",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            }
+          ]
+        },
+        "single_model": {
+          "trace_id": "tr_golden2_single_model_diagnostic_79122c7a4522",
+          "rank": 19,
+          "frozen_context_score": {
+            "n_evidence_units": 2,
+            "n_matched_evidence_units": 2,
+            "evidence_unit_recall": 1.0,
+            "evidence_complete": true,
+            "evidence_matches": [
+              {
+                "unit_id": "address_slots",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "laser_dcpl2508dw-pag016847-00595",
+                    "source_file": "laser_dcpl2508dw.pdf",
+                    "pdf_pages": [
+                      625
+                    ]
+                  }
+                ]
+              },
+              {
+                "unit_id": "groups",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "laser_dcpl2508dw-pag016847-00596",
+                    "source_file": "laser_dcpl2508dw.pdf",
+                    "pdf_pages": [
+                      626
+                    ]
+                  }
+                ]
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "relevant_records": [
+            {
+              "label": "C1",
+              "record": {
+                "chunk_id": "laser_dcpl2508dw-pag016847-00206",
+                "source_file": "laser_dcpl2508dw.pdf",
+                "pdf_pages": [
+                  223
+                ],
+                "printed_pages": [
+                  "216"
+                ],
+                "section_title": "동보 전송 그룹 설정",
+                "applicable_models": [
+                  "HL-L2464DW",
+                  "DCP-L2605DW",
+                  "DCP-L2640DW",
+                  "HL-L2480DW",
+                  "DCP-L2680DW",
+                  "MFC-L2800DW",
+                  "MFC-L2805DW",
+                  "MFC-L2820DW",
+                  "MFC-L2885DW",
+                  "MFC-L2880DW",
+                  "MFC-L2880DWXL",
+                  "MFC-L2920DW"
+                ],
+                "text": "## 동보 전송 그룹 설정\n\n관련 모델 : MFC-L2800DW/MFC-L2805DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW\n\n하나의 팩스 메시지를 여러 팩스 번호로 동시에 보내려면 동보 전송 그룹을 만듭니다. 모델에 따라 기기의 주소록, 바로 가기 또는 단축 다이얼에 동보 전송 그룹을 저장할 수 있습니다.\n\n먼저 주소록에 각 팩스 번호를 저장해야 합니다. 그런 다음 그룹에 있는 번호로 포함할 수 있습니다. 각 그룹은 주소록(일부 모델에서 바로 가기 또는 단축 다이얼) 번호를 사용합니다.\n\n| 열 1 | 열 2 | 열 3 |\n| --- | --- | --- |\n| 적용 가능한 모델 | 최대 그룹 수 | 그룹 내 최대 개수 |\n| MFC-L2800DW/MFC-L2805DW | 20 | 209 |\n| MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW | 20 | 199 |\n\n### MFC-L2800DW/MFC-L2805DW\n\n1. ( 팩스 )를 누릅니다.\n\n2. ▲ 를 세 번 누릅니다.\n\n3. ▲ 또는 ▼ 를 눌러 `[ 그룹 설정 ]` 옵션을 표시한 다음 OK 를 누릅니다.\n\n4. 다음 중 하나를 수행합니다.\n\n- 그룹을 단축 다이얼 위치에 저장하려면\n\n   를 누른 다음 3자리 단축 다이얼 위치를 입력하고 OK 를 누릅니다.\n\n- 그룹을 바로 가기 위치에 저장하려면\n\n   바로가기 버튼을 길게 누른 다음 다이얼 패드를 사용하여 한 자리 숫자의 바로 가기 번호를 입력합니다.\n\n5. 다이얼 패드를 사용하여 그룹 번호(01에서 20)를 입력한 다음 OK 를 누릅니다.\n\n# 참고\n\n인터넷 팩스(I-Fax) 및 해당 설정을 선택할 수 있습니다.\n\n(특정 모델에서 인터넷 FAX 기능 및 이메일로 스캔 서버 기능을 사용하려면 인터넷 FAX를 다운로드해야합니다.)\n\n6. 그룹에 번호 추가:\n\n- 단축 다이얼 번호를 추가하려면\n\n   를 누른 다음 3자리 단축 다이얼 위치를 입력합니다.\n\n- 바로 가기 번호를 추가하려면\n\n   바로가기 버튼을 길게 누른 다음 다이얼 패드를 사용하여 한 자리 숫자의 바로 가기 번호를 입력합니다. LCD에서 #가 있는 선택된 단축 다이얼 번호와 *가 있는 바로 가기 번호를 표시합니다(예 : *006, #009).\n\n7. 번호 추가가 끝나면 OK 를 누릅니다.\n\n8. 다이얼패드를 사용하여 그룹 이름(최대 16자)을 입력합니다.\n\n9. OK 을 누릅니다.\n\n10. 중지/나가기 을 누릅니다.",
+                "token_count": 425,
+                "vector_row": null,
+                "char_start": 128863,
+                "char_end": 130131,
+                "model_scope_basis": "document_default",
+                "level": "page",
+                "expanded_from": [
+                  "laser_dcpl2508dw-chu6ca062-00413",
+                  "laser_dcpl2508dw-chu6ca062-00412"
+                ]
+              },
+              "text_sha256": "ab0cf151af3514c30dac76409b8726eda0e0c8e7951b5adb302730e9ebeac85f",
+              "equals_v2_page_after_strip": true
+            },
+            {
+              "label": "C19",
+              "record": {
+                "chunk_id": "laser_dcpl2508dw-pag016847-00595",
+                "source_file": "laser_dcpl2508dw.pdf",
+                "pdf_pages": [
+                  625
+                ],
+                "printed_pages": [
+                  "618"
+                ],
+                "section_title": "사양",
+                "applicable_models": [
+                  "HL-L2464DW",
+                  "DCP-L2605DW",
+                  "DCP-L2640DW",
+                  "HL-L2480DW",
+                  "DCP-L2680DW",
+                  "MFC-L2800DW",
+                  "MFC-L2805DW",
+                  "MFC-L2820DW",
+                  "MFC-L2885DW",
+                  "MFC-L2880DW",
+                  "MFC-L2880DWXL",
+                  "MFC-L2920DW"
+                ],
+                "text": "| 용지 입력 | 용지함 (표준) | 용지 무게 | 60 - 163 g/m2 1 |\n| --- | --- | --- | --- |\n| 용지 입력 | 용지함 (표준) | 최대 용지 용량 | 일반 용지(80 g/m2) 최대 250매 |\n| 용지 입력 | 수동 급지 슬롯 | 용지 유형 | 일반 용지, 얇은 용지, 두꺼운 용지, 더 두꺼운 용지, 재생 용지, 본드지, 라벨 용지, 봉투용지, 얇은 봉투, 두꺼운 봉투 |\n| 용지 입력 | 수동 급지 슬롯 | 용지 크기 | • 너비: 76.2~215.9 mm • 길이: 127~355.6 mm • 봉투: COM-10, DL, C5, Monarch |\n| 용지 입력 | 수동 급지 슬롯 | 용지 무게 | 60 - 230 g/m2 |\n| 용지 입력 | 수동 급지 슬롯 | 최대 용지 용량 | 한 번에 한 장씩 |\n| 용지 출력 2 | 페이스다운 배지용지함 | 페이스다운 배지용지함 | 최대 120매 (페이스다운 배지용지함으로 페이스다운 전달) 3 |\n| 용지 출력 2 | 페이스업 배지용지함 | 페이스업 배지용지함 | 1매(위를 향하면서 페이스업 배지용지함으로 전달) |\n| 양면 | 자동 양면 인쇄 | 용지 유형 | 일반 용지, 얇은 용지, 재생 용지 |\n| 양면 | 자동 양면 인쇄 | 용지 크기 | A4 |\n| 양면 | 자동 양면 인쇄 | 용지 무게 | 60 - 105 g/m2 |\n\n- 1 용지가 105 g/m² 이상인 경우 뒷면 커버를 열어 페이스업 배지용지함을 사용합니다.\n\n- 2 라벨의 경우 얼룩이 지는 것을 방지하려면 인쇄된 페이지가 제품에서 배출된 즉시 배지용지함에서 꺼내는 것이 좋습니다.\n\n- 3 적절하고 습하지 않은 환경에서는 80 g/m² 로 계산됩니다. 실제 출력 용지함 용량은 환경 조건에 따라 달라질 수 있습니다.\n\n## 팩스 사양\n\n# 참고\n\n### 이 기능은 MFC 모델에서 사용할 수 있습니다.\n\n| 열 1 | 열 2 | 열 3 |\n| --- | --- | --- |\n| 호환성 | 호환성 | ITU-T 수퍼 그룹 3 |\n| 코딩 체계 | 코딩 체계 | MH / MR / MMR / JBIG |\n| 모뎀 속도 | 모뎀 속도 | 33,600 bps(자동 폴백) |\n| 양면 인쇄 수신 | 양면 인쇄 수신 | (MFC-L2800DW/MFC-L2805DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW) Yes (예) |\n| 자동 양면 송신 | 자동 양면 송신 | (MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW) 가능 (ADF에서) |\n| 스캔 너비 | 스캔 너비 | 최대 208 mm |\n| 인쇄 너비 | 인쇄 너비 | 최대 207.4 mm |\n| 회색조 | 회색조 | 8비트/256레벨 |\n| 해상도 | 가로 | 203 dpi |\n| 해상도 | 세로 | 표준: 98 dpi 정밀: 196 dpi 초정밀: 392 dpi 사진: 196 dpi |\n| 주소록 | 주소록 | (MFC-L2800DW/MFC-L2805DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW) 200 위치 |",
+                "token_count": 592,
+                "vector_row": null,
+                "char_start": 442246,
+                "char_end": 443827,
+                "model_scope_basis": "document_default",
+                "level": "page",
+                "expanded_from": [
+                  "laser_dcpl2508dw-chu6ca062-01200"
+                ]
+              },
+              "text_sha256": "3898f7e73dd7fb2cbadfa17f9c4a1098686c9719f937233dcaee8c74baa12fe8",
+              "equals_v2_page_after_strip": true
+            }
+          ],
+          "annotated_page_records": [
+            {
+              "label": "C22",
+              "chunk_id": "laser_dcpl2508dw-pag016847-00596",
+              "pdf_pages": [
+                626
+              ]
+            }
+          ],
+          "query_processing": {
+            "stage_name": "query_processing",
+            "operator": null,
+            "input": {
+              "question": "MFC-L2885DW의 팩스 주소록에는 최대 몇 개의 위치를 저장할 수 있고, 그룹은 최대 몇 개까지 만들 수 있습니까?"
+            },
+            "config": {
+              "steps": [
+                {
+                  "op": "normalize",
+                  "params": {
+                    "lowercase": false
+                  }
+                },
+                {
+                  "op": "detect_models",
+                  "params": {}
+                },
+                {
+                  "op": "model_terms_filter_only",
+                  "params": {
+                    "mode": "single_known_model"
+                  }
+                }
+              ]
+            },
+            "output": {
+              "raw_question": "MFC-L2885DW의 팩스 주소록에는 최대 몇 개의 위치를 저장할 수 있고, 그룹은 최대 몇 개까지 만들 수 있습니까?",
+              "normalized": "의 팩스 주소록에는 최대 몇 개의 위치를 저장할 수 있고, 그룹은 최대 몇 개까지 만들 수 있습니까?",
+              "detected_models": [
+                "MFC-L2885DW"
+              ],
+              "model_filter": [
+                "MFC-L2885DW"
+              ],
+              "top_k": 40,
+              "steps": [
+                {
+                  "op": "normalize",
+                  "label": "공백 정리",
+                  "before": "MFC-L2885DW의 팩스 주소록에는 최대 몇 개의 위치를 저장할 수 있고, 그룹은 최대 몇 개까지 만들 수 있습니까?",
+                  "after": "MFC-L2885DW의 팩스 주소록에는 최대 몇 개의 위치를 저장할 수 있고, 그룹은 최대 몇 개까지 만들 수 있습니까?",
+                  "detected_models": []
+                },
+                {
+                  "op": "detect_models",
+                  "label": "모델명 찾기",
+                  "before": "MFC-L2885DW의 팩스 주소록에는 최대 몇 개의 위치를 저장할 수 있고, 그룹은 최대 몇 개까지 만들 수 있습니까?",
+                  "after": "MFC-L2885DW의 팩스 주소록에는 최대 몇 개의 위치를 저장할 수 있고, 그룹은 최대 몇 개까지 만들 수 있습니까?",
+                  "detected_models": [
+                    "MFC-L2885DW"
+                  ]
+                },
+                {
+                  "op": "model_terms_filter_only",
+                  "label": "탐지 모델명은 필터에 보존",
+                  "before": "MFC-L2885DW의 팩스 주소록에는 최대 몇 개의 위치를 저장할 수 있고, 그룹은 최대 몇 개까지 만들 수 있습니까?",
+                  "after": "의 팩스 주소록에는 최대 몇 개의 위치를 저장할 수 있고, 그룹은 최대 몇 개까지 만들 수 있습니까?",
+                  "detected_models": [
+                    "MFC-L2885DW"
+                  ]
+                }
+              ]
+            },
+            "summary": {},
+            "duration_ms": 0.21183300123084337
+          },
+          "prompt_headers": [
+            {
+              "label": "C1",
+              "header": "[C1] Section: 동보 전송 그룹 설정\nApplicable entities: HL-L2464DW, DCP-L2605DW, DCP-L2640DW, HL-L2480DW, DCP-L2680DW, MFC-L2800DW, MFC-L2805DW, MFC-L2820DW, MFC-L2885DW, MFC-L2880DW, MFC-L2880DWXL, MFC-L2920DW\n내용:\n"
+            },
+            {
+              "label": "C19",
+              "header": "[C19] Section: 사양\nApplicable entities: HL-L2464DW, DCP-L2605DW, DCP-L2640DW, HL-L2480DW, DCP-L2680DW, MFC-L2800DW, MFC-L2805DW, MFC-L2820DW, MFC-L2885DW, MFC-L2880DW, MFC-L2880DWXL, MFC-L2920DW\n내용:\n"
+            }
+          ],
+          "excluded": [
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00234",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00464",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00597",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00210",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00523",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00237",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00486",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00891",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00089",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00265",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00177",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00325",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00422",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01155",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            }
+          ]
+        },
+        "selected": {
+          "trace_id": "tr_golden2_selected_diagnostic_79122c7a4522",
+          "rank": 19,
+          "frozen_context_score": {
+            "n_evidence_units": 2,
+            "n_matched_evidence_units": 1,
+            "evidence_unit_recall": 0.5,
+            "evidence_complete": false,
+            "evidence_matches": [
+              {
+                "unit_id": "address_slots",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "laser_dcpl2508dw-pag016847-00595",
+                    "source_file": "laser_dcpl2508dw.pdf",
+                    "pdf_pages": [
+                      625
+                    ]
+                  }
+                ]
+              },
+              {
+                "unit_id": "groups",
+                "matched": false,
+                "records": []
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "relevant_records": [
+            {
+              "label": "C1",
+              "record": {
+                "chunk_id": "laser_dcpl2508dw-pag016847-00206",
+                "source_file": "laser_dcpl2508dw.pdf",
+                "pdf_pages": [
+                  223
+                ],
+                "printed_pages": [
+                  "216"
+                ],
+                "section_title": "동보 전송 그룹 설정",
+                "applicable_models": [
+                  "HL-L2464DW",
+                  "DCP-L2605DW",
+                  "DCP-L2640DW",
+                  "HL-L2480DW",
+                  "DCP-L2680DW",
+                  "MFC-L2800DW",
+                  "MFC-L2805DW",
+                  "MFC-L2820DW",
+                  "MFC-L2885DW",
+                  "MFC-L2880DW",
+                  "MFC-L2880DWXL",
+                  "MFC-L2920DW"
+                ],
+                "text": "## 동보 전송 그룹 설정\n\n관련 모델 : MFC-L2800DW/MFC-L2805DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW\n\n하나의 팩스 메시지를 여러 팩스 번호로 동시에 보내려면 동보 전송 그룹을 만듭니다. 모델에 따라 기기의 주소록, 바로 가기 또는 단축 다이얼에 동보 전송 그룹을 저장할 수 있습니다.\n\n먼저 주소록에 각 팩스 번호를 저장해야 합니다. 그런 다음 그룹에 있는 번호로 포함할 수 있습니다. 각 그룹은 주소록(일부 모델에서 바로 가기 또는 단축 다이얼) 번호를 사용합니다.\n\n| 열 1 | 열 2 | 열 3 |\n| --- | --- | --- |\n| 적용 가능한 모델 | 최대 그룹 수 | 그룹 내 최대 개수 |\n| MFC-L2800DW/MFC-L2805DW | 20 | 209 |\n| MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW | 20 | 199 |\n\n### MFC-L2800DW/MFC-L2805DW\n\n1. ( 팩스 )를 누릅니다.\n\n2. ▲ 를 세 번 누릅니다.\n\n3. ▲ 또는 ▼ 를 눌러 `[ 그룹 설정 ]` 옵션을 표시한 다음 OK 를 누릅니다.\n\n4. 다음 중 하나를 수행합니다.\n\n- 그룹을 단축 다이얼 위치에 저장하려면\n\n   를 누른 다음 3자리 단축 다이얼 위치를 입력하고 OK 를 누릅니다.\n\n- 그룹을 바로 가기 위치에 저장하려면\n\n   바로가기 버튼을 길게 누른 다음 다이얼 패드를 사용하여 한 자리 숫자의 바로 가기 번호를 입력합니다.\n\n5. 다이얼 패드를 사용하여 그룹 번호(01에서 20)를 입력한 다음 OK 를 누릅니다.\n\n# 참고\n\n인터넷 팩스(I-Fax) 및 해당 설정을 선택할 수 있습니다.\n\n(특정 모델에서 인터넷 FAX 기능 및 이메일로 스캔 서버 기능을 사용하려면 인터넷 FAX를 다운로드해야합니다.)\n\n6. 그룹에 번호 추가:\n\n- 단축 다이얼 번호를 추가하려면\n\n   를 누른 다음 3자리 단축 다이얼 위치를 입력합니다.\n\n- 바로 가기 번호를 추가하려면\n\n   바로가기 버튼을 길게 누른 다음 다이얼 패드를 사용하여 한 자리 숫자의 바로 가기 번호를 입력합니다. LCD에서 #가 있는 선택된 단축 다이얼 번호와 *가 있는 바로 가기 번호를 표시합니다(예 : *006, #009).\n\n7. 번호 추가가 끝나면 OK 를 누릅니다.\n\n8. 다이얼패드를 사용하여 그룹 이름(최대 16자)을 입력합니다.\n\n9. OK 을 누릅니다.\n\n10. 중지/나가기 을 누릅니다.",
+                "token_count": 425,
+                "vector_row": null,
+                "char_start": 128863,
+                "char_end": 130131,
+                "model_scope_basis": "document_default",
+                "level": "page",
+                "expanded_from": [
+                  "laser_dcpl2508dw-chu6ca062-00413",
+                  "laser_dcpl2508dw-chu6ca062-00412"
+                ]
+              },
+              "text_sha256": "ab0cf151af3514c30dac76409b8726eda0e0c8e7951b5adb302730e9ebeac85f",
+              "equals_v2_page_after_strip": true
+            },
+            {
+              "label": "C19",
+              "record": {
+                "chunk_id": "laser_dcpl2508dw-pag016847-00595",
+                "source_file": "laser_dcpl2508dw.pdf",
+                "pdf_pages": [
+                  625
+                ],
+                "printed_pages": [
+                  "618"
+                ],
+                "section_title": "사양",
+                "applicable_models": [
+                  "HL-L2464DW",
+                  "DCP-L2605DW",
+                  "DCP-L2640DW",
+                  "HL-L2480DW",
+                  "DCP-L2680DW",
+                  "MFC-L2800DW",
+                  "MFC-L2805DW",
+                  "MFC-L2820DW",
+                  "MFC-L2885DW",
+                  "MFC-L2880DW",
+                  "MFC-L2880DWXL",
+                  "MFC-L2920DW"
+                ],
+                "text": "| 용지 입력 | 용지함 (표준) | 용지 무게 | 60 - 163 g/m2 1 |\n| --- | --- | --- | --- |\n| 용지 입력 | 용지함 (표준) | 최대 용지 용량 | 일반 용지(80 g/m2) 최대 250매 |\n| 용지 입력 | 수동 급지 슬롯 | 용지 유형 | 일반 용지, 얇은 용지, 두꺼운 용지, 더 두꺼운 용지, 재생 용지, 본드지, 라벨 용지, 봉투용지, 얇은 봉투, 두꺼운 봉투 |\n| 용지 입력 | 수동 급지 슬롯 | 용지 크기 | • 너비: 76.2~215.9 mm • 길이: 127~355.6 mm • 봉투: COM-10, DL, C5, Monarch |\n| 용지 입력 | 수동 급지 슬롯 | 용지 무게 | 60 - 230 g/m2 |\n| 용지 입력 | 수동 급지 슬롯 | 최대 용지 용량 | 한 번에 한 장씩 |\n| 용지 출력 2 | 페이스다운 배지용지함 | 페이스다운 배지용지함 | 최대 120매 (페이스다운 배지용지함으로 페이스다운 전달) 3 |\n| 용지 출력 2 | 페이스업 배지용지함 | 페이스업 배지용지함 | 1매(위를 향하면서 페이스업 배지용지함으로 전달) |\n| 양면 | 자동 양면 인쇄 | 용지 유형 | 일반 용지, 얇은 용지, 재생 용지 |\n| 양면 | 자동 양면 인쇄 | 용지 크기 | A4 |\n| 양면 | 자동 양면 인쇄 | 용지 무게 | 60 - 105 g/m2 |\n\n- 1 용지가 105 g/m² 이상인 경우 뒷면 커버를 열어 페이스업 배지용지함을 사용합니다.\n\n- 2 라벨의 경우 얼룩이 지는 것을 방지하려면 인쇄된 페이지가 제품에서 배출된 즉시 배지용지함에서 꺼내는 것이 좋습니다.\n\n- 3 적절하고 습하지 않은 환경에서는 80 g/m² 로 계산됩니다. 실제 출력 용지함 용량은 환경 조건에 따라 달라질 수 있습니다.\n\n## 팩스 사양\n\n# 참고\n\n### 이 기능은 MFC 모델에서 사용할 수 있습니다.\n\n| 열 1 | 열 2 | 열 3 |\n| --- | --- | --- |\n| 호환성 | 호환성 | ITU-T 수퍼 그룹 3 |\n| 코딩 체계 | 코딩 체계 | MH / MR / MMR / JBIG |\n| 모뎀 속도 | 모뎀 속도 | 33,600 bps(자동 폴백) |\n| 양면 인쇄 수신 | 양면 인쇄 수신 | (MFC-L2800DW/MFC-L2805DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW) Yes (예) |\n| 자동 양면 송신 | 자동 양면 송신 | (MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW) 가능 (ADF에서) |\n| 스캔 너비 | 스캔 너비 | 최대 208 mm |\n| 인쇄 너비 | 인쇄 너비 | 최대 207.4 mm |\n| 회색조 | 회색조 | 8비트/256레벨 |\n| 해상도 | 가로 | 203 dpi |\n| 해상도 | 세로 | 표준: 98 dpi 정밀: 196 dpi 초정밀: 392 dpi 사진: 196 dpi |\n| 주소록 | 주소록 | (MFC-L2800DW/MFC-L2805DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW) 200 위치 |",
+                "token_count": 592,
+                "vector_row": null,
+                "char_start": 442246,
+                "char_end": 443827,
+                "model_scope_basis": "document_default",
+                "level": "page",
+                "expanded_from": [
+                  "laser_dcpl2508dw-chu6ca062-01200"
+                ]
+              },
+              "text_sha256": "3898f7e73dd7fb2cbadfa17f9c4a1098686c9719f937233dcaee8c74baa12fe8",
+              "equals_v2_page_after_strip": true
+            }
+          ],
+          "annotated_page_records": [],
+          "query_processing": {
+            "stage_name": "query_processing",
+            "operator": null,
+            "input": {
+              "question": "MFC-L2885DW의 팩스 주소록에는 최대 몇 개의 위치를 저장할 수 있고, 그룹은 최대 몇 개까지 만들 수 있습니까?"
+            },
+            "config": {
+              "steps": [
+                {
+                  "op": "normalize",
+                  "params": {
+                    "lowercase": false
+                  }
+                },
+                {
+                  "op": "detect_models",
+                  "params": {}
+                },
+                {
+                  "op": "model_terms_filter_only",
+                  "params": {
+                    "mode": "single_known_model"
+                  }
+                }
+              ]
+            },
+            "output": {
+              "raw_question": "MFC-L2885DW의 팩스 주소록에는 최대 몇 개의 위치를 저장할 수 있고, 그룹은 최대 몇 개까지 만들 수 있습니까?",
+              "normalized": "의 팩스 주소록에는 최대 몇 개의 위치를 저장할 수 있고, 그룹은 최대 몇 개까지 만들 수 있습니까?",
+              "detected_models": [
+                "MFC-L2885DW"
+              ],
+              "model_filter": [
+                "MFC-L2885DW"
+              ],
+              "top_k": 40,
+              "steps": [
+                {
+                  "op": "normalize",
+                  "label": "공백 정리",
+                  "before": "MFC-L2885DW의 팩스 주소록에는 최대 몇 개의 위치를 저장할 수 있고, 그룹은 최대 몇 개까지 만들 수 있습니까?",
+                  "after": "MFC-L2885DW의 팩스 주소록에는 최대 몇 개의 위치를 저장할 수 있고, 그룹은 최대 몇 개까지 만들 수 있습니까?",
+                  "detected_models": []
+                },
+                {
+                  "op": "detect_models",
+                  "label": "모델명 찾기",
+                  "before": "MFC-L2885DW의 팩스 주소록에는 최대 몇 개의 위치를 저장할 수 있고, 그룹은 최대 몇 개까지 만들 수 있습니까?",
+                  "after": "MFC-L2885DW의 팩스 주소록에는 최대 몇 개의 위치를 저장할 수 있고, 그룹은 최대 몇 개까지 만들 수 있습니까?",
+                  "detected_models": [
+                    "MFC-L2885DW"
+                  ]
+                },
+                {
+                  "op": "model_terms_filter_only",
+                  "label": "탐지 모델명은 필터에 보존",
+                  "before": "MFC-L2885DW의 팩스 주소록에는 최대 몇 개의 위치를 저장할 수 있고, 그룹은 최대 몇 개까지 만들 수 있습니까?",
+                  "after": "의 팩스 주소록에는 최대 몇 개의 위치를 저장할 수 있고, 그룹은 최대 몇 개까지 만들 수 있습니까?",
+                  "detected_models": [
+                    "MFC-L2885DW"
+                  ]
+                }
+              ]
+            },
+            "summary": {},
+            "duration_ms": 0.27733700699172914
+          },
+          "prompt_headers": [
+            {
+              "label": "C1",
+              "header": "[C1] Section: 동보 전송 그룹 설정\nApplicable entities: HL-L2464DW, DCP-L2605DW, DCP-L2640DW, HL-L2480DW, DCP-L2680DW, MFC-L2800DW, MFC-L2805DW, MFC-L2820DW, MFC-L2885DW, MFC-L2880DW, MFC-L2880DWXL, MFC-L2920DW\n내용:\n"
+            },
+            {
+              "label": "C19",
+              "header": "[C19] Section: 사양\nApplicable entities: HL-L2464DW, DCP-L2605DW, DCP-L2640DW, HL-L2480DW, DCP-L2680DW, MFC-L2800DW, MFC-L2805DW, MFC-L2820DW, MFC-L2885DW, MFC-L2880DW, MFC-L2880DWXL, MFC-L2920DW\n내용:\n"
+            }
+          ],
+          "excluded": [
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00559",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00596",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00300",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00575",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00234",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00464",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00597",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00210",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00523",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00237",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00486",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00891",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00089",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00265",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00177",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00325",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00422",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01155",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "question_id": "audit-33",
+      "question": "MFC-L2885DW로 비밀번호를 걸어 보낸 문서를 프린터 앞에서 꺼내려면 비밀번호를 몇 자리로 입력하나요?",
+      "semantic_judgement": "required_facts_preserved",
+      "new_true_fact_loss": false,
+      "review": {
+        "lost_unit": "secure_pin",
+        "lost_page": 64,
+        "fact_pages": [
+          607,
+          602
+        ],
+        "reason": "actual selected C9=p607의 [보안 인쇄] 표가 4자리 암호로 메모리 데이터를 인쇄한다고 명시한다. C6=p602와 p607의 explicit applicable_models가 MFC-L2885DW 범위를 뒷받침한다. 설정 잠금 등 다른 암호 기능에서 숫자를 빌려온 것이 아니다.",
+        "fact_checks": [
+          "보안 인쇄 해제의4자리 암호",
+          "MFC-L2885DW 모델 적용 범위"
+        ],
+        "first_changed_stage": "Direct single_model24 -> selected20: p64 at parent C24 is excluded by beyond_top_k(20). Alternative p607 C9 remains."
+      },
+      "observations": {
+        "baseline": {
+          "trace_id": "tr_golden2_baseline_diagnostic_770012ba2780",
+          "rank": 20,
+          "frozen_context_score": {
+            "n_evidence_units": 1,
+            "n_matched_evidence_units": 1,
+            "evidence_unit_recall": 1.0,
+            "evidence_complete": true,
+            "evidence_matches": [
+              {
+                "unit_id": "secure_pin",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "laser_dcpl2508dw-pag016847-00055",
+                    "source_file": "laser_dcpl2508dw.pdf",
+                    "pdf_pages": [
+                      64
+                    ]
+                  }
+                ]
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "relevant_records": [],
+          "annotated_page_records": [
+            {
+              "label": "C20",
+              "chunk_id": "laser_dcpl2508dw-pag016847-00055",
+              "pdf_pages": [
+                64
+              ]
+            }
+          ],
+          "query_processing": {
+            "stage_name": "query_processing",
+            "operator": null,
+            "input": {
+              "question": "MFC-L2885DW로 비밀번호를 걸어 보낸 문서를 프린터 앞에서 꺼내려면 비밀번호를 몇 자리로 입력하나요?"
+            },
+            "config": {
+              "steps": [
+                {
+                  "op": "normalize",
+                  "params": {
+                    "lowercase": false
+                  }
+                },
+                {
+                  "op": "detect_models",
+                  "params": {}
+                }
+              ]
+            },
+            "output": {
+              "raw_question": "MFC-L2885DW로 비밀번호를 걸어 보낸 문서를 프린터 앞에서 꺼내려면 비밀번호를 몇 자리로 입력하나요?",
+              "normalized": "MFC-L2885DW로 비밀번호를 걸어 보낸 문서를 프린터 앞에서 꺼내려면 비밀번호를 몇 자리로 입력하나요?",
+              "detected_models": [
+                "MFC-L2885DW"
+              ],
+              "model_filter": [
+                "MFC-L2885DW"
+              ],
+              "top_k": 40,
+              "steps": [
+                {
+                  "op": "normalize",
+                  "label": "공백 정리",
+                  "before": "MFC-L2885DW로 비밀번호를 걸어 보낸 문서를 프린터 앞에서 꺼내려면 비밀번호를 몇 자리로 입력하나요?",
+                  "after": "MFC-L2885DW로 비밀번호를 걸어 보낸 문서를 프린터 앞에서 꺼내려면 비밀번호를 몇 자리로 입력하나요?",
+                  "detected_models": []
+                },
+                {
+                  "op": "detect_models",
+                  "label": "모델명 찾기",
+                  "before": "MFC-L2885DW로 비밀번호를 걸어 보낸 문서를 프린터 앞에서 꺼내려면 비밀번호를 몇 자리로 입력하나요?",
+                  "after": "MFC-L2885DW로 비밀번호를 걸어 보낸 문서를 프린터 앞에서 꺼내려면 비밀번호를 몇 자리로 입력하나요?",
+                  "detected_models": [
+                    "MFC-L2885DW"
+                  ]
+                }
+              ]
+            },
+            "summary": {},
+            "duration_ms": 0.3848409978672862
+          },
+          "prompt_headers": [],
+          "excluded": [
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00144",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00564",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00139",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00365",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00241",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00192",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00368",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00302",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00368",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01159",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00644",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01155",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00376",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00386",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00533",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00667",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00374",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00771",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00199",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00989",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00224",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00455",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            }
+          ]
+        },
+        "single_model": {
+          "trace_id": "tr_golden2_single_model_diagnostic_770012ba2780",
+          "rank": 24,
+          "frozen_context_score": {
+            "n_evidence_units": 1,
+            "n_matched_evidence_units": 1,
+            "evidence_unit_recall": 1.0,
+            "evidence_complete": true,
+            "evidence_matches": [
+              {
+                "unit_id": "secure_pin",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "laser_dcpl2508dw-pag016847-00055",
+                    "source_file": "laser_dcpl2508dw.pdf",
+                    "pdf_pages": [
+                      64
+                    ]
+                  }
+                ]
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "relevant_records": [
+            {
+              "label": "C6",
+              "record": {
+                "chunk_id": "laser_dcpl2508dw-pag016847-00573",
+                "source_file": "laser_dcpl2508dw.pdf",
+                "pdf_pages": [
+                  602
+                ],
+                "printed_pages": [
+                  "595"
+                ],
+                "section_title": "기능 표 (2.7\" 터치패널 MFC 모델 및 3.5\" 터치패널 MFC 모델)",
+                "applicable_models": [
+                  "HL-L2464DW",
+                  "DCP-L2605DW",
+                  "DCP-L2640DW",
+                  "HL-L2480DW",
+                  "DCP-L2680DW",
+                  "MFC-L2800DW",
+                  "MFC-L2805DW",
+                  "MFC-L2820DW",
+                  "MFC-L2885DW",
+                  "MFC-L2880DW",
+                  "MFC-L2880DWXL",
+                  "MFC-L2920DW"
+                ],
+                "text": "# 기능 표 (2.7\" 터치패널 MFC 모델 및 3.5\" 터치패널 MFC 모델)\n\n관련 모델 : MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW\n\n>> `[ 팩스 ]` (팩스 미리보기가 꺼진 경우) >> `[ 팩스 ]` (팩스 미리보기가 켜진 경우) >> `[ 복사 ]` >> `[ 스캔 ]` >> `[ 보안 인쇄 ]` >> `[ 웹 ]` >> `[ 앱 ]` >> `[2 in 1 ID 복사 ]` >> `[ 바로 가기 ]` >> `[ 토너 ]` >>  Wi-Fi 설정 (무선 모델의 경우)\n\n## **`[`** `팩스` **`]`** (팩스 미리보기가 꺼진 경우)\n\n## **`[`** `팩스` **`]`**\n\n| 열 1 | 열 2 | 열 3 | 열 4 | 열 5 |\n| --- | --- | --- | --- | --- |\n| 레벨 3 | 레벨 4 | 레벨 5 | 레벨 6 | 설명 |\n| [재다이얼] ([포즈]) | - | - | - | 마지막으로 호출된 번호로 다시 전화를 겁니다. 터치스크린에서 팩스 또는 전화 번호를 입력하는 경우 LCD에서 리다이얼이 포즈로 변경됩니다. 액세스 코드, 신용 카드 번호 등의 번호로 전화를 걸 때 지연이 필요한 경우 포즈를 누릅니다. 주소를 설정할 때 포즈를 저장할 수도 있습니다. |\n| [후크] | - | - | - | 팩스 기기가 응답하게 하려면 전화를 걸기 전에 이 메뉴를 누른 다음 팩스 시작을 누릅니다. |\n| [주소록] | ([검색:]) | - | - | 주소록 내에서 검색합니다. |\n| [주소록] | [편집] | - | - | 주소록 번호를 저장하고, 동보 전송을 위한 그룹 번호를 설정하고, 주소록 번호를 변경 및 삭제합니다. |\n| [주소록] | (주소록 선택) | [적용] | - | 주소록을 사용하여 팩스 송신을 시작합니다. |\n| [통화 내역] | [재다이얼] | - | - | 마지막으로 전화를 건 번호를 재다이얼합니다. |\n| [통화 내역] | [송신 호출] | (나가는 전화 선택) | [편집] | 송신 호출 기록에서 번호를 선택하여 팩스를 송신하거나 주소록에 추가하거나 삭제합니다. |\n| [통화 내역] | [송신 호출] | (나가는 전화 선택) | [적용] | 송신 호출 기록에서 번호를 선택하여 팩스를 송신하거나 주소록에 추가하거나 삭제합니다. |\n| [통화 내역] | [호출자 ID 내역] (일부 국가에서만 사용 가능합니다.) | (호출자 ID 기록 선택) | [편집] | 발신자 ID 기록에서 번호를 선택하여 팩스를 송신하거나 주소록에 추가하거나 삭제합니다. |\n| [통화 내역] | [호출자 ID 내역] (일부 국가에서만 사용 가능합니다.) | (호출자 ID 기록 선택) | [적용] | 발신자 ID 기록에서 번호를 선택하여 팩스를 송신하거나 주소록에 추가하거나 삭제합니다. |\n| [팩스 시작] | - | - | - | 팩스를 송신합니다. |\n| [옵션] | [팩스 해상도] | - | - | 송신 팩스의 해상도를 설정합니다. |\n| [옵션] | [명암] | - | - | 명암을 조정합니다. |\n| [옵션] | [양면 팩스] (자동 양면 스캔 모델의 경우) | - | - | 양면 스캔 형식을 설정합니다. |",
+                "token_count": 652,
+                "vector_row": null,
+                "char_start": 414985,
+                "char_end": 416585,
+                "model_scope_basis": "document_default",
+                "level": "page",
+                "expanded_from": [
+                  "laser_dcpl2508dw-chu6ca062-01155"
+                ]
+              },
+              "text_sha256": "fe09d936308e2e06fee4339640cccf36bdd07e15364317b3af26fb725adbfc00",
+              "equals_v2_page_after_strip": true
+            },
+            {
+              "label": "C9",
+              "record": {
+                "chunk_id": "laser_dcpl2508dw-pag016847-00578",
+                "source_file": "laser_dcpl2508dw.pdf",
+                "pdf_pages": [
+                  607
+                ],
+                "printed_pages": [
+                  "600"
+                ],
+                "section_title": "기능 표 (2.7\" 터치패널 MFC 모델 및 3.5\" 터치패널 MFC 모델)",
+                "applicable_models": [
+                  "MFC-L2820DW",
+                  "MFC-L2885DW",
+                  "MFC-L2880DW",
+                  "MFC-L2880DWXL",
+                  "MFC-L2920DW"
+                ],
+                "text": "# **`[`** `보안 인쇄` **`]`**\n\n# **`[`** `보안 인쇄` **`]`**\n\n| 열 1 | 열 2 | 열 3 | 열 4 |\n| --- | --- | --- | --- |\n| 레벨 2 | 레벨 3 | 레벨 4 | 설명 |\n| [보안 인쇄] | (사용자 선택) | (안전한 인쇄 작업 선택) | 4자리 암호를 입력하면 제품의 메모리에 저장된 데이터를 인쇄할 수 있습니다. 제품에 보안 인쇄 데이터가 있는 경우에만 활성화됩니다. |\n\n# **`[`** `웹` **`]`**\n\n# **`[`** `웹` **`]`**\n\n| 레벨 2 | 설명 |\n| --- | --- |\n| [웹] | Brother 제품을 인터넷 서비스에 연결합니다. 이 문서가 게시된 이후 공급자에 의해 웹 서비스의 추가 및 서비스 이름이 변경 되었을 수 있습니다. |\n\n# **`[`** `앱` **`]`**\n\n# **`[`** `앱` **`]`**\n\n| 레벨 2 | 설명 |\n| --- | --- |\n| [앱] | Brother 제품을 Brother Apps 서비스에 연결합니다. |\n\n# **`[2 in 1 ID`** `복사` **`]`**\n\n# **`[2 in 1 ID`** `복사` **`]`**\n\n| 레벨 2 | 설명 |\n| --- | --- |\n| [2 in 1 ID 복사] | ID 카드 양면을 한 페이지에 복사 |\n\n# **`[`** `바로 가기` **`]`**\n\n# **`[`** `바로 가기` **`]`**\n\n| 열 1 | 열 2 | 열 3 | 열 4 |\n| --- | --- | --- | --- |\n| 레벨 3 | 레벨 4 | 레벨 5 | 설명 |\n|  | [복사] | - | 원하는 설정을 선택합니다. |\n|  | [팩스] | - | 원하는 설정을 선택합니다. |\n|  | [스캔] | [파일로] | 문서를 스캔하고 컴퓨터의 폴더에 저장합니다. |\n|  | [스캔] | [OCR로] | 스캔한 문서를 편집 가능한 텍스트 파일로 변환합니다. |\n|  | [스캔] | [이미지로] | 사진 또는 그래픽을 그래픽 응용 프로그램에 스캔합니다. |\n|  | [스캔] | [전자 메일로] | 스캔한 문서를 이메일 첨부 파일로 전송합니다. |\n|  | [스캔] | [모바일 앱으로] | 모바일 애플리케이션으로 문서를 스캔합니다. |\n|  | [스캔] | [이메일 서버로] | 구입하신 제품과 네트워크 및 메일 서버 간의 통신을 허용하여 스캔한 데이터를 이메일 서버로 전송합니다. |\n|  | [스캔] | [네트워크로] | 로컬 네트워크나 인터넷을 통해 스캔 데이터를 CIFS 서버로 송신합니다. |",
+                "token_count": 584,
+                "vector_row": null,
+                "char_start": 423960,
+                "char_end": 425242,
+                "model_scope_basis": "explicit",
+                "level": "page",
+                "expanded_from": [
+                  "laser_dcpl2508dw-chu6ca062-01168"
+                ]
+              },
+              "text_sha256": "36d0f361b9e8dd6dc3527284f59c9dc372064d65a6a41656975710423bf7fcde",
+              "equals_v2_page_after_strip": true
+            }
+          ],
+          "annotated_page_records": [
+            {
+              "label": "C24",
+              "chunk_id": "laser_dcpl2508dw-pag016847-00055",
+              "pdf_pages": [
+                64
+              ]
+            }
+          ],
+          "query_processing": {
+            "stage_name": "query_processing",
+            "operator": null,
+            "input": {
+              "question": "MFC-L2885DW로 비밀번호를 걸어 보낸 문서를 프린터 앞에서 꺼내려면 비밀번호를 몇 자리로 입력하나요?"
+            },
+            "config": {
+              "steps": [
+                {
+                  "op": "normalize",
+                  "params": {
+                    "lowercase": false
+                  }
+                },
+                {
+                  "op": "detect_models",
+                  "params": {}
+                },
+                {
+                  "op": "model_terms_filter_only",
+                  "params": {
+                    "mode": "single_known_model"
+                  }
+                }
+              ]
+            },
+            "output": {
+              "raw_question": "MFC-L2885DW로 비밀번호를 걸어 보낸 문서를 프린터 앞에서 꺼내려면 비밀번호를 몇 자리로 입력하나요?",
+              "normalized": "로 비밀번호를 걸어 보낸 문서를 프린터 앞에서 꺼내려면 비밀번호를 몇 자리로 입력하나요?",
+              "detected_models": [
+                "MFC-L2885DW"
+              ],
+              "model_filter": [
+                "MFC-L2885DW"
+              ],
+              "top_k": 40,
+              "steps": [
+                {
+                  "op": "normalize",
+                  "label": "공백 정리",
+                  "before": "MFC-L2885DW로 비밀번호를 걸어 보낸 문서를 프린터 앞에서 꺼내려면 비밀번호를 몇 자리로 입력하나요?",
+                  "after": "MFC-L2885DW로 비밀번호를 걸어 보낸 문서를 프린터 앞에서 꺼내려면 비밀번호를 몇 자리로 입력하나요?",
+                  "detected_models": []
+                },
+                {
+                  "op": "detect_models",
+                  "label": "모델명 찾기",
+                  "before": "MFC-L2885DW로 비밀번호를 걸어 보낸 문서를 프린터 앞에서 꺼내려면 비밀번호를 몇 자리로 입력하나요?",
+                  "after": "MFC-L2885DW로 비밀번호를 걸어 보낸 문서를 프린터 앞에서 꺼내려면 비밀번호를 몇 자리로 입력하나요?",
+                  "detected_models": [
+                    "MFC-L2885DW"
+                  ]
+                },
+                {
+                  "op": "model_terms_filter_only",
+                  "label": "탐지 모델명은 필터에 보존",
+                  "before": "MFC-L2885DW로 비밀번호를 걸어 보낸 문서를 프린터 앞에서 꺼내려면 비밀번호를 몇 자리로 입력하나요?",
+                  "after": "로 비밀번호를 걸어 보낸 문서를 프린터 앞에서 꺼내려면 비밀번호를 몇 자리로 입력하나요?",
+                  "detected_models": [
+                    "MFC-L2885DW"
+                  ]
+                }
+              ]
+            },
+            "summary": {},
+            "duration_ms": 0.25932300195563585
+          },
+          "prompt_headers": [
+            {
+              "label": "C6",
+              "header": "[C6] Section: 기능 표 (2.7\" 터치패널 MFC 모델 및 3.5\" 터치패널 MFC 모델)\nApplicable entities: HL-L2464DW, DCP-L2605DW, DCP-L2640DW, HL-L2480DW, DCP-L2680DW, MFC-L2800DW, MFC-L2805DW, MFC-L2820DW, MFC-L2885DW, MFC-L2880DW, MFC-L2880DWXL, MFC-L2920DW\n내용:\n"
+            },
+            {
+              "label": "C9",
+              "header": "[C9] Section: 기능 표 (2.7\" 터치패널 MFC 모델 및 3.5\" 터치패널 MFC 모델)\nApplicable entities: MFC-L2820DW, MFC-L2885DW, MFC-L2880DW, MFC-L2880DWXL, MFC-L2920DW\n내용:\n"
+            }
+          ],
+          "excluded": [
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00147",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00564",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00333",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00575",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00589",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00142",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00189",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00529",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00241",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00191",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00234",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01116",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00245",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00766",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00734",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00386",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00730",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00667",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00986",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00257",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00374",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00989",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01170",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00224",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            }
+          ]
+        },
+        "selected": {
+          "trace_id": "tr_golden2_selected_diagnostic_770012ba2780",
+          "rank": 24,
+          "frozen_context_score": {
+            "n_evidence_units": 1,
+            "n_matched_evidence_units": 0,
+            "evidence_unit_recall": 0.0,
+            "evidence_complete": false,
+            "evidence_matches": [
+              {
+                "unit_id": "secure_pin",
+                "matched": false,
+                "records": []
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "relevant_records": [
+            {
+              "label": "C6",
+              "record": {
+                "chunk_id": "laser_dcpl2508dw-pag016847-00573",
+                "source_file": "laser_dcpl2508dw.pdf",
+                "pdf_pages": [
+                  602
+                ],
+                "printed_pages": [
+                  "595"
+                ],
+                "section_title": "기능 표 (2.7\" 터치패널 MFC 모델 및 3.5\" 터치패널 MFC 모델)",
+                "applicable_models": [
+                  "HL-L2464DW",
+                  "DCP-L2605DW",
+                  "DCP-L2640DW",
+                  "HL-L2480DW",
+                  "DCP-L2680DW",
+                  "MFC-L2800DW",
+                  "MFC-L2805DW",
+                  "MFC-L2820DW",
+                  "MFC-L2885DW",
+                  "MFC-L2880DW",
+                  "MFC-L2880DWXL",
+                  "MFC-L2920DW"
+                ],
+                "text": "# 기능 표 (2.7\" 터치패널 MFC 모델 및 3.5\" 터치패널 MFC 모델)\n\n관련 모델 : MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW\n\n>> `[ 팩스 ]` (팩스 미리보기가 꺼진 경우) >> `[ 팩스 ]` (팩스 미리보기가 켜진 경우) >> `[ 복사 ]` >> `[ 스캔 ]` >> `[ 보안 인쇄 ]` >> `[ 웹 ]` >> `[ 앱 ]` >> `[2 in 1 ID 복사 ]` >> `[ 바로 가기 ]` >> `[ 토너 ]` >>  Wi-Fi 설정 (무선 모델의 경우)\n\n## **`[`** `팩스` **`]`** (팩스 미리보기가 꺼진 경우)\n\n## **`[`** `팩스` **`]`**\n\n| 열 1 | 열 2 | 열 3 | 열 4 | 열 5 |\n| --- | --- | --- | --- | --- |\n| 레벨 3 | 레벨 4 | 레벨 5 | 레벨 6 | 설명 |\n| [재다이얼] ([포즈]) | - | - | - | 마지막으로 호출된 번호로 다시 전화를 겁니다. 터치스크린에서 팩스 또는 전화 번호를 입력하는 경우 LCD에서 리다이얼이 포즈로 변경됩니다. 액세스 코드, 신용 카드 번호 등의 번호로 전화를 걸 때 지연이 필요한 경우 포즈를 누릅니다. 주소를 설정할 때 포즈를 저장할 수도 있습니다. |\n| [후크] | - | - | - | 팩스 기기가 응답하게 하려면 전화를 걸기 전에 이 메뉴를 누른 다음 팩스 시작을 누릅니다. |\n| [주소록] | ([검색:]) | - | - | 주소록 내에서 검색합니다. |\n| [주소록] | [편집] | - | - | 주소록 번호를 저장하고, 동보 전송을 위한 그룹 번호를 설정하고, 주소록 번호를 변경 및 삭제합니다. |\n| [주소록] | (주소록 선택) | [적용] | - | 주소록을 사용하여 팩스 송신을 시작합니다. |\n| [통화 내역] | [재다이얼] | - | - | 마지막으로 전화를 건 번호를 재다이얼합니다. |\n| [통화 내역] | [송신 호출] | (나가는 전화 선택) | [편집] | 송신 호출 기록에서 번호를 선택하여 팩스를 송신하거나 주소록에 추가하거나 삭제합니다. |\n| [통화 내역] | [송신 호출] | (나가는 전화 선택) | [적용] | 송신 호출 기록에서 번호를 선택하여 팩스를 송신하거나 주소록에 추가하거나 삭제합니다. |\n| [통화 내역] | [호출자 ID 내역] (일부 국가에서만 사용 가능합니다.) | (호출자 ID 기록 선택) | [편집] | 발신자 ID 기록에서 번호를 선택하여 팩스를 송신하거나 주소록에 추가하거나 삭제합니다. |\n| [통화 내역] | [호출자 ID 내역] (일부 국가에서만 사용 가능합니다.) | (호출자 ID 기록 선택) | [적용] | 발신자 ID 기록에서 번호를 선택하여 팩스를 송신하거나 주소록에 추가하거나 삭제합니다. |\n| [팩스 시작] | - | - | - | 팩스를 송신합니다. |\n| [옵션] | [팩스 해상도] | - | - | 송신 팩스의 해상도를 설정합니다. |\n| [옵션] | [명암] | - | - | 명암을 조정합니다. |\n| [옵션] | [양면 팩스] (자동 양면 스캔 모델의 경우) | - | - | 양면 스캔 형식을 설정합니다. |",
+                "token_count": 652,
+                "vector_row": null,
+                "char_start": 414985,
+                "char_end": 416585,
+                "model_scope_basis": "document_default",
+                "level": "page",
+                "expanded_from": [
+                  "laser_dcpl2508dw-chu6ca062-01155"
+                ]
+              },
+              "text_sha256": "fe09d936308e2e06fee4339640cccf36bdd07e15364317b3af26fb725adbfc00",
+              "equals_v2_page_after_strip": true
+            },
+            {
+              "label": "C9",
+              "record": {
+                "chunk_id": "laser_dcpl2508dw-pag016847-00578",
+                "source_file": "laser_dcpl2508dw.pdf",
+                "pdf_pages": [
+                  607
+                ],
+                "printed_pages": [
+                  "600"
+                ],
+                "section_title": "기능 표 (2.7\" 터치패널 MFC 모델 및 3.5\" 터치패널 MFC 모델)",
+                "applicable_models": [
+                  "MFC-L2820DW",
+                  "MFC-L2885DW",
+                  "MFC-L2880DW",
+                  "MFC-L2880DWXL",
+                  "MFC-L2920DW"
+                ],
+                "text": "# **`[`** `보안 인쇄` **`]`**\n\n# **`[`** `보안 인쇄` **`]`**\n\n| 열 1 | 열 2 | 열 3 | 열 4 |\n| --- | --- | --- | --- |\n| 레벨 2 | 레벨 3 | 레벨 4 | 설명 |\n| [보안 인쇄] | (사용자 선택) | (안전한 인쇄 작업 선택) | 4자리 암호를 입력하면 제품의 메모리에 저장된 데이터를 인쇄할 수 있습니다. 제품에 보안 인쇄 데이터가 있는 경우에만 활성화됩니다. |\n\n# **`[`** `웹` **`]`**\n\n# **`[`** `웹` **`]`**\n\n| 레벨 2 | 설명 |\n| --- | --- |\n| [웹] | Brother 제품을 인터넷 서비스에 연결합니다. 이 문서가 게시된 이후 공급자에 의해 웹 서비스의 추가 및 서비스 이름이 변경 되었을 수 있습니다. |\n\n# **`[`** `앱` **`]`**\n\n# **`[`** `앱` **`]`**\n\n| 레벨 2 | 설명 |\n| --- | --- |\n| [앱] | Brother 제품을 Brother Apps 서비스에 연결합니다. |\n\n# **`[2 in 1 ID`** `복사` **`]`**\n\n# **`[2 in 1 ID`** `복사` **`]`**\n\n| 레벨 2 | 설명 |\n| --- | --- |\n| [2 in 1 ID 복사] | ID 카드 양면을 한 페이지에 복사 |\n\n# **`[`** `바로 가기` **`]`**\n\n# **`[`** `바로 가기` **`]`**\n\n| 열 1 | 열 2 | 열 3 | 열 4 |\n| --- | --- | --- | --- |\n| 레벨 3 | 레벨 4 | 레벨 5 | 설명 |\n|  | [복사] | - | 원하는 설정을 선택합니다. |\n|  | [팩스] | - | 원하는 설정을 선택합니다. |\n|  | [스캔] | [파일로] | 문서를 스캔하고 컴퓨터의 폴더에 저장합니다. |\n|  | [스캔] | [OCR로] | 스캔한 문서를 편집 가능한 텍스트 파일로 변환합니다. |\n|  | [스캔] | [이미지로] | 사진 또는 그래픽을 그래픽 응용 프로그램에 스캔합니다. |\n|  | [스캔] | [전자 메일로] | 스캔한 문서를 이메일 첨부 파일로 전송합니다. |\n|  | [스캔] | [모바일 앱으로] | 모바일 애플리케이션으로 문서를 스캔합니다. |\n|  | [스캔] | [이메일 서버로] | 구입하신 제품과 네트워크 및 메일 서버 간의 통신을 허용하여 스캔한 데이터를 이메일 서버로 전송합니다. |\n|  | [스캔] | [네트워크로] | 로컬 네트워크나 인터넷을 통해 스캔 데이터를 CIFS 서버로 송신합니다. |",
+                "token_count": 584,
+                "vector_row": null,
+                "char_start": 423960,
+                "char_end": 425242,
+                "model_scope_basis": "explicit",
+                "level": "page",
+                "expanded_from": [
+                  "laser_dcpl2508dw-chu6ca062-01168"
+                ]
+              },
+              "text_sha256": "36d0f361b9e8dd6dc3527284f59c9dc372064d65a6a41656975710423bf7fcde",
+              "equals_v2_page_after_strip": true
+            }
+          ],
+          "annotated_page_records": [],
+          "query_processing": {
+            "stage_name": "query_processing",
+            "operator": null,
+            "input": {
+              "question": "MFC-L2885DW로 비밀번호를 걸어 보낸 문서를 프린터 앞에서 꺼내려면 비밀번호를 몇 자리로 입력하나요?"
+            },
+            "config": {
+              "steps": [
+                {
+                  "op": "normalize",
+                  "params": {
+                    "lowercase": false
+                  }
+                },
+                {
+                  "op": "detect_models",
+                  "params": {}
+                },
+                {
+                  "op": "model_terms_filter_only",
+                  "params": {
+                    "mode": "single_known_model"
+                  }
+                }
+              ]
+            },
+            "output": {
+              "raw_question": "MFC-L2885DW로 비밀번호를 걸어 보낸 문서를 프린터 앞에서 꺼내려면 비밀번호를 몇 자리로 입력하나요?",
+              "normalized": "로 비밀번호를 걸어 보낸 문서를 프린터 앞에서 꺼내려면 비밀번호를 몇 자리로 입력하나요?",
+              "detected_models": [
+                "MFC-L2885DW"
+              ],
+              "model_filter": [
+                "MFC-L2885DW"
+              ],
+              "top_k": 40,
+              "steps": [
+                {
+                  "op": "normalize",
+                  "label": "공백 정리",
+                  "before": "MFC-L2885DW로 비밀번호를 걸어 보낸 문서를 프린터 앞에서 꺼내려면 비밀번호를 몇 자리로 입력하나요?",
+                  "after": "MFC-L2885DW로 비밀번호를 걸어 보낸 문서를 프린터 앞에서 꺼내려면 비밀번호를 몇 자리로 입력하나요?",
+                  "detected_models": []
+                },
+                {
+                  "op": "detect_models",
+                  "label": "모델명 찾기",
+                  "before": "MFC-L2885DW로 비밀번호를 걸어 보낸 문서를 프린터 앞에서 꺼내려면 비밀번호를 몇 자리로 입력하나요?",
+                  "after": "MFC-L2885DW로 비밀번호를 걸어 보낸 문서를 프린터 앞에서 꺼내려면 비밀번호를 몇 자리로 입력하나요?",
+                  "detected_models": [
+                    "MFC-L2885DW"
+                  ]
+                },
+                {
+                  "op": "model_terms_filter_only",
+                  "label": "탐지 모델명은 필터에 보존",
+                  "before": "MFC-L2885DW로 비밀번호를 걸어 보낸 문서를 프린터 앞에서 꺼내려면 비밀번호를 몇 자리로 입력하나요?",
+                  "after": "로 비밀번호를 걸어 보낸 문서를 프린터 앞에서 꺼내려면 비밀번호를 몇 자리로 입력하나요?",
+                  "detected_models": [
+                    "MFC-L2885DW"
+                  ]
+                }
+              ]
+            },
+            "summary": {},
+            "duration_ms": 0.22564899700228125
+          },
+          "prompt_headers": [
+            {
+              "label": "C6",
+              "header": "[C6] Section: 기능 표 (2.7\" 터치패널 MFC 모델 및 3.5\" 터치패널 MFC 모델)\nApplicable entities: HL-L2464DW, DCP-L2605DW, DCP-L2640DW, HL-L2480DW, DCP-L2680DW, MFC-L2800DW, MFC-L2805DW, MFC-L2820DW, MFC-L2885DW, MFC-L2880DW, MFC-L2880DWXL, MFC-L2920DW\n내용:\n"
+            },
+            {
+              "label": "C9",
+              "header": "[C9] Section: 기능 표 (2.7\" 터치패널 MFC 모델 및 3.5\" 터치패널 MFC 모델)\nApplicable entities: MFC-L2820DW, MFC-L2885DW, MFC-L2880DW, MFC-L2880DWXL, MFC-L2920DW\n내용:\n"
+            }
+          ],
+          "excluded": [
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00144",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00561",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00523",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00055",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00147",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00564",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00333",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00575",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00589",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00142",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00189",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00529",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00241",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00191",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00234",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01116",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00245",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00766",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00734",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00386",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00730",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00667",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00986",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00257",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00374",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00989",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01170",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00224",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "question_id": "audit-21",
+      "question": "HL-L2464DW와 MFC-L2885DW에서 토너와 드럼을 얼마나 더 쓸 수 있는지 확인하는 화면은 어떻게 다르게 나오나요?",
+      "semantic_judgement": "required_facts_preserved",
+      "new_true_fact_loss": false,
+      "review": {
+        "lost_unit": null,
+        "lost_page": null,
+        "fact_pages": [
+          528
+        ],
+        "reason": "actual selected C2=p528에 HL-L2464DW의 토너/드럼 선택, MFC-L2885DW의 부품수명에서 드럼 표시 및 별도 아이콘→토너 수명 경로가 모두 있다. 두 모델 질문에서는 single_known_model 단계가 정규화 질의의 모델명을 제거하지 않아 baseline 질의를 그대로 유지한다. model_neutral broad stripping에서 생겼던 p528 실질 손실이 selected에는 없다.",
+        "fact_checks": [
+          "HL: 기기정보→부품수명→토너 또는 드럼",
+          "MFC: 설정→모든설정→기기정보→부품수명은 드럼",
+          "MFC: 검은 세로 막대 모양 아이콘→토너 수명"
+        ],
+        "first_changed_stage": "No new failure. Multi-model fallback keeps baseline normalized query; p528 is C2 before and after top_k change."
+      },
+      "observations": {
+        "baseline": {
+          "trace_id": "tr_golden2_baseline_diagnostic_8eb299bf64a5",
+          "rank": 2,
+          "frozen_context_score": {
+            "n_evidence_units": 2,
+            "n_matched_evidence_units": 2,
+            "evidence_unit_recall": 1.0,
+            "evidence_complete": true,
+            "evidence_matches": [
+              {
+                "unit_id": "hl_life",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "laser_dcpl2508dw-pag016847-00503",
+                    "source_file": "laser_dcpl2508dw.pdf",
+                    "pdf_pages": [
+                      528
+                    ]
+                  }
+                ]
+              },
+              {
+                "unit_id": "mfc_toner",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "laser_dcpl2508dw-pag016847-00503",
+                    "source_file": "laser_dcpl2508dw.pdf",
+                    "pdf_pages": [
+                      528
+                    ]
+                  }
+                ]
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "relevant_records": [
+            {
+              "label": "C2",
+              "record": {
+                "chunk_id": "laser_dcpl2508dw-pag016847-00503",
+                "source_file": "laser_dcpl2508dw.pdf",
+                "pdf_pages": [
+                  528
+                ],
+                "printed_pages": [
+                  "521"
+                ],
+                "section_title": "남은 부품 수명 확인",
+                "applicable_models": [
+                  "HL-L2464DW",
+                  "DCP-L2605DW",
+                  "DCP-L2640DW",
+                  "HL-L2480DW",
+                  "DCP-L2680DW",
+                  "MFC-L2800DW",
+                  "MFC-L2805DW",
+                  "MFC-L2820DW",
+                  "MFC-L2885DW",
+                  "MFC-L2880DW",
+                  "MFC-L2880DWXL",
+                  "MFC-L2920DW"
+                ],
+                "text": "# 남은 부품 수명 확인\n\n## HL-L2464DW/DCP-L2605DW/DCP-L2640DW/MFC-L2800DW/MFC-L2805DW\n\n1. 메뉴 을 누릅니다.\n\n2. ▲ 또는 ▼ 를 눌러 `[ 기기 정보 ]` 옵션을 표시한 다음 OK 를 누릅니다.\n\n3. ▲ 또는 ▼ 를 눌러 `[ 부품 수명 ]` 옵션을 표시한 다음 OK 를 누릅니다.\n\n4. ▲ 또는 ▼ 를 눌러 `[ 토너 ]` 또는 `[ 드럼 ]` 옵션을 선택한 다음 OK 를 누릅니다. LCD에 남은 토너 또는 드럼 수명이 대략적으로 표시됩니다.\n\n5. 중지/나가기 을 누릅니다.\n\nHL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW\n\n1. `[ 설정 ]` > `[ 모든 설정 ]` > `[ 기기 정보 ]` > `[ 부품 수명 ]` 를 누릅니다.\n\n2. LCD에 남은 드럼 수명이 대략적으로 표시됩니다.\n\n3. [집 모양 아이콘]을 누릅니다.\n\n- 대략적인 토너 카트리지의 남은 수명을 표시하려면 LCD에서 [검은 세로 막대 모양 아이콘]을 누른 다음 `[ 토너 수명 ]` 을 누릅니다.",
+                "token_count": 221,
+                "vector_row": null,
+                "char_start": 333911,
+                "char_end": 334499,
+                "model_scope_basis": "document_default",
+                "level": "page",
+                "expanded_from": [
+                  "laser_dcpl2508dw-chu6ca062-00981",
+                  "laser_dcpl2508dw-chu6ca062-00982"
+                ]
+              },
+              "text_sha256": "d39aa679d5e7798baa6df5ebb71e06bccb1d63bece24fe22dab75254380aab68",
+              "equals_v2_page_after_strip": true
+            }
+          ],
+          "annotated_page_records": [],
+          "query_processing": {
+            "stage_name": "query_processing",
+            "operator": null,
+            "input": {
+              "question": "HL-L2464DW와 MFC-L2885DW에서 토너와 드럼을 얼마나 더 쓸 수 있는지 확인하는 화면은 어떻게 다르게 나오나요?"
+            },
+            "config": {
+              "steps": [
+                {
+                  "op": "normalize",
+                  "params": {
+                    "lowercase": false
+                  }
+                },
+                {
+                  "op": "detect_models",
+                  "params": {}
+                }
+              ]
+            },
+            "output": {
+              "raw_question": "HL-L2464DW와 MFC-L2885DW에서 토너와 드럼을 얼마나 더 쓸 수 있는지 확인하는 화면은 어떻게 다르게 나오나요?",
+              "normalized": "HL-L2464DW와 MFC-L2885DW에서 토너와 드럼을 얼마나 더 쓸 수 있는지 확인하는 화면은 어떻게 다르게 나오나요?",
+              "detected_models": [
+                "HL-L2464DW",
+                "MFC-L2885DW"
+              ],
+              "model_filter": [
+                "HL-L2464DW",
+                "MFC-L2885DW"
+              ],
+              "top_k": 40,
+              "steps": [
+                {
+                  "op": "normalize",
+                  "label": "공백 정리",
+                  "before": "HL-L2464DW와 MFC-L2885DW에서 토너와 드럼을 얼마나 더 쓸 수 있는지 확인하는 화면은 어떻게 다르게 나오나요?",
+                  "after": "HL-L2464DW와 MFC-L2885DW에서 토너와 드럼을 얼마나 더 쓸 수 있는지 확인하는 화면은 어떻게 다르게 나오나요?",
+                  "detected_models": []
+                },
+                {
+                  "op": "detect_models",
+                  "label": "모델명 찾기",
+                  "before": "HL-L2464DW와 MFC-L2885DW에서 토너와 드럼을 얼마나 더 쓸 수 있는지 확인하는 화면은 어떻게 다르게 나오나요?",
+                  "after": "HL-L2464DW와 MFC-L2885DW에서 토너와 드럼을 얼마나 더 쓸 수 있는지 확인하는 화면은 어떻게 다르게 나오나요?",
+                  "detected_models": [
+                    "HL-L2464DW",
+                    "MFC-L2885DW"
+                  ]
+                }
+              ]
+            },
+            "summary": {},
+            "duration_ms": 0.16163800319191068
+          },
+          "prompt_headers": [
+            {
+              "label": "C2",
+              "header": "[C2] Section: 남은 부품 수명 확인\nApplicable entities: HL-L2464DW, DCP-L2605DW, DCP-L2640DW, HL-L2480DW, DCP-L2680DW, MFC-L2800DW, MFC-L2805DW, MFC-L2820DW, MFC-L2885DW, MFC-L2880DW, MFC-L2880DWXL, MFC-L2920DW\n내용:\n"
+            }
+          ],
+          "excluded": [
+            {
+              "chunk_id": "QSG-LASER-CVL2480-pag016847-00000",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00139",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00490",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00526",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00486",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00228",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00495",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00070",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00033",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01204",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00846",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01193",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00195",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00833",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00582",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01104",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00103",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00896",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01197",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01031",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00459",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00847",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00020",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01214",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00837",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01195",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            }
+          ]
+        },
+        "single_model": {
+          "trace_id": "tr_golden2_single_model_diagnostic_8eb299bf64a5",
+          "rank": 2,
+          "frozen_context_score": {
+            "n_evidence_units": 2,
+            "n_matched_evidence_units": 2,
+            "evidence_unit_recall": 1.0,
+            "evidence_complete": true,
+            "evidence_matches": [
+              {
+                "unit_id": "hl_life",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "laser_dcpl2508dw-pag016847-00503",
+                    "source_file": "laser_dcpl2508dw.pdf",
+                    "pdf_pages": [
+                      528
+                    ]
+                  }
+                ]
+              },
+              {
+                "unit_id": "mfc_toner",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "laser_dcpl2508dw-pag016847-00503",
+                    "source_file": "laser_dcpl2508dw.pdf",
+                    "pdf_pages": [
+                      528
+                    ]
+                  }
+                ]
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "relevant_records": [
+            {
+              "label": "C2",
+              "record": {
+                "chunk_id": "laser_dcpl2508dw-pag016847-00503",
+                "source_file": "laser_dcpl2508dw.pdf",
+                "pdf_pages": [
+                  528
+                ],
+                "printed_pages": [
+                  "521"
+                ],
+                "section_title": "남은 부품 수명 확인",
+                "applicable_models": [
+                  "HL-L2464DW",
+                  "DCP-L2605DW",
+                  "DCP-L2640DW",
+                  "HL-L2480DW",
+                  "DCP-L2680DW",
+                  "MFC-L2800DW",
+                  "MFC-L2805DW",
+                  "MFC-L2820DW",
+                  "MFC-L2885DW",
+                  "MFC-L2880DW",
+                  "MFC-L2880DWXL",
+                  "MFC-L2920DW"
+                ],
+                "text": "# 남은 부품 수명 확인\n\n## HL-L2464DW/DCP-L2605DW/DCP-L2640DW/MFC-L2800DW/MFC-L2805DW\n\n1. 메뉴 을 누릅니다.\n\n2. ▲ 또는 ▼ 를 눌러 `[ 기기 정보 ]` 옵션을 표시한 다음 OK 를 누릅니다.\n\n3. ▲ 또는 ▼ 를 눌러 `[ 부품 수명 ]` 옵션을 표시한 다음 OK 를 누릅니다.\n\n4. ▲ 또는 ▼ 를 눌러 `[ 토너 ]` 또는 `[ 드럼 ]` 옵션을 선택한 다음 OK 를 누릅니다. LCD에 남은 토너 또는 드럼 수명이 대략적으로 표시됩니다.\n\n5. 중지/나가기 을 누릅니다.\n\nHL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW\n\n1. `[ 설정 ]` > `[ 모든 설정 ]` > `[ 기기 정보 ]` > `[ 부품 수명 ]` 를 누릅니다.\n\n2. LCD에 남은 드럼 수명이 대략적으로 표시됩니다.\n\n3. [집 모양 아이콘]을 누릅니다.\n\n- 대략적인 토너 카트리지의 남은 수명을 표시하려면 LCD에서 [검은 세로 막대 모양 아이콘]을 누른 다음 `[ 토너 수명 ]` 을 누릅니다.",
+                "token_count": 221,
+                "vector_row": null,
+                "char_start": 333911,
+                "char_end": 334499,
+                "model_scope_basis": "document_default",
+                "level": "page",
+                "expanded_from": [
+                  "laser_dcpl2508dw-chu6ca062-00981",
+                  "laser_dcpl2508dw-chu6ca062-00982"
+                ]
+              },
+              "text_sha256": "d39aa679d5e7798baa6df5ebb71e06bccb1d63bece24fe22dab75254380aab68",
+              "equals_v2_page_after_strip": true
+            }
+          ],
+          "annotated_page_records": [],
+          "query_processing": {
+            "stage_name": "query_processing",
+            "operator": null,
+            "input": {
+              "question": "HL-L2464DW와 MFC-L2885DW에서 토너와 드럼을 얼마나 더 쓸 수 있는지 확인하는 화면은 어떻게 다르게 나오나요?"
+            },
+            "config": {
+              "steps": [
+                {
+                  "op": "normalize",
+                  "params": {
+                    "lowercase": false
+                  }
+                },
+                {
+                  "op": "detect_models",
+                  "params": {}
+                },
+                {
+                  "op": "model_terms_filter_only",
+                  "params": {
+                    "mode": "single_known_model"
+                  }
+                }
+              ]
+            },
+            "output": {
+              "raw_question": "HL-L2464DW와 MFC-L2885DW에서 토너와 드럼을 얼마나 더 쓸 수 있는지 확인하는 화면은 어떻게 다르게 나오나요?",
+              "normalized": "HL-L2464DW와 MFC-L2885DW에서 토너와 드럼을 얼마나 더 쓸 수 있는지 확인하는 화면은 어떻게 다르게 나오나요?",
+              "detected_models": [
+                "HL-L2464DW",
+                "MFC-L2885DW"
+              ],
+              "model_filter": [
+                "HL-L2464DW",
+                "MFC-L2885DW"
+              ],
+              "top_k": 40,
+              "steps": [
+                {
+                  "op": "normalize",
+                  "label": "공백 정리",
+                  "before": "HL-L2464DW와 MFC-L2885DW에서 토너와 드럼을 얼마나 더 쓸 수 있는지 확인하는 화면은 어떻게 다르게 나오나요?",
+                  "after": "HL-L2464DW와 MFC-L2885DW에서 토너와 드럼을 얼마나 더 쓸 수 있는지 확인하는 화면은 어떻게 다르게 나오나요?",
+                  "detected_models": []
+                },
+                {
+                  "op": "detect_models",
+                  "label": "모델명 찾기",
+                  "before": "HL-L2464DW와 MFC-L2885DW에서 토너와 드럼을 얼마나 더 쓸 수 있는지 확인하는 화면은 어떻게 다르게 나오나요?",
+                  "after": "HL-L2464DW와 MFC-L2885DW에서 토너와 드럼을 얼마나 더 쓸 수 있는지 확인하는 화면은 어떻게 다르게 나오나요?",
+                  "detected_models": [
+                    "HL-L2464DW",
+                    "MFC-L2885DW"
+                  ]
+                },
+                {
+                  "op": "model_terms_filter_only",
+                  "label": "탐지 모델명은 필터에 보존",
+                  "before": "HL-L2464DW와 MFC-L2885DW에서 토너와 드럼을 얼마나 더 쓸 수 있는지 확인하는 화면은 어떻게 다르게 나오나요?",
+                  "after": "HL-L2464DW와 MFC-L2885DW에서 토너와 드럼을 얼마나 더 쓸 수 있는지 확인하는 화면은 어떻게 다르게 나오나요?",
+                  "detected_models": [
+                    "HL-L2464DW",
+                    "MFC-L2885DW"
+                  ]
+                }
+              ]
+            },
+            "summary": {},
+            "duration_ms": 0.23398498888127506
+          },
+          "prompt_headers": [
+            {
+              "label": "C2",
+              "header": "[C2] Section: 남은 부품 수명 확인\nApplicable entities: HL-L2464DW, DCP-L2605DW, DCP-L2640DW, HL-L2480DW, DCP-L2680DW, MFC-L2800DW, MFC-L2805DW, MFC-L2820DW, MFC-L2885DW, MFC-L2880DW, MFC-L2880DWXL, MFC-L2920DW\n내용:\n"
+            }
+          ],
+          "excluded": [
+            {
+              "chunk_id": "QSG-LASER-CVL2480-pag016847-00000",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00139",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00490",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00526",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00486",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00228",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00495",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00070",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00033",
+              "reason": "beyond_top_k(24)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01204",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00846",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01193",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00195",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00833",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00582",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01104",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00103",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00896",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01197",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01031",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00459",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00847",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00020",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01214",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00837",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01195",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            }
+          ]
+        },
+        "selected": {
+          "trace_id": "tr_golden2_selected_diagnostic_8eb299bf64a5",
+          "rank": 2,
+          "frozen_context_score": {
+            "n_evidence_units": 2,
+            "n_matched_evidence_units": 2,
+            "evidence_unit_recall": 1.0,
+            "evidence_complete": true,
+            "evidence_matches": [
+              {
+                "unit_id": "hl_life",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "laser_dcpl2508dw-pag016847-00503",
+                    "source_file": "laser_dcpl2508dw.pdf",
+                    "pdf_pages": [
+                      528
+                    ]
+                  }
+                ]
+              },
+              {
+                "unit_id": "mfc_toner",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "laser_dcpl2508dw-pag016847-00503",
+                    "source_file": "laser_dcpl2508dw.pdf",
+                    "pdf_pages": [
+                      528
+                    ]
+                  }
+                ]
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "relevant_records": [
+            {
+              "label": "C2",
+              "record": {
+                "chunk_id": "laser_dcpl2508dw-pag016847-00503",
+                "source_file": "laser_dcpl2508dw.pdf",
+                "pdf_pages": [
+                  528
+                ],
+                "printed_pages": [
+                  "521"
+                ],
+                "section_title": "남은 부품 수명 확인",
+                "applicable_models": [
+                  "HL-L2464DW",
+                  "DCP-L2605DW",
+                  "DCP-L2640DW",
+                  "HL-L2480DW",
+                  "DCP-L2680DW",
+                  "MFC-L2800DW",
+                  "MFC-L2805DW",
+                  "MFC-L2820DW",
+                  "MFC-L2885DW",
+                  "MFC-L2880DW",
+                  "MFC-L2880DWXL",
+                  "MFC-L2920DW"
+                ],
+                "text": "# 남은 부품 수명 확인\n\n## HL-L2464DW/DCP-L2605DW/DCP-L2640DW/MFC-L2800DW/MFC-L2805DW\n\n1. 메뉴 을 누릅니다.\n\n2. ▲ 또는 ▼ 를 눌러 `[ 기기 정보 ]` 옵션을 표시한 다음 OK 를 누릅니다.\n\n3. ▲ 또는 ▼ 를 눌러 `[ 부품 수명 ]` 옵션을 표시한 다음 OK 를 누릅니다.\n\n4. ▲ 또는 ▼ 를 눌러 `[ 토너 ]` 또는 `[ 드럼 ]` 옵션을 선택한 다음 OK 를 누릅니다. LCD에 남은 토너 또는 드럼 수명이 대략적으로 표시됩니다.\n\n5. 중지/나가기 을 누릅니다.\n\nHL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW\n\n1. `[ 설정 ]` > `[ 모든 설정 ]` > `[ 기기 정보 ]` > `[ 부품 수명 ]` 를 누릅니다.\n\n2. LCD에 남은 드럼 수명이 대략적으로 표시됩니다.\n\n3. [집 모양 아이콘]을 누릅니다.\n\n- 대략적인 토너 카트리지의 남은 수명을 표시하려면 LCD에서 [검은 세로 막대 모양 아이콘]을 누른 다음 `[ 토너 수명 ]` 을 누릅니다.",
+                "token_count": 221,
+                "vector_row": null,
+                "char_start": 333911,
+                "char_end": 334499,
+                "model_scope_basis": "document_default",
+                "level": "page",
+                "expanded_from": [
+                  "laser_dcpl2508dw-chu6ca062-00981",
+                  "laser_dcpl2508dw-chu6ca062-00982"
+                ]
+              },
+              "text_sha256": "d39aa679d5e7798baa6df5ebb71e06bccb1d63bece24fe22dab75254380aab68",
+              "equals_v2_page_after_strip": true
+            }
+          ],
+          "annotated_page_records": [],
+          "query_processing": {
+            "stage_name": "query_processing",
+            "operator": null,
+            "input": {
+              "question": "HL-L2464DW와 MFC-L2885DW에서 토너와 드럼을 얼마나 더 쓸 수 있는지 확인하는 화면은 어떻게 다르게 나오나요?"
+            },
+            "config": {
+              "steps": [
+                {
+                  "op": "normalize",
+                  "params": {
+                    "lowercase": false
+                  }
+                },
+                {
+                  "op": "detect_models",
+                  "params": {}
+                },
+                {
+                  "op": "model_terms_filter_only",
+                  "params": {
+                    "mode": "single_known_model"
+                  }
+                }
+              ]
+            },
+            "output": {
+              "raw_question": "HL-L2464DW와 MFC-L2885DW에서 토너와 드럼을 얼마나 더 쓸 수 있는지 확인하는 화면은 어떻게 다르게 나오나요?",
+              "normalized": "HL-L2464DW와 MFC-L2885DW에서 토너와 드럼을 얼마나 더 쓸 수 있는지 확인하는 화면은 어떻게 다르게 나오나요?",
+              "detected_models": [
+                "HL-L2464DW",
+                "MFC-L2885DW"
+              ],
+              "model_filter": [
+                "HL-L2464DW",
+                "MFC-L2885DW"
+              ],
+              "top_k": 40,
+              "steps": [
+                {
+                  "op": "normalize",
+                  "label": "공백 정리",
+                  "before": "HL-L2464DW와 MFC-L2885DW에서 토너와 드럼을 얼마나 더 쓸 수 있는지 확인하는 화면은 어떻게 다르게 나오나요?",
+                  "after": "HL-L2464DW와 MFC-L2885DW에서 토너와 드럼을 얼마나 더 쓸 수 있는지 확인하는 화면은 어떻게 다르게 나오나요?",
+                  "detected_models": []
+                },
+                {
+                  "op": "detect_models",
+                  "label": "모델명 찾기",
+                  "before": "HL-L2464DW와 MFC-L2885DW에서 토너와 드럼을 얼마나 더 쓸 수 있는지 확인하는 화면은 어떻게 다르게 나오나요?",
+                  "after": "HL-L2464DW와 MFC-L2885DW에서 토너와 드럼을 얼마나 더 쓸 수 있는지 확인하는 화면은 어떻게 다르게 나오나요?",
+                  "detected_models": [
+                    "HL-L2464DW",
+                    "MFC-L2885DW"
+                  ]
+                },
+                {
+                  "op": "model_terms_filter_only",
+                  "label": "탐지 모델명은 필터에 보존",
+                  "before": "HL-L2464DW와 MFC-L2885DW에서 토너와 드럼을 얼마나 더 쓸 수 있는지 확인하는 화면은 어떻게 다르게 나오나요?",
+                  "after": "HL-L2464DW와 MFC-L2885DW에서 토너와 드럼을 얼마나 더 쓸 수 있는지 확인하는 화면은 어떻게 다르게 나오나요?",
+                  "detected_models": [
+                    "HL-L2464DW",
+                    "MFC-L2885DW"
+                  ]
+                }
+              ]
+            },
+            "summary": {},
+            "duration_ms": 0.460244991700165
+          },
+          "prompt_headers": [
+            {
+              "label": "C2",
+              "header": "[C2] Section: 남은 부품 수명 확인\nApplicable entities: HL-L2464DW, DCP-L2605DW, DCP-L2640DW, HL-L2480DW, DCP-L2680DW, MFC-L2800DW, MFC-L2805DW, MFC-L2820DW, MFC-L2885DW, MFC-L2880DW, MFC-L2880DWXL, MFC-L2920DW\n내용:\n"
+            }
+          ],
+          "excluded": [
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00449",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00125",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00499",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00423",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "QSG-LASER-CVL2480-pag016847-00000",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00139",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00490",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00526",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00486",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00228",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00495",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00070",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-pag016847-00033",
+              "reason": "beyond_top_k(20)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01204",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00846",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01193",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00195",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00833",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00582",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01104",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00103",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00896",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01197",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01031",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00459",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00847",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00020",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01214",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00837",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            },
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-01195",
+              "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "source_document": {
+    "path": "/workspace/brother-rag-lab/data/pdfs/laser_dcpl2508dw.pdf",
+    "sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+    "bytes": 6680155
+  },
+  "native_original_pages": {
+    "64": {
+      "pdf_page": 64,
+      "native_text": " Home > 인쇄 > 컴퓨터에서 인쇄(Windows) > 보안 인쇄(Windows)\n보안 인쇄(Windows)\n관련 모델: MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW\n제품의 제어판에 암호를 입력할 때까지 기밀 또는 중요한 문서가 인쇄되지 않도록 보장하려면 보안 인쇄를 사용\n합니다.\n제품을 끄면 제품에서 보안 데이터가 삭제됩니다.\n1. 응용 프로그램에서 인쇄 명령을 선택합니다.\n2. 구입하신 모델의 이름을 선택한 다음 프린터의 속성 또는 기본 설정 버튼을 클릭합니다.\n프린터 드라이버 창이 나타납니다.\n3. 고급 탭을 클릭합니다.\n4. 보안 인쇄 필드에서 설정 버튼을 클릭합니다.\n5. 보안 인쇄 체크 박스를 선택합니다.\n6. 암호 필드에 네 자리 암호를 입력합니다.\n7. 필요한 경우 사용자 이름 및 작업 이름 필드에 사용자 이름 및 작업 이름을 입력합니다.\n8. 확인를 클릭하여 보안 인쇄 설정 창을 닫습니다.\n9. 확인을 클릭합니다.\n10. 인쇄 작업을 완료합니다.\n11. 제품의 제어판에서 d 또는 c를 눌러 [보안 인쇄] 옵션을 표시한 다음 [보안 인쇄]를 누릅니다.\n12. a 또는 b를 눌러 사용자 이름을 표시한 다음 사용자 이름을 누릅니다.\n13. 4자리 암호를 입력한 다음 [OK]를 누릅니다.\nLCD에 사용자 이름에 대해 보호된 작업 목록이 표시됩니다.\n14. a 또는 b를 눌러 인쇄 작업을 표시한 다음 해당 작업을 누릅니다.\n15. 원하는 매수를 입력하고 [OK]를 누릅니다.\n16. [시작]을 누릅니다.\n제품이 데이터를 인쇄합니다.\n보안 데이터는 인쇄 후 제품의 메모리에서 지워집니다.\n  관련 정보\n• 컴퓨터에서 인쇄(Windows)\n \n57\n",
+      "native_text_sha256": "bc647760524bdb57a04acd8fc21cffc53d74e5abc65b55db4174fa3687488de6"
+    },
+    "223": {
+      "pdf_page": 223,
+      "native_text": " Home > 팩스 > 음성 작동 및 팩스 번호 > 동보 전송 그룹 설정\n동보 전송 그룹 설정\n관련 모델: MFC-L2800DW/MFC-L2805DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/\nMFC-L2880DWXL/MFC-L2920DW\n하나의 팩스 메시지를 여러 팩스 번호로 동시에 보내려면 동보 전송 그룹을 만듭니다. 모델에 따라 기기의 주소\n록, 바로 가기 또는 단축 다이얼에 동보 전송 그룹을 저장할 수 있습니다.\n먼저 주소록에 각 팩스 번호를 저장해야 합니다. 그런 다음 그룹에 있는 번호로 포함할 수 있습니다. 각 그룹\n은 주소록(일부 모델에서 바로 가기 또는 단축 다이얼) 번호를 사용합니다.\n적용 가능한 모델\n최대 그룹 수\n그룹 내 최대 개수\nMFC-L2800DW/MFC-L2805DW\n20\n209\nMFC-L2820DW/MFC-L2885DW/\nMFC-L2880DW/MFC-L2880DWXL/\nMFC-L2920DW\n20\n199\n>> MFC-L2800DW/MFC-L2805DW\n>> MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW\nMFC-L2800DW/MFC-L2805DW\n1.\n(팩스)를 누릅니다.\n2. a를 세 번 누릅니다.\n3. a 또는 b를 눌러 [그룹 설정] 옵션을 표시한 다음 OK를 누릅니다.\n4. 다음 중 하나를 수행합니다.\n•\n그룹을 단축 다이얼 위치에 저장하려면\n를 누른 다음 3자리 단축 다이얼 위치를 입력하고 OK를 누릅니다.\n•\n그룹을 바로 가기 위치에 저장하려면\n바로가기 버튼을 길게 누른 다음 다이얼 패드를 사용하여 한 자리 숫자의 바로 가기 번호를 입력합니다.\n5. 다이얼 패드를 사용하여 그룹 번호(01에서 20)를 입력한 다음 OK를 누릅니다.\n참고\n인터넷 팩스(I-Fax) 및 해당 설정을 선택할 수 있습니다.\n(특정 모델에서 인터넷 FAX 기능 및 이메일로 스캔 서버 기능을 사용하려면 인터넷 FAX를 다운로드해야\n합니다.)\n6. 그룹에 번호 추가:\n•\n단축 다이얼 번호를 추가하려면\n를 누른 다음 3자리 단축 다이얼 위치를 입력합니다.\n•\n바로 가기 번호를 추가하려면\n바로가기 버튼을 길게 누른 다음 다이얼 패드를 사용하여 한 자리 숫자의 바로 가기 번호를 입력합니다.\nLCD에서 #가 있는 선택된 단축 다이얼 번호와 *가 있는 바로 가기 번호를 표시합니다(예 : *006, #009).\n7. 번호 추가가 끝나면 OK를 누릅니다.\n8. 다이얼패드를 사용하여 그룹 이름(최대 16자)을 입력합니다.\n9. OK을 누릅니다.\n10. 중지/나가기을 누릅니다.\n216\n",
+      "native_text_sha256": "0412f838f6b51e594b732a061c3533da2e4761a92e32c7ebdd6fa4dc58a782ba"
+    },
+    "528": {
+      "pdf_page": 528,
+      "native_text": " Home > 일반 유지보수 > 남은 부품 수명 확인\n남은 부품 수명 확인\n>> HL-L2464DW/DCP-L2605DW/DCP-L2640DW/MFC-L2800DW/MFC-L2805DW\n>> HL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/\nMFC-L2920DW\nHL-L2464DW/DCP-L2605DW/DCP-L2640DW/MFC-L2800DW/MFC-L2805DW\n1. 메뉴을 누릅니다.\n2. a 또는 b를 눌러 [기기 정보] 옵션을 표시한 다음 OK를 누릅니다.\n3. a 또는 b를 눌러 [부품 수명] 옵션을 표시한 다음 OK를 누릅니다.\n4. a 또는 b를 눌러 [토너] 또는 [드럼] 옵션을 선택한 다음 OK를 누릅니다.\nLCD에 남은 토너 또는 드럼 수명이 대략적으로 표시됩니다.\n5. 중지/나가기을 누릅니다.\nHL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/\nMFC-L2880DWXL/MFC-L2920DW\n1.\n[설정] > [모든 설정] > [기기 정보] > [부품 수명]를 누릅니다.\n2. LCD에 남은 드럼 수명이 대략적으로 표시됩니다.\n3.\n를 누릅니다.\n대략적인 토너 카트리지의 남은 수명을 표시하려면 LCD에서 \n을 누른 다음 [토너 수명]을 누릅니다.\n  관련 정보\n• 일반 유지보수\n \n521\n",
+      "native_text_sha256": "1f5851631946dac3c497931abbb66a13060a24905a0207c11783e600e6ff4a88"
+    },
+    "602": {
+      "pdf_page": 602,
+      "native_text": " Home > 제품 설정 > 제어판에서 제품 설정 변경 > 설정 및 기능 표 > 기능 표 (2.7\" 터치패널 MFC 모델 및\n3.5\" 터치패널 MFC 모델)\n기능 표 (2.7\" 터치패널 MFC 모델 및 3.5\" 터치패널 MFC 모델)\n관련 모델: MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW\n>>  [팩스] (팩스 미리보기가 꺼진 경우)\n>>  [팩스] (팩스 미리보기가 켜진 경우)\n>>  [복사]\n>>  [스캔]\n>>  [보안 인쇄]\n>>  [웹]\n>>  [앱]\n>>  [2 in 1 ID 복사]\n>>  [바로 가기]\n>>  [토너]\n>>  Wi-Fi 설정 (무선 모델의 경우)\n[팩스] (팩스 미리보기가 꺼진 경우)\n [팩스]\n레벨 3\n레벨 4\n레벨 5\n레벨 6\n설명\n[재다이얼]\n([포즈])\n-\n-\n-\n마지막으로 호출된 번호로 다시 전화를 겁니다. 터치스크린에서\n팩스 또는 전화 번호를 입력하는 경우 LCD에서 리다이얼이 포즈\n로 변경됩니다. 액세스 코드, 신용 카드 번호 등의 번호로 전화를\n걸 때 지연이 필요한 경우 포즈를 누릅니다. 주소를 설정할 때 포\n즈를 저장할 수도 있습니다.\n[후크]\n-\n-\n-\n팩스 기기가 응답하게 하려면 전화를 걸기 전에 이 메뉴를 누른\n다음 팩스 시작을 누릅니다.\n[주소록]\n([검색:])\n-\n-\n주소록 내에서 검색합니다.\n[편집]\n-\n-\n주소록 번호를 저장하고, 동보 전송을 위한 그룹 번호를 설정하\n고, 주소록 번호를 변경 및 삭제합니다.\n(주소록 선택)\n[적용]\n-\n주소록을 사용하여 팩스 송신을 시작합니다.\n[통화 내\n역]\n[재다이얼]\n-\n-\n마지막으로 전화를 건 번호를 재다이얼합니다.\n[송신 호출]\n(나가는\n전화 선\n택)\n[편\n집]\n송신 호출 기록에서 번호를 선택하여 팩스를 송신하거나 주소록\n에 추가하거나 삭제합니다.\n[적\n용]\n[호출자 ID 내\n역]\n(일부 국가에서만\n사용 가능합니\n다.)\n(호출자\nID 기록\n선택)\n[편\n집]\n발신자 ID 기록에서 번호를 선택하여 팩스를 송신하거나 주소록\n에 추가하거나 삭제합니다.\n[적\n용]\n[팩스 시\n작]\n-\n-\n-\n팩스를 송신합니다.\n [옵션] [팩스 해상도]\n-\n-\n송신 팩스의 해상도를 설정합니다.\n[명암]\n-\n-\n명암을 조정합니다.\n[양면 팩스]\n(자동 양면 스캔\n모델의 경우)\n-\n-\n양면 스캔 형식을 설정합니다.\n595\n",
+      "native_text_sha256": "95095a72756d4681b435aa8dbd80238fa4a4dd15ef1d4aa08754457043edfdb7"
+    },
+    "607": {
+      "pdf_page": 607,
+      "native_text": "[보안 인쇄]\n [보안 인쇄]\n레벨 2\n레벨 3\n레벨 4\n설명\n[보안 인\n쇄]\n(사용자 선\n택)\n(안전한 인쇄 작\n업 선택)\n4자리 암호를 입력하면 제품의 메모리에 저장된 데이터를 인쇄할 수 있\n습니다.\n제품에 보안 인쇄 데이터가 있는 경우에만 활성화됩니다.\n[웹]\n [웹]\n레벨 2 설명\n[웹]\nBrother 제품을 인터넷 서비스에 연결합니다.\n이 문서가 게시된 이후 공급자에 의해 웹 서비스의 추가 및 서비스 이름이 변경 되었을 수 있습니다.\n[앱]\n [앱]\n레벨 2 설명\n[앱]\nBrother 제품을 Brother Apps 서비스에 연결합니다.\n[2 in 1 ID 복사]\n [2 in 1 ID 복사]\n레벨 2\n설명\n[2 in 1 ID 복사] ID 카드 양면을 한 페이지에 복사\n[바로 가기]\n [바로 가기]\n레벨 3\n레벨 4\n레벨 5\n설명\n[복사]\n-\n원하는 설정을 선택합니다.\n[팩스]\n-\n원하는 설정을 선택합니다.\n[스캔]\n[파일로]\n문서를 스캔하고 컴퓨터의 폴더에 저장합니다.\n[OCR로]\n스캔한 문서를 편집 가능한 텍스트 파일로 변환합니다.\n[이미지로]\n사진 또는 그래픽을 그래픽 응용 프로그램에 스캔합니다.\n[전자 메일\n로]\n스캔한 문서를 이메일 첨부 파일로 전송합니다.\n[모바일 앱으\n로]\n모바일 애플리케이션으로 문서를 스캔합니다.\n[이메일 서버\n로]\n구입하신 제품과 네트워크 및 메일 서버 간의 통신을 허용\n하여 스캔한 데이터를 이메일 서버로 전송합니다.\n[네트워크로]\n로컬 네트워크나 인터넷을 통해 스캔 데이터를 CIFS 서버\n로 송신합니다.\n600\n",
+      "native_text_sha256": "5e4b04ccd6c50eb8a45adbba206c8b6aec12e9490436162f9750144ecf3ee699"
+    },
+    "625": {
+      "pdf_page": 625,
+      "native_text": "용지 입력\n용지함\n(표준)\n용지 무게\n60 - 163 g/m2 1\n최대 용지 용량일반 용지(80 g/m2) 최대 250매\n수동 급지 슬롯용지 유형\n일반 용지, 얇은 용지, 두꺼운 용지, 더 두꺼운 용지, 재생 용지, 본드\n지, 라벨 용지, 봉투용지, 얇은 봉투, 두꺼운 봉투\n용지 크기\n•\n너비:\n76.2~215.9 mm\n•\n길이:\n127~355.6 mm\n•\n봉투:\nCOM-10, DL, C5, Monarch\n용지 무게\n60 - 230 g/m2\n최대 용지 용량한 번에 한 장씩\n용지 출력 2 페이스다운 배지용지함\n최대 120매 (페이스다운 배지용지함으로 페이스다운 전달) 3\n페이스업 배지용지함\n1매(위를 향하면서 페이스업 배지용지함으로 전달)\n양면\n자동 양면 인쇄용지 유형\n일반 용지, 얇은 용지, 재생 용지\n용지 크기\nA4\n용지 무게\n60 - 105 g/m2\n1\n용지가 105 g/m2 이상인 경우 뒷면 커버를 열어 페이스업 배지용지함을 사용합니다.\n2\n라벨의 경우 얼룩이 지는 것을 방지하려면 인쇄된 페이지가 제품에서 배출된 즉시 배지용지함에서 꺼내는 것이 좋습니다.\n3\n적절하고 습하지 않은 환경에서는 80 g/m2 로 계산됩니다. 실제 출력 용지함 용량은 환경 조건에 따라 달라질 수 있습니다.\n팩스 사양\n참고\n이 기능은 MFC 모델에서 사용할 수 있습니다.\n호환성\nITU-T 수퍼 그룹 3\n코딩 체계\nMH / MR / MMR / JBIG\n모뎀 속도\n33,600 bps(자동 폴백)\n양면 인쇄 수신(MFC-L2800DW/MFC-L2805DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/\nMFC-L2880DWXL/MFC-L2920DW)\nYes (예)\n자동 양면 송신(MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)\n가능 (ADF에서)\n스캔 너비\n최대 208 mm\n인쇄 너비\n최대 207.4 mm\n회색조\n8비트/256레벨\n해상도\n가로\n203 dpi\n세로\n표준: 98 dpi\n정밀: 196 dpi\n초정밀: 392 dpi\n사진: 196 dpi\n주소록\n(MFC-L2800DW/MFC-L2805DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/\nMFC-L2880DWXL/MFC-L2920DW)\n200 위치\n618\n",
+      "native_text_sha256": "bdef3941df8258421b01c82c7b0b1bed972a7ea415915c1d93cfd8cb1d63bf58"
+    },
+    "626": {
+      "pdf_page": 626,
+      "native_text": "바로 가기\n(MFC-L2800DW/MFC-L2805DW)\n10 위치\n그룹\n최대 20\n동보 전송\n•\n(MFC-L2800DW/MFC-L2805DW)\n260 위치\n•\n(MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)\n250 위치\n자동 재다이얼\n5분 간격으로 3번\n메모리 전송\n•\n(MFC-L2800DW/MFC-L2805DW/MFC-L2820DW)\n최대 400페이지 1\n•\n(MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)\n최대 500페이지 1\n용지 부족 수신•\n(MFC-L2800DW/MFC-L2805DW/MFC-L2820DW)\n최대 400페이지 1\n•\n(MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)\n최대 500페이지 1\n1\n‘페이지’는 ‘ITU-T 테스트 차트 문서 No.1’(일반적인 비즈니스 레터, 표준 해상도, JBIG 코드)을 말합니다.\n복사 사양\n복사 너비\n최대 210 mm\n자동 양면 복사\n(MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW)\n가능 (ADF에서)\n복사본 정렬\nYes (예)\n복사본 스택\n최대 99페이지\n해상도\n최대 600 x 600 dpi\n첫 복사본 출력 시간 1 23 °C 에서 10초 미만\n1\n대기 모드 및 표준 용지함에서.\n스캐너 사양\n컬러 / 블랙\n예/예\nTWAIN 호환\nYes (예)\n(Windows 10 / Windows 11)\nWIA 호환\nYes (예)\n(Windows 10 / Windows 11)\nAirPrint 호환\nYes (예)\n(macOS v11, v12, v13)\n색 심도\n•\n30비트 컬러 처리(입력)\n•\n24비트 컬러 처리(출력)\n그레이스케일\n•\n10비트 컬러 처리(입력)\n•\n8비트 컬러 처리(출력)\nResolution(해상도) 2 •\n최대 19200 x 19200 dpi (보간법)\n•\n최대 1200 x 1200 dpi(스캐너 유리에서)\n•\n최대 600 x 600 dpi(ADF에서) 1\n619\n",
+      "native_text_sha256": "82c9658ad434495dbe314a5b4b0012cbee7a05a444a43a1d5578c372ec0f1371"
+    }
+  },
+  "current_v2_input": {
+    "path": "artifacts/golden-search-eval/inputs/baseline-input.json",
+    "sha256": "9d6e2baec4c931e6bf9be063d4466725aec113ca10d4c3a2faf753836cc08f3b",
+    "bytes": 3727525
+  },
+  "prior_source_adjudication": {
+    "artifact": {
+      "path": "docs/data/golden-search-context-diagnostic-source-review-20261125.json",
+      "sha256": "16f477d66a5bf4e0e9c3f1c9138cb48c24ffe527758e9b784641302b5052557a",
+      "bytes": 286238
+    },
+    "rendered_evidence": {
+      "inkjet-p456.png": {
+        "path": "artifacts/golden-search-eval/semantic-review-renders/inkjet-p456.png",
+        "sha256": "bb9f2070df69ab37cdd51b62f6200b42962fb86158ce4a3906a93a67a96621e4"
+      },
+      "laser-p223.png": {
+        "path": "artifacts/golden-search-eval/semantic-review-renders/laser-p223.png",
+        "sha256": "5b57a838a5c1388f2a748717d45d95477cf925c7b60b5057411252815541fc99"
+      },
+      "laser-p625.png": {
+        "path": "artifacts/golden-search-eval/semantic-review-renders/laser-p625.png",
+        "sha256": "be79a91ccd42bd14b243113236646c46f058bbf3d4b48dd47d8bcc384656842f"
+      },
+      "laser-p607.png": {
+        "path": "artifacts/golden-search-eval/semantic-review-renders/laser-p607.png",
+        "sha256": "dbe14c4d5786b5fad64119876fc1010b5e39ea624cc7bb765cf37078bee39a44"
+      },
+      "laser-p602.png": {
+        "path": "artifacts/golden-search-eval/semantic-review-renders/laser-p602.png",
+        "sha256": "efbd27509c3aed9f53e129a791166e2a218c1f29f395cdb6aa3a7f0260f1020c"
+      }
+    },
+    "reuse_note": "Prior original render review is cited; actual selected record text and model binding were read again and checked against current v2 and original native pages."
+  },
+  "comparison_reference_from_harness": {
+    "path": "artifacts/golden-search-eval/comparisons/selected-development-review.json",
+    "sha256": "28fafc54b53a42c877d6ba77c87a0155bddb194fe44bb83e02baa42fcb49cdcf",
+    "bytes": 116816
+  },
+  "remaining_limitations": {
+    "unchanged_diagnostic_unmatched_units": [
+      {
+        "question_id": "audit-34",
+        "units": [
+          "dcp_wlan",
+          "mfc_wlan"
+        ]
+      },
+      {
+        "question_id": "audit-40",
+        "units": [
+          "chrome_support"
+        ]
+      }
+    ],
+    "not_new_regressions": true,
+    "remaining_dev_unit_misses": 32,
+    "remaining_misses_not_reclassified_here": true,
+    "original_luna_parse_request_and_raw_output": "still unverified; current v2 is reconstructed",
+    "official_submission_43_link": "제출 #43의 실제 질문·설정·usage 연결 미확인; #43은 제출 번호",
+    "no_90_to95_answer_accuracy_claim": true
+  },
+  "sources": [
+    {
+      "path": "artifacts/golden-search-eval/baseline/dev-cases.jsonl",
+      "sha256": "1502f0023249cbc7a07c74d2213cc5baab476f514871b0eae97b2d20ad681515",
+      "bytes": 59154692
+    },
+    {
+      "path": "artifacts/golden-search-eval/baseline/dev-summary.json",
+      "sha256": "d035cd8a98fd87a7a902e22de5caabaf1b048ad5a0712fbe1dc019f2633fd1fa",
+      "bytes": 74743
+    },
+    {
+      "path": "artifacts/golden-search-eval/single_model/dev-cases.jsonl",
+      "sha256": "8d6589cd0ccbc56378d24b55502737bf6718d7893088921de11b56a99aa9bb04",
+      "bytes": 57500426
+    },
+    {
+      "path": "artifacts/golden-search-eval/single_model/dev-summary.json",
+      "sha256": "1f07dd4ca380723b02a1c889e110d269ddd08266e26b9e4c64816952c9044d58",
+      "bytes": 75245
+    },
+    {
+      "path": "artifacts/golden-search-eval/selected/dev-cases.jsonl",
+      "sha256": "702f4c58866ad1377f6f23ba545577eacc379db18c6ad696545e435b4410fd1d",
+      "bytes": 54033406
+    },
+    {
+      "path": "artifacts/golden-search-eval/selected/dev-summary.json",
+      "sha256": "bb74c10b5a846bf4ad11debbd2ca5a80019f3b13e4bc3b6c4536f47f0115c3c9",
+      "bytes": 75294
+    },
+    {
+      "path": "artifacts/golden-search-eval/baseline/diagnostic-cases.jsonl",
+      "sha256": "a7e7c2acb3ce4e89c148fbc3442c1f768b4b98384ca677229135fb91aa1038f0",
+      "bytes": 6344658
+    },
+    {
+      "path": "artifacts/golden-search-eval/baseline/diagnostic-summary.json",
+      "sha256": "11b2281c667ca3c4afafca4656def382d2f6604fabdb25be0d5ed074c72cf03e",
+      "bytes": 41258
+    },
+    {
+      "path": "artifacts/golden-search-eval/single_model/diagnostic-cases.jsonl",
+      "sha256": "ecf0f1b524fbb158e2001c7ba5e992d777e29d8dee70b83aad059690b76e59d6",
+      "bytes": 6177002
+    },
+    {
+      "path": "artifacts/golden-search-eval/single_model/diagnostic-summary.json",
+      "sha256": "c90e1e1a1b3bc983c984a79cff0111c465c6bfcb432b1b082b45545c029f5d7f",
+      "bytes": 41834
+    },
+    {
+      "path": "artifacts/golden-search-eval/selected/diagnostic-cases.jsonl",
+      "sha256": "4089da62b0406b8d6e62ac6103e807a7b4054e4a06b6b02f32b080af79c3f33e",
+      "bytes": 5809874
+    },
+    {
+      "path": "artifacts/golden-search-eval/selected/diagnostic-summary.json",
+      "sha256": "3c15db6c2b10ed35b7fe836d398a0a6d66b8aafed068470c0acb82b7ad5c3688",
+      "bytes": 41826
+    },
+    {
+      "path": "artifacts/golden-search-eval/baseline/workbench2-cases.jsonl",
+      "sha256": "d8a350cc33a1aea896fc267100a6ebc3a103499f2b61ac3a467469196b748278",
+      "bytes": 276600
+    },
+    {
+      "path": "artifacts/golden-search-eval/baseline/workbench2-summary.json",
+      "sha256": "d6639ec0f2a37f8e4dfb942d1a4cdd1487061e18cd37dd621fa55ccf71194351",
+      "bytes": 37305
+    },
+    {
+      "path": "artifacts/golden-search-eval/single_model/workbench2-cases.jsonl",
+      "sha256": "8c06a616eccbdb3c46a30d98e939b0a5b196339a5c1848c01012f3aa27ec141e",
+      "bytes": 262143
+    },
+    {
+      "path": "artifacts/golden-search-eval/single_model/workbench2-summary.json",
+      "sha256": "99b99aed6a524a4b313e29a039753ff31e1ae076557abcb3dae5d41ebebc8212",
+      "bytes": 37765
+    },
+    {
+      "path": "artifacts/golden-search-eval/selected/workbench2-cases.jsonl",
+      "sha256": "4933ee7cba06ef38052f38d4c0e9b4375b8ac363216d61154fa17851eec0f83c",
+      "bytes": 248071
+    },
+    {
+      "path": "artifacts/golden-search-eval/selected/workbench2-summary.json",
+      "sha256": "6e53f5dc3b13816d6fd6d4fe94fd214475bbc2bfbf8f77dc1416a315d18de1b7",
+      "bytes": 37850
+    },
+    {
+      "path": "artifacts/golden-search-eval/baseline/new_traces-cases.jsonl",
+      "sha256": "1e9b823b8988673ca97fd6da1cd54c685557571f7ba64130e16c65d8b4a09fca",
+      "bytes": 5216567
+    },
+    {
+      "path": "artifacts/golden-search-eval/baseline/new_traces-summary.json",
+      "sha256": "28af514db265c58c2b1aefd5958eae8a285736a6b662988eab5f935dfdeabbf5",
+      "bytes": 40523
+    },
+    {
+      "path": "artifacts/golden-search-eval/single_model/new_traces-cases.jsonl",
+      "sha256": "39dfcde853ea2f597735a5a811f6f4bba113c90b2f38e4d8394a6b3afd376e2c",
+      "bytes": 5062027
+    },
+    {
+      "path": "artifacts/golden-search-eval/single_model/new_traces-summary.json",
+      "sha256": "3cf5580e82825de2b6fd6e54b3ae000877fb66e5deb8b2b837fd900aef2f8f54",
+      "bytes": 40979
+    },
+    {
+      "path": "artifacts/golden-search-eval/selected/new_traces-cases.jsonl",
+      "sha256": "b7f0ca42335df58b28242b9d354ac95be8decabcb5c04c5fc335e0677e48d56a",
+      "bytes": 4760337
+    },
+    {
+      "path": "artifacts/golden-search-eval/selected/new_traces-summary.json",
+      "sha256": "5bf7a62b4b4d61cb2af8538ea839a185e676bd3ecca7ed6787435ee302e45db2",
+      "bytes": 41079
+    }
+  ],
+  "constraints": {
+    "fixed_holdout_100_content_read": false,
+    "production_db_read": false,
+    "new_model_api_calls": 0,
+    "app_or_fixed_gold_changed": false,
+    "deployment_or_submission": false
+  }
+}

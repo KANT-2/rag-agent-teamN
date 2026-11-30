@@ -1,0 +1,154 @@
+{
+  "schema": "causal_reproduction_allowlist_v1",
+  "phase": "allowlist_configuration_execution_status_in_separate_receipts",
+  "git_base": "959248a0c522d7c9c2ebe32777aff56abecdc05c",
+  "repository_files": [
+    "app/operators/citation_locator_ops.py",
+    "scripts/package_causal_reproduction.py",
+    "scripts/version_external_input.py",
+    "scripts/audit_luna_cases.py",
+    "scripts/audit_luna_provenance.py",
+    "scripts/audit_trace_abstentions.py",
+    "scripts/audit_workbench_traces.py",
+    "scripts/consolidate_luna_trace_review.py",
+    "scripts/derive_luna_causal_query_variant.py",
+    "scripts/generate_luna_causal_diagnostics.py",
+    "scripts/replay_citation_locators.py",
+    "scripts/replay_workbench_citation_locators.py",
+    "scripts/run_luna_causal_eval.py",
+    "tests/test_citation_locators.py",
+    "tests/test_external_input_versioning.py",
+    "tests/test_external_input_corrections.py",
+    "tests/test_citation_page_boundaries.py",
+    "tests/test_citation_page_resolution.py",
+    "data/eval/golden_500_20261125.jsonl",
+    "data/eval/golden_500_dev_20261125.jsonl",
+    "data/eval/golden_500_holdout_20261125.jsonl",
+    "data/eval/audit_20261124.jsonl",
+    "data/eval/audit_controls_20261124.jsonl",
+    "data/eval/luna_causal_trace_extra_20261125.jsonl",
+    "data/eval/luna_causal_workbench_extra_20261125.jsonl",
+    "artifacts/holdout-exclusions.json",
+    "artifacts/trace-full-audit/citation-version-correction-tests.xml"
+  ],
+  "repository_patterns": [
+    "docs/luna-causal*.md",
+    "docs/data/luna-causal*.json",
+    "docs/data/luna-causal*.jsonl",
+    "artifacts/causal-inputs/*.json",
+    "artifacts/causal-eval/*.json",
+    "artifacts/causal-eval/*.npz",
+    "artifacts/causal-eval/*/build.json",
+    "artifacts/causal-eval/*/config.json",
+    "artifacts/causal-eval/*/*-cases.jsonl",
+    "artifacts/causal-eval/*/*-traces.jsonl",
+    "artifacts/causal-eval/*/*-summary.json",
+    "artifacts/causal-eval/generations/*/*.json",
+    "artifacts/trace-full-audit/*.json",
+    "artifacts/trace-full-audit/*.jsonl",
+    "artifacts/causal-originals/*.jsonl",
+    "artifacts/causal-glyph/*.json",
+    "artifacts/causal-glyph/*.npz",
+    "artifacts/causal-glyph/*/*.json",
+    "artifacts/causal-glyph/*/*.jsonl",
+    "artifacts/causal-glyph/*/generations/*.json",
+    "artifacts/causal-eval/*/holdout-started.json",
+    "data/eval/luna_causal_*.jsonl",
+    "scripts/*luna*.py",
+    "artifacts/provenance-renders/*.png",
+    "artifacts/trace-full-audit/review1-renders/*.png",
+    "artifacts/trace-full-audit/review2-renders/*.png",
+    "artifacts/causal-eval/semantic-renders/*.png",
+    "artifacts/causal-eval/semantic-renders/*.json",
+    "artifacts/evidence/*.png"
+  ],
+  "required_repository_files": [
+    "scripts/package_causal_reproduction.py",
+    "scripts/run_luna_causal_eval.py",
+    "artifacts/causal-eval/baseline/build.json",
+    "artifacts/causal-eval/combined_v2/build.json",
+    "artifacts/causal-inputs/combined-v2.json",
+    "docs/data/luna-causal-all-trace-review-2026-11-25.json",
+    "docs/data/luna-causal-workbench-full-review-2026-11-25.json",
+    "docs/data/luna-causal-offline-trace-census-2026-11-25.json"
+  ],
+  "exclude_paths": [
+    "docs/data/luna-causal-bundle-inventory-2026-11-25.json",
+    "docs/data/luna-causal-bundle-pack-report-2026-11-25.json",
+    "docs/data/luna-causal-bundle-restore-report-2026-11-25.json"
+  ],
+  "external_files": [
+    {
+      "source": "/workspace/brother-rag-lab/artifacts/.recoveries/golden93-XZj3QjRj/reconstructed-input.json",
+      "path": "inputs/reconstructed-baseline.json",
+      "sha256": "802ec563153c2b57bd1ec31f0323a2227d5dd787c0c694d500c9600054da5924",
+      "role": "exact_reconstructed_baseline"
+    },
+    {
+      "source": "/workspace/brother-rag-lab/artifacts/.recoveries/golden-eval-EC7LGC27/config.json",
+      "path": "source-configs/recovery-config.json",
+      "sha256": "722d271b7b51dc9dc2f2564f03534d6c7281795753acac8360963fa3d26998d5",
+      "role": "source_configuration"
+    }
+  ],
+  "isolated_index_databases": [
+    {
+      "path": "artifacts/causal-eval/lab.sqlite3",
+      "build_files": [
+        "artifacts/causal-eval/baseline/build.json",
+        "artifacts/causal-eval/combined/build.json",
+        "artifacts/causal-eval/combined_depth100/build.json",
+        "artifacts/causal-eval/combined_depth100_context40/build.json",
+        "artifacts/causal-eval/combined_v2/build.json",
+        "artifacts/causal-eval/combined_v2_depth100_context40/build.json",
+        "artifacts/causal-eval/deskew/build.json",
+        "artifacts/causal-eval/roles/build.json"
+      ]
+    }
+  ],
+  "original_pdf_references": [
+    {
+      "source_file": "QSG-INKJET-CVT830.pdf",
+      "source_path": "/workspace/brother-rag-lab/data/pdfs/QSG-INKJET-CVT830.pdf",
+      "sha256": "9c48b9b77861f38384c260dc3156bbc616ab35d113d21de8aad74b7b90891c10",
+      "included_bytes": false
+    },
+    {
+      "source_file": "QSG-LASER-CVL2480.pdf",
+      "source_path": "/workspace/brother-rag-lab/data/pdfs/QSG-LASER-CVL2480.pdf",
+      "sha256": "46ae3f930e39901434c11ebaf7dd18d31102f2bff567b783cf2aa074eb1ee43b",
+      "included_bytes": false
+    },
+    {
+      "source_file": "inkjet_dcpt830dw.pdf",
+      "source_path": "/workspace/brother-rag-lab/data/pdfs/inkjet_dcpt830dw.pdf",
+      "sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+      "included_bytes": false
+    },
+    {
+      "source_file": "laser_dcpl2508dw.pdf",
+      "source_path": "/workspace/brother-rag-lab/data/pdfs/laser_dcpl2508dw.pdf",
+      "sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+      "included_bytes": false
+    }
+  ],
+  "finalization_checks": [
+    "Root must confirm final reports, final candidate and holdout execution are complete before pack.",
+    "Refresh inventory and build_files list if another final variant is added.",
+    "Review inventory missing_required_files and final holdout artifacts.",
+    "Pack with --require-inventory; restore into a NEW directory and verify every original file SHA, including all full query JSONL files.",
+    "Do not export entire production or isolated DB, Qdrant data, cache/credential tables, environment files, tokens or original PDF binaries."
+  ],
+  "experiment_scope_notes": [
+    "Historical 185-run and additional workbench response reviews remain separate source files and denominators.",
+    "Generation snapshots retain stored messages and provider_response; absent wire-level receipts are not fabricated.",
+    "all-trace/workbench/census/replay docs are explicitly covered by narrow luna-causal report patterns.",
+    "Float32 row bytes and NPY header are preserved exactly without quantization."
+  ],
+  "original_cleaned_snapshot_manifest": "docs/data/luna-causal-original-snapshots-2026-11-25.json",
+  "final_required_after_root_signal": [
+    "artifacts/causal-eval/baseline/holdout-summary.json",
+    "artifacts/causal-eval/combined_v2/holdout-summary.json",
+    "artifacts/causal-eval/combined_v2_depth100_context40/holdout-summary.json"
+  ]
+}

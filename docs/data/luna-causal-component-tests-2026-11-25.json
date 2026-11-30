@@ -1,0 +1,652 @@
+{
+  "schema": "isolated_component_verification_v1",
+  "observed_at_utc": "2026-11-25T07:13:36.575677+00:00",
+  "worktree": "/workspace/brother-rag-lab/artifacts/.experiments/luna-causal-20261125",
+  "command": "RAG_SKIP_DOTENV=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 /workspace/brother-rag-lab/.venv/bin/python -m pytest -q tests/test_citation_locators.py tests/test_citation_page_boundaries.py tests/test_citation_page_resolution.py tests/test_external_input_versioning.py tests/test_external_input_corrections.py --junitxml=artifacts/trace-full-audit/citation-version-correction-tests.xml",
+  "tests": 101,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "pytest_stdout_summary": "101 passed in 1.44s",
+  "junit_path": "artifacts/trace-full-audit/citation-version-correction-tests.xml",
+  "junit_sha256": "d29681ad252a912f8e7b6ef7ce674ca908659fcaa2e6f53a12448fa875cc79e3",
+  "test_files_sha256": {
+    "tests/test_citation_locators.py": "fc9d760f784da50676fcbaada43b3fbb7de29d42ba9ef160533da16c34d2bcbe",
+    "tests/test_citation_page_boundaries.py": "a2695349340f1a2919c6a29d2bff2801d332f361033664942e0fbea74719e6b9",
+    "tests/test_citation_page_resolution.py": "0937971c99c0eaa08cb480de98654b426cc4f6e7453a423a760d59ed81f9a74d",
+    "tests/test_external_input_versioning.py": "43cb540bbee2792951cfea3785a0d3ff4234ce0ae2accb4ddfede22b5944745a",
+    "tests/test_external_input_corrections.py": "a3153d06c99e6955ef2ed78378e953d764d8114948b1d50fddb04d8afae4d488"
+  },
+  "implementation_files_sha256": {
+    "app/operators/citation_locator_ops.py": "ee29ab0bf48971c55c7d206c2510a7c1e6bee684ab7f35d867c9d220e452e438",
+    "app/operators/answer_ops.py": "4c71b4d948c538efe99365434184e68fa7f64b111c5f8d5c0eb8fc88754ebee5",
+    "app/core/validation/citations.py": "af32f0b7683c27125c86429b41217815c9f5599a5edc92430e9b6a03a1296fe0",
+    "scripts/version_external_input.py": "0dba9e1cc746d62f6abad3b18e41c6b07cd8e0ddd2e9324955c6df7ea7cc30a4",
+    "app/operators/_external_corrections.py": "35c8558f005ec10cb9a45d6f73c544577900a4f3a95f58aeced1017c27b0a1b3",
+    "app/operators/_external_repair.py": "9fbbc86691bf038f2f759115bb4c33821b336b2b88a2c0abcafbccaa688e8dce",
+    "app/operators/structured_parse_ops.py": "91ad5efce290c5bc70db6769a7b7d6e77ee1d004be2b76deab343dec31ea45ce"
+  },
+  "test_cases": [
+    {
+      "name": "test_page_units_in_quantities_do_not_create_page_mismatch[\\uc57d 1,200\\ud398\\uc774\\uc9c0]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "name": "test_page_units_in_quantities_do_not_create_page_mismatch[3,000\\ud398\\uc774\\uc9c0]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_page_units_in_quantities_do_not_create_page_mismatch[\\ubd84\\ub2f935\\ud398\\uc774\\uc9c0]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_page_units_in_quantities_do_not_create_page_mismatch[\\uc5f0\\uac041200\\ud398\\uc774\\uc9c0]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_page_units_in_quantities_do_not_create_page_mismatch[12.5\\ud398\\uc774\\uc9c0]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_page_units_in_quantities_do_not_create_page_mismatch[\\uc57d 57\\ucabd]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_page_units_in_quantities_do_not_create_page_mismatch[\\ucd5c\\ub300 1200\\ud398\\uc774\\uc9c0\\uc758 \\uc778\\uc1c4\\ub7c9]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_page_units_in_quantities_do_not_create_page_mismatch[1200\\ud398\\uc774\\uc9c0]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_explicit_locator_forms_keep_numbering_and_particles[p.84-either-84]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_explicit_locator_forms_keep_numbering_and_particles[p84\\uc5d0\\uc11c-either-84]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_explicit_locator_forms_keep_numbering_and_particles[PDF84\\ucabd-physical-84]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_explicit_locator_forms_keep_numbering_and_particles[PDF page84-physical-84]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_explicit_locator_forms_keep_numbering_and_particles[\\uc778\\uc1c4\\ud398\\uc774\\uc9c077-printed-77]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_explicit_locator_forms_keep_numbering_and_particles[\\uc778\\uc1c4\\ub41c \\ud398\\uc774\\uc9c077-printed-77]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_explicit_locator_forms_keep_numbering_and_particles[printed page77-printed-77]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_explicit_locator_forms_keep_numbering_and_particles[\\ud398\\uc774\\uc9c084-either-84]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_explicit_locator_forms_keep_numbering_and_particles[84\\ucabd-either-84]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_explicit_locator_forms_keep_numbering_and_particles[77\\ud398\\uc774\\uc9c0\\uc5d0\\uc11c-either-77]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_explicit_locator_forms_keep_numbering_and_particles[77\\ud398\\uc774\\uc9c0\\uc758-either-77]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_explicit_locator_forms_keep_numbering_and_particles[77\\ud398\\uc774\\uc9c0 \\ucc38\\uc870-either-77]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_explicit_locator_forms_keep_numbering_and_particles[77\\ud398\\uc774\\uc9c0\\ub97c \\ucc38\\uace0-either-77]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "name": "test_explicit_locator_forms_keep_numbering_and_particles[77\\ud398\\uc774\\uc9c0\\uc5d0 \\uc548\\ub0b4-either-77]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "name": "test_physical_and_printed_numbers_cannot_substitute_for_each_other",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_no_identifier_or_numeric_tail_is_ever_a_locator[1,200\\ud398\\uc774\\uc9c0]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_no_identifier_or_numeric_tail_is_ever_a_locator[12.5\\ud398\\uc774\\uc9c0]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_no_identifier_or_numeric_tail_is_ever_a_locator[PDF 1,200\\ucabd]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_no_identifier_or_numeric_tail_is_ever_a_locator[p.12.5]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_no_identifier_or_numeric_tail_is_ever_a_locator[AX-P123]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_no_identifier_or_numeric_tail_is_ever_a_locator[BP60MA]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_no_identifier_or_numeric_tail_is_ever_a_locator[MFC-P123]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_no_identifier_or_numeric_tail_is_ever_a_locator[57\\u201359\\ucabd]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_no_identifier_or_numeric_tail_is_ever_a_locator[p.57\\u201359]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_reproduces_old_numeric_tail_failure_on_two_unrelated_sources",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_common_label_model_abstention_priorities_remain[PDF999\\ucabd [C9]-labels0-None-invalid_citation]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_common_label_model_abstention_priorities_remain[\\uc57d1,200\\ud398\\uc774\\uc9c0 [C1]-labels1-models1-model_mismatch]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_common_label_model_abstention_priorities_remain[[\\uadfc\\uac70 \\ubd80\\uc871] \\ud655\\uc778\\ud560 \\uc218 \\uc5c6\\uc2b5\\ub2c8\\ub2e4. \\uc57d1,200\\ud398\\uc774\\uc9c0 [C1]-labels2-None-insufficient_evidence]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_common_label_model_abstention_priorities_remain[\\uadfc\\uac70 \\uc5c6\\ub294 \\uc77c\\ubc18 \\ub2f5\\ubcc0-labels3-None-no_citation]",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_ambiguous_multi_page_citation_never_becomes_an_exact_page",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_operator_records_diagnostics_and_honors_disabled_checks",
+      "class": "tests.test_citation_locators",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_correct_product_code_and_citation_are_not_a_page_mismatch",
+      "class": "tests.test_citation_page_boundaries",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_product_and_model_identifier_parts_are_not_page_references[BP60PA]",
+      "class": "tests.test_citation_page_boundaries",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_product_and_model_identifier_parts_are_not_page_references[BP60MA\\uc5d0\\uc11c]",
+      "class": "tests.test_citation_page_boundaries",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_product_and_model_identifier_parts_are_not_page_references[MFC-P123]",
+      "class": "tests.test_citation_page_boundaries",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_product_and_model_identifier_parts_are_not_page_references[P123-XL]",
+      "class": "tests.test_citation_page_boundaries",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_product_and_model_identifier_parts_are_not_page_references[part_P123]",
+      "class": "tests.test_citation_page_boundaries",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_product_and_model_identifier_parts_are_not_page_references[DCP-T830\\ucabd]",
+      "class": "tests.test_citation_page_boundaries",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_product_and_model_identifier_parts_are_not_page_references[BP60\\ud398\\uc774\\uc9c0]",
+      "class": "tests.test_citation_page_boundaries",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_product_and_model_identifier_parts_are_not_page_references[\\uc81c\\ud488P123]",
+      "class": "tests.test_citation_page_boundaries",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_product_and_model_identifier_parts_are_not_page_references[P123A]",
+      "class": "tests.test_citation_page_boundaries",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_real_pdf_and_printed_page_references_still_validate[p.57]",
+      "class": "tests.test_citation_page_boundaries",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_real_pdf_and_printed_page_references_still_validate[P57]",
+      "class": "tests.test_citation_page_boundaries",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_real_pdf_and_printed_page_references_still_validate[p. 51]",
+      "class": "tests.test_citation_page_boundaries",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_real_pdf_and_printed_page_references_still_validate[\\ud398\\uc774\\uc9c0 57]",
+      "class": "tests.test_citation_page_boundaries",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_real_pdf_and_printed_page_references_still_validate[51\\ud398\\uc774\\uc9c0]",
+      "class": "tests.test_citation_page_boundaries",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_real_pdf_and_printed_page_references_still_validate[57\\ucabd]",
+      "class": "tests.test_citation_page_boundaries",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_real_pdf_and_printed_page_references_still_validate[p.57\\uc5d0\\uc11c]",
+      "class": "tests.test_citation_page_boundaries",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_real_pdf_and_printed_page_references_still_validate[57\\ud398\\uc774\\uc9c0\\uc758]",
+      "class": "tests.test_citation_page_boundaries",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_real_pdf_and_printed_page_references_still_validate[51\\ucabd\\uc744]",
+      "class": "tests.test_citation_page_boundaries",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_real_pdf_and_printed_page_references_still_validate[\\uc81c51\\ucabd]",
+      "class": "tests.test_citation_page_boundaries",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_genuine_mismatched_page_references_are_still_rejected[p.123]",
+      "class": "tests.test_citation_page_boundaries",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_genuine_mismatched_page_references_are_still_rejected[P123]",
+      "class": "tests.test_citation_page_boundaries",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_genuine_mismatched_page_references_are_still_rejected[123\\ud398\\uc774\\uc9c0]",
+      "class": "tests.test_citation_page_boundaries",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_genuine_mismatched_page_references_are_still_rejected[123\\ucabd]",
+      "class": "tests.test_citation_page_boundaries",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_genuine_mismatched_page_references_are_still_rejected[p.123\\uc5d0\\uc11c]",
+      "class": "tests.test_citation_page_boundaries",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_genuine_mismatched_page_references_are_still_rejected[123\\ucabd\\uc758]",
+      "class": "tests.test_citation_page_boundaries",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_product_code_does_not_hide_a_real_page_mismatch",
+      "class": "tests.test_citation_page_boundaries",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_unsliced_merged_context_never_claims_its_first_page",
+      "class": "tests.test_citation_page_resolution",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_missing_page_metadata_does_not_crash_or_guess",
+      "class": "tests.test_citation_page_resolution",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_ordinary_single_page_citation_serialization_stays_compatible",
+      "class": "tests.test_citation_page_resolution",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_page_slice_labels_map_to_actual_physical_and_printed_pages",
+      "class": "tests.test_citation_page_resolution",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_legacy_single_page_prompt_has_no_new_source_line",
+      "class": "tests.test_citation_page_resolution",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_runner_does_not_hide_one_ambiguous_citation_behind_another_resolved_one",
+      "class": "tests.test_citation_page_resolution",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_clipped_expansion_offsets_exclude_unshown_source_tail",
+      "class": "tests.test_citation_page_resolution",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_two_documents_keep_original_text_blocks_and_actual_parse",
+      "class": "tests.test_external_input_versioning",
+      "seconds": 0.023,
+      "status": "passed"
+    },
+    {
+      "name": "test_unverified_or_ambiguous_roles_fail_closed[source_hash]",
+      "class": "tests.test_external_input_versioning",
+      "seconds": 0.007,
+      "status": "passed"
+    },
+    {
+      "name": "test_unverified_or_ambiguous_roles_fail_closed[fallback_hash]",
+      "class": "tests.test_external_input_versioning",
+      "seconds": 0.011,
+      "status": "passed"
+    },
+    {
+      "name": "test_unverified_or_ambiguous_roles_fail_closed[invented_fallback]",
+      "class": "tests.test_external_input_versioning",
+      "seconds": 0.009,
+      "status": "passed"
+    },
+    {
+      "name": "test_unverified_or_ambiguous_roles_fail_closed[outside_page]",
+      "class": "tests.test_external_input_versioning",
+      "seconds": 0.01,
+      "status": "passed"
+    },
+    {
+      "name": "test_unverified_or_ambiguous_roles_fail_closed[duplicate_role]",
+      "class": "tests.test_external_input_versioning",
+      "seconds": 0.007,
+      "status": "passed"
+    },
+    {
+      "name": "test_unverified_or_ambiguous_roles_fail_closed[unknown_role]",
+      "class": "tests.test_external_input_versioning",
+      "seconds": 0.007,
+      "status": "passed"
+    },
+    {
+      "name": "test_unverified_or_ambiguous_roles_fail_closed[conflicting_role]",
+      "class": "tests.test_external_input_versioning",
+      "seconds": 0.009,
+      "status": "passed"
+    },
+    {
+      "name": "test_optional_provenance_preserves_sidecars_and_does_not_invent_receipts",
+      "class": "tests.test_external_input_versioning",
+      "seconds": 0.011,
+      "status": "passed"
+    },
+    {
+      "name": "test_optional_exact_correction_changes_only_reviewed_span",
+      "class": "tests.test_external_input_versioning",
+      "seconds": 0.01,
+      "status": "passed"
+    },
+    {
+      "name": "test_new_file_writer_never_overwrites_input_or_existing_artifact",
+      "class": "tests.test_external_input_versioning",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "name": "test_section_correction_guards_parent_and_preserves_two_documents",
+      "class": "tests.test_external_input_versioning",
+      "seconds": 0.017,
+      "status": "passed"
+    },
+    {
+      "name": "test_section_correction_rejects_wrong_parent_or_page_preconditions[parent_bytes]",
+      "class": "tests.test_external_input_versioning",
+      "seconds": 0.008,
+      "status": "passed"
+    },
+    {
+      "name": "test_section_correction_rejects_wrong_parent_or_page_preconditions[section_path]",
+      "class": "tests.test_external_input_versioning",
+      "seconds": 0.012,
+      "status": "passed"
+    },
+    {
+      "name": "test_section_correction_rejects_wrong_parent_or_page_preconditions[text_hash]",
+      "class": "tests.test_external_input_versioning",
+      "seconds": 0.012,
+      "status": "passed"
+    },
+    {
+      "name": "test_verified_scope_insertion_keeps_refined_symbols_and_figures[False]",
+      "class": "tests.test_external_input_corrections",
+      "seconds": 0.059,
+      "status": "passed"
+    },
+    {
+      "name": "test_verified_scope_insertion_keeps_refined_symbols_and_figures[True]",
+      "class": "tests.test_external_input_corrections",
+      "seconds": 0.056,
+      "status": "passed"
+    },
+    {
+      "name": "test_correction_uses_exact_input_and_pdf_hash_without_mutating_source",
+      "class": "tests.test_external_input_corrections",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "name": "test_correction_refuses_unverifiable_or_stale_inputs[pdf_hash]",
+      "class": "tests.test_external_input_corrections",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "name": "test_correction_refuses_unverifiable_or_stale_inputs[text_hash]",
+      "class": "tests.test_external_input_corrections",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "name": "test_correction_refuses_unverifiable_or_stale_inputs[nonunique]",
+      "class": "tests.test_external_input_corrections",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "name": "test_correction_refuses_unverifiable_or_stale_inputs[structured]",
+      "class": "tests.test_external_input_corrections",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "name": "test_three_scopes_sharing_one_external_anchor_are_all_withheld",
+      "class": "tests.test_external_input_corrections",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_unresolved_following_scope_never_inherits_a_partially_restored_header",
+      "class": "tests.test_external_input_corrections",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_pattern_header_restoration_preserves_the_detector_syntax",
+      "class": "tests.test_external_input_corrections",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_numeric_semantics_are_never_removed_for_header_alignment[Dose: 1.0 mg daily.-Dose: 10 mg daily.]",
+      "class": "tests.test_external_input_corrections",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_numeric_semantics_are_never_removed_for_header_alignment[Temperature is -5 C.-Temperature is 5 C.]",
+      "class": "tests.test_external_input_corrections",
+      "seconds": 0.0,
+      "status": "passed"
+    },
+    {
+      "name": "test_source_header_and_first_body_in_same_block_restore_the_first_boundary",
+      "class": "tests.test_external_input_corrections",
+      "seconds": 0.0,
+      "status": "passed"
+    }
+  ],
+  "covered_behaviors": [
+    "Explicit physical vs printed page locators and numeric quantity/decimal/product-ID rejection.",
+    "Core label, model, abstention, and ambiguous-context validation semantics remain intact.",
+    "Multi-page citation boundaries and existing page-resolution behavior.",
+    "Two unrelated synthetic documents preserve original text, structured blocks, and sidecar provenance.",
+    "Exact parent bytes, source PDF SHA, page-body SHA, exact section-path and unique text-span guards.",
+    "Native fallback additions require reviewed bytes and current parser agreement.",
+    "Existing model-scope restoration preserves symbols/figures and rejects ambiguous or numerically different anchors."
+  ],
+  "limits": [
+    "These are component/guard tests, not retrieval or answer-accuracy evaluation.",
+    "The optional required_input_sha256 CLI guard is a tooling safeguard; no new document or retrieval improvement is attributed to it."
+  ],
+  "production_mutations": 0,
+  "provider_calls": 0
+}

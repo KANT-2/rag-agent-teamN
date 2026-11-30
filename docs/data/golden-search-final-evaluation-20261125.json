@@ -1,0 +1,1018 @@
+{
+  "created_at_utc": "2026-11-25T11:23:00.936690+00:00",
+  "experiment": "golden-search-round2-20261125",
+  "implementation_commit": "716101246cb7ad6c184ce4b4998232a2cd3c2700",
+  "selected_policy": "Remove model codes from retrieval text only for exactly one detected known model while preserving model filtering, then select top20 whole-page contexts. Dense30/BM2530, MMR and parent expansion unchanged.",
+  "frozen_config_sha256": "2e928fc8a669e2dcd2500bf151a67300cdc3ac75939ccac14016170fe7d1dd99",
+  "fixed_index": "idx_4495f37954",
+  "fixed_input_sha256": "9d6e2baec4c931e6bf9be063d4466725aec113ca10d4c3a2faf753836cc08f3b",
+  "embedding_model": "text-embedding-3-small",
+  "embedding_dimensions": 1536,
+  "answer_generation_calls": 0,
+  "answer_accuracy": null,
+  "actual_answer_citation_accuracy": null,
+  "cohorts": {
+    "dev": {
+      "baseline": {
+        "summary_path": "artifacts/golden-search-eval/baseline/dev-summary.json",
+        "summary_sha256": "d035cd8a98fd87a7a902e22de5caabaf1b048ad5a0712fbe1dc019f2633fd1fa",
+        "metrics": {
+          "n_cases": 400,
+          "errors": 0,
+          "page_metric_denominator": 400,
+          "hit_at_5_count": 341,
+          "hit_at_5": 0.8525,
+          "mrr_at_5": 0.6594583333333334,
+          "context_page_hit_count": 397,
+          "evidence_unit_denominator": 435,
+          "matched_evidence_units": 402,
+          "evidence_unit_recall": 0.9241379310344827,
+          "context_complete_case_denominator": 400,
+          "context_complete_cases": 368,
+          "exact_single_page_evidence_units": 402,
+          "exact_single_page_complete_cases": 368,
+          "ambiguous_context_records": 0,
+          "answer_generation_calls": 0,
+          "answer_accuracy": null,
+          "actual_answer_citation_accuracy": null
+        },
+        "token_statistics": {
+          "context_tokens": {
+            "mean": 7222.565,
+            "median": 7127.5,
+            "p95": 10162,
+            "max": 14190,
+            "min": 3395
+          },
+          "context_o200k_tokens": {
+            "mean": 11006.0275,
+            "median": 10948.0,
+            "p95": 14775,
+            "max": 19449,
+            "min": 5298
+          },
+          "prompt_content_tokens": {
+            "mean": 13348.93,
+            "median": 13340.5,
+            "p95": 17077,
+            "max": 21530,
+            "min": 7430
+          }
+        },
+        "wall_seconds": 241.99692308199883,
+        "app_code_changed_during_run": false,
+        "evaluation_http_requests": 0,
+        "answer_generation_calls": 0
+      },
+      "selected": {
+        "summary_path": "artifacts/golden-search-eval/selected/dev-summary.json",
+        "summary_sha256": "bb74c10b5a846bf4ad11debbd2ca5a80019f3b13e4bc3b6c4536f47f0115c3c9",
+        "metrics": {
+          "n_cases": 400,
+          "errors": 0,
+          "page_metric_denominator": 400,
+          "hit_at_5_count": 367,
+          "hit_at_5": 0.9175,
+          "mrr_at_5": 0.7445,
+          "context_page_hit_count": 398,
+          "evidence_unit_denominator": 435,
+          "matched_evidence_units": 403,
+          "evidence_unit_recall": 0.9264367816091954,
+          "context_complete_case_denominator": 400,
+          "context_complete_cases": 369,
+          "exact_single_page_evidence_units": 403,
+          "exact_single_page_complete_cases": 369,
+          "ambiguous_context_records": 0,
+          "answer_generation_calls": 0,
+          "answer_accuracy": null,
+          "actual_answer_citation_accuracy": null
+        },
+        "token_statistics": {
+          "context_tokens": {
+            "mean": 5728.63,
+            "median": 5526.0,
+            "p95": 8659,
+            "max": 12286,
+            "min": 2210
+          },
+          "context_o200k_tokens": {
+            "mean": 8866.0875,
+            "median": 8818.0,
+            "p95": 12515,
+            "max": 16621,
+            "min": 4037
+          },
+          "prompt_content_tokens": {
+            "mean": 10862.9525,
+            "median": 10686.5,
+            "p95": 14742,
+            "max": 18374,
+            "min": 6057
+          }
+        },
+        "wall_seconds": 199.02625146000355,
+        "app_code_changed_during_run": false,
+        "evaluation_http_requests": 0,
+        "answer_generation_calls": 0
+      },
+      "prompt_content_mean_reduction_fraction": 0.1862304694084096
+    },
+    "diagnostic": {
+      "baseline": {
+        "summary_path": "artifacts/golden-search-eval/baseline/diagnostic-summary.json",
+        "summary_sha256": "11b2281c667ca3c4afafca4656def382d2f6604fabdb25be0d5ed074c72cf03e",
+        "metrics": {
+          "n_cases": 43,
+          "errors": 0,
+          "page_metric_denominator": 33,
+          "hit_at_5_count": 22,
+          "hit_at_5": 0.6666666666666666,
+          "mrr_at_5": 0.4025252525252525,
+          "context_page_hit_count": 30,
+          "evidence_unit_denominator": 49,
+          "matched_evidence_units": 45,
+          "evidence_unit_recall": 0.9183673469387755,
+          "context_complete_case_denominator": 33,
+          "context_complete_cases": 30,
+          "exact_single_page_evidence_units": 45,
+          "exact_single_page_complete_cases": 30,
+          "ambiguous_context_records": 0,
+          "answer_generation_calls": 0,
+          "answer_accuracy": null,
+          "actual_answer_citation_accuracy": null
+        },
+        "token_statistics": {
+          "context_tokens": {
+            "mean": 7998,
+            "median": 7774,
+            "p95": 10590,
+            "max": 11332,
+            "min": 5094
+          },
+          "context_o200k_tokens": {
+            "mean": 11978.790697674418,
+            "median": 11788,
+            "p95": 15321,
+            "max": 16218,
+            "min": 8460
+          },
+          "prompt_content_tokens": {
+            "mean": 14320.023255813954,
+            "median": 14432,
+            "p95": 17381,
+            "max": 18248,
+            "min": 10527
+          }
+        },
+        "wall_seconds": 28.45617487600248,
+        "app_code_changed_during_run": false,
+        "evaluation_http_requests": 0,
+        "answer_generation_calls": 0
+      },
+      "selected": {
+        "summary_path": "artifacts/golden-search-eval/selected/diagnostic-summary.json",
+        "summary_sha256": "3c15db6c2b10ed35b7fe836d398a0a6d66b8aafed068470c0acb82b7ad5c3688",
+        "metrics": {
+          "n_cases": 43,
+          "errors": 0,
+          "page_metric_denominator": 33,
+          "hit_at_5_count": 23,
+          "hit_at_5": 0.696969696969697,
+          "mrr_at_5": 0.42626262626262623,
+          "context_page_hit_count": 30,
+          "evidence_unit_denominator": 49,
+          "matched_evidence_units": 44,
+          "evidence_unit_recall": 0.8979591836734694,
+          "context_complete_case_denominator": 33,
+          "context_complete_cases": 29,
+          "exact_single_page_evidence_units": 44,
+          "exact_single_page_complete_cases": 29,
+          "ambiguous_context_records": 0,
+          "answer_generation_calls": 0,
+          "answer_accuracy": null,
+          "actual_answer_citation_accuracy": null
+        },
+        "token_statistics": {
+          "context_tokens": {
+            "mean": 6451.186046511628,
+            "median": 6348,
+            "p95": 8586,
+            "max": 9011,
+            "min": 4243
+          },
+          "context_o200k_tokens": {
+            "mean": 9750.279069767443,
+            "median": 9536,
+            "p95": 12827,
+            "max": 13098,
+            "min": 6927
+          },
+          "prompt_content_tokens": {
+            "mean": 11733.976744186046,
+            "median": 11711,
+            "p95": 14539,
+            "max": 15137,
+            "min": 8687
+          }
+        },
+        "wall_seconds": 27.725800279004034,
+        "app_code_changed_during_run": false,
+        "evaluation_http_requests": 0,
+        "answer_generation_calls": 0
+      },
+      "prompt_content_mean_reduction_fraction": 0.18058954691836615
+    },
+    "workbench2": {
+      "baseline": {
+        "summary_path": "artifacts/golden-search-eval/baseline/workbench2-summary.json",
+        "summary_sha256": "d6639ec0f2a37f8e4dfb942d1a4cdd1487061e18cd37dd621fa55ccf71194351",
+        "metrics": {
+          "n_cases": 2,
+          "errors": 0,
+          "page_metric_denominator": 2,
+          "hit_at_5_count": 1,
+          "hit_at_5": 0.5,
+          "mrr_at_5": 0.5,
+          "context_page_hit_count": 2,
+          "evidence_unit_denominator": 7,
+          "matched_evidence_units": 5,
+          "evidence_unit_recall": 0.7142857142857143,
+          "context_complete_case_denominator": 2,
+          "context_complete_cases": 1,
+          "exact_single_page_evidence_units": 5,
+          "exact_single_page_complete_cases": 1,
+          "ambiguous_context_records": 0,
+          "answer_generation_calls": 0,
+          "answer_accuracy": null,
+          "actual_answer_citation_accuracy": null
+        },
+        "token_statistics": {
+          "context_tokens": {
+            "mean": 5591,
+            "median": 5591.0,
+            "p95": 6101,
+            "max": 6101,
+            "min": 5081
+          },
+          "context_o200k_tokens": {
+            "mean": 9476.5,
+            "median": 9476.5,
+            "p95": 10818,
+            "max": 10818,
+            "min": 8135
+          },
+          "prompt_content_tokens": {
+            "mean": 11524,
+            "median": 11524.0,
+            "p95": 12864,
+            "max": 12864,
+            "min": 10184
+          }
+        },
+        "wall_seconds": 4.313982173989643,
+        "app_code_changed_during_run": false,
+        "evaluation_http_requests": 0,
+        "answer_generation_calls": 0
+      },
+      "selected": {
+        "summary_path": "artifacts/golden-search-eval/selected/workbench2-summary.json",
+        "summary_sha256": "6e53f5dc3b13816d6fd6d4fe94fd214475bbc2bfbf8f77dc1416a315d18de1b7",
+        "metrics": {
+          "n_cases": 2,
+          "errors": 0,
+          "page_metric_denominator": 2,
+          "hit_at_5_count": 2,
+          "hit_at_5": 1.0,
+          "mrr_at_5": 0.75,
+          "context_page_hit_count": 2,
+          "evidence_unit_denominator": 7,
+          "matched_evidence_units": 7,
+          "evidence_unit_recall": 1.0,
+          "context_complete_case_denominator": 2,
+          "context_complete_cases": 2,
+          "exact_single_page_evidence_units": 7,
+          "exact_single_page_complete_cases": 2,
+          "ambiguous_context_records": 0,
+          "answer_generation_calls": 0,
+          "answer_accuracy": null,
+          "actual_answer_citation_accuracy": null
+        },
+        "token_statistics": {
+          "context_tokens": {
+            "mean": 4019,
+            "median": 4019.0,
+            "p95": 5564,
+            "max": 5564,
+            "min": 2474
+          },
+          "context_o200k_tokens": {
+            "mean": 7016.5,
+            "median": 7016.5,
+            "p95": 9724,
+            "max": 9724,
+            "min": 4309
+          },
+          "prompt_content_tokens": {
+            "mean": 8713.5,
+            "median": 8713.5,
+            "p95": 11409,
+            "max": 11409,
+            "min": 6018
+          }
+        },
+        "wall_seconds": 4.222000465000747,
+        "app_code_changed_during_run": false,
+        "evaluation_http_requests": 0,
+        "answer_generation_calls": 0
+      },
+      "prompt_content_mean_reduction_fraction": 0.2438823325234294
+    },
+    "new_traces": {
+      "baseline": {
+        "summary_path": "artifacts/golden-search-eval/baseline/new_traces-summary.json",
+        "summary_sha256": "28af514db265c58c2b1aefd5958eae8a285736a6b662988eab5f935dfdeabbf5",
+        "metrics": {
+          "n_cases": 35,
+          "errors": 0,
+          "page_metric_denominator": 32,
+          "hit_at_5_count": 26,
+          "hit_at_5": 0.8125,
+          "mrr_at_5": 0.7213541666666666,
+          "context_page_hit_count": 32,
+          "evidence_unit_denominator": 48,
+          "matched_evidence_units": 48,
+          "evidence_unit_recall": 1.0,
+          "context_complete_case_denominator": 32,
+          "context_complete_cases": 32,
+          "exact_single_page_evidence_units": 48,
+          "exact_single_page_complete_cases": 32,
+          "ambiguous_context_records": 0,
+          "answer_generation_calls": 0,
+          "answer_accuracy": null,
+          "actual_answer_citation_accuracy": null
+        },
+        "token_statistics": {
+          "context_tokens": {
+            "mean": 7495.028571428571,
+            "median": 7413,
+            "p95": 10162,
+            "max": 10686,
+            "min": 4948
+          },
+          "context_o200k_tokens": {
+            "mean": 11464.942857142858,
+            "median": 11784,
+            "p95": 14650,
+            "max": 15180,
+            "min": 7535
+          },
+          "prompt_content_tokens": {
+            "mean": 13813.628571428571,
+            "median": 14146,
+            "p95": 17065,
+            "max": 17617,
+            "min": 10374
+          }
+        },
+        "wall_seconds": 20.796828189995722,
+        "app_code_changed_during_run": false,
+        "evaluation_http_requests": 0,
+        "answer_generation_calls": 0
+      },
+      "selected": {
+        "summary_path": "artifacts/golden-search-eval/selected/new_traces-summary.json",
+        "summary_sha256": "5bf7a62b4b4d61cb2af8538ea839a185e676bd3ecca7ed6787435ee302e45db2",
+        "metrics": {
+          "n_cases": 35,
+          "errors": 0,
+          "page_metric_denominator": 32,
+          "hit_at_5_count": 28,
+          "hit_at_5": 0.875,
+          "mrr_at_5": 0.7458333333333333,
+          "context_page_hit_count": 32,
+          "evidence_unit_denominator": 48,
+          "matched_evidence_units": 48,
+          "evidence_unit_recall": 1.0,
+          "context_complete_case_denominator": 32,
+          "context_complete_cases": 32,
+          "exact_single_page_evidence_units": 48,
+          "exact_single_page_complete_cases": 32,
+          "ambiguous_context_records": 0,
+          "answer_generation_calls": 0,
+          "answer_accuracy": null,
+          "actual_answer_citation_accuracy": null
+        },
+        "token_statistics": {
+          "context_tokens": {
+            "mean": 6073.571428571428,
+            "median": 6058,
+            "p95": 9265,
+            "max": 9321,
+            "min": 3560
+          },
+          "context_o200k_tokens": {
+            "mean": 9450.42857142857,
+            "median": 9404,
+            "p95": 13132,
+            "max": 13465,
+            "min": 5272
+          },
+          "prompt_content_tokens": {
+            "mean": 11460.771428571428,
+            "median": 11578,
+            "p95": 15252,
+            "max": 15486,
+            "min": 7113
+          }
+        },
+        "wall_seconds": 19.688500900985673,
+        "app_code_changed_during_run": false,
+        "evaluation_http_requests": 0,
+        "answer_generation_calls": 0
+      },
+      "prompt_content_mean_reduction_fraction": 0.17032868161256898
+    },
+    "holdout": {
+      "baseline": {
+        "summary_path": "artifacts/golden-search-eval/baseline/holdout-summary.json",
+        "summary_sha256": "8a39f80c499e39e0c18af0499024d9b71d30cfc2f479a2b6e5e22101f89d581a",
+        "metrics": {
+          "n_cases": 100,
+          "errors": 0,
+          "page_metric_denominator": 100,
+          "hit_at_5_count": 92,
+          "hit_at_5": 0.92,
+          "mrr_at_5": 0.7288333333333334,
+          "context_page_hit_count": 100,
+          "evidence_unit_denominator": 105,
+          "matched_evidence_units": 100,
+          "evidence_unit_recall": 0.9523809523809523,
+          "context_complete_case_denominator": 100,
+          "context_complete_cases": 95,
+          "exact_single_page_evidence_units": 100,
+          "exact_single_page_complete_cases": 95,
+          "ambiguous_context_records": 0,
+          "answer_generation_calls": 0,
+          "answer_accuracy": null,
+          "actual_answer_citation_accuracy": null
+        },
+        "token_statistics": {
+          "context_tokens": {
+            "mean": 7220.53,
+            "median": 7246.5,
+            "p95": 9994,
+            "max": 11391,
+            "min": 3068
+          },
+          "context_o200k_tokens": {
+            "mean": 11027.31,
+            "median": 11183.0,
+            "p95": 14527,
+            "max": 17025,
+            "min": 5031
+          },
+          "prompt_content_tokens": {
+            "mean": 13384.94,
+            "median": 13559.5,
+            "p95": 16758,
+            "max": 19321,
+            "min": 7122
+          }
+        },
+        "wall_seconds": 53.21089536098589,
+        "app_code_changed_during_run": false,
+        "evaluation_http_requests": 0,
+        "answer_generation_calls": 0
+      },
+      "selected": {
+        "summary_path": "artifacts/golden-search-eval/selected/holdout-summary.json",
+        "summary_sha256": "5f42643866ba22b8ff449f74f57a8d1d10326bdf1e400257368e4b63f53c217b",
+        "metrics": {
+          "n_cases": 100,
+          "errors": 0,
+          "page_metric_denominator": 100,
+          "hit_at_5_count": 96,
+          "hit_at_5": 0.96,
+          "mrr_at_5": 0.7985,
+          "context_page_hit_count": 100,
+          "evidence_unit_denominator": 105,
+          "matched_evidence_units": 100,
+          "evidence_unit_recall": 0.9523809523809523,
+          "context_complete_case_denominator": 100,
+          "context_complete_cases": 95,
+          "exact_single_page_evidence_units": 100,
+          "exact_single_page_complete_cases": 95,
+          "ambiguous_context_records": 0,
+          "answer_generation_calls": 0,
+          "answer_accuracy": null,
+          "actual_answer_citation_accuracy": null
+        },
+        "token_statistics": {
+          "context_tokens": {
+            "mean": 5873.28,
+            "median": 5825.0,
+            "p95": 8272,
+            "max": 9181,
+            "min": 2453
+          },
+          "context_o200k_tokens": {
+            "mean": 9078.45,
+            "median": 9198.0,
+            "p95": 12185,
+            "max": 13941,
+            "min": 4335
+          },
+          "prompt_content_tokens": {
+            "mean": 11094.59,
+            "median": 11152.0,
+            "p95": 14117,
+            "max": 15928,
+            "min": 6159
+          }
+        },
+        "wall_seconds": 51.72121779501322,
+        "app_code_changed_during_run": false,
+        "evaluation_http_requests": 0,
+        "answer_generation_calls": 0
+      },
+      "prompt_content_mean_reduction_fraction": 0.17111395344319813
+    }
+  },
+  "final100_comparison": {
+    "before_arm": "baseline",
+    "after_arm": "selected",
+    "previously_exposed_100": true,
+    "post_result_tuning": false,
+    "source_review_scope": "This ledger copies fixed gold source/page labels and actual pipeline fields. It is not a new manual review of every PDF fact or an answer-accuracy test.",
+    "hit_gains": 4,
+    "hit_regressions": 0,
+    "rank_changed_cases": 27,
+    "rr5_changed_cases": 25,
+    "matched_unit_exchange_cases": 0,
+    "complete_status_changes": 0,
+    "unchanged_unmatched_cases": [
+      {
+        "cohort": "previously_exposed_final100",
+        "question_id": "gold500-inkjet-072",
+        "question": "DCP-T830DW에서 양면 원고를 양면 사본으로 복사하려면 원고는 어디에 놓고 어떤 옵션을 선택하나요?",
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "gold_physical_pdf_pages": [
+          153
+        ],
+        "change": "hit_gain",
+        "before": {
+          "rank": 11,
+          "hit5": false,
+          "rr5": 0.0,
+          "trace_id": "tr_golden2_baseline_holdout_354b575c496e",
+          "matched_required_units": 0,
+          "required_units": 1,
+          "complete": false,
+          "matched_unit_ids": [],
+          "exact_single_page_units": 0,
+          "gold_source_context_pages": [
+            18,
+            53,
+            75,
+            86,
+            93,
+            94,
+            112,
+            144,
+            145,
+            146,
+            148,
+            149,
+            152,
+            153,
+            155,
+            157,
+            158,
+            345,
+            363,
+            405,
+            406,
+            437,
+            438
+          ],
+          "prompt_content_tokens": 14039
+        },
+        "after": {
+          "rank": 2,
+          "hit5": true,
+          "rr5": 0.5,
+          "trace_id": "tr_golden2_selected_holdout_354b575c496e",
+          "matched_required_units": 0,
+          "required_units": 1,
+          "complete": false,
+          "matched_unit_ids": [],
+          "exact_single_page_units": 0,
+          "gold_source_context_pages": [
+            18,
+            75,
+            76,
+            77,
+            86,
+            93,
+            94,
+            144,
+            145,
+            146,
+            148,
+            149,
+            150,
+            152,
+            153,
+            155,
+            157,
+            158,
+            363,
+            438
+          ],
+          "prompt_content_tokens": 10313
+        },
+        "lost_required_unit_ids": [],
+        "gained_required_unit_ids": [],
+        "answer_accuracy_measured": false
+      },
+      {
+        "cohort": "previously_exposed_final100",
+        "question_id": "gold500-inkjet-075",
+        "question": "DCP-T830DW로 ID 카드 양면을 원래 크기 그대로 한 페이지에 복사하려면 어떻게 하나요?",
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "gold_physical_pdf_pages": [
+          155
+        ],
+        "change": "unchanged",
+        "before": {
+          "rank": 1,
+          "hit5": true,
+          "rr5": 1.0,
+          "trace_id": "tr_golden2_baseline_holdout_a157406f73cc",
+          "matched_required_units": 0,
+          "required_units": 1,
+          "complete": false,
+          "matched_unit_ids": [],
+          "exact_single_page_units": 0,
+          "gold_source_context_pages": [
+            53,
+            60,
+            61,
+            64,
+            67,
+            71,
+            86,
+            87,
+            144,
+            145,
+            146,
+            148,
+            149,
+            150,
+            152,
+            153,
+            155,
+            157,
+            158,
+            316,
+            350,
+            437,
+            459,
+            460
+          ],
+          "prompt_content_tokens": 17037
+        },
+        "after": {
+          "rank": 1,
+          "hit5": true,
+          "rr5": 1.0,
+          "trace_id": "tr_golden2_selected_holdout_a157406f73cc",
+          "matched_required_units": 0,
+          "required_units": 1,
+          "complete": false,
+          "matched_unit_ids": [],
+          "exact_single_page_units": 0,
+          "gold_source_context_pages": [
+            60,
+            64,
+            66,
+            67,
+            86,
+            87,
+            93,
+            144,
+            146,
+            149,
+            150,
+            152,
+            153,
+            155,
+            157,
+            158,
+            316,
+            350,
+            437,
+            460
+          ],
+          "prompt_content_tokens": 11189
+        },
+        "lost_required_unit_ids": [],
+        "gained_required_unit_ids": [],
+        "answer_accuracy_measured": false
+      },
+      {
+        "cohort": "previously_exposed_final100",
+        "question_id": "gold500-inkjet-088",
+        "question": "MFC-T930DW에 저장되어 아직 송신되지 않은 팩스 작업을 확인하거나 취소하려면 어떻게 하나요?",
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "gold_physical_pdf_pages": [
+          172
+        ],
+        "change": "unchanged",
+        "before": {
+          "rank": 1,
+          "hit5": true,
+          "rr5": 1.0,
+          "trace_id": "tr_golden2_baseline_holdout_0af4098f8a39",
+          "matched_required_units": 0,
+          "required_units": 1,
+          "complete": false,
+          "matched_unit_ids": [],
+          "exact_single_page_units": 0,
+          "gold_source_context_pages": [
+            109,
+            161,
+            168,
+            169,
+            171,
+            172,
+            174,
+            186,
+            187,
+            191,
+            193,
+            210,
+            224,
+            302,
+            308,
+            309,
+            353,
+            354,
+            361,
+            365,
+            368,
+            370,
+            428,
+            440
+          ],
+          "prompt_content_tokens": 10282
+        },
+        "after": {
+          "rank": 1,
+          "hit5": true,
+          "rr5": 1.0,
+          "trace_id": "tr_golden2_selected_holdout_0af4098f8a39",
+          "matched_required_units": 0,
+          "required_units": 1,
+          "complete": false,
+          "matched_unit_ids": [],
+          "exact_single_page_units": 0,
+          "gold_source_context_pages": [
+            109,
+            161,
+            166,
+            168,
+            171,
+            172,
+            186,
+            191,
+            193,
+            194,
+            210,
+            211,
+            224,
+            302,
+            353,
+            354,
+            361,
+            368,
+            428,
+            440
+          ],
+          "prompt_content_tokens": 9823
+        },
+        "lost_required_unit_ids": [],
+        "gained_required_unit_ids": [],
+        "answer_accuracy_measured": false
+      },
+      {
+        "cohort": "previously_exposed_final100",
+        "question_id": "gold500-inkjet-110",
+        "question": "DCP-T830DW 제어판에서 SSID와 암호를 입력해 무선 네트워크에 연결하는 순서는 무엇인가요?",
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "gold_physical_pdf_pages": [
+          243,
+          244
+        ],
+        "change": "unchanged",
+        "before": {
+          "rank": 1,
+          "hit5": true,
+          "rr5": 1.0,
+          "trace_id": "tr_golden2_baseline_holdout_460115f1c323",
+          "matched_required_units": 1,
+          "required_units": 2,
+          "complete": false,
+          "matched_unit_ids": [
+            "gold500-inkjet-110-p244"
+          ],
+          "exact_single_page_units": 1,
+          "gold_source_context_pages": [
+            237,
+            239,
+            240,
+            243,
+            244,
+            246,
+            247,
+            248,
+            250,
+            251,
+            257,
+            258,
+            260,
+            261,
+            263,
+            268,
+            359,
+            360,
+            362,
+            370,
+            434,
+            462
+          ],
+          "prompt_content_tokens": 16387
+        },
+        "after": {
+          "rank": 1,
+          "hit5": true,
+          "rr5": 1.0,
+          "trace_id": "tr_golden2_selected_holdout_460115f1c323",
+          "matched_required_units": 1,
+          "required_units": 2,
+          "complete": false,
+          "matched_unit_ids": [
+            "gold500-inkjet-110-p244"
+          ],
+          "exact_single_page_units": 1,
+          "gold_source_context_pages": [
+            143,
+            235,
+            239,
+            240,
+            243,
+            244,
+            246,
+            247,
+            250,
+            251,
+            257,
+            260,
+            261,
+            269,
+            359,
+            362,
+            434,
+            435
+          ],
+          "prompt_content_tokens": 14126
+        },
+        "lost_required_unit_ids": [],
+        "gained_required_unit_ids": [],
+        "answer_accuracy_measured": false
+      },
+      {
+        "cohort": "previously_exposed_final100",
+        "question_id": "gold500-laser-148",
+        "question": "MFC-L2920DW에서 로그 저장 오류 시 인쇄 취소를 선택하면 수신 팩스도 인쇄가 취소되나요?",
+        "source_file": "laser_dcpl2508dw.pdf",
+        "gold_physical_pdf_pages": [
+          400
+        ],
+        "change": "unchanged",
+        "before": {
+          "rank": 1,
+          "hit5": true,
+          "rr5": 1.0,
+          "trace_id": "tr_golden2_baseline_holdout_5ff73eb92bd4",
+          "matched_required_units": 0,
+          "required_units": 1,
+          "complete": false,
+          "matched_unit_ids": [],
+          "exact_single_page_units": 0,
+          "gold_source_context_pages": [
+            78,
+            86,
+            149,
+            166,
+            167,
+            183,
+            189,
+            190,
+            196,
+            199,
+            200,
+            244,
+            396,
+            397,
+            398,
+            399,
+            400,
+            401,
+            402,
+            452,
+            454,
+            472,
+            482,
+            488
+          ],
+          "prompt_content_tokens": 11028
+        },
+        "after": {
+          "rank": 1,
+          "hit5": true,
+          "rr5": 1.0,
+          "trace_id": "tr_golden2_selected_holdout_5ff73eb92bd4",
+          "matched_required_units": 0,
+          "required_units": 1,
+          "complete": false,
+          "matched_unit_ids": [],
+          "exact_single_page_units": 0,
+          "gold_source_context_pages": [
+            78,
+            86,
+            159,
+            166,
+            167,
+            183,
+            185,
+            186,
+            196,
+            396,
+            397,
+            398,
+            399,
+            400,
+            401,
+            402,
+            451,
+            454,
+            472,
+            488
+          ],
+          "prompt_content_tokens": 8911
+        },
+        "lost_required_unit_ids": [],
+        "gained_required_unit_ids": [],
+        "answer_accuracy_measured": false
+      }
+    ],
+    "required_unit_changes": [],
+    "hit_change_ledger": "artifacts/golden-search-eval/comparisons/final100-hit-change-ledger.jsonl",
+    "hit_change_ledger_sha256": "946ac16361a1c6db044efeb919c16d8d67835ee0a4cbf0aceca78f00adb1f2df",
+    "rank_change_ledger": "artifacts/golden-search-eval/comparisons/final100-rank-change-ledger.jsonl",
+    "rank_change_ledger_sha256": "2cf50307cada52f5652bfa33b4293ca7f1a51fa2e480e3c3357b32014b36fe6e"
+  },
+  "api_total": {
+    "http_requests": 8,
+    "query_texts": 478,
+    "reported_embedding_total_tokens": 21364
+  },
+  "api_development": {
+    "http_requests": 7,
+    "query_texts": 403,
+    "reported_embedding_total_tokens": 18148
+  },
+  "api_final100": {
+    "http_requests": 1,
+    "query_texts": 75,
+    "reported_embedding_total_tokens": 3216
+  },
+  "freeze_verification": {
+    "path": "artifacts/golden-search-eval/final-freeze-verification.json",
+    "sha256": "cc8b9e64bc0b87dac83a0ee926850dc26fe8930a3df337ad17eef0226f01aa50",
+    "all_checks_passed": true
+  },
+  "api_ledger": {
+    "path": "artifacts/golden-search-eval/api-usage-ledger-final.json",
+    "sha256": "3f5c96fea241f4df79f854d4f01032d917a3d4e2b55f5bae9629065386dfd07d"
+  },
+  "limits": [
+    "The final100 had already been exposed before this round; it is not a new unseen holdout.",
+    "The selected policy was fixed before this round accessed the final100. No post-result code/config/data tuning occurred.",
+    "Hit/MRR are retrieval metrics. Literal page-anchor coverage and exact single-page support do not establish generated-answer factual or citation accuracy.",
+    "Semantic source review addresses explicitly enumerated newly-lost cases only; no complete manual answer-accuracy review of the development400 or final100 is claimed.",
+    "Prompt content tokens use local o200k_base and exclude output and unknown framing. They are not provider billed generation usage.",
+    "No candidate simultaneously establishes 90-95% answer accuracy and an actual 100k-200k total generation-token budget."
+  ]
+}

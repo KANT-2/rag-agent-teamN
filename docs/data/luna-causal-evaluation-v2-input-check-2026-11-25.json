@@ -1,0 +1,4093 @@
+{
+  "comparison": "combined-v1 to combined-v2 icon-only correction",
+  "source_database_open_mode": "read-only/query-only",
+  "index_versions": {
+    "combined": "idx_b8f4650839",
+    "combined_v2": "idx_4495f37954"
+  },
+  "parsed_pages_before": 1108,
+  "parsed_pages_after": 1108,
+  "chunks_before": 3096,
+  "chunks_after": 3096,
+  "representations_before": 2027,
+  "representations_after": 2027,
+  "page_changes_excluding_runtime_ms": [
+    {
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_page": 528,
+      "fields": [
+        "text",
+        "parsing_provenance"
+      ],
+      "before_text_sha256": "2b3158de9949a536ef6911fabb64ee405c3ec399b8244ec94f0a1a2e6071afd0",
+      "after_text_sha256": "d39aa679d5e7798baa6df5ebb71e06bccb1d63bece24fe22dab75254380aab68"
+    }
+  ],
+  "changed_chunk_field_counts": {
+    "text": 2,
+    "char_end": 337,
+    "token_count": 2,
+    "char_start": 335
+  },
+  "chunk_changes": [
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00503",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        528
+      ],
+      "level": "page",
+      "fields": [
+        "text",
+        "char_end",
+        "token_count"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00504",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        529
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00505",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        530
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00506",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        531
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00507",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        532
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00508",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        533
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00509",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        534
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00510",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        535
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00511",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        536
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00512",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        537
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00513",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        538
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00514",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        540
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00515",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        541
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00516",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        542
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00517",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        543
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00518",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        544
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00519",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        545
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00520",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        546
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00521",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        547
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00522",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        548
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00523",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        549
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00524",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        550
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00525",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        551
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00526",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        552
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00527",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        553
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00528",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        554
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00529",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        555
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00530",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        557
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00531",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        558
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00532",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        559
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00533",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        560
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00534",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        561
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00535",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        562
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00536",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        563
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00537",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        564
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00538",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        565
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00539",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        566
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00540",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        567
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00541",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        568
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00542",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        569
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00543",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        570
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00544",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        571
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00545",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        572
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00546",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        573
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00547",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        574
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00548",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        575
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00549",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        576
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00550",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        578
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00551",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        579
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00552",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        580
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00553",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        581
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00554",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        582
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00555",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        583
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00556",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        584
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00557",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        585
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00558",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        586
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00559",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        587
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00560",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        588
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00561",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        589
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00562",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        590
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00563",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        591
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00564",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        592
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00565",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        593
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00566",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        594
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00567",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        596
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00568",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        597
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00569",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        598
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00570",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        599
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00571",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        600
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00572",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        601
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00573",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        602
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00574",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        603
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00575",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        604
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00576",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        605
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00577",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        606
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00578",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        607
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00579",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        608
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00580",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        609
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00581",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        610
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00582",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        611
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00583",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        612
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00584",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        613
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00585",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        614
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00586",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        615
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00587",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        617
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00588",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        618
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00589",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        619
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00590",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        620
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00591",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        621
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00592",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        622
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00593",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        623
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00594",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        624
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00595",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        625
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00596",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        626
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00597",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        627
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00598",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        628
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00599",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        629
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00600",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        630
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00601",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        631
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00602",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        632
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-pag016847-00603",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        633
+      ],
+      "level": "page",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-00982",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        528
+      ],
+      "level": "chunk",
+      "fields": [
+        "text",
+        "char_end",
+        "token_count"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-00983",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        529
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-00984",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        530
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-00985",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        531
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-00986",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        532
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-00987",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        533
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-00988",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        534
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-00989",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        535
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-00990",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        536
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-00991",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        536
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-00992",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        537
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-00993",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        537
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-00994",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        538
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-00995",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        538
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-00996",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        538
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-00997",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        538
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-00998",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        540
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-00999",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        540
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01000",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        540
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01001",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        541
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01002",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        541
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01003",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        541
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01004",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        542
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01005",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        543
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01006",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        543
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01007",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        543
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01008",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        544
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01009",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        544
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01010",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        544
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01011",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        544
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01012",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        545
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01013",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        546
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01014",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        546
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01015",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        546
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01016",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        546
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01017",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        547
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01018",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        547
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01019",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        548
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01020",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        548
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01021",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        549
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01022",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        549
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01023",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        549
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01024",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        549
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01025",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        550
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01026",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        551
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01027",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        551
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01028",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        551
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01029",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        551
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01030",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        552
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01031",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        552
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01032",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        552
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01033",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        553
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01034",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        553
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01035",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        553
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01036",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        554
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01037",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        554
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01038",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        555
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01039",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        555
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01040",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        555
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01041",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        555
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01042",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        557
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01043",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        557
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01044",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        557
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01045",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        557
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01046",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        558
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01047",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        559
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01048",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        559
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01049",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        559
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01050",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        560
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01051",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        560
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01052",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        560
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01053",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        561
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01054",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        561
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01055",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        562
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01056",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        562
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01057",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        563
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01058",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        563
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01059",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        564
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01060",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        565
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01061",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        566
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01062",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        566
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01063",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        566
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01064",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        567
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01065",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        568
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01066",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        568
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01067",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        568
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01068",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        569
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01069",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        569
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01070",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        569
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01071",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        570
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01072",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        570
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01073",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        571
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01074",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        571
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01075",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        571
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01076",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        572
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01077",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        572
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01078",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        572
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01079",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        573
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01080",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        573
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01081",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        573
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01082",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        574
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01083",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        574
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01084",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        574
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01085",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        575
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01086",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        575
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01087",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        576
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01088",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        576
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01089",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        578
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01090",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        578
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01091",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        578
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01092",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        579
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01093",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        579
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01094",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        580
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01095",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        580
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01096",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        580
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01097",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        581
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01098",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        581
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01099",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        581
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01100",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        582
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01101",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        582
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01102",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        582
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01103",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        583
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01104",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        583
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01105",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        583
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01106",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        584
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01107",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        585
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01108",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        585
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01109",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        585
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01110",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        586
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01111",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        586
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01112",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        586
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01113",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        587
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01114",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        587
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01115",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        587
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01116",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        588
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01117",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        588
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01118",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        588
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01119",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        589
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01120",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        589
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01121",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        589
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01122",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        590
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01123",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        590
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01124",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        590
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01125",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        591
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01126",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        591
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01127",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        591
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01128",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        592
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01129",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        592
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01130",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        592
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01131",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        593
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01132",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        593
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01133",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        593
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01134",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        594
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01135",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        594
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01136",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        596
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01137",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        596
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01138",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        596
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01139",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        597
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01140",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        597
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01141",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        597
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01142",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        598
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01143",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        598
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01144",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        598
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01145",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        599
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01146",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        599
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01147",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        599
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01148",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        600
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01149",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        600
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01150",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        600
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01151",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        601
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01152",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        601
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01153",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        601
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01154",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        602
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01155",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        602
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01156",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        602
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01157",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        603
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01158",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        603
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01159",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        603
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01160",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        604
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01161",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        604
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01162",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        605
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01163",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        605
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01164",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        606
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01165",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        606
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01166",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        606
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01167",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        606
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01168",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        607
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01169",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        607
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01170",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        608
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01171",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        608
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01172",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        609
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01173",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        610
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01174",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        610
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01175",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        610
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01176",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        611
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01177",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        611
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01178",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        611
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01179",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        612
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01180",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        612
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01181",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        613
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01182",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        614
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01183",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        615
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01184",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        617
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01185",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        617
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01186",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        618
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01187",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        618
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01188",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        619
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01189",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        619
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01190",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        620
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01191",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        620
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01192",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        621
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01193",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        622
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01194",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        622
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01195",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        623
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01196",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        624
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01197",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        624
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01198",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        624
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01199",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        625
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01200",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        625
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01201",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        626
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01202",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        626
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01203",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        627
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01204",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        627
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01205",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        627
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01206",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        628
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01207",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        628
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01208",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        628
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01209",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        629
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01210",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        629
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01211",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        629
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01212",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        630
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01213",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        630
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01214",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        630
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01215",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        631
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01216",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        632
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    },
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-01217",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        633
+      ],
+      "level": "chunk",
+      "fields": [
+        "char_start",
+        "char_end"
+      ]
+    }
+  ],
+  "representation_changes": [
+    {
+      "chunk_id": "laser_dcpl2508dw-chu6ca062-00982",
+      "source_file": "laser_dcpl2508dw.pdf",
+      "physical_pages": [
+        528
+      ],
+      "before": "일반 유지보수 > 남은 부품 수명 확인\nHL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW\n\n1. `[ 설정 ]` > `[ 모든 설정 ]` > `[ 기기 정보 ]` > `[ 부품 수명 ]` 를 누릅니다.\n\n2. LCD에 남은 드럼 수명이 대략적으로 표시됩니다.\n\n3. 를 누릅니다.\n\n- 대략적인 토너 카트리지의 남은 수명을 표시하려면 LCD에서 을 누른 다음 `[ 토너 수명 ]` 을 누릅니다.",
+      "after": "일반 유지보수 > 남은 부품 수명 확인\nHL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW\n\n1. `[ 설정 ]` > `[ 모든 설정 ]` > `[ 기기 정보 ]` > `[ 부품 수명 ]` 를 누릅니다.\n\n2. LCD에 남은 드럼 수명이 대략적으로 표시됩니다.\n\n3. [집 모양 아이콘]을 누릅니다.\n\n- 대략적인 토너 카트리지의 남은 수명을 표시하려면 LCD에서 [검은 세로 막대 모양 아이콘]을 누른 다음 `[ 토너 수명 ]` 을 누릅니다."
+    }
+  ],
+  "no_scope_or_section_change": true,
+  "offset_note": "Subsequent character offsets move when corrected text length changes; unchanged text is not a new content edit."
+}

@@ -1,0 +1,20 @@
+{
+  "schema": "causal_reproduction_packager_tests_v1",
+  "synthetic_only": true,
+  "actual_experiment_archive_created": false,
+  "passed": 8,
+  "checks": [
+    "JSONL raw bytes, Unicode, spaces, LF/CRLF exact",
+    "NPY headers and float32 rows exact; shared row stored once",
+    "Only three permitted index tables hydrated into new DB",
+    "Fresh replay copies exact vectors/config/minimal DB without stored output overwrite or credentials",
+    "Populated credential-shaped JSON field rejected",
+    "Env/PDF/DB/credential/traversal paths rejected",
+    "Changed source after inventory rejected",
+    "Existing destination never overwritten"
+  ],
+  "toy_archive_bytes": 10104,
+  "exact_file_verification": true,
+  "packager_sha256": "6189db10721b8058aacb4e2beb4d4521d42ee52ecc173d50ead97efef27b78ac",
+  "timestamp_unix": 1795594314.9632664
+}

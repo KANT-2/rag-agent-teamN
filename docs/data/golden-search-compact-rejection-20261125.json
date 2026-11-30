@@ -1,0 +1,1670 @@
+{
+  "schema_version": "golden-search-compact-rejection-v1",
+  "reviewed_at": "2026-11-25",
+  "reviewer": "causal_content",
+  "decision": "Reject retrieved_spans_v1(top_k24,max_tokens30000) as the selected configuration. Preserve implementation as an isolated experiment; no app edit or deployment.",
+  "global_fixed_comparison": {
+    "parent": "model_neutral",
+    "compact": "model_neutral_compact_replay30000",
+    "kind": "context-only replay; inherited retrieval/rank metrics",
+    "post_hit_payloads_structurally_identical": 400,
+    "rank_metrics_identical": 400,
+    "before": {
+      "n_cases": 400,
+      "errors": 0,
+      "page_metric_denominator": 400,
+      "hit_at_5_count": 366,
+      "hit_at_5": 0.915,
+      "mrr_at_5": 0.7378333333333333,
+      "context_page_hit_count": 399,
+      "evidence_unit_denominator": 435,
+      "matched_evidence_units": 403,
+      "evidence_unit_recall": 0.9264367816091954,
+      "context_complete_case_denominator": 400,
+      "context_complete_cases": 369,
+      "exact_single_page_evidence_units": 403,
+      "exact_single_page_complete_cases": 369,
+      "ambiguous_context_records": 0,
+      "answer_generation_calls": 0,
+      "answer_accuracy": null,
+      "actual_answer_citation_accuracy": null
+    },
+    "after": {
+      "n_cases": 400,
+      "errors": 0,
+      "page_metric_denominator": 400,
+      "hit_at_5_count": 366,
+      "hit_at_5": 0.915,
+      "mrr_at_5": 0.7378333333333333,
+      "context_page_hit_count": 399,
+      "evidence_unit_denominator": 435,
+      "matched_evidence_units": 324,
+      "evidence_unit_recall": 0.7448275862068966,
+      "context_complete_case_denominator": 400,
+      "context_complete_cases": 293,
+      "exact_single_page_evidence_units": 324,
+      "exact_single_page_complete_cases": 293,
+      "ambiguous_context_records": 0,
+      "answer_generation_calls": 0,
+      "answer_accuracy": null,
+      "actual_answer_citation_accuracy": null
+    },
+    "literal_units_lost": 79,
+    "literal_units_gained": 0,
+    "questions_losing_at_least_one_literal_unit": 77,
+    "o200k_prompt_content_tokens_mean_before": 12880.9675,
+    "o200k_prompt_content_tokens_mean_after": 7712.095,
+    "prompt_content_reduction_percent": 40.12798339876256,
+    "prompt_token_definition": "Sum of cached o200k_base tokenization of message content; excludes provider chat framing and output. It is not billed usage or the competition final total.",
+    "semantic_scope": "No full400 semantic reassessment was performed. Do not call the 76-case fixed-completeness drop 76 wrong answers."
+  },
+  "causal_spot_check": {
+    "nine_screened_cases": [
+      "gold500-inkjet-008",
+      "gold500-inkjet-020",
+      "gold500-inkjet-026",
+      "gold500-laser-040",
+      "gold500-laser-119",
+      "gold500-laser-231",
+      "gold500-inkjet-050",
+      "gold500-inkjet-155",
+      "gold500-inkjet-205"
+    ],
+    "five_primary_real_fact_loss_cases": [
+      "gold500-inkjet-050",
+      "gold500-inkjet-155",
+      "gold500-inkjet-205",
+      "gold500-laser-040",
+      "gold500-laser-119"
+    ],
+    "intervention": "Only context.params.top_k24→50; retrieved_spans_v1/max_tokens30000, query/model filters/index/post payload/app code fixed. All40 contributing child spans fit in each primary top50 replay.",
+    "replayed_top24_equals_saved_compact24": true,
+    "result": "Four primary cases recover the missing source facts at top50. One still lacks the unselected sibling. Of these four semantic recoveries, the two-model LCD case remains a frozen literal failure because required fragments are in separate ContextRecords.",
+    "first_loss_category_counts": {
+      "first_round_parent_breadth_and_top24_cut": 4,
+      "contributor_only_pool_omits_unretrieved_sibling": 1
+    },
+    "fixed_literal_recovery_primary_cases": 3,
+    "semantic_source_fact_recovery_primary_cases": 4,
+    "generation_calls": 0,
+    "embedding_calls": 0,
+    "new_retrieval_calls": 0,
+    "app_code_changes": 0,
+    "not_a_performance_recommendation": "top50 increases prompt content substantially and cannot restore a sibling that did not contribute to retrieval; this spot check does not establish a cost-effective new configuration."
+  },
+  "cases": [
+    {
+      "question_id": "gold500-inkjet-050",
+      "question": "DCP-T830DW에서 여러 개의 인쇄 작업을 한꺼번에 취소하려면 어떤 버튼을 얼마나 누르나요?",
+      "category": "procedure_button_and_duration",
+      "required_source_fact": "중지/나가기 버튼을 약 4초간 길게 눌러 여러 인쇄 작업을 취소한다.",
+      "source_evidence": {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "source_pdf_sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+        "pdf_page": 109,
+        "printed_page": "103",
+        "native_text_sha256": "44bd7244b5844c964811dfa5b62e91bd88445020dc82b7a9c580157b20720395",
+        "native_text": " Home > 인쇄 > 인쇄 작업 취소\n인쇄 작업 취소\n>> DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T830DW/\nDCP-T835DW\n>> MFC-T930DW/MFC-T935DW\nDCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/\nDCP-T830DW/DCP-T835DW\n1. 중지/나가기을 누릅니다.\n복수의 인쇄 작업을 취소하려면 중지/나가기을 약 4초간 길게 누릅니다.\nMFC-T930DW/MFC-T935DW\n1. 중지/나가기을 누릅니다.\n복수의 인쇄 작업을 취소하려면 중지/나가기을 약 4초간 길게 누릅니다.\n  관련 정보\n• 인쇄\n \n103\n",
+        "review_method": "direct original PDF native text; relevant table/model layout additionally rendered for ink304 and ink421"
+      },
+      "source_scope_additional_page": null,
+      "source_v2_page_text_sha256": "97bc2dc97a621e4be804efa4af8e7f1a3f6eb334160476e0e56547f72d3dcbc4",
+      "source_v2_section_path": [
+        "인쇄",
+        "인쇄 작업 취소"
+      ],
+      "full_parent_text_equals_current_v2": true,
+      "original_Luna_raw_assessment": "not assessed; original request/raw output remains unverified",
+      "parent_trace_id": "tr_golden2_model_neutral_dev_b2b2a7f53f15",
+      "compact_original_trace_id": "tr_golden2_context_model_neutral_compact_replay30000_dev_b2b2a7f53f15",
+      "causal_replay_trace_ids": {
+        "top24": "tr_compact_causal_top24_b2b2a7f53f15",
+        "top50": "tr_compact_causal_top50_b2b2a7f53f15"
+      },
+      "saved_post_hits_sha256": "f86a71149103aa664dc0abca2018010af02cbbdda768cf4f1c683dfd517edd8f",
+      "parent_chunk_id": "inkjet_dcpt830dw-pag016847-00101",
+      "parent_rank": 1,
+      "lost_gold_unit_ids": [
+        "gold500-inkjet-050-p109"
+      ],
+      "gold_units": [
+        {
+          "unit_id": "gold500-inkjet-050-p109",
+          "description": "인쇄: DCP-T830DW에서 여러 개의 인쇄 작업을 한꺼번에 취소하려면 어떤 버튼을 얼마나 누르나요? — PDF 109쪽의 필수 근거",
+          "alternatives": [
+            {
+              "source_file": "inkjet_dcpt830dw.pdf",
+              "pdf_pages": [
+                109
+              ],
+              "all_of": [
+                "복수의 인쇄 작업을 취소하려면 중지/나가기을 약 4초간 길게"
+              ],
+              "any_of": []
+            }
+          ],
+          "required_models": [
+            "DCP-T830DW"
+          ]
+        }
+      ],
+      "first_failure_stage": "context",
+      "first_failure_substage": "first_round_then_top_k",
+      "first_missing_output_stage": "retrieved_spans_selection then context_assembly",
+      "reason": "제목만 있는 child141이 첫 번째로 남고, 이미 검색된 DCP 절차 child142는 36개 부모의 첫 child 뒤인 37위로 밀렸다. 전체 compact24 문맥에서 4초 취소 조작이 사라졌다.",
+      "first_round_parent_count": 36,
+      "second_round_count": 4,
+      "parent_to_span_mapping": {
+        "parent_chunk_id": "inkjet_dcpt830dw-pag016847-00101",
+        "parent_rank": 1,
+        "contributor_ids": [
+          "inkjet_dcpt830dw-chu6ca062-00141",
+          "inkjet_dcpt830dw-chu6ca062-00142"
+        ],
+        "candidate_span_ids": [
+          "inkjet_dcpt830dw-chu6ca062-00141",
+          "inkjet_dcpt830dw-chu6ca062-00142"
+        ],
+        "parent_fallback": false
+      },
+      "required_child_ids": [
+        "inkjet_dcpt830dw-chu6ca062-00142"
+      ],
+      "indexed_target_children": [
+        {
+          "chunk_id": "inkjet_dcpt830dw-chu6ca062-00141",
+          "parent_id": "inkjet_dcpt830dw-pag016847-00101",
+          "char_start": 54068,
+          "char_end": 54080,
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            109
+          ],
+          "applicable_models": [
+            "DCP-T530DW",
+            "DCP-T535DW",
+            "DCP-T536DW",
+            "DCP-T730DW",
+            "DCP-T735DW",
+            "DCP-T830DW",
+            "DCP-T835DW",
+            "MFC-T930DW",
+            "MFC-T935DW"
+          ],
+          "model_scope_basis": "document_default",
+          "text": "# 인쇄 작업 취소",
+          "text_sha256": "2b87d55b91cf87b84947c013a2af041130dd2b3bbe6bd9a1c0a3b58bf99487da",
+          "contributing_to_parent": true,
+          "compact_candidate_position": 1,
+          "included_at_top24": true,
+          "included_at_top50": true,
+          "exclusion_at_top24": []
+        },
+        {
+          "chunk_id": "inkjet_dcpt830dw-chu6ca062-00142",
+          "parent_id": "inkjet_dcpt830dw-pag016847-00101",
+          "char_start": 54080,
+          "char_end": 54220,
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            109
+          ],
+          "applicable_models": [
+            "DCP-T530DW",
+            "DCP-T535DW",
+            "DCP-T536DW",
+            "DCP-T730DW",
+            "DCP-T735DW",
+            "DCP-T830DW",
+            "DCP-T835DW"
+          ],
+          "model_scope_basis": "explicit",
+          "text": "DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/\nDCP-T830DW/DCP-T835DW\n\n1. 중지/나가기 을 누릅니다.\n\n복수의 인쇄 작업을 취소하려면 중지/나가기 을 약 4초간 길게 누릅니다.",
+          "text_sha256": "dd4350d3fb301105be36fd04f35da2ed43c4e2039a7906b981d7a30458dc737b",
+          "contributing_to_parent": true,
+          "compact_candidate_position": 37,
+          "included_at_top24": false,
+          "included_at_top50": true,
+          "exclusion_at_top24": [
+            {
+              "chunk_id": "inkjet_dcpt830dw-chu6ca062-00142",
+              "reason": "beyond_top_k(24)"
+            }
+          ]
+        },
+        {
+          "chunk_id": "inkjet_dcpt830dw-chu6ca062-00143",
+          "parent_id": "inkjet_dcpt830dw-pag016847-00101",
+          "char_start": 54220,
+          "char_end": 54306,
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            109
+          ],
+          "applicable_models": [
+            "MFC-T930DW",
+            "MFC-T935DW"
+          ],
+          "model_scope_basis": "explicit",
+          "text": "## MFC-T930DW/MFC-T935DW\n\n1. 중지/나가기 을 누릅니다.\n\n복수의 인쇄 작업을 취소하려면 중지/나가기 을 약 4초간 길게 누릅니다.",
+          "text_sha256": "2175f9e9a33f7a342d4d452c4222e05914da87cb57785020710dc0f77adb0484",
+          "contributing_to_parent": false,
+          "compact_candidate_position": null,
+          "included_at_top24": false,
+          "included_at_top50": false,
+          "exclusion_at_top24": []
+        }
+      ],
+      "metrics": {
+        "full_parent24": {
+          "n_context_records": 24,
+          "fixed_literal_score": {
+            "n_evidence_units": 1,
+            "n_matched_evidence_units": 1,
+            "evidence_unit_recall": 1.0,
+            "evidence_complete": true,
+            "evidence_matches": [
+              {
+                "unit_id": "gold500-inkjet-050-p109",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00101",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      109
+                    ]
+                  }
+                ]
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "estimated_context_tokens": 5854,
+          "o200k_context_tokens": 9482,
+          "o200k_prompt_content_tokens": 11611
+        },
+        "compact24": {
+          "n_context_records": 24,
+          "fixed_literal_score": {
+            "n_evidence_units": 1,
+            "n_matched_evidence_units": 0,
+            "evidence_unit_recall": 0.0,
+            "evidence_complete": false,
+            "evidence_matches": [
+              {
+                "unit_id": "gold500-inkjet-050-p109",
+                "matched": false,
+                "records": []
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "estimated_context_tokens": 3182,
+          "o200k_context_tokens": 5281,
+          "o200k_prompt_content_tokens": 7374
+        },
+        "compact50": {
+          "n_context_records": 40,
+          "fixed_literal_score": {
+            "n_evidence_units": 1,
+            "n_matched_evidence_units": 1,
+            "evidence_unit_recall": 1.0,
+            "evidence_complete": true,
+            "evidence_matches": [
+              {
+                "unit_id": "gold500-inkjet-050-p109",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-chu6ca062-00142",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      109
+                    ]
+                  }
+                ]
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "estimated_context_tokens": 5790,
+          "o200k_context_tokens": 9412,
+          "o200k_prompt_content_tokens": 12646
+        }
+      },
+      "same_page_fragment_diagnostic_top24": [
+        {
+          "unit_id": "gold500-inkjet-050-p109",
+          "matched_across_records": false,
+          "matches": []
+        }
+      ],
+      "same_page_fragment_diagnostic_top50": [
+        {
+          "unit_id": "gold500-inkjet-050-p109",
+          "matched_across_records": true,
+          "matches": [
+            {
+              "file": "inkjet_dcpt830dw.pdf",
+              "page": 109,
+              "record_count": 2
+            }
+          ]
+        }
+      ],
+      "semantic_required_facts_restored_by_top50": true,
+      "top50_actual_contributing_records": 40,
+      "token_budget_was_not_binding": true,
+      "all_context_record_text_fidelity": true,
+      "probe_case_file": "artifacts/golden-search-eval/compact_causal_probe_additions/cases.jsonl",
+      "probe_trace_file": "artifacts/golden-search-eval/compact_causal_probe_additions/traces.jsonl"
+    },
+    {
+      "question_id": "gold500-inkjet-155",
+      "question": "MFC-T930DW에 '잉크 흡수재 꽉 참'이 표시되면 사용자가 어떤 조치를 해야 하나요?",
+      "category": "table_error_to_action",
+      "required_source_fact": "[잉크 흡수재 꽉 참]이면 잉크 업소버 상자 교체가 필요하며 Brother 고객 서비스 또는 현지 공인 서비스 센터에 문의한다. 원문은 교체가 보증 대상에 포함되지 않는다고 명시한다.",
+      "source_evidence": {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "source_pdf_sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+        "pdf_page": 304,
+        "printed_page": "298",
+        "native_text_sha256": "1b444984e6ca344b6037a2abda0b7cd66b216a4c78ec031d787ca9b1bb9d397a",
+        "native_text": "오류 메시지\n원인\n조치\n이 오류 메시지는 일부 잉크가 남아 있는\n경우에도 잉크 도트 카운터가 잘못된 경우\n나타날 수 있습니다.\n잉크 탱크를 다시 채웠는지 여부를 확인하\n기 위해 LCD에 메시지가 나타날 수 있습\n니다. c([예])를 눌러 다시 보급된 컬러의\n잉크 도트 카운터를 재설정합니다. 다시\n보급되지 않은 컬러의 경우 d([아니요])\n를 누릅니다.\nuu 관련 정보: 잉크 탱크 다시 채우기\n잉크 잔량이 낮거나 잉크를 다시 채워야\n하는 경우라도 여전히 스캔할 수 있습니\n다.\n[잉크 부족]\n하나 이상의 잉크 탱크에 있는 잉크 잔량\n이 부족합니다.\n이 오류 메시지는 일부 잉크가 남아 있는\n경우에도 잉크 도트 카운터가 잘못된 경우\n나타날 수 있습니다.\n잉크 탱크의 창을 통해 실제 남아 있는 잉\n크 잔량을 확인합니다.\n남아 있는 잉크 레벨이 최소 보급 표시 아\n래 최소 라인 이하에 위치할 경우 잉크 탱\n크를 다시 채우십시오.\n잉크 탱크를 다시 채웠는지 여부를 확인하\n기 위해 LCD에 메시지가 나타날 수 있습\n니다. c([예])를 눌러 다시 보급된 컬러의\n잉크 도트 카운터를 재설정합니다. 다시\n보급되지 않은 컬러의 경우 d([아니요])\n를 누릅니다.\nuu 관련 정보: 잉크 탱크 다시 채우기\n[잉크 잔량을 확인하고4개\n의 잉크 탱크모두에 잉크가\n있으면OK을(를) 누르세요.]\n일부 잉크가 사용되었으며 제품에서 잉크\n잔량을 확인해야 합니다.\n잉크 탱크의 창을 통해 실제 남아 있는 잉\n크 잔량을 확인합니다.\n남아 있는 잉크 레벨이 최소 보급 표시 아\n래 최소 라인 이하에 위치할 경우 잉크 탱\n크를 다시 채우십시오.\n[잉크 흡수재 꽉 참]\n잉크 업소버 상자 또는 세척 상자를 교체\n해야 합니다. 이러한 구성품은 Brother 제\n품의 최적화된 성능을 보장하기 위해 주기\n적으로 교체해야 할 수 있습니다. 교체 주\n기는 잉크 시스템을 청소하는 데 필요한\n정화 및 세척 횟수에 따라 다릅니다. 제품\n에서 청소가 자주 필요할수록 이러한 상자\n가 빠르게 채워집니다. 교체는 보증 대상\n에 포함되지 않습니다.\n잉크 업소버 상자를 교체해야 합니다.\nBrother 고객 서비스 또는 현지 Brother\n공인 서비스 센터에 문의하여 제품에 대한\n서비스를 받으십시오.\n[장치 없음]\nWi-Fi Direct 네트워크를 구성할 경우\nBrother 제품이 모바일 장치를 찾을 수 없\n습니다.\n•\n제품과 모바일 장치가 Wi-Fi Direct 모\n드에 있는지 확인하십시오.\n•\n모바일 장치를 Brother 제품 가까이로\n이동하십시오.\n•\nBrother 제품과 모바일 장치를 장애물\n이 없는 곳으로 이동하십시오.\n•\nWi-Fi Direct 네트워크를 수동으로 구\n성하는 경우 올바른 암호를 입력했는\n지 확인하십시오.\n•\n모바일 장치에 IP 주소를 얻기 위한 구\n성 페이지가 있는 경우 모바일 장치의\nIP 주소가 DHCP를 통해 구성되었는지\n확인하십시오.\n[재급지된 용지 없음]\n용지 픽업 롤러 표면에 종이 가루가 쌓였\n습니다.\n용지 픽업 롤러를 청소하십시오.\nuu 관련 정보: 용지 픽업 롤러 청소\n[저온]\n실내 온도가 너무 낮습니다.\n실내 온도를 높인 후에 제품을 실내 온도\n로 따뜻하게 하십시오. 제품이 예열되면\n다시 시도하십시오.\n[전면 용지걸림]\n[전면 용지걸림 반복]\n제품 내부에 용지가 걸렸습니다.\n걸린 용지를 조심스럽게 제거합니다.\n298\n",
+        "review_method": "direct original PDF native text; relevant table/model layout additionally rendered for ink304 and ink421"
+      },
+      "source_scope_additional_page": 301,
+      "source_v2_page_text_sha256": "b449b02e9470f384d7da90e748a15b8b7f883fab141cccb4e19c8a1826dfe617",
+      "source_v2_section_path": [
+        "문제 해결",
+        "오류 및 유지보수 메시지"
+      ],
+      "full_parent_text_equals_current_v2": true,
+      "original_Luna_raw_assessment": "not assessed; original request/raw output remains unverified",
+      "parent_trace_id": "tr_golden2_model_neutral_dev_a5b6c5dd33f9",
+      "compact_original_trace_id": "tr_golden2_context_model_neutral_compact_replay30000_dev_a5b6c5dd33f9",
+      "causal_replay_trace_ids": {
+        "top24": "tr_compact_causal_top24_a5b6c5dd33f9",
+        "top50": "tr_compact_causal_top50_a5b6c5dd33f9"
+      },
+      "saved_post_hits_sha256": "8d8d18bb207911db2424e06c59bc54e7e904e3efe0133989e856621f777a8824",
+      "parent_chunk_id": "inkjet_dcpt830dw-pag016847-00294",
+      "parent_rank": 2,
+      "lost_gold_unit_ids": [
+        "gold500-inkjet-155-p304"
+      ],
+      "gold_units": [
+        {
+          "unit_id": "gold500-inkjet-155-p304",
+          "description": "오류·진단: MFC-T930DW에 '잉크 흡수재 꽉 참'이 표시되면 사용자가 어떤 조치를 해야 하나요? — PDF 304쪽의 필수 근거",
+          "alternatives": [
+            {
+              "source_file": "inkjet_dcpt830dw.pdf",
+              "pdf_pages": [
+                304
+              ],
+              "all_of": [
+                "[잉크 흡수재 꽉 참]",
+                "Brother 고객 서비스 또는 현지 Brother 공인 서비스 센터",
+                "교체는 보증 대상에 포함되지"
+              ],
+              "any_of": []
+            }
+          ],
+          "required_models": [
+            "MFC-T930DW"
+          ]
+        }
+      ],
+      "first_failure_stage": "context",
+      "first_failure_substage": "first_round_then_top_k",
+      "first_missing_output_stage": "retrieved_spans_selection then context_assembly",
+      "reason": "같은 표의 잉크 부족 등 앞부분 child505만 남았다. 필요한 오류명·원인·조치가 모두 들어 있는 child506은 34위로 밀려 제외됐다. 표 셀 문자열은 수정되지 않았지만 정답 행을 포함한 원래 청크 전체가 최종 문맥에서 빠졌다.",
+      "first_round_parent_count": 33,
+      "second_round_count": 7,
+      "parent_to_span_mapping": {
+        "parent_chunk_id": "inkjet_dcpt830dw-pag016847-00294",
+        "parent_rank": 2,
+        "contributor_ids": [
+          "inkjet_dcpt830dw-chu6ca062-00505",
+          "inkjet_dcpt830dw-chu6ca062-00506"
+        ],
+        "candidate_span_ids": [
+          "inkjet_dcpt830dw-chu6ca062-00505",
+          "inkjet_dcpt830dw-chu6ca062-00506"
+        ],
+        "parent_fallback": false
+      },
+      "required_child_ids": [
+        "inkjet_dcpt830dw-chu6ca062-00506"
+      ],
+      "indexed_target_children": [
+        {
+          "chunk_id": "inkjet_dcpt830dw-chu6ca062-00505",
+          "parent_id": "inkjet_dcpt830dw-pag016847-00294",
+          "char_start": 172315,
+          "char_end": 173169,
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            304
+          ],
+          "applicable_models": [
+            "MFC-T930DW",
+            "MFC-T935DW"
+          ],
+          "model_scope_basis": "explicit",
+          "text": "| 열 1 | 열 2 | 열 3 |\n| --- | --- | --- |\n| 오류 메시지 | 원인 | 조치 |\n|  | 이 오류 메시지는 일부 잉크가 남아 있는 경우에도 잉크 도트 카운터가 잘못된 경우 나타날 수 있습니다. | 잉크 탱크를 다시 채웠는지 여부를 확인하기 위해 LCD에 메시지가 나타날 수 있습니다. c([예])를 눌러 다시 보급된 컬러의 잉크 도트 카운터를 재설정합니다. 다시 보급되지 않은 컬러의 경우 d([아니요]) 를 누릅니다. uu 관련 정보: 잉크 탱크 다시 채우기 잉크 잔량이 낮거나 잉크를 다시 채워야하는 경우라도 여전히 스캔할 수 있습니다. |\n| [잉크 부족] | 하나 이상의 잉크 탱크에 있는 잉크 잔량이 부족합니다. 이 오류 메시지는 일부 잉크가 남아 있는 경우에도 잉크 도트 카운터가 잘못된 경우 나타날 수 있습니다. | 잉크 탱크의 창을 통해 실제 남아 있는 잉크 잔량을 확인합니다. 남아 있는 잉크 레벨이 최소 보급 표시 아래 최소 라인 이하에 위치할 경우 잉크 탱크를 다시 채우십시오. 잉크 탱크를 다시 채웠는지 여부를 확인하기 위해 LCD에 메시지가 나타날 수 있습니다. c([예])를 눌러 다시 보급된 컬러의 잉크 도트 카운터를 재설정합니다. 다시 보급되지 않은 컬러의 경우 d([아니요]) 를 누릅니다. uu 관련 정보: 잉크 탱크 다시 채우기 |\n| [잉크 잔량을 확인하고4개의 잉크 탱크모두에 잉크가 있으면OK을(를) 누르세요.] | 일부 잉크가 사용되었으며 제품에서 잉크 잔량을 확인해야 합니다. | 잉크 탱크의 창을 통해 실제 남아 있는 잉크 잔량을 확인합니다. 남아 있는 잉크 레벨이 최소 보급 표시 아래 최소 라인 이하에 위치할 경우 잉크 탱크를 다시 채우십시오. |",
+          "text_sha256": "7bc1c48ba5f06a6cabdef63ed19ba6750e1bcdb9aeab4958ca6adf6f1496eccf",
+          "contributing_to_parent": true,
+          "compact_candidate_position": 2,
+          "included_at_top24": true,
+          "included_at_top50": true,
+          "exclusion_at_top24": []
+        },
+        {
+          "chunk_id": "inkjet_dcpt830dw-chu6ca062-00506",
+          "parent_id": "inkjet_dcpt830dw-pag016847-00294",
+          "char_start": 173169,
+          "char_end": 174035,
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            304
+          ],
+          "applicable_models": [
+            "MFC-T930DW",
+            "MFC-T935DW"
+          ],
+          "model_scope_basis": "explicit",
+          "text": "| [잉크 흡수재 꽉 참] | 잉크 업소버 상자 또는 세척 상자를 교체해야 합니다. 이러한 구성품은 Brother 제품의 최적화된 성능을 보장하기 위해 주기적으로 교체해야 할 수 있습니다. 교체 주기는 잉크 시스템을 청소하는 데 필요한 정화 및 세척 횟수에 따라 다릅니다. 제품에서 청소가 자주 필요할수록 이러한 상자가 빠르게 채워집니다. 교체는 보증 대상에 포함되지 않습니다. | 잉크 업소버 상자를 교체해야 합니다. Brother 고객 서비스 또는 현지 Brother 공인 서비스 센터에 문의하여 제품에 대한 서비스를 받으십시오. |\n| [장치 없음] | Wi-Fi Direct 네트워크를 구성할 경우 Brother 제품이 모바일 장치를 찾을 수 없습니다. | • 제품과 모바일 장치가 Wi-Fi Direct 모드에 있는지 확인하십시오. • 모바일 장치를 Brother 제품 가까이로 이동하십시오. • Brother 제품과 모바일 장치를 장애물이 없는 곳으로 이동하십시오. • Wi-Fi Direct 네트워크를 수동으로 구성하는 경우 올바른 암호를 입력했는지 확인하십시오. • 모바일 장치에 IP 주소를 얻기 위한 구성 페이지가 있는 경우 모바일 장치의 IP 주소가 DHCP를 통해 구성되었는지 확인하십시오. |\n| [재급지된 용지 없음] | 용지 픽업 롤러 표면에 종이 가루가 쌓였습니다. | 용지 픽업 롤러를 청소하십시오. uu 관련 정보: 용지 픽업 롤러 청소 |\n| [저온] | 실내 온도가 너무 낮습니다. | 실내 온도를 높인 후에 제품을 실내 온도로 따뜻하게 하십시오. 제품이 예열되면 다시 시도하십시오. |\n| [전면 용지걸림] [전면 용지걸림 반복] | 제품 내부에 용지가 걸렸습니다. | 걸린 용지를 조심스럽게 제거합니다. |",
+          "text_sha256": "559493250c239d7b566cfa87bc3356eda129f6d72a34e4210185d17fe43d54fb",
+          "contributing_to_parent": true,
+          "compact_candidate_position": 34,
+          "included_at_top24": false,
+          "included_at_top50": true,
+          "exclusion_at_top24": [
+            {
+              "chunk_id": "inkjet_dcpt830dw-chu6ca062-00506",
+              "reason": "beyond_top_k(24)"
+            }
+          ]
+        }
+      ],
+      "metrics": {
+        "full_parent24": {
+          "n_context_records": 24,
+          "fixed_literal_score": {
+            "n_evidence_units": 1,
+            "n_matched_evidence_units": 1,
+            "evidence_unit_recall": 1.0,
+            "evidence_complete": true,
+            "evidence_matches": [
+              {
+                "unit_id": "gold500-inkjet-155-p304",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00294",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      304
+                    ]
+                  }
+                ]
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "estimated_context_tokens": 6186,
+          "o200k_context_tokens": 10738,
+          "o200k_prompt_content_tokens": 12636
+        },
+        "compact24": {
+          "n_context_records": 24,
+          "fixed_literal_score": {
+            "n_evidence_units": 1,
+            "n_matched_evidence_units": 0,
+            "evidence_unit_recall": 0.0,
+            "evidence_complete": false,
+            "evidence_matches": [
+              {
+                "unit_id": "gold500-inkjet-155-p304",
+                "matched": false,
+                "records": []
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "estimated_context_tokens": 3492,
+          "o200k_context_tokens": 6384,
+          "o200k_prompt_content_tokens": 8155
+        },
+        "compact50": {
+          "n_context_records": 40,
+          "fixed_literal_score": {
+            "n_evidence_units": 1,
+            "n_matched_evidence_units": 1,
+            "evidence_unit_recall": 1.0,
+            "evidence_complete": true,
+            "evidence_matches": [
+              {
+                "unit_id": "gold500-inkjet-155-p304",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-chu6ca062-00506",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      304
+                    ]
+                  }
+                ]
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "estimated_context_tokens": 6781,
+          "o200k_context_tokens": 11828,
+          "o200k_prompt_content_tokens": 14432
+        }
+      },
+      "same_page_fragment_diagnostic_top24": [
+        {
+          "unit_id": "gold500-inkjet-155-p304",
+          "matched_across_records": false,
+          "matches": []
+        }
+      ],
+      "same_page_fragment_diagnostic_top50": [
+        {
+          "unit_id": "gold500-inkjet-155-p304",
+          "matched_across_records": true,
+          "matches": [
+            {
+              "file": "inkjet_dcpt830dw.pdf",
+              "page": 304,
+              "record_count": 2
+            }
+          ]
+        }
+      ],
+      "semantic_required_facts_restored_by_top50": true,
+      "top50_actual_contributing_records": 40,
+      "token_budget_was_not_binding": true,
+      "all_context_record_text_fidelity": true,
+      "probe_case_file": "artifacts/golden-search-eval/compact_causal_probe_additions/cases.jsonl",
+      "probe_trace_file": "artifacts/golden-search-eval/compact_causal_probe_additions/traces.jsonl"
+    },
+    {
+      "question_id": "gold500-inkjet-205",
+      "question": "DCP-T830DW와 MFC-T930DW의 LCD 명암·밝기 조절 항목과 선택 값은 어떻게 다른가요?",
+      "category": "model_specific_menu_options",
+      "required_source_fact": "DCP-T830DW는 [LCD Contrast]에서 [Light]/[Dark], MFC-T930DW는 [LCD 설정] > [조명]에서 [밝게]/[중간]/[진하게]를 선택한다.",
+      "source_evidence": {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "source_pdf_sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+        "pdf_page": 421,
+        "printed_page": "415",
+        "native_text_sha256": "568bc0ba8adda9c620ef03f48db78f4cf7cbc5cd9896ca3d7606a15a7bf3dbc3",
+        "native_text": " Home > 제품 설정 > 제어판에서 제품 설정 변경 > 일반 설정 > LCD 백라이트 밝기 조정\nLCD 백라이트 밝기 조정\nLCD 화면이 보기 불편한 경우 밝기 설정을 변경해 보십시오.\n>> DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T830DW/\nDCP-T835DW\n>> MFC-T930DW/MFC-T935DW\nDCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/\nDCP-T830DW/DCP-T835DW\n1. 메뉴을 누릅니다.\n2. a 또는 b를 눌러 선택합니다.\na. [General Setup (일반 설정)]을 선택합니다. OK를 누릅니다.\nb. [LCD Contrast (LCD 명암)]를 선택합니다. OK를 누릅니다.\nc.\n[Light (흐리게)] 또는 [Dark (진하게)]를 선택합니다. OK를 누릅니다.\n3. 중지/나가기을 누릅니다.\nMFC-T930DW/MFC-T935DW\n1. 설정을 누릅니다.\n2. a 또는 b를 눌러 선택합니다.\na. [일반 설정]을 선택합니다. OK를 누릅니다.\nb. [LCD 설정]를 선택합니다. OK를 누릅니다.\nc.\n[조명]를 선택합니다. OK를 누릅니다.\nd. [밝게], [중간] 또는 [진하게]를 선택합니다. OK를 누릅니다.\n3. 중지/나가기을 누릅니다.\n  관련 정보\n• 일반 설정\n \n415\n",
+        "review_method": "direct original PDF native text; relevant table/model layout additionally rendered for ink304 and ink421"
+      },
+      "source_scope_additional_page": null,
+      "source_v2_page_text_sha256": "c0a76dd009210b8102409d69c5d9d4e2d869eb4e51d91900cd045fe55bff0a16",
+      "source_v2_section_path": [
+        "제품 설정",
+        "제어판에서 제품 설정 변경",
+        "일반 설정",
+        "LCD 백라이트 밝기 조정"
+      ],
+      "full_parent_text_equals_current_v2": true,
+      "original_Luna_raw_assessment": "not assessed; original request/raw output remains unverified",
+      "parent_trace_id": "tr_golden2_model_neutral_dev_760572d45cf2",
+      "compact_original_trace_id": "tr_golden2_context_model_neutral_compact_replay30000_dev_760572d45cf2",
+      "causal_replay_trace_ids": {
+        "top24": "tr_compact_causal_top24_760572d45cf2",
+        "top50": "tr_compact_causal_top50_760572d45cf2"
+      },
+      "saved_post_hits_sha256": "917897105784ec941c3ccc5ecfff6097c5c72b73fe16490fc8f803012333c9c7",
+      "parent_chunk_id": "inkjet_dcpt830dw-pag016847-00411",
+      "parent_rank": 1,
+      "lost_gold_unit_ids": [
+        "gold500-inkjet-205-p421"
+      ],
+      "gold_units": [
+        {
+          "unit_id": "gold500-inkjet-205-p421",
+          "description": "제품 설정: DCP-T830DW와 MFC-T930DW의 LCD 명암·밝기 조절 항목과 선택 값은 어떻게 다른가요? — PDF 421쪽의 필수 근거",
+          "alternatives": [
+            {
+              "source_file": "inkjet_dcpt830dw.pdf",
+              "pdf_pages": [
+                421
+              ],
+              "all_of": [
+                "[LCD Contrast (LCD 명암)]",
+                "[Light (흐리게)] 또는 [Dark (진하게)]",
+                "[조명]",
+                "[밝게], [중간] 또는 [진하게]"
+              ],
+              "any_of": []
+            }
+          ],
+          "required_models": [
+            "DCP-T830DW",
+            "MFC-T930DW"
+          ]
+        }
+      ],
+      "first_failure_stage": "context",
+      "first_failure_substage": "first_round_then_top_k",
+      "first_missing_output_stage": "retrieved_spans_selection then context_assembly",
+      "reason": "일반 제목·안내 child692만 첫 라운드에 남고 DCP와 MFC의 서로 다른 선택값을 가진 child693/694가 각각 30/31위에서 제외됐다. 다른 문맥 p432/p440은 메뉴 이름만 보존하며 값은 없다. p415의 낮음/중간/높음은 신호음 관련 문맥이므로 LCD 값으로 전용할 수 없다.",
+      "first_round_parent_count": 29,
+      "second_round_count": 11,
+      "parent_to_span_mapping": {
+        "parent_chunk_id": "inkjet_dcpt830dw-pag016847-00411",
+        "parent_rank": 1,
+        "contributor_ids": [
+          "inkjet_dcpt830dw-chu6ca062-00692",
+          "inkjet_dcpt830dw-chu6ca062-00693",
+          "inkjet_dcpt830dw-chu6ca062-00694"
+        ],
+        "candidate_span_ids": [
+          "inkjet_dcpt830dw-chu6ca062-00692",
+          "inkjet_dcpt830dw-chu6ca062-00693",
+          "inkjet_dcpt830dw-chu6ca062-00694"
+        ],
+        "parent_fallback": false
+      },
+      "required_child_ids": [
+        "inkjet_dcpt830dw-chu6ca062-00693",
+        "inkjet_dcpt830dw-chu6ca062-00694"
+      ],
+      "indexed_target_children": [
+        {
+          "chunk_id": "inkjet_dcpt830dw-chu6ca062-00692",
+          "parent_id": "inkjet_dcpt830dw-pag016847-00411",
+          "char_start": 239730,
+          "char_end": 239784,
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            421
+          ],
+          "applicable_models": [
+            "DCP-T530DW",
+            "DCP-T535DW",
+            "DCP-T536DW",
+            "DCP-T730DW",
+            "DCP-T735DW",
+            "DCP-T830DW",
+            "DCP-T835DW",
+            "MFC-T930DW",
+            "MFC-T935DW"
+          ],
+          "model_scope_basis": "document_default",
+          "text": "# LCD 백라이트 밝기 조정\n\nLCD 화면이 보기 불편한 경우 밝기 설정을 변경해 보십시오.",
+          "text_sha256": "6ae5cd2f4a7ca3e3c952f2548dc545cb408d5dea2678d184fdcf31c02338ef5a",
+          "contributing_to_parent": true,
+          "compact_candidate_position": 1,
+          "included_at_top24": true,
+          "included_at_top50": true,
+          "exclusion_at_top24": []
+        },
+        {
+          "chunk_id": "inkjet_dcpt830dw-chu6ca062-00693",
+          "parent_id": "inkjet_dcpt830dw-pag016847-00411",
+          "char_start": 239784,
+          "char_end": 240094,
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            421
+          ],
+          "applicable_models": [
+            "DCP-T530DW",
+            "DCP-T535DW",
+            "DCP-T536DW",
+            "DCP-T730DW",
+            "DCP-T735DW",
+            "DCP-T830DW",
+            "DCP-T835DW"
+          ],
+          "model_scope_basis": "explicit",
+          "text": "DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/\nDCP-T830DW/DCP-T835DW\n\n1. 메뉴 을 누릅니다.\n\n2. ▲ 또는 ▼ 를 눌러 선택합니다.\n\n- a. `[General Setup ( 일반 설정 )]` 을 선택합니다. OK 를 누릅니다.\n\n- b. `[LCD Contrast (LCD 명암 )]` 를 선택합니다. OK 를 누릅니다.\n\n   - c. `[Light ( 흐리게 )]` 또는 `[Dark ( 진하게 )]` 를 선택합니다. OK 를 누릅니다.\n\n3. 중지/나가기 을 누릅니다.",
+          "text_sha256": "1441364c4c4fb4de01c1818209a6f21ddf384dd863a03381a7f57fc623735b3e",
+          "contributing_to_parent": true,
+          "compact_candidate_position": 30,
+          "included_at_top24": false,
+          "included_at_top50": true,
+          "exclusion_at_top24": [
+            {
+              "chunk_id": "inkjet_dcpt830dw-chu6ca062-00693",
+              "reason": "beyond_top_k(24)"
+            }
+          ]
+        },
+        {
+          "chunk_id": "inkjet_dcpt830dw-chu6ca062-00694",
+          "parent_id": "inkjet_dcpt830dw-pag016847-00411",
+          "char_start": 240094,
+          "char_end": 240349,
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_pages": [
+            421
+          ],
+          "applicable_models": [
+            "MFC-T930DW",
+            "MFC-T935DW"
+          ],
+          "model_scope_basis": "explicit",
+          "text": "## MFC-T930DW/MFC-T935DW\n\n1. 설정 을 누릅니다.\n\n2. ▲ 또는 ▼ 를 눌러 선택합니다.\n\n- a. `[ 일반 설정 ]` 을 선택합니다. OK 를 누릅니다.\n\n- b. `[LCD 설정 ]` 를 선택합니다. OK 를 누릅니다.\n\n   - c. `[ 조명 ]` 를 선택합니다. OK 를 누릅니다.\n\n- d. `[ 밝게 ]` , `[ 중간 ]` 또는 `[ 진하게 ]` 를 선택합니다. OK 를 누릅니다.\n\n3. 중지/나가기 을 누릅니다.",
+          "text_sha256": "58cec5814f7c897fbcbf63689f60094986dd3089f20ec38e32e8ddbba4e0dbd9",
+          "contributing_to_parent": true,
+          "compact_candidate_position": 31,
+          "included_at_top24": false,
+          "included_at_top50": true,
+          "exclusion_at_top24": [
+            {
+              "chunk_id": "inkjet_dcpt830dw-chu6ca062-00694",
+              "reason": "beyond_top_k(24)"
+            }
+          ]
+        }
+      ],
+      "metrics": {
+        "full_parent24": {
+          "n_context_records": 24,
+          "fixed_literal_score": {
+            "n_evidence_units": 1,
+            "n_matched_evidence_units": 1,
+            "evidence_unit_recall": 1.0,
+            "evidence_complete": true,
+            "evidence_matches": [
+              {
+                "unit_id": "gold500-inkjet-205-p421",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "inkjet_dcpt830dw-pag016847-00411",
+                    "source_file": "inkjet_dcpt830dw.pdf",
+                    "pdf_pages": [
+                      421
+                    ]
+                  }
+                ]
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "estimated_context_tokens": 8453,
+          "o200k_context_tokens": 12157,
+          "o200k_prompt_content_tokens": 14190
+        },
+        "compact24": {
+          "n_context_records": 24,
+          "fixed_literal_score": {
+            "n_evidence_units": 1,
+            "n_matched_evidence_units": 0,
+            "evidence_unit_recall": 0.0,
+            "evidence_complete": false,
+            "evidence_matches": [
+              {
+                "unit_id": "gold500-inkjet-205-p421",
+                "matched": false,
+                "records": []
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "estimated_context_tokens": 3653,
+          "o200k_context_tokens": 5378,
+          "o200k_prompt_content_tokens": 7063
+        },
+        "compact50": {
+          "n_context_records": 40,
+          "fixed_literal_score": {
+            "n_evidence_units": 1,
+            "n_matched_evidence_units": 0,
+            "evidence_unit_recall": 0.0,
+            "evidence_complete": false,
+            "evidence_matches": [
+              {
+                "unit_id": "gold500-inkjet-205-p421",
+                "matched": false,
+                "records": []
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "estimated_context_tokens": 6217,
+          "o200k_context_tokens": 9073,
+          "o200k_prompt_content_tokens": 11609
+        }
+      },
+      "same_page_fragment_diagnostic_top24": [
+        {
+          "unit_id": "gold500-inkjet-205-p421",
+          "matched_across_records": false,
+          "matches": []
+        }
+      ],
+      "same_page_fragment_diagnostic_top50": [
+        {
+          "unit_id": "gold500-inkjet-205-p421",
+          "matched_across_records": true,
+          "matches": [
+            {
+              "file": "inkjet_dcpt830dw.pdf",
+              "page": 421,
+              "record_count": 3
+            }
+          ]
+        }
+      ],
+      "semantic_required_facts_restored_by_top50": true,
+      "top50_actual_contributing_records": 40,
+      "token_budget_was_not_binding": true,
+      "all_context_record_text_fidelity": true,
+      "probe_case_file": "artifacts/golden-search-eval/compact_causal_probe_additions/cases.jsonl",
+      "probe_trace_file": "artifacts/golden-search-eval/compact_causal_probe_additions/traces.jsonl",
+      "multi_record_metric_counterexample": {
+        "trace_id": "tr_compact_causal_top50_760572d45cf2",
+        "source": "inkjet_dcpt830dw.pdf",
+        "pdf_page": 421,
+        "printed_page": "415",
+        "gold_all_of": [
+          "[LCD Contrast (LCD 명암)]",
+          "[Light (흐리게)] 또는 [Dark (진하게)]",
+          "[조명]",
+          "[밝게], [중간] 또는 [진하게]"
+        ],
+        "records": [
+          {
+            "citation_label": "C30",
+            "chunk_id": "inkjet_dcpt830dw-chu6ca062-00693",
+            "pdf_pages": [
+              421
+            ],
+            "printed_pages": [
+              "415"
+            ],
+            "applicable_models": [
+              "DCP-T530DW",
+              "DCP-T535DW",
+              "DCP-T536DW",
+              "DCP-T730DW",
+              "DCP-T735DW",
+              "DCP-T830DW",
+              "DCP-T835DW"
+            ],
+            "model_scope_basis": "explicit",
+            "char_start": 239784,
+            "char_end": 240094,
+            "text": "DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/\nDCP-T830DW/DCP-T835DW\n\n1. 메뉴 을 누릅니다.\n\n2. ▲ 또는 ▼ 를 눌러 선택합니다.\n\n- a. `[General Setup ( 일반 설정 )]` 을 선택합니다. OK 를 누릅니다.\n\n- b. `[LCD Contrast (LCD 명암 )]` 를 선택합니다. OK 를 누릅니다.\n\n   - c. `[Light ( 흐리게 )]` 또는 `[Dark ( 진하게 )]` 를 선택합니다. OK 를 누릅니다.\n\n3. 중지/나가기 을 누릅니다.",
+            "text_sha256": "1441364c4c4fb4de01c1818209a6f21ddf384dd863a03381a7f57fc623735b3e",
+            "anchor_presence_in_this_record": [
+              true,
+              true,
+              false,
+              false
+            ]
+          },
+          {
+            "citation_label": "C31",
+            "chunk_id": "inkjet_dcpt830dw-chu6ca062-00694",
+            "pdf_pages": [
+              421
+            ],
+            "printed_pages": [
+              "415"
+            ],
+            "applicable_models": [
+              "MFC-T930DW",
+              "MFC-T935DW"
+            ],
+            "model_scope_basis": "explicit",
+            "char_start": 240094,
+            "char_end": 240349,
+            "text": "## MFC-T930DW/MFC-T935DW\n\n1. 설정 을 누릅니다.\n\n2. ▲ 또는 ▼ 를 눌러 선택합니다.\n\n- a. `[ 일반 설정 ]` 을 선택합니다. OK 를 누릅니다.\n\n- b. `[LCD 설정 ]` 를 선택합니다. OK 를 누릅니다.\n\n   - c. `[ 조명 ]` 를 선택합니다. OK 를 누릅니다.\n\n- d. `[ 밝게 ]` , `[ 중간 ]` 또는 `[ 진하게 ]` 를 선택합니다. OK 를 누릅니다.\n\n3. 중지/나가기 을 누릅니다.",
+            "text_sha256": "58cec5814f7c897fbcbf63689f60094986dd3089f20ec38e32e8ddbba4e0dbd9",
+            "anchor_presence_in_this_record": [
+              false,
+              false,
+              true,
+              true
+            ]
+          }
+        ],
+        "frozen_score": {
+          "n_evidence_units": 1,
+          "n_matched_evidence_units": 0,
+          "evidence_unit_recall": 0.0,
+          "evidence_complete": false,
+          "evidence_matches": [
+            {
+              "unit_id": "gold500-inkjet-205-p421",
+              "matched": false,
+              "records": []
+            }
+          ],
+          "evidence_check_kind": "source_page_and_literal_anchors_v1"
+        },
+        "diagnostic_across_original_records": [
+          {
+            "unit_id": "gold500-inkjet-205-p421",
+            "matched_across_records": true,
+            "matches": [
+              {
+                "file": "inkjet_dcpt830dw.pdf",
+                "page": 421,
+                "record_count": 3
+              }
+            ]
+          }
+        ],
+        "semantic_review": "Both model-specific original spans are present, in separate exact-page citations. This is a scorer limitation for this representation, not evidence that either model-specific option is still absent. No runtime record merge was made."
+      }
+    },
+    {
+      "question_id": "gold500-laser-040",
+      "question": "MFC-L2920DW를 범용 인쇄에 등록하기 전에 시간과 네트워크에서 점검할 두 가지는 무엇인가요?",
+      "category": "procedure_prerequisites_and_model_scope",
+      "required_source_fact": "MFC-L2920DW 범용 인쇄 등록 전에 시간대에 맞는 날짜·시간을 설정하고, 네트워크가 프록시를 사용하면 프록시 서버 설정을 구성한다.",
+      "source_evidence": {
+        "source_file": "laser_dcpl2508dw.pdf",
+        "source_pdf_sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+        "pdf_page": 82,
+        "printed_page": "75",
+        "native_text_sha256": "c8e02294357e1f48f7d39bf29ddcebc517ddf8293e0a20d6b71baf01ca42d913",
+        "native_text": " Home > 인쇄 > 범용 인쇄 > 웹 기반 관리를 사용하여 범용 인쇄에 제품 등록\n웹 기반 관리를 사용하여 범용 인쇄에 제품 등록\n관련 모델: MFC-L2920DW\n•\n시간대에 맞는 날짜와 시간을 설정했는지 확인하십시오.\n•\n네트워크에서 프록시 서버를 사용하는 경우 프록시 서버 설정을 구성합니다.\n1. 웹 브라우저를 시작합니다.\n2. 브라우저의 주소 표시줄에 “https://machine’s IP address”(여기서 “machine’s IP address”는 제품의 IP 주\n소)를 입력합니다.\n예:\nhttps://192.168.1.2\n3. 필요한 경우 Login (로그인) 필드에 암호를 입력한 다음 Login (로그인)을 클릭합니다.\n본 제품의 설정을 관리하는 데 필요한 기본 암호는 제품 뒷면에 있으며 “Pwd”로 표시되어 있습니다. 처음\n로그인할 때 화면 지침에 따라 기본 암호를 변경할 수 있습니다.\n4. 왼쪽 탐색 표시줄에서 Network (네트워크) > Network (네트워크) > Protocol (프로토콜)을 클릭합니다.\n왼쪽 탐색 표시줄이 보이지 않을 경우 \n부터 탐색을 시작합니다.\n5. Universal Print (유니버설 인쇄) 확인란을 선택한 다음 Advanced Settings (고급 설정)을 클릭합니다.\n6. 필요한 경우 Device Name (장치 이름) 필드에서 제품의 이름을 변경합니다.\n?, /, \\, “, :, <, >, | 또는 * 문자를 사용하면 전송 오류가 발생할 수 있습니다.\n7. Register (등록)을 클릭합니다.\n오류가 발생하면 화면 지침을 따릅니다.\n8. 범용 인쇄 사용자 코드가 나타납니다. Sign in (로그인) 버튼을 클릭한 다음 사용자 코드를 입력합니다.\n9. 화면 지침에 따라 등록을 완료합니다.\n  관련 정보\n• 범용 인쇄\n관련 내용:\n• 웹 기반 관리를 사용하여 날짜 및 시간 구성\n• 웹 기반 관리를 사용하여 프록시 서버 설정 구성\n \n75\n",
+        "review_method": "direct original PDF native text; relevant table/model layout additionally rendered for ink304 and ink421"
+      },
+      "source_scope_additional_page": null,
+      "source_v2_page_text_sha256": "ba576cae96e7c6730256ce500e6e8ab9cfffb499f8309623fa3ec3d6f904b88e",
+      "source_v2_section_path": [
+        "인쇄",
+        "범용 인쇄",
+        "웹 기반 관리를 사용하여 범용 인쇄에 제품 등록"
+      ],
+      "full_parent_text_equals_current_v2": true,
+      "original_Luna_raw_assessment": "not assessed; original request/raw output remains unverified",
+      "parent_trace_id": "tr_golden2_model_neutral_dev_2c5abf57904d",
+      "compact_original_trace_id": "tr_golden2_context_model_neutral_compact_replay30000_dev_2c5abf57904d",
+      "causal_replay_trace_ids": {
+        "top24": "tr_compact_causal_top24_2c5abf57904d",
+        "top50": "tr_compact_causal_top50_2c5abf57904d"
+      },
+      "saved_post_hits_sha256": "03ec28450246b546dd4377156486da26f0bf75e59ff518338ef8fbceb8b235ef",
+      "parent_chunk_id": "laser_dcpl2508dw-pag016847-00073",
+      "parent_rank": 1,
+      "lost_gold_unit_ids": [
+        "p82"
+      ],
+      "gold_units": [
+        {
+          "unit_id": "p82",
+          "description": "MFC-L2920DW를 범용 인쇄에 등록하기 전에 시간과 네트워크에서 점검할 두 가지는 무엇인가요?",
+          "alternatives": [
+            {
+              "source_file": "laser_dcpl2508dw.pdf",
+              "pdf_pages": [
+                82
+              ],
+              "all_of": [
+                "시간대에 맞는 날짜와 시간",
+                "프록시 서버를 사용하는 경우"
+              ],
+              "any_of": []
+            }
+          ],
+          "required_models": [
+            "MFC-L2920DW"
+          ]
+        }
+      ],
+      "first_failure_stage": "context",
+      "first_failure_substage": "first_round_then_top_k",
+      "first_missing_output_stage": "retrieved_spans_selection then context_assembly",
+      "reason": "제목뿐인 child108이 먼저 남고 MFC-L2920DW 모델 범위·두 전제·등록 절차를 포함한 child109는 30위에서 제외됐다. 다른 작업의 날짜/시간 설명이나 프록시 설정 제목은 범용 인쇄의 두 전제를 충분히 지지하지 않는다.",
+      "first_round_parent_count": 29,
+      "second_round_count": 11,
+      "parent_to_span_mapping": {
+        "parent_chunk_id": "laser_dcpl2508dw-pag016847-00073",
+        "parent_rank": 1,
+        "contributor_ids": [
+          "laser_dcpl2508dw-chu6ca062-00108",
+          "laser_dcpl2508dw-chu6ca062-00109"
+        ],
+        "candidate_span_ids": [
+          "laser_dcpl2508dw-chu6ca062-00108",
+          "laser_dcpl2508dw-chu6ca062-00109"
+        ],
+        "parent_fallback": false
+      },
+      "required_child_ids": [
+        "laser_dcpl2508dw-chu6ca062-00109"
+      ],
+      "indexed_target_children": [
+        {
+          "chunk_id": "laser_dcpl2508dw-chu6ca062-00108",
+          "parent_id": "laser_dcpl2508dw-pag016847-00073",
+          "char_start": 36436,
+          "char_end": 36466,
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_pages": [
+            82
+          ],
+          "applicable_models": [
+            "HL-L2464DW",
+            "DCP-L2605DW",
+            "DCP-L2640DW",
+            "HL-L2480DW",
+            "DCP-L2680DW",
+            "MFC-L2800DW",
+            "MFC-L2805DW",
+            "MFC-L2820DW",
+            "MFC-L2885DW",
+            "MFC-L2880DW",
+            "MFC-L2880DWXL",
+            "MFC-L2920DW"
+          ],
+          "model_scope_basis": "document_default",
+          "text": "# 웹 기반 관리를 사용하여 범용 인쇄에 제품 등록",
+          "text_sha256": "b185a83035093f13d81eb8ea4db81f18863870ba99ee85ac7c891e8e3e038752",
+          "contributing_to_parent": true,
+          "compact_candidate_position": 1,
+          "included_at_top24": true,
+          "included_at_top50": true,
+          "exclusion_at_top24": []
+        },
+        {
+          "chunk_id": "laser_dcpl2508dw-chu6ca062-00109",
+          "parent_id": "laser_dcpl2508dw-pag016847-00073",
+          "char_start": 36466,
+          "char_end": 37367,
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_pages": [
+            82
+          ],
+          "applicable_models": [
+            "MFC-L2920DW"
+          ],
+          "model_scope_basis": "explicit",
+          "text": "관련 모델 : MFC-L2920DW\n\n- 시간대에 맞는 날짜와 시간을 설정했는지 확인하십시오.\n\n- 네트워크에서 프록시 서버를 사용하는 경우 프록시 서버 설정을 구성합니다.\n\n1. 웹 브라우저를 시작합니다.\n\n2. 브라우저의 주소 표시줄에 “https://machine’s IP address”(여기서 “machine’s IP address”는 제품의 IP 주소)를 입력합니다.\n\n예:\n\nhttps://192.168.1.2\n\n3. 필요한 경우 Login (로그인) 필드에 암호를 입력한 다음 Login (로그인) 을 클릭합니다.\n\n본 제품의 설정을 관리하는 데 필요한 기본 암호는 제품 뒷면에 있으며 “ Pwd ”로 표시되어 있습니다. 처음 로그인할 때 화면 지침에 따라 기본 암호를 변경할 수 있습니다.\n\n4. 왼쪽 탐색 표시줄에서 Network (네트워크) > Network (네트워크) > Protocol (프로토콜) 을 클릭합니다.\n\n왼쪽 탐색 표시줄이 보이지 않을 경우 부터 탐색을 시작합니다.\n\n5. Universal Print (유니버설 인쇄) 확인란을 선택한 다음 Advanced Settings (고급 설정) 을 클릭합니다.\n\n6. 필요한 경우 Device Name (장치 이름) 필드에서 제품의 이름을 변경합니다.\n\n?, /, \\, “, :, <, >, | 또는 * 문자를 사용하면 전송 오류가 발생할 수 있습니다.\n\n7. Register (등록) 을 클릭합니다.\n\n오류가 발생하면 화면 지침을 따릅니다.\n\n8. 범용 인쇄 사용자 코드가 나타납니다. Sign in (로그인) 버튼을 클릭한 다음 사용자 코드를 입력합니다.\n\n9. 화면 지침에 따라 등록을 완료합니다.\n\n### 관련 내용:\n\n- 웹 기반 관리를 사용하여 날짜 및 시간 구성\n\n- 웹 기반 관리를 사용하여 프록시 서버 설정 구성",
+          "text_sha256": "31533a8d4915e4e360c8d30dd697792ecc0182f3032999be55cd3c8337dffd8d",
+          "contributing_to_parent": true,
+          "compact_candidate_position": 30,
+          "included_at_top24": false,
+          "included_at_top50": true,
+          "exclusion_at_top24": [
+            {
+              "chunk_id": "laser_dcpl2508dw-chu6ca062-00109",
+              "reason": "beyond_top_k(24)"
+            }
+          ]
+        }
+      ],
+      "metrics": {
+        "full_parent24": {
+          "n_context_records": 24,
+          "fixed_literal_score": {
+            "n_evidence_units": 1,
+            "n_matched_evidence_units": 1,
+            "evidence_unit_recall": 1.0,
+            "evidence_complete": true,
+            "evidence_matches": [
+              {
+                "unit_id": "p82",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "laser_dcpl2508dw-pag016847-00073",
+                    "source_file": "laser_dcpl2508dw.pdf",
+                    "pdf_pages": [
+                      82
+                    ]
+                  }
+                ]
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "estimated_context_tokens": 5449,
+          "o200k_context_tokens": 8094,
+          "o200k_prompt_content_tokens": 10859
+        },
+        "compact24": {
+          "n_context_records": 24,
+          "fixed_literal_score": {
+            "n_evidence_units": 1,
+            "n_matched_evidence_units": 0,
+            "evidence_unit_recall": 0.0,
+            "evidence_complete": false,
+            "evidence_matches": [
+              {
+                "unit_id": "p82",
+                "matched": false,
+                "records": []
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "estimated_context_tokens": 2018,
+          "o200k_context_tokens": 3121,
+          "o200k_prompt_content_tokens": 5438
+        },
+        "compact50": {
+          "n_context_records": 40,
+          "fixed_literal_score": {
+            "n_evidence_units": 1,
+            "n_matched_evidence_units": 1,
+            "evidence_unit_recall": 1.0,
+            "evidence_complete": true,
+            "evidence_matches": [
+              {
+                "unit_id": "p82",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "laser_dcpl2508dw-chu6ca062-00109",
+                    "source_file": "laser_dcpl2508dw.pdf",
+                    "pdf_pages": [
+                      82
+                    ]
+                  }
+                ]
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "estimated_context_tokens": 4195,
+          "o200k_context_tokens": 6498,
+          "o200k_prompt_content_tokens": 9872
+        }
+      },
+      "same_page_fragment_diagnostic_top24": [
+        {
+          "unit_id": "p82",
+          "matched_across_records": false,
+          "matches": []
+        }
+      ],
+      "same_page_fragment_diagnostic_top50": [
+        {
+          "unit_id": "p82",
+          "matched_across_records": true,
+          "matches": [
+            {
+              "file": "laser_dcpl2508dw.pdf",
+              "page": 82,
+              "record_count": 2
+            }
+          ]
+        }
+      ],
+      "semantic_required_facts_restored_by_top50": true,
+      "top50_actual_contributing_records": 40,
+      "token_budget_was_not_binding": true,
+      "all_context_record_text_fidelity": true,
+      "probe_case_file": "artifacts/golden-search-eval/compact_causal_probe/cases.jsonl",
+      "probe_trace_file": "artifacts/golden-search-eval/compact_causal_probe/traces.jsonl"
+    },
+    {
+      "question_id": "gold500-laser-119",
+      "question": "MFC-L2885DW에서 네트워크초기화를 하면 관리자 암호도 지워지나요? 확인 조작은 무엇인가요?",
+      "category": "unretrieved_model_specific_sibling",
+      "required_source_fact": "네트워크 초기화는 관리자 암호를 제외한다. MFC-L2885DW는 [설정] > [모든 설정] > [네트워크] > [네트워크초기화]에서 [OK]를 2초 동안 눌러 확인하고 재부팅한다.",
+      "source_evidence": {
+        "source_file": "laser_dcpl2508dw.pdf",
+        "source_pdf_sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+        "pdf_page": 340,
+        "printed_page": "333",
+        "native_text_sha256": "d1fa14eb219b6522e7b1566e95c729baa694bb505025c77ded1bf60ff0d45393",
+        "native_text": " Home > 네트워크 > 네트워크 기능 > 네트워크 설정을 출고시 초기 설정으로 재설정\n네트워크 설정을 출고시 초기 설정으로 재설정\n구입하신 제품의 제어판을 사용하여 제품의 네트워크 설정을 출하 시 기본 설정으로 재설정합니다. 이렇게 하면\n관리자 암호를 제외한 모든 정보가 재설정됩니다.\n웹 기반 관리를 사용하여 인쇄 서버를 출하 시 초기 설정으로 재설정할 수도 있습니다.\n>> HL-L2464DW/DCP-L2605DW/DCP-L2640DW/MFC-L2800DW/MFC-L2805DW\n>> HL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/\nMFC-L2920DW\nHL-L2464DW/DCP-L2605DW/DCP-L2640DW/MFC-L2800DW/MFC-L2805DW\n1. 메뉴을 누릅니다.\n2. a 또는 b를 눌러 [네트워크] 옵션을 표시한 다음 OK를 누릅니다.\n3. a 또는 b를 눌러 [네트워크초기화] 옵션을 표시한 다음 OK를 누릅니다.\n4. 제품의 지침을 따라 네트워크 설정을 재설정합니다.\n제품이 다시 시작됩니다.\nHL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/\nMFC-L2880DWXL/MFC-L2920DW\n1.\n[설정] > [모든 설정] > [네트워크] > [네트워크초기화]을 누릅니다.\n2. [재설정하면 기기가 재부팅됩니다. 확인하려면 [OK]을 2초 동안 누르십시오.]이 표시됩니다. [OK]를\n2초 동안 눌러 확인합니다.\n제품이 다시 시작됩니다.\n  관련 정보\n• 네트워크 기능\n관련 내용:\n• 제품 재설정\n \n333\n",
+        "review_method": "direct original PDF native text; relevant table/model layout additionally rendered for ink304 and ink421"
+      },
+      "source_scope_additional_page": null,
+      "source_v2_page_text_sha256": "9ab08fc75b8a32f8415574ae8948bbfd7bbd9eebbfd51ec069a9814b323f2c20",
+      "source_v2_section_path": [
+        "네트워크",
+        "네트워크 기능",
+        "네트워크 설정을 출고시 초기 설정으로 재설정"
+      ],
+      "full_parent_text_equals_current_v2": true,
+      "original_Luna_raw_assessment": "not assessed; original request/raw output remains unverified",
+      "parent_trace_id": "tr_golden2_model_neutral_dev_aed9d3ce3ec3",
+      "compact_original_trace_id": "tr_golden2_context_model_neutral_compact_replay30000_dev_aed9d3ce3ec3",
+      "causal_replay_trace_ids": {
+        "top24": "tr_compact_causal_top24_aed9d3ce3ec3",
+        "top50": "tr_compact_causal_top50_aed9d3ce3ec3"
+      },
+      "saved_post_hits_sha256": "7802b3e95f6b8b64db5b1586eec3c88396c2172ad8727a25b7403953919bd9f1",
+      "parent_chunk_id": "laser_dcpl2508dw-pag016847-00319",
+      "parent_rank": 1,
+      "lost_gold_unit_ids": [
+        "p340"
+      ],
+      "gold_units": [
+        {
+          "unit_id": "p340",
+          "description": "MFC-L2885DW에서 네트워크초기화를 하면 관리자 암호도 지워지나요? 확인 조작은 무엇인가요?",
+          "alternatives": [
+            {
+              "source_file": "laser_dcpl2508dw.pdf",
+              "pdf_pages": [
+                340
+              ],
+              "all_of": [
+                "관리자 암호를 제외한",
+                "[네트워크] > [네트워크초기화]",
+                "2초 동안 눌러 확인",
+                "제품이 다시 시작"
+              ],
+              "any_of": []
+            }
+          ],
+          "required_models": [
+            "MFC-L2885DW"
+          ]
+        }
+      ],
+      "first_failure_stage": "context",
+      "first_failure_substage": "contributor_only_candidate_restriction",
+      "first_missing_output_stage": "retrieved_spans_selection then context_assembly",
+      "reason": "parent1의 expanded_from에는 일반 설명 child655만 있다. MFC 절차 child657은 원본·저장 v2·색인·전체 parent에 존재하고 모델 범위도 맞지만 기여 child 목록에는 없다. 압축 후보 집합을 expanded_from으로 제한할 때 처음 빠지며 top50으로 모든 40개 기여 child를 넣어도 복구되지 않는다.",
+      "first_round_parent_count": 36,
+      "second_round_count": 4,
+      "parent_to_span_mapping": {
+        "parent_chunk_id": "laser_dcpl2508dw-pag016847-00319",
+        "parent_rank": 1,
+        "contributor_ids": [
+          "laser_dcpl2508dw-chu6ca062-00655"
+        ],
+        "candidate_span_ids": [
+          "laser_dcpl2508dw-chu6ca062-00655"
+        ],
+        "parent_fallback": false
+      },
+      "required_child_ids": [
+        "laser_dcpl2508dw-chu6ca062-00657"
+      ],
+      "indexed_target_children": [
+        {
+          "chunk_id": "laser_dcpl2508dw-chu6ca062-00655",
+          "parent_id": "laser_dcpl2508dw-pag016847-00319",
+          "char_start": 207747,
+          "char_end": 207912,
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_pages": [
+            340
+          ],
+          "applicable_models": [
+            "HL-L2464DW",
+            "DCP-L2605DW",
+            "DCP-L2640DW",
+            "HL-L2480DW",
+            "DCP-L2680DW",
+            "MFC-L2800DW",
+            "MFC-L2805DW",
+            "MFC-L2820DW",
+            "MFC-L2885DW",
+            "MFC-L2880DW",
+            "MFC-L2880DWXL",
+            "MFC-L2920DW"
+          ],
+          "model_scope_basis": "document_default",
+          "text": "# 네트워크 설정을 출고시 초기 설정으로 재설정\n\n구입하신 제품의 제어판을 사용하여 제품의 네트워크 설정을 출하 시 기본 설정으로 재설정합니다. 이렇게 하면 관리자 암호를 제외한 모든 정보가 재설정됩니다.\n\n웹 기반 관리를 사용하여 인쇄 서버를 출하 시 초기 설정으로 재설정할 수도 있습니다.",
+          "text_sha256": "0fc9e418d4beb2c29641e511f060935f08b7477bc329a4813b7e0f69e445edba",
+          "contributing_to_parent": true,
+          "compact_candidate_position": 1,
+          "included_at_top24": true,
+          "included_at_top50": true,
+          "exclusion_at_top24": []
+        },
+        {
+          "chunk_id": "laser_dcpl2508dw-chu6ca062-00656",
+          "parent_id": "laser_dcpl2508dw-pag016847-00319",
+          "char_start": 207912,
+          "char_end": 208137,
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_pages": [
+            340
+          ],
+          "applicable_models": [
+            "HL-L2464DW",
+            "DCP-L2605DW",
+            "DCP-L2640DW",
+            "MFC-L2800DW",
+            "MFC-L2805DW"
+          ],
+          "model_scope_basis": "explicit",
+          "text": "## HL-L2464DW/DCP-L2605DW/DCP-L2640DW/MFC-L2800DW/MFC-L2805DW\n\n1. 메뉴 을 누릅니다.\n\n2. ▲ 또는 ▼ 를 눌러 `[ 네트워크 ]` 옵션을 표시한 다음 OK 를 누릅니다.\n\n3. ▲ 또는 ▼ 를 눌러 `[ 네트워크초기화 ]` 옵션을 표시한 다음 OK 를 누릅니다.\n\n4. 제품의 지침을 따라 네트워크 설정을 재설정합니다. 제품이 다시 시작됩니다.",
+          "text_sha256": "697dde4739c6cb6a529eaaf5f04a49d6c6680429b5e90ea7189f285bce1ef882",
+          "contributing_to_parent": false,
+          "compact_candidate_position": null,
+          "included_at_top24": false,
+          "included_at_top50": false,
+          "exclusion_at_top24": []
+        },
+        {
+          "chunk_id": "laser_dcpl2508dw-chu6ca062-00657",
+          "parent_id": "laser_dcpl2508dw-pag016847-00319",
+          "char_start": 208137,
+          "char_end": 208412,
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_pages": [
+            340
+          ],
+          "applicable_models": [
+            "HL-L2480DW",
+            "DCP-L2680DW",
+            "MFC-L2820DW",
+            "MFC-L2885DW",
+            "MFC-L2880DW",
+            "MFC-L2880DWXL",
+            "MFC-L2920DW"
+          ],
+          "model_scope_basis": "explicit",
+          "text": "## HL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW\n\n1. `[ 설정 ]` > `[ 모든 설정 ]` > `[ 네트워크 ]` > `[ 네트워크초기화 ]` 을 누릅니다.\n\n2. `[ 재설정하면 기기가 재부팅됩니다 . 확인하려면 [OK] 을 2 초 동안 누르십시오 .]` 이 표시됩니다. `[OK]` 를 2초 동안 눌러 확인합니다.\n\n제품이 다시 시작됩니다.\n\n관련 내용:\n\n- 제품 재설정",
+          "text_sha256": "bdea4d9c16b1fae332817e43312739a557fdf2879904de9f194f0ac06929eda2",
+          "contributing_to_parent": false,
+          "compact_candidate_position": null,
+          "included_at_top24": false,
+          "included_at_top50": false,
+          "exclusion_at_top24": []
+        }
+      ],
+      "metrics": {
+        "full_parent24": {
+          "n_context_records": 24,
+          "fixed_literal_score": {
+            "n_evidence_units": 1,
+            "n_matched_evidence_units": 1,
+            "evidence_unit_recall": 1.0,
+            "evidence_complete": true,
+            "evidence_matches": [
+              {
+                "unit_id": "p340",
+                "matched": true,
+                "records": [
+                  {
+                    "chunk_id": "laser_dcpl2508dw-pag016847-00319",
+                    "source_file": "laser_dcpl2508dw.pdf",
+                    "pdf_pages": [
+                      340
+                    ]
+                  }
+                ]
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "estimated_context_tokens": 5581,
+          "o200k_context_tokens": 8437,
+          "o200k_prompt_content_tokens": 11292
+        },
+        "compact24": {
+          "n_context_records": 24,
+          "fixed_literal_score": {
+            "n_evidence_units": 1,
+            "n_matched_evidence_units": 0,
+            "evidence_unit_recall": 0.0,
+            "evidence_complete": false,
+            "evidence_matches": [
+              {
+                "unit_id": "p340",
+                "matched": false,
+                "records": []
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "estimated_context_tokens": 3482,
+          "o200k_context_tokens": 5338,
+          "o200k_prompt_content_tokens": 8091
+        },
+        "compact50": {
+          "n_context_records": 40,
+          "fixed_literal_score": {
+            "n_evidence_units": 1,
+            "n_matched_evidence_units": 0,
+            "evidence_unit_recall": 0.0,
+            "evidence_complete": false,
+            "evidence_matches": [
+              {
+                "unit_id": "p340",
+                "matched": false,
+                "records": []
+              }
+            ],
+            "evidence_check_kind": "source_page_and_literal_anchors_v1"
+          },
+          "estimated_context_tokens": 5963,
+          "o200k_context_tokens": 9140,
+          "o200k_prompt_content_tokens": 13497
+        }
+      },
+      "same_page_fragment_diagnostic_top24": [
+        {
+          "unit_id": "p340",
+          "matched_across_records": false,
+          "matches": []
+        }
+      ],
+      "same_page_fragment_diagnostic_top50": [
+        {
+          "unit_id": "p340",
+          "matched_across_records": false,
+          "matches": []
+        }
+      ],
+      "semantic_required_facts_restored_by_top50": false,
+      "top50_actual_contributing_records": 40,
+      "token_budget_was_not_binding": true,
+      "all_context_record_text_fidelity": true,
+      "probe_case_file": "artifacts/golden-search-eval/compact_causal_probe/cases.jsonl",
+      "probe_trace_file": "artifacts/golden-search-eval/compact_causal_probe/traces.jsonl"
+    }
+  ],
+  "measurement_counterexamples": [
+    {
+      "question_id": "gold500-inkjet-008",
+      "classification": "annotated_source_span_removed_but_alternative_context_fact_present",
+      "details": "p26 T830 child00028 is pushed to37 and removed. However compact24 C14 QSG-INKJET-CVT830.pdf p6 explicitly supplies the correct T530 side/external and T830 inside-port distinction. Original inkjet p26 independently confirms these facts. The QSG6 image locator was not newly rerendered in this probe, so this observation certifies availability of matching context content, not a new QSG citation audit. Top50 restores p26 children27/28 but the frozen all_of check still fails because two model facts are in separate records.",
+      "source_fact_checked_on": [
+        "inkjet_dcpt830dw.pdf:26"
+      ],
+      "parent_trace_id": "tr_golden2_model_neutral_dev_2a72c38f2506",
+      "compact_trace_id": "tr_golden2_context_model_neutral_compact_replay30000_dev_2a72c38f2506",
+      "probe_top50_trace_id": "tr_compact_causal_top50_2a72c38f2506",
+      "saved_post_hits_sha256": "93f5baef65e150583ff8eff2df7711b5364c55d481667972f28ae6364c758404",
+      "probe_case_file": "artifacts/golden-search-eval/compact_causal_probe/cases.jsonl"
+    },
+    {
+      "question_id": "gold500-inkjet-020",
+      "classification": "exact_procedure_removed_with_partial_alternative_menu_table",
+      "details": "p53 procedure child00058 is pushed to36; compact24 p431 table still gives Tray Setting, selected tray, Paper Type and Paper Size, while the General Setup entry step is not retained in the same procedure. This is a weakened procedure/context binding; do not treat all menu information as absent. Top50 restores the original step sequence.",
+      "parent_trace_id": "tr_golden2_model_neutral_dev_75b2c3f82e0b",
+      "compact_trace_id": "tr_golden2_context_model_neutral_compact_replay30000_dev_75b2c3f82e0b",
+      "probe_top50_trace_id": "tr_compact_causal_top50_75b2c3f82e0b",
+      "saved_post_hits_sha256": "b00a45581aa398977b81d469f4c3f39fc6185b598b346296b6cac12efbf14689",
+      "probe_case_file": "artifacts/golden-search-eval/compact_causal_probe/cases.jsonl"
+    },
+    {
+      "question_id": "gold500-inkjet-026",
+      "classification": "annotated_page_loss_with_complete_alternative_context",
+      "details": "p64 correct table child00082 is pushed to32 but compact24 C1 at inkjet p459 has both model-dependent 210–355.6mm/148–355.6mm ranges and the >297mm one-page condition. Source-page-specific metric fails despite alternative content. No answer generation was performed.",
+      "parent_trace_id": "tr_golden2_model_neutral_dev_b82fb0af583b",
+      "compact_trace_id": "tr_golden2_context_model_neutral_compact_replay30000_dev_b82fb0af583b",
+      "probe_top50_trace_id": "tr_compact_causal_top50_b82fb0af583b",
+      "saved_post_hits_sha256": "745b7ef48c37d4da25f734c5b59b59322239c2488741a8e8d0bc7a1a58edc0c0",
+      "probe_case_file": "artifacts/golden-search-eval/compact_causal_probe/cases.jsonl"
+    },
+    {
+      "question_id": "gold500-laser-231",
+      "classification": "question_core_values_preserved_footnote_lost",
+      "details": "p624 child01196 retains MFC-L2885DW normal49dB(A) and quiet44dB(A) rows, model scope, and pressure/power distinction. ISO7779 is in sibling01197, absent from expanded_from; top50 does not retrieve it. The fixed unit requires ISO7779, but the question asks only the two values. Do not label the core requested values missing.",
+      "parent_trace_id": "tr_golden2_model_neutral_dev_712615a6f007",
+      "compact_trace_id": "tr_golden2_context_model_neutral_compact_replay30000_dev_712615a6f007",
+      "probe_top50_trace_id": "tr_compact_causal_top50_712615a6f007",
+      "saved_post_hits_sha256": "4c9e7d90bfbdb28480c956df7870e031f0e9901facd2aa52cdfc6ba10ba7b8ec",
+      "probe_case_file": "artifacts/golden-search-eval/compact_causal_probe/cases.jsonl"
+    }
+  ],
+  "source_review_artifacts": {
+    "manual_native_pages": [
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "source_pdf_sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+        "pdf_page": 109,
+        "printed_page": "103",
+        "native_text_sha256": "44bd7244b5844c964811dfa5b62e91bd88445020dc82b7a9c580157b20720395",
+        "native_text": " Home > 인쇄 > 인쇄 작업 취소\n인쇄 작업 취소\n>> DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T830DW/\nDCP-T835DW\n>> MFC-T930DW/MFC-T935DW\nDCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/\nDCP-T830DW/DCP-T835DW\n1. 중지/나가기을 누릅니다.\n복수의 인쇄 작업을 취소하려면 중지/나가기을 약 4초간 길게 누릅니다.\nMFC-T930DW/MFC-T935DW\n1. 중지/나가기을 누릅니다.\n복수의 인쇄 작업을 취소하려면 중지/나가기을 약 4초간 길게 누릅니다.\n  관련 정보\n• 인쇄\n \n103\n",
+        "review_method": "direct original PDF native text; relevant table/model layout additionally rendered for ink304 and ink421"
+      },
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "source_pdf_sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+        "pdf_page": 304,
+        "printed_page": "298",
+        "native_text_sha256": "1b444984e6ca344b6037a2abda0b7cd66b216a4c78ec031d787ca9b1bb9d397a",
+        "native_text": "오류 메시지\n원인\n조치\n이 오류 메시지는 일부 잉크가 남아 있는\n경우에도 잉크 도트 카운터가 잘못된 경우\n나타날 수 있습니다.\n잉크 탱크를 다시 채웠는지 여부를 확인하\n기 위해 LCD에 메시지가 나타날 수 있습\n니다. c([예])를 눌러 다시 보급된 컬러의\n잉크 도트 카운터를 재설정합니다. 다시\n보급되지 않은 컬러의 경우 d([아니요])\n를 누릅니다.\nuu 관련 정보: 잉크 탱크 다시 채우기\n잉크 잔량이 낮거나 잉크를 다시 채워야\n하는 경우라도 여전히 스캔할 수 있습니\n다.\n[잉크 부족]\n하나 이상의 잉크 탱크에 있는 잉크 잔량\n이 부족합니다.\n이 오류 메시지는 일부 잉크가 남아 있는\n경우에도 잉크 도트 카운터가 잘못된 경우\n나타날 수 있습니다.\n잉크 탱크의 창을 통해 실제 남아 있는 잉\n크 잔량을 확인합니다.\n남아 있는 잉크 레벨이 최소 보급 표시 아\n래 최소 라인 이하에 위치할 경우 잉크 탱\n크를 다시 채우십시오.\n잉크 탱크를 다시 채웠는지 여부를 확인하\n기 위해 LCD에 메시지가 나타날 수 있습\n니다. c([예])를 눌러 다시 보급된 컬러의\n잉크 도트 카운터를 재설정합니다. 다시\n보급되지 않은 컬러의 경우 d([아니요])\n를 누릅니다.\nuu 관련 정보: 잉크 탱크 다시 채우기\n[잉크 잔량을 확인하고4개\n의 잉크 탱크모두에 잉크가\n있으면OK을(를) 누르세요.]\n일부 잉크가 사용되었으며 제품에서 잉크\n잔량을 확인해야 합니다.\n잉크 탱크의 창을 통해 실제 남아 있는 잉\n크 잔량을 확인합니다.\n남아 있는 잉크 레벨이 최소 보급 표시 아\n래 최소 라인 이하에 위치할 경우 잉크 탱\n크를 다시 채우십시오.\n[잉크 흡수재 꽉 참]\n잉크 업소버 상자 또는 세척 상자를 교체\n해야 합니다. 이러한 구성품은 Brother 제\n품의 최적화된 성능을 보장하기 위해 주기\n적으로 교체해야 할 수 있습니다. 교체 주\n기는 잉크 시스템을 청소하는 데 필요한\n정화 및 세척 횟수에 따라 다릅니다. 제품\n에서 청소가 자주 필요할수록 이러한 상자\n가 빠르게 채워집니다. 교체는 보증 대상\n에 포함되지 않습니다.\n잉크 업소버 상자를 교체해야 합니다.\nBrother 고객 서비스 또는 현지 Brother\n공인 서비스 센터에 문의하여 제품에 대한\n서비스를 받으십시오.\n[장치 없음]\nWi-Fi Direct 네트워크를 구성할 경우\nBrother 제품이 모바일 장치를 찾을 수 없\n습니다.\n•\n제품과 모바일 장치가 Wi-Fi Direct 모\n드에 있는지 확인하십시오.\n•\n모바일 장치를 Brother 제품 가까이로\n이동하십시오.\n•\nBrother 제품과 모바일 장치를 장애물\n이 없는 곳으로 이동하십시오.\n•\nWi-Fi Direct 네트워크를 수동으로 구\n성하는 경우 올바른 암호를 입력했는\n지 확인하십시오.\n•\n모바일 장치에 IP 주소를 얻기 위한 구\n성 페이지가 있는 경우 모바일 장치의\nIP 주소가 DHCP를 통해 구성되었는지\n확인하십시오.\n[재급지된 용지 없음]\n용지 픽업 롤러 표면에 종이 가루가 쌓였\n습니다.\n용지 픽업 롤러를 청소하십시오.\nuu 관련 정보: 용지 픽업 롤러 청소\n[저온]\n실내 온도가 너무 낮습니다.\n실내 온도를 높인 후에 제품을 실내 온도\n로 따뜻하게 하십시오. 제품이 예열되면\n다시 시도하십시오.\n[전면 용지걸림]\n[전면 용지걸림 반복]\n제품 내부에 용지가 걸렸습니다.\n걸린 용지를 조심스럽게 제거합니다.\n298\n",
+        "review_method": "direct original PDF native text; relevant table/model layout additionally rendered for ink304 and ink421"
+      },
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "source_pdf_sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+        "pdf_page": 421,
+        "printed_page": "415",
+        "native_text_sha256": "568bc0ba8adda9c620ef03f48db78f4cf7cbc5cd9896ca3d7606a15a7bf3dbc3",
+        "native_text": " Home > 제품 설정 > 제어판에서 제품 설정 변경 > 일반 설정 > LCD 백라이트 밝기 조정\nLCD 백라이트 밝기 조정\nLCD 화면이 보기 불편한 경우 밝기 설정을 변경해 보십시오.\n>> DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T830DW/\nDCP-T835DW\n>> MFC-T930DW/MFC-T935DW\nDCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/\nDCP-T830DW/DCP-T835DW\n1. 메뉴을 누릅니다.\n2. a 또는 b를 눌러 선택합니다.\na. [General Setup (일반 설정)]을 선택합니다. OK를 누릅니다.\nb. [LCD Contrast (LCD 명암)]를 선택합니다. OK를 누릅니다.\nc.\n[Light (흐리게)] 또는 [Dark (진하게)]를 선택합니다. OK를 누릅니다.\n3. 중지/나가기을 누릅니다.\nMFC-T930DW/MFC-T935DW\n1. 설정을 누릅니다.\n2. a 또는 b를 눌러 선택합니다.\na. [일반 설정]을 선택합니다. OK를 누릅니다.\nb. [LCD 설정]를 선택합니다. OK를 누릅니다.\nc.\n[조명]를 선택합니다. OK를 누릅니다.\nd. [밝게], [중간] 또는 [진하게]를 선택합니다. OK를 누릅니다.\n3. 중지/나가기을 누릅니다.\n  관련 정보\n• 일반 설정\n \n415\n",
+        "review_method": "direct original PDF native text; relevant table/model layout additionally rendered for ink304 and ink421"
+      },
+      {
+        "source_file": "laser_dcpl2508dw.pdf",
+        "source_pdf_sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+        "pdf_page": 82,
+        "printed_page": "75",
+        "native_text_sha256": "c8e02294357e1f48f7d39bf29ddcebc517ddf8293e0a20d6b71baf01ca42d913",
+        "native_text": " Home > 인쇄 > 범용 인쇄 > 웹 기반 관리를 사용하여 범용 인쇄에 제품 등록\n웹 기반 관리를 사용하여 범용 인쇄에 제품 등록\n관련 모델: MFC-L2920DW\n•\n시간대에 맞는 날짜와 시간을 설정했는지 확인하십시오.\n•\n네트워크에서 프록시 서버를 사용하는 경우 프록시 서버 설정을 구성합니다.\n1. 웹 브라우저를 시작합니다.\n2. 브라우저의 주소 표시줄에 “https://machine’s IP address”(여기서 “machine’s IP address”는 제품의 IP 주\n소)를 입력합니다.\n예:\nhttps://192.168.1.2\n3. 필요한 경우 Login (로그인) 필드에 암호를 입력한 다음 Login (로그인)을 클릭합니다.\n본 제품의 설정을 관리하는 데 필요한 기본 암호는 제품 뒷면에 있으며 “Pwd”로 표시되어 있습니다. 처음\n로그인할 때 화면 지침에 따라 기본 암호를 변경할 수 있습니다.\n4. 왼쪽 탐색 표시줄에서 Network (네트워크) > Network (네트워크) > Protocol (프로토콜)을 클릭합니다.\n왼쪽 탐색 표시줄이 보이지 않을 경우 \n부터 탐색을 시작합니다.\n5. Universal Print (유니버설 인쇄) 확인란을 선택한 다음 Advanced Settings (고급 설정)을 클릭합니다.\n6. 필요한 경우 Device Name (장치 이름) 필드에서 제품의 이름을 변경합니다.\n?, /, \\, “, :, <, >, | 또는 * 문자를 사용하면 전송 오류가 발생할 수 있습니다.\n7. Register (등록)을 클릭합니다.\n오류가 발생하면 화면 지침을 따릅니다.\n8. 범용 인쇄 사용자 코드가 나타납니다. Sign in (로그인) 버튼을 클릭한 다음 사용자 코드를 입력합니다.\n9. 화면 지침에 따라 등록을 완료합니다.\n  관련 정보\n• 범용 인쇄\n관련 내용:\n• 웹 기반 관리를 사용하여 날짜 및 시간 구성\n• 웹 기반 관리를 사용하여 프록시 서버 설정 구성\n \n75\n",
+        "review_method": "direct original PDF native text; relevant table/model layout additionally rendered for ink304 and ink421"
+      },
+      {
+        "source_file": "laser_dcpl2508dw.pdf",
+        "source_pdf_sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+        "pdf_page": 340,
+        "printed_page": "333",
+        "native_text_sha256": "d1fa14eb219b6522e7b1566e95c729baa694bb505025c77ded1bf60ff0d45393",
+        "native_text": " Home > 네트워크 > 네트워크 기능 > 네트워크 설정을 출고시 초기 설정으로 재설정\n네트워크 설정을 출고시 초기 설정으로 재설정\n구입하신 제품의 제어판을 사용하여 제품의 네트워크 설정을 출하 시 기본 설정으로 재설정합니다. 이렇게 하면\n관리자 암호를 제외한 모든 정보가 재설정됩니다.\n웹 기반 관리를 사용하여 인쇄 서버를 출하 시 초기 설정으로 재설정할 수도 있습니다.\n>> HL-L2464DW/DCP-L2605DW/DCP-L2640DW/MFC-L2800DW/MFC-L2805DW\n>> HL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/\nMFC-L2920DW\nHL-L2464DW/DCP-L2605DW/DCP-L2640DW/MFC-L2800DW/MFC-L2805DW\n1. 메뉴을 누릅니다.\n2. a 또는 b를 눌러 [네트워크] 옵션을 표시한 다음 OK를 누릅니다.\n3. a 또는 b를 눌러 [네트워크초기화] 옵션을 표시한 다음 OK를 누릅니다.\n4. 제품의 지침을 따라 네트워크 설정을 재설정합니다.\n제품이 다시 시작됩니다.\nHL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/\nMFC-L2880DWXL/MFC-L2920DW\n1.\n[설정] > [모든 설정] > [네트워크] > [네트워크초기화]을 누릅니다.\n2. [재설정하면 기기가 재부팅됩니다. 확인하려면 [OK]을 2초 동안 누르십시오.]이 표시됩니다. [OK]를\n2초 동안 눌러 확인합니다.\n제품이 다시 시작됩니다.\n  관련 정보\n• 네트워크 기능\n관련 내용:\n• 제품 재설정\n \n333\n",
+        "review_method": "direct original PDF native text; relevant table/model layout additionally rendered for ink304 and ink421"
+      },
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "source_pdf_sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+        "pdf_page": 301,
+        "printed_page": "295",
+        "native_text_sha256": "a5aabb715d2572817cca2bfac470566e3e746081437546a2d425c08dc6225e98",
+        "native_text": "오류 메시지\n원인\n조치\n[Tray not detected (용\n지함이 없음)]\n[Paper Tray 1 not\ndetected (용지함 1을 찾\n을 수 없음)]\n용지함이 완전히 삽입되지 않았습니다.\n용지함을 서서히 밀어서 제품에 완전히 넣\n습니다.\n용지 또는 이물질이 있을 경우 용지함이\n제대로 삽입되지 않습니다.\n제품에서 용지함을 당겨 꺼내고 걸린 용지\n또는 이물질을 제거합니다. 걸린 용지를\n찾거나 제거할 수 없는 경우 uu 관련 정\n보: 프린터 용지 걸림 또는 용지 걸림\n[스캔 불가 ##]\n제품에 기계적인 문제가 있습니다.\n제품을 끄고 플러그를 뽑아서 몇 분 정도\n기다렸다가 플러그를 꽂고 다시 켭니다.\nMFC-T930DW/MFC-T935DW\n오류 메시지\n원인\n조치\n[1번 용지함 설정]\n[MP 용지함 설정]\n이 메시지는 용지 종류와 크기를 확인하는\n설정이 활성화된 경우에 표시됩니다.\n이 확인 메시지를 표시하지 않으려면 해당\n설정을 Off로 변경하십시오.\nuu 관련 정보: 용지 확인 설정 변경\n[MP 용지함 걸림]\n제품 내부에 용지가 걸렸습니다.\n걸린 용지를 조심스럽게 제거합니다.\nuu 관련 정보: 용지가 다용도 용지함에서\n걸림(다용도 용지함 걸림)\n용지 조정대가 올바른 용지 크기로 설정되\n지 않았습니다.\n용지 조정대가 올바른 용지 크기로 설정되\n어 있는지 확인합니다.\n[MP 용지함 급지 불량]\n용지가 부족하거나 용지를 다용도 용지함\n에 제대로 넣지 않았습니다.\n다음 중 하나를 수행합니다.\n•\n다용도 용지함에 용지를 다시 채우고 c\n를 누릅니다.\n•\n용지를 제거한 다음 다시 넣고 c를 누\n릅니다.\nuu 관련 정보: 다용도 용지함에 용지 적\n재\n[Wi-Fi Direct에장치를더\n이상 연결할 수없습니다.]\nBrother 제품이 그룹 소유자인 경우 최대\n모바일 장치 수가 이미 Wi-Fi Direct 네트\n워크에 연결되어 있습니다.\nBrother 제품과 다른 모바일 장치 간의 현\n재 연결이 종료된 후 Wi-Fi Direct 설정을\n다시 구성하십시오. 네트워크 구성 보고서\n를 인쇄하여 연결 상태를 확인할 수 있습\n니다.\nuu 관련 정보: 네트워크 구성 보고서 인\n쇄\n[고온]\n실내 온도가 너무 높습니다.\n실내 온도를 낮춘 후에 제품을 실내 온도\n로 식히십시오. 제품이 식으면 다시 시도\n하십시오.\n[내부/MP 용지걸림]\n[내부/MP 걸림 반복]\n제품 내부에 용지가 걸렸습니다.\n걸린 용지를 조심스럽게 제거합니다.\nuu 관련 정보: 용지가 다용도 용지함 안\n쪽 및 내부에서 걸림(용지 걸림/안쪽/MP\n걸림)\n용지 조정대가 올바른 용지 크기로 설정되\n지 않았습니다.\n용지 조정대가 올바른 용지 크기로 설정되\n어 있는지 확인합니다.\n[내부/전면 용지걸림]\n[용지걸림 반복]\n제품 내부에 용지가 걸렸습니다.\n걸린 용지를 조심스럽게 제거합니다.\nuu 관련 정보: 제품의 내부 및 앞쪽에서\n용지가 걸림(내부/전면 걸림)\n용지 조정대가 올바른 용지 크기로 설정되\n어 있는지 확인합니다.\nA5 이하 크기의 용지를 적재할 때는 용지\n함을 확장하지 마십시오.\n[덮개 열림.]\n스캐너 커버가 제대로 잠기지 않았습니다. 스캐너 커버를 들어 올린 다음 다시 닫으\n십시오.\n295\n",
+        "review_method": "direct original PDF native text; relevant table/model layout additionally rendered for ink304 and ink421"
+      },
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "source_pdf_sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+        "pdf_page": 26,
+        "printed_page": "20",
+        "native_text_sha256": "160f27c53e2686b8c945ca7edfe9762d0340aced4a43a4005d84b4835537908a",
+        "native_text": " Home > 제품 소개 > Brother 제품의 USB / 이더넷 포트 위치\nBrother 제품의 USB / 이더넷 포트 위치\n•\n케이블에 대한 자세한 내용은 uu 인터페이스 사양\n•\n제품 사용에 필요한 드라이버 및 소프트웨어를 설치하려면 support.brother.com/downloads에서 구입하\n신 모델의 다운로드 페이지로 이동합니다.\n>> DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW\n>> DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW\nDCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW\nUSB 포트는 그림과 같이 제품 외부에 있습니다.\nDCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW\nUSB 및 이더넷 포트는 제품 내부에 있습니다(이더넷 포트는 특정 모델에서만 사용할 수 있음).\n1. 양손을 제품의 양쪽 측면에 있는 플라스틱 탭 아래에 넣고 스캐너 커버(1)를 열린 위치로 들어올립니다.\n1\n2. 그림과 같이 제품 내부의 올바른 포트(사용하는 케이블 기준)를 찾습니다.\n케이블을 케이블 채널을 통과해서 제품의 뒷면으로 조심스럽게 꺼냅니다.\n20\n",
+        "review_method": "direct original PDF native text; relevant table/model layout additionally rendered for ink304 and ink421"
+      },
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "source_pdf_sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+        "pdf_page": 53,
+        "printed_page": "47",
+        "native_text_sha256": "8b46e4720aac54d5389bd415a5dc2dd4ac739f31f326cfa3cf5f0673a4089b1a",
+        "native_text": " Home > 페이지 프린트 방식 >  용지 적재 > 용지 설정 >  용지 크기 및 용지 유형 변경\n용지 크기 및 용지 유형 변경\n용지함에 대해 용지 크기 및 용지 종류 설정을 설정합니다.\n•\n최상의 인쇄 품질을 얻으려면 사용 중인 용지 종류에 맞게 제품을 설정합니다.\n•\n용지함에 넣은 용지 크기를 변경하는 경우 이와 동시에 LCD의 용지 크기 설정도 변경해야 합니다.\n>> DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/DCP-T830DW/\nDCP-T835DW\n>> MFC-T930DW/MFC-T935DW\nDCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW/\nDCP-T830DW/DCP-T835DW\n1. 메뉴을 누릅니다.\n2. a 또는 b를 눌러 선택합니다.\na. [General Setup (일반 설정)]를 선택합니다. OK를 누릅니다.\nb. (DCP-T830DW/DCP-T835DW) [Tray Setting (용지함 설정)]을 선택합니다. OK를 누릅니다.\nc.\n(DCP-T830DW/DCP-T835DW) 원하는 용지함 옵션을 선택합니다. OK를 누릅니다.\nd. [Paper Type (용지 종류)]를 선택합니다. OK를 누릅니다.\ne. [Plain Paper (일반 용지)], [Inkjet Paper (잉크젯 용지)], [Brother BP71] 또는 [Other\nGlossy (기타 광택)]를 선택합니다. OK를 누릅니다.\nf.\n[Paper Size (용지 크기)]를 선택합니다. OK를 누릅니다.\ng. 원하는 용지 크기 옵션을 선택한 다음 OK를 누릅니다.\n3. 중지/나가기을 누릅니다.\n인쇄면이 위로 향하도록 하여 용지가 제품 전면의 용지함에 배출됩니다. 광택지를 사용하는 경우 각 용지\n를 즉시 꺼내어 번짐이나 용지 걸림이 발생하지 않도록 하십시오.\nMFC-T930DW/MFC-T935DW\n1. 설정을 누릅니다.\n2. a 또는 b를 눌러 선택합니다.\na. [일반 설정]를 선택합니다. OK를 누릅니다.\nb. [용지함 설정]을 선택합니다. OK를 누릅니다.\nc.\n원하는 용지함 옵션을 선택합니다. OK를 누릅니다.\nd. [용지 종류]를 선택합니다. OK를 누릅니다.\ne. [일반 용지], [잉크젯 용지], [Brother BP71] 또는 [기타 광택]를 선택합니다. OK를 누릅니다.\nf.\n[용지 크기]를 선택합니다. OK를 누릅니다.\ng. 원하는 용지 크기 옵션을 선택한 다음 OK를 누릅니다.\n3. 중지/나가기을 누릅니다.\n인쇄면이 위로 향하도록 하여 용지가 제품 전면의 용지함에 배출됩니다. 광택지를 사용하는 경우 각 용지\n를 즉시 꺼내어 번짐이나 용지 걸림이 발생하지 않도록 하십시오.\n  관련 정보\n• 용지 설정\n관련 내용:\n• 용지함에 낱장 용지 또는 Photo 2L 용지 넣기\n47\n",
+        "review_method": "direct original PDF native text; relevant table/model layout additionally rendered for ink304 and ink421"
+      },
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "source_pdf_sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+        "pdf_page": 64,
+        "printed_page": "58",
+        "native_text_sha256": "f4843c2f90173163939dafb130a98045968adc76fe487acec4ffa81b194d9bd1",
+        "native_text": " Home > 페이지 프린트 방식 > 문서 공급 > 자동 문서 공급장치(ADF)에 문서를 넣습니다.\n자동 문서 공급장치(ADF)에 문서를 넣습니다.\n관련 모델: DCP-T730DW/DCP-T735DW/DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW\nADF는 여러 페이지를 보관할 수 있으며 각 페이지를 개별적으로 급지합니다.\n표에 표시된 크기 및 중량 내에 있는 용지를 사용합니다. ADF에 넣기 전에 항상 공기를 불어 넣어 페이지를 잘\n펼치십시오.\n문서 크기 및 중량\n길이 1: \n•\nDCP-T730DW/DCP-T735DW\n210 - 355.6mm\n•\nDCP-T830DW/DCP-T835DW/MFC-T930DW/\nMFC-T935DW\n148 - 355.6mm\n너비:\n139.7 - 215.9mm\n용지 무게:\n64 - 90gsm\n1\n297mm보다 큰 문서는 한 번에 한 페이지만 급지해야 합니다.\n중요\n•\n공급 중인 문서를 당기지 마십시오.\n•\n말려 있거나 주름이 잡혔거나 접혀 있거나 찢어졌거나 스테이플이 박혀있거나 클립을 끼웠거나 풀이나\n테이프로 붙인 용지는 사용하지 마십시오.\n•\n판지, 신문지 또는 직물을 사용하지 마십시오.\n•\n수정액을 사용하거나 잉크로 쓴 문서가 완전히 말랐는지 확인하십시오.\n1. ADF 문서 지지대(1)를 들어 펼칩니다.\n1\n2. 용지 묶음에 바람을 불어서 용지 걸림과 급지 오류를 방지합니다.\n3. 용지 가이드(1)를 문서 크기에 맞춰 조정합니다.\n1\n4. 공급 롤러에 닿는 느낌이 들고 LCD에 [ADF Ready (ADF 준비)]가 표시될 때까지 인쇄 면이 아래를 향하\n도록 하여 상단 가장자리부터 ADF에 문서를 넣습니다.\n58\n",
+        "review_method": "direct original PDF native text; relevant table/model layout additionally rendered for ink304 and ink421"
+      },
+      {
+        "source_file": "laser_dcpl2508dw.pdf",
+        "source_pdf_sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+        "pdf_page": 624,
+        "printed_page": "617",
+        "native_text_sha256": "60fb02038e54d57aef0ab2684e42c397dfef9b3de7f8b20bae31b3fbbc32fb29",
+        "native_text": "11.9 kg\n소음 레벨\n음압 5\n인쇄\n(HL-L2464DW/DCP-L2605DW)\nLpAm = 48 dB (A)\n(DCP-L2640DW/HL-L2480DW/DCP-L2680DW/\nMFC-L2800DW/MFC-L2805DW/MFC-L2820DW/\nMFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/\nMFC-L2920DW)\nLpAm = 49 dB (A)\n인쇄\n(저소음 모드)\nLpAm = 44 dB (A)\n대기\nLpAm = 30 dB(A)\n음향 파워\n인쇄 5 \n•\n(DCP-L2640DW/HL-L2480DW/DCP-L2680DW/\nMFC-L2800DW/MFC-L2805DW/MFC-L2820DW/\nMFC-L2885DW/MFC-L2880DW/\nMFC-L2880DWXL/MFC-L2920DW)\nLWAc = 6.63 B (A)\n•\n(HL-L2464DW/DCP-L2605DW)\nLWAc = 6.50 B (A)\n인쇄\n(저소음 모드)\nLWAc = 6.12 B (A)\n대기\nLWAc = 들리지 않음\n온도\n작동 시\n10°C~32.5°C\n보관\n0°C ~ 40°C\n습도\n작동 시\n20%~80%(결로 현상 없음)\n보관\n35%~85%(결로 현상 없음)\n자동 문서 공급장치(ADF)\n(DCP-L2640DW/MFC-L2800DW/MFC-L2805DW/\nMFC-L2820DW/MFC-L2885DW/MFC-L2880DW/\nMFC-L2880DWXL/MFC-L2920DW)\n최대 50매\n최상의 결과를 위한 권장 사항:\n•\n온도: 20°C~30°C\n•\n습도: 50%~70%\n•\n용지: 80 g/m2\n1\n대각선 방향으로 측정.\n2\n제품이 ENERGY STAR Ver. 3.1 테스트 방법과 동일한 네트워크 연결을 사용하여 연결된 경우 측정.\n3\nIEC 62301 Edition 2.0에 따라 측정\n4\n소비 전력은 사용 환경에 따라 약간씩 다릅니다.\n5\nISO 7779에 설명된 방법에 따라 측정.\n문서 크기 사양\n문서 크기ADF 폭 1\n105~215.9 mm\nADF 길이 1\n147.3~355.6 mm\n스캐너 유리 폭\n최대 215.9 mm\n스캐너 유리 길이최대 300 mm\n1\nADF 모델에만 해당\n인쇄 용지 사양\n용지 입력\n용지함\n(표준)\n용지 유형\n일반 용지, 얇은 용지, 재생 용지, 두꺼운 용지\n용지 크기\nA4, Letter, B5(JIS), B5(ISO), A5, A5(긴 쪽), B6(JIS), A6, Executive,\n16K(195x270mm), A4 짧음 (270mm 종이)\n617\n",
+        "review_method": "direct original PDF native text; relevant table/model layout additionally rendered for ink304 and ink421"
+      }
+    ],
+    "direct_raster_reviews": [
+      {
+        "path": "artifacts/golden-search-eval/compact_causal_probe_additions/inkjet-p304-absorber-row.jpg",
+        "sha256": "f2657143b86b21efc8410a735216446759d151a5b5cc62b8cd57e2c3d2fa5ce5"
+      },
+      {
+        "path": "artifacts/golden-search-eval/compact_causal_probe_additions/inkjet-p421-model-controls.jpg",
+        "sha256": "dc0c1039487ed33f2ce1fc9479082199c6b0f8826b1e70f0ce82d47fddbb0f75"
+      }
+    ]
+  },
+  "reproduction": {
+    "parent_case_file": "artifacts/golden-search-eval/model_neutral/dev-cases.jsonl",
+    "parent_case_sha256": "8bc6149f6d382bbf87f2f74a07b69a451c1aa61b6fa8f7b1b3374c6e29ca2397",
+    "compact_case_file": "artifacts/golden-search-eval/model_neutral_compact_replay30000/dev-cases.jsonl",
+    "compact_case_sha256": "d1fba957f0d494286fc89c4babae2a13c643789bd6eeb1b24e91387bd6dec240",
+    "compact_trace_file": "artifacts/golden-search-eval/model_neutral_compact_replay30000/dev-traces.jsonl",
+    "compact_trace_sha256": "3fc7a9cec30b62f8d1abd5da5af6864f0c7627ac1ebc9d615f0430621e3e9ab4",
+    "current_input_file": "artifacts/golden-search-eval/inputs/baseline-input.json",
+    "current_input_sha256": "9d6e2baec4c931e6bf9be063d4466725aec113ca10d4c3a2faf753836cc08f3b",
+    "probe_manifests": [
+      {
+        "path": "artifacts/golden-search-eval/compact_causal_probe/manifest.json",
+        "sha256": "72f8c95b2bbbcbffefca1a622cd3ef74ccf117e30bafe88844321462a2d5aadf",
+        "api_receipt": {
+          "answer_generation_calls": 0,
+          "blocked_generation_attempts": 0,
+          "allowed_embedding_http_attempts": [],
+          "blocked_http_attempts": [],
+          "policy": "No response/chat/completion/summary API; evaluation sockets disabled."
+        },
+        "app_changed": false
+      },
+      {
+        "path": "artifacts/golden-search-eval/compact_causal_probe_additions/manifest.json",
+        "sha256": "66e9551d51e03561b1b0f087fa76d548945e472aa57d661a215f079bf0238fa7",
+        "api_receipt": {
+          "answer_generation_calls": 0,
+          "blocked_generation_attempts": 0,
+          "allowed_embedding_http_attempts": [],
+          "blocked_http_attempts": [],
+          "policy": "No response/chat/completion/summary API; evaluation sockets disabled."
+        },
+        "app_changed": false
+      }
+    ]
+  },
+  "limits": [
+    "The five cases were selected for mechanism inspection, not sampled to estimate the frequency of each cause.",
+    "Single-record all_of anchors favor complete parent pages for multi-model facts. Same-page union checks in this report are diagnostics only and do not alter fixed labels, metrics, runtime context records, or source bindings.",
+    "The whole-page parent output retained these facts. Existing child chunk boundaries made the compression fragile but did not themselves lose source text. No byte corruption or page-offset error was observed in the replayed ContextRecords.",
+    "Original Luna PDF parse requests/raw responses are not reconstructed or verified here; saved v2 and RAG traces are not treated as original Luna raw output.",
+    "This inspection made no production DB query, answer-generation call, holdout-content read, deploy, or submission."
+  ],
+  "fixed_metric_implementation": {
+    "path": "app/evaluation/evidence.py",
+    "sha256": "ca66e4dbe3a069f83e5bfbebe187fa3783acd2b69596f320226a832f3074741e",
+    "function": "score_evidence",
+    "function_start_line": 29,
+    "same_record_anchor_line": 43,
+    "source_excerpt": "def score_evidence(records: Iterable[dict], units: Iterable[EvidenceUnit | dict]) -> dict[str, Any]:\n    units = [u if isinstance(u, EvidenceUnit) else EvidenceUnit.model_validate(u) for u in units]\n    prepared = []\n    for value in records:\n        r = _dict(value)\n        pages = r.get(\"pdf_pages\") or ([r[\"pdf_page\"]] if r.get(\"pdf_page\") else [])\n        prepared.append((r, set(pages), normalize_anchor_text(r.get(\"text\", \"\"))))\n    matches = []\n    for unit in units:\n        found = []\n        for r, pages, text in prepared:\n            for alternative in unit.alternatives:\n                if r.get(\"source_file\") != alternative.source_file or not pages.intersection(alternative.pdf_pages):\n                    continue\n                if not all(normalize_anchor_text(a) in text for a in alternative.all_of):\n                    continue\n                if alternative.any_of and not any(normalize_anchor_text(a) in text for a in alternative.any_of):\n                    continue\n                found.append({\"chunk_id\": r.get(\"chunk_id\"), \"source_file\": alternative.source_file,\n                              \"pdf_pages\": sorted(pages.intersection(alternative.pdf_pages))})\n                break\n        matches.append({\"unit_id\": unit.unit_id, \"matched\": bool(found), \"records\": found})\n    n = len(units)\n    covered = sum(m[\"matched\"] for m in matches)\n    return {\"n_evidence_units\": n, \"n_matched_evidence_units\": covered,\n            \"evidence_unit_recall\": covered / n if n else None,\n            \"evidence_complete\": covered == n if n else None, \"evidence_matches\": matches,\n            \"evidence_check_kind\": \"source_page_and_literal_anchors_v1\"}",
+    "interpretation": "text is computed from one current record inside the records loop. All required anchors of a unit alternative must occur in that same text. The scorer does not pool child records, even when exact physical page and source model scopes are preserved. Fixed primary metric remains unchanged."
+  }
+}

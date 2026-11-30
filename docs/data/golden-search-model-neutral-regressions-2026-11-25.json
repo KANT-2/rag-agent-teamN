@@ -1,0 +1,1934 @@
+{
+  "schema_version": "golden-search-regression-semantic-review-v1",
+  "reviewed_at": "2026-11-25",
+  "reviewer": "causal_content",
+  "scope": {
+    "saved_result_files": {
+      "baseline": {
+        "path": "artifacts/golden-search-eval/baseline/diagnostic-cases.jsonl",
+        "sha256": "a7e7c2acb3ce4e89c148fbc3442c1f768b4b98384ca677229135fb91aa1038f0"
+      },
+      "model_neutral": {
+        "path": "artifacts/golden-search-eval/model_neutral/diagnostic-cases.jsonl",
+        "sha256": "77205c1826678014cf7a9bb1298c8b362e23b9dc5a219cd7478a03263d4ee1d4"
+      }
+    },
+    "new_generation_api_calls": 0,
+    "new_embedding_api_calls": 0,
+    "production_db_reads": 0,
+    "app_changes": 0,
+    "fixed_annotation_changes": 0,
+    "original_pdf_pages_reviewed": [
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "pdf_page": 47,
+        "native_text_sha256": "1a5e3707ab7248c3efcb2d6b39c4243ee44b4754cda9cbbf0c211242edac6525"
+      },
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "pdf_page": 300,
+        "native_text_sha256": "45ac4dccb8965b6b450c38c33a8cb6d88cf08c69435f6312bd749e3edd54058e"
+      },
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "pdf_page": 459,
+        "native_text_sha256": "a14ff5254991ebd04efd0925d656f6ce1214321362732a7e82a3b4191db1401b"
+      },
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "pdf_page": 460,
+        "native_text_sha256": "27b3599e1edba3cafc85816c5632f62dae47062db05e112b5874abbceb7f6853"
+      },
+      {
+        "source_file": "laser_dcpl2508dw.pdf",
+        "pdf_page": 28,
+        "native_text_sha256": "f73b5e87c7cd7791f950befdc27785186c8e1ea27babbb812a71b42ce4242745"
+      },
+      {
+        "source_file": "laser_dcpl2508dw.pdf",
+        "pdf_page": 528,
+        "native_text_sha256": "1f5851631946dac3c497931abbb66a13060a24905a0207c11783e600e6ff4a88"
+      },
+      {
+        "source_file": "laser_dcpl2508dw.pdf",
+        "pdf_page": 578,
+        "native_text_sha256": "4895954a79df5e6cc114f6db800db8c60c6fab369858fbc195bccee3754e5ccf"
+      },
+      {
+        "source_file": "laser_dcpl2508dw.pdf",
+        "pdf_page": 583,
+        "native_text_sha256": "dd072606d6afbf60432b3436008a7ea51b0cc190a9f8838962c78c90b34fc97e"
+      }
+    ]
+  },
+  "summary": {
+    "literal_unit_losses": 3,
+    "questions_with_literal_losses": 2,
+    "questions_with_semantically_complete_alternative_evidence": 1,
+    "questions_with_real_required_context_loss": 1,
+    "actual_semantic_losses_are_not_answer_accuracy": "No answers were generated in this comparison. Fixed literal scores remain unchanged."
+  },
+  "cases": [
+    {
+      "question_id": "audit-18",
+      "question": "DCP-T730DW와 MFC-T930DW 가운데 '다용도 용지함'이 있는 모델은 어느 것이고, 설명서는 이 다용도 용지함을 어떤 용지를 넣을 때 쓰라고 안내하나요?",
+      "baseline": {
+        "parent_trace_id": "tr_golden2_baseline_diagnostic_1debece65b16",
+        "fixed_literal_context_score": {
+          "n_evidence_units": 3,
+          "n_matched_evidence_units": 3,
+          "evidence_unit_recall": 1.0,
+          "evidence_complete": true,
+          "evidence_matches": [
+            {
+              "unit_id": "t930_mp",
+              "matched": true,
+              "records": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00039",
+                  "source_file": "inkjet_dcpt830dw.pdf",
+                  "pdf_pages": [
+                    47
+                  ]
+                },
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00448",
+                  "source_file": "inkjet_dcpt830dw.pdf",
+                  "pdf_pages": [
+                    459
+                  ]
+                }
+              ]
+            },
+            {
+              "unit_id": "t730_slot",
+              "matched": true,
+              "records": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00448",
+                  "source_file": "inkjet_dcpt830dw.pdf",
+                  "pdf_pages": [
+                    459
+                  ]
+                }
+              ]
+            },
+            {
+              "unit_id": "special_media",
+              "matched": true,
+              "records": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00039",
+                  "source_file": "inkjet_dcpt830dw.pdf",
+                  "pdf_pages": [
+                    47
+                  ]
+                }
+              ]
+            }
+          ],
+          "evidence_check_kind": "source_page_and_literal_anchors_v1"
+        },
+        "fixed_hit5": true,
+        "fixed_rr5": 1.0,
+        "context_tokens": 5964,
+        "query_model_filter": [
+          "DCP-T730DW",
+          "MFC-T930DW"
+        ],
+        "selected_context_records": [
+          {
+            "context_position": 1,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00039",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              47
+            ],
+            "printed_pages": [
+              "41"
+            ],
+            "section_title": "다용도 용지함에 용지 적재",
+            "applicable_models": [
+              "DCP-T530DW",
+              "DCP-T535DW",
+              "DCP-T536DW",
+              "DCP-T730DW",
+              "DCP-T735DW",
+              "DCP-T830DW",
+              "DCP-T835DW",
+              "MFC-T930DW",
+              "MFC-T935DW"
+            ],
+            "text": "# 다용도 용지함에 용지 적재\n\n관련 모델 : DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW\n\n사진 용지 또는 봉투용지와 같은 특수 인쇄 용지의 경우 다용도 용지함을 사용합니다.\n\n- `[ 용지 확인 ]` 설정이 `[ 설정 ]` 으로 설정되어 있는 경우 다용도 용지함에 용지를 넣으면 용지 크기와 용지 종류를 변경할지 묻는 메시지가 LCD에 나타납니다.\n\n- 하나의 용지 크기와 종류만 한 번에 하나씩 용지함에 적재하십시오.\n\n- 용지함에 다른 용지 크기를 넣을 경우 제품이나 컴퓨터의 용지 크기 설정을 변경해야 합니다. 이 작업을 수행하면 자동 용지함 선택이 프린터 드라이버(Windows) 또는 제품에서 설정된 경우 제품이 해당 용지함에서 자동으로 급지될 수 있습니다.\n\n1. 양손으로 다용도 용지함을 엽니다.\n\n2. 용지 지지대를 들어 올립니다.\n\n3. 다용도 용지함 용지 조정대를 천천히 눌러 밀면서 사용할 용지 너비를 맞춥니다.",
+            "token_count": 145,
+            "vector_row": null,
+            "char_start": 17959,
+            "char_end": 18446,
+            "model_scope_basis": "document_default",
+            "level": "page",
+            "expanded_from": [
+              "inkjet_dcpt830dw-chu6ca062-00051"
+            ]
+          },
+          {
+            "context_position": 5,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00449",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              460
+            ],
+            "printed_pages": [
+              "454"
+            ],
+            "section_title": "사양",
+            "applicable_models": [
+              "DCP-T530DW",
+              "DCP-T535DW",
+              "DCP-T536DW",
+              "DCP-T730DW",
+              "DCP-T735DW",
+              "DCP-T830DW",
+              "DCP-T835DW",
+              "MFC-T930DW",
+              "MFC-T935DW"
+            ],
+            "text": "| 열 1 | 열 2 | 열 3 | 열 4 |\n| --- | --- | --- | --- |\n| 용지 입력 | DCP-T730DW/DCP-T735DW) | 최대 용지 용량 | 최대 1매 |\n| 용지 출력 1 | 용지 출력 1 | 용지 출력 1 | 최대 50매, 80gsm 일반 용지(인쇄면을 위로 하여 인쇄물을 출력 용지함으로 직접 출력) |\n\n- 1 광택지의 경우 번짐 방지를 위해 출력 용지함에서 즉시 인쇄된 페이지를 제거합니다.\n\n- 2 광택지의 경우 다용도 용지함을 사용하는 것이 좋습니다.\n\n- 3 한 번에 Letter/A4 크기 이상인 용지 1매만 다용도 용지함에 넣을 수 있습니다.\n\n# 팩스 사양\n\n이 기능은 MFC-T930DW/MFC-T935DW에서 사용할 수 있습니다.\n\n| 항목 | 내용 |\n| --- | --- |\n| 호환성 | ITU-T 그룹 3 |\n| 모뎀 속도 | 자동 폴백: 14,400bps |\n| 스캔 너비 (단면 문서) | ADF: 208mm (A4) 스캐너 유리: 204mm (A4) |\n| 인쇄 너비 | 204mm (A4) |\n| 회색조 | 흑백: 8비트(256 레벨) |\n| 해상도 (가로) | 203dpi |\n| 해상도 (세로) | 표준: 98dpi(흑백) |\n| 해상도 (세로) | 정밀: 196dpi(흑백) |\n| 해상도 (세로) | 초정밀: 392dpi(흑백) |\n| 해상도 (세로) | 사진: 196dpi(흑백) |\n| 주소록 | 40개 번호 |\n| 그룹 | 최대 6 |\n| 동보 전송 | 90(40 주소록/50 수동 전화 걸기) |\n| 자동 재다이얼 | 5분 간격마다 3회 |\n| 메모리 전송 | 최대 170매 1 |\n| 용지 부족 수신 | 최대 170매 1 |\n\n- 1 '페이지'는 'ITU-T 테스트 차트 #1'(일반적인 비즈니스 레터, 표준 해상도, MMR 코드)을 말합니다.\n\n# 복사 사양\n\n| 항목 | 내용 |\n| --- | --- |\n| 컬러/흑백 | 예/예 |\n| 복사 너비 | 204mm 1 |\n| 다중 복사 | 최대 99매 스택/정렬 |\n| 확대/축소 | 25% - 400%(증분 단위 1%) |\n| 해상도 | 최대 1200 × 1800dpi 인쇄 (DCP-T530DW/DCP-T535DW/DCP-T536DW) 최대 1200 × 2400dpi 인쇄 (DCP-T730DW/DCP-T735DW/DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW) |\n\n1 A4 크기 용지에 복사할 때.",
+            "token_count": 484,
+            "vector_row": null,
+            "char_start": 280500,
+            "char_end": 281719,
+            "model_scope_basis": "document_default",
+            "level": "page",
+            "expanded_from": [
+              "inkjet_dcpt830dw-chu6ca062-00772"
+            ]
+          },
+          {
+            "context_position": 19,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00448",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              459
+            ],
+            "printed_pages": [
+              "453"
+            ],
+            "section_title": "사양",
+            "applicable_models": [
+              "DCP-T530DW",
+              "DCP-T535DW",
+              "DCP-T536DW",
+              "DCP-T730DW",
+              "DCP-T735DW",
+              "DCP-T830DW",
+              "DCP-T835DW",
+              "MFC-T930DW",
+              "MFC-T935DW"
+            ],
+            "text": "(DCP-T730DW/DCP-T735DW/DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW)\n\n용지: 80gsm\n\n- 1 대각선 방향으로 측정\n\n- 2 제품을 USB 인터페이스에 연결한 상태로 측정한 것입니다. 소비 전력은 사용 환경이나 부품 마모에 따라 약간씩 다릅니다.\n\n- 3 (DCP-T530DW/DCP-T535DW/DCP-T536DW) 단면 인쇄, 해상도: 표준 / 문서: ISO/IEC 24712 인쇄 패턴을 사용하는 경우입니다. (DCP-T730DW/DCP-T735DW/DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW) ADF, 단면 인쇄, 해상도: 표준 / 문서: ISO/IEC 24712 인쇄 패턴을 사용하는 경우입니다.\n\n- 4 IEC 62301 Edition 2.0에 따라 측정되었습니다.\n\n- 5 제품을 껐더라도 프린트 헤드 유지보수를 위해 정기적으로 제품 자체가 자동으로 켜졌다가 꺼집니다.\n\n- 6 소음은 인쇄 조건에 따라 달라집니다.\n\n# 문서 크기 사양\n\n| 열 1 | 열 2 | 열 3 |\n| --- | --- | --- |\n| 문서 크기 | ADF 너비 (DCP-T730DW/DCP-T735DW/DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW) | 139.7 - 215.9mm |\n| 문서 크기 | ADF 길이 1 (DCP-T730DW/DCP-T735DW/DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW) | • DCP-T730DW/DCP-T735DW 210 - 355.6mm • DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW 148 - 355.6mm |\n| 문서 크기 | 스캐너 유리 폭 | 최대 215.9mm |\n| 문서 크기 | 스캐너 유리 길이 | 최대 297mm |\n\n- 1 297mm보다 큰 문서는 한 번에 한 페이지만 급지해야 합니다.\n\n# 인쇄 용지 사양\n\n| 용지 입력 | 용지함 | 용지 유형 1 | 일반 용지, 잉크젯 용지(코팅지), 광택지, 재생 용지 |\n| --- | --- | --- | --- |\n| 용지 입력 | 용지함 | 용지 크기 | • DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW A4, Letter, Legal, Mexico Legal, India Legal, Folio, Executive, A5, A6, 봉투용지(C5, Com-10, DL, Monarch), Photo(10 x 15cm), Photo L(9 x 13cm), Photo 2L(13 x 18cm), 인덱스 카드(13 x 20cm) • DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW A4, Letter, Legal, Mexico Legal, India Legal, Folio, Executive, A5, A6, 봉투용지(C5, Com-10, DL, Monarch), Photo(10 x 15cm), Photo 2L(13 x 18cm), 인덱스 카드(13 x 20cm) |\n| 용지 입력 | 용지함 | 최대 용지 용량 | 최대 150매, 80gsm 일반 용지 |\n| 용지 입력 | 다용도 용지함 2 (DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW) | 용지 유형 1 | 일반 용지, 잉크젯 용지(코팅지), 광택지, 재생 용지 |\n| 용지 입력 | 다용도 용지함 2 (DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW) | 용지 크기 3 | A4, Letter, Legal, Mexico Legal, India Legal, Folio, Executive, A5, A6, 봉투용지(C5, Com-10, DL, Monarch), Photo(10 x 15cm), Photo L(9 x 13cm), Photo 2L(13 x 18cm), 인덱스 카드(13 x 20cm) |\n| 용지 입력 | 다용도 용지함 2 (DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW) | 최대 용지 용량 3 | 최대 80매, 80gsm 일반 용지 |\n| 용지 입력 | 수동 급지 슬롯 (DCP-T530DW/DCP-T535DW/DCP-T536DW/ | 용지 유형 1 | 일반 용지, 잉크젯 용지(코팅지), 광택지, 재생 용지 |\n| 용지 입력 | 수동 급지 슬롯 (DCP-T530DW/DCP-T535DW/DCP-T536DW/ | 용지 크기 | A4, Letter, Legal, Mexico Legal, India Legal, Folio, Executive, A5, A6, 봉투용지(C5, Com-10, DL, Monarch), Photo(10 x 15cm), Photo L(9 x 13cm), Photo 2L(13 x 18cm), 인덱스 카드(13 x 20cm) |",
+            "token_count": 866,
+            "vector_row": null,
+            "char_start": 278097,
+            "char_end": 280500,
+            "model_scope_basis": "document_default",
+            "level": "page",
+            "expanded_from": [
+              "inkjet_dcpt830dw-chu6ca062-00768",
+              "inkjet_dcpt830dw-chu6ca062-00771",
+              "inkjet_dcpt830dw-chu6ca062-00770"
+            ]
+          },
+          {
+            "context_position": 23,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00290",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              300
+            ],
+            "printed_pages": [
+              "294"
+            ],
+            "section_title": "오류 및 유지보수 메시지",
+            "applicable_models": [
+              "DCP-T530DW",
+              "DCP-T535DW",
+              "DCP-T536DW",
+              "DCP-T730DW",
+              "DCP-T735DW",
+              "DCP-T830DW",
+              "DCP-T835DW"
+            ],
+            "text": "| 열 1 | 열 2 | 열 3 |\n| --- | --- | --- |\n| 오류 메시지 | 원인 | 조치 |\n| [No Paper Fed (급지된 용지 없음)] [No Paper T1 (T1 용지 없음)] | 용지 픽업 롤러 표면에 종이 가루가 쌓였습니다. | 용지 픽업 롤러를 청소하십시오. uu 관련 정보: 용지 픽업 롤러 청소 |\n| [No Paper MP (MP 용지 없음)] | 용지가 부족하거나 용지를 다용도 용지함에 제대로 넣지 않았습니다. | 다음 중 하나를 수행합니다. • 다용도 용지함에 용지를 다시 채우고 흑백 시작 또는 컬러 시작을 누릅니다. • 용지를 제거한 다음 다시 넣고 흑백 시작 또는 컬러 시작를 누릅니다. uu 관련 정보: 다용도 용지함에 용지 적재 |\n| [Out of Memory (메모리 부족)] | 제품의 메모리가 꽉 찼습니다. | 복사 작업이 진행 중인 경우: • 중지/나가기를 누르고 진행 중인 다른 작업이 끝날 때까지 기다린 다음 다시 시도하십시오. • 흑백 시작 또는 컬러 시작를 눌러 지금까지 스캔된 페이지를 복사합니다. |\n| [Paper Jam (용지 걸림)] | 제품 내부에 용지가 걸렸습니다. | 걸린 용지를 조심스럽게 제거한 다음 중지/나가기를 누릅니다. uu 관련 정보: 프린터 용지 걸림 또는 용지 걸림 용지 조정대가 올바른 용지 크기로 설정되어 있는지 확인합니다. A5 이하 크기의 용지를 적재할 때는 용지 함을 확장하지 마십시오. |\n| [Paper Jam (용지 걸림)] | 수동 급지 슬롯에 2매 이상의 용지가 있습니다. -또는- LCD에 [Place one sheet at a time. (한 번에 한 장씩 놓으세요.)] 가 표시되기 전에 또 다른 용지가 수동 급 지 슬롯에 들어갔습니다. (DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW) | 수동 급지 슬롯에는 용지를 한 번에 두 장 이상씩 넣지 마십시오. LCD에 또 다른 용지를 넣으라는 메시지가 표시될 때까지 기다렸다가 수동 급지 슬롯에 다음 용지를 급지합니다. |\n| [Paper Jam (용지 걸림)] | 용지 픽업 롤러 표면에 종이 가루가 쌓였습니다. | 용지 픽업 롤러를 청소하십시오. uu 관련 정보: 용지 픽업 롤러 청소 |\n| [Size Mismatch (크기 불일치)] | 용지 크기 설정이 용지함의 용지 크기와 일치하지 않습니다. -또는- 용지함의 용지 조정대가 사용 중인 용지 크기에 맞게 올바르게 조정되지 않았습니다. | 1. 제품의 디스플레이에서 선택한 용지 크기가 용지함의 용지 크기와 일치하는지 확인합니다. uu 관련 정보: 용지 크기 및 용지 유형 변경 2. 급지한 용지가 세로 방향이고 용지 조정대가 용지 크기에 맞게 올바르게 조정되었는지 확인합니다. uu 관련 정보: 용지 적재 3. 용지 크기와 용지 위치를 확인한 후 흑백 시작 또는 컬러 시작을 누릅니다. |\n| [Size Mismatch (크기 불일치)] | 용지 크기 설정이 용지함의 용지 크기와 일치하지 않습니다. -또는- 용지함의 용지 조정대가 사용 중인 용지 크기에 맞게 올바르게 조정되지 않았습니다. | 컴퓨터에서 인쇄하는 경우 인쇄에 사용하는 응용 프로그램이나 프린터 드라이버에서 선택한 용지 크기가 용지함에 들어 있는 용지의 크기와 일치하는지 확인합니다. uu 관련 정보: 프린터 드라이버 설정 (Windows) |",
+            "token_count": 546,
+            "vector_row": null,
+            "char_start": 165380,
+            "char_end": 167056,
+            "model_scope_basis": "explicit",
+            "level": "page",
+            "expanded_from": [
+              "inkjet_dcpt830dw-chu6ca062-00494"
+            ]
+          }
+        ],
+        "context_inventory": [
+          {
+            "position": 1,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00039",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              47
+            ],
+            "section_title": "다용도 용지함에 용지 적재",
+            "text_sha256": "31d92749278c1247a2b4f3a29fe49a12ce3aedd3e7eccfecbd356c1f91fa5b17"
+          },
+          {
+            "position": 2,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00325",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              335
+            ],
+            "section_title": "용지가 다용도 용지함에서 걸림(다용도 용지함 걸림)",
+            "text_sha256": "283e4b389bfa6a1166f8356f2b6717dea1f1c1f6a4307f0ea772fd9ca68c141b"
+          },
+          {
+            "position": 3,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00327",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              337
+            ],
+            "section_title": "용지가 다용도 용지함 안쪽 및 내부에서 걸림(용지 걸림/안쪽/MP 걸림)",
+            "text_sha256": "d5c3c69aa94d0f13208cf89723e1effee3cc576dac86f5993675e6fdfcc5caed"
+          },
+          {
+            "position": 4,
+            "chunk_id": "QSG-INKJET-CVT830-pag016847-00000",
+            "source_file": "QSG-INKJET-CVT830.pdf",
+            "pdf_pages": [
+              1
+            ],
+            "section_title": "2 용지함에 일반 A4 용지 넣기",
+            "text_sha256": "c020f139ec94bc6111bf5a27798d7153d8e5a77e54a825e938d6acd09a47a502"
+          },
+          {
+            "position": 5,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00449",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              460
+            ],
+            "section_title": "사양",
+            "text_sha256": "70b5a8001e79b454183aef9006280449e788818fb1243af6bffdf698c442cd80"
+          },
+          {
+            "position": 6,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00028",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              36
+            ],
+            "section_title": "용지함에 Legal 크기 용지 넣기",
+            "text_sha256": "456db148dd204782cb840fd70d57c192a1a5c39015f9e5ce91e7ff8613d950c1"
+          },
+          {
+            "position": 7,
+            "chunk_id": "QSG-INKJET-CVT830-pag016847-00001",
+            "source_file": "QSG-INKJET-CVT830.pdf",
+            "pdf_pages": [
+              2
+            ],
+            "section_title": "4 전원 코드 연결",
+            "text_sha256": "283d74cf16ba6c34a68e2fa5f7e309151ac840ca4cb9dc32a4f263a0c09d4e9c"
+          },
+          {
+            "position": 8,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00026",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              34
+            ],
+            "section_title": "용지함에 Legal 크기 용지 넣기",
+            "text_sha256": "96ec145e44c3a094f41635e345d05c46c83a3b025f2185f86314594c650af25a"
+          },
+          {
+            "position": 9,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00040",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              48
+            ],
+            "section_title": "다용도 용지함에 용지 적재",
+            "text_sha256": "6a5ef9c54c70c3b12baf491aeba1f92c3fb62da42fee527b81d36712af8f19c0"
+          },
+          {
+            "position": 10,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00326",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              336
+            ],
+            "section_title": "용지가 다용도 용지함에서 걸림(다용도 용지함 걸림)",
+            "text_sha256": "63445afb3f0ab15c95646dd9fcf25533fd750975277868d0c46ee02ccd8e9d51"
+          },
+          {
+            "position": 11,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00041",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              49
+            ],
+            "section_title": "다용도 용지함에 용지 적재",
+            "text_sha256": "8761ab78a927a4d896eeae8b8eaa85ed65d5d1946cd4ddef8a210ce7248806e8"
+          },
+          {
+            "position": 12,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00308",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              318
+            ],
+            "section_title": "제품에서 용지가 걸림(용지 걸림)",
+            "text_sha256": "7159e0601d7f9612689cfcfdeb4a7021e3794d23bb41785cee5eb16784b3d63f"
+          },
+          {
+            "position": 13,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00052",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              60
+            ],
+            "section_title": "각 작업에 맞는 용지 종류 및 용지 크기",
+            "text_sha256": "c9d6992e3313005fefa8722724e74748644456394ebb287edd9df297831b053c"
+          },
+          {
+            "position": 14,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00032",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              40
+            ],
+            "section_title": "용지함에 인화지 넣기",
+            "text_sha256": "c2464c4cefc99387eff139001f083b5ab3f155c7f68e222403226db723577db7"
+          },
+          {
+            "position": 15,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00042",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              50
+            ],
+            "section_title": "다용도 용지함에 용지 적재",
+            "text_sha256": "03bd3379a532b6dff65393d121bb46e3233b9c7c0f575b6a3dc2d96b6608c6e2"
+          },
+          {
+            "position": 16,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00296",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              306
+            ],
+            "section_title": "오류 및 유지보수 메시지",
+            "text_sha256": "47bd1d6f7a53b5a029b578c894d71b7d1209f3defdd90adaa70f2fcd4d854a74"
+          },
+          {
+            "position": 17,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00447",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              458
+            ],
+            "section_title": "사양",
+            "text_sha256": "d93f67c0cf669ab3689cfdad40cfe35d7bd12317cd7d53ef426b6e4b429580e3"
+          },
+          {
+            "position": 18,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00031",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              39
+            ],
+            "section_title": "용지함에 인화지 넣기",
+            "text_sha256": "82db224f4b006ed9cf7c2c5f426e37783e30aa70126e8a284258a8079766cdb5"
+          },
+          {
+            "position": 19,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00448",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              459
+            ],
+            "section_title": "사양",
+            "text_sha256": "1747df2047916722dd72cee1da66703b30d32ddeb353190ada2d32b0c548fadd"
+          },
+          {
+            "position": 20,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00291",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              301
+            ],
+            "section_title": "오류 및 유지보수 메시지",
+            "text_sha256": "ffe5486068e2416f0a278cf01c7621cf6a12e7fb8bd4633ebb03325c82f597cd"
+          },
+          {
+            "position": 21,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00330",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              340
+            ],
+            "section_title": "용지가 다용도 용지함 안쪽 및 내부에서 걸림(용지 걸림/안쪽/MP 걸림)",
+            "text_sha256": "8605a58ed3cf1b0fab535aeebc1185734dfef0b22b372b331b8a9f76f010bc03"
+          },
+          {
+            "position": 22,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00328",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              338
+            ],
+            "section_title": "용지가 다용도 용지함 안쪽 및 내부에서 걸림(용지 걸림/안쪽/MP 걸림)",
+            "text_sha256": "8f2986f8dc343b10b527315649ff2e7d853032f7e7bdf8347c2929422f9f20b8"
+          },
+          {
+            "position": 23,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00290",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              300
+            ],
+            "section_title": "오류 및 유지보수 메시지",
+            "text_sha256": "c9d23dfa06f7534de06d33f749a6b4ec8d1bbdc10e58c745ae7a76f36f040cc8"
+          },
+          {
+            "position": 24,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00303",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              313
+            ],
+            "section_title": "문서 걸림",
+            "text_sha256": "0760ca87bcf1d13d40ec2ee260e53ebf37b897d95db376a645a24ac32ce8b0ba"
+          }
+        ],
+        "target_post_ranks": [
+          {
+            "rank": 1,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00039",
+            "pdf_pages": [
+              47
+            ]
+          },
+          {
+            "rank": 5,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00449",
+            "pdf_pages": [
+              460
+            ]
+          },
+          {
+            "rank": 19,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00448",
+            "pdf_pages": [
+              459
+            ]
+          },
+          {
+            "rank": 23,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00290",
+            "pdf_pages": [
+              300
+            ]
+          },
+          {
+            "rank": 25,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00053",
+            "pdf_pages": [
+              61
+            ]
+          }
+        ],
+        "relevant_exclusions": [
+          {
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00053",
+            "reason": "beyond_top_k(24)"
+          }
+        ]
+      },
+      "model_neutral": {
+        "parent_trace_id": "tr_golden2_model_neutral_diagnostic_1debece65b16",
+        "fixed_literal_context_score": {
+          "n_evidence_units": 3,
+          "n_matched_evidence_units": 2,
+          "evidence_unit_recall": 0.6666666666666666,
+          "evidence_complete": false,
+          "evidence_matches": [
+            {
+              "unit_id": "t930_mp",
+              "matched": true,
+              "records": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00039",
+                  "source_file": "inkjet_dcpt830dw.pdf",
+                  "pdf_pages": [
+                    47
+                  ]
+                }
+              ]
+            },
+            {
+              "unit_id": "t730_slot",
+              "matched": false,
+              "records": []
+            },
+            {
+              "unit_id": "special_media",
+              "matched": true,
+              "records": [
+                {
+                  "chunk_id": "inkjet_dcpt830dw-pag016847-00039",
+                  "source_file": "inkjet_dcpt830dw.pdf",
+                  "pdf_pages": [
+                    47
+                  ]
+                }
+              ]
+            }
+          ],
+          "evidence_check_kind": "source_page_and_literal_anchors_v1"
+        },
+        "fixed_hit5": true,
+        "fixed_rr5": 0.5,
+        "context_tokens": 4551,
+        "query_model_filter": [
+          "DCP-T730DW",
+          "MFC-T930DW"
+        ],
+        "selected_context_records": [
+          {
+            "context_position": 2,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00039",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              47
+            ],
+            "printed_pages": [
+              "41"
+            ],
+            "section_title": "다용도 용지함에 용지 적재",
+            "applicable_models": [
+              "DCP-T530DW",
+              "DCP-T535DW",
+              "DCP-T536DW",
+              "DCP-T730DW",
+              "DCP-T735DW",
+              "DCP-T830DW",
+              "DCP-T835DW",
+              "MFC-T930DW",
+              "MFC-T935DW"
+            ],
+            "text": "# 다용도 용지함에 용지 적재\n\n관련 모델 : DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW\n\n사진 용지 또는 봉투용지와 같은 특수 인쇄 용지의 경우 다용도 용지함을 사용합니다.\n\n- `[ 용지 확인 ]` 설정이 `[ 설정 ]` 으로 설정되어 있는 경우 다용도 용지함에 용지를 넣으면 용지 크기와 용지 종류를 변경할지 묻는 메시지가 LCD에 나타납니다.\n\n- 하나의 용지 크기와 종류만 한 번에 하나씩 용지함에 적재하십시오.\n\n- 용지함에 다른 용지 크기를 넣을 경우 제품이나 컴퓨터의 용지 크기 설정을 변경해야 합니다. 이 작업을 수행하면 자동 용지함 선택이 프린터 드라이버(Windows) 또는 제품에서 설정된 경우 제품이 해당 용지함에서 자동으로 급지될 수 있습니다.\n\n1. 양손으로 다용도 용지함을 엽니다.\n\n2. 용지 지지대를 들어 올립니다.\n\n3. 다용도 용지함 용지 조정대를 천천히 눌러 밀면서 사용할 용지 너비를 맞춥니다.",
+            "token_count": 145,
+            "vector_row": null,
+            "char_start": 17959,
+            "char_end": 18446,
+            "model_scope_basis": "document_default",
+            "level": "page",
+            "expanded_from": [
+              "inkjet_dcpt830dw-chu6ca062-00051",
+              "inkjet_dcpt830dw-chu6ca062-00050"
+            ]
+          },
+          {
+            "context_position": 20,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00290",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              300
+            ],
+            "printed_pages": [
+              "294"
+            ],
+            "section_title": "오류 및 유지보수 메시지",
+            "applicable_models": [
+              "DCP-T530DW",
+              "DCP-T535DW",
+              "DCP-T536DW",
+              "DCP-T730DW",
+              "DCP-T735DW",
+              "DCP-T830DW",
+              "DCP-T835DW"
+            ],
+            "text": "| 열 1 | 열 2 | 열 3 |\n| --- | --- | --- |\n| 오류 메시지 | 원인 | 조치 |\n| [No Paper Fed (급지된 용지 없음)] [No Paper T1 (T1 용지 없음)] | 용지 픽업 롤러 표면에 종이 가루가 쌓였습니다. | 용지 픽업 롤러를 청소하십시오. uu 관련 정보: 용지 픽업 롤러 청소 |\n| [No Paper MP (MP 용지 없음)] | 용지가 부족하거나 용지를 다용도 용지함에 제대로 넣지 않았습니다. | 다음 중 하나를 수행합니다. • 다용도 용지함에 용지를 다시 채우고 흑백 시작 또는 컬러 시작을 누릅니다. • 용지를 제거한 다음 다시 넣고 흑백 시작 또는 컬러 시작를 누릅니다. uu 관련 정보: 다용도 용지함에 용지 적재 |\n| [Out of Memory (메모리 부족)] | 제품의 메모리가 꽉 찼습니다. | 복사 작업이 진행 중인 경우: • 중지/나가기를 누르고 진행 중인 다른 작업이 끝날 때까지 기다린 다음 다시 시도하십시오. • 흑백 시작 또는 컬러 시작를 눌러 지금까지 스캔된 페이지를 복사합니다. |\n| [Paper Jam (용지 걸림)] | 제품 내부에 용지가 걸렸습니다. | 걸린 용지를 조심스럽게 제거한 다음 중지/나가기를 누릅니다. uu 관련 정보: 프린터 용지 걸림 또는 용지 걸림 용지 조정대가 올바른 용지 크기로 설정되어 있는지 확인합니다. A5 이하 크기의 용지를 적재할 때는 용지 함을 확장하지 마십시오. |\n| [Paper Jam (용지 걸림)] | 수동 급지 슬롯에 2매 이상의 용지가 있습니다. -또는- LCD에 [Place one sheet at a time. (한 번에 한 장씩 놓으세요.)] 가 표시되기 전에 또 다른 용지가 수동 급 지 슬롯에 들어갔습니다. (DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW) | 수동 급지 슬롯에는 용지를 한 번에 두 장 이상씩 넣지 마십시오. LCD에 또 다른 용지를 넣으라는 메시지가 표시될 때까지 기다렸다가 수동 급지 슬롯에 다음 용지를 급지합니다. |\n| [Paper Jam (용지 걸림)] | 용지 픽업 롤러 표면에 종이 가루가 쌓였습니다. | 용지 픽업 롤러를 청소하십시오. uu 관련 정보: 용지 픽업 롤러 청소 |\n| [Size Mismatch (크기 불일치)] | 용지 크기 설정이 용지함의 용지 크기와 일치하지 않습니다. -또는- 용지함의 용지 조정대가 사용 중인 용지 크기에 맞게 올바르게 조정되지 않았습니다. | 1. 제품의 디스플레이에서 선택한 용지 크기가 용지함의 용지 크기와 일치하는지 확인합니다. uu 관련 정보: 용지 크기 및 용지 유형 변경 2. 급지한 용지가 세로 방향이고 용지 조정대가 용지 크기에 맞게 올바르게 조정되었는지 확인합니다. uu 관련 정보: 용지 적재 3. 용지 크기와 용지 위치를 확인한 후 흑백 시작 또는 컬러 시작을 누릅니다. |\n| [Size Mismatch (크기 불일치)] | 용지 크기 설정이 용지함의 용지 크기와 일치하지 않습니다. -또는- 용지함의 용지 조정대가 사용 중인 용지 크기에 맞게 올바르게 조정되지 않았습니다. | 컴퓨터에서 인쇄하는 경우 인쇄에 사용하는 응용 프로그램이나 프린터 드라이버에서 선택한 용지 크기가 용지함에 들어 있는 용지의 크기와 일치하는지 확인합니다. uu 관련 정보: 프린터 드라이버 설정 (Windows) |",
+            "token_count": 546,
+            "vector_row": null,
+            "char_start": 165380,
+            "char_end": 167056,
+            "model_scope_basis": "explicit",
+            "level": "page",
+            "expanded_from": [
+              "inkjet_dcpt830dw-chu6ca062-00494"
+            ]
+          }
+        ],
+        "context_inventory": [
+          {
+            "position": 1,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00041",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              49
+            ],
+            "section_title": "다용도 용지함에 용지 적재",
+            "text_sha256": "8761ab78a927a4d896eeae8b8eaa85ed65d5d1946cd4ddef8a210ce7248806e8"
+          },
+          {
+            "position": 2,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00039",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              47
+            ],
+            "section_title": "다용도 용지함에 용지 적재",
+            "text_sha256": "31d92749278c1247a2b4f3a29fe49a12ce3aedd3e7eccfecbd356c1f91fa5b17"
+          },
+          {
+            "position": 3,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00042",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              50
+            ],
+            "section_title": "다용도 용지함에 용지 적재",
+            "text_sha256": "03bd3379a532b6dff65393d121bb46e3233b9c7c0f575b6a3dc2d96b6608c6e2"
+          },
+          {
+            "position": 4,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00325",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              335
+            ],
+            "section_title": "용지가 다용도 용지함에서 걸림(다용도 용지함 걸림)",
+            "text_sha256": "283e4b389bfa6a1166f8356f2b6717dea1f1c1f6a4307f0ea772fd9ca68c141b"
+          },
+          {
+            "position": 5,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00040",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              48
+            ],
+            "section_title": "다용도 용지함에 용지 적재",
+            "text_sha256": "6a5ef9c54c70c3b12baf491aeba1f92c3fb62da42fee527b81d36712af8f19c0"
+          },
+          {
+            "position": 6,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00326",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              336
+            ],
+            "section_title": "용지가 다용도 용지함에서 걸림(다용도 용지함 걸림)",
+            "text_sha256": "63445afb3f0ab15c95646dd9fcf25533fd750975277868d0c46ee02ccd8e9d51"
+          },
+          {
+            "position": 7,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00327",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              337
+            ],
+            "section_title": "용지가 다용도 용지함 안쪽 및 내부에서 걸림(용지 걸림/안쪽/MP 걸림)",
+            "text_sha256": "d5c3c69aa94d0f13208cf89723e1effee3cc576dac86f5993675e6fdfcc5caed"
+          },
+          {
+            "position": 8,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00028",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              36
+            ],
+            "section_title": "용지함에 Legal 크기 용지 넣기",
+            "text_sha256": "456db148dd204782cb840fd70d57c192a1a5c39015f9e5ce91e7ff8613d950c1"
+          },
+          {
+            "position": 9,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00021",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              29
+            ],
+            "section_title": "용지 적재",
+            "text_sha256": "0a335502059d60140163c99634c102687097d2674ad7c6e25c4af115788abcdc"
+          },
+          {
+            "position": 10,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00307",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              317
+            ],
+            "section_title": "프린터 용지 걸림 또는 용지 걸림",
+            "text_sha256": "41cdbe0b518aec3a23aa787b548a6a444652abc00c55bc20d51c52acc84aead0"
+          },
+          {
+            "position": 11,
+            "chunk_id": "QSG-INKJET-CVT830-pag016847-00000",
+            "source_file": "QSG-INKJET-CVT830.pdf",
+            "pdf_pages": [
+              1
+            ],
+            "section_title": "2 용지함에 일반 A4 용지 넣기",
+            "text_sha256": "c020f139ec94bc6111bf5a27798d7153d8e5a77e54a825e938d6acd09a47a502"
+          },
+          {
+            "position": 12,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00024",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              32
+            ],
+            "section_title": "용지함에 낱장 용지 또는 Photo 2L 용지 넣기",
+            "text_sha256": "be9c6f42c99f59baa54e41e46064715f7469dd894cf72204aae621794810df7d"
+          },
+          {
+            "position": 13,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00038",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              46
+            ],
+            "section_title": "수동 공급 슬롯에 용지 적재",
+            "text_sha256": "bfe051fa879ea782cc6b6dff36bded801b706cd6a4e2a4181c1643db79d50cfa"
+          },
+          {
+            "position": 14,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00032",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              40
+            ],
+            "section_title": "용지함에 인화지 넣기",
+            "text_sha256": "c2464c4cefc99387eff139001f083b5ab3f155c7f68e222403226db723577db7"
+          },
+          {
+            "position": 15,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00296",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              306
+            ],
+            "section_title": "오류 및 유지보수 메시지",
+            "text_sha256": "47bd1d6f7a53b5a029b578c894d71b7d1209f3defdd90adaa70f2fcd4d854a74"
+          },
+          {
+            "position": 16,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00034",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              42
+            ],
+            "section_title": "용지함에 봉투용지 넣기",
+            "text_sha256": "36cedc54a11950e41d825e6320ea3b1257be6f819fc918714ff533dea8842a58"
+          },
+          {
+            "position": 17,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00291",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              301
+            ],
+            "section_title": "오류 및 유지보수 메시지",
+            "text_sha256": "ffe5486068e2416f0a278cf01c7621cf6a12e7fb8bd4633ebb03325c82f597cd"
+          },
+          {
+            "position": 18,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00330",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              340
+            ],
+            "section_title": "용지가 다용도 용지함 안쪽 및 내부에서 걸림(용지 걸림/안쪽/MP 걸림)",
+            "text_sha256": "8605a58ed3cf1b0fab535aeebc1185734dfef0b22b372b331b8a9f76f010bc03"
+          },
+          {
+            "position": 19,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00328",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              338
+            ],
+            "section_title": "용지가 다용도 용지함 안쪽 및 내부에서 걸림(용지 걸림/안쪽/MP 걸림)",
+            "text_sha256": "8f2986f8dc343b10b527315649ff2e7d853032f7e7bdf8347c2929422f9f20b8"
+          },
+          {
+            "position": 20,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00290",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              300
+            ],
+            "section_title": "오류 및 유지보수 메시지",
+            "text_sha256": "c9d23dfa06f7534de06d33f749a6b4ec8d1bbdc10e58c745ae7a76f36f040cc8"
+          },
+          {
+            "position": 21,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00022",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              30
+            ],
+            "section_title": "용지함에 용지 넣기",
+            "text_sha256": "6dfd6ea0ac6a44c285f06b441017444df484478e8ec82ccc70ae2e870fec77cd"
+          },
+          {
+            "position": 22,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00035",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              43
+            ],
+            "section_title": "용지함에 봉투용지 넣기",
+            "text_sha256": "cd4886fdd1861dc7df78b520dd5fe9d4559ebf81e367d89aca4cffb7d22d22e6"
+          },
+          {
+            "position": 23,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00033",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              41
+            ],
+            "section_title": "용지함에 봉투용지 넣기",
+            "text_sha256": "8c20f1489c6cfe17de1c70b732951c9f7ce9d25546dbd053202317100d54077f"
+          },
+          {
+            "position": 24,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00421",
+            "source_file": "inkjet_dcpt830dw.pdf",
+            "pdf_pages": [
+              431
+            ],
+            "section_title": "설정 테이블(1줄 LCD)",
+            "text_sha256": "386be20cb41af2f68b9f73950b61586e177b5211d20568f6fab00d4374dc800f"
+          }
+        ],
+        "target_post_ranks": [
+          {
+            "rank": 2,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00039",
+            "pdf_pages": [
+              47
+            ]
+          },
+          {
+            "rank": 20,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00290",
+            "pdf_pages": [
+              300
+            ]
+          },
+          {
+            "rank": 27,
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00053",
+            "pdf_pages": [
+              61
+            ]
+          }
+        ],
+        "relevant_exclusions": [
+          {
+            "chunk_id": "inkjet_dcpt830dw-pag016847-00053",
+            "reason": "beyond_top_k(24)"
+          }
+        ]
+      },
+      "semantic_judgement": "complete_alternative_evidence_preserved",
+      "lost_fixed_unit": "t730_slot",
+      "evidence_chain": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 47,
+          "original_fact": "MFC-T930DW/MFC-T935DW are among the applicable models for the multipurpose tray; use it for special print media such as photo paper or envelopes.",
+          "baseline_context": "C1",
+          "model_neutral_context": "C2"
+        },
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 300,
+          "original_fact": "The Paper Jam cause row explicitly links the manual-feed slot to DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW.",
+          "source_fragments": [
+            "수동 급지 슬롯에 2매 이상의 용지가 있습니다.",
+            "DCP-T536DW/DCP-T730DW/",
+            "DCP-T735DW"
+          ],
+          "baseline_context": "C23",
+          "model_neutral_context": "C20"
+        }
+      ],
+      "first_missing_stage_for_fixed_evidence": "context_top_k: p61 is post rank25 in baseline and27 in model_neutral; baseline p459 alternative is present at C19 while neutral does not retain it",
+      "first_semantic_failure_stage": "none_established",
+      "reason": "The fixed unit only admits its annotated source pages, so p300 does not count in the frozen metric. Native p300 and the actual neutral C20 explicitly establish the T730 manual-feed-slot fact; neutral C2 establishes T930 multipurpose-tray scope and use. Do not call this literal miss an actual lost answer fact."
+    },
+    {
+      "question_id": "audit-21",
+      "question": "HL-L2464DW와 MFC-L2885DW에서 토너와 드럼을 얼마나 더 쓸 수 있는지 확인하는 화면은 어떻게 다르게 나오나요?",
+      "baseline": {
+        "parent_trace_id": "tr_golden2_baseline_diagnostic_8eb299bf64a5",
+        "fixed_literal_context_score": {
+          "n_evidence_units": 2,
+          "n_matched_evidence_units": 2,
+          "evidence_unit_recall": 1.0,
+          "evidence_complete": true,
+          "evidence_matches": [
+            {
+              "unit_id": "hl_life",
+              "matched": true,
+              "records": [
+                {
+                  "chunk_id": "laser_dcpl2508dw-pag016847-00503",
+                  "source_file": "laser_dcpl2508dw.pdf",
+                  "pdf_pages": [
+                    528
+                  ]
+                }
+              ]
+            },
+            {
+              "unit_id": "mfc_toner",
+              "matched": true,
+              "records": [
+                {
+                  "chunk_id": "laser_dcpl2508dw-pag016847-00503",
+                  "source_file": "laser_dcpl2508dw.pdf",
+                  "pdf_pages": [
+                    528
+                  ]
+                }
+              ]
+            }
+          ],
+          "evidence_check_kind": "source_page_and_literal_anchors_v1"
+        },
+        "fixed_hit5": true,
+        "fixed_rr5": 0.5,
+        "context_tokens": 7693,
+        "query_model_filter": [
+          "HL-L2464DW",
+          "MFC-L2885DW"
+        ],
+        "selected_context_records": [
+          {
+            "context_position": 2,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00503",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              528
+            ],
+            "printed_pages": [
+              "521"
+            ],
+            "section_title": "남은 부품 수명 확인",
+            "applicable_models": [
+              "HL-L2464DW",
+              "DCP-L2605DW",
+              "DCP-L2640DW",
+              "HL-L2480DW",
+              "DCP-L2680DW",
+              "MFC-L2800DW",
+              "MFC-L2805DW",
+              "MFC-L2820DW",
+              "MFC-L2885DW",
+              "MFC-L2880DW",
+              "MFC-L2880DWXL",
+              "MFC-L2920DW"
+            ],
+            "text": "# 남은 부품 수명 확인\n\n## HL-L2464DW/DCP-L2605DW/DCP-L2640DW/MFC-L2800DW/MFC-L2805DW\n\n1. 메뉴 을 누릅니다.\n\n2. ▲ 또는 ▼ 를 눌러 `[ 기기 정보 ]` 옵션을 표시한 다음 OK 를 누릅니다.\n\n3. ▲ 또는 ▼ 를 눌러 `[ 부품 수명 ]` 옵션을 표시한 다음 OK 를 누릅니다.\n\n4. ▲ 또는 ▼ 를 눌러 `[ 토너 ]` 또는 `[ 드럼 ]` 옵션을 선택한 다음 OK 를 누릅니다. LCD에 남은 토너 또는 드럼 수명이 대략적으로 표시됩니다.\n\n5. 중지/나가기 을 누릅니다.\n\nHL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW\n\n1. `[ 설정 ]` > `[ 모든 설정 ]` > `[ 기기 정보 ]` > `[ 부품 수명 ]` 를 누릅니다.\n\n2. LCD에 남은 드럼 수명이 대략적으로 표시됩니다.\n\n3. [집 모양 아이콘]을 누릅니다.\n\n- 대략적인 토너 카트리지의 남은 수명을 표시하려면 LCD에서 [검은 세로 막대 모양 아이콘]을 누른 다음 `[ 토너 수명 ]` 을 누릅니다.",
+            "token_count": 221,
+            "vector_row": null,
+            "char_start": 333911,
+            "char_end": 334499,
+            "model_scope_basis": "document_default",
+            "level": "page",
+            "expanded_from": [
+              "laser_dcpl2508dw-chu6ca062-00981",
+              "laser_dcpl2508dw-chu6ca062-00982"
+            ]
+          },
+          {
+            "context_position": 6,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00478",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              501
+            ],
+            "printed_pages": [
+              "494"
+            ],
+            "section_title": "제품 정보 확인",
+            "applicable_models": [
+              "HL-L2464DW",
+              "DCP-L2605DW",
+              "DCP-L2640DW",
+              "HL-L2480DW",
+              "DCP-L2680DW",
+              "MFC-L2800DW",
+              "MFC-L2805DW",
+              "MFC-L2820DW",
+              "MFC-L2885DW",
+              "MFC-L2880DW",
+              "MFC-L2880DWXL",
+              "MFC-L2920DW"
+            ],
+            "text": "# 제품 정보 확인\n\n이러한 지침에 따라 제품의 일련 번호 및 펌웨어 버전을 확인합니다.\n\n## HL-L2464DW/DCP-L2605DW/DCP-L2640DW/MFC-L2800DW/MFC-L2805DW\n\n1. 메뉴 을 누릅니다.\n\n2. ▲ 또는 ▼ 를 눌러 `[ 기기 정보 ]` 옵션을 표시한 다음 OK 를 누릅니다.\n\n3. ▲ 또는 ▼ 를 눌러 다음 옵션 중 하나를 선택합니다.\n\n| 열 1 | 열 2 | 열 3 |\n| --- | --- | --- |\n| 옵션 |  | 설명 |\n| [일련 번호] |  | 제품의 일련 번호를 검사합니다. |\n| [버전] |  | 제품의 펌웨어 버전을 검사합니다. |\n| [페이지 카운터] |  | 제품이 인쇄한 전체 페이지 수를 확인합니다. |\n| [부품 수명] |  | 사용 가능한 남은 비품 수명을 확인합니다. |\n\n4. OK 을 누릅니다.\n\n5. 중지/나가기 을 누릅니다.\n\nHL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW\n\n1. `[ 설정 ]` > `[ 모든 설정 ]` > `[ 기기 정보 ]` 를 누릅니다.\n\n2. 다음 옵션 중 하나를 누릅니다.\n\n| 열 1 | 열 2 | 열 3 |\n| --- | --- | --- |\n| 옵션 |  | 설명 |\n| [일련 번호] |  | 제품의 일련 번호를 검사합니다. |\n| [펌웨어 버전] |  | 제품의 펌웨어 버전을 검사합니다. |\n| [펌웨어 업데이트] |  | 제품을 최신 펌웨어로 업데이트합니다. |\n| [펌웨어 자동 확인] |  | 홈 화면에서 펌웨어 정보를 확인합니다. |\n| [페이지 카운터] |  | 제품이 인쇄한 전체 페이지 수를 확인합니다. |\n| [부품 수명] |  | 사용 가능한 남은 비품 수명을 확인합니다. |\n\n3. 를 누릅니다.",
+            "token_count": 350,
+            "vector_row": null,
+            "char_start": 322135,
+            "char_end": 323057,
+            "model_scope_basis": "document_default",
+            "level": "page",
+            "expanded_from": [
+              "laser_dcpl2508dw-chu6ca062-00946",
+              "laser_dcpl2508dw-chu6ca062-00945"
+            ]
+          },
+          {
+            "context_position": 14,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00020",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              28
+            ],
+            "printed_pages": [
+              "21"
+            ],
+            "section_title": "설정 화면 개요",
+            "applicable_models": [
+              "HL-L2464DW",
+              "DCP-L2605DW",
+              "DCP-L2640DW",
+              "HL-L2480DW",
+              "DCP-L2680DW",
+              "MFC-L2800DW",
+              "MFC-L2805DW",
+              "MFC-L2820DW",
+              "MFC-L2885DW",
+              "MFC-L2880DW",
+              "MFC-L2880DWXL",
+              "MFC-L2920DW"
+            ],
+            "text": "# 설정 화면 개요\n\n관련 모델 : HL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW\n\n### 을 눌러 LCD에 현재 제품 상태를 표시합니다.\n\n설정 메뉴를 사용하여 제품의 모든 설정에 액세스합니다.\n\n### 1. **토너**\n\n- 남은 토너 수명을 표시합니다.\n\n- `[ 토너 ]` 메뉴에 액세스하려면 누릅니다.\n\n2. **용지함 설정**\n\n용지 크기와 용지 유형 설정을 변경하려면 누릅니다.\n\n3. **친환경 모드**\n\n- `[ 에코 모드 ]` 메뉴에 액세스하려면 누릅니다.\n\n4. **네트워크**\n\n- 네트워크 연결을 설정하려면 누릅니다.\n\n- 무선 연결을 사용하는 경우 화면의 4개의 레벨 인디케이터가 현재 무선 신호의 강도를 나타냅니다.\n\n5. **팩스 미리보기 또는 Wi-Fi Direct**\n\n- 팩스 미리보기(MFC 모델의 경우)\n\n- `[ 팩스 미리보기 ]` 메뉴에 액세스하려면 누릅니다.\n\n- Wi-Fi Direct (DCP 모델의 경우)\n\n- Wi-Fi Direct® 네트워크 연결을 설정하려면 누릅니다.\n\n6. **모든 설정**\n\n모든 제품 설정의 메뉴에 액세스하려면 누릅니다.",
+            "token_count": 212,
+            "vector_row": null,
+            "char_start": 9994,
+            "char_end": 10611,
+            "model_scope_basis": "document_default",
+            "level": "page",
+            "expanded_from": [
+              "laser_dcpl2508dw-chu6ca062-00029"
+            ]
+          }
+        ],
+        "context_inventory": [
+          {
+            "position": 1,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00491",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              515
+            ],
+            "section_title": "드럼 카운터 재설정",
+            "text_sha256": "e388d45bdf75e09b63d178dea0c788bc8e3458ff8ba1cfb1c4e5f75e190aa304"
+          },
+          {
+            "position": 2,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00503",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              528
+            ],
+            "section_title": "남은 부품 수명 확인",
+            "text_sha256": "d39aa679d5e7798baa6df5ebb71e06bccb1d63bece24fe22dab75254380aab68"
+          },
+          {
+            "position": 3,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00496",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              521
+            ],
+            "section_title": "드럼 유니트 청소",
+            "text_sha256": "6fe1c5004d061ef5461f8bc2e2be5d1164905d61150fcf5e5bdb62c7963dfd5e"
+          },
+          {
+            "position": 4,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00485",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              508
+            ],
+            "section_title": "비품 교체",
+            "text_sha256": "7d9f7d897b3530fad7e5abc623d7cf89d16e152c84dd028a840de14bc8b9e8f5"
+          },
+          {
+            "position": 5,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00453",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              476
+            ],
+            "section_title": "인쇄 품질 개선",
+            "text_sha256": "3b73223c9c392772ba7603ecc1608c5c4f2011989eb9ca9ff11921c8381bf4bd"
+          },
+          {
+            "position": 6,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00478",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              501
+            ],
+            "section_title": "제품 정보 확인",
+            "text_sha256": "a5f8423de0732c62128f31aaa6e50ee6f054df48bc35b343d8293fd4a4232942"
+          },
+          {
+            "position": 7,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00501",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              526
+            ],
+            "section_title": "드럼 유니트 청소",
+            "text_sha256": "89f6ce437d650ea5fbdccb8a0cb01ae231825720ad208d4b9ba7577ced64c503"
+          },
+          {
+            "position": 8,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00489",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              513
+            ],
+            "section_title": "드럼 유니트 교체",
+            "text_sha256": "35c4533b0c2cd1659403269f943f98ec7f2dff7cf959ae9c9a25fb3b87b1cee8"
+          },
+          {
+            "position": 9,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00424",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              446
+            ],
+            "section_title": "오류 및 유지보수 메시지",
+            "text_sha256": "1cc35f571fa472ff5753012290962da8c454428408f4cd7060b7b12fa7e6e27a"
+          },
+          {
+            "position": 10,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00596",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              626
+            ],
+            "section_title": "사양",
+            "text_sha256": "6eea550f27f5a56449c4c303160c7f17440e1f97d8f53d10fbf6459270eba51b"
+          },
+          {
+            "position": 11,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00592",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              622
+            ],
+            "section_title": "사양",
+            "text_sha256": "90dd4680d8bd1c43beea222726fb5f46b6517021603731a2ea8d2c2ce49607a6"
+          },
+          {
+            "position": 12,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00452",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              475
+            ],
+            "section_title": "인쇄 품질 개선",
+            "text_sha256": "f7e94f25aa16de7802a2ca08212d11e59c6a3705d228c23303ed2ebe167b77b8"
+          },
+          {
+            "position": 13,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00487",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              511
+            ],
+            "section_title": "토너 카트리지 교체",
+            "text_sha256": "a5c0a681a89851817b26e3819d3eecfc3a7fe76179c6650ccbc3cbff802e6bd4"
+          },
+          {
+            "position": 14,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00020",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              28
+            ],
+            "section_title": "설정 화면 개요",
+            "text_sha256": "c322101a66bc1bed6b45ab4cfa3a3408bdf5909b4274751ae0e10c09e1405a4c"
+          },
+          {
+            "position": 15,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00597",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              627
+            ],
+            "section_title": "사양",
+            "text_sha256": "642fa81fa7f59ce0ced43fecb047713a51fcaa29622887afa31652a7a2aae5a4"
+          },
+          {
+            "position": 16,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00454",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              477
+            ],
+            "section_title": "인쇄 품질 개선",
+            "text_sha256": "a7c379578b71a5e6498ab491d2166336a6f9ac9026061cb059ec3ae6dc8aaa80"
+          },
+          {
+            "position": 17,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00008",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              16
+            ],
+            "section_title": "제어판 개요",
+            "text_sha256": "8d7d27eb0b521c28e5b6f30884fb700df8b778f034c3abed3bfba30935c8fd8d"
+          },
+          {
+            "position": 18,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00600",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              630
+            ],
+            "section_title": "비품",
+            "text_sha256": "37b445aff1b693ac0dc139ecfcc3b700e81fbf7e68d45a327d3ae08c7bec9270"
+          },
+          {
+            "position": 19,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00498",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              523
+            ],
+            "section_title": "드럼 유니트 청소",
+            "text_sha256": "6d90dbf401f8fc2bc14e1f4768223e8d1af44ddad98f73064fca6fe237c27678"
+          },
+          {
+            "position": 20,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00420",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              442
+            ],
+            "section_title": "오류 및 유지보수 메시지",
+            "text_sha256": "c8c5a56fa9077fa5ec41211588dd8909001b18c9d84fa5e8708497929f197795"
+          },
+          {
+            "position": 21,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00449",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              472
+            ],
+            "section_title": "인쇄 문제",
+            "text_sha256": "ab6542f4e12f5c4632a429c16befac31fd15b8185edaaf34ca4d639b0f1eabd5"
+          },
+          {
+            "position": 22,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00125",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              138
+            ],
+            "section_title": "복사된 이미지 확대 또는 축소",
+            "text_sha256": "5ce0e02c466bcc2262c3364fdf7cf0ab5fc1d5129a31c61ba57eb3111f4eb95d"
+          },
+          {
+            "position": 23,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00499",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              524
+            ],
+            "section_title": "드럼 유니트 청소",
+            "text_sha256": "c0aad0b6da94420bc00977419334f329a91014900f1cb7ae479d05a32392f0dc"
+          },
+          {
+            "position": 24,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00423",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              445
+            ],
+            "section_title": "오류 및 유지보수 메시지",
+            "text_sha256": "1da8201a990a771cd5f09e51328082ecf901e5e08fa454db78b9c06ab26003f3"
+          }
+        ],
+        "target_post_ranks": [
+          {
+            "rank": 2,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00503",
+            "pdf_pages": [
+              528
+            ]
+          },
+          {
+            "rank": 6,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00478",
+            "pdf_pages": [
+              501
+            ]
+          },
+          {
+            "rank": 14,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00020",
+            "pdf_pages": [
+              28
+            ]
+          }
+        ],
+        "relevant_exclusions": []
+      },
+      "model_neutral": {
+        "parent_trace_id": "tr_golden2_model_neutral_diagnostic_8eb299bf64a5",
+        "fixed_literal_context_score": {
+          "n_evidence_units": 2,
+          "n_matched_evidence_units": 0,
+          "evidence_unit_recall": 0.0,
+          "evidence_complete": false,
+          "evidence_matches": [
+            {
+              "unit_id": "hl_life",
+              "matched": false,
+              "records": []
+            },
+            {
+              "unit_id": "mfc_toner",
+              "matched": false,
+              "records": []
+            }
+          ],
+          "evidence_check_kind": "source_page_and_literal_anchors_v1"
+        },
+        "fixed_hit5": false,
+        "fixed_rr5": 0.0,
+        "context_tokens": 7159,
+        "query_model_filter": [
+          "HL-L2464DW",
+          "MFC-L2885DW"
+        ],
+        "selected_context_records": [
+          {
+            "context_position": 8,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00555",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              583
+            ],
+            "printed_pages": [
+              "576"
+            ],
+            "section_title": "설정 테이블 (2줄 LCD DCP 모델)",
+            "applicable_models": [
+              "HL-L2464DW",
+              "DCP-L2605DW",
+              "DCP-L2640DW"
+            ],
+            "text": "| 열 1 | 열 2 | 열 3 | 열 4 | 열 5 |\n| --- | --- | --- | --- | --- |\n| 레벨 3 | 레벨 4 | 레벨 5 | 레벨 6 | 설명 |\n| [네트워크초기화] | - | - | - | 모든 네트워크 설정을 출고시 초기 설정으로 복원합니다. |\n\n# **`[`** `보고서 인쇄` **`]`**\n\n# **`[`** `보고서 인쇄` **`]`**\n\n| 열 1 | 열 2 | 열 3 |\n| --- | --- | --- |\n| 레벨 3 | 레벨 4 | 설명 |\n| [사용자 설정] | - | 사용자 설정 목록을 인쇄합니다. |\n| [인쇄 설정] | - | 프린터 설정 목록을 인쇄합니다. |\n| [네트워크 구성] (네트워크 기능이 있는 모델의 경우) | - | 네트워크 설정 목록을 인쇄합니다. |\n| [파일 목록 인쇄] (특정 모델의 경우에만 사용 가능) | - | 제품의 메모리에 저장된 데이터 목록을 인쇄합니다. |\n| [드럼 도트 인쇄] | - | 드럼 도트 점검 시트를 인쇄합니다. |\n| [WLAN 보고서] (무선 네트워크 기능이 있는 모델의 경우) | - | 무선 LAN 연결 결과를 인쇄합니다. |\n\n# **`[`** `기기 정보` **`]`**\n\n# **`[`** `기기 정보` **`]`**\n\n| 열 1 | 열 2 | 열 3 |\n| --- | --- | --- |\n| 레벨 3 | 레벨 4 | 설명 |\n| [일련 번호] | - | 제품의 일련 번호를 검사합니다. |\n| [버전] | [Main 버전] | 제품의 펌웨어 버전을 검사합니다. |\n| [버전] | [Sub1 버전] (특정 모델의 경우에만 사용 가능) | 제품의 펌웨어 버전을 검사합니다. |\n| [버전] | [보안 버전] | 제품의 펌웨어 버전을 검사합니다. |\n| [페이지 카운터] | [합계] | 제품이 수명 기간 동안 인쇄한 전체 페이지 수를 확인합니다. |\n| [페이지 카운터] | [복사] | 제품이 수명 기간 동안 인쇄한 전체 페이지 수를 확인합니다. |\n| [페이지 카운터] | [인쇄] | 제품이 수명 기간 동안 인쇄한 전체 페이지 수를 확인합니다. |\n| [페이지 카운터] | [기타] | 제품이 수명 기간 동안 인쇄한 전체 페이지 수를 확인합니다. |\n| [부품 수명] | [토너] | 대략적으로 남은 토너 수명을 확인합니다. |\n| [부품 수명] | [드럼] | 사용 가능한 드럼 수명의 백분율을 확인할 수 있습니다. |\n\n# **`[`** `초기 설정` **`]`**\n\n# **`[`** `초기 설정` **`]`**\n\n| 열 1 | 열 2 | 열 3 |\n| --- | --- | --- |\n| 레벨 3 | 레벨 4 | 설명 |\n| [초기화] | [기기 재설정] | 변경한 모든 제품 설정을 복구합니다. |\n| [초기화] | [네트워크초기화] (네트워크 기능이 있는 모델의 경우) | 모든 네트워크 설정을 출고시 초기 설정으로 복원합니다. |\n| [초기화] | [모든 설정] | 제품의 모든 설정을 출고시 설정으로 다시 재설정합니다. |\n| [초기화] | [설정 초기화] | 제품의 모든 설정을 출하 시 기본 설정으로 복원합니다. 제품 폐기 시 이 작업을 수행합니다. |\n| [사용 언어] | - | LCD 언어를 변경합니다. |",
+            "token_count": 685,
+            "vector_row": null,
+            "char_start": 383132,
+            "char_end": 384734,
+            "model_scope_basis": "explicit",
+            "level": "page",
+            "expanded_from": [
+              "laser_dcpl2508dw-chu6ca062-01104",
+              "laser_dcpl2508dw-chu6ca062-01103"
+            ]
+          },
+          {
+            "context_position": 17,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00550",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              578
+            ],
+            "printed_pages": [
+              "571"
+            ],
+            "section_title": "설정 테이블 (2줄 LCD DCP 모델)",
+            "applicable_models": [
+              "HL-L2464DW",
+              "DCP-L2605DW",
+              "DCP-L2640DW",
+              "HL-L2480DW",
+              "DCP-L2680DW",
+              "MFC-L2800DW",
+              "MFC-L2805DW",
+              "MFC-L2820DW",
+              "MFC-L2885DW",
+              "MFC-L2880DW",
+              "MFC-L2880DWXL",
+              "MFC-L2920DW"
+            ],
+            "text": "# 설정 테이블 (2줄 LCD DCP 모델)\n\n관련 모델 : HL-L2464DW/DCP-L2605DW/DCP-L2640DW\n\n>> `[ 일반 설정 ]`\n\n- >> `[ 복사 ]`\n\n- >> `[ 프린터 ]`\n\n- >> `[ 네트워크 ]` (네트워크 기능이 있는 모델의 경우)\n\n- >> `[ 보고서 인쇄 ]`\n\n- >> `[ 기기 정보 ]`\n\n- >> `[ 초기 설정 ]`\n\n## **`[`** `일반 설정` **`]`**\n\n## **`[`** `일반 설정` **`]`**\n\n| 열 1 | 열 2 | 열 3 | 열 4 |\n| --- | --- | --- | --- |\n| 레벨 3 | 레벨 4 | 레벨 5 | 설명 |\n| [용지함 설정] | [용지 종류] | - | 용지함의 용지 종류를 설정합니다. |\n| [용지함 설정] | [용지 크기] | - | 용지함의 용지 크기를 설정합니다. |\n| [용지함 설정] | [인쇄 위치] | [X 오프셋] | 인쇄 시작 위치(페이지의 왼쪽 위 모서리 기준)를 가로로 -500(왼쪽)에서 +500(오른쪽) 도트로 300dpi씩 이동합니다. |\n| [용지함 설정] | [인쇄 위치] | [Y 오프셋] | 인쇄 시작 위치(페이지의 왼쪽 위 모서리 기준)를 세로로 -500(위쪽)에서 +500(아래쪽) 도트로 300dpi씩 이동합니다. |\n| [용지함 설정] | [용지 확인] | - | 제품에 적재된 용지 크기와 용지 종류 및 제품의 용지 크기와 용지 종류 설정이 일치하는지 확인하라는 메시지를 표시할지 여부를 선택합니다. |\n| [환경보호] | [에코 모드] | - | 다음 제품 설정을 동시에 켭니다. • [양면 인쇄:긴쪽] 1(특정 모델의 경우에만 사용 가능) • [절전 시간:0분] • [저소음 모드]: [설정] 1 • [토너 절약]: [설정] 1 |\n| [환경보호] | [토너 절약] | - | 토너 카트리지의 페이지 수명을 높입니다. |\n| [환경보호] | [절전 시간] | - | 제품이 절전 모드로 전환되기 전의 시간(분)을 설정합니다. |\n| [환경보호] | [저소음 모드] | - | 인쇄 소음을 줄입니다. |\n| [환경보호] | [자동 전원 끄기] | - | 전원 끄기 모드로 이동하기 전에 절전 모드에 있는 시간을 설정합니다. |\n| [LCD 명암] | - | - | LCD 명암을 조정합니다. |\n| [토너 교체] | - | - | LCD에 [토너 교체]가 표시된 후에 계속 인쇄하도록 제품을 설정합니다. |\n\n1 웹 기반 관리에서 특정 제품 설정을 변경한 후에만 이 설정을 변경할 수 있습니다.\n\n## **`[`** `복사` **`]`**\n\n## **`[`** `복사` **`]`**\n\n| 열 1 | 열 2 | 열 3 |\n| --- | --- | --- |\n| 레벨 3 | 레벨 4 | 설명 |\n| [농도] | - | 농도를 조정합니다. |\n| [품질] | - | 문서 유형에 맞는 복사 해상도를 선택합니다. |\n| [명암] | - | 복사에 대한 명암을 조정합니다. |\n| [ID 복사] | [농도] | 농도를 조정합니다. |",
+            "token_count": 660,
+            "vector_row": null,
+            "char_start": 373354,
+            "char_end": 374859,
+            "model_scope_basis": "document_default",
+            "level": "page",
+            "expanded_from": [
+              "laser_dcpl2508dw-chu6ca062-01091"
+            ]
+          },
+          {
+            "context_position": 24,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00020",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              28
+            ],
+            "printed_pages": [
+              "21"
+            ],
+            "section_title": "설정 화면 개요",
+            "applicable_models": [
+              "HL-L2464DW",
+              "DCP-L2605DW",
+              "DCP-L2640DW",
+              "HL-L2480DW",
+              "DCP-L2680DW",
+              "MFC-L2800DW",
+              "MFC-L2805DW",
+              "MFC-L2820DW",
+              "MFC-L2885DW",
+              "MFC-L2880DW",
+              "MFC-L2880DWXL",
+              "MFC-L2920DW"
+            ],
+            "text": "# 설정 화면 개요\n\n관련 모델 : HL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/MFC-L2920DW\n\n### 을 눌러 LCD에 현재 제품 상태를 표시합니다.\n\n설정 메뉴를 사용하여 제품의 모든 설정에 액세스합니다.\n\n### 1. **토너**\n\n- 남은 토너 수명을 표시합니다.\n\n- `[ 토너 ]` 메뉴에 액세스하려면 누릅니다.\n\n2. **용지함 설정**\n\n용지 크기와 용지 유형 설정을 변경하려면 누릅니다.\n\n3. **친환경 모드**\n\n- `[ 에코 모드 ]` 메뉴에 액세스하려면 누릅니다.\n\n4. **네트워크**\n\n- 네트워크 연결을 설정하려면 누릅니다.\n\n- 무선 연결을 사용하는 경우 화면의 4개의 레벨 인디케이터가 현재 무선 신호의 강도를 나타냅니다.\n\n5. **팩스 미리보기 또는 Wi-Fi Direct**\n\n- 팩스 미리보기(MFC 모델의 경우)\n\n- `[ 팩스 미리보기 ]` 메뉴에 액세스하려면 누릅니다.\n\n- Wi-Fi Direct (DCP 모델의 경우)\n\n- Wi-Fi Direct® 네트워크 연결을 설정하려면 누릅니다.\n\n6. **모든 설정**\n\n모든 제품 설정의 메뉴에 액세스하려면 누릅니다.",
+            "token_count": 212,
+            "vector_row": null,
+            "char_start": 9994,
+            "char_end": 10611,
+            "model_scope_basis": "document_default",
+            "level": "page",
+            "expanded_from": [
+              "laser_dcpl2508dw-chu6ca062-00029"
+            ]
+          }
+        ],
+        "context_inventory": [
+          {
+            "position": 1,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00489",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              513
+            ],
+            "section_title": "드럼 유니트 교체",
+            "text_sha256": "35c4533b0c2cd1659403269f943f98ec7f2dff7cf959ae9c9a25fb3b87b1cee8"
+          },
+          {
+            "position": 2,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00501",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              526
+            ],
+            "section_title": "드럼 유니트 청소",
+            "text_sha256": "89f6ce437d650ea5fbdccb8a0cb01ae231825720ad208d4b9ba7577ced64c503"
+          },
+          {
+            "position": 3,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00499",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              524
+            ],
+            "section_title": "드럼 유니트 청소",
+            "text_sha256": "c0aad0b6da94420bc00977419334f329a91014900f1cb7ae479d05a32392f0dc"
+          },
+          {
+            "position": 4,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00490",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              514
+            ],
+            "section_title": "드럼 유니트 교체",
+            "text_sha256": "b4565ae0921175d01c9428e013be642efdb0655dff69d1084230b82671c70ab7"
+          },
+          {
+            "position": 5,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00498",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              523
+            ],
+            "section_title": "드럼 유니트 청소",
+            "text_sha256": "6d90dbf401f8fc2bc14e1f4768223e8d1af44ddad98f73064fca6fe237c27678"
+          },
+          {
+            "position": 6,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00486",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              510
+            ],
+            "section_title": "토너 카트리지 교체",
+            "text_sha256": "48a79cc7fcefce9e2febd15dfc74b0fafed3d71e6dede1d1a7399c32dc175a6e"
+          },
+          {
+            "position": 7,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00453",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              476
+            ],
+            "section_title": "인쇄 품질 개선",
+            "text_sha256": "3b73223c9c392772ba7603ecc1608c5c4f2011989eb9ca9ff11921c8381bf4bd"
+          },
+          {
+            "position": 8,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00555",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              583
+            ],
+            "section_title": "설정 테이블 (2줄 LCD DCP 모델)",
+            "text_sha256": "7ed7a3119994bfb364e3443ebe877eddb28e212c6a8459accac68769733e0cda"
+          },
+          {
+            "position": 9,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00487",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              511
+            ],
+            "section_title": "토너 카트리지 교체",
+            "text_sha256": "a5c0a681a89851817b26e3819d3eecfc3a7fe76179c6650ccbc3cbff802e6bd4"
+          },
+          {
+            "position": 10,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00600",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              630
+            ],
+            "section_title": "비품",
+            "text_sha256": "37b445aff1b693ac0dc139ecfcc3b700e81fbf7e68d45a327d3ae08c7bec9270"
+          },
+          {
+            "position": 11,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00427",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              449
+            ],
+            "section_title": "오류 및 유지보수 메시지",
+            "text_sha256": "5700148c3c3531ce0c9990ce5796e120ce8e635ff17230a5b746190b94c427b6"
+          },
+          {
+            "position": 12,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00485",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              508
+            ],
+            "section_title": "비품 교체",
+            "text_sha256": "7d9f7d897b3530fad7e5abc623d7cf89d16e152c84dd028a840de14bc8b9e8f5"
+          },
+          {
+            "position": 13,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00497",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              522
+            ],
+            "section_title": "드럼 유니트 청소",
+            "text_sha256": "f81dcb29d93c27af78c1205e64a6c2c65b53b559f5c1d62147273b2a659f239d"
+          },
+          {
+            "position": 14,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00424",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              446
+            ],
+            "section_title": "오류 및 유지보수 메시지",
+            "text_sha256": "1cc35f571fa472ff5753012290962da8c454428408f4cd7060b7b12fa7e6e27a"
+          },
+          {
+            "position": 15,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00496",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              521
+            ],
+            "section_title": "드럼 유니트 청소",
+            "text_sha256": "6fe1c5004d061ef5461f8bc2e2be5d1164905d61150fcf5e5bdb62c7963dfd5e"
+          },
+          {
+            "position": 16,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00452",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              475
+            ],
+            "section_title": "인쇄 품질 개선",
+            "text_sha256": "f7e94f25aa16de7802a2ca08212d11e59c6a3705d228c23303ed2ebe167b77b8"
+          },
+          {
+            "position": 17,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00550",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              578
+            ],
+            "section_title": "설정 테이블 (2줄 LCD DCP 모델)",
+            "text_sha256": "842aef125254138bece7b82427b66906fbbd06fe1f915146729dd22db6ca0618"
+          },
+          {
+            "position": 18,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00500",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              525
+            ],
+            "section_title": "드럼 유니트 청소",
+            "text_sha256": "e8c209dcab5850a93a6f29d0898f9a3476b7ddd32338fd8db7af9491492360af"
+          },
+          {
+            "position": 19,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00454",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              477
+            ],
+            "section_title": "인쇄 품질 개선",
+            "text_sha256": "a7c379578b71a5e6498ab491d2166336a6f9ac9026061cb059ec3ae6dc8aaa80"
+          },
+          {
+            "position": 20,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00552",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              580
+            ],
+            "section_title": "설정 테이블 (2줄 LCD DCP 모델)",
+            "text_sha256": "dd870f037d7bd78d67e37c650997d738a0b2e21ecad737179631d05aaddcc876"
+          },
+          {
+            "position": 21,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00200",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              217
+            ],
+            "section_title": "바로 가기를 사용하여 번호 다이얼",
+            "text_sha256": "b9b65c78dfc8bf942c56c693850467e1fda1366819bacb454bf80a6c98e56e8a"
+          },
+          {
+            "position": 22,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00449",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              472
+            ],
+            "section_title": "인쇄 문제",
+            "text_sha256": "ab6542f4e12f5c4632a429c16befac31fd15b8185edaaf34ca4d639b0f1eabd5"
+          },
+          {
+            "position": 23,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00456",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              479
+            ],
+            "section_title": "인쇄 품질 개선",
+            "text_sha256": "2b3eb1eb16586416c7c2e5bad4e9f6f9969439da9f4283e45b68428c27152c1b"
+          },
+          {
+            "position": 24,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00020",
+            "source_file": "laser_dcpl2508dw.pdf",
+            "pdf_pages": [
+              28
+            ],
+            "section_title": "설정 화면 개요",
+            "text_sha256": "c322101a66bc1bed6b45ab4cfa3a3408bdf5909b4274751ae0e10c09e1405a4c"
+          }
+        ],
+        "target_post_ranks": [
+          {
+            "rank": 8,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00555",
+            "pdf_pages": [
+              583
+            ]
+          },
+          {
+            "rank": 17,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00550",
+            "pdf_pages": [
+              578
+            ]
+          },
+          {
+            "rank": 24,
+            "chunk_id": "laser_dcpl2508dw-pag016847-00020",
+            "pdf_pages": [
+              28
+            ]
+          }
+        ],
+        "relevant_exclusions": [
+          {
+            "chunk_id": "laser_dcpl2508dw-chu6ca062-00981",
+            "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+          },
+          {
+            "chunk_id": "laser_dcpl2508dw-chu6ca062-00982",
+            "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+          }
+        ]
+      },
+      "semantic_judgement": "partial_real_context_regression",
+      "lost_fixed_units": [
+        "hl_life",
+        "mfc_toner"
+      ],
+      "semantically_recovered_unit": "hl_life",
+      "missing_semantic_facts": [
+        "For MFC-L2885DW, [Settings] > [All Settings] > [Machine Info] > [Parts Life] shows approximate remaining drum life.",
+        "For MFC-L2885DW, use the LCD toner icon then [Toner Life] for approximate remaining toner cartridge life; this differs from the HL-L2464DW parts-life selection for toner/drum."
+      ],
+      "evidence_chain": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 528,
+          "original_fact": "The two model groups have different toner/drum access procedures. Original content is present in corrected v2 and baseline C2.",
+          "baseline_context": "C2",
+          "model_neutral_context": null
+        },
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 583,
+          "original_fact": "[Parts Life] has [Toner] and [Drum] rows; p578 section heading explicitly includes HL-L2464DW even though the section title calls it a two-line LCD DCP table.",
+          "model_neutral_context": "C8; scope heading C17 at p578",
+          "supports": "HL fact alternative only; not the MFC-specific difference"
+        },
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 28,
+          "original_fact": "The settings overview explicitly includes MFC-L2885DW and says Toner displays remaining toner life and opens the Toner menu.",
+          "model_neutral_context": "C24",
+          "supports": "Partial MFC toner information; does not establish the MFC drum-only parts-life screen or [Toner Life] route."
+        }
+      ],
+      "first_failure_stage": "rrf_fusion_top_k",
+      "first_failure_evidence": [
+        {
+          "chunk_id": "laser_dcpl2508dw-chu6ca062-00981",
+          "pdf_page": 528,
+          "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+        },
+        {
+          "chunk_id": "laser_dcpl2508dw-chu6ca062-00982",
+          "pdf_page": 528,
+          "reason": "rrf_fusion:beyond_fusion_top_k(40)"
+        }
+      ],
+      "reason": "Both actual p528 child chunks enter the union but are explicitly discarded by the RRF top40 cut in the model-neutral run; the parent never reaches post/context. HL information survives on p583 with p578 scope, but all24 final context records lack the MFC-specific distinction. Thus there is one real question-level context regression, not proof that every fixed-unit miss loses its meaning."
+    }
+  ],
+  "original_source_evidence": [
+    {
+      "source_file": "inkjet_dcpt830dw.pdf",
+      "source_pdf_sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+      "pdf_page": 47,
+      "printed_page": "41",
+      "native_text_sha256": "1a5e3707ab7248c3efcb2d6b39c4243ee44b4754cda9cbbf0c211242edac6525",
+      "native_text": " Home > 페이지 프린트 방식 >  용지 적재 >  다용도 용지함에 용지 적재\n다용도 용지함에 용지 적재\n관련 모델: DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW\n사진 용지 또는 봉투용지와 같은 특수 인쇄 용지의 경우 다용도 용지함을 사용합니다.\n•\n[용지 확인] 설정이 [설정]으로 설정되어 있는 경우 다용도 용지함에 용지를 넣으면 용지 크기와 용지 종\n류를 변경할지 묻는 메시지가 LCD에 나타납니다.\n•\n하나의 용지 크기와 종류만 한 번에 하나씩 용지함에 적재하십시오.\n•\n용지함에 다른 용지 크기를 넣을 경우 제품이나 컴퓨터의 용지 크기 설정을 변경해야 합니다.\n이 작업을 수행하면 자동 용지함 선택이 프린터 드라이버(Windows) 또는 제품에서 설정된 경우 제품이 해\n당 용지함에서 자동으로 급지될 수 있습니다.\n1. 양손으로 다용도 용지함을 엽니다.\n2. 용지 지지대를 들어 올립니다.\n3. 다용도 용지함 용지 조정대를 천천히 눌러 밀면서 사용할 용지 너비를 맞춥니다.\n41\n",
+      "review_method": "direct_original_PDF_native_text; contextual table/model relationship checked against surrounding source section"
+    },
+    {
+      "source_file": "inkjet_dcpt830dw.pdf",
+      "source_pdf_sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+      "pdf_page": 300,
+      "printed_page": "294",
+      "native_text_sha256": "45ac4dccb8965b6b450c38c33a8cb6d88cf08c69435f6312bd749e3edd54058e",
+      "native_text": "오류 메시지\n원인\n조치\n[No Paper Fed (급지된\n용지 없음)]\n[No Paper T1 (T1 용지\n없음)]\n용지 픽업 롤러 표면에 종이 가루가 쌓였\n습니다.\n용지 픽업 롤러를 청소하십시오.\nuu 관련 정보: 용지 픽업 롤러 청소\n[No Paper MP (MP 용지\n없음)]\n용지가 부족하거나 용지를 다용도 용지함\n에 제대로 넣지 않았습니다.\n다음 중 하나를 수행합니다.\n•\n다용도 용지함에 용지를 다시 채우고\n흑백 시작 또는 컬러 시작을 누릅니다.\n•\n용지를 제거한 다음 다시 넣고 흑백 시\n작 또는 컬러 시작를 누릅니다.\nuu 관련 정보: 다용도 용지함에 용지 적\n재\n[Out of Memory (메모리\n부족)]\n제품의 메모리가 꽉 찼습니다.\n복사 작업이 진행 중인 경우:\n•\n중지/나가기를 누르고 진행 중인 다른\n작업이 끝날 때까지 기다린 다음 다시\n시도하십시오.\n•\n흑백 시작 또는 컬러 시작를 눌러 지금\n까지 스캔된 페이지를 복사합니다.\n[Paper Jam (용지 걸림)]\n제품 내부에 용지가 걸렸습니다.\n걸린 용지를 조심스럽게 제거한 다음 중\n지/나가기를 누릅니다.\nuu 관련 정보: 프린터 용지 걸림 또는 용\n지 걸림\n용지 조정대가 올바른 용지 크기로 설정되\n어 있는지 확인합니다.\nA5 이하 크기의 용지를 적재할 때는 용지\n함을 확장하지 마십시오.\n수동 급지 슬롯에 2매 이상의 용지가 있습\n니다.\n-또는-\nLCD에 [Place one sheet at a\ntime. (한 번에 한 장씩 놓으세요.)]\n가 표시되기 전에 또 다른 용지가 수동 급\n지 슬롯에 들어갔습니다.\n(DCP-T530DW/DCP-T535DW/\nDCP-T536DW/DCP-T730DW/\nDCP-T735DW)\n수동 급지 슬롯에는 용지를 한 번에 두 장\n이상씩 넣지 마십시오.\nLCD에 또 다른 용지를 넣으라는 메시지가\n표시될 때까지 기다렸다가 수동 급지 슬롯\n에 다음 용지를 급지합니다.\n용지 픽업 롤러 표면에 종이 가루가 쌓였\n습니다.\n용지 픽업 롤러를 청소하십시오.\nuu 관련 정보: 용지 픽업 롤러 청소\n[Size Mismatch (크기 불\n일치)]\n용지 크기 설정이 용지함의 용지 크기와\n일치하지 않습니다.\n-또는-\n용지함의 용지 조정대가 사용 중인 용지\n크기에 맞게 올바르게 조정되지 않았습니\n다.\n1. 제품의 디스플레이에서 선택한 용지\n크기가 용지함의 용지 크기와 일치하\n는지 확인합니다.\nuu 관련 정보: 용지 크기 및 용지 유형\n변경\n2. 급지한 용지가 세로 방향이고 용지 조\n정대가 용지 크기에 맞게 올바르게 조\n정되었는지 확인합니다.\nuu 관련 정보: 용지 적재\n3. 용지 크기와 용지 위치를 확인한 후 흑\n백 시작 또는 컬러 시작을 누릅니다.\n컴퓨터에서 인쇄하는 경우 인쇄에 사용하\n는 응용 프로그램이나 프린터 드라이버에\n서 선택한 용지 크기가 용지함에 들어 있\n는 용지의 크기와 일치하는지 확인합니다.\nuu 관련 정보: 프린터 드라이버 설정\n(Windows)\n294\n",
+      "review_method": "direct_original_PDF_native_text; contextual table/model relationship checked against surrounding source section"
+    },
+    {
+      "source_file": "inkjet_dcpt830dw.pdf",
+      "source_pdf_sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+      "pdf_page": 459,
+      "printed_page": "453",
+      "native_text_sha256": "a14ff5254991ebd04efd0925d656f6ce1214321362732a7e82a3b4191db1401b",
+      "native_text": "(DCP-T730DW/DCP-T735DW/DCP-T830DW/\nDCP-T835DW/MFC-T930DW/MFC-T935DW)\n용지: 80gsm\n1\n대각선 방향으로 측정\n2\n제품을 USB 인터페이스에 연결한 상태로 측정한 것입니다. 소비 전력은 사용 환경이나 부품 마모에 따라 약간씩 다릅니다.\n3\n(DCP-T530DW/DCP-T535DW/DCP-T536DW) 단면 인쇄, 해상도: 표준 / 문서: ISO/IEC 24712 인쇄 패턴을 사용하는 경우입니다.\n(DCP-T730DW/DCP-T735DW/DCP-T830DW/DCP-T835DW/MFC-T930DW/MFC-T935DW) ADF, 단면 인쇄, 해상도: 표준 / 문서:\nISO/IEC 24712 인쇄 패턴을 사용하는 경우입니다.\n4\nIEC 62301 Edition 2.0에 따라 측정되었습니다.\n5\n제품을 껐더라도 프린트 헤드 유지보수를 위해 정기적으로 제품 자체가 자동으로 켜졌다가 꺼집니다.\n6\n소음은 인쇄 조건에 따라 달라집니다.\n문서 크기 사양\n문서 크기ADF 너비\n(DCP-T730DW/DCP-T735DW/DCP-T830DW/\nDCP-T835DW/MFC-T930DW/MFC-T935DW)\n139.7 - 215.9mm\nADF 길이 1\n(DCP-T730DW/DCP-T735DW/DCP-T830DW/\nDCP-T835DW/MFC-T930DW/MFC-T935DW)\n•\nDCP-T730DW/DCP-T735DW\n210 - 355.6mm\n•\nDCP-T830DW/DCP-T835DW/\nMFC-T930DW/MFC-T935DW\n148 - 355.6mm\n스캐너 유리 폭\n최대 215.9mm\n스캐너 유리 길이\n최대 297mm\n1\n297mm보다 큰 문서는 한 번에 한 페이지만 급지해야 합니다.\n인쇄 용지 사양\n용지 입\n력\n용지함\n용지 유형 1\n일반 용지, 잉크젯 용지(코팅지), 광택지, 재생 용지\n용지 크기\n•\nDCP-T530DW/DCP-T535DW/DCP-T536DW/\nDCP-T730DW/DCP-T735DW\nA4, Letter, Legal, Mexico Legal, India Legal, Folio,\nExecutive, A5, A6, 봉투용지(C5, Com-10, DL,\nMonarch), Photo(10 x 15cm), Photo L(9 x 13cm),\nPhoto 2L(13 x 18cm), 인덱스 카드(13 x 20cm)\n•\nDCP-T830DW/DCP-T835DW/MFC-T930DW/\nMFC-T935DW\nA4, Letter, Legal, Mexico Legal, India Legal, Folio,\nExecutive, A5, A6, 봉투용지(C5, Com-10, DL,\nMonarch), Photo(10 x 15cm), Photo 2L(13 x 18cm),\n인덱스 카드(13 x 20cm)\n최대 용지\n용량\n최대 150매, 80gsm 일반 용지\n다용도 용지함 2\n(DCP-T830DW/\nDCP-T835DW/\nMFC-T930DW/\nMFC-T935DW)\n용지 유형 1\n일반 용지, 잉크젯 용지(코팅지), 광택지, 재생 용지\n용지 크기 3\nA4, Letter, Legal, Mexico Legal, India Legal, Folio,\nExecutive, A5, A6, 봉투용지(C5, Com-10, DL, Monarch),\nPhoto(10 x 15cm), Photo L(9 x 13cm), Photo 2L(13 x\n18cm), 인덱스 카드(13 x 20cm)\n최대 용지\n용량 3\n최대 80매, 80gsm 일반 용지\n수동 급지 슬롯\n(DCP-T530DW/\nDCP-T535DW/\nDCP-T536DW/\n용지 유형 1\n일반 용지, 잉크젯 용지(코팅지), 광택지, 재생 용지\n용지 크기\nA4, Letter, Legal, Mexico Legal, India Legal, Folio,\nExecutive, A5, A6, 봉투용지(C5, Com-10, DL, Monarch),\nPhoto(10 x 15cm), Photo L(9 x 13cm), Photo 2L(13 x\n18cm), 인덱스 카드(13 x 20cm)\n453\n",
+      "review_method": "direct_original_PDF_native_text; contextual table/model relationship checked against surrounding source section"
+    },
+    {
+      "source_file": "inkjet_dcpt830dw.pdf",
+      "source_pdf_sha256": "8887de50224f50958ce4652873feb1761904176854e3f70517e6710a9d401287",
+      "pdf_page": 460,
+      "printed_page": "454",
+      "native_text_sha256": "27b3599e1edba3cafc85816c5632f62dae47062db05e112b5874abbceb7f6853",
+      "native_text": "용지 입\n력\nDCP-T730DW/\nDCP-T735DW)\n최대 용지\n용량\n최대 1매\n용지 출력 1\n최대 50매, 80gsm 일반 용지(인쇄면을 위로 하여 인쇄물을\n출력 용지함으로 직접 출력)\n1\n광택지의 경우 번짐 방지를 위해 출력 용지함에서 즉시 인쇄된 페이지를 제거합니다.\n2\n광택지의 경우 다용도 용지함을 사용하는 것이 좋습니다.\n3\n한 번에 Letter/A4 크기 이상인 용지 1매만 다용도 용지함에 넣을 수 있습니다.\n팩스 사양\n이 기능은 MFC-T930DW/MFC-T935DW에서 사용할 수 있습니다.\n호환성\nITU-T 그룹 3\n모뎀 속도\n자동 폴백: 14,400bps\n스캔 너비\n(단면 문서)\nADF: 208mm (A4)\n스캐너 유리: 204mm (A4)\n인쇄 너비\n204mm (A4)\n회색조\n흑백: 8비트(256 레벨)\n해상도\n(가로)\n203dpi\n해상도\n(세로)\n표준:\n98dpi(흑백)\n정밀:\n196dpi(흑백)\n초정밀:\n392dpi(흑백)\n사진:\n196dpi(흑백)\n주소록\n40개 번호\n그룹\n최대 6\n동보 전송\n90(40 주소록/50 수동 전화 걸기)\n자동 재다이얼\n5분 간격마다 3회\n메모리 전송\n최대 170매 1\n용지 부족 수신최대 170매 1\n1\n'페이지'는 'ITU-T 테스트 차트 #1'(일반적인 비즈니스 레터, 표준 해상도, MMR 코드)을 말합니다.\n복사 사양\n컬러/흑백예/예\n복사 너비204mm 1\n다중 복사최대 99매 스택/정렬\n확대/축소25% - 400%(증분 단위 1%)\n해상도\n최대 1200 × 1800dpi 인쇄 (DCP-T530DW/DCP-T535DW/DCP-T536DW)\n최대 1200 × 2400dpi 인쇄 (DCP-T730DW/DCP-T735DW/DCP-T830DW/DCP-T835DW/\nMFC-T930DW/MFC-T935DW)\n1\nA4 크기 용지에 복사할 때.\n454\n",
+      "review_method": "direct_original_PDF_native_text; contextual table/model relationship checked against surrounding source section"
+    },
+    {
+      "source_file": "laser_dcpl2508dw.pdf",
+      "source_pdf_sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+      "pdf_page": 28,
+      "printed_page": "21",
+      "native_text_sha256": "f73b5e87c7cd7791f950befdc27785186c8e1ea27babbb812a71b42ce4242745",
+      "native_text": " Home > 제품 소개 > 설정 화면 개요\n설정 화면 개요\n관련 모델: HL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/\nMFC-L2880DWXL/MFC-L2920DW\n을 눌러 LCD에 현재 제품 상태를 표시합니다.\n설정 메뉴를 사용하여 제품의 모든 설정에 액세스합니다.\n1. 토너\n•\n남은 토너 수명을 표시합니다.\n•\n[토너] 메뉴에 액세스하려면 누릅니다.\n2. 용지함 설정\n용지 크기와 용지 유형 설정을 변경하려면 누릅니다.\n3. 친환경 모드\n[에코 모드] 메뉴에 액세스하려면 누릅니다.\n4. 네트워크\n•\n네트워크 연결을 설정하려면 누릅니다.\n•\n무선 연결을 사용하는 경우 화면의 4개의 레벨 인디케이터가 현재 무선 신호의 강도를 나타냅니다.\n5. 팩스 미리보기 또는 Wi-Fi Direct\n•\n팩스 미리보기(MFC 모델의 경우)\n[팩스 미리보기] 메뉴에 액세스하려면 누릅니다.\n•\nWi-Fi Direct (DCP 모델의 경우)\nWi-Fi Direct® 네트워크 연결을 설정하려면 누릅니다.\n6. 모든 설정\n모든 제품 설정의 메뉴에 액세스하려면 누릅니다.\n  관련 정보\n• 제품 소개\n \n21\n",
+      "review_method": "direct_original_PDF_native_text; contextual table/model relationship checked against surrounding source section"
+    },
+    {
+      "source_file": "laser_dcpl2508dw.pdf",
+      "source_pdf_sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+      "pdf_page": 528,
+      "printed_page": "521",
+      "native_text_sha256": "1f5851631946dac3c497931abbb66a13060a24905a0207c11783e600e6ff4a88",
+      "native_text": " Home > 일반 유지보수 > 남은 부품 수명 확인\n남은 부품 수명 확인\n>> HL-L2464DW/DCP-L2605DW/DCP-L2640DW/MFC-L2800DW/MFC-L2805DW\n>> HL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/MFC-L2880DWXL/\nMFC-L2920DW\nHL-L2464DW/DCP-L2605DW/DCP-L2640DW/MFC-L2800DW/MFC-L2805DW\n1. 메뉴을 누릅니다.\n2. a 또는 b를 눌러 [기기 정보] 옵션을 표시한 다음 OK를 누릅니다.\n3. a 또는 b를 눌러 [부품 수명] 옵션을 표시한 다음 OK를 누릅니다.\n4. a 또는 b를 눌러 [토너] 또는 [드럼] 옵션을 선택한 다음 OK를 누릅니다.\nLCD에 남은 토너 또는 드럼 수명이 대략적으로 표시됩니다.\n5. 중지/나가기을 누릅니다.\nHL-L2480DW/DCP-L2680DW/MFC-L2820DW/MFC-L2885DW/MFC-L2880DW/\nMFC-L2880DWXL/MFC-L2920DW\n1.\n[설정] > [모든 설정] > [기기 정보] > [부품 수명]를 누릅니다.\n2. LCD에 남은 드럼 수명이 대략적으로 표시됩니다.\n3.\n를 누릅니다.\n대략적인 토너 카트리지의 남은 수명을 표시하려면 LCD에서 \n을 누른 다음 [토너 수명]을 누릅니다.\n  관련 정보\n• 일반 유지보수\n \n521\n",
+      "review_method": "direct_original_PDF_native_text; contextual table/model relationship checked against surrounding source section"
+    },
+    {
+      "source_file": "laser_dcpl2508dw.pdf",
+      "source_pdf_sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+      "pdf_page": 578,
+      "printed_page": "571",
+      "native_text_sha256": "4895954a79df5e6cc114f6db800db8c60c6fab369858fbc195bccee3754e5ccf",
+      "native_text": " Home > 제품 설정 > 제어판에서 제품 설정 변경 > 설정 및 기능 표 > 설정 테이블 (2줄 LCD DCP 모델)\n설정 테이블 (2줄 LCD DCP 모델)\n관련 모델: HL-L2464DW/DCP-L2605DW/DCP-L2640DW\n>> [일반 설정]\n>> [복사]\n>> [프린터]\n>> [네트워크] (네트워크 기능이 있는 모델의 경우)\n>> [보고서 인쇄]\n>> [기기 정보]\n>> [초기 설정]\n[일반 설정]\n[일반 설정]\n레벨 3\n레벨 4\n레벨 5\n설명\n[용지함 설정] [용지 종류] -\n용지함의 용지 종류를 설정합니다.\n[용지 크기] -\n용지함의 용지 크기를 설정합니다.\n[인쇄 위치] [X 오\n프셋]\n인쇄 시작 위치(페이지의 왼쪽 위 모서리 기준)를 가로로 -500(왼쪽)에서\n+500(오른쪽) 도트로 300dpi씩 이동합니다.\n[Y 오\n프셋]\n인쇄 시작 위치(페이지의 왼쪽 위 모서리 기준)를 세로로 -500(위쪽)에서\n+500(아래쪽) 도트로 300dpi씩 이동합니다.\n[용지 확인] -\n제품에 적재된 용지 크기와 용지 종류 및 제품의 용지 크기와 용지 종류 설정\n이 일치하는지 확인하라는 메시지를 표시할지 여부를 선택합니다.\n[환경보호]\n[에코 모드] -\n다음 제품 설정을 동시에 켭니다.\n•\n[양면 인쇄:긴쪽] 1(특정 모델의 경우에만 사용 가능)\n•\n[절전 시간:0분]\n•\n[저소음 모드]: [설정] 1\n•\n[토너 절약]: [설정] 1\n[토너 절약] -\n토너 카트리지의 페이지 수명을 높입니다.\n[절전 시간] -\n제품이 절전 모드로 전환되기 전의 시간(분)을 설정합니다.\n[저소음 모\n드]\n-\n인쇄 소음을 줄입니다.\n[자동 전원\n끄기]\n-\n전원 끄기 모드로 이동하기 전에 절전 모드에 있는 시간을 설정합니다.\n[LCD 명암]\n-\n-\nLCD 명암을 조정합니다.\n[토너 교체]\n-\n-\nLCD에 [토너 교체]가 표시된 후에 계속 인쇄하도록 제품을 설정합니다.\n1\n웹 기반 관리에서 특정 제품 설정을 변경한 후에만 이 설정을 변경할 수 있습니다.\n[복사]\n[복사]\n레벨 3\n레벨 4\n설명\n[농도]\n-\n농도를 조정합니다.\n[품질]\n-\n문서 유형에 맞는 복사 해상도를 선택합니다.\n[명암]\n-\n복사에 대한 명암을 조정합니다.\n[ID 복사] [농도]\n농도를 조정합니다.\n571\n",
+      "review_method": "direct_original_PDF_native_text; contextual table/model relationship checked against surrounding source section"
+    },
+    {
+      "source_file": "laser_dcpl2508dw.pdf",
+      "source_pdf_sha256": "b53fe97856ebb4cf5c7c1a1f0c21893452bd70337363a4e16e4f5b64e0992280",
+      "pdf_page": 583,
+      "printed_page": "576",
+      "native_text_sha256": "dd072606d6afbf60432b3436008a7ea51b0cc190a9f8838962c78c90b34fc97e",
+      "native_text": "레벨 3\n레벨 4\n레벨 5\n레벨\n6\n설명\n[네트워크초기화]\n-\n-\n-\n모든 네트워크 설정을 출고시 초기 설정으로 복\n원합니다.\n[보고서 인쇄]\n[보고서 인쇄]\n레벨 3\n레벨 4 설명\n[사용자 설정]\n-\n사용자 설정 목록을 인쇄합니다.\n[인쇄 설정]\n-\n프린터 설정 목록을 인쇄합니다.\n[네트워크 구성]\n(네트워크 기능이 있는 모델의 경우)\n-\n네트워크 설정 목록을 인쇄합니다.\n[파일 목록 인쇄]\n(특정 모델의 경우에만 사용 가능)\n-\n제품의 메모리에 저장된 데이터 목록을 인쇄합니다.\n[드럼 도트 인쇄]\n-\n드럼 도트 점검 시트를 인쇄합니다.\n[WLAN 보고서]\n(무선 네트워크 기능이 있는 모델의 경우)\n-\n무선 LAN 연결 결과를 인쇄합니다.\n[기기 정보]\n[기기 정보]\n레벨 3\n레벨 4\n설명\n[일련 번호]\n-\n제품의 일련 번호를 검사합니다.\n[버전]\n[Main 버전]\n제품의 펌웨어 버전을 검사합니다.\n[Sub1 버전]\n(특정 모델의 경우에만 사용 가능)\n[보안 버전]\n[페이지 카운터] [합계]\n제품이 수명 기간 동안 인쇄한 전체 페이지 수를 확인합니다.\n[복사]\n[인쇄]\n[기타]\n[부품 수명]\n[토너]\n대략적으로 남은 토너 수명을 확인합니다.\n[드럼]\n사용 가능한 드럼 수명의 백분율을 확인할 수 있습니다.\n[초기 설정]\n[초기 설정]\n레벨 3\n레벨 4\n설명\n[초기화]\n[기기 재설정]\n변경한 모든 제품 설정을 복구합니다.\n[네트워크초기화]\n(네트워크 기능이 있는\n모델의 경우)\n모든 네트워크 설정을 출고시 초기 설정으로 복원합니다.\n[모든 설정]\n제품의 모든 설정을 출고시 설정으로 다시 재설정합니다.\n[설정 초기화]\n제품의 모든 설정을 출하 시 기본 설정으로 복원합니다. 제품 폐기\n시 이 작업을 수행합니다.\n[사용 언어]\n-\nLCD 언어를 변경합니다.\n576\n",
+      "review_method": "direct_original_PDF_native_text; contextual table/model relationship checked against surrounding source section"
+    }
+  ],
+  "limits": [
+    "These two semantic spot checks supplement the frozen source-page/literal-anchor metric and do not replace or retroactively alter it.",
+    "No answer model was called. This artifact evaluates availability of necessary evidence, not correctness of a generated response.",
+    "No new raster was produced for these alternative table rows. Native text and actual table/context rows were compared; PDF528 raster had already been directly checked in the prior glyph/source audit."
+  ]
+}

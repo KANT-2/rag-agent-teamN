@@ -1,0 +1,368 @@
+{
+  "variant": "roles",
+  "input_only_conditions_equal": true,
+  "existing_app_code_changes": [],
+  "added_app_files": [
+    "app/operators/citation_locator_ops.py"
+  ],
+  "new_operator_used_in_retrieval": false,
+  "comparisons": {
+    "dev": {
+      "summary": {
+        "baseline": {
+          "n_cases": 400,
+          "errors": 0,
+          "page_metric_denominator": 400,
+          "hit_at_5_count": 341,
+          "hit_at_5": 0.8525,
+          "mrr_at_5": 0.660625,
+          "context_page_hit_count": 396,
+          "evidence_unit_denominator": 435,
+          "matched_evidence_units": 399,
+          "evidence_unit_recall": 0.9172413793103448,
+          "context_complete_case_denominator": 400,
+          "context_complete_cases": 365,
+          "exact_single_page_evidence_units": 399,
+          "exact_single_page_complete_cases": 365,
+          "ambiguous_context_records": 0,
+          "answer_generation_calls": 0,
+          "answer_accuracy": null,
+          "actual_answer_citation_accuracy": null
+        },
+        "roles": {
+          "n_cases": 400,
+          "errors": 0,
+          "page_metric_denominator": 400,
+          "hit_at_5_count": 341,
+          "hit_at_5": 0.8525,
+          "mrr_at_5": 0.6594583333333334,
+          "context_page_hit_count": 397,
+          "evidence_unit_denominator": 435,
+          "matched_evidence_units": 401,
+          "evidence_unit_recall": 0.9218390804597701,
+          "context_complete_case_denominator": 400,
+          "context_complete_cases": 367,
+          "exact_single_page_evidence_units": 401,
+          "exact_single_page_complete_cases": 367,
+          "ambiguous_context_records": 0,
+          "answer_generation_calls": 0,
+          "answer_accuracy": null,
+          "actual_answer_citation_accuracy": null
+        }
+      },
+      "same_query_vectors_sha256": "a3be03f3a5f9ea66e2844a67448e9493e483495fe37c541555900f88cb3680dd",
+      "all_previously_complete_cases_preserved": true,
+      "changes": {
+        "improved_evidence": [
+          {
+            "question_id": "gold500-inkjet-032",
+            "before_rank": 25,
+            "after_rank": 23,
+            "before_units": 0,
+            "after_units": 1,
+            "before_trace": "tr_causal_baseline_dev_bceba18d9d6f",
+            "after_trace": "tr_causal_roles_dev_bceba18d9d6f"
+          },
+          {
+            "question_id": "gold500-inkjet-035",
+            "before_rank": 6,
+            "after_rank": 6,
+            "before_units": 1,
+            "after_units": 2,
+            "before_trace": "tr_causal_baseline_dev_995258bee274",
+            "after_trace": "tr_causal_roles_dev_995258bee274"
+          }
+        ],
+        "regressed_evidence": [],
+        "hit5_improved": [
+          {
+            "question_id": "gold500-inkjet-055",
+            "before_rank": 6,
+            "after_rank": 5,
+            "before_units": 1,
+            "after_units": 1,
+            "before_trace": "tr_causal_baseline_dev_090c95cd22c3",
+            "after_trace": "tr_causal_roles_dev_090c95cd22c3"
+          }
+        ],
+        "hit5_regressed": [
+          {
+            "question_id": "gold500-inkjet-170",
+            "before_rank": 5,
+            "after_rank": 6,
+            "before_units": 1,
+            "after_units": 1,
+            "before_trace": "tr_causal_baseline_dev_098adaaf2fcf",
+            "after_trace": "tr_causal_roles_dev_098adaaf2fcf"
+          }
+        ],
+        "ranking_changes": [
+          {
+            "question_id": "gold500-inkjet-007",
+            "before_rank": 2,
+            "after_rank": 4,
+            "before_units": 1,
+            "after_units": 1,
+            "before_trace": "tr_causal_baseline_dev_891c359d0805",
+            "after_trace": "tr_causal_roles_dev_891c359d0805"
+          },
+          {
+            "question_id": "gold500-inkjet-011",
+            "before_rank": 20,
+            "after_rank": 21,
+            "before_units": 1,
+            "after_units": 1,
+            "before_trace": "tr_causal_baseline_dev_aceb1d8979a3",
+            "after_trace": "tr_causal_roles_dev_aceb1d8979a3"
+          },
+          {
+            "question_id": "gold500-inkjet-032",
+            "before_rank": 25,
+            "after_rank": 23,
+            "before_units": 0,
+            "after_units": 1,
+            "before_trace": "tr_causal_baseline_dev_bceba18d9d6f",
+            "after_trace": "tr_causal_roles_dev_bceba18d9d6f"
+          },
+          {
+            "question_id": "gold500-inkjet-039",
+            "before_rank": 8,
+            "after_rank": 9,
+            "before_units": 1,
+            "after_units": 1,
+            "before_trace": "tr_causal_baseline_dev_b53138670d4c",
+            "after_trace": "tr_causal_roles_dev_b53138670d4c"
+          },
+          {
+            "question_id": "gold500-inkjet-055",
+            "before_rank": 6,
+            "after_rank": 5,
+            "before_units": 1,
+            "after_units": 1,
+            "before_trace": "tr_causal_baseline_dev_090c95cd22c3",
+            "after_trace": "tr_causal_roles_dev_090c95cd22c3"
+          },
+          {
+            "question_id": "gold500-inkjet-063",
+            "before_rank": 8,
+            "after_rank": 10,
+            "before_units": 1,
+            "after_units": 1,
+            "before_trace": "tr_causal_baseline_dev_48b57a90693f",
+            "after_trace": "tr_causal_roles_dev_48b57a90693f"
+          },
+          {
+            "question_id": "gold500-inkjet-170",
+            "before_rank": 5,
+            "after_rank": 6,
+            "before_units": 1,
+            "after_units": 1,
+            "before_trace": "tr_causal_baseline_dev_098adaaf2fcf",
+            "after_trace": "tr_causal_roles_dev_098adaaf2fcf"
+          },
+          {
+            "question_id": "gold500-laser-121",
+            "before_rank": 8,
+            "after_rank": 7,
+            "before_units": 1,
+            "after_units": 1,
+            "before_trace": "tr_causal_baseline_dev_0b46fc245926",
+            "after_trace": "tr_causal_roles_dev_0b46fc245926"
+          },
+          {
+            "question_id": "gold500-laser-128",
+            "before_rank": 4,
+            "after_rank": 5,
+            "before_units": 1,
+            "after_units": 1,
+            "before_trace": "tr_causal_baseline_dev_1f05fd2780d8",
+            "after_trace": "tr_causal_roles_dev_1f05fd2780d8"
+          },
+          {
+            "question_id": "gold500-laser-139",
+            "before_rank": 1,
+            "after_rank": 2,
+            "before_units": 1,
+            "after_units": 1,
+            "before_trace": "tr_causal_baseline_dev_04b1ce58be4d",
+            "after_trace": "tr_causal_roles_dev_04b1ce58be4d"
+          },
+          {
+            "question_id": "gold500-laser-159",
+            "before_rank": 2,
+            "after_rank": 3,
+            "before_units": 1,
+            "after_units": 1,
+            "before_trace": "tr_causal_baseline_dev_f44dea49cd2f",
+            "after_trace": "tr_causal_roles_dev_f44dea49cd2f"
+          },
+          {
+            "question_id": "gold500-laser-162",
+            "before_rank": 9,
+            "after_rank": 10,
+            "before_units": 1,
+            "after_units": 1,
+            "before_trace": "tr_causal_baseline_dev_2452815d7c1b",
+            "after_trace": "tr_causal_roles_dev_2452815d7c1b"
+          },
+          {
+            "question_id": "gold500-laser-170",
+            "before_rank": 4,
+            "after_rank": 3,
+            "before_units": 1,
+            "after_units": 1,
+            "before_trace": "tr_causal_baseline_dev_af516db2f444",
+            "after_trace": "tr_causal_roles_dev_af516db2f444"
+          },
+          {
+            "question_id": "gold500-laser-187",
+            "before_rank": 2,
+            "after_rank": 1,
+            "before_units": 1,
+            "after_units": 1,
+            "before_trace": "tr_causal_baseline_dev_62b81d1ebd6c",
+            "after_trace": "tr_causal_roles_dev_62b81d1ebd6c"
+          },
+          {
+            "question_id": "gold500-qsg-003",
+            "before_rank": 3,
+            "after_rank": 4,
+            "before_units": 0,
+            "after_units": 0,
+            "before_trace": "tr_causal_baseline_dev_7e7af4603684",
+            "after_trace": "tr_causal_roles_dev_7e7af4603684"
+          },
+          {
+            "question_id": "gold500-qsg-017",
+            "before_rank": 32,
+            "after_rank": 31,
+            "before_units": 0,
+            "after_units": 0,
+            "before_trace": "tr_causal_baseline_dev_a5f7536e8c01",
+            "after_trace": "tr_causal_roles_dev_a5f7536e8c01"
+          },
+          {
+            "question_id": "gold500-qsg-022",
+            "before_rank": 24,
+            "after_rank": 13,
+            "before_units": 1,
+            "after_units": 1,
+            "before_trace": "tr_causal_baseline_dev_7adfe89458c6",
+            "after_trace": "tr_causal_roles_dev_7adfe89458c6"
+          },
+          {
+            "question_id": "gold500-qsg-026",
+            "before_rank": 12,
+            "after_rank": 11,
+            "before_units": 1,
+            "after_units": 1,
+            "before_trace": "tr_causal_baseline_dev_2bc215de692b",
+            "after_trace": "tr_causal_roles_dev_2bc215de692b"
+          }
+        ],
+        "controls": []
+      }
+    },
+    "diagnostic": {
+      "summary": {
+        "baseline": {
+          "n_cases": 43,
+          "errors": 0,
+          "page_metric_denominator": 33,
+          "hit_at_5_count": 22,
+          "hit_at_5": 0.6666666666666666,
+          "mrr_at_5": 0.40606060606060607,
+          "context_page_hit_count": 30,
+          "evidence_unit_denominator": 49,
+          "matched_evidence_units": 45,
+          "evidence_unit_recall": 0.9183673469387755,
+          "context_complete_case_denominator": 33,
+          "context_complete_cases": 30,
+          "exact_single_page_evidence_units": 45,
+          "exact_single_page_complete_cases": 30,
+          "ambiguous_context_records": 0,
+          "answer_generation_calls": 0,
+          "answer_accuracy": null,
+          "actual_answer_citation_accuracy": null
+        },
+        "roles": {
+          "n_cases": 43,
+          "errors": 0,
+          "page_metric_denominator": 33,
+          "hit_at_5_count": 22,
+          "hit_at_5": 0.6666666666666666,
+          "mrr_at_5": 0.4025252525252525,
+          "context_page_hit_count": 30,
+          "evidence_unit_denominator": 49,
+          "matched_evidence_units": 45,
+          "evidence_unit_recall": 0.9183673469387755,
+          "context_complete_case_denominator": 33,
+          "context_complete_cases": 30,
+          "exact_single_page_evidence_units": 45,
+          "exact_single_page_complete_cases": 30,
+          "ambiguous_context_records": 0,
+          "answer_generation_calls": 0,
+          "answer_accuracy": null,
+          "actual_answer_citation_accuracy": null
+        }
+      },
+      "same_query_vectors_sha256": "b935d9be4bc601c9e908485fe015c90d797aa24ca389990119ab29fb7422b56c",
+      "all_previously_complete_cases_preserved": true,
+      "changes": {
+        "improved_evidence": [],
+        "regressed_evidence": [],
+        "hit5_improved": [],
+        "hit5_regressed": [],
+        "ranking_changes": [
+          {
+            "question_id": "audit-10",
+            "before_rank": 7,
+            "after_rank": 8,
+            "before_units": 1,
+            "after_units": 1,
+            "before_trace": "tr_causal_baseline_diagnostic_2833d0961365",
+            "after_trace": "tr_causal_roles_diagnostic_2833d0961365"
+          },
+          {
+            "question_id": "audit-35",
+            "before_rank": 5,
+            "after_rank": 4,
+            "before_units": 2,
+            "after_units": 2,
+            "before_trace": "tr_causal_baseline_diagnostic_47d56e77efce",
+            "after_trace": "tr_causal_roles_diagnostic_47d56e77efce"
+          },
+          {
+            "question_id": "audit-36",
+            "before_rank": 2,
+            "after_rank": 3,
+            "before_units": 2,
+            "after_units": 2,
+            "before_trace": "tr_causal_baseline_diagnostic_ec7eabc972b7",
+            "after_trace": "tr_causal_roles_diagnostic_ec7eabc972b7"
+          }
+        ],
+        "controls": [
+          {
+            "question_id": "control-01",
+            "before_rank": 9,
+            "after_rank": 9,
+            "before_units": 1,
+            "after_units": 1,
+            "before_trace": "tr_causal_baseline_diagnostic_7cd3acacfc89",
+            "after_trace": "tr_causal_roles_diagnostic_7cd3acacfc89"
+          },
+          {
+            "question_id": "control-02",
+            "before_rank": 1,
+            "after_rank": 1,
+            "before_units": 1,
+            "after_units": 1,
+            "before_trace": "tr_causal_baseline_diagnostic_92694085fbad",
+            "after_trace": "tr_causal_roles_diagnostic_92694085fbad"
+          }
+        ]
+      }
+    }
+  }
+}

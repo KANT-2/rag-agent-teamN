@@ -1,0 +1,26 @@
+{
+  "runs": [
+    {
+      "name": "전체 pytest (integration 제외)",
+      "command": "python -m pytest -q -p no:cacheprovider",
+      "exit_code": 0,
+      "summary": "236 passed, 21 deselected in 58.36s",
+      "seconds": 59.9,
+      "commit": "25c963ffdebca8c923e1302d008b3ce952b838bd",
+      "dirty": false,
+      "log": "logs/test_01.txt",
+      "recorded_at": "2026-11-24T13:52:07+00:00"
+    },
+    {
+      "name": "실제 PDF integration (파싱 회귀 포함)",
+      "command": "python -m pytest -q -rx -m integration tests/integration -p no:cacheprovider",
+      "exit_code": 0,
+      "summary": "18 passed, 3 xfailed in 2.63s",
+      "seconds": 3.2,
+      "commit": "25c963ffdebca8c923e1302d008b3ce952b838bd",
+      "dirty": false,
+      "log": "logs/test_02.txt",
+      "recorded_at": "2026-11-24T13:53:07+00:00"
+    }
+  ]
+}

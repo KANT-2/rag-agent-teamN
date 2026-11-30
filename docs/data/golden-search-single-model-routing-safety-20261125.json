@@ -1,0 +1,47 @@
+{
+  "schema": "single-known-model-routing-detected-filter-safety-v1",
+  "policy": "Remove only when unique casefolded detected_models and unique model_filter are the same singleton; otherwise keep baseline normalized query.",
+  "new_generation_calls": 0,
+  "new_embedding_calls": 0,
+  "app_changes": 0,
+  "fixed_holdout_reads": 0,
+  "cohorts": {
+    "dev": {
+      "n": 400,
+      "query_metadata_source": "artifacts/golden-search-eval/baseline/dev-traces.jsonl",
+      "source_sha256": "42f54caf0ea0ea40b657b3c90121113a10d074b87235d62b38ad478192a377d7",
+      "detected_filter_cardinality_counts": {
+        "detected=1,filter=1": 285,
+        "detected=0,filter=0": 102,
+        "detected=2,filter=2": 12,
+        "detected=4,filter=4": 1
+      },
+      "selection_changed_count": 0,
+      "selection_changed_questions": []
+    },
+    "diagnostic": {
+      "n": 43,
+      "query_metadata_source": "artifacts/golden-search-eval/baseline/diagnostic-traces.jsonl",
+      "source_sha256": "96f147ff764860fe40a02e663e031222656b244300f2304d4cfabdbed4f500c2",
+      "detected_filter_cardinality_counts": {
+        "detected=1,filter=1": 36,
+        "detected=2,filter=2": 7
+      },
+      "selection_changed_count": 0,
+      "selection_changed_questions": []
+    },
+    "workbench2": {
+      "n": 2,
+      "query_metadata_source": "artifacts/golden-search-eval/baseline/workbench2-traces.jsonl",
+      "source_sha256": "07d05d4d973eb3478ce281c388ce7041625e6ddb77389b08d47cf765f844e1d0",
+      "detected_filter_cardinality_counts": {
+        "detected=0,filter=0": 1,
+        "detected=1,filter=1": 1
+      },
+      "selection_changed_count": 0,
+      "selection_changed_questions": []
+    }
+  },
+  "same_445_selected_rows_as_filter_count_dryrun": true,
+  "created_at_utc": "2026-11-25T10:13:13.523918+00:00"
+}

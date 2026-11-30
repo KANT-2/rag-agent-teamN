@@ -1,0 +1,344 @@
+{
+  "schema": "only_parse_payload_excluded_v2",
+  "historical_records_preserved": true,
+  "old_signature_limitation": "Earlier common_signature excluded the entire parse configuration. This independent comparison now verifies parse.op and every other parse parameter as well.",
+  "condition_signature": "68da3807fce69c7ce9db086703616fcc6004320e3ccb2157cbd34538222603b3",
+  "identical_conditions": {
+    "mode": "rag",
+    "parse": {
+      "op": "manual",
+      "params": {
+        "extract_tables": false,
+        "strip_breadcrumb": true,
+        "extract_links": false,
+        "extract_images": false,
+        "section_path_policy": "source",
+        "base_parser": "pymupdf",
+        "missing_pages": "keep",
+        "unmatched_files": "error"
+      }
+    },
+    "chunking": {
+      "skip_front_matter": true,
+      "stream": {
+        "op": "document_v1",
+        "params": {
+          "scope_policy": "brother_models_v1",
+          "scope_pattern": null,
+          "exclude_roles": [
+            "cover",
+            "toc",
+            "navigation"
+          ]
+        }
+      },
+      "levels": [
+        {
+          "name": "page",
+          "within": null,
+          "steps": [
+            {
+              "op": "split_pages",
+              "params": {}
+            }
+          ]
+        },
+        {
+          "name": "chunk",
+          "within": "page",
+          "steps": [
+            {
+              "op": "structured",
+              "params": {
+                "size": 900,
+                "unit": "chars",
+                "oversize": "keep"
+              }
+            },
+            {
+              "op": "merge_scoped",
+              "params": {
+                "min_size": 80,
+                "max_size": 1600,
+                "unit": "chars",
+                "same_page": true,
+                "protect_blocks": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "indexes": [
+      {
+        "name": "chunk",
+        "level": "chunk",
+        "represent": {
+          "op": "text",
+          "params": {
+            "section_path": true,
+            "path_tail": 0,
+            "models": false,
+            "max_chars": 0
+          }
+        },
+        "embedder": {
+          "op": "openai",
+          "params": {
+            "batch_size": 128,
+            "normalize": true,
+            "model": "text-embedding-3-small",
+            "dim": null
+          }
+        }
+      }
+    ],
+    "query": [
+      {
+        "op": "normalize",
+        "params": {
+          "lowercase": false
+        }
+      },
+      {
+        "op": "detect_models",
+        "params": {}
+      }
+    ],
+    "retrieval": [
+      {
+        "name": "search",
+        "retrievers": [
+          {
+            "op": "dense",
+            "params": {
+              "index": "chunk",
+              "top_k": 30,
+              "weight": 1.0,
+              "exact": true
+            }
+          },
+          {
+            "op": "bm25",
+            "params": {
+              "index": "chunk",
+              "top_k": 30,
+              "weight": 1.0,
+              "k1": 1.5,
+              "b": 0.75,
+              "tokenizer": "kiwi_v3",
+              "idf": "lucene",
+              "model_terms": "filter_only"
+            }
+          }
+        ],
+        "fuse": {
+          "op": "rrf",
+          "params": {
+            "k": 60
+          }
+        },
+        "top_k": 40,
+        "scope": null,
+        "use_model_filter": true
+      }
+    ],
+    "post": [
+      {
+        "op": "mmr",
+        "params": {
+          "lambda_": 0.85,
+          "top_k": null
+        }
+      },
+      {
+        "op": "expand_parent",
+        "params": {
+          "level": "page"
+        }
+      }
+    ],
+    "context": {
+      "op": "budget",
+      "params": {
+        "top_k": 24,
+        "max_tokens": 30000,
+        "order": "relevance",
+        "dedupe": true
+      }
+    },
+    "prompt": {
+      "op": "document_qa",
+      "params": {
+        "version": "v1"
+      }
+    },
+    "generation": {
+      "op": "openai",
+      "params": {
+        "model": "gpt-6-luna",
+        "temperature": null,
+        "max_output_tokens": 16000,
+        "retry_without_reasoning": false
+      }
+    },
+    "validation": [
+      {
+        "op": "citations",
+        "params": {}
+      }
+    ]
+  },
+  "code_identical_during_build": true,
+  "builds": {
+    "baseline": {
+      "index": "idx_7d435d3a30",
+      "input_sha256": "802ec563153c2b57bd1ec31f0323a2227d5dd787c0c694d500c9600054da5924",
+      "build_sha256": "d393630fbd25ca6bda76ea58a117265224f3633369e9b12e7971662bccb13c99"
+    },
+    "deskew": {
+      "index": "idx_309ff7a08a",
+      "input_sha256": "64f7146db696bfce32c759564ba78b2e72da4d489fa904fba86ec9884eef6ad3",
+      "build_sha256": "d16826ee9d7dffbb9e2468f5659f08bca87c5cded3679bac18f59a2ef88da38d"
+    }
+  },
+  "comparisons": {
+    "dev": {
+      "summary": {
+        "baseline": {
+          "n_cases": 400,
+          "errors": 0,
+          "page_metric_denominator": 400,
+          "hit_at_5_count": 341,
+          "hit_at_5": 0.8525,
+          "mrr_at_5": 0.660625,
+          "context_page_hit_count": 396,
+          "evidence_unit_denominator": 435,
+          "matched_evidence_units": 399,
+          "evidence_unit_recall": 0.9172413793103448,
+          "context_complete_case_denominator": 400,
+          "context_complete_cases": 365,
+          "exact_single_page_evidence_units": 399,
+          "exact_single_page_complete_cases": 365,
+          "ambiguous_context_records": 0,
+          "answer_generation_calls": 0,
+          "answer_accuracy": null,
+          "actual_answer_citation_accuracy": null
+        },
+        "deskew": {
+          "n_cases": 400,
+          "errors": 0,
+          "page_metric_denominator": 400,
+          "hit_at_5_count": 341,
+          "hit_at_5": 0.8525,
+          "mrr_at_5": 0.660625,
+          "context_page_hit_count": 396,
+          "evidence_unit_denominator": 435,
+          "matched_evidence_units": 400,
+          "evidence_unit_recall": 0.9195402298850575,
+          "context_complete_case_denominator": 400,
+          "context_complete_cases": 366,
+          "exact_single_page_evidence_units": 400,
+          "exact_single_page_complete_cases": 366,
+          "ambiguous_context_records": 0,
+          "answer_generation_calls": 0,
+          "answer_accuracy": null,
+          "actual_answer_citation_accuracy": null
+        }
+      },
+      "same_query_vectors_sha256": "a3be03f3a5f9ea66e2844a67448e9493e483495fe37c541555900f88cb3680dd",
+      "all_previously_complete_cases_preserved": true,
+      "changes": {
+        "improved_evidence": [
+          {
+            "question_id": "gold500-inkjet-079",
+            "before_rank": 4,
+            "after_rank": 4,
+            "before_units": 1,
+            "after_units": 2,
+            "before_trace": "tr_causal_baseline_dev_d71f9e965993",
+            "after_trace": "tr_causal_deskew_dev_d71f9e965993"
+          }
+        ],
+        "regressed_evidence": [],
+        "hit5_improved": [],
+        "hit5_regressed": [],
+        "ranking_changes": [],
+        "controls": []
+      }
+    },
+    "diagnostic": {
+      "summary": {
+        "baseline": {
+          "n_cases": 43,
+          "errors": 0,
+          "page_metric_denominator": 33,
+          "hit_at_5_count": 22,
+          "hit_at_5": 0.6666666666666666,
+          "mrr_at_5": 0.40606060606060607,
+          "context_page_hit_count": 30,
+          "evidence_unit_denominator": 49,
+          "matched_evidence_units": 45,
+          "evidence_unit_recall": 0.9183673469387755,
+          "context_complete_case_denominator": 33,
+          "context_complete_cases": 30,
+          "exact_single_page_evidence_units": 45,
+          "exact_single_page_complete_cases": 30,
+          "ambiguous_context_records": 0,
+          "answer_generation_calls": 0,
+          "answer_accuracy": null,
+          "actual_answer_citation_accuracy": null
+        },
+        "deskew": {
+          "n_cases": 43,
+          "errors": 0,
+          "page_metric_denominator": 33,
+          "hit_at_5_count": 22,
+          "hit_at_5": 0.6666666666666666,
+          "mrr_at_5": 0.40606060606060607,
+          "context_page_hit_count": 30,
+          "evidence_unit_denominator": 49,
+          "matched_evidence_units": 45,
+          "evidence_unit_recall": 0.9183673469387755,
+          "context_complete_case_denominator": 33,
+          "context_complete_cases": 30,
+          "exact_single_page_evidence_units": 45,
+          "exact_single_page_complete_cases": 30,
+          "ambiguous_context_records": 0,
+          "answer_generation_calls": 0,
+          "answer_accuracy": null,
+          "actual_answer_citation_accuracy": null
+        }
+      },
+      "same_query_vectors_sha256": "b935d9be4bc601c9e908485fe015c90d797aa24ca389990119ab29fb7422b56c",
+      "all_previously_complete_cases_preserved": true,
+      "changes": {
+        "improved_evidence": [],
+        "regressed_evidence": [],
+        "hit5_improved": [],
+        "hit5_regressed": [],
+        "ranking_changes": [],
+        "controls": [
+          {
+            "question_id": "control-01",
+            "before_rank": 9,
+            "after_rank": 9,
+            "before_units": 1,
+            "after_units": 1,
+            "before_trace": "tr_causal_baseline_diagnostic_7cd3acacfc89",
+            "after_trace": "tr_causal_deskew_diagnostic_7cd3acacfc89"
+          },
+          {
+            "question_id": "control-02",
+            "before_rank": 1,
+            "after_rank": 1,
+            "before_units": 1,
+            "after_units": 1,
+            "before_trace": "tr_causal_baseline_diagnostic_92694085fbad",
+            "after_trace": "tr_causal_deskew_diagnostic_92694085fbad"
+          }
+        ]
+      }
+    }
+  }
+}

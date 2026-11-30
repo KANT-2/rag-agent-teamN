@@ -1,0 +1,25 @@
+{
+  "schema": "golden_search_reproduction_fixture_tests_v1",
+  "scope": "Small synthetic files only; no actual experiment archive was created.",
+  "tests": 13,
+  "failures": 0,
+  "errors": 0,
+  "junit_path": "artifacts/golden-search-eval/reproduction-fixture-tests.xml",
+  "junit_sha256": "682a086ee4ce8bdbceb524d0b8873bb4796c6ea434ccd17c67f54f4de0648c3a",
+  "script_sha256": "1952571b85f53133a147ebc73bf9e3ab7af0527710f16f151311de09ba7934b0",
+  "test_source_sha256": "3be0cecb3cb13d776bb766c85b1d79c42d37c4148ff9440c6066a3c6a6d6cb91",
+  "actual_full_pack_performed": false,
+  "verified": [
+    "Unicode/LF/CRLF full JSONL byte restoration",
+    "Exact NPZ byte preservation",
+    "Exact NPY header and float32 row restoration/dedup",
+    "Only 3 selected index tables restored into new DB",
+    "Protected evaluation fixture copied without JSON interpretation",
+    "Real preparation allowlist cannot pack",
+    "Secrets/unsafe paths/source DB extra tables rejected",
+    "Changed inventory/overwriting existing restore rejected",
+    "Source PDF SHA checked before replay preparation",
+    "Only input_path and corresponding replay build hash rebased; original freeze bytes preserved"
+  ],
+  "app_operator_sha256": "cd2c0bcfdf96c2f0f84ef5aa10e88f2d68ca71e5ee944b6cb6e98a43c1d4f40f"
+}

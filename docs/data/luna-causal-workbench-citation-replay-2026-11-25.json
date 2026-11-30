@@ -1,0 +1,44 @@
+{
+  "schema": "workbench_citation_locator_ablation_v1",
+  "source_packet": "artifacts/trace-full-audit/workbench-packet.jsonl",
+  "source_packet_sha256": "a75e9f49dbf4db537e2797a9137b4471417c17e7fd254b88b1f95338b86490bf",
+  "compared_answers": 18,
+  "skipped": [
+    {
+      "trace_id": "tr_20261124111251_7f36beac",
+      "reason": "no_saved_answer"
+    },
+    {
+      "trace_id": "tr_20261125033112_b3ea89f0",
+      "reason": "no_saved_answer"
+    }
+  ],
+  "legacy_status_counts": {
+    "page_mismatch": 1,
+    "valid": 9,
+    "insufficient_evidence": 7,
+    "ambiguous_page": 1
+  },
+  "candidate_status_counts": {
+    "valid": 10,
+    "insufficient_evidence": 7,
+    "ambiguous_page": 1
+  },
+  "status_changes": 1,
+  "page_result_changes": 1,
+  "changed_traces": [
+    "tr_20261124010216_75a45921"
+  ],
+  "invariants": {
+    "same_answer_labels_context_scope": true,
+    "same_citation_objects": true,
+    "embedding_calls": 0,
+    "generation_calls": 0,
+    "network_allowed": false,
+    "production_writes": 0
+  },
+  "operator_sha256": "ee29ab0bf48971c55c7d206c2510a7c1e6bee684ab7f35d867c9d220e452e438",
+  "core_validator_sha256": "af32f0b7683c27125c86429b41217815c9f5599a5edc92430e9b6a03a1296fe0",
+  "limitation": "Validation changes do not establish answer truth or fix source page attribution.",
+  "rows_sha256": "aa7f191cd0b64a0ef199f57f9b1ed96325687d761fad1cf8b1173516ce39ed46"
+}

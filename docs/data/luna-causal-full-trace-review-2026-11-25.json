@@ -1,0 +1,101 @@
+{
+  "schema": "source_reviewed_trace_census_v1",
+  "snapshot_scope": "185 saved query runs / 91 unique questions exported before this audit; no claim about later concurrent traces",
+  "review_method": "AI-assisted direct reading of all saved answers and identified original PDF pages, with table/figure render checks; not independently approved human ground truth",
+  "inputs": [
+    {
+      "path": "artifacts/trace-full-audit/packet-0.jsonl",
+      "sha256": "42822a508d0c68d5cf2d581e41a070322b36e0c5c8c71e3563fb4d89b5b757ec"
+    },
+    {
+      "path": "artifacts/trace-full-audit/packet-1.jsonl",
+      "sha256": "a18a24c29c92b61e538d96c877f42c1fd9997cba4e70281b9e5fe8d338851a5d"
+    },
+    {
+      "path": "artifacts/trace-full-audit/packet-2.jsonl",
+      "sha256": "4d60735fa02f727223c414a17544403a76d089828dfc76f69f20466c364ef178"
+    },
+    {
+      "path": "docs/data/luna-causal-full-review-0-2026-11-25.json",
+      "sha256": "44789a1212a70614323e9f37cc4c6dc6ced1ee79110fc05a44daef387060d53d"
+    },
+    {
+      "path": "docs/data/luna-causal-full-review-1-2026-11-25.json",
+      "sha256": "1381959f3775829e1adc8a316186ec388650a001fc9bbb1f0aaf643de0e339cb"
+    },
+    {
+      "path": "docs/data/luna-causal-full-review-2-2026-11-25.json",
+      "sha256": "6b14c024effa275b5078427e62cc125bc4532703caa52c534b7f8e8f861cfd06"
+    },
+    {
+      "path": "docs/data/luna-causal-trace-abstentions-2026-11-25.json",
+      "sha256": "de6439d2645f9f2f02cc92e04e409b3c12a6698519464604118ac3334a361f6e"
+    }
+  ],
+  "coverage": {
+    "query_runs": 185,
+    "unique_questions": 91,
+    "reviewed_runs": 185,
+    "unreviewed_runs": 0,
+    "actual_model_runs": 125,
+    "mock_runs": 60,
+    "answer_snapshot_hash_checks": 185
+  },
+  "model_answer_judgements": {
+    "appropriate_abstention": 17,
+    "correct": 66,
+    "partial": 9,
+    "incorrect": 33
+  },
+  "model_answer_content_success_including_appropriate_abstention": {
+    "numerator": 83,
+    "denominator": 125,
+    "rate": 0.664,
+    "excludes": "mock and partial; citation errors are separately annotated",
+    "scope": "heterogeneous historical traces, not dev400/holdout100 answer accuracy or candidate accuracy"
+  },
+  "stored_status_vs_actual_model_answer": {
+    "insufficient_evidence": {
+      "appropriate_abstention": 16,
+      "partial": 8,
+      "incorrect": 29
+    },
+    "page_mismatch": {
+      "correct": 4,
+      "appropriate_abstention": 1,
+      "incorrect": 2
+    },
+    "valid": {
+      "correct": 62,
+      "incorrect": 2,
+      "partial": 1
+    }
+  },
+  "abstention_candidates": {
+    "runs": 56,
+    "unique_questions": 44,
+    "answer_judgements": {
+      "appropriate_abstention": 17,
+      "partial": 8,
+      "incorrect": 31
+    },
+    "source_answerability_from_full_source_census": {
+      "full": 31,
+      "absent": 11,
+      "false_premise": 1,
+      "partial": 1
+    },
+    "status_only_missed_trace_ids": [
+      "tr_20261123093758_f7bf843d",
+      "tr_20261123093814_3abf80de",
+      "tr_20261124091508_911e8b96"
+    ]
+  },
+  "limitations": [
+    "Stored cleaned text is not an original Luna model response.",
+    "The original PDF parsing request, prompt, images, page range and raw model response remain unverified.",
+    "Cross-index historical outcomes do not establish a single-variable causal improvement.",
+    "Citation rubric details remain in each full review; answer correctness is not citation correctness.",
+    "Only the exported snapshot is exhaustively reviewed; production can receive later runs concurrently."
+  ]
+}

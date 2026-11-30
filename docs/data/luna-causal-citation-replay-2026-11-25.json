@@ -1,0 +1,86 @@
+{
+  "schema": "citation_locator_saved_answer_ablation_v1",
+  "source_db": "/workspace/brother-rag-lab/artifacts/prod-20261123-7a5df82/lab.sqlite3",
+  "access": "mode=ro, query_only, one read transaction",
+  "rows_path": "artifacts/.experiments/luna-causal-20261125/docs/data/luna-causal-citation-replay-cases-2026-11-25.jsonl",
+  "compared_answers": 185,
+  "skipped": [],
+  "stored_status_counts": {
+    "insufficient_evidence": 53,
+    "valid": 125,
+    "page_mismatch": 7
+  },
+  "legacy_status_counts": {
+    "insufficient_evidence": 53,
+    "valid": 102,
+    "ambiguous_page": 23,
+    "page_mismatch": 7
+  },
+  "candidate_status_counts": {
+    "insufficient_evidence": 56,
+    "valid": 105,
+    "ambiguous_page": 24
+  },
+  "status_changes": 7,
+  "page_result_changes": 7,
+  "changed_traces": [
+    {
+      "trace_id": "tr_20261123093758_f7bf843d",
+      "before": "page_mismatch",
+      "after": "insufficient_evidence",
+      "declared_insufficient": true
+    },
+    {
+      "trace_id": "tr_20261123093806_d937c789",
+      "before": "page_mismatch",
+      "after": "ambiguous_page",
+      "declared_insufficient": false
+    },
+    {
+      "trace_id": "tr_20261123093814_3abf80de",
+      "before": "page_mismatch",
+      "after": "insufficient_evidence",
+      "declared_insufficient": true
+    },
+    {
+      "trace_id": "tr_20261123093828_e54bc6e9",
+      "before": "page_mismatch",
+      "after": "valid",
+      "declared_insufficient": false
+    },
+    {
+      "trace_id": "tr_20261123093854_4043858f",
+      "before": "page_mismatch",
+      "after": "valid",
+      "declared_insufficient": false
+    },
+    {
+      "trace_id": "tr_20261124091508_911e8b96",
+      "before": "page_mismatch",
+      "after": "insufficient_evidence",
+      "declared_insufficient": true
+    },
+    {
+      "trace_id": "tr_20261124100401_b3f3bc75",
+      "before": "page_mismatch",
+      "after": "valid",
+      "declared_insufficient": false
+    }
+  ],
+  "invariants": {
+    "same_saved_answer_labels_context_and_model_scope": true,
+    "citation_identity_and_model_checks_unchanged": true,
+    "generation_calls": 0,
+    "embedding_calls": 0,
+    "production_writes": 0
+  },
+  "evaluator_sha256": "31deefceae1cdc3649a41b23138292ed1251b004bf28fae7c802070fb961518c",
+  "operator_sha256": "ee29ab0bf48971c55c7d206c2510a7c1e6bee684ab7f35d867c9d220e452e438",
+  "core_validator_sha256": "af32f0b7683c27125c86429b41217815c9f5599a5edc92430e9b6a03a1296fe0",
+  "limitations": [
+    "Correcting a page-count false alarm does not make an unsupported answer correct.",
+    "The historical saved status can differ from current legacy replay because current code also preserves ambiguous multi-page citations.",
+    "Page locator checking does not establish factual entailment or bind each sentence to one citation."
+  ],
+  "rows_sha256": "7883cbad58f73df634d1177eea4231f77757483fc98359c69fceb50f24a48654"
+}

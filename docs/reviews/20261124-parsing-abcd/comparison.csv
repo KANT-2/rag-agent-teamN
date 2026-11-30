@@ -1,0 +1,90 @@
+﻿case_id,source_file,pdf_page,printed_page,kind,check,note,A_pymupdf,A_detail,B_pdfplumber,B_detail,C_pymupdf4llm,C_detail,D_layout,D_detail
+I017-M1,inkjet_dcpt830dw.pdf,17,11,모델명,scope,쪽 맨 위 두 줄 모델 소제목(…/DCP-T735DW/ + DCP-T830DW/DCP-T835DW),PASS,basis=explicit 섞임=[] 누락=[],PASS,basis=explicit 섞임=[] 누락=[],MIX,"basis=document_default 섞임=['MFC-T930DW', 'MFC-T935DW'] 누락=[]",PASS,basis=explicit 섞임=[] 누락=[]
+I017-O1,inkjet_dcpt830dw.pdf,17,11,절차,order,번호 1~7 항목 순서,PASS,,PASS,,PASS,,PASS,
+I019-M1,inkjet_dcpt830dw.pdf,19,13,조건,scope,'관련 모델: MFC-T930DW/MFC-T935DW' 상자,MIX,"basis=document_default 섞임=['DCP-T530DW', 'DCP-T535DW', 'DCP-T536DW', 'DCP-T730DW', 'DCP-T735DW', 'DCP-T830DW', 'DCP-T835DW'] 누락=[]",MIX,"basis=document_default 섞임=['DCP-T530DW', 'DCP-T535DW', 'DCP-T536DW', 'DCP-T730DW', 'DCP-T735DW', 'DCP-T830DW', 'DCP-T835DW'] 누락=[]",MIX,"basis=document_default 섞임=['DCP-T530DW', 'DCP-T535DW', 'DCP-T536DW', 'DCP-T730DW', 'DCP-T735DW', 'DCP-T830DW', 'DCP-T835DW'] 누락=[]",MIX,"basis=document_default 섞임=['DCP-T530DW', 'DCP-T535DW', 'DCP-T536DW', 'DCP-T730DW', 'DCP-T735DW', 'DCP-T830DW', 'DCP-T835DW'] 누락=[]"
+I019-G1,inkjet_dcpt830dw.pdf,19,13,그림,contains,아이콘 표의 설명 문장,PASS,,PASS,,PASS,,PASS,
+I041-S1,inkjet_dcpt830dw.pdf,41,35,출처,label,PDF 41쪽 = 인쇄 35쪽,PASS,pdf_page=41 printed=35,PASS,pdf_page=41 printed=35,PASS,pdf_page=41 printed=35,PASS,pdf_page=41 printed=35
+I041-C1,inkjet_dcpt830dw.pdf,41,35,조건,contains,3단계 문장 안 모델 조건,PASS,,PASS,,PASS,,PASS,
+I041-O1,inkjet_dcpt830dw.pdf,41,35,절차,order,그림 사이 단계 1→2→3,PASS,,PASS,,PASS,,PASS,
+I051-T1,inkjet_dcpt830dw.pdf,51,45,표,cell,봉투용지 행 상단 12mm,FAIL,행 이름과 값이 같은 줄·블록에 없음,PARTIAL,같은 줄에 행 이름·값(열 제목 연결 없음),PARTIAL,같은 줄에 행 이름·값(열 제목 연결 없음),PASS,표 행 블록(열 제목: 값)
+I051-N1,inkjet_dcpt830dw.pdf,51,45,각주,contains,표 아래 참고 상자,PASS,,PASS,,PASS,,PASS,
+I060-T1,inkjet_dcpt830dw.pdf,60,54,표,cell,A5 행 복사 '예',FAIL,행 이름과 값이 같은 줄·블록에 없음,PARTIAL,같은 줄에 행 이름·값(열 제목 연결 없음),PARTIAL,같은 줄에 행 이름·값(열 제목 연결 없음),FAIL,행 이름과 값이 같은 줄·블록에 없음
+I060-F1,inkjet_dcpt830dw.pdf,60,54,각주,contains,각주 1~3 (모델 조건),PASS,,PASS,,PASS,,PASS,
+I061-T1,inkjet_dcpt830dw.pdf,61,55,표,cell,용지함·일반 용지 매수 150(각주1),FAIL,행 이름과 값이 같은 줄·블록에 없음,PARTIAL,같은 줄에 행 이름·값(열 제목 연결 없음),PARTIAL,같은 줄에 행 이름·값(열 제목 연결 없음),PASS,표 행 블록(열 제목: 값)
+I061-T2,inkjet_dcpt830dw.pdf,61,55,표,cell,다용도 용지함·일반 용지 매수,FAIL,행 이름과 값이 같은 줄·블록에 없음,FAIL,행 이름과 값이 같은 줄·블록에 없음,PARTIAL,같은 줄에 행 이름·값(열 제목 연결 없음),PASS,표 행 블록(열 제목: 값)
+I061-C1,inkjet_dcpt830dw.pdf,61,55,조건,contains,행 제목 셀 안 모델 조건이 한 덩어리로 남는가,PASS,,FAIL,없음: 수동급지슬롯(DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW),FAIL,없음: 수동급지슬롯(DCP-T530DW/DCP-T535DW/DCP-T536DW/DCP-T730DW/DCP-T735DW),PASS,
+I061-F1,inkjet_dcpt830dw.pdf,61,55,각주,contains,각주 1·3,PASS,,PASS,,PASS,,PASS,
+I067-T1,inkjet_dcpt830dw.pdf,67,61,표,cell,스캔 행 좌우 1mm,PARTIAL,같은 줄에 행 이름·값(열 제목 연결 없음),PARTIAL,같은 줄에 행 이름·값(열 제목 연결 없음),PASS,Markdown 표(머리행 열 위치),PASS,표 행 블록(열 제목: 값)
+I067-T2,inkjet_dcpt830dw.pdf,67,61,표,cell,Letter 행(병합된 '팩스' 아래) 좌우 4mm,FAIL,행 이름과 값이 같은 줄·블록에 없음,PARTIAL,같은 줄에 행 이름·값(열 제목 연결 없음),PARTIAL,같은 줄에 행 이름·값(열 제목 연결 없음),PASS,표 행 블록(열 제목: 값)
+I067-F1,inkjet_dcpt830dw.pdf,67,61,각주,contains,각주 1(팩스=MFC 전용)·2,PASS,,PASS,,PASS,,PASS,
+I260-T1,inkjet_dcpt830dw.pdf,260,254,표,cell,오류 코드→해결 방법,FAIL,행 이름과 값이 같은 줄·블록에 없음,PARTIAL,같은 줄에 행 이름·값(열 제목 연결 없음),PASS,Markdown 표(머리행 열 위치),PASS,표 행 블록(열 제목: 값)
+I260-T2,inkjet_dcpt830dw.pdf,260,254,표,cell,,FAIL,행 이름과 값이 같은 줄·블록에 없음,PARTIAL,같은 줄에 행 이름·값(열 제목 연결 없음),PASS,Markdown 표(머리행 열 위치),PASS,표 행 블록(열 제목: 값)
+I300-T1,inkjet_dcpt830dw.pdf,300,294,표,cell,머리말 없는 이어지는 표 쪽,FAIL,행 이름과 값이 같은 줄·블록에 없음,PARTIAL,같은 줄에 행 이름·값(열 제목 연결 없음),PASS,Markdown 표(머리행 열 위치),PASS,표 행 블록(열 제목: 값)
+I300-C1,inkjet_dcpt830dw.pdf,300,294,조건,contains,원인 셀 안 모델 조건,PASS,,PASS,,PASS,,PASS,
+I300-O1,inkjet_dcpt830dw.pdf,300,294,절차,order,표 셀 안 1→2→3 단계,PASS,,FAIL,없음: 제품의디스플레이에서선택한용지크기가,PASS,,PASS,
+I325-M1,inkjet_dcpt830dw.pdf,325,319,조건,scope,'관련 모델' 상자,MIX,"basis=document_default 섞임=['DCP-T530DW', 'DCP-T535DW', 'DCP-T536DW', 'DCP-T730DW', 'DCP-T735DW', 'DCP-T830DW', 'DCP-T835DW'] 누락=[]",MIX,"basis=document_default 섞임=['DCP-T530DW', 'DCP-T535DW', 'DCP-T536DW', 'DCP-T730DW', 'DCP-T735DW', 'DCP-T830DW', 'DCP-T835DW'] 누락=[]",MIX,"basis=document_default 섞임=['DCP-T530DW', 'DCP-T535DW', 'DCP-T536DW', 'DCP-T730DW', 'DCP-T735DW', 'DCP-T830DW', 'DCP-T835DW'] 누락=[]",MIX,"basis=document_default 섞임=['DCP-T530DW', 'DCP-T535DW', 'DCP-T536DW', 'DCP-T730DW', 'DCP-T735DW', 'DCP-T830DW', 'DCP-T835DW'] 누락=[]"
+I325-O1,inkjet_dcpt830dw.pdf,325,319,절차,order,그림 사이 1~5단계,PASS,,PASS,,PASS,,FAIL,없음: 제품안쪽에있는두개의녹색레버를당겨 | 걸린용지(1)을제품밖으로서서히꺼냅니다
+I325-N1,inkjet_dcpt830dw.pdf,325,319,각주,contains,'중요' 상자,PASS,,PASS,,PASS,,PASS,
+I405-M1,inkjet_dcpt830dw.pdf,405,399,모델명,scope,PR #2 회귀: 두 줄 소제목 아래 DCP 7종,PASS,basis=explicit 섞임=[] 누락=[],PASS,basis=explicit 섞임=[] 누락=[],PASS,basis=explicit 섞임=[] 누락=[],PASS,basis=explicit 섞임=[] 누락=[]
+I405-M2,inkjet_dcpt830dw.pdf,405,399,모델명,scope,MFC 2종 절차,PASS,basis=explicit 섞임=[] 누락=[],PASS,basis=explicit 섞임=[] 누락=[],MIX,"basis=explicit 섞임=['DCP-T530DW', 'DCP-T535DW', 'DCP-T536DW', 'DCP-T730DW', 'DCP-T735DW', 'DCP-T830DW', 'DCP-T835DW'] 누락=['MFC-T930DW', 'MFC-T935DW']",PASS,basis=explicit 섞임=[] 누락=[]
+I405-M3,inkjet_dcpt830dw.pdf,405,399,모델명,forbid,PR #2 증상: 둘째 줄 모델만 적용된 조각이 없어야 함,FAIL,부분 모델 조각: DCP-T835DW: 'DCP-T835DW\n>> MFC-T930DW/MFC-T935DW\n',FAIL,부분 모델 조각: DCP-T835DW: 'DCP-T835DW\n>> MFC-T930DW/MFC-T935DW\n',PASS,,PASS,
+I420-M1,inkjet_dcpt830dw.pdf,420,414,모델명,scope,PR #2 회귀(즉석 질문 쪽),PASS,basis=explicit 섞임=[] 누락=[],PASS,basis=explicit 섞임=[] 누락=[],PASS,basis=explicit 섞임=[] 누락=[],PASS,basis=explicit 섞임=[] 누락=[]
+I420-M2,inkjet_dcpt830dw.pdf,420,414,모델명,scope,,PASS,basis=explicit 섞임=[] 누락=[],PASS,basis=explicit 섞임=[] 누락=[],MIX,"basis=explicit 섞임=['DCP-T530DW', 'DCP-T535DW', 'DCP-T536DW', 'DCP-T730DW', 'DCP-T735DW', 'DCP-T830DW', 'DCP-T835DW'] 누락=['MFC-T930DW', 'MFC-T935DW']",PASS,basis=explicit 섞임=[] 누락=[]
+I420-M3,inkjet_dcpt830dw.pdf,420,414,모델명,forbid,,FAIL,부분 모델 조각: DCP-T835DW: 'DCP-T835DW\n>> MFC-T930DW/MFC-T935DW\n',FAIL,부분 모델 조각: DCP-T835DW: 'DCP-T835DW\n>> MFC-T930DW/MFC-T935DW\n',PASS,,PASS,
+I420-O1,inkjet_dcpt830dw.pdf,420,414,절차,order,a→b→c,PASS,,PASS,,PASS,,PASS,
+L029-M1,laser_dcpl2508dw.pdf,29,22,모델명,scope,,PASS,basis=explicit 섞임=[] 누락=[],PASS,basis=explicit 섞임=[] 누락=[],MIX,"basis=document_default 섞임=['DCP-L2680DW', 'HL-L2480DW', 'MFC-L2800DW', 'MFC-L2805DW', 'MFC-L2820DW', 'MFC-L2880DW', 'MFC-L2880DWXL', 'MFC-L2885DW', 'MFC-L2920DW'] 누락=[]",PASS,basis=explicit 섞임=[] 누락=[]
+L029-M2,laser_dcpl2508dw.pdf,29,22,모델명,scope,,PASS,basis=explicit 섞임=[] 누락=[],PASS,basis=explicit 섞임=[] 누락=[],MIX,"basis=document_default 섞임=['DCP-L2605DW', 'DCP-L2640DW', 'DCP-L2680DW', 'HL-L2464DW', 'HL-L2480DW', 'MFC-L2820DW', 'MFC-L2880DW', 'MFC-L2880DWXL', 'MFC-L2885DW', 'MFC-L2920DW'] 누락=[]",PASS,basis=explicit 섞임=[] 누락=[]
+L030-M1,laser_dcpl2508dw.pdf,30,23,모델명,scope,쪽을 넘어 이어지는 모델 범위(머리말 없음),PASS,basis=explicit 섞임=[] 누락=[],PASS,basis=explicit 섞임=[] 누락=[],MIX,"basis=document_default 섞임=['DCP-L2605DW', 'DCP-L2640DW', 'DCP-L2680DW', 'HL-L2464DW', 'HL-L2480DW', 'MFC-L2820DW', 'MFC-L2880DW', 'MFC-L2880DWXL', 'MFC-L2885DW', 'MFC-L2920DW'] 누락=[]",PASS,basis=explicit 섞임=[] 누락=[]
+L030-M2,laser_dcpl2508dw.pdf,30,23,모델명,scope,두 줄 소제목 아래,PASS,basis=explicit 섞임=[] 누락=[],PASS,basis=explicit 섞임=[] 누락=[],MIX,"basis=document_default 섞임=['DCP-L2605DW', 'DCP-L2640DW', 'HL-L2464DW', 'MFC-L2800DW', 'MFC-L2805DW'] 누락=[]",PASS,basis=explicit 섞임=[] 누락=[]
+L030-T1,laser_dcpl2508dw.pdf,30,23,표,contains,머리글 없는 기호 표,PASS,,PASS,,PASS,,PASS,
+L041-M1,laser_dcpl2508dw.pdf,41,34,모델명,scope,두 줄 소제목,PASS,basis=explicit 섞임=[] 누락=[],PASS,basis=explicit 섞임=[] 누락=[],MIX,"basis=document_default 섞임=['DCP-L2605DW', 'DCP-L2640DW', 'HL-L2464DW', 'MFC-L2800DW', 'MFC-L2805DW'] 누락=[]",PASS,basis=explicit 섞임=[] 누락=[]
+L041-M2,laser_dcpl2508dw.pdf,41,34,모델명,scope,,PASS,basis=explicit 섞임=[] 누락=[],PASS,basis=explicit 섞임=[] 누락=[],MIX,"basis=document_default 섞임=['DCP-L2680DW', 'HL-L2480DW', 'MFC-L2820DW', 'MFC-L2880DW', 'MFC-L2880DWXL', 'MFC-L2885DW', 'MFC-L2920DW'] 누락=[]",PASS,basis=explicit 섞임=[] 누락=[]
+L041-M3,laser_dcpl2508dw.pdf,41,34,모델명,forbid,,FAIL,부분 모델 조각: MFC-L2920DW: 'MFC-L2920DW\n',FAIL,부분 모델 조각: MFC-L2920DW: 'MFC-L2920DW\n',PASS,,PASS,
+L041-G1,laser_dcpl2508dw.pdf,41,34,그림,contains,그림 표 안 설명,PASS,,PASS,,PASS,,PASS,
+L049-M1,laser_dcpl2508dw.pdf,49,42,모델명,scope,,PASS,basis=explicit 섞임=[] 누락=[],PASS,basis=explicit 섞임=[] 누락=[],MIX,"basis=document_default 섞임=['DCP-L2605DW', 'DCP-L2640DW', 'HL-L2464DW', 'MFC-L2800DW', 'MFC-L2805DW'] 누락=[]",PASS,basis=explicit 섞임=[] 누락=[]
+L049-O1,laser_dcpl2508dw.pdf,49,42,절차,order,1~7단계,PASS,,PASS,,PASS,,PASS,
+L049-N1,laser_dcpl2508dw.pdf,49,42,각주,order,단계 사이 참고,PASS,,PASS,,PASS,,PASS,
+L052-M1,laser_dcpl2508dw.pdf,52,45,조건,scope,'관련 모델' 두 줄 상자(ADF 모델만),FAIL,"basis=explicit 섞임=[] 누락=['DCP-L2640DW', 'MFC-L2800DW', 'MFC-L2805DW', 'MFC-L2820DW', 'MFC-L2885DW']",FAIL,"basis=explicit 섞임=[] 누락=['DCP-L2640DW', 'MFC-L2800DW', 'MFC-L2805DW', 'MFC-L2820DW', 'MFC-L2885DW']",MIX,"basis=document_default 섞임=['DCP-L2605DW', 'DCP-L2680DW', 'HL-L2464DW', 'HL-L2480DW'] 누락=[]",MIX,"basis=document_default 섞임=['DCP-L2605DW', 'DCP-L2680DW', 'HL-L2464DW', 'HL-L2480DW'] 누락=[]"
+L052-T1,laser_dcpl2508dw.pdf,52,45,표,cell,머리글 없는 2열 표,PASS,표 행 블록(열 제목: 값),PASS,표 행 블록(열 제목: 값),PASS,표 행 블록(열 제목: 값),PASS,표 행 블록(열 제목: 값)
+L055-T1,laser_dcpl2508dw.pdf,55,48,표,cell,,FAIL,행 이름과 값이 같은 줄·블록에 없음,PARTIAL,같은 줄에 행 이름·값(열 제목 연결 없음),PASS,Markdown 표(머리행 열 위치),PASS,표 행 블록(열 제목: 값)
+L055-T2,laser_dcpl2508dw.pdf,55,48,표,cell,,FAIL,행 이름과 값이 같은 줄·블록에 없음,PARTIAL,같은 줄에 행 이름·값(열 제목 연결 없음),PASS,Markdown 표(머리행 열 위치),PASS,표 행 블록(열 제목: 값)
+L055-F1,laser_dcpl2508dw.pdf,55,48,각주,contains,,PASS,,PASS,,PASS,,PASS,
+L135-G1,laser_dcpl2508dw.pdf,135,128,그림,contains,그림 제목,PASS,,PASS,,PASS,,PASS,
+L135-N1,laser_dcpl2508dw.pdf,135,128,조건,contains,,PASS,,PASS,,PASS,,PASS,
+L142-M1,laser_dcpl2508dw.pdf,142,135,모델명,scope,PR #2 회귀(레이저 142쪽),PASS,basis=explicit 섞임=[] 누락=[],PASS,basis=explicit 섞임=[] 누락=[],PASS,basis=explicit 섞임=[] 누락=[],PASS,basis=explicit 섞임=[] 누락=[]
+L142-M2,laser_dcpl2508dw.pdf,142,135,모델명,scope,,PASS,basis=explicit 섞임=[] 누락=[],PASS,basis=explicit 섞임=[] 누락=[],MIX,"basis=document_default 섞임=['DCP-L2680DW', 'HL-L2480DW', 'MFC-L2820DW', 'MFC-L2880DW', 'MFC-L2880DWXL', 'MFC-L2885DW', 'MFC-L2920DW'] 누락=[]",PASS,basis=explicit 섞임=[] 누락=[]
+L142-M3,laser_dcpl2508dw.pdf,142,135,모델명,forbid,줄바꿈된 >> 안내줄의 둘째 줄이 소제목으로 오인되지 않아야 함,FAIL,부분 모델 조각: MFC-L2920DW: 'MFC-L2920DW\n',FAIL,부분 모델 조각: MFC-L2920DW: 'MFC-L2920DW\n',PASS,,PASS,
+L142-O1,laser_dcpl2508dw.pdf,142,135,절차,order,,PASS,,PASS,,PASS,,PASS,
+L147-T1,laser_dcpl2508dw.pdf,147,140,표,cell,"머리말 없는 이어지는 표, 그림 위주",FAIL,행 이름과 값이 같은 줄·블록에 없음,PARTIAL,같은 줄에 행 이름·값(열 제목 연결 없음),PARTIAL,같은 줄에 행 이름·값(열 제목 연결 없음),PASS,표 행 블록(열 제목: 값)
+L147-S1,laser_dcpl2508dw.pdf,147,140,출처,label,이어지는 쪽 출처,PASS,pdf_page=147 printed=140,PASS,pdf_page=147 printed=140,PASS,pdf_page=147 printed=140,PASS,pdf_page=147 printed=140
+L172-M1,laser_dcpl2508dw.pdf,172,165,조건,scope,'관련 모델' 두 줄 상자(MFC만),FAIL,"basis=explicit 섞임=[] 누락=['MFC-L2800DW', 'MFC-L2805DW', 'MFC-L2820DW', 'MFC-L2880DW', 'MFC-L2885DW']",FAIL,"basis=explicit 섞임=[] 누락=['MFC-L2800DW', 'MFC-L2805DW', 'MFC-L2820DW', 'MFC-L2880DW', 'MFC-L2885DW']",MIX,"basis=document_default 섞임=['DCP-L2605DW', 'DCP-L2640DW', 'DCP-L2680DW', 'HL-L2464DW', 'HL-L2480DW'] 누락=[]",MIX,"basis=document_default 섞임=['DCP-L2605DW', 'DCP-L2640DW', 'DCP-L2680DW', 'HL-L2464DW', 'HL-L2480DW'] 누락=[]"
+L172-T1,laser_dcpl2508dw.pdf,172,165,표,cell,모델 행 → 방법,FAIL,행 이름과 값이 같은 줄·블록에 없음,PARTIAL,같은 줄에 행 이름·값(열 제목 연결 없음),PASS,Markdown 표(머리행 열 위치),PASS,표 행 블록(열 제목: 값)
+L172-T2,laser_dcpl2508dw.pdf,172,165,표,cell,두 줄 모델 셀,FAIL,행 이름과 값이 같은 줄·블록에 없음,FAIL,행 이름과 값이 같은 줄·블록에 없음,PASS,Markdown 표(머리행 열 위치),PASS,표 행 블록(열 제목: 값)
+L223-T1,laser_dcpl2508dw.pdf,223,216,표,cell,,FAIL,행 이름과 값이 같은 줄·블록에 없음,PARTIAL,같은 줄에 행 이름·값(열 제목 연결 없음),PASS,Markdown 표(머리행 열 위치),PASS,표 행 블록(열 제목: 값)
+L223-T2,laser_dcpl2508dw.pdf,223,216,표,cell,세 줄 모델 셀,FAIL,행 이름과 값이 같은 줄·블록에 없음,FAIL,행 이름과 값이 같은 줄·블록에 없음,PASS,Markdown 표(머리행 열 위치),PASS,표 행 블록(열 제목: 값)
+L223-M1,laser_dcpl2508dw.pdf,223,216,모델명,scope,,PASS,basis=explicit 섞임=[] 누락=[],PASS,basis=explicit 섞임=[] 누락=[],MIX,"basis=document_default 섞임=['DCP-L2605DW', 'DCP-L2640DW', 'DCP-L2680DW', 'HL-L2464DW', 'HL-L2480DW', 'MFC-L2820DW', 'MFC-L2880DW', 'MFC-L2880DWXL', 'MFC-L2885DW', 'MFC-L2920DW'] 누락=[]",PASS,basis=explicit 섞임=[] 누락=[]
+L223-O1,laser_dcpl2508dw.pdf,223,216,절차,order,5단계와 6단계 사이 '참고' 상자,PASS,,PASS,,PASS,,PASS,
+L300-T1,laser_dcpl2508dw.pdf,300,293,표,cell,,FAIL,행 이름과 값이 같은 줄·블록에 없음,PARTIAL,같은 줄에 행 이름·값(열 제목 연결 없음),PASS,Markdown 표(머리행 열 위치),PASS,표 행 블록(열 제목: 값)
+L300-T2,laser_dcpl2508dw.pdf,300,293,표,cell,,FAIL,행 이름과 값이 같은 줄·블록에 없음,FAIL,행 이름과 값이 같은 줄·블록에 없음,PASS,Markdown 표(머리행 열 위치),PASS,표 행 블록(열 제목: 값)
+I017-S0,inkjet_dcpt830dw.pdf,17,11,출처,label,쪽 아래 인쇄 번호,PASS,pdf_page=17 printed=11,PASS,pdf_page=17 printed=11,PASS,pdf_page=17 printed=11,PASS,pdf_page=17 printed=11
+I019-S0,inkjet_dcpt830dw.pdf,19,13,출처,label,쪽 아래 인쇄 번호,PASS,pdf_page=19 printed=13,PASS,pdf_page=19 printed=13,PASS,pdf_page=19 printed=13,PASS,pdf_page=19 printed=13
+I051-S0,inkjet_dcpt830dw.pdf,51,45,출처,label,쪽 아래 인쇄 번호,PASS,pdf_page=51 printed=45,PASS,pdf_page=51 printed=45,PASS,pdf_page=51 printed=45,PASS,pdf_page=51 printed=45
+I060-S0,inkjet_dcpt830dw.pdf,60,54,출처,label,쪽 아래 인쇄 번호,PASS,pdf_page=60 printed=54,PASS,pdf_page=60 printed=54,PASS,pdf_page=60 printed=54,PASS,pdf_page=60 printed=54
+I061-S0,inkjet_dcpt830dw.pdf,61,55,출처,label,쪽 아래 인쇄 번호,PASS,pdf_page=61 printed=55,PASS,pdf_page=61 printed=55,PASS,pdf_page=61 printed=55,PASS,pdf_page=61 printed=55
+I067-S0,inkjet_dcpt830dw.pdf,67,61,출처,label,쪽 아래 인쇄 번호,PASS,pdf_page=67 printed=61,PASS,pdf_page=67 printed=61,PASS,pdf_page=67 printed=61,PASS,pdf_page=67 printed=61
+I260-S0,inkjet_dcpt830dw.pdf,260,254,출처,label,쪽 아래 인쇄 번호,PASS,pdf_page=260 printed=254,PASS,pdf_page=260 printed=254,PASS,pdf_page=260 printed=254,PASS,pdf_page=260 printed=254
+I300-S0,inkjet_dcpt830dw.pdf,300,294,출처,label,쪽 아래 인쇄 번호,PASS,pdf_page=300 printed=294,PASS,pdf_page=300 printed=294,PASS,pdf_page=300 printed=294,PASS,pdf_page=300 printed=294
+I325-S0,inkjet_dcpt830dw.pdf,325,319,출처,label,쪽 아래 인쇄 번호,PASS,pdf_page=325 printed=319,PASS,pdf_page=325 printed=319,PASS,pdf_page=325 printed=319,PASS,pdf_page=325 printed=319
+I405-S0,inkjet_dcpt830dw.pdf,405,399,출처,label,쪽 아래 인쇄 번호,PASS,pdf_page=405 printed=399,PASS,pdf_page=405 printed=399,PASS,pdf_page=405 printed=399,PASS,pdf_page=405 printed=399
+I420-S0,inkjet_dcpt830dw.pdf,420,414,출처,label,쪽 아래 인쇄 번호,PASS,pdf_page=420 printed=414,PASS,pdf_page=420 printed=414,PASS,pdf_page=420 printed=414,PASS,pdf_page=420 printed=414
+L029-S0,laser_dcpl2508dw.pdf,29,22,출처,label,쪽 아래 인쇄 번호,PASS,pdf_page=29 printed=22,PASS,pdf_page=29 printed=22,PASS,pdf_page=29 printed=22,PASS,pdf_page=29 printed=22
+L030-S0,laser_dcpl2508dw.pdf,30,23,출처,label,쪽 아래 인쇄 번호,PASS,pdf_page=30 printed=23,PASS,pdf_page=30 printed=23,PASS,pdf_page=30 printed=23,PASS,pdf_page=30 printed=23
+L041-S0,laser_dcpl2508dw.pdf,41,34,출처,label,쪽 아래 인쇄 번호,PASS,pdf_page=41 printed=34,PASS,pdf_page=41 printed=34,PASS,pdf_page=41 printed=34,PASS,pdf_page=41 printed=34
+L049-S0,laser_dcpl2508dw.pdf,49,42,출처,label,쪽 아래 인쇄 번호,PASS,pdf_page=49 printed=42,PASS,pdf_page=49 printed=42,PASS,pdf_page=49 printed=42,PASS,pdf_page=49 printed=42
+L052-S0,laser_dcpl2508dw.pdf,52,45,출처,label,쪽 아래 인쇄 번호,PASS,pdf_page=52 printed=45,PASS,pdf_page=52 printed=45,PASS,pdf_page=52 printed=45,PASS,pdf_page=52 printed=45
+L055-S0,laser_dcpl2508dw.pdf,55,48,출처,label,쪽 아래 인쇄 번호,PASS,pdf_page=55 printed=48,PASS,pdf_page=55 printed=48,PASS,pdf_page=55 printed=48,PASS,pdf_page=55 printed=48
+L135-S0,laser_dcpl2508dw.pdf,135,128,출처,label,쪽 아래 인쇄 번호,PASS,pdf_page=135 printed=128,PASS,pdf_page=135 printed=128,PASS,pdf_page=135 printed=128,PASS,pdf_page=135 printed=128
+L142-S0,laser_dcpl2508dw.pdf,142,135,출처,label,쪽 아래 인쇄 번호,PASS,pdf_page=142 printed=135,PASS,pdf_page=142 printed=135,PASS,pdf_page=142 printed=135,PASS,pdf_page=142 printed=135
+L172-S0,laser_dcpl2508dw.pdf,172,165,출처,label,쪽 아래 인쇄 번호,PASS,pdf_page=172 printed=165,PASS,pdf_page=172 printed=165,PASS,pdf_page=172 printed=165,PASS,pdf_page=172 printed=165
+L223-S0,laser_dcpl2508dw.pdf,223,216,출처,label,쪽 아래 인쇄 번호,PASS,pdf_page=223 printed=216,PASS,pdf_page=223 printed=216,PASS,pdf_page=223 printed=216,PASS,pdf_page=223 printed=216
+L300-S0,laser_dcpl2508dw.pdf,300,293,출처,label,쪽 아래 인쇄 번호,PASS,pdf_page=300 printed=293,PASS,pdf_page=300 printed=293,PASS,pdf_page=300 printed=293,PASS,pdf_page=300 printed=293

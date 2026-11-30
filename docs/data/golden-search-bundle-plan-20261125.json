@@ -1,0 +1,244 @@
+{
+  "schema": "golden_search_reproduction_size_plan_v1",
+  "created_at_utc": "2026-11-25T10:39:13.736432+00:00",
+  "phase": "preparation_file_inventory_only_no_export",
+  "allowlist_path": "docs/data/golden-search-bundle-allowlist-20261125.json",
+  "selected_files": 1237,
+  "raw_selected_file_bytes": 3034797488,
+  "missing_current_required_files": [],
+  "groups": {
+    "app": {
+      "files": 160,
+      "bytes": 898442
+    },
+    "scripts": {
+      "files": 31,
+      "bytes": 389257
+    },
+    "tests": {
+      "files": 56,
+      "bytes": 483375
+    },
+    "requirements-dev.txt": {
+      "files": 1,
+      "bytes": 211
+    },
+    "requirements.txt": {
+      "files": 1,
+      "bytes": 890
+    },
+    "README.md": {
+      "files": 1,
+      "bytes": 30014
+    },
+    "data": {
+      "files": 14,
+      "bytes": 3437755
+    },
+    "docs": {
+      "files": 25,
+      "bytes": 13084525
+    },
+    "artifacts": {
+      "files": 153,
+      "bytes": 12237901
+    },
+    "experiment/adjacent_sections": {
+      "files": 14,
+      "bytes": 222427188
+    },
+    "experiment/api-guard-self-test.json": {
+      "files": 1,
+      "bytes": 786
+    },
+    "experiment/api-usage-ledger-development.json": {
+      "files": 1,
+      "bytes": 3442
+    },
+    "experiment/baseline": {
+      "files": 18,
+      "bytes": 226999094
+    },
+    "experiment/code-snapshots": {
+      "files": 7,
+      "bytes": 63714
+    },
+    "experiment/compact_causal_probe": {
+      "files": 5,
+      "bytes": 2278067
+    },
+    "experiment/compact_causal_probe_additions": {
+      "files": 7,
+      "bytes": 1355354
+    },
+    "experiment/comparisons": {
+      "files": 4,
+      "bytes": 1031741
+    },
+    "experiment/configs": {
+      "files": 10,
+      "bytes": 40921
+    },
+    "experiment/context-replay-equivalence-test.json": {
+      "files": 1,
+      "bytes": 733
+    },
+    "experiment/evidence_supplement": {
+      "files": 14,
+      "bytes": 406823274
+    },
+    "experiment/final-tests.xml": {
+      "files": 1,
+      "bytes": 17164
+    },
+    "experiment/inputs": {
+      "files": 1,
+      "bytes": 3727525
+    },
+    "experiment/model_neutral": {
+      "files": 15,
+      "bytes": 207435374
+    },
+    "experiment/model_neutral_compact30000": {
+      "files": 2,
+      "bytes": 33128
+    },
+    "experiment/model_neutral_compact_replay1000": {
+      "files": 11,
+      "bytes": 67893182
+    },
+    "experiment/model_neutral_compact_replay1500": {
+      "files": 11,
+      "bytes": 73884631
+    },
+    "experiment/model_neutral_compact_replay2500": {
+      "files": 11,
+      "bytes": 84681842
+    },
+    "experiment/model_neutral_compact_replay30000": {
+      "files": 11,
+      "bytes": 95619255
+    },
+    "experiment/model_neutral_compact_replay500": {
+      "files": 11,
+      "bytes": 61958442
+    },
+    "experiment/model_neutral_pages12": {
+      "files": 11,
+      "bytes": 78790264
+    },
+    "experiment/model_neutral_pages12_adjacent2": {
+      "files": 11,
+      "bytes": 84457370
+    },
+    "experiment/model_neutral_pages12_adjacent2_window2": {
+      "files": 11,
+      "bytes": 85341464
+    },
+    "experiment/model_neutral_pages12_adjacent4": {
+      "files": 11,
+      "bytes": 85655433
+    },
+    "experiment/model_neutral_pages16": {
+      "files": 11,
+      "bytes": 90150157
+    },
+    "experiment/model_neutral_pages20": {
+      "files": 11,
+      "bytes": 101842049
+    },
+    "experiment/model_neutral_pages8": {
+      "files": 11,
+      "bytes": 67315245
+    },
+    "experiment/model_neutral_section": {
+      "files": 7,
+      "bytes": 21645112
+    },
+    "experiment/new-trace-audit": {
+      "files": 431,
+      "bytes": 123974758
+    },
+    "experiment/page_mmr": {
+      "files": 14,
+      "bytes": 207891453
+    },
+    "experiment/production-setting-reference.json": {
+      "files": 1,
+      "bytes": 2294
+    },
+    "experiment/replay_smoke_baseline2500": {
+      "files": 5,
+      "bytes": 449336
+    },
+    "experiment/replay_smoke_full2500": {
+      "files": 5,
+      "bytes": 866865
+    },
+    "experiment/reproduction-fixture-tests.xml": {
+      "files": 1,
+      "bytes": 1903
+    },
+    "experiment/search-signal-tests.xml": {
+      "files": 1,
+      "bytes": 7545
+    },
+    "experiment/section_bm25": {
+      "files": 14,
+      "bytes": 227529556
+    },
+    "experiment/selected": {
+      "files": 13,
+      "bytes": 115831538
+    },
+    "experiment/semantic-review-renders": {
+      "files": 5,
+      "bytes": 132962
+    },
+    "experiment/single-model-policy-tests.xml": {
+      "files": 1,
+      "bytes": 10960
+    },
+    "experiment/single_model": {
+      "files": 18,
+      "bytes": 223915324
+    },
+    "experiment/single_model_minilm": {
+      "files": 14,
+      "bytes": 21247779
+    },
+    "experiment/state.json": {
+      "files": 1,
+      "bytes": 1278
+    },
+    "experiment/vectors": {
+      "files": 10,
+      "bytes": 10684425
+    },
+    "experiment/verify_single_model_query_policy.py": {
+      "files": 1,
+      "bytes": 4402
+    },
+    "experiment/whole-page-loss-review": {
+      "files": 20,
+      "bytes": 210789
+    }
+  },
+  "source_results_may_still_be_growing": true,
+  "source_files_not_content_parsed": true,
+  "final_inventory_with_exact_all_file_hashes_required": true,
+  "expected_archive_range_mib": [
+    45,
+    100
+  ],
+  "range_is_estimate_not_measured_compression": true,
+  "compression": "Whole-file SHA objects and exact float32 passage row objects; tar.xz LZMA2 64 MiB dictionary.",
+  "archive_created": false,
+  "production_db_accessed": false,
+  "source_pdf_binaries_copied": false,
+  "updated_at_utc": "2026-11-25T11:01:41.470321+00:00",
+  "mini_lm_rejected_artifacts_required_and_included": true,
+  "selected_external_model_weights_required": [],
+  "model_weight_files_selected": [],
+  "size_inventory_observed_at_utc": "2026-11-25T11:02:46.254847+00:00"
+}

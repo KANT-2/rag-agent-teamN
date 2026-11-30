@@ -1,0 +1,45 @@
+{
+  "roles_index": "idx_c8143dd743",
+  "combined_index": "idx_b8f4650839",
+  "representation_rows": 2027,
+  "changed_representations": [
+    {
+      "source_file": "inkjet_dcpt830dw.pdf",
+      "pdf_pages": [
+        158
+      ],
+      "ordinal": 0,
+      "changed_fields": [
+        "text"
+      ],
+      "before_text_sha256": "3c924416c201ba871b20bff329a36345722d210aeffc98ff5413967d638a5361",
+      "after_text_sha256": "d39a179db09b311c737a4a20a3efbeed0f653c699a7e731e9e78b555a4d4210b"
+    }
+  ],
+  "parsed_page_count": 1108,
+  "changed_parse_fields": {
+    "text": [
+      {
+        "source_file": "inkjet_dcpt830dw.pdf",
+        "pdf_page": 158
+      }
+    ],
+    "raw_text": [],
+    "blocks": [],
+    "section_path": [],
+    "page_role": [],
+    "applicable_models": []
+  },
+  "combined_embedding": {
+    "index": "chunk",
+    "model": "text-embedding-3-small",
+    "dim": 1536,
+    "n": 2027,
+    "norm_mean": 1.0,
+    "chunks_per_sec": 8337.9,
+    "cache_hits": 2027,
+    "cache_misses": 0,
+    "cache_mode": "read_write"
+  },
+  "existing_app_code_changed": []
+}

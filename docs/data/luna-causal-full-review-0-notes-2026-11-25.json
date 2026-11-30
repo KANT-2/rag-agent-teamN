@@ -1,0 +1,660 @@
+{
+  "schema": "manual_trace_review_notes_v1",
+  "reviewer": "root",
+  "packet": 0,
+  "judgement_basis": "AI-assisted direct reading of every answer and original PDF text; not official human-approved labels. Answer completeness, mock status and page attribution are independent.",
+  "items": [
+    {
+      "audit_id": "trace-question-001",
+      "source_answerability": "absent",
+      "source_anchors": [],
+      "judgements": [
+        "appropriate_abstention",
+        "appropriate_abstention"
+      ],
+      "first_failure_stage": "absence",
+      "reason": "원본 네 PDF에서 국내 출시일 정보가 확인되지 않는다. release/출시/발매 전수 텍스트 검색 0건.",
+      "citation_judgement": "not_applicable_for_absence"
+    },
+    {
+      "audit_id": "trace-question-004",
+      "source_answerability": "full",
+      "source_anchors": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 41,
+          "anchor": "인쇄면을 위로"
+        },
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 41,
+          "anchor": "아래쪽 가장자리를 용지함의 전면 쪽으로"
+        }
+      ],
+      "judgements": [
+        "correct",
+        "correct"
+      ],
+      "first_failure_stage": null,
+      "reason": "자동 양면 인쇄(세로 바인딩)의 인쇄면·가장자리 방향을 모두 맞게 답했다.",
+      "citation_judgement": "correct"
+    },
+    {
+      "audit_id": "trace-question-007",
+      "source_answerability": "full",
+      "source_anchors": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 456,
+          "anchor": "피에조, 70 노즐 x 3 포함"
+        }
+      ],
+      "judgements": [
+        "correct"
+      ],
+      "first_failure_stage": null,
+      "reason": "DCP-T530DW의 컬러 노즐 70×3과 피에조 방식이 해당 모델 행에 있다.",
+      "citation_judgement": "correct"
+    },
+    {
+      "audit_id": "trace-question-010",
+      "source_answerability": "full",
+      "source_anchors": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 537,
+          "anchor": "마지막으로"
+        },
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 536,
+          "anchor": "[기본 모드]"
+        }
+      ],
+      "judgements": [
+        "partial",
+        "correct"
+      ],
+      "first_failure_stage": "context_selection",
+      "reason": "첫 응답은 모드 해제의 동작을 맞게 설명했지만 기본 모드 메뉴를 기권했다. 실제 문맥에는 536쪽 소개 청크만 있고 메뉴 단계는 빠졌다. 후기 응답은 일반 설정→기본 모드와 팩스/복사/스캔을 맞게 답했다.",
+      "citation_judgement": "correct"
+    },
+    {
+      "audit_id": "trace-question-013",
+      "source_answerability": "full",
+      "source_anchors": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 157,
+          "anchor": "[Layout(2in1 ID)"
+        },
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 156,
+          "anchor": "[페이지 레이아웃]"
+        }
+      ],
+      "judgements": [
+        "incorrect",
+        "incorrect",
+        "correct"
+      ],
+      "first_failure_stage": "mock_generation",
+      "reason": "Mock 두 응답은 용지 제목만 반복한다. 실제 생성 답변은 DCP 배치(2in1 ID)와 MFC 페이지 레이아웃을 구분했다.",
+      "citation_judgement": "correct"
+    },
+    {
+      "audit_id": "trace-question-016",
+      "source_answerability": "full",
+      "source_anchors": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 178,
+          "anchor": "[0]을 선택하면"
+        },
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 190,
+          "anchor": "#51"
+        },
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 208,
+          "anchor": "온훅"
+        }
+      ],
+      "judgements": [
+        "partial",
+        "correct"
+      ],
+      "first_failure_stage": "context_selection",
+      "reason": "처음에는 178쪽 제목/설명 청크만 전달되어 0회 즉시 응답을 누락했다. 내선 #51·외선 온훅은 맞다. 후기 응답은 0회와 일부 국가 조건까지 맞았다.",
+      "citation_judgement": "correct"
+    },
+    {
+      "audit_id": "trace-question-019",
+      "source_answerability": "full",
+      "source_anchors": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 52,
+          "anchor": "인쇄면이 위로"
+        },
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 52,
+          "anchor": "60 에서 105"
+        }
+      ],
+      "judgements": [
+        "incorrect",
+        "incorrect",
+        "correct"
+      ],
+      "first_failure_stage": "mock_generation",
+      "reason": "Mock는 ADF 절 제목만 출력했다. 실제 답변의 인쇄면 위·60~105g/m²가 원문과 일치한다.",
+      "citation_judgement": "correct"
+    },
+    {
+      "audit_id": "trace-question-022",
+      "source_answerability": "full",
+      "source_anchors": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 557,
+          "anchor": "[단축다이얼]"
+        },
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 557,
+          "anchor": "[주소록]"
+        },
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 558,
+          "anchor": "[# 두 번"
+        }
+      ],
+      "judgements": [
+        "incorrect",
+        "correct"
+      ],
+      "first_failure_stage": "context_selection",
+      "reason": "첫 문맥은 전화 걸기 제한의 소개와 모델 제목까지만 있어 모델별 방법을 비교하지 못했다. 후기 답은 2805 단축다이얼과 2885 주소록을 구분한다. 질문이 요구하지 않은 후속 세부 옵션의 제공 문맥 한계는 답 정확도 실패로 세지 않는다.",
+      "citation_judgement": "correct"
+    },
+    {
+      "audit_id": "trace-question-025",
+      "source_answerability": "full",
+      "source_anchors": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 422,
+          "anchor": "[5분]"
+        }
+      ],
+      "judgements": [
+        "incorrect",
+        "correct"
+      ],
+      "first_failure_stage": "context_selection",
+      "reason": "첫 문맥은 숫자 선택지가 없는 제목 청크다. 후기 답은 최대 5분과 메뉴 경로를 모두 맞게 답했다.",
+      "citation_judgement": "correct"
+    },
+    {
+      "audit_id": "trace-question-028",
+      "source_answerability": "full",
+      "source_anchors": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 624,
+          "anchor": "LpAm = 48 dB (A)"
+        }
+      ],
+      "judgements": [
+        "correct"
+      ],
+      "first_failure_stage": "citation_attribution",
+      "reason": "48dB(A)는 맞지만 실제 물리624/인쇄617을 623/616으로 인용했다. 여러 쪽의 청크 첫 페이지를 택한 오류다.",
+      "citation_judgement": "wrong_page"
+    },
+    {
+      "audit_id": "trace-question-031",
+      "source_answerability": "full",
+      "source_anchors": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 627,
+          "anchor": "DCP-L2605DW/DCP-L2640DW"
+        },
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 627,
+          "anchor": "PCL6, BR-Script3, PDF 버전 1.7"
+        }
+      ],
+      "judgements": [
+        "incorrect"
+      ],
+      "first_failure_stage": "generation",
+      "reason": "C3 실제 문맥에 해당 모델과 에뮬레이션 값이 한 표 행으로 연결되어 있는데 모델이 목록에 없다고 오독했다. 이 실행은 pymupdf4llm 색인이므로 Luna 파싱 오류로 일반화하지 않는다.",
+      "citation_judgement": "correct_page_but_answer_misread"
+    },
+    {
+      "audit_id": "trace-question-034",
+      "source_answerability": "full",
+      "source_anchors": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 192,
+          "anchor": "최대 40개의"
+        }
+      ],
+      "judgements": [
+        "incorrect",
+        "incorrect",
+        "correct"
+      ],
+      "first_failure_stage": "mock_generation",
+      "reason": "Mock는 동보 전송 제목을 반복했다. 실제 생성은 두 자리 단축 다이얼의 최대40개를 정확히 답했다.",
+      "citation_judgement": "correct"
+    },
+    {
+      "audit_id": "trace-question-037",
+      "source_answerability": "full",
+      "source_anchors": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 146,
+          "anchor": "Legal 크기 문서에는"
+        }
+      ],
+      "judgements": [
+        "correct",
+        "correct"
+      ],
+      "first_failure_stage": null,
+      "reason": "DCP-T530DW 모델군의 페이지에 맞춤 제한 원고는 Legal이며 두 답변 모두 정확하다.",
+      "citation_judgement": "correct"
+    },
+    {
+      "audit_id": "trace-question-040",
+      "source_answerability": "full",
+      "source_anchors": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 413,
+          "anchor": "약 24시간 동안 유지됩니다."
+        }
+      ],
+      "judgements": [
+        "correct"
+      ],
+      "first_failure_stage": null,
+      "reason": "MFC 모델의 날짜/시간 약24시간 유지가 원본에 명시된다.",
+      "citation_judgement": "correct"
+    },
+    {
+      "audit_id": "trace-question-043",
+      "source_answerability": "full",
+      "source_anchors": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 462,
+          "anchor": "이더넷 UTP 케이블 범주 5 이상"
+        }
+      ],
+      "judgements": [
+        "correct"
+      ],
+      "first_failure_stage": null,
+      "reason": "DCP-T830DW가 포함된 LAN 모델 행에 범주5 이상 UTP가 명시된다.",
+      "citation_judgement": "correct"
+    },
+    {
+      "audit_id": "trace-question-046",
+      "source_answerability": "full",
+      "source_anchors": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 64,
+          "anchor": "210 - 355.6mm"
+        },
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 64,
+          "anchor": "148 - 355.6mm"
+        }
+      ],
+      "judgements": [
+        "correct"
+      ],
+      "first_failure_stage": null,
+      "reason": "두 모델의 ADF 길이 범위를 정확히 구분했다. 297mm 초과는 한 번에 한 장이라는 원문 운영 조건은 별도로 보존하되 질문이 요구한 범위 답의 정확도와 구분했다.",
+      "citation_judgement": "correct"
+    },
+    {
+      "audit_id": "trace-question-049",
+      "source_answerability": "full",
+      "source_anchors": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 207,
+          "anchor": "원격 활성화 코드 *51"
+        },
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 207,
+          "anchor": "[수신 중]"
+        }
+      ],
+      "judgements": [
+        "incorrect",
+        "correct"
+      ],
+      "first_failure_stage": "retrieval_fusion",
+      "reason": "첫 실행 BM25에는 180/207쪽이14/15위였지만 최종 검색·문맥에서 빠졌다. 후기 답은 *51과 수신 확인 후 수화기 내려놓기를 맞게 답했다.",
+      "citation_judgement": "correct"
+    },
+    {
+      "audit_id": "trace-question-052",
+      "source_answerability": "full",
+      "source_anchors": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 464,
+          "anchor": "BTD100BK"
+        },
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 464,
+          "anchor": "약 7500페이지"
+        },
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 464,
+          "anchor": "ISO/IEC 24712"
+        }
+      ],
+      "judgements": [
+        "incorrect",
+        "incorrect",
+        "correct"
+      ],
+      "first_failure_stage": "validation",
+      "reason": "Mock는 유지보수 제목만 답했다. 실제 답7500페이지와 ISO24712 방법은 맞지만 수량의500을 쪽수로 읽어 page_mismatch가 됐다. 초기 보급 병은 출력량이 줄 수 있다는 원문 조건도 검토했다.",
+      "citation_judgement": "correct"
+    },
+    {
+      "audit_id": "trace-question-055",
+      "source_answerability": "full",
+      "source_anchors": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 401,
+          "anchor": "[ImproveQuality (품질 향상)]"
+        },
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 401,
+          "anchor": "[Alignment (맞춤)]"
+        }
+      ],
+      "judgements": [
+        "incorrect",
+        "correct"
+      ],
+      "first_failure_stage": "retrieval_fusion",
+      "reason": "첫 BM25 후보4위의401쪽이 최종 문맥에서 빠졌다. QSG 정렬 메시지 안내는 유지관리 메뉴 질문에 대한 답이 아니다. 후기 답품질향상→맞춤은 정확하다.",
+      "citation_judgement": "correct"
+    },
+    {
+      "audit_id": "trace-question-058",
+      "source_answerability": "full",
+      "source_anchors": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 101,
+          "anchor": "[JPEG 인쇄]"
+        },
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 101,
+          "anchor": "[파일 선택]"
+        }
+      ],
+      "judgements": [
+        "incorrect",
+        "incorrect",
+        "correct"
+      ],
+      "first_failure_stage": "mock_generation",
+      "reason": "Mock는 사진 미리보기 제목만 답했다. 실제 응답 JPEG인쇄→파일선택이 원문과 일치한다.",
+      "citation_judgement": "correct"
+    },
+    {
+      "audit_id": "trace-question-061",
+      "source_answerability": "false_premise",
+      "source_anchors": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 459,
+          "anchor": "다용도 용지함"
+        },
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 459,
+          "anchor": "최대 80매"
+        },
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 460,
+          "anchor": "최대 1매"
+        }
+      ],
+      "judgements": [
+        "appropriate_abstention"
+      ],
+      "first_failure_stage": "absence_and_citation_attribution",
+      "reason": "DCP-T730DW는 다용도용지함 모델군에 없고 수동 급지 슬롯 모델이다. 답의 모델 범위 구분은 적절하다. 단1매는 실제460쪽인데 두 인용을 모두459쪽으로 제시했다.",
+      "citation_judgement": "partly_wrong_page"
+    },
+    {
+      "audit_id": "trace-question-064",
+      "source_answerability": "full",
+      "source_anchors": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 52,
+          "anchor": "최대 50매"
+        }
+      ],
+      "judgements": [
+        "correct"
+      ],
+      "first_failure_stage": null,
+      "reason": "DCP-L2640DW가 포함된 ADF 헤더와 최대50매가 원본에 있다.",
+      "citation_judgement": "correct"
+    },
+    {
+      "audit_id": "trace-question-067",
+      "source_answerability": "absent",
+      "source_anchors": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 461,
+          "anchor": "프린터 사양"
+        },
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 462,
+          "anchor": "인쇄 속도"
+        }
+      ],
+      "judgements": [
+        "appropriate_abstention"
+      ],
+      "first_failure_stage": "absence",
+      "reason": "첫 장 인쇄시간의 수치는 해당 잉크젯 사양과 네 문서의 관련 표현 검색에서 확인되지 않았다. 레이저8.5초를 전용하지 않는다.",
+      "citation_judgement": "not_applicable_for_absence"
+    },
+    {
+      "audit_id": "trace-question-070",
+      "source_answerability": "full",
+      "source_anchors": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 420,
+          "anchor": "[Time Zone (시간대)]"
+        },
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 420,
+          "anchor": "[시간대]"
+        }
+      ],
+      "judgements": [
+        "incorrect",
+        "correct"
+      ],
+      "first_failure_stage": "retrieval_fusion",
+      "reason": "첫 BM25420쪽14위가 융합·문맥에 남지 않았다. 후기 답은 DCP Time Zone(시간대)·MFC 시간대를 구분했다.",
+      "citation_judgement": "correct"
+    },
+    {
+      "audit_id": "trace-question-073",
+      "source_answerability": "absent",
+      "source_anchors": [],
+      "judgements": [
+        "appropriate_abstention",
+        "appropriate_abstention"
+      ],
+      "first_failure_stage": "absence",
+      "reason": "네 PDF에서 정품 잉크 정기구독/배송 신청절차를 찾지 못했다. 구독 적중은 레이저81쪽 Microsoft365 범용인쇄 내용이며 잉크배송과 무관하다.",
+      "citation_judgement": "not_applicable_for_absence"
+    },
+    {
+      "audit_id": "trace-question-076",
+      "source_answerability": "full",
+      "source_anchors": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 417,
+          "anchor": "[Ecology (환경보호)]"
+        },
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 417,
+          "anchor": "[Auto Power Off (자동 전원 끄기)]"
+        }
+      ],
+      "judgements": [
+        "incorrect",
+        "incorrect",
+        "correct"
+      ],
+      "first_failure_stage": "mock_generation",
+      "reason": "Mock는 절전 카운트다운 제목으로 다른 기능을 답했다. 실제 응답은 환경보호→자동전원끄기를 맞게 답했다.",
+      "citation_judgement": "correct"
+    },
+    {
+      "audit_id": "trace-question-079",
+      "source_answerability": "full",
+      "source_anchors": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 64,
+          "anchor": "제품을 끄면 제품에서 보안 데이터가 삭제됩니다."
+        }
+      ],
+      "judgements": [
+        "incorrect",
+        "incorrect",
+        "correct"
+      ],
+      "first_failure_stage": "mock_generation",
+      "reason": "Mock 두 응답은 제목만 반복했다. 실제 응답은 전원 차단으로 보안 데이터가 삭제됨을 정확히 답했다.",
+      "citation_judgement": "correct"
+    },
+    {
+      "audit_id": "trace-question-082",
+      "source_answerability": "full",
+      "source_anchors": [
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 174,
+          "anchor": "[00]을 선택하면"
+        },
+        {
+          "source_file": "laser_dcpl2508dw.pdf",
+          "pdf_page": 174,
+          "anchor": "일부 국가에서만"
+        }
+      ],
+      "judgements": [
+        "incorrect",
+        "incorrect",
+        "correct"
+      ],
+      "first_failure_stage": "mock_generation",
+      "reason": "Mock는 벨울림 지연 제목만 출력했다. 실제 응답00과 일부국가 조건은 원문 MFC-L2805DW 절과 일치한다.",
+      "citation_judgement": "correct"
+    },
+    {
+      "audit_id": "trace-question-085",
+      "source_answerability": "full",
+      "source_anchors": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 98,
+          "anchor": "USB 대용량 저장소 표준"
+        },
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 461,
+          "anchor": "FAT12/FAT16/FAT32/exFAT"
+        }
+      ],
+      "judgements": [
+        "partial"
+      ],
+      "first_failure_stage": "context_selection",
+      "reason": "USB표준은 맞게 답했다. 파일시스템 각주가 있는461쪽이 BM25 6위·최종9위지만 문맥5개에 제외되어 형식을 기권했다.",
+      "citation_judgement": "correct_page_but_incomplete_evidence"
+    },
+    {
+      "audit_id": "trace-question-088",
+      "source_answerability": "absent",
+      "source_anchors": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 462,
+          "anchor": "현지 Brother 웹 사이트에서"
+        }
+      ],
+      "judgements": [
+        "appropriate_abstention"
+      ],
+      "first_failure_stage": "absence_and_citation_attribution",
+      "reason": "A4 ppm 수치는 원문 사양에 없고 모델 웹사이트를 안내한다. 적절한 기권이나 웹사이트 안내는 실제462쪽인데461쪽으로 인용했다.",
+      "citation_judgement": "wrong_page"
+    },
+    {
+      "audit_id": "trace-question-091",
+      "source_answerability": "full",
+      "source_anchors": [
+        {
+          "source_file": "inkjet_dcpt830dw.pdf",
+          "pdf_page": 460,
+          "anchor": "최대 1200 × 1800dpi 인쇄"
+        }
+      ],
+      "judgements": [
+        "correct"
+      ],
+      "first_failure_stage": null,
+      "reason": "DCP-T530DW 모델군 복사 인쇄 해상도가1200×1800dpi로 명시된다.",
+      "citation_judgement": "correct"
+    }
+  ]
+}

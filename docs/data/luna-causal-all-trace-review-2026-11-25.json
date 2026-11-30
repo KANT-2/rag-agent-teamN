@@ -1,0 +1,43 @@
+{
+  "schema": "all_available_trace_review_coverage_v1",
+  "cutoff_utc": "2026-11-25T07:26:49.543215+00:00",
+  "all_trace_count": 258,
+  "all_stage_events": 2367,
+  "runs_table_query_attempts": 185,
+  "additional_workbench_query_attempts": 20,
+  "total_query_attempts": 205,
+  "non_query_traces": 53,
+  "unique_query_questions": 96,
+  "stored_answer_strings": 203,
+  "source_reviewed_answer_strings": 203,
+  "unreviewed_available_answers": 0,
+  "provider_answer_strings": 143,
+  "mock_placeholder_strings": 60,
+  "workbench_cached_copies": 2,
+  "workbench_generation_error": 1,
+  "workbench_without_generation_stage": 1,
+  "no_evidence_or_missing_claim_runs": 67,
+  "no_evidence_unique_questions": 46,
+  "run_table_answer_judgements": {
+    "appropriate_abstention": 17,
+    "correct": 66,
+    "partial": 9,
+    "incorrect": 33
+  },
+  "workbench_answer_judgements": {
+    "correct": 6,
+    "partial": 5,
+    "no_answer": 2,
+    "appropriate_abstention": 4,
+    "incorrect": 3
+  },
+  "aggregate_accuracy_not_reported_reason": "Mixed historical indexes/configurations, one conversational greeting, two cached workbench copies and AI-assisted judgments are not a controlled accuracy benchmark.",
+  "holdout_question_hash_overlap": 0,
+  "review_files": [
+    "docs/data/luna-causal-full-review-0-2026-11-25.json",
+    "docs/data/luna-causal-full-review-1-2026-11-25.json",
+    "docs/data/luna-causal-full-review-2-2026-11-25.json",
+    "docs/data/luna-causal-workbench-full-review-2026-11-25.json"
+  ],
+  "scope_limit": "A read-only snapshot; later concurrent traces are outside this cutoff. New isolated experiments are separate."
+}

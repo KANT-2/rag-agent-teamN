@@ -1,0 +1,8 @@
+{
+  "schema": "causal_reproduction_restore_report_v1",
+  "archive_sha256": "722dcb0328fbee761ebe387623413e3793856710650d3f482fd10cbcef23b1d7",
+  "restored_file_count": 330,
+  "every_file_original_byte_sha256_verified": true,
+  "database_hydrated": true,
+  "destination": "artifacts/reproduction-byte-verification"
+}

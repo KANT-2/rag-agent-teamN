@@ -1,0 +1,57 @@
+{
+  "schema": "golden_search_reproduction_seed_verification_v1",
+  "created_at_utc": "2026-11-25T11:38:55.719966+00:00",
+  "source": "/workspace/brother-rag-lab/artifacts/.experiments/golden-search-20261125/artifacts/golden-search-eval/lab.sqlite3",
+  "destination": "/workspace/brother-rag-lab/artifacts/.experiments/golden-search-20261125/artifacts/golden-search-bundle-seed/lab.sqlite3",
+  "source_access": "mode=ro, query_only, read transaction; SELECT only index_versions selected ID, artifacts exact six paths, input_blobs exact SHA",
+  "source_tables_not_exported": "All other tables and rows; source unchanged",
+  "reason": "App-initialized extra tables are excluded by creating a separate three-table seed; entire DB is never archived",
+  "row_counts": {
+    "index_versions": 1,
+    "artifacts": 6,
+    "input_blobs": 1
+  },
+  "index_version": "idx_4495f37954",
+  "input_sha256": "9d6e2baec4c931e6bf9be063d4466725aec113ca10d4c3a2faf753836cc08f3b",
+  "input_original_bytes_hash_verified": true,
+  "artifacts": [
+    {
+      "path": "indexes/idx_4495f37954/chunks.jsonl",
+      "sha256": "67c43b0d360d15236596c2d42d9a74c6014708fb79ea2ffea328584b9a7654cf",
+      "bytes": 5444156,
+      "matches_freeze": true
+    },
+    {
+      "path": "indexes/idx_4495f37954/docs.jsonl",
+      "sha256": "9dac6a9170b0156dd55193354794f7964772b8d6c4e2b7cccc8ffeb6a5a25405",
+      "bytes": 1493740,
+      "matches_freeze": true
+    },
+    {
+      "path": "indexes/idx_4495f37954/manifest.json",
+      "sha256": "34129976f958c675927ef68bd7fb48b4794d3a418f4eb3285d2c2b0291798520",
+      "bytes": 3866,
+      "matches_freeze": true
+    },
+    {
+      "path": "indexes/idx_4495f37954/repr.jsonl",
+      "sha256": "75cb7563ab57b7c150362d9479f752242ab0892f68c0c0f0595912b5130d1933",
+      "bytes": 1808925,
+      "matches_freeze": true
+    },
+    {
+      "path": "indexes/idx_4495f37954/vector_manifest.jsonl",
+      "sha256": "a5ffd5048667420dec547ccd7af24f40aa2ab1f038a03a8aab8e941c10b868d5",
+      "bytes": 3025579,
+      "matches_freeze": true
+    },
+    {
+      "path": "indexes/idx_4495f37954/vectors.npy",
+      "sha256": "1e29d05d002783e8059df6b274f8ce309beead0d70f227b6cfd2730033c2e073",
+      "bytes": 12454016,
+      "matches_freeze": true
+    }
+  ],
+  "seed_sha256": "28382d2773d636c04e49558b08416ffaedf5fb9b6690f0344c6fb0e1f3b2da5c",
+  "api_calls": 0
+}
